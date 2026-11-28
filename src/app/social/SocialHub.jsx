@@ -12,7 +12,6 @@ import UserPageHeading from "@/components/ui/UserPageHeading";
 import { useCallback, useEffect, useState } from "react";
 import LoginRequiredScreen from "@/components/auth/LoginRequiredScreen";
 import { Activity, CalendarDays, Clapperboard, Flame, Users } from "lucide-react";
-import { motion } from "framer-motion";
 
 import { useAuth } from "@/context/AuthContext";
 import PageStatCard from "@/components/ui/PageStatCard";
@@ -212,12 +211,11 @@ export default function SocialHub({ initialView, initialToday, initialFeedPrefs 
       <UserPageBackdrop variant="social" />
 
       <div className="relative z-10 mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
-        <motion.header
-          className="mb-6"
-          initial={statsEntry ? { opacity: 0, y: -20 } : false}
-          animate={{ opacity: 1, y: 0 }}
-          transition={statsEntry ? { duration: 0.5, ease: "easeOut" } : { duration: 0 }}
-        >
+        {/* Entrada en CSS (`.sv-section-*` de globals.css), no en framer:
+            framer anima `y` y `scale` en JS y limita el avance a 40 ms por
+            fotograma, así que con el hilo ocupado montando la actividad la
+            cabecera entraba a cámara lenta y a saltos (sobre todo en la app). */}
+        <header className={`mb-6${statsEntry ? " sv-section-header-in" : ""}`}>
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <UserPageHeading
               eyebrow="COMUNIDAD"
@@ -227,28 +225,23 @@ export default function SocialHub({ initialView, initialToday, initialFeedPrefs 
               description="Lo destacado de hoy y la actividad de la gente a la que sigues, y la tuya."
             />
 
-            <motion.div
-              className="grid w-full grid-cols-3 gap-2 sm:gap-3 lg:w-auto"
-              initial={statsEntry ? { opacity: 0, y: 20 } : false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
+            <div
+              className={`grid w-full grid-cols-3 gap-2 sm:gap-3 lg:w-auto${statsEntry ? " sv-section-stats-in" : ""}`}
             >
               {/* Tres cifras por sección (`tarjetasDeSeccion`). La clave es
                   la posición: al cambiar de sección no se remontan, se relevan. */}
               {tarjetasDeSeccion(seccion, { todaySummary, summary }).map((card, index) => (
-                <motion.div
+                <div
                   key={index}
-                  className="flex min-w-0"
-                  initial={statsEntry ? { opacity: 0, scale: 0.9 } : false}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.4, delay: 0.5 + index * 0.1 }}
+                  className={`flex min-w-0${statsEntry ? " sv-section-stat-in" : ""}`}
+                  style={statsEntry ? { "--sv-enter-delay": `${500 + index * 100}ms` } : undefined}
                 >
                   <TarjetaCifra {...card} seccion={seccion} index={index} />
-                </motion.div>
+                </div>
               ))}
-            </motion.div>
+            </div>
           </div>
-        </motion.header>
+        </header>
 
         <SocialClient initialView={initialView} initialToday={initialToday} initialFeedPrefs={initialFeedPrefs} onTodaySummary={handleTodaySummary} onScopeChange={setSeccion} />
       </div>

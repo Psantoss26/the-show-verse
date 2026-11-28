@@ -2729,15 +2729,12 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
       <UserPageBackdrop variant="lists" />
 
       <div className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-8 lg:py-12">
-        {/* Header */}
-        <motion.header
-          className="mb-6 sm:mb-10"
-          initial={isBackNav ? false : { opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={
-            isBackNav ? { duration: 0 } : { duration: 0.5, ease: "easeOut" }
-          }
-        >
+        {/* Header. Entrada en CSS (`.sv-section-*` y `.sv-progress-pop` de
+            globals.css), no en framer: framer anima `y` y `scale` en JS y
+            limita el avance a 40 ms por fotograma, así que con el hilo ocupado
+            montando las listas la cabecera entraba a cámara lenta y a saltos
+            (sobre todo en la app). Se decide al montar (`statsEntry`). */}
+        <header className={`mb-6 sm:mb-10${statsEntry ? " sv-section-header-in" : ""}`}>
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <UserPageHeading
               eyebrow={source === "collections"
@@ -2751,7 +2748,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                       ? "Listas de la comunidad"
                       : "Mis Listas"}
               accent="purple"
-              animate={!isBackNav}
+              animate={statsEntry}
               description={source === "collections"
                   ? "Explora colecciones temáticas de películas."
                   : source === "trakt"
@@ -2760,11 +2757,9 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
               actions={
 
                 personalLocked ? null : (
-                <motion.div
-                  initial={isBackNav ? false : { opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.4, delay: 0.3 }}
-                  className="shrink-0"
+                <div
+                  className={`shrink-0${statsEntry ? " sv-progress-pop" : ""}`}
+                  style={statsEntry ? { "--sv-enter-delay": "300ms" } : undefined}
                 >
                   <LiquidButton
                     onClick={handleRefresh}
@@ -2778,7 +2773,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                   >
                     <RefreshCcw className="h-5 w-5" />
                   </LiquidButton>
-                </motion.div>
+                </div>
                 )
               }
             />
@@ -2792,22 +2787,17 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                 posición y solo se relevan, animados, el icono, la cifra y la
                 etiqueta que cambian (`animateChanges` de PageStatCard). */}
             {personalLocked ? null : (
-            <motion.div
+            <div
               data-lists-stats={contentSource}
-              className="flex gap-2 md:gap-4 w-full lg:w-auto justify-center lg:justify-end"
-              initial={statsEntry ? { opacity: 0, y: 20 } : false}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
+              className={`flex gap-2 md:gap-4 w-full lg:w-auto justify-center lg:justify-end${statsEntry ? " sv-section-stats-in" : ""}`}
             >
               {headerStats.map((stat, index) => (
-                <motion.div
+                <div
                   key={index}
                   data-list-stat={stat.key}
                   aria-busy={headerStatsLoading || (contentSource === "collections" && stat.key === "likes" && !collectionLikesReady)}
-                  className="flex min-w-0 flex-1 lg:flex-none"
-                  initial={statsEntry ? { opacity: 0, scale: 0.9 } : false}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.4, delay: 0.5 + index * 0.1 }}
+                  className={`flex min-w-0 flex-1 lg:flex-none${statsEntry ? " sv-section-stat-in" : ""}`}
+                  style={statsEntry ? { "--sv-enter-delay": `${500 + index * 100}ms` } : undefined}
                 >
                   <PageStatCard
                     label={stat.label}
@@ -2820,21 +2810,18 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                     swapGroup={contentSource}
                     swapIndex={index}
                   />
-                </motion.div>
+                </div>
               ))}
-            </motion.div>
+            </div>
             )}
           </div>
-        </motion.header>
+        </header>
 
-        {/* Filtros Sticky */}
-        <motion.div
+        {/* Filtros Sticky (entrada `.sv-section-toolbar-in`, en CSS) */}
+        <div
           ref={filtersRef}
           data-menu-pinned={filtersPinned}
-          className="relative sticky top-[var(--sv-page-sticky-top)] z-[60] space-y-3 mb-6 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))]"
-          initial={isBackNav ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.5 }}
+          className={`relative sticky top-[var(--sv-page-sticky-top)] z-[60] space-y-3 mb-6 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))]${statsEntry ? " sv-section-toolbar-in" : ""}`}
         >
           {/* Móvil: barra y desplegable en el mismo envoltorio, como en
               Historial: el desplegable queda a 8 px de la barra (antes se
@@ -3059,7 +3046,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
               </button>
             )}
           </div>
-        </motion.div>
+        </div>
 
         <AnimatePresence>
           {createOpen && canEdit && (
