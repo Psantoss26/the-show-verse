@@ -210,7 +210,7 @@ export default function SocialHub({ initialView, initialToday, initialFeedPrefs 
     <div className="min-h-screen bg-black font-sans text-zinc-100 selection:bg-pink-500/30">
       <UserPageBackdrop variant="social" />
 
-      <div className="relative z-10 mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8 lg:py-12">
+      <div className="relative z-10 mx-auto max-w-[1600px] px-4 pt-4 pb-8 sm:px-6 sm:pt-8 lg:px-8 lg:py-12">
         {/* Entrada en CSS (`.sv-section-*` de globals.css), no en framer:
             framer anima `y` y `scale` en JS y limita el avance a 40 ms por
             fotograma, así que con el hilo ocupado montando la actividad la

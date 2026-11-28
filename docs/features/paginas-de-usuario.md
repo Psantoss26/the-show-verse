@@ -8,7 +8,7 @@ Funcionalidades de las páginas personales añadidas o rehechas desde julio de 2
 
 ## Cabecera de las páginas
 
-Favoritos, Pendientes, Listas, Historial, Biblioteca, Descubrir, Estadísticas, Continuar viendo, En progreso, las secciones del dashboard y la pantalla de «Inicia sesión» comparten el contenedor de página (`max-w-[1600px]`), con la etiqueta de sección y el título grande arriba. En el móvil deja 16 px entre la barra superior y la cabecera (`pt-4`); desde `sm` (640 px) son 32 px y desde `lg` 48 px.
+Favoritos, Pendientes, Listas, Historial, Biblioteca, Descubrir, Estadísticas, Continuar viendo, En progreso, Social, las secciones del dashboard y la pantalla de «Inicia sesión» comparten el contenedor de página (`max-w-[1600px]`), con la etiqueta de sección y el título grande arriba. En el móvil deja 16 px entre la barra superior y la cabecera (`pt-4`); desde `sm` (640 px) son 32 px y desde `lg` 48 px.
 
 ### Fondo animado y título
 
