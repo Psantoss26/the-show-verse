@@ -5971,6 +5971,20 @@ html[data-android-app] .sv-upage-aurora { filter: none; }
 :root:is([data-sv-modal-open], [data-sv-sheet-open]) :is(.sv-upage-blob, .sv-upage-aurora, .sv-upage-icon, .sv-upage-ember) {
   animation-play-state: paused;
 }
+@media (max-width: 767px), (hover: none) and (pointer: coarse) {
+  /* FONDO QUIETO en el móvil y en la app (2026-11-28). Aun sin `filter` (ver
+     el bloque de la app), un fondo que se mueve ensucia la pantalla entera en
+     cada fotograma y obliga a recomponer el cristal de encima, y la entrada del
+     título, los botones y el contenido se notaba ralentizada. Pausadas, las
+     animaciones no avanzan de t=0: cada mancha, icono y brasa se queda en el
+     punto que marca su retardo negativo, el mismo encuadre que al entrar, y se
+     pinta una sola vez. Sin capas propias (`will-change`) para que el fondo
+     entero sea una sola textura. */
+  :is(.sv-upage-blob, .sv-upage-aurora, .sv-upage-icon, .sv-upage-ember) {
+    animation-play-state: paused;
+    will-change: auto;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .sv-upage-bg * { animation: none !important; }
   .sv-upage-ember, .sv-upage-icon { display: none; }
