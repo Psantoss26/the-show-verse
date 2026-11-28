@@ -5972,17 +5972,19 @@ html[data-android-app] .sv-upage-aurora { filter: none; }
   animation-play-state: paused;
 }
 @media (max-width: 767px), (hover: none) and (pointer: coarse) {
-  /* FONDO QUIETO en el móvil y en la app (2026-11-28). Aun sin `filter` (ver
-     el bloque de la app), un fondo que se mueve ensucia la pantalla entera en
-     cada fotograma y obliga a recomponer el cristal de encima, y la entrada del
-     título, los botones y el contenido se notaba ralentizada. Pausadas, las
-     animaciones no avanzan de t=0: cada mancha, icono y brasa se queda en el
-     punto que marca su retardo negativo, el mismo encuadre que al entrar, y se
-     pinta una sola vez. Sin capas propias (`will-change`) para que el fondo
-     entero sea una sola textura. */
-  :is(.sv-upage-blob, .sv-upage-aurora, .sv-upage-icon, .sv-upage-ember) {
-    animation-play-state: paused;
+  /* FONDO SENCILLO en el móvil y en la app (2026-11-28): solo las tres manchas
+     del color de la página, quietas, como antes del fondo animado. Un fondo
+     que se mueve ensucia la pantalla entera en cada fotograma y obliga a
+     recomponer el cristal de encima (la entrada del título, los botones y el
+     contenido se notaba ralentizada), y Pablo no quiere aurora, iconos,
+     brasas ni grano aquí. Sin capas propias (`will-change`): el fondo entero
+     es una sola textura que se pinta una vez. */
+  .sv-upage-blob {
+    animation: none;
     will-change: auto;
+  }
+  .sv-upage-bg :is(.sv-upage-fx, .sv-upage-grain) {
+    display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -36,14 +36,13 @@ test("la aurora tampoco usa filter en la app de Android", () => {
   assert.match(appBlock(".sv-upage-aurora"), /filter:\s*none/);
 });
 
-// Móvil y app (2026-11-28): el fondo queda QUIETO. Aun sin `filter`, moverlo
-// ensucia la pantalla entera en cada fotograma y la entrada del título, los
-// botones y el contenido iba ralentizada. Pausadas en t=0, cada pieza se queda
-// en el punto que marca su retardo negativo.
+// Móvil y app (2026-11-28): fondo sencillo, solo las tres manchas del color de
+// la página y quietas, como antes del fondo animado. Moverlo ensuciaba la
+// pantalla entera en cada fotograma y la entrada del contenido iba ralentizada.
 const MOBILE_MEDIA = "@media (max-width: 767px), (hover: none) and (pointer: coarse)";
 const mobileBlock = () => {
-  const start = css.indexOf(`${MOBILE_MEDIA} {\n  /* FONDO QUIETO`);
-  assert.ok(start >= 0, "falta el bloque del fondo quieto en móvil");
+  const start = css.indexOf(`${MOBILE_MEDIA} {\n  /* FONDO SENCILLO`);
+  assert.ok(start >= 0, "falta el bloque del fondo sencillo en móvil");
   let depth = 0;
   for (let i = css.indexOf("{", start); i < css.length; i++) {
     if (css[i] === "{") depth++;
@@ -52,15 +51,15 @@ const mobileBlock = () => {
   throw new Error("bloque sin cerrar");
 };
 
-test("en móvil y en la app el fondo de las páginas de usuario no se anima", () => {
-  const block = mobileBlock();
-  const rule = block.match(/:is\(\.sv-upage-blob, \.sv-upage-aurora, \.sv-upage-icon, \.sv-upage-ember\)\s*\{([^}]*)\}/);
-  assert.ok(rule, "regla de pausa para manchas, aurora, iconos y brasas");
-  assert.match(rule[1], /animation-play-state:\s*paused/);
+test("en móvil y en la app las manchas del fondo no se animan ni tienen capa propia", () => {
+  const rule = mobileBlock().match(/\.sv-upage-blob\s*\{([^}]*)\}/);
+  assert.ok(rule, "regla de las manchas");
+  assert.match(rule[1], /animation:\s*none/);
   assert.match(rule[1], /will-change:\s*auto/);
 });
 
-test("el fondo quieto no quita las animaciones (se congelan en su punto de inicio)", () => {
-  assert.doesNotMatch(mobileBlock(), /animation:\s*none/);
-  assert.doesNotMatch(mobileBlock(), /display:\s*none/);
+test("en móvil y en la app el fondo no lleva aurora, iconos, brasas ni grano", () => {
+  const rule = mobileBlock().match(/\.sv-upage-bg :is\(\.sv-upage-fx, \.sv-upage-grain\)\s*\{([^}]*)\}/);
+  assert.ok(rule, "regla que oculta la capa de efectos y el grano");
+  assert.match(rule[1], /display:\s*none/);
 });

@@ -12,7 +12,8 @@
 //
 // Solo se anima `transform` y `opacity` (compositor, sin repintar). Se pausa
 // con un modal o una vista lateral abiertos y desaparece el movimiento con
-// `prefers-reduced-motion`.
+// `prefers-reduced-motion`. En el móvil y en la app solo quedan las manchas,
+// quietas (bloque «FONDO SENCILLO» de globals.css).
 
 "use client";
 
