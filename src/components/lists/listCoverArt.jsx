@@ -132,7 +132,7 @@ export function PosterCover({ src, alt = "", priority = false }) {
 
 // Acabado del marco de la portada (cristal, esquinas y sombra). La FORMA la
 // pone CoverShape, que persiste entre modos para poder animar el cambio.
-export const POSTER_FRAME_VISUAL = 'overflow-hidden rounded-2xl bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/35 shadow-[0_24px_70px_rgba(0,0,0,0.35)] backdrop-blur-[28px]'
+export const POSTER_FRAME_VISUAL = 'overflow-hidden rounded-card bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/35 shadow-[0_24px_70px_rgba(0,0,0,0.35)] backdrop-blur-[28px]'
 
 // Portada BACKDROP de una lista: no tiene imagen horizontal propia, así que la
 // caja 16:9 se llena con una «estantería» de los pósters de sus títulos, enteros

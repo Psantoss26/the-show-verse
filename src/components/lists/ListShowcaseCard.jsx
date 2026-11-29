@@ -58,7 +58,7 @@ function PosterRow({ posters, loading, pulse, alt }) {
         {Array.from({ length: ROW_POSTER_SLOTS }, (_, index) => (
           <div
             key={index}
-            className={`aspect-[2/3] w-[calc((100%-4*0.375rem)/5)] rounded-lg bg-white/[0.06] ${pulse ? "animate-pulse" : ""}`}
+            className={`aspect-[2/3] w-[calc((100%-4*0.375rem)/5)] rounded-card bg-white/[0.06] ${pulse ? "animate-pulse" : ""}`}
           />
         ))}
       </div>
@@ -76,7 +76,7 @@ function PosterRow({ posters, loading, pulse, alt }) {
       {posters.slice(0, ROW_POSTER_SLOTS).map((src, index) => (
         <div
           key={`${src}-${index}`}
-          className="relative aspect-[2/3] w-[calc((100%-4*0.375rem)/5)] overflow-hidden rounded-lg"
+          className="relative aspect-[2/3] w-[calc((100%-4*0.375rem)/5)] overflow-hidden rounded-card"
         >
           {/* Solo la imagen: sin marco, fondo ni sombra que dibujen un borde. */}
           <OptimizedImage
@@ -143,11 +143,11 @@ export default function ListShowcaseCard({
       <CardWrapper
         href={href}
         externalHref={externalHref}
-        className="group block h-full rounded-3xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400"
+        className="group block h-full rounded-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-400"
       >
         <article
           data-list-showcase-card={source}
-          className={`relative isolate flex h-full flex-col overflow-hidden rounded-3xl transform-gpu transition-all duration-500 ${LIQUID_GLASS_CARD} ${hoverEffects ? CARD_HOVER_CLASS : ""}`}
+          className={`relative isolate flex h-full flex-col overflow-hidden rounded-card transform-gpu transition-all duration-500 ${LIQUID_GLASS_CARD} ${hoverEffects ? CARD_HOVER_CLASS : ""}`}
         >
           <LiquidGlassOpticalLayers />
 

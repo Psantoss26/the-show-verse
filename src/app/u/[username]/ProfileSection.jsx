@@ -201,7 +201,7 @@ const PROFILE_REVIEW_POSTER_CLASS =
 // 1280 px y 199×112 desde 1536). Los mismos tamaños que en Social, con
 // container queries porque el perfil también se pinta en el panel lateral.
 const ACTIVITY_BACKDROP_CLASS =
-  "aspect-video w-[8.9rem] rounded-lg @[1280px]/detail-page:w-[10.67rem] @[1536px]/detail-page:w-[12.45rem]";
+  "aspect-video w-[8.9rem] rounded-card @[1280px]/detail-page:w-[10.67rem] @[1536px]/detail-page:w-[12.45rem]";
 const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} rounded-lg`;
 const ACTIVITY_REVIEW_POSTER_CLASS = `${PROFILE_REVIEW_POSTER_CLASS} rounded-lg`;
 
@@ -1378,7 +1378,7 @@ function DiaryGroupedEpisodeRow({ item, stillPath }) {
         onClick={previewClick(item, { mediaType: "tv", episode: getEpisodePreview(item) })}
         className="flex items-center gap-3 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70"
       >
-        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg shadow-md sm:w-28">
+        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-card shadow-md sm:w-28">
           {imagePath ? (
             <OptimizedImage src={`https://image.tmdb.org/t/p/w780${imagePath}`} alt="" className="h-full w-full object-cover" loading="lazy" />
           ) : (
@@ -1445,7 +1445,7 @@ function DiaryGroupedEpisodesModal({ entry, onClose }) {
         <div className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-[radial-gradient(circle_at_12%_0%,rgba(16,185,129,0.12),transparent_34%),linear-gradient(135deg,rgba(255,255,255,0.05),transparent_42%)]" aria-hidden="true" />
         <header className="flex w-full shrink-0 items-center justify-between gap-4 bg-white/[0.025] px-5 py-4 sm:px-8 sm:pb-6 sm:pt-8">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-lg shadow-inner sm:w-12">
+            <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-card shadow-inner sm:w-12">
               {posterPath ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${posterPath}`} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
             </div>
             <div className="min-w-0">

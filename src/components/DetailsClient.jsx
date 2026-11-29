@@ -10695,7 +10695,7 @@ export default function DetailsClient({
                 {/* Este es el recuadro completo que se inclina */}
                 <div
                   ref={posterTiltRef}
-                  className={`relative rounded-none sm:rounded-2xl overflow-visible sm:overflow-hidden bg-transparent will-change-transform poster-tilt-corner-mask ${
+                  className={`relative rounded-none sm:rounded-card overflow-visible sm:overflow-hidden bg-transparent will-change-transform poster-tilt-corner-mask ${
                     posterChromeReady
                       ? "sm:shadow-2xl sm:shadow-black/80 sm:bg-black/40"
                       : ""
@@ -10714,7 +10714,7 @@ export default function DetailsClient({
                 >
                   {/* Borde premium suavizado en la capa superior para evitar entrecortados */}
                   {posterChromeReady && (
-                    <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-white/15 z-30 hidden sm:block" />
+                    <div className="pointer-events-none absolute inset-0 rounded-card ring-1 ring-white/15 z-30 hidden sm:block" />
                   )}
 
                   {/* MÓVIL: el hueco de la portada FIJA (MobileHeroCover, en
@@ -11886,7 +11886,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                           <SwiperSlide key={actor.id}>
                             <Link
                               href={`/details/person/${actor.id}`}
-                              className="block group relative bg-zinc-900 rounded-xl overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
+                              className="block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
                             >
                               <div className="aspect-[2/3] overflow-hidden relative">
                                 {actor.profile_path ? (
@@ -11991,8 +11991,8 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                           const enableHover =
                             supportsHover && !isMobileViewport;
                           const recCardClass = enableHover
-                            ? "block group relative bg-zinc-900 rounded-xl overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
-                            : "block relative bg-zinc-900 rounded-xl overflow-hidden shadow-md";
+                            ? "block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
+                            : "block relative bg-zinc-900 rounded-card overflow-hidden shadow-md";
                           const recImageClass = enableHover
                             ? "w-full h-full object-cover transition-transform duration-500 ease-out sv-crisp-zoom [--sv-zoom:1.1] group-hover:scale-100"
                             : "w-full h-full object-cover";
@@ -12120,8 +12120,8 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                           const enableHover =
                             supportsHover && !isMobileViewport;
                           const colCardClass = enableHover
-                            ? "block group relative bg-zinc-900 rounded-xl overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
-                            : "block relative bg-zinc-900 rounded-xl overflow-hidden shadow-md";
+                            ? "block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
+                            : "block relative bg-zinc-900 rounded-card overflow-hidden shadow-md";
                           const colImageClass = enableHover
                             ? "w-full h-full object-cover transition-transform duration-500 ease-out sv-crisp-zoom [--sv-zoom:1.1] group-hover:scale-100"
                             : "w-full h-full object-cover";
@@ -12537,7 +12537,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                     className="h-full pt-1 pb-3"
                                   >
                                     <div
-                                      className={`w-full overflow-hidden rounded-xl bg-zinc-900 shadow-md animate-pulse ${aspect}`}
+                                      className={`w-full overflow-hidden rounded-card bg-zinc-900 shadow-md animate-pulse ${aspect}`}
                                       aria-hidden="true"
                                     />
                                   </SwiperSlide>
@@ -12667,7 +12667,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                           }}
                                           // Solo la tarjeta seleccionada dibuja su borde verde. Las
                                           // demás permanecen limpias, incluso al hacer hover.
-                                          className={`group relative w-full rounded-xl overflow-hidden bg-zinc-900 shadow-md cursor-pointer
+                                          className={`group relative w-full rounded-card overflow-hidden bg-zinc-900 shadow-md cursor-pointer
                         transition-all duration-300 transform-gpu hover:-translate-y-1
                         after:pointer-events-none after:absolute after:inset-0 after:z-30 after:rounded-[inherit] after:content-[''] after:transition-shadow after:duration-300
                         ${
@@ -12752,13 +12752,13 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                           icon={MonitorPlay}
                         />
 
-                        <div className="rounded-2xl p-0 mb-10">
+                        <div className="rounded-card p-0 mb-10">
                           {videosLoading && (
                             <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
                               {Array.from({ length: 4 }).map((_, index) => (
                                 <div
                                   key={index}
-                                  className="relative isolate overflow-hidden rounded-2xl border border-transparent bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu animate-pulse sm:border-white/5"
+                                  className="relative isolate overflow-hidden rounded-card border border-transparent bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu animate-pulse sm:border-white/5"
                                   aria-hidden="true"
                                 >
                                   <div className="relative z-10 aspect-video bg-white/5">
@@ -12831,7 +12831,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                       type="button"
                                       onClick={() => openVideo(v)}
                                       aria-label={v.name || "Ver vídeo"}
-                                      className="relative isolate w-full h-full text-left flex flex-col rounded-2xl overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu transition-all group"
+                                      className="relative isolate w-full h-full text-left flex flex-col rounded-card overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu transition-all group"
                                     >
                                       <div className="relative z-10 aspect-video overflow-hidden">
                                         <OptimizedImage
@@ -12939,7 +12939,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                               {Array.from({ length: 5 }).map((_, index) => (
                                 <div
                                   key={index}
-                                  className="relative isolate overflow-hidden rounded-2xl border border-transparent bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu animate-pulse sm:border-white/5"
+                                  className="relative isolate overflow-hidden rounded-card border border-transparent bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu animate-pulse sm:border-white/5"
                                   aria-hidden="true"
                                 >
                                   <div className="relative z-10 aspect-square bg-white/5">
@@ -12962,7 +12962,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                             soundtrackTracks.length === 0 && (
                               // Sin borde en reposo, igual que las tarjetas de pista
                               // de al lado. Sin anillo de hover: no es interactivo.
-                              <div className="relative isolate overflow-hidden rounded-2xl bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu p-5 text-sm text-zinc-400">
+                              <div className="relative isolate overflow-hidden rounded-card bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu p-5 text-sm text-zinc-400">
                                 <div className="relative z-10">
                                   {soundtrackError ||
                                     "No se encontraron canciones de Spotify para este título."}
@@ -13008,7 +13008,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                       aria-label={
                                         track.trackName || "Reproducir música"
                                       }
-                                      className="relative isolate w-full h-full text-left flex flex-col rounded-2xl overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu transition-all group"
+                                      className="relative isolate w-full h-full text-left flex flex-col rounded-card overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu transition-all group"
                                     >
                                       <div className="relative z-10 aspect-square overflow-hidden bg-black/40">
                                         {/* Fondo desenfocado para rellenar los bordes de la portada cuadrada */}
@@ -13121,7 +13121,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                             brillo, con lo que no dejaba pasar el color del fondo
                             y se leía como un panel gris. */}
                         <div
-                          className={`mt-3 sm:mt-4 relative isolate overflow-hidden rounded-2xl transform-gpu ${LIQUID_GLASS_BAR}`}
+                          className={`mt-3 sm:mt-4 relative isolate overflow-hidden rounded-card transform-gpu ${LIQUID_GLASS_BAR}`}
                         >
                           <LiquidGlassOpticalLayers />
                           {/* Header del bloque */}
@@ -13163,7 +13163,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                   leerse como UNA superficie de vidrio. Aquí solo
                                   queda el tinte de color. */}
                               <div
-                                className="relative isolate overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-emerald-500/15 via-emerald-500/[0.04] to-transparent"
+                                className="relative isolate overflow-hidden rounded-card p-5 bg-gradient-to-br from-emerald-500/15 via-emerald-500/[0.04] to-transparent"
                               >
                                 <div className="relative z-10 mb-4 flex items-center gap-3">
                                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-white shadow-lg shadow-emerald-500/20">
@@ -13200,7 +13200,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                   leerse como UNA superficie de vidrio. Aquí solo
                                   queda el tinte de color. */}
                               <div
-                                className="relative isolate overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-rose-500/15 via-rose-500/[0.04] to-transparent"
+                                className="relative isolate overflow-hidden rounded-card p-5 bg-gradient-to-br from-rose-500/15 via-rose-500/[0.04] to-transparent"
                               >
                                 <div className="relative z-10 mb-4 flex items-center gap-3">
                                   <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500 text-white shadow-lg shadow-rose-500/20">
@@ -13257,7 +13257,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                           bloque se iba a gris y el texto dejaba de leerse. Mismo
                           vidrio, un punto menos encendido. */}
                       <div
-                        className={`relative isolate overflow-hidden rounded-2xl transform-gpu ${LIQUID_GLASS_HOST} ${LIQUID_GLASS_ELEVATION}`}
+                        className={`relative isolate overflow-hidden rounded-card transform-gpu ${LIQUID_GLASS_HOST} ${LIQUID_GLASS_ELEVATION}`}
                       >
                         <LiquidGlassOpticalLayers />
                         {/* Filtros: Populares / Recientes y «Más likes». */}
@@ -13415,7 +13415,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                     // de la página, así que llevan el acabado
                                     // completo y sin sombra (varias sombras juntas
                                     // forman una banda oscura detrás del grupo).
-                                    "group relative isolate flex flex-col overflow-hidden rounded-3xl transform-gpu transition-all duration-500",
+                                    "group relative isolate flex flex-col overflow-hidden rounded-card transform-gpu transition-all duration-500",
                                     LIQUID_GLASS_CARD,
                                     "hover:brightness-110",
                                     disabled

@@ -259,7 +259,7 @@ export function FollowingActivityAvatars({ data, mediaType, onOpen, compact = fa
 function ReviewQuote({ review }) {
   const [revealed, setRevealed] = useState(!review.spoiler);
   return (
-    <figure className="mt-3 rounded-2xl bg-black/25 p-3">
+    <figure className="mt-3 rounded-card bg-black/25 p-3">
       <MessageSquareQuote aria-hidden="true" strokeWidth={2.5} className="mb-1.5 h-4 w-4 text-violet-400" />
       <blockquote className="relative">
         <p className={`whitespace-pre-line text-sm leading-relaxed text-zinc-200 ${revealed ? "" : "select-none blur-[5px]"}`} aria-hidden={!revealed}>
@@ -298,7 +298,7 @@ function PersonRow({ item, mediaType, onNavigate }) {
   const marks = activityMarks(item, mediaType);
   const marksLabel = marks.map((mark) => mark.label).join(", ");
   return (
-    <li className="rounded-2xl bg-white/[0.03] p-4 transition-colors duration-300 hover:bg-white/[0.05]">
+    <li className="rounded-card bg-white/[0.03] p-4 transition-colors duration-300 hover:bg-white/[0.05]">
       <Link
         href={`/u/${encodeURIComponent(item.user.username)}`}
         onClick={onNavigate}

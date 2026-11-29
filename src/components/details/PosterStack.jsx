@@ -58,7 +58,7 @@ export default function PosterStack({
                     >
                         <div
                             className={`
-                relative h-40 w-28 overflow-hidden rounded-xl bg-zinc-900 shadow-2xl transition-all duration-300
+                relative h-40 w-28 overflow-hidden rounded-card bg-zinc-900 shadow-2xl transition-all duration-300
                 ${isHover
                                     ? 'scale-110 shadow-[0_0_30px_rgba(99,102,241,0.5)]'
                                     : 'scale-100 shadow-black/60'

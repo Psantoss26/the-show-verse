@@ -467,7 +467,7 @@ const CalendarListCard = memo(function CalendarListCard({
         className="block relative overflow-hidden bg-zinc-900/30 rounded-xl hover:bg-zinc-900/60 transition-colors group"
       >
         <div className="relative flex items-center gap-2 sm:gap-6 p-1.5 sm:p-4 pr-4 transition-all">
-          <div className="w-[140px] sm:w-[210px] aspect-video rounded-lg relative shadow-md bg-zinc-900 shrink-0">
+          <div className="w-[140px] sm:w-[210px] aspect-video rounded-card relative shadow-md bg-zinc-900 shrink-0">
             <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
               <TmdbBackdrop
                 path={item.backdropPath}
@@ -571,7 +571,7 @@ const CalendarGridCard = memo(function CalendarGridCard({
     >
       <Link href={item.href} className="block">
         {/* Hover SOLO en escritorio: en táctil se queda "pegado". */}
-        <div className="relative aspect-[2/3] group overflow-hidden rounded-xl bg-zinc-900 shadow-md lg:hover:shadow-yellow-900/20 transition-all sv-card-sheen">
+        <div className="relative aspect-[2/3] group overflow-hidden rounded-card bg-zinc-900 shadow-md lg:hover:shadow-yellow-900/20 transition-all sv-card-sheen">
           <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
             <TmdbPoster
               path={item.posterPath}

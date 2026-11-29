@@ -498,7 +498,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
             key={mediaKey}
             dir={dir}
             enterClass="sv-story-card"
-            className="relative aspect-[2/3] w-[min(100cqw,66.6667cqh)] overflow-hidden rounded-2xl bg-zinc-900 shadow-2xl"
+            className="relative aspect-[2/3] w-[min(100cqw,66.6667cqh)] overflow-hidden rounded-card bg-zinc-900 shadow-2xl"
           >
             <Poster media={media} size="w500" className="absolute inset-0 h-full w-full" />
           </StoryEnter>

@@ -408,7 +408,7 @@ export default function AwardCard({ item, enableHover = false }) {
 
   return (
     <article
-      className={`block group relative bg-zinc-900 rounded-xl overflow-hidden shadow-md transform-gpu transition-all duration-300 motion-reduce:transition-none ${
+      className={`block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md transform-gpu transition-all duration-300 motion-reduce:transition-none ${
         enableHover
           ? "hover:-translate-y-1 hover:brightness-110 hover:shadow-yellow-900/20"
           : ""
@@ -507,7 +507,7 @@ export function AwardRow({ item }) {
   const groupLabel = formatAwardGroupName(item?.groupName);
 
   return (
-    <article className="flex items-center gap-3.5 rounded-2xl bg-black/15 p-3">
+    <article className="flex items-center gap-3.5 rounded-card bg-black/15 p-3">
       <div
         className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl"
         style={{ background: visual.background }}

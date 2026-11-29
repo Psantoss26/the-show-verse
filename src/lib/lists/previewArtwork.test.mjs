@@ -172,7 +172,7 @@ test("grid replica las tarjetas de DetailsClient y lista muestra cinco posters c
   assert.match(showcaseCard, /<PosterRow/);
   assert.match(showcaseCard, /LIQUID_GLASS_CARD/);
   assert.match(showcaseCard, /<LiquidGlassOpticalLayers/);
-  assert.match(showcaseCard, /rounded-3xl/);
+  assert.match(showcaseCard, /rounded-card/);
   assert.match(showcaseCard, /h-52/);
   assert.doesNotMatch(showcaseCard, /<ListCoverBackdropCollage/);
   assert.match(

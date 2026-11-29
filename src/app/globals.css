@@ -148,6 +148,12 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  /* Radio único de las tarjetas (pósters, listas, temporadas, episodios,
+     reparto, paneles) en páginas de usuario y fichas: `rounded-card`.
+     Imágenes, máscaras y skeletons interiores lo heredan con
+     `rounded-[inherit]` o usan `rounded-card` también. Botones, píldoras,
+     avatares, hojas y modales NO lo usan. */
+  --radius-card: 8px;
 }
 
 /* Reserva SIEMPRE el hueco de la barra de scroll vertical. Sin esto, al abrir

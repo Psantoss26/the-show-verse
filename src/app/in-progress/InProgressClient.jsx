@@ -967,7 +967,7 @@ const InProgressCard = memo(function InProgressCard({
         >
           <div className="relative flex items-center gap-2 sm:gap-6 p-1.5 sm:p-4">
             {/* Backdrop image - same size as History list view */}
-            <div className="w-[180px] sm:w-[280px] aspect-video rounded-lg overflow-hidden relative shadow-md shrink-0">
+            <div className="w-[180px] sm:w-[280px] aspect-video rounded-card overflow-hidden relative shadow-md shrink-0">
               <SmartBackdrop item={item} title={title} />
             </div>
 
@@ -1042,7 +1042,7 @@ const InProgressCard = memo(function InProgressCard({
     return (
       <div className={enterClass("sv-progress-rise").trim() || undefined} style={enterStyle(animDelay)}>
         <Link href={href} prefetch={false} onClick={onPreviewClick} className="block">
-          <div className={`relative ${imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"} group rounded-xl overflow-hidden shadow-md lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen`}>
+          <div className={`relative ${imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"} group rounded-card overflow-hidden shadow-md lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen`}>
             {imageMode === "backdrop" ? (
               <SmartBackdrop item={item} title={title} />
             ) : (
@@ -1233,7 +1233,7 @@ function SkeletonCard({ viewMode = "cards" }) {
   if (viewMode === "compact") {
     return (
       <div className="flex items-center gap-3 sm:gap-4 p-2 sm:p-3 rounded-xl bg-zinc-900/40 border border-white/5 animate-pulse">
-        <div className="w-[52px] sm:w-[60px] aspect-[2/3] rounded-lg bg-zinc-800 shrink-0" />
+        <div className="w-[52px] sm:w-[60px] aspect-[2/3] rounded-card bg-zinc-800 shrink-0" />
         <div className="flex-1 min-w-0 space-y-2">
           <div className="h-4 w-3/4 bg-zinc-800 rounded" />
           <div className="h-2.5 w-1/2 bg-zinc-800 rounded" />
@@ -1245,7 +1245,7 @@ function SkeletonCard({ viewMode = "cards" }) {
 
   if (viewMode === "poster") {
     return (
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-zinc-900 shadow-lg ring-1 ring-white/5 animate-pulse">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-card bg-zinc-900 shadow-lg ring-1 ring-white/5 animate-pulse">
         <div className="absolute inset-0 bg-gradient-to-br from-zinc-800/50 via-zinc-900/50 to-zinc-800/50" />
         <div
           className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-shimmer"

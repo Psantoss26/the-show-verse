@@ -1673,7 +1673,7 @@ function CalendarDrawerGroup({ entry, title, type, range }) {
                     href={subHref || "#"} prefetch
                     className="flex items-center gap-3 px-3 py-2.5 hover:bg-white/5 transition-colors group/sub"
                   >
-                    <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-lg shadow-sm">
+                    <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-card shadow-sm">
                       <EpisodeStillThumb
                         stillPath={finalStill}
                         pending={!finalStill && !episodeMetadataReady}
@@ -2194,7 +2194,7 @@ const HistoryItemCard = memo(function HistoryItemCard({
     <div
       className={`relative flex items-center gap-2 sm:gap-6 p-1.5 sm:p-4 pr-12 transition-all ${busy ? "opacity-50 pointer-events-none grayscale" : ""}`}
     >
-      <div className="w-[140px] sm:w-[210px] aspect-video rounded-lg relative shadow-md shrink-0">
+      <div className="w-[140px] sm:w-[210px] aspect-video rounded-card relative shadow-md shrink-0">
         <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
           <div className="absolute inset-0 w-full h-full">
             <div
@@ -2388,7 +2388,7 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
   const CardInner = (
     <HoverExpandCard
       cellClassName={imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"}
-      className={`compact-card group overflow-hidden rounded-lg shadow-md ${disabledCls}`}
+      className={`compact-card group overflow-hidden rounded-card shadow-md ${disabledCls}`}
       // El contador de episodios agrupados NO crece con la tarjeta: va fuera de
       // ella y solo acompaña a su esquina (ver HoverExpandCard). Fuera, ya no lo
       // recortan las esquinas redondeadas ni lo tapa la confirmación de borrar.
@@ -2599,7 +2599,7 @@ const HistoryGridCard = memo(function HistoryGridCard({
     <div
       className={[
         // IMPORTANTE: hover SOLO en desktop para evitar "hover pegajoso" en móvil
-        `relative ${imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"} group overflow-hidden rounded-xl shadow-md`,
+        `relative ${imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"} group overflow-hidden rounded-card shadow-md`,
         "lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen",
         disabledCls,
       ].join(" ")}
@@ -2761,7 +2761,7 @@ function EpisodeSubItem({
         onClick={onPreviewClick}
         className={`flex items-center gap-3 p-3 ${isBusy ? "opacity-50 pointer-events-none" : ""}`}
       >
-        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 shadow-md sm:w-28">
+        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-card border border-white/10 shadow-md sm:w-28">
           <EpisodeStillThumb
             stillPath={stillPath || entry?.still_path || entry?.stillPath || null}
             pending={metadataPending}
@@ -2913,7 +2913,7 @@ function ExpandedGroupPanel({
 
         <header className="flex w-full shrink-0 items-center justify-between gap-4 bg-white/[0.025] px-5 py-4 sm:px-8 sm:pb-6 sm:pt-8">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-xl border border-white/10 shadow-inner sm:w-12">
+            <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-card border border-white/10 shadow-inner sm:w-12">
               <Poster entry={entry} className="w-full h-full" />
             </div>
             <div className="min-w-0">

@@ -396,7 +396,7 @@ function PendingPreview({ username, items, onOpen }) {
                 key={`${item.mediaType}:${item.tmdbId}`}
                 href={href}
                 onClick={previewClick(item)}
-                className="group/poster absolute top-3 bottom-3 aspect-[2/3] overflow-hidden rounded-lg shadow-xl transition-all duration-300 ease-out hover:!z-50 hover:-translate-y-3 hover:scale-105 hover:shadow-[0_20px_40px_rgba(0,0,0,0.95)] focus-visible:outline-none"
+                className="group/poster absolute top-3 bottom-3 aspect-[2/3] overflow-hidden rounded-card shadow-xl transition-all duration-300 ease-out hover:!z-50 hover:-translate-y-3 hover:scale-105 hover:shadow-[0_20px_40px_rgba(0,0,0,0.95)] focus-visible:outline-none"
                 style={{ left: `${leftPercent}%`, zIndex: index + 1 }}
               >
                 {source ? (

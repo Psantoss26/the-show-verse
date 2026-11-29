@@ -49,7 +49,7 @@ export default function EpisodeCard({
       onFocus={onPrefetch}
       onTouchStart={onPrefetch}
       // Cristal de TARJETA compartido, sin sombra: van apiladas (ver SeasonCard).
-      className={`group relative isolate block w-full transform-gpu overflow-hidden rounded-2xl p-3 text-left ${LIQUID_GLASS_CARD} transition-all lg:hover:-translate-y-1 lg:hover:brightness-110`}
+      className={`group relative isolate block w-full transform-gpu overflow-hidden rounded-card p-3 text-left ${LIQUID_GLASS_CARD} transition-all lg:hover:-translate-y-1 lg:hover:brightness-110`}
       aria-label={`Ver episodio ${episodeNumber}: ${title}`}
     >
       <LiquidGlassOpticalLayers />
@@ -73,7 +73,7 @@ export default function EpisodeCard({
           // si los datos son más altos (en el móvil, fecha y duración no caben en
           // una fila), se estira hasta ellos. Así el margen del recuadro es el
           // mismo (`p-3`) por los cuatro lados.
-          className="relative aspect-video w-40 shrink-0 sm:w-[46%] sm:max-w-80 self-stretch overflow-hidden rounded-xl bg-zinc-900 shadow-lg shadow-black/40"
+          className="relative aspect-video w-40 shrink-0 sm:w-[46%] sm:max-w-80 self-stretch overflow-hidden rounded-card bg-zinc-900 shadow-lg shadow-black/40"
         >
           {stillPath ? (
             <OptimizedImage

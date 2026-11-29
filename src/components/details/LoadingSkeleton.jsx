@@ -3,7 +3,7 @@
 
 export function PosterSkeleton() {
   return (
-    <div className="aspect-[2/3] rounded-xl overflow-hidden bg-neutral-900 relative">
+    <div className="aspect-[2/3] rounded-card overflow-hidden bg-neutral-900 relative">
       <div className="absolute inset-0 bg-gradient-to-br from-neutral-800 via-neutral-900 to-neutral-800 animate-pulse" />
       <div className="absolute inset-0 bg-gradient-to-t from-transparent via-white/5 to-transparent animate-shimmer" />
     </div>
@@ -13,7 +13,7 @@ export function PosterSkeleton() {
 export function CardSkeleton({ className = "" }) {
   return (
     <div
-      className={`rounded-xl overflow-hidden bg-neutral-900/50 backdrop-blur-sm relative ${className}`}
+      className={`rounded-card overflow-hidden bg-neutral-900/50 backdrop-blur-sm relative ${className}`}
     >
       <div className="p-4 space-y-3">
         <div className="h-4 bg-neutral-800 rounded-full w-3/4 animate-pulse" />
@@ -27,7 +27,7 @@ export function CardSkeleton({ className = "" }) {
 
 export function ScoreboardSkeleton() {
   return (
-    <div className="relative w-full overflow-hidden rounded-2xl bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-[50px] shadow-[0_15px_40px_-10px_rgba(0,0,0,0.8)]">
+    <div className="relative w-full overflow-hidden rounded-card bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-[50px] shadow-[0_15px_40px_-10px_rgba(0,0,0,0.8)]">
       <div className="py-3 px-4 flex items-center gap-4">
         {[1, 2, 3, 4].map((i) => (
           <div key={i} className="flex flex-col items-center gap-2">

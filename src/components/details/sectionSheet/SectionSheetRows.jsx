@@ -22,9 +22,9 @@ const ROW_LINK = `${ROW} ${LINK_STATES}`;
 // Personas y títulos: compacto hasta Full HD; más amplio en monitores grandes.
 const ROW_LINK_LARGE = `${ROW_BASE} gap-3 p-2.5 min-[1920px]:gap-4 min-[1920px]:p-3 ${LINK_STATES}`;
 const ROW_LINK_LARGE_CARD = `flex items-center ${LIST_ROW_SURFACE} ${LIST_ROW_SURFACE_HOVER} gap-3 p-2.5 min-[1920px]:gap-4 min-[1920px]:p-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400`;
-const LARGE_POSTER = "aspect-[2/3] w-16 min-[1920px]:w-20 rounded-xl";
+const LARGE_POSTER = "aspect-[2/3] w-16 min-[1920px]:w-20 rounded-card";
 // Backdrop en lugar del póster: más ancho, con el alto de la fila de póster.
-const BACKDROP_MEDIA = "aspect-video w-[132px] sm:w-[180px] min-[1920px]:w-[220px] rounded-xl";
+const BACKDROP_MEDIA = "aspect-video w-[132px] sm:w-[180px] min-[1920px]:w-[220px] rounded-card";
 
 function tmdbImage(path, size) {
   return path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
@@ -281,7 +281,7 @@ export function VideoRow({ video, onPlay }) {
       : null;
   return (
     <button type="button" onClick={() => onPlay?.(video)} className={`${ROW_LINK} w-full text-left`}>
-      <span className="relative aspect-video w-36 shrink-0 overflow-hidden rounded-xl bg-zinc-900">
+      <span className="relative aspect-video w-36 shrink-0 overflow-hidden rounded-card bg-zinc-900">
         {videoThumbUrl(video) ? (
           <OptimizedImage src={videoThumbUrl(video)} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />
         ) : null}
@@ -341,7 +341,7 @@ export function ListRow({ row, onNavigate }) {
           previews.map((src, index) => (
             <span
               key={src}
-              className="absolute top-0 aspect-[2/3] h-[4.5rem] overflow-hidden rounded-lg bg-zinc-900 shadow-lg shadow-black/50 ring-1 ring-black/40"
+              className="absolute top-0 aspect-[2/3] h-[4.5rem] overflow-hidden rounded-card bg-zinc-900 shadow-lg shadow-black/50 ring-1 ring-black/40"
               style={{ left: `${index * 0.75}rem`, zIndex: previews.length - index }}
             >
               <OptimizedImage src={src} alt="" className="h-full w-full object-cover" loading="lazy" decoding="async" />

@@ -156,7 +156,7 @@ export default function SeasonCard({
       {...titlePeekSeasonAttrs(showId, seasonNumber)}
       // Cristal de TARJETA compartido: van en rejilla, así que sin sombra propia
       // (varias sombras juntas forman una banda oscura detrás del grupo).
-      className={`group relative isolate flex w-full transform-gpu overflow-hidden rounded-2xl text-left ${modal ? "gap-3.5 p-3" : "gap-4 p-3"} ${LIQUID_GLASS_CARD} transition-all ${
+      className={`group relative isolate flex w-full transform-gpu overflow-hidden rounded-card text-left ${modal ? "gap-3.5 p-3" : "gap-4 p-3"} ${LIQUID_GLASS_CARD} transition-all ${
         hoverLift && enableHover ? "hover:-translate-y-1 hover:brightness-110" : ""
       }`}
       aria-label={`Ver ${title}${subtitle ? `: ${subtitle}` : ""}`}
@@ -179,7 +179,7 @@ export default function SeasonCard({
       <span
         // `self-start`: si la columna de datos es más alta, el flex estiraría
         // el póster y rompería su 2:3.
-        className={`relative z-10 aspect-[2/3] shrink-0 self-start overflow-hidden rounded-xl bg-white/[0.04] shadow-lg shadow-black/40 ${
+        className={`relative z-10 aspect-[2/3] shrink-0 self-start overflow-hidden rounded-card bg-white/[0.04] shadow-lg shadow-black/40 ${
           modal ? "w-32" : compact ? "w-32 sm:w-28" : "w-32 sm:w-36 lg:w-40"
         }`}
       >
@@ -319,7 +319,7 @@ export function SeasonPosterCard({
         {...titlePeekSeasonAttrs(showId, seasonNumber)}
         aria-label={`Ver ${title}${subtitle ? `: ${subtitle}` : ""}`}
         title={title}
-        className={`group relative block aspect-[2/3] w-full overflow-hidden rounded-xl bg-white/[0.04] shadow-md transition-shadow duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${enableHover ? "lg:hover:shadow-yellow-900/20" : ""}`}
+        className={`group relative block aspect-[2/3] w-full overflow-hidden rounded-card bg-white/[0.04] shadow-md transition-shadow duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${enableHover ? "lg:hover:shadow-yellow-900/20" : ""}`}
       >
         {poster ? (
           <OptimizedImage

@@ -1993,7 +1993,7 @@ const FavoriteCard = memo(function FavoriteCard({
             <SmartPoster item={item} title={title} mode={effectiveImageMode} />
           }
           // El tamaño de backdrop de siempre de estas páginas.
-          mediaClassName="aspect-video w-[180px] sm:w-[280px] rounded-lg shadow-md"
+          mediaClassName="aspect-video w-[180px] sm:w-[280px] rounded-card shadow-md"
           className="relative overflow-hidden"
           surface="card"
         />
@@ -2017,7 +2017,7 @@ const FavoriteCard = memo(function FavoriteCard({
         >
           <HoverExpandCard
             cellClassName={aspectRatio}
-            className="group overflow-hidden rounded-lg shadow-md"
+            className="group overflow-hidden rounded-card shadow-md"
           >
             <HoverExpandZoom>
               <SmartPoster item={item} title={title} mode={effectiveImageMode} />
@@ -2050,7 +2050,7 @@ const FavoriteCard = memo(function FavoriteCard({
         className="block"
       >
         <div
-          className={`relative ${aspectRatio} group rounded-xl overflow-hidden shadow-md lg:hover:shadow-red-900/20 transition-shadow duration-300 sv-card-sheen`}
+          className={`relative ${aspectRatio} group rounded-card overflow-hidden shadow-md lg:hover:shadow-red-900/20 transition-shadow duration-300 sv-card-sheen`}
         >
           <SmartPoster item={item} title={title} mode={effectiveImageMode} />
           <FavoriteHoverIndicator

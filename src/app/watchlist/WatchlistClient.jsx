@@ -1734,7 +1734,7 @@ const WatchlistCard = memo(function WatchlistCard({
             <SmartPoster item={item} title={title} mode={effectiveImageMode} />
           }
           // El tamaño de backdrop de siempre de estas páginas.
-          mediaClassName="aspect-video w-[180px] sm:w-[280px] rounded-lg shadow-md"
+          mediaClassName="aspect-video w-[180px] sm:w-[280px] rounded-card shadow-md"
           className="relative overflow-hidden"
           surface="card"
         />
@@ -1758,7 +1758,7 @@ const WatchlistCard = memo(function WatchlistCard({
         >
           <HoverExpandCard
             cellClassName={aspectRatio}
-            className="group overflow-hidden rounded-lg shadow-md"
+            className="group overflow-hidden rounded-card shadow-md"
             onMouseEnter={handleHover}
           >
             <HoverExpandZoom>
@@ -1786,7 +1786,7 @@ const WatchlistCard = memo(function WatchlistCard({
         className="block"
       >
         <div
-          className={`relative ${aspectRatio} group rounded-xl overflow-hidden shadow-md lg:hover:shadow-blue-900/20 transition-shadow duration-300 sv-card-sheen`}
+          className={`relative ${aspectRatio} group rounded-card overflow-hidden shadow-md lg:hover:shadow-blue-900/20 transition-shadow duration-300 sv-card-sheen`}
           onMouseEnter={handleHover}
         >
           <SmartPoster item={item} title={title} mode={effectiveImageMode} />

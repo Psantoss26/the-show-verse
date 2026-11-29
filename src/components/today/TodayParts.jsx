@@ -241,7 +241,7 @@ export function TodayHero({ story, tz, onPlay, onOpenPerson }) {
           aria-label={`Reproducir la historia de ${story.media.title}`}
           className="mx-auto my-5 block w-[38%] max-w-[170px] transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-none"
         >
-          <Poster media={story.media} size="w342" className="aspect-[2/3] w-full rounded-xl shadow-2xl" />
+          <Poster media={story.media} size="w342" className="aspect-[2/3] w-full rounded-card shadow-2xl" />
         </button>
 
         <TitleLink media={story.media} className="block truncate text-xl font-bold text-white hover:underline">
@@ -275,7 +275,7 @@ export function TodayHighlightCard({ action, tz, onOpenPerson }) {
   return (
     <article className={`flex items-center gap-3 rounded-2xl p-2.5 ${CARD_SURFACE}`}>
       <TitleLink media={action.media} className="shrink-0">
-        <Poster media={action.media} size="w154" className="aspect-[2/3] w-12 rounded-lg" />
+        <Poster media={action.media} size="w154" className="aspect-[2/3] w-12 rounded-card" />
       </TitleLink>
       <div className="min-w-0 flex-1">
         <TitleLink media={action.media} className="block truncate text-sm font-bold text-white hover:underline">
@@ -324,7 +324,7 @@ export function TodayForYouRow({ items }) {
         {items.map((item) => (
           <li key={item.key} className="w-[104px] shrink-0">
             <TitleLink media={item.media} className="group block">
-              <Poster media={item.media} className="aspect-[2/3] w-full rounded-lg" />
+              <Poster media={item.media} className="aspect-[2/3] w-full rounded-card" />
               <span className="mt-2 block truncate text-sm text-white">{item.media.title}</span>
               <span className="block truncate text-xs text-zinc-400">
                 {item.milestone ? milestoneLabel(item.milestone) : FOR_YOU_REASON[item.reason] || ""}

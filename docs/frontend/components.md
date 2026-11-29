@@ -7,6 +7,10 @@ tags: [area/frontend, type/referencia]
 
 Casi todos son Client Components (`"use client"`); consumen `useAuth()` de [[Frontend#Organización de src|AuthContext]] y la lógica de dominio de `src/lib` (ver [[Frontend-Lib]]). Los que renderizan `page.jsx` de una ruta completa se documentan también en [[app-router-pages]].
 
+## Radio de las tarjetas (`rounded-card`)
+
+Todas las tarjetas de las páginas de usuario (Favoritos, Pendientes, Historial, En progreso, Calendario, Hoy, Listas, Social, Perfil y Estadísticas) y de las fichas (`DetailsClient`, temporada, episodio, actor, `DetailModal` y sus vistas laterales) usan un único radio: la utilidad `rounded-card`, generada por el token `--radius-card` (8 px) de `@theme` en `src/app/globals.css`. Cuenta como tarjeta todo póster, fondo o miniatura de un título, persona, temporada, episodio o lista, sus skeletons y los paneles de contenido de la ficha. Las capas interiores (anillos, máscaras, brillo `.sv-card-sheen`) heredan con `rounded-[inherit]` o usan también `rounded-card`. No lo usan botones, píldoras, avatares, iconos, menús, hojas ni modales. Para cambiar el radio de todas las tarjetas basta con tocar el token. Fuera de esto quedan las teselas del mosaico de portada de las listas (`listCoverArt`, `ListsClient`) y las imágenes compartibles del recap.
+
 ## Raíz (`src/components/*.jsx`)
 
 Layout global, dashboards y páginas de detalle "grandes".

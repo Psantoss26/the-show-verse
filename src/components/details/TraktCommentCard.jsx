@@ -66,7 +66,7 @@ export default function TraktCommentCard({
       // texto. En negro la tarjeta se separa por
       // contraste, que además es lo que sostiene la
       // lectura.
-      className="group relative isolate flex gap-4 overflow-hidden rounded-2xl bg-black/10 p-5 transform-gpu transition-colors duration-300 hover:bg-black/5"
+      className="group relative isolate flex gap-4 overflow-hidden rounded-card bg-black/10 p-5 transform-gpu transition-colors duration-300 hover:bg-black/5"
     >
       {/* Avatar */}
       <div className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 text-lg font-black text-white shadow-lg ring-2 ring-white/10 transition group-hover:ring-white/20">

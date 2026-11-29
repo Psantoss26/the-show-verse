@@ -1397,7 +1397,7 @@ function PosterCard({
       onFocus={handleHover}
     >
       <div
-        className={`relative aspect-[2/3] overflow-hidden rounded-xl bg-zinc-900 shadow-md transition-all duration-300 lg:hover:shadow-emerald-900/20 ${CARD_HOVER_RING}`}
+        className={`relative aspect-[2/3] overflow-hidden rounded-card bg-zinc-900 shadow-md transition-all duration-300 lg:hover:shadow-emerald-900/20 ${CARD_HOVER_RING}`}
       >
         {poster && !err ? (
           <OptimizedImage
@@ -1562,7 +1562,7 @@ function PhotoCard({ image }) {
       href={tmdbImg(image.file_path, "original")}
       target="_blank"
       rel="noreferrer"
-      className={`group relative z-0 block aspect-[2/3] overflow-hidden rounded-2xl bg-zinc-900 hover:z-[60] focus:z-[60] focus:outline-none ${CARD_HOVER_RING}`}
+      className={`group relative z-0 block aspect-[2/3] overflow-hidden rounded-card bg-zinc-900 hover:z-[60] focus:z-[60] focus:outline-none ${CARD_HOVER_RING}`}
       whileHover={{
         y: -7,
         boxShadow:
@@ -3150,7 +3150,7 @@ export default function ActorDetails({
                   ref={posterTiltRef}
                   data-actor-portrait=""
                   // Sin borde ni anillo claro: marcaban el contorno de la foto.
-                  className="relative rounded-2xl overflow-hidden shadow-2xl shadow-black/80 bg-black/40 aspect-[2/3]"
+                  className="relative rounded-card overflow-hidden shadow-2xl shadow-black/80 bg-black/40 aspect-[2/3]"
                   style={{
                     transformStyle: "preserve-3d",
                     backfaceVisibility: "hidden",

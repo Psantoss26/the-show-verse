@@ -86,7 +86,7 @@ test("reparto e invitados del episodio y episodios de la temporada: el hover de 
   }
   // Mismas tarjetas de persona que «Reparto Principal» de DetailsClient.
   const personCard =
-    'className="block group relative bg-zinc-900 rounded-xl overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"';
+    'className="block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"';
   assert.ok(detailsClient.includes(personCard));
   assert.equal(episodeClient.split(personCard).length - 1, 2);
 });

@@ -2212,7 +2212,7 @@ export default function EpisodeDetailsClient({
                   <SwiperSlide key={actor.id}>
                     <Link
                       href={`/details/person/${actor.id}`}
-                      className="block group relative bg-zinc-900 rounded-xl overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
+                      className="block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
                     >
                       <div className="aspect-[2/3] overflow-hidden relative">
                         {actor.profile_path ? (
@@ -2266,7 +2266,7 @@ export default function EpisodeDetailsClient({
                   <SwiperSlide key={actor.id}>
                     <Link
                       href={`/details/person/${actor.id}`}
-                      className="block group relative bg-zinc-900 rounded-xl overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
+                      className="block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
                     >
                       <div className="aspect-[2/3] overflow-hidden relative">
                         {actor.profile_path ? (

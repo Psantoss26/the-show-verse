@@ -1152,7 +1152,7 @@ const ListItemCard = memo(function ListItemCard({
       onFocus={prefetchEnabled ? prefetchImdb : undefined}
     >
       <motion.div
-        className="group relative z-0 aspect-[2/3] w-full overflow-hidden rounded-xl bg-neutral-800/80 shadow-lg transform-gpu will-change-transform sv-card-sheen"
+        className="group relative z-0 aspect-[2/3] w-full overflow-hidden rounded-card bg-neutral-800/80 shadow-lg transform-gpu will-change-transform sv-card-sheen"
         whileHover={{
           y: -6,
           zIndex: 50,
@@ -1504,7 +1504,7 @@ function ListItemsRowSkeleton({ isMobile, pulse = true }) {
         {Array.from({ length: n }).map((_, i) => (
           <div
             key={i}
-            className={`w-[30%] sm:w-[22%] md:w-[18%] lg:w-[14%] aspect-[2/3] shrink-0 rounded-xl bg-zinc-900/40 border border-white/5 ${pulse ? "animate-pulse" : ""}`}
+            className={`w-[30%] sm:w-[22%] md:w-[18%] lg:w-[14%] aspect-[2/3] shrink-0 rounded-card bg-zinc-900/40 border border-white/5 ${pulse ? "animate-pulse" : ""}`}
           />
         ))}
       </div>

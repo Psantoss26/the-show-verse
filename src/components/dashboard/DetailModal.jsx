@@ -427,7 +427,7 @@ function SimilarBackdrop({ rec, onOpen }) {
 
   return (
     <div
-      className="group relative aspect-video w-full cursor-pointer overflow-hidden rounded-xl bg-neutral-800 shadow-md transition duration-300 hover:shadow-lg hover:shadow-black/40"
+      className="group relative aspect-video w-full cursor-pointer overflow-hidden rounded-card bg-neutral-800 shadow-md transition duration-300 hover:shadow-lg hover:shadow-black/40"
       role="button"
       tabIndex={onOpen ? 0 : -1}
       title={recTitle}
@@ -4860,7 +4860,7 @@ export default function DetailModal({
                       <SwiperSlide key={person?.id ?? person?.credit_id ?? person?.name}>
                         <Link
                           href={`/details/person/${person.id}`}
-                          className="block group relative bg-zinc-900 rounded-xl overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
+                          className="block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
                         >
                           <div className="aspect-[2/3] overflow-hidden relative">
                             {photo ? (
@@ -4958,7 +4958,7 @@ export default function DetailModal({
                       - El tinte sube a `/15` con una parada intermedia, que es
                         lo que compensa el cristal que ya no aporta la tarjeta. */}
                   {sentiment.pros?.length > 0 && (
-                    <div className="relative isolate overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-emerald-500/15 via-emerald-500/[0.04] to-transparent">
+                    <div className="relative isolate overflow-hidden rounded-card p-5 bg-gradient-to-br from-emerald-500/15 via-emerald-500/[0.04] to-transparent">
                       <div className="mb-4 flex items-center gap-3">
                         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500 text-white shadow-lg shadow-emerald-500/20">
                           <ThumbsUp className="h-4 w-4" />
@@ -4981,7 +4981,7 @@ export default function DetailModal({
                     </div>
                   )}
                   {sentiment.cons?.length > 0 && (
-                    <div className="relative isolate overflow-hidden rounded-2xl p-5 bg-gradient-to-br from-rose-500/15 via-rose-500/[0.04] to-transparent">
+                    <div className="relative isolate overflow-hidden rounded-card p-5 bg-gradient-to-br from-rose-500/15 via-rose-500/[0.04] to-transparent">
                       <div className="mb-4 flex items-center gap-3">
                         <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500 text-white shadow-lg shadow-rose-500/20">
                           <ThumbsDown className="h-4 w-4" />
