@@ -109,7 +109,10 @@ test('envío a Letterboxd: cola, confirmación y sin duplicados al volver por el
     review: { body: 'Un sueño dentro de otro.', spoiler: false },
   }];
   account = await getLetterboxdAccount(userId);
-  const result = await syncLetterboxdAccount(account, { fetchFeed: async () => feed });
+  const result = await syncLetterboxdAccount(account, {
+    fetchFeed: async () => feed,
+    resolveTitle: async (item) => ({ tmdbId: item.tmdbId, mediaType: 'movie', title: item.title, posterPath: null }),
+  });
   assert.equal(result.ok, true, result.error);
   assert.equal(result.history, 0);
   assert.equal(result.reviews, 0);

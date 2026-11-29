@@ -7,6 +7,7 @@ import {
   isSpoilerPlaceholder,
   parseLetterboxdFilmTmdb,
   parseLetterboxdReviewPage,
+  resolveLetterboxdBackfill,
   reviewPageCandidates,
 } from './letterboxdBackfill.js';
 
@@ -26,10 +27,10 @@ test('diario con fecha, última nota del diario y vistas sin fecha', () => {
   );
   assert.equal(data.undatedAt, '2024-01-08T12:00:00.000Z');
   assert.deepEqual(data.history, [
-    { tmdbId: 862, title: 'Toy Story (1995)', watchedAt: '2025-03-02T12:00:00.000Z' },
-    { tmdbId: 862, title: 'Toy Story (1995)', watchedAt: '2024-01-10T12:00:00.000Z' },
-    { tmdbId: 14160, title: 'Up (2009)', watchedAt: '2024-01-08T12:00:00.000Z', undated: true },
-    { tmdbId: 949, title: null, watchedAt: '2024-01-08T12:00:00.000Z', undated: true },
+    { tmdbId: 862, mediaType: 'movie', title: 'Toy Story', year: 1995, watchedAt: '2025-03-02T12:00:00.000Z' },
+    { tmdbId: 862, mediaType: 'movie', title: 'Toy Story', year: 1995, watchedAt: '2024-01-10T12:00:00.000Z' },
+    { tmdbId: 14160, mediaType: 'movie', title: 'Up', year: 2009, watchedAt: '2024-01-08T12:00:00.000Z', undated: true },
+    { tmdbId: 949, mediaType: 'movie', title: null, year: null, watchedAt: '2024-01-08T12:00:00.000Z', undated: true },
   ]);
   assert.deepEqual(
     data.ratings.map((r) => [r.tmdbId, r.rating]),
@@ -50,16 +51,19 @@ test('favoritas, pendientes sin repetir y reseñas con spoiler', () => {
     ids,
     new Date('2026-11-29T10:00:00Z'),
   );
-  assert.deepEqual(data.favorites, [{ tmdbId: 14160, title: null }]);
-  assert.deepEqual(data.watchlist, [{ tmdbId: 949, title: 'Heat (1995)' }]);
-  assert.deepEqual(data.reviews, [{ tmdbId: 14160, body: 'Preciosa.\n\nLloré.', spoiler: true, reviewedAt: '2024-05-01T12:00:00.000Z' }]);
+  assert.deepEqual(data.favorites, [{ tmdbId: 14160, mediaType: 'movie', title: null, year: null }]);
+  assert.deepEqual(data.watchlist, [{ tmdbId: 949, mediaType: 'movie', title: 'Heat', year: 1995 }]);
+  // La reseña toma el nombre de las otras listas (Heat; Up no lo trae en ninguna).
+  assert.deepEqual(data.reviews, [
+    { tmdbId: 14160, mediaType: 'movie', title: null, year: null, body: 'Preciosa.\n\nLloré.', spoiler: true, reviewedAt: '2024-05-01T12:00:00.000Z' },
+  ]);
   assert.equal(data.undatedAt, '2026-11-29T12:00:00.000Z');
 });
 
-test('slugs y ficha de Letterboxd → TMDb solo para películas', () => {
+test('slugs y ficha de Letterboxd → TMDb (películas y series)', () => {
   assert.deepEqual(backfillSlugs({ diary: [{ slug: 'a' }], likes: [{ slug: 'a' }, { slug: 'b' }] }), ['a', 'b']);
   assert.equal(parseLetterboxdFilmTmdb('<body class="film" data-tmdb-type="movie" data-tmdb-id="862">'), 862);
-  assert.equal(parseLetterboxdFilmTmdb('<body class="film" data-tmdb-type="tv" data-tmdb-id="1399">'), null);
+  assert.deepEqual(parseLetterboxdFilmTmdb('<body class="film" data-tmdb-type="tv" data-tmdb-id="1399">'), { tmdbId: 1399, mediaType: 'tv' });
   assert.equal(parseLetterboxdFilmTmdb('<html>Just a moment...</html>'), null);
 });
 
@@ -110,4 +114,30 @@ test('página de una reseña: texto completo y si lleva spoilers', () => {
     'https://letterboxd.com/ireneimd/film/la-la-land/2/',
     'https://letterboxd.com/ireneimd/film/la-la-land/3/',
   ]);
+});
+
+test('series de la caché y títulos repetidos tras corregir el id en TMDb', async () => {
+  const data = buildLetterboxdBackfill(
+    {
+      diary: [{ slug: 'planet-earth-2006', name: 'Planet Earth (2006)', date: '2024-02-01', rating: 8 }],
+      likes: [{ slug: 'band-of-brothers', name: 'Band of Brothers (2001)' }, { slug: 'lorfeo', name: "L'Orfeo (1978)" }, { slug: 'lorfeo-2', name: "L'Orfeo (1978)" }],
+    },
+    new Map([['planet-earth-2006', 192040], ['band-of-brothers', { tmdbId: 4613, mediaType: 'tv' }], ['lorfeo', 454923], ['lorfeo-2', 377754]]),
+  );
+  assert.deepEqual(data.favorites.map((item) => [item.mediaType, item.tmdbId]), [['tv', 4613], ['movie', 454923], ['movie', 377754]]);
+
+  // 192040 y 454923 ya no existen en TMDb: el primero es la serie 1044 y el
+  // segundo la película 377754 (que ya estaba): queda una sola favorita.
+  const fixed = { '192040': { tmdbId: 1044, mediaType: 'tv' }, '454923': { tmdbId: 377754, mediaType: 'movie' } };
+  const resolve = async (item) => ({ ...item, ...(fixed[item.tmdbId] || {}), posterPath: '/p.jpg' });
+  const { data: checked } = await resolveLetterboxdBackfill(data, resolve);
+  assert.deepEqual(checked.favorites.map((item) => [item.mediaType, item.tmdbId]), [['tv', 4613], ['movie', 377754]]);
+  assert.deepEqual(checked.ratings.map((item) => [item.mediaType, item.tmdbId, item.posterPath]), [['tv', 1044, '/p.jpg']]);
+  // El visionado pasa a la serie: mapLetterboxdHistoryItem lo deja fuera (sin episodio).
+  assert.deepEqual(checked.history.map((item) => [item.mediaType, item.tmdbId]), [['tv', 1044]]);
+
+  const gone = await resolveLetterboxdBackfill(data, async (item) => (item.mediaType === 'tv' ? undefined : null));
+  assert.equal(gone.data.favorites.length, 0);
+  assert.equal(gone.unresolved, 1);
+  assert.deepEqual(gone.dropped, ['Planet Earth', "L'Orfeo"]);
 });

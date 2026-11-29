@@ -100,3 +100,12 @@ test('reseñas: el texto se recorta al máximo y se reconoce la versión recorta
   const again = selectLetterboxdReviews([{ tmdbId: 1, body: long, reviewedAt: '2024-01-01' }], [row], 'u1');
   assert.equal(again.length, 0);
 });
+
+test('series (ids corregidos en TMDb): notas, favoritas y reseñas sí; historial no', () => {
+  const tv = { tmdbId: 1044, mediaType: 'tv', title: 'Planet Earth', posterPath: '/pe.jpg' };
+  assert.equal(mapLetterboxdHistoryItem({ ...tv, watchedAt: '2024-01-01T12:00:00Z' }, 'u'), null);
+  assert.equal(mapLetterboxdRatingItem({ ...tv, rating: 8 }, 'u').mediaType, 'tv');
+  assert.equal(mapLetterboxdCollectionItem(tv, 'u').mediaType, 'tv');
+  assert.equal(mapLetterboxdCollectionItem({ tmdbId: 550 }, 'u').mediaType, 'movie');
+  assert.equal(selectLetterboxdReviews([{ ...tv, body: 'Bonita.' }], [], 'u')[0].mediaType, 'tv');
+});

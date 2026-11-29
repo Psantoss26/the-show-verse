@@ -13,11 +13,16 @@ function movieId(item) {
   return Number.isInteger(tmdbId) && tmdbId > 0 ? tmdbId : null;
 }
 
+// Casi todo lo de Letterboxd son películas, pero algunas fichas son series en
+// TMDb (lib/letterboxdTmdb): esas entran como serie en notas, favoritas,
+// pendientes y reseñas. Al historial no, que sin episodio no es un visionado.
+const mediaTypeOf = (item) => (item?.mediaType === 'tv' ? 'tv' : 'movie');
+
 /** Visionado → fila de watch_history (o null si no vale). */
 export function mapLetterboxdHistoryItem(item, userId) {
   const tmdbId = movieId(item);
   const watchedAt = validDate(item?.watchedAt);
-  if (!tmdbId || !watchedAt) return null;
+  if (!tmdbId || !watchedAt || mediaTypeOf(item) !== 'movie') return null;
   return {
     userId,
     tmdbId,
@@ -38,7 +43,7 @@ export function mapLetterboxdCollectionItem(item, userId, now = new Date()) {
   return {
     userId,
     tmdbId,
-    mediaType: 'movie',
+    mediaType: mediaTypeOf(item),
     title: item?.title || null,
     posterPath: item?.posterPath || null,
     addedAt: validDate(item?.addedAt, now),
@@ -53,7 +58,7 @@ export function mapLetterboxdRatingItem(item, userId, now = new Date()) {
   return {
     userId,
     tmdbId,
-    mediaType: 'movie',
+    mediaType: mediaTypeOf(item),
     season: null,
     episode: null,
     rating,
@@ -147,7 +152,7 @@ export function selectLetterboxdReviews(items, existing, userId, author = null, 
     known.add(key);
     values.push({
       tmdbId,
-      mediaType: 'movie',
+      mediaType: mediaTypeOf(item),
       source: 'native',
       userId,
       authorName: author?.displayName || author?.username || 'Usuario',

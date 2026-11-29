@@ -22,7 +22,7 @@ import {
 } from './letterboxdImport.js';
 import { parseLetterboxdReview } from './letterboxdRss.js';
 import { mirrorEmail } from './letterboxdMirrors.js';
-import { getTitlePoster } from './tmdbPoster.js';
+import { cleanLetterboxdTitle, resolveLetterboxdItems, resolveLetterboxdTitle } from './letterboxdTmdb.js';
 
 /** "2024-01-01" → mediodía UTC de ese día (igual que el RSS y el ZIP). */
 export function backfillDay(value) {
@@ -40,8 +40,10 @@ export function backfillDay(value) {
  *                    más recientes primero; watched = [{ slug, name, rating }];
  *                    likes/watchlist = [{ slug, name }];
  *                    reviews = [{ slug, date, html, spoiler }].
- * @param tmdbBySlug  Map slug → id de película en TMDb (sin entrada = no es
- *                    película o no está en TMDb: se ignora).
+ * @param tmdbBySlug  Map slug → id de TMDb (número = película) o
+ *                    { tmdbId, mediaType } (sin entrada = no está en TMDb: se
+ *                    ignora). El id es el que da Letterboxd y puede estar
+ *                    muerto: importLetterboxdBackfill lo comprueba.
  *
  * Las películas vistas que no están en el diario no tienen fecha: entran
  * como visionado "sin fecha" (solo si no hay ya otro de esa película) con un
@@ -49,7 +51,19 @@ export function backfillDay(value) {
  * Ese bloque de instantes iguales ya se descarta en las estadísticas.
  */
 export function buildLetterboxdBackfill(scraped = {}, tmdbBySlug = new Map(), now = new Date()) {
-  const idOf = (slug) => tmdbBySlug.get(slug) || null;
+  // Las reseñas no traen el nombre: se toma de las otras listas (hace falta
+  // para buscar el título si el id de Letterboxd está muerto).
+  const names = new Map();
+  for (const key of ['diary', 'watched', 'likes', 'watchlist']) {
+    for (const item of Array.isArray(scraped[key]) ? scraped[key] : []) if (item?.slug && item.name) names.set(item.slug, item.name);
+  }
+  const refOf = (slug, name) => {
+    const value = tmdbBySlug.get(slug);
+    const ref = typeof value === 'number' ? { tmdbId: value, mediaType: 'movie' } : value;
+    if (!ref?.tmdbId) return null;
+    return { tmdbId: ref.tmdbId, mediaType: ref.mediaType === 'tv' ? 'tv' : 'movie', ...cleanLetterboxdTitle(name || names.get(slug)) };
+  };
+  const keyOf = (ref) => `${ref.mediaType}:${ref.tmdbId}`;
   const diary = Array.isArray(scraped.diary) ? scraped.diary : [];
   const days = diary.map((entry) => backfillDay(entry.date)).filter(Boolean).sort();
   const undatedAt = days.length
@@ -60,45 +74,45 @@ export function buildLetterboxdBackfill(scraped = {}, tmdbBySlug = new Map(), no
   const ratings = new Map();
   const inDiary = new Set();
   for (const entry of diary) {
-    const tmdbId = idOf(entry.slug);
+    const ref = refOf(entry.slug, entry.name);
     const watchedAt = backfillDay(entry.date);
-    if (!tmdbId || !watchedAt) continue;
+    if (!ref || !watchedAt) continue;
     inDiary.add(entry.slug);
-    history.push({ tmdbId, title: entry.name || null, watchedAt });
+    history.push({ ...ref, watchedAt });
     // El diario va de lo más reciente a lo más antiguo: manda la última nota.
     const rating = Number(entry.rating);
-    if (rating >= 1 && rating <= 10 && !ratings.has(tmdbId)) {
-      ratings.set(tmdbId, { tmdbId, title: entry.name || null, rating, ratedAt: watchedAt });
+    if (rating >= 1 && rating <= 10 && !ratings.has(keyOf(ref))) {
+      ratings.set(keyOf(ref), { ...ref, rating, ratedAt: watchedAt });
     }
   }
   for (const film of Array.isArray(scraped.watched) ? scraped.watched : []) {
-    const tmdbId = idOf(film.slug);
-    if (!tmdbId) continue;
+    const ref = refOf(film.slug, film.name);
+    if (!ref) continue;
     if (!inDiary.has(film.slug)) {
-      history.push({ tmdbId, title: film.name || null, watchedAt: undatedAt, undated: true });
+      history.push({ ...ref, watchedAt: undatedAt, undated: true });
     }
     const rating = Number(film.rating);
-    if (rating >= 1 && rating <= 10 && !ratings.has(tmdbId)) {
-      ratings.set(tmdbId, { tmdbId, title: film.name || null, rating, ratedAt: undatedAt });
+    if (rating >= 1 && rating <= 10 && !ratings.has(keyOf(ref))) {
+      ratings.set(keyOf(ref), { ...ref, rating, ratedAt: undatedAt });
     }
   }
 
   const collection = (list) => {
     const items = new Map();
     for (const film of Array.isArray(list) ? list : []) {
-      const tmdbId = idOf(film.slug);
-      if (tmdbId && !items.has(tmdbId)) items.set(tmdbId, { tmdbId, title: film.name || null });
+      const ref = refOf(film.slug, film.name);
+      if (ref && !items.has(keyOf(ref))) items.set(keyOf(ref), ref);
     }
     return [...items.values()];
   };
 
   const reviews = [];
   for (const review of Array.isArray(scraped.reviews) ? scraped.reviews : []) {
-    const tmdbId = idOf(review.slug);
+    const ref = refOf(review.slug, review.name);
     const parsed = parseLetterboxdReview(review.html);
-    if (!tmdbId || !parsed) continue;
+    if (!ref || !parsed) continue;
     reviews.push({
-      tmdbId,
+      ...ref,
       body: parsed.body,
       spoiler: Boolean(review.spoiler || parsed.spoiler),
       reviewedAt: backfillDay(review.date) || undatedAt,
@@ -117,12 +131,17 @@ export function backfillSlugs(scraped = {}) {
   return [...slugs];
 }
 
-/** Ficha de Letterboxd → id de TMDb si es una película; null si no. */
+/**
+ * Ficha de Letterboxd → id de TMDb: un número si es película, { tmdbId,
+ * mediaType: 'tv' } si es serie; null si no trae id.
+ */
 export function parseLetterboxdFilmTmdb(html) {
   const body = String(html || '').match(/<body\b[^>]*>/i)?.[0] || '';
   const type = body.match(/data-tmdb-type="([^"]+)"/)?.[1];
   const id = Number(body.match(/data-tmdb-id="(\d+)"/)?.[1]);
-  return type === 'movie' && Number.isInteger(id) && id > 0 ? id : null;
+  if (!Number.isInteger(id) || id <= 0) return null;
+  if (type === 'movie') return id;
+  return type === 'tv' ? { tmdbId: id, mediaType: 'tv' } : null;
 }
 
 /**
@@ -157,12 +176,37 @@ export function reviewPageCandidates(username, slug, count = 1) {
   return [base, ...Array.from({ length: Math.max(1, count) }, (_, index) => `${base}${index + 1}/`)];
 }
 
-async function withPosters(items) {
-  const out = [];
-  for (const item of items) {
-    out.push({ ...item, posterPath: await getTitlePoster({ tmdbId: item.tmdbId, mediaType: 'movie' }).catch(() => null) });
-  }
-  return out;
+const titleKey = (item) => `${item.mediaType === 'tv' ? 'tv' : 'movie'}:${Number(item.tmdbId)}`;
+
+/** Sin repetir título (dos fichas de Letterboxd pueden acabar en el mismo de TMDb). */
+function uniqueTitles(items) {
+  const seen = new Set();
+  return items.filter((item) => !seen.has(titleKey(item)) && seen.add(titleKey(item)));
+}
+
+/**
+ * Comprueba en TMDb todo lo que va a entrar (lib/letterboxdTmdb): ids muertos
+ * se buscan por título y lo que no está en TMDb se queda fuera. Devuelve los
+ * datos corregidos, con portada, y los títulos descartados o sin comprobar.
+ */
+export async function resolveLetterboxdBackfill(data, resolve = resolveLetterboxdTitle) {
+  const dropped = new Map();
+  let unresolved = 0;
+  const pass = async (items) => {
+    const result = await resolveLetterboxdItems(items, resolve);
+    for (const item of result.dropped) dropped.set(titleKey(item), item.title);
+    unresolved += result.unresolved.length;
+    return result.items;
+  };
+  const resolved = {
+    ...data,
+    history: await pass(data.history || []),
+    ratings: uniqueTitles(await pass(data.ratings || [])),
+    favorites: uniqueTitles(await pass(data.favorites || [])),
+    watchlist: uniqueTitles(await pass(data.watchlist || [])),
+    reviews: await pass(data.reviews || []),
+  };
+  return { data: resolved, dropped: [...new Set(dropped.values())], unresolved };
 }
 
 async function insertAll(table, values, returning) {
@@ -180,27 +224,27 @@ async function insertAll(table, values, returning) {
  * existen se respetan y las reseñas con el mismo texto no se repiten.
  * Con dryRun no escribe nada y cuenta lo que entraría.
  */
-export async function importLetterboxdBackfill(letterboxdUsername, data, { dryRun = true } = {}) {
+export async function importLetterboxdBackfill(letterboxdUsername, scraped, { dryRun = true, resolve } = {}) {
   const [user] = await db.select().from(users).where(eq(users.email, mirrorEmail(letterboxdUsername))).limit(1);
   if (!user) throw new Error(`No hay cuenta espejo para letterboxd.com/${letterboxdUsername}`);
   const userId = user.id;
+  const checked = await resolveLetterboxdBackfill(scraped, resolve);
+  const { data } = checked;
 
   const existingHistory = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
   const historyValues = selectLetterboxdHistory(data.history, existingHistory, userId);
 
   const existingRatings = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
-  const rated = new Set(
-    existingRatings.filter((row) => row.mediaType === 'movie' && row.season == null && row.episode == null).map((row) => Number(row.tmdbId)),
-  );
+  const rated = new Set(existingRatings.filter((row) => row.season == null && row.episode == null).map(titleKey));
   const ratingValues = data.ratings
-    .filter((item) => !rated.has(item.tmdbId))
+    .filter((item) => !rated.has(titleKey(item)))
     .map((item) => mapLetterboxdRatingItem(item, userId))
     .filter(Boolean);
 
   const newCollection = async (table, items) => {
-    const rows = await db.select({ tmdbId: table.tmdbId }).from(table).where(and(eq(table.userId, userId), eq(table.mediaType, 'movie')));
-    const have = new Set(rows.map((row) => Number(row.tmdbId)));
-    return items.filter((item) => !have.has(item.tmdbId));
+    const rows = await db.select({ tmdbId: table.tmdbId, mediaType: table.mediaType }).from(table).where(eq(table.userId, userId));
+    const have = new Set(rows.map(titleKey));
+    return items.filter((item) => !have.has(titleKey(item)));
   };
   const favoriteItems = await newCollection(favorites, data.favorites);
   const watchlistItems = await newCollection(watchlist, data.watchlist);
@@ -213,7 +257,6 @@ export async function importLetterboxdBackfill(letterboxdUsername, data, { dryRu
         .where(
           and(
             eq(titleComments.userId, userId),
-            eq(titleComments.mediaType, 'movie'),
             eq(titleComments.source, 'native'),
             inArray(titleComments.tmdbId, reviewMovies),
           ),
@@ -230,6 +273,8 @@ export async function importLetterboxdBackfill(letterboxdUsername, data, { dryRu
     favorites: favoriteItems.length,
     watchlist: watchlistItems.length,
     reviews: reviewValues.length,
+    notInTmdb: checked.dropped,
+    unchecked: checked.unresolved,
   };
   if (dryRun) return { ...summary, dryRun: true };
 
@@ -238,12 +283,12 @@ export async function importLetterboxdBackfill(letterboxdUsername, data, { dryRu
     ratings: await insertAll(userRatings, ratingValues, { id: userRatings.id }),
     favorites: await insertAll(
       favorites,
-      (await withPosters(favoriteItems)).map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean),
+      favoriteItems.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean),
       { id: favorites.id },
     ),
     watchlist: await insertAll(
       watchlist,
-      (await withPosters(watchlistItems)).map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean),
+      watchlistItems.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean),
       { id: watchlist.id },
     ),
     reviews: await insertAll(titleComments, reviewValues, { id: titleComments.id }),

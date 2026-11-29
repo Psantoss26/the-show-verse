@@ -60,6 +60,7 @@ test('parsea las entradas del diario y descarta listas', () => {
   assert.deepEqual(items[0], {
     guid: 'letterboxd-review-2',
     tmdbId: 194,
+    mediaType: 'movie',
     title: 'Amélie & co',
     year: 2001,
     watchedAt: '2024-01-02T12:00:00.000Z',
@@ -146,4 +147,16 @@ test('me gusta: una vez por entrada', async () => {
     { guid: 'c', liked: true },
   ];
   assert.deepEqual(pendingLetterboxdLikes(items, ['a']).map((item) => item.guid), ['c']);
+});
+
+test('fichas que en TMDb son series: tmdb:tvId', () => {
+  const xml = FEED.replace('<tmdb:movieId>949</tmdb:movieId>', '<tmdb:tvId>4613</tmdb:tvId>');
+  const items = parseLetterboxdRss(xml);
+  assert.deepEqual([items[1].tmdbId, items[1].mediaType], [4613, 'tv']);
+  // Mismo id en película y serie: son títulos distintos para las notas.
+  const { ratings } = pendingLetterboxdEntries([
+    { guid: 'a', tmdbId: 7, mediaType: 'movie', rating: 6, publishedAt: '2024-01-01T00:00:00.000Z' },
+    { guid: 'b', tmdbId: 7, mediaType: 'tv', rating: 8, publishedAt: '2024-01-02T00:00:00.000Z' },
+  ]);
+  assert.equal(ratings.length, 2);
 });

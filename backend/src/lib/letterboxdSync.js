@@ -36,7 +36,7 @@ import {
   pendingLetterboxdReviews,
 } from './letterboxdRss.js';
 import { pushedWatchKey, pushedWatchKeys } from './letterboxdPush.js';
-import { getTitlePoster } from './tmdbPoster.js';
+import { resolveLetterboxdItems, resolveLetterboxdTitle } from './letterboxdTmdb.js';
 
 export const LETTERBOXD_PROVIDER = 'letterboxd';
 
@@ -122,13 +122,6 @@ export async function deleteLetterboxdAccount(userId) {
     .where(and(eq(connectedAccounts.userId, userId), eq(connectedAccounts.provider, LETTERBOXD_PROVIDER)));
 }
 
-async function withPosters(items) {
-  const posters = new Map();
-  for (const tmdbId of new Set(items.map((item) => item.tmdbId))) {
-    posters.set(tmdbId, await getTitlePoster({ tmdbId, mediaType: 'movie' }).catch(() => null));
-  }
-  return items.map((item) => ({ ...item, posterPath: posters.get(item.tmdbId) || null }));
-}
 
 /**
  * Puntuaciones del feed: solo las de títulos que aún no tienen nota aquí. Una
@@ -156,8 +149,8 @@ async function applyRatings(userId, items) {
 
 async function applyLikes(userId, items) {
   if (!items.length) return 0;
-  const byMovie = new Map(items.map((item) => [item.tmdbId, item]));
-  const values = (await withPosters([...byMovie.values()]))
+  const byTitle = new Map(items.map((item) => [ratingKey(item), item]));
+  const values = [...byTitle.values()]
     .map((item) => mapLetterboxdCollectionItem({ ...item, addedAt: item.publishedAt }, userId))
     .filter(Boolean);
   if (!values.length) return 0;
@@ -183,7 +176,7 @@ async function applyReviews(userId, items, previous = {}) {
   const nativeRows = await db
     .select({ id: titleComments.id, tmdbId: titleComments.tmdbId, body: titleComments.body })
     .from(titleComments)
-    .where(and(eq(titleComments.userId, userId), eq(titleComments.mediaType, 'movie'), eq(titleComments.source, 'native')));
+    .where(and(eq(titleComments.userId, userId), eq(titleComments.source, 'native')));
   for (const row of nativeRows) {
     const key = letterboxdReviewKey(row.tmdbId, row.body);
     if (key && !ownReviews.has(key)) ownReviews.set(key, row.id);
@@ -199,7 +192,7 @@ async function applyReviews(userId, items, previous = {}) {
         and(
           eq(titleComments.userId, userId),
           eq(titleComments.tmdbId, item.tmdbId),
-          eq(titleComments.mediaType, 'movie'),
+          eq(titleComments.mediaType, item.mediaType),
           eq(titleComments.source, 'native'),
           eq(titleComments.body, item.review.body),
         ),
@@ -211,7 +204,7 @@ async function applyReviews(userId, items, previous = {}) {
         .insert(titleComments)
         .values({
           tmdbId: item.tmdbId,
-          mediaType: 'movie',
+          mediaType: item.mediaType,
           source: 'native',
           userId,
           authorName: author?.displayName || author?.username || 'Usuario',
@@ -242,12 +235,18 @@ async function applyReviews(userId, items, previous = {}) {
  * Una pasada para una cuenta: lee el feed, añade los visionados nuevos, aplica
  * las puntuaciones nuevas o editadas y guarda el estado en metadata.
  */
-export async function syncLetterboxdAccount(account, { fetchFeed = fetchLetterboxdFeed } = {}) {
+export async function syncLetterboxdAccount(
+  account,
+  { fetchFeed = fetchLetterboxdFeed, resolveTitle = resolveLetterboxdTitle } = {},
+) {
   const meta = account.metadata || {};
   const userId = account.userId;
   const now = new Date();
   try {
-    const items = await fetchFeed(meta.username);
+    // Cada entrada se comprueba en TMDb (id muerto → se busca por título; sin
+    // ficha → fuera). Las que no se pudieron comprobar se quedan fuera de esta
+    // pasada, sin marcar como vistas: la siguiente las reintenta.
+    const { items } = await resolveLetterboxdItems(await fetchFeed(meta.username), resolveTitle);
     const { fresh, ratings, edited } = pendingLetterboxdEntries(items, meta.seenGuids || [], meta.seenRatings);
 
     let historyImported = 0;
@@ -257,13 +256,13 @@ export async function syncLetterboxdAccount(account, { fetchFeed = fetchLetterbo
     const freshHistory = fresh.filter((item) => !pushed.has(pushedWatchKey(item.tmdbId, item.watchedAt)));
     if (freshHistory.length) {
       const existing = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
-      const values = selectLetterboxdHistory(await withPosters(freshHistory), existing, userId);
+      const values = selectLetterboxdHistory(freshHistory, existing, userId);
       if (values.length) {
         const rows = await db.insert(watchHistory).values(values).onConflictDoNothing().returning({ id: watchHistory.id });
         historyImported = rows.length;
       }
     }
-    const ratingsResult = await applyRatings(userId, await withPosters(ratings));
+    const ratingsResult = await applyRatings(userId, ratings);
     const favoritesAdded = await applyLikes(userId, pendingLetterboxdLikes(items, meta.likedGuids || []));
     const reviews = await applyReviews(userId, items, meta.reviews || {});
 

@@ -184,6 +184,14 @@ Dos detalles de las reseñas. El texto se lee con las entidades HTML resueltas (
 docker exec theshowverse-backend-1 node src/scripts/letterboxd-mirrors-backfill.js /tmp/lb/perfiles.json --cache /tmp/lb/slugs.json [--pages /tmp/lb/review-pages.json] [--apply]
 ```
 
+**Títulos comprobados en TMDb.** `backend/src/lib/letterboxdTmdb.js`. Letterboxd enlaza cada película con un id de TMDb, pero ese enlace se queda viejo: TMDb borra o fusiona fichas (series y episodios dados de alta como película, vídeos de YouTube…) y Letterboxd sigue apuntando al id muerto. Guardado tal cual, el título no tenía ficha ni portada y no salía en ninguna parte. Ahora, antes de guardar nada del RSS o de la importación completa, cada id se pide a TMDb. Si ya no existe se busca por título y año (película y, si no, serie; mismo nombre o nombre original y año con uno de margen). Si es una serie, su nota, favorita, pendiente o reseña pasan a la serie, pero el visionado se descarta (sin episodio no es un visionado). Si no está en TMDb, el título no entra. Se guarda además el título sin el año pegado («La La Land», no «La La Land (2016)») y la portada de TMDb. Si TMDb no responde, el título no se guarda y la siguiente pasada lo reintenta.
+
+Lo ya guardado se repara con `scripts/letterboxd-repair-titles.js [usuario…] [--apply]` (sin usuarios, todas las cuentas espejo; sin `--apply` solo cuenta). En las cuentas espejo había 23 títulos sin ficha en TMDb (25 visionados, 14 notas, 2 favoritas y 13 reseñas, que se borran), 4 con el id cambiado (L'Orfeo, The Young Pope, Over the Garden Wall y Band of Brothers, las tres últimas series) y unas 10.000 filas con el año en el título o sin portada:
+
+```bash
+docker exec -w /app theshowverse-backend-1 node src/scripts/letterboxd-repair-titles.js [--apply]
+```
+
 **Cómo está hecho.** `backend/src/lib/letterboxdMirrors.js`. Cada espejo es un usuario sin contraseña (nadie puede entrar en él) con el correo `mirror+<usuario>@theshowverse.invalid`, del mismo dominio que los usuarios automáticos. Lleva una fila normal en `connected_accounts` (proveedor `letterboxd`), así que lo sincroniza la misma pasada que a las cuentas conectadas por su dueño (`syncAllLetterboxdAccounts`, cada 2 h, `LETTERBOXD_SYNC_MS`), con sus reglas: solo añade, nunca reescribe, y no manda notificaciones push. El nombre de usuario es el de Letterboxd (con sufijo si ya está en uso) y la bio dice de quién es espejo. La baja solo borra cuentas con ese correo de espejo, así que nunca toca un usuario real. Al borrar la cuenta se va en cascada todo lo copiado.
 
 ```bash

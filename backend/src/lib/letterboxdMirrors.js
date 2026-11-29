@@ -68,8 +68,9 @@ async function pickUsername(letterboxdUsername, handle) {
  * @param options.handle     nombre de usuario en The Show Verse (opcional)
  * @param options.sync       false = no lanzar la primera sincronización ahora
  * @param options.fetchFeed  para tests
+ * @param options.resolveTitle  para tests (comprobación en TMDb, lib/letterboxdTmdb)
  */
-export async function addLetterboxdMirror(input, { handle, sync = true, fetchFeed = fetchLetterboxdFeed } = {}) {
+export async function addLetterboxdMirror(input, { handle, sync = true, fetchFeed = fetchLetterboxdFeed, resolveTitle } = {}) {
   const letterboxdUsername = parseLetterboxdUsername(input);
   // Lanza LetterboxdFeedError si no existe o es privado: antes de crear nada.
   await fetchFeed(letterboxdUsername);
@@ -97,7 +98,7 @@ export async function addLetterboxdMirror(input, { handle, sync = true, fetchFee
   }
 
   const account = (await getLetterboxdAccount(user.id)) || (await saveLetterboxdAccount(user.id, letterboxdUsername));
-  const result = sync ? await syncLetterboxdAccount(account, { fetchFeed }) : null;
+  const result = sync ? await syncLetterboxdAccount(account, { fetchFeed, ...(resolveTitle ? { resolveTitle } : {}) }) : null;
 
   return { created, userId: user.id, username: user.username, letterboxdUsername, sync: result };
 }

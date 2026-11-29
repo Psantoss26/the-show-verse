@@ -107,7 +107,7 @@ function dayIso(value) {
 }
 
 /**
- * Entradas del diario del feed: [{ guid, tmdbId, title, year, watchedAt,
+ * Entradas del diario del feed: [{ guid, tmdbId, mediaType, title, year, watchedAt,
  * rewatch, rating, publishedAt }]. Las listas y lo que no trae id de TMDb o
  * fecha de visionado se ignoran.
  */
@@ -115,7 +115,10 @@ export function parseLetterboxdRss(xml) {
   const items = [];
   const blocks = String(xml || '').match(/<item\b[\s\S]*?<\/item>/gi) || [];
   for (const block of blocks) {
-    const tmdbId = Number(tag(block, 'tmdb:movieId'));
+    // Las fichas que en TMDb son series traen tmdb:tvId en vez de tmdb:movieId.
+    const tvId = Number(tag(block, 'tmdb:tvId'));
+    const isTv = !tag(block, 'tmdb:movieId') && Number.isInteger(tvId) && tvId > 0;
+    const tmdbId = isTv ? tvId : Number(tag(block, 'tmdb:movieId'));
     const watchedAt = dayIso(tag(block, 'letterboxd:watchedDate'));
     if (!Number.isInteger(tmdbId) || tmdbId <= 0 || !watchedAt) continue;
     const stars = Number(tag(block, 'letterboxd:memberRating'));
@@ -125,6 +128,7 @@ export function parseLetterboxdRss(xml) {
     items.push({
       guid: tag(block, 'guid') || `${tmdbId}:${watchedAt}`,
       tmdbId,
+      mediaType: isTv ? 'tv' : 'movie',
       title: tag(block, 'letterboxd:filmTitle') || null,
       year: Number.isInteger(year) && year > 0 ? year : null,
       watchedAt,
@@ -196,8 +200,9 @@ export function pendingLetterboxdEntries(items, seenGuids = [], seenRatings = nu
   const ratings = new Map();
   for (const item of [...fresh, ...edited]) {
     if (!item.rating) continue;
-    const current = ratings.get(item.tmdbId);
-    if (!current || current.publishedAt < item.publishedAt) ratings.set(item.tmdbId, item);
+    const key = `${item.mediaType || 'movie'}:${item.tmdbId}`;
+    const current = ratings.get(key);
+    if (!current || current.publishedAt < item.publishedAt) ratings.set(key, item);
   }
   return { fresh, edited, ratings: [...ratings.values()] };
 }
