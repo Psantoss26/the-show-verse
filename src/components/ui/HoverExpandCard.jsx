@@ -203,6 +203,26 @@ function moveOverlay(overlay, translate, transition = "none") {
   overlay.style.translate = translate;
 }
 
+// SOMBRA DE LA TARJETA AMPLIADA. Era un `box-shadow` de `.expanded`: aparecía
+// entera al empezar a crecer y se quitaba de golpe al acabar el cierre, con la
+// tarjeta ya en reposo. Transicionar el `box-shadow` de la tarjeta repintaría
+// el póster en cada fotograma, así que va en una capa hermana, debajo, que
+// copia el tamaño y la escala de la tarjeta y se funde con `opacity` (solo
+// composición) con la misma duración y curva que su `transform`.
+function syncShadow(el, shadow, opacity) {
+  if (!el || !shadow) return;
+  const transition = el.style.transition;
+  shadow.style.transition =
+    transition && transition !== "none"
+      ? `${transition}, ${transition.replace(/^transform/, "opacity")}`
+      : transition;
+  shadow.style.inset = el.style.inset;
+  shadow.style.transform = el.style.transform;
+  if (opacity !== undefined) shadow.style.opacity = opacity;
+  if (el.classList.contains(styles.expanded)) shadow.dataset.expanded = "";
+  else delete shadow.dataset.expanded;
+}
+
 function restOverlay(overlay) {
   if (!overlay) return;
   moveOverlay(overlay, "");
@@ -268,6 +288,7 @@ export default function HoverExpandCard({
 }) {
   const cardRef = useRef(null);
   const overlayRef = useRef(null);
+  const shadowRef = useRef(null);
   const anchorRef = useRef(overlayAnchor);
   useEffect(() => {
     anchorRef.current = overlayAnchor;
@@ -325,6 +346,7 @@ export default function HoverExpandCard({
     grownRef.current = false;
     el.classList.remove(styles.expanded);
     restOverlay(overlayRef.current);
+    syncShadow(el, shadowRef.current, "");
   }, []);
 
   const expand = useCallback(() => {
@@ -362,11 +384,16 @@ export default function HoverExpandCard({
       if (reduced) {
         el.style.transform = "";
         moveOverlay(overlayRef.current, overlayTarget(geometry, anchorRef.current));
+        syncShadow(el, shadowRef.current, "1");
         return;
       }
       // Tamaño final YA, compensado con la escala inversa: visualmente la
       // tarjeta sigue igual y el póster ya está pintado a tamaño ampliado.
       el.style.transform = `scale(${current / geometry.scale})`;
+      if (shadowRef.current) {
+        shadowRef.current.style.borderRadius = getComputedStyle(el).borderRadius;
+      }
+      syncShadow(el, shadowRef.current);
       // Fuerza a aplicar ese estado antes de arrancar la transición.
       void el.offsetWidth;
     } else if (reduced) {
@@ -374,6 +401,7 @@ export default function HoverExpandCard({
     }
     el.style.transition = `transform ${DURATION_MS}ms ${EASING}`;
     el.style.transform = "";
+    syncShadow(el, shadowRef.current, "1");
     moveOverlay(
       overlayRef.current,
       overlayTarget(geometry, anchorRef.current),
@@ -399,6 +427,7 @@ export default function HoverExpandCard({
       setZoomBox(el, geometry.zoomRest);
       grownRef.current = false;
       restOverlay(overlayRef.current);
+      syncShadow(el, shadowRef.current, "");
     };
 
     if (prefersReducedMotion()) {
@@ -427,11 +456,13 @@ export default function HoverExpandCard({
       setZoomBox(el, geometry.zoomRest);
       grownRef.current = false;
       el.style.transform = `scale(${current * geometry.scale})`;
+      syncShadow(el, shadowRef.current);
       void el.offsetWidth;
     }
     const collapseTransition = `${COLLAPSE_MS}ms ${COLLAPSE_EASING}`;
     el.style.transition = `transform ${collapseTransition}`;
     el.style.transform = "";
+    syncShadow(el, shadowRef.current, "0");
     moveOverlay(overlayRef.current, "0px 0px", `translate ${collapseTransition}`);
     // Al pararse deja la capa superior (`expanded`). `transitionend` no llega
     // si la transición se interrumpe o no arranca: el temporizador lo cubre.
@@ -563,6 +594,7 @@ export default function HoverExpandCard({
     grownRef.current = false;
     el.classList.remove(styles.expanded);
     restOverlay(overlayRef.current);
+    syncShadow(el, shadowRef.current, "");
   }, [enabled]);
 
   const layerStyle =
@@ -572,6 +604,9 @@ export default function HoverExpandCard({
 
   return (
     <div className={`relative ${cellClassName}`} style={layerStyle}>
+      {enabled ? (
+        <div ref={shadowRef} className={styles.shadow} aria-hidden="true" />
+      ) : null}
       <Tag
         ref={cardRef}
         className={`absolute inset-0 ${enabled ? styles.expand : ""} ${className}`}

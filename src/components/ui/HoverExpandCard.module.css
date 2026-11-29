@@ -28,9 +28,31 @@
 /* El tamaño ampliado (`inset`) lo fija el componente en píxeles enteros. */
 .expanded {
   z-index: var(--sv-hover-expand-z, 100);
+}
+
+/* SOMBRA DE LA TARJETA AMPLIADA: capa hermana, antes en el DOM (debajo), que
+   copia `inset` y `transform` de la tarjeta y se funde con `opacity` al mismo
+   ritmo (ver `syncShadow`). En reposo, invisible. */
+.shadow {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform-origin: center center;
   box-shadow:
     0 20px 25px -5px rgb(0 0 0 / 0.5),
     0 8px 10px -6px rgb(0 0 0 / 0.5);
+}
+
+.shadow[data-expanded] {
+  z-index: var(--sv-hover-expand-z, 100);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .shadow {
+    will-change: transform, opacity;
+  }
 }
 
 /* CONTENIDO DE TAMAÑO FIJO (`fixedOverlay`): fuera de la tarjeta, sobre ella y
