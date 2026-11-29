@@ -34,15 +34,24 @@ async function getJson(url, signal) {
 // Visionados por título ("movie:603" → n) de todo el historial de Trakt.
 // Sin Trakt conectado o sin respuesta, vacío.
 export async function loadWatchCounts(signal) {
+  return (await loadWatchHistory(signal)).watchCounts;
+}
+
+// Visionados por título y la fecha del último ("movie:603" → ISO), para
+// ordenar por «Vista reciente/antigua» fuera de Favoritos (secciones del Perfil).
+export async function loadWatchHistory(signal) {
   const data = await getJson("/api/trakt/history?type=all&limit=all&enrich=0", signal);
-  if (!data?.connected || !Array.isArray(data.items)) return EMPTY_MAP;
-  const counts = new Map();
+  if (!data?.connected || !Array.isArray(data.items)) return { watchCounts: EMPTY_MAP, watchDates: EMPTY_MAP };
+  const watchCounts = new Map();
+  const watchDates = new Map();
   for (const entry of data.items) {
     if (!entry?.watched_at) continue;
     const key = userTitleKey(entry.type, entry.tmdbId);
-    counts.set(key, (counts.get(key) || 0) + 1);
+    watchCounts.set(key, (watchCounts.get(key) || 0) + 1);
+    const previous = watchDates.get(key);
+    if (!previous || new Date(entry.watched_at) > new Date(previous)) watchDates.set(key, entry.watched_at);
   }
-  return counts;
+  return { watchCounts, watchDates };
 }
 
 async function loadRatings({ isShowverse, accountId, session, signal }) {
@@ -150,7 +159,7 @@ export default function useUserTitleStates() {
 // los visionados (hasta entonces el filtro de visto no se aplica).
 export function useLazyWatchCountsAndRatings({ enabled }) {
   const { session, account, hydrated } = useAuth();
-  const [state, setState] = useState({ watchCounts: EMPTY_MAP, ratings: EMPTY_MAP, ready: false });
+  const [state, setState] = useState({ watchCounts: EMPTY_MAP, watchDates: EMPTY_MAP, ratings: EMPTY_MAP, ready: false });
   const [requested, setRequested] = useState(false);
   const accountId = account?.id ?? null;
   const isShowverse = session === "showverse" || account?.provider === "showverse";
@@ -164,9 +173,9 @@ export function useLazyWatchCountsAndRatings({ enabled }) {
     if (!requested || !signedIn) return undefined;
     const controller = new AbortController();
     const { signal } = controller;
-    loadWatchCounts(signal)
-      .then((watchCounts) => {
-        if (!signal.aborted) setState((prev) => ({ ...prev, watchCounts, ready: true }));
+    loadWatchHistory(signal)
+      .then(({ watchCounts, watchDates }) => {
+        if (!signal.aborted) setState((prev) => ({ ...prev, watchCounts, watchDates, ready: true }));
       })
       .catch(() => {});
     loadRatings({ isShowverse, accountId, session, signal })

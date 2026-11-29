@@ -33,6 +33,7 @@ import {
   UserPlus,
   X,
   ListVideo,
+  ListTree,
 } from "lucide-react";
 import ListShowcaseCard, { listShowcasePosterUrls } from "@/components/lists/ListShowcaseCard";
 import { requestListArtwork } from "@/lib/tmdb/artworkBatch";
@@ -49,6 +50,8 @@ import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { useAuth } from "@/context/AuthContext";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import useModalGuard from "@/hooks/useModalGuard";
+import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
+import useCardEntrance from "@/hooks/useCardEntrance";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { profileSectionCacheKey } from "@/lib/profile/sectionCache";
 import { isServerReachable } from "@/lib/offline/client";
@@ -78,7 +81,25 @@ import {
   pendingItemKey,
 } from "@/lib/userLists/pendingListAdditions";
 import { LIST_CHANGED_EVENT } from "@/lib/userLists/optimisticListCache";
-import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
+import { ControlledOptionsSheet, SheetOption, SheetOptionCollapse, SheetOptionGroup, useInOptionsSheet, useOptionsSheetOpen } from "@/components/ui/MobileOptionsSheet";
+import { ImageModeSegmented, ImageModeSheetGroup } from "@/components/ui/ImageModeSelector";
+import {
+  AdvancedFiltersBadge,
+  AdvancedFiltersButton,
+  AdvancedFiltersPanel,
+  AdvancedFiltersSheetButton,
+} from "@/components/userLists/AdvancedFilters";
+import useProfileAdvancedFilters from "./useProfileAdvancedFilters";
+import {
+  FAVORITES_GROUP_OPTIONS,
+  FAVORITES_SORT_OPTIONS,
+  VIEWER_GROUP_KEYS,
+  VIEWER_SORT_KEYS,
+  WATCHLIST_GROUP_OPTIONS,
+  WATCHLIST_SORT_OPTIONS,
+  buildTitleGroups,
+} from "@/lib/userLists/titleGrouping";
+import { compareImdbRatings } from "@/lib/userLists/imdbRatingSort";
 import { normalizeSearchText, titleMatchesQuery } from "@/lib/search/titleMatching";
 import { useTitleNameSearch } from "@/lib/search/useTitleNameSearch";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
@@ -126,6 +147,28 @@ const PROFILE_MENU_SECTIONS = new Set(["activity", "watched", "favorites", "watc
 const profileSectionPreferences = new Map();
 const profileViewPreferences = new Map();
 const PROFILE_VIEW_STORAGE_PREFIX = "showverse:profile:view-mode:v2:";
+// Imagen de las tarjetas (póster / backdrop) de Favoritos, Pendientes y
+// Puntuaciones, como el selector de Favoritos. Una para todo el Perfil.
+const PROFILE_IMAGE_MODE_STORAGE_KEY = "showverse:profile:gridImageMode:v1";
+const PROFILE_IMAGE_MODE_SECTIONS = new Set(["favorites", "watchlist", "ratings"]);
+
+function readStoredProfileImageMode() {
+  if (typeof window === "undefined") return "poster";
+  try {
+    return window.localStorage.getItem(PROFILE_IMAGE_MODE_STORAGE_KEY) === "backdrop" ? "backdrop" : "poster";
+  } catch {
+    return "poster";
+  }
+}
+
+function saveProfileImageMode(mode) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(PROFILE_IMAGE_MODE_STORAGE_KEY, mode);
+  } catch {
+    // Sigue valiendo durante la sesión.
+  }
+}
 // Caché de stills de episodios por serie/temporada. El modal puede abrirse más
 // de una vez y la ruta de temporada ya está revalidada; conservarla aquí evita
 // volver a pedir las mismas imágenes panorámicas durante la sesión.
@@ -385,10 +428,6 @@ function groupProfileItems(items, groupBy, section) {
             .format(date)
             .toLocaleUpperCase("es-ES")
         : "SIN FECHA";
-    } else if (groupBy === "rating") {
-      const stars = Math.max(1, Math.min(5, Math.ceil(getItemRating(item) / 2)));
-      key = String(stars);
-      label = `${stars} ${stars === 1 ? "estrella" : "estrellas"}`;
     } else if (groupBy === "action" && section === "activity") {
       // Los me gusta forman un solo grupo, "Likes", y los seguimientos otro.
       const action = isLikeActivity(item) ? "like" : isFollowActivity(item) ? "follow" : item?.type;
@@ -401,14 +440,40 @@ function groupProfileItems(items, groupBy, section) {
 
   return Array.from(groups.values()).sort((a, b) => {
     if (groupBy === "year" || groupBy === "month") return b.key.localeCompare(a.key, "es", { numeric: true });
-    if (groupBy === "rating") return Number(b.key) - Number(a.key);
     return a.label.localeCompare(b.label, "es");
   });
 }
 
-function sectionMenuOptions(section) {
+// Favoritos, Pendientes y Puntuaciones ordenan y agrupan como las páginas de
+// usuario Favoritos y Pendientes (titleGrouping.js). Puntuaciones lleva las
+// de Favoritos; su «Mis notas» es la nota de la propia entrada.
+const TITLE_LIST_SECTIONS = new Set(["favorites", "watchlist", "ratings"]);
+const TITLE_LIST_DEFAULT_SORT = "added-desc";
+// Orden guardado antes de este cambio → el equivalente de las páginas.
+const LEGACY_TITLE_SORTS = { recent: "added-desc", oldest: "added-asc" };
+
+function titleListMenuOptions(section, viewerSignedIn) {
+  const watchlist = section === "watchlist";
+  // «Mis notas» en Puntuaciones es del dueño del perfil: no depende del que mira.
+  const viewerGroup = (key) => VIEWER_GROUP_KEYS.has(key) && !(section === "ratings" && key === "user_rating");
+  const sorts = (watchlist ? WATCHLIST_SORT_OPTIONS : FAVORITES_SORT_OPTIONS).filter(
+    ([value]) => viewerSignedIn || !VIEWER_SORT_KEYS.has(value),
+  );
+  const groups = (watchlist ? WATCHLIST_GROUP_OPTIONS : FAVORITES_GROUP_OPTIONS).filter(
+    (option) => viewerSignedIn || !viewerGroup(option.key),
+  );
+  return {
+    sorts: sorts.map(([value, label]) => [value, label]),
+    groups: groups.map((option) => [option.key, option.itemLabel]),
+    // En el botón, el texto corto de las páginas («A-Z», «Año»…).
+    sortValueLabels: new Map(sorts.map(([value, , valueLabel]) => [value, valueLabel])),
+    groupValueLabels: new Map(groups.map((option) => [option.key, option.label])),
+  };
+}
+
+function sectionMenuOptions(section, viewerSignedIn = false) {
   const activity = section === "activity";
-  const ratings = section === "ratings";
+  const titleList = TITLE_LIST_SECTIONS.has(section) ? titleListMenuOptions(section, viewerSignedIn) : null;
 
   return {
     filters: activity
@@ -424,19 +489,18 @@ function sectionMenuOptions(section) {
           ["follow", "Seguimientos"],
         ]
       : [["all", "Todo"], ["movie", "Películas"], ["tv", "Series"]],
-    sorts: [
+    ...(titleList || {}),
+    sorts: titleList?.sorts || [
       ["recent", "Más recientes"],
       ["oldest", "Más antiguos"],
       ["title-asc", "Título A–Z"],
       ["title-desc", "Título Z–A"],
-      ...(ratings ? [["rating-desc", "Mejor puntuación"], ["rating-asc", "Menor puntuación"]] : []),
     ],
-    groups: [
+    groups: titleList?.groups || [
       ["none", "Sin agrupar"],
       ["month", "Mes"],
       ["year", "Año"],
       ...(activity ? [["action", "Acción"]] : [["type", "Tipo"]]),
-      ...(ratings ? [["rating", "Estrellas"]] : []),
     ],
     views: activity
       ? [
@@ -444,7 +508,8 @@ function sectionMenuOptions(section) {
           ["poster-list", "Lista con póster", Image],
           ["backdrop-list", "Lista con backdrop", MonitorPlay],
         ]
-      : [["grid", "Cuadrícula", Grid2X2], ["compact", "Compacta", LayoutGrid], ["list", "Lista", List]],
+      // Orden e iconos de Favoritos y Pendientes.
+      : [["list", "Lista", List], ["compact", "Compacta", Grid2X2], ["grid", "Cuadrícula", LayoutGrid]],
   };
 }
 
@@ -493,13 +558,17 @@ function getSectionPreference(cacheKey, section, profileKey) {
     : supportsProfileView(section, current?.view)
       ? current.view
       : fallbackView;
+  const titleList = TITLE_LIST_SECTIONS.has(section);
+  const sort = current?.sort && titleList ? LEGACY_TITLE_SORTS[current.sort] || current.sort : current?.sort;
   return {
     query: "",
     filter: "all",
-    sort: "recent",
+    sort: titleList ? TITLE_LIST_DEFAULT_SORT : "recent",
     group: usesDiaryDefaults ? "month" : "none",
+    subGroup: "none",
     autoMonthGroup: usesDiaryDefaults,
     ...current,
+    ...(sort ? { sort } : {}),
     view,
   };
 }
@@ -572,8 +641,8 @@ function relativeActivityTime(value) {
 export function ProfileMenuDropdown(props) {
   // En la hoja de filtros móvil, todas las opciones a la vista.
   if (useInOptionsSheet()) {
-    const { label, icon, options, value, onChange, multiple = false } = props;
-    return (
+    const { label, icon, options, value, onChange, multiple = false, collapsed } = props;
+    const group = (
       <SheetOptionGroup label={label} icon={icon}>
         {options.map(([optionValue, optionLabel]) => (
           <SheetOption
@@ -586,12 +655,21 @@ export function ProfileMenuDropdown(props) {
         ))}
       </SheetOptionGroup>
     );
+    // `collapsed` (true/false): aparece y desaparece plegándose («Subagrupar»,
+    // solo con una agrupación puesta), como en Favoritos.
+    if (collapsed === undefined) return group;
+    return <SheetOptionCollapse open={!collapsed}>{group}</SheetOptionCollapse>;
   }
   return <ProfileMenuDropdownMenu {...props} />;
 }
 
-function ProfileMenuDropdownMenu({ label, valueLabel, icon: Icon, options, value, onChange, multiple = false }) {
+// `toolbar`: desplegable de la barra de escritorio de las secciones, con el
+// tamaño y las clases de la barra de Favoritos (`sv-page-toolbar-*`: ancho
+// según el texto y compactación por ancho disponible).
+function ProfileMenuDropdownMenu({ label, valueLabel, icon: Icon, options, value, onChange, multiple = false, toolbar = false, collapsed }) {
   const [open, setOpen] = useState(false);
+  // Plegado no puede quedarse con su menú abierto.
+  if (collapsed && open) setOpen(false);
   const ref = useRef(null);
   const buttonRef = useRef(null);
   const menuRef = useRef(null);
@@ -640,20 +718,35 @@ function ProfileMenuDropdownMenu({ label, valueLabel, icon: Icon, options, value
   }, [open, updateMenuPosition]);
 
   return (
-    <div ref={ref} className="relative min-w-0 w-full">
+    <div
+      ref={ref}
+      className={toolbar ? "relative min-w-0 w-auto shrink" : "relative min-w-0 w-full"}
+      data-toolbar-collapse={collapsed === undefined ? undefined : collapsed ? "closed" : "open"}
+    >
       <button
         ref={buttonRef}
         type="button"
         aria-expanded={open}
+        tabIndex={collapsed ? -1 : undefined}
         onClick={() => setOpen((current) => !current)}
-        className="inline-flex h-11 min-w-0 w-full items-center justify-between gap-3 overflow-clip rounded-2xl bg-black/30 bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm text-zinc-200 shadow-lg transition hover:from-white/15 hover:to-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70"
+        className={`inline-flex h-11 min-w-0 items-center justify-between gap-3 overflow-clip rounded-2xl bg-black/30 bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm text-zinc-200 shadow-lg transition hover:from-white/15 hover:to-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70 ${
+          toolbar ? "sv-page-toolbar-trigger w-auto min-w-[140px] max-w-none" : "w-full"
+        }`}
       >
-        <span className="flex min-w-0 items-center gap-2">
-          <Icon className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-          <span className="hidden text-xs font-bold uppercase tracking-wider text-zinc-500 @[640px]/detail-page:inline">{label}:</span>
-          <span className="hidden min-w-0 truncate font-semibold text-white @[640px]/detail-page:inline">{valueLabel}</span>
-          <span className="min-w-0 truncate font-semibold text-white @[640px]/detail-page:hidden">{valueLabel}</span>
-        </span>
+        {toolbar ? (
+          <span className="flex min-w-0 items-center gap-2">
+            <Icon className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+            <span className="sv-page-toolbar-label text-xs font-bold uppercase tracking-wider text-zinc-500">{label}:</span>
+            <span className="sv-page-toolbar-value min-w-0 overflow-visible whitespace-nowrap font-semibold text-white">{valueLabel}</span>
+          </span>
+        ) : (
+          <span className="flex min-w-0 items-center gap-2">
+            <Icon className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+            <span className="hidden text-xs font-bold uppercase tracking-wider text-zinc-500 @[640px]/detail-page:inline">{label}:</span>
+            <span className="hidden min-w-0 truncate font-semibold text-white @[640px]/detail-page:inline">{valueLabel}</span>
+            <span className="min-w-0 truncate font-semibold text-white @[640px]/detail-page:hidden">{valueLabel}</span>
+          </span>
+        )}
         <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {typeof document !== "undefined" && createPortal(
@@ -703,7 +796,7 @@ function ProfileMenuDropdownMenu({ label, valueLabel, icon: Icon, options, value
   );
 }
 
-function ProfileViewMode({ value, options, onChange }) {
+function ProfileViewMode({ value, options, onChange, toolbar = false }) {
   if (useInOptionsSheet()) {
     return (
       <SheetOptionGroup label="Vista" icon={LayoutGrid}>
@@ -716,7 +809,7 @@ function ProfileViewMode({ value, options, onChange }) {
     );
   }
   return (
-    <div className="flex h-11 w-full items-center gap-1 overflow-clip rounded-2xl bg-black/30 bg-gradient-to-br from-white/10 to-white/5 p-1 shadow-lg">
+    <div className={`flex h-11 items-center overflow-clip rounded-2xl bg-black/30 bg-gradient-to-br from-white/10 to-white/5 p-1 shadow-lg ${toolbar ? "shrink-0" : "w-full gap-1"}`}>
       {options.map(([optionValue, label, Icon]) => {
         const active = value === optionValue;
         return (
@@ -724,7 +817,7 @@ function ProfileViewMode({ value, options, onChange }) {
             key={optionValue}
             type="button"
             onClick={() => onChange(optionValue)}
-            className={`flex h-full min-w-0 flex-1 items-center justify-center overflow-clip rounded-xl px-2.5 text-sm font-bold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70 ${
+            className={`flex h-full items-center justify-center overflow-clip rounded-xl text-sm font-bold ${toolbar ? "px-3" : "min-w-0 flex-1 px-2.5"} transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70 ${
               active
                 ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-inner shadow-emerald-950/35"
                 : "text-zinc-400 hover:bg-white/10 hover:text-white"
@@ -740,12 +833,62 @@ function ProfileViewMode({ value, options, onChange }) {
   );
 }
 
-function ProfileSectionToolbar({ section, controls, onChange }) {
-  const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
-  const options = sectionMenuOptions(section);
+function ProfileSectionToolbar({ section, entrance = null, controls, onChange, advanced, options, imageMode = null, onImageModeChange }) {
+  // Entrada de la barra de Favoritos (`.sv-section-toolbar-in`: fundido y
+  // subida a los 500 ms). Al entrar en la página va con el reloj de la barra de
+  // pestañas, que la lleva igual: esta barra monta al llegar los datos, así que
+  // toma el `startTime` de aquella (entra a la vez o, si llega tarde, a mitad),
+  // y si aquella ya terminó, aparece hecha. Al cambiar de pestaña, sin retardo.
+  const [toolbarEntrance] = useState(entrance);
+  const toolbarRef = useRef(null);
+  useLayoutEffect(() => {
+    if (toolbarEntrance !== "page") return;
+    const own = toolbarRef.current?.getAnimations?.() || [];
+    if (!own.length) return;
+    const clock = document.querySelector("[data-profile-tabs-entrance]")?.getAnimations?.()[0];
+    if (!clock) {
+      for (const animation of own) animation.finish();
+      return;
+    }
+    // Recién montada, la de las pestañas puede estar aún pendiente (sin
+    // `startTime`): se toma en cuanto arranca.
+    let cancelled = false;
+    clock.ready
+      .then(() => {
+        if (cancelled || clock.startTime == null) return;
+        for (const animation of own) animation.startTime = clock.startTime;
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [toolbarEntrance]);
+  const pageSheet = advanced.pageSheet;
+  const mobileControlsOpen = useOptionsSheetOpen(pageSheet);
+  const showAdvanced = advanced.enabled;
+  const advancedCount = advanced.activeFilters.length;
+  // Imagen de las tarjetas: solo en las cuadrículas, como en Favoritos.
+  const showImageMode = imageMode != null && (controls.view === "grid" || controls.view === "compact");
+  // Barra de escritorio de Favoritos: buscador que rellena, desplegables a su
+  // ancho y compactación medida (`sv-page-toolbar`, usePageToolbarSearchFit).
+  const toolbarSearchFitRef = usePageToolbarSearchFit();
   const filterLabel = options.filters.find(([value]) => value === controls.filter)?.[1] || "Todo";
-  const sortLabel = options.sorts.find(([value]) => value === controls.sort)?.[1] || "Más recientes";
-  const groupLabel = options.groups.find(([value]) => value === controls.group)?.[1] || "Sin agrupar";
+  const sortLabel =
+    options.sortValueLabels?.get(controls.sort) || options.sorts.find(([value]) => value === controls.sort)?.[1] || "Más recientes";
+  const groupLabel =
+    options.groupValueLabels?.get(controls.group) || options.groups.find(([value]) => value === controls.group)?.[1] || "Sin agrupar";
+  // «Subagrupar»: las mismas agrupaciones menos la ya elegida, solo con una
+  // agrupación puesta (como en Favoritos y Pendientes).
+  const subGroupOptions = [
+    ["none", "Sin subagrupación"],
+    ...options.groups.filter(([value]) => value !== "none" && value !== controls.group),
+  ];
+  const subGroup = subGroupOptions.some(([value]) => value === controls.subGroup) ? controls.subGroup : "none";
+  const subGroupLabel =
+    subGroup === "none"
+      ? "Ninguna"
+      : options.groupValueLabels?.get(subGroup) || subGroupOptions.find(([value]) => value === subGroup)[1];
+  const subGroupCollapsed = controls.group === "none";
   const handleViewChange = (view) => {
     if (section !== "watched") {
       onChange({ view });
@@ -764,8 +907,15 @@ function ProfileSectionToolbar({ section, controls, onChange }) {
 
 
   return (
-    <section aria-label="Opciones de la sección" className="relative z-20 mb-5 space-y-2 @[640px]/detail-page:mb-6">
-      <div className="flex gap-2 @[1024px]/detail-page:hidden">
+    <section
+      aria-label="Opciones de la sección"
+      ref={toolbarRef}
+      className={`relative z-20 mb-5 space-y-2 @[640px]/detail-page:mb-6${toolbarEntrance ? " sv-section-toolbar-in" : ""}`}
+      // En el móvil, con agrupación, solo el fundido (como en Favoritos).
+      data-grouped={toolbarEntrance && controls.group !== "none" ? "" : undefined}
+      style={toolbarEntrance === "tab" ? { animationDelay: "0ms" } : undefined}
+    >
+      <div className="flex gap-2 lg:hidden">
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">Buscar en esta sección</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400" aria-hidden="true" />
@@ -788,8 +938,8 @@ function ProfileSectionToolbar({ section, controls, onChange }) {
         </label>
         <button
           type="button"
-          onClick={() => setMobileControlsOpen((current) => !current)}
-          className={`flex h-11 w-11 shrink-0 items-center justify-center overflow-clip rounded-2xl bg-black/30 bg-gradient-to-br from-white/10 to-white/5 shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70 ${
+          onClick={pageSheet.open}
+          className={`relative flex h-11 w-11 shrink-0 items-center justify-center overflow-clip rounded-2xl bg-black/30 bg-gradient-to-br from-white/10 to-white/5 shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70 ${
             mobileControlsOpen ? "text-emerald-400" : "text-zinc-200 hover:bg-white/10"
           }`}
           aria-haspopup="dialog"
@@ -797,11 +947,17 @@ function ProfileSectionToolbar({ section, controls, onChange }) {
           aria-label="Mostrar opciones"
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          {advancedCount ? (
+            <span className="absolute -right-1 -top-1">
+              <AdvancedFiltersBadge count={advancedCount} accent="emerald" />
+            </span>
+          ) : null}
         </button>
       </div>
 
-      <div className="hidden grid-cols-1 gap-2 @[1024px]/detail-page:grid @[1024px]/detail-page:grid-cols-[minmax(13rem,1.35fr)_repeat(3,minmax(10rem,1fr))_minmax(10rem,0.8fr)]">
-        <label className="relative min-w-0">
+      {/* Orden de Favoritos: buscador, Tipo, Ordenar, Agrupar, Filtros, vista, imagen. */}
+      <div ref={toolbarSearchFitRef} className="sv-page-toolbar relative z-10 hidden gap-3 lg:flex">
+        <label className="sv-page-toolbar-search relative min-w-0 flex-1">
           <span className="sr-only">Buscar en esta sección</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400" aria-hidden="true" />
           <input
@@ -816,24 +972,52 @@ function ProfileSectionToolbar({ section, controls, onChange }) {
             </button>
           ) : null}
         </label>
-        <ProfileMenuDropdown label={section === "activity" ? "Acción" : "Tipo"} valueLabel={filterLabel} icon={Filter} options={options.filters} value={controls.filter} onChange={(filter) => onChange({ filter })} />
-        <ProfileMenuDropdown label="Ordenar" valueLabel={sortLabel} icon={ArrowUpDown} options={options.sorts} value={controls.sort} onChange={(sort) => onChange({ sort })} />
-        <ProfileMenuDropdown label="Agrupar" valueLabel={groupLabel} icon={Layers3} options={options.groups} value={controls.group} onChange={(group) => onChange({ group })} />
-        <ProfileViewMode value={controls.view} options={options.views} onChange={handleViewChange} />
+        <ProfileMenuDropdown label={section === "activity" ? "Acción" : "Tipo"} valueLabel={filterLabel} icon={Filter} options={options.filters} value={controls.filter} onChange={(filter) => onChange({ filter })} toolbar />
+        <ProfileMenuDropdown label="Ordenar" valueLabel={sortLabel} icon={ArrowUpDown} options={options.sorts} value={controls.sort} onChange={(sort) => onChange({ sort })} toolbar />
+        <ProfileMenuDropdown label="Agrupar" valueLabel={groupLabel} icon={Layers3} options={options.groups} value={controls.group} onChange={(group) => onChange({ group })} toolbar />
+        <ProfileMenuDropdown label="Subagrupar" valueLabel={subGroupLabel} icon={ListTree} options={subGroupOptions} value={subGroup} onChange={(next) => onChange({ subGroup: next })} collapsed={subGroupCollapsed} toolbar />
+        {showAdvanced ? <AdvancedFiltersButton controller={advanced.sheet} count={advancedCount} accent="emerald" /> : null}
+        <ProfileViewMode value={controls.view} options={options.views} onChange={handleViewChange} toolbar />
+        {showImageMode ? <ImageModeSegmented value={imageMode} onChange={onImageModeChange} /> : null}
       </div>
 
-      {/* La misma hoja de filtros que el resto de páginas. */}
-      <MobileOptionsSheet
-        open={mobileControlsOpen}
-        onClose={() => setMobileControlsOpen(false)}
+      {/* La misma hoja de filtros que el resto de páginas, con el acceso a
+          los filtros avanzados en la cabecera (como Favoritos). */}
+      <ControlledOptionsSheet
+        controller={pageSheet}
         id={`profile-menu-${section}`}
         accent="emerald"
+        headerAction={
+          showAdvanced ? (
+            <AdvancedFiltersSheetButton
+              count={advancedCount}
+              accent="emerald"
+              onClick={() => {
+                pageSheet.close();
+                advanced.sheet.open();
+              }}
+            />
+          ) : null
+        }
       >
         <ProfileMenuDropdown label={section === "activity" ? "Acción" : "Tipo"} valueLabel={filterLabel} icon={Filter} options={options.filters} value={controls.filter} onChange={(filter) => onChange({ filter })} />
         <ProfileMenuDropdown label="Ordenar" valueLabel={sortLabel} icon={ArrowUpDown} options={options.sorts} value={controls.sort} onChange={(sort) => onChange({ sort })} />
         <ProfileMenuDropdown label="Agrupar" valueLabel={groupLabel} icon={Layers3} options={options.groups} value={controls.group} onChange={(group) => onChange({ group })} />
+        <ProfileMenuDropdown label="Subagrupar" valueLabel={subGroupLabel} icon={ListTree} options={subGroupOptions} value={subGroup} onChange={(next) => onChange({ subGroup: next })} collapsed={subGroupCollapsed} />
         <ProfileViewMode value={controls.view} options={options.views} onChange={handleViewChange} />
-      </MobileOptionsSheet>
+        {showImageMode ? <ImageModeSheetGroup value={imageMode} onChange={onImageModeChange} /> : null}
+      </ControlledOptionsSheet>
+      {showAdvanced ? (
+        <AdvancedFiltersPanel
+          controller={advanced.sheet}
+          accent="emerald"
+          activeFilters={advanced.activeFilters}
+          resultCount={null}
+          filters={advanced.filters}
+          onChange={advanced.setFilters}
+          {...advanced.groupProps}
+        />
+      ) : null}
     </section>
   );
 }
@@ -1480,10 +1664,19 @@ const PROFILE_POSTER_GRID_CLASS = Object.freeze({
   compact: "grid gap-2 grid-cols-4 @[640px]/detail-page:grid-cols-5 @[768px]/detail-page:grid-cols-6 @[1024px]/detail-page:grid-cols-7 @[1280px]/detail-page:grid-cols-8",
 });
 
-function profilePosterGridClass(view) {
-  return view === "compact"
-    ? PROFILE_POSTER_GRID_CLASS.compact
-    : PROFILE_POSTER_GRID_CLASS.grid;
+// Backdrop: las columnas de Favoritos con la imagen horizontal.
+const PROFILE_BACKDROP_GRID_CLASS = Object.freeze({
+  grid: "grid gap-3 grid-cols-2 @[768px]/detail-page:grid-cols-3",
+  compact: "grid gap-2 grid-cols-2 @[640px]/detail-page:grid-cols-3 @[768px]/detail-page:grid-cols-4",
+});
+const PROFILE_BACKDROP_SIZES = Object.freeze({
+  grid: "(min-width: 768px) 33vw, 50vw",
+  compact: "(min-width: 768px) 25vw, (min-width: 640px) 33vw, 50vw",
+});
+
+function profilePosterGridClass(view, imageMode = "poster") {
+  const classes = imageMode === "backdrop" ? PROFILE_BACKDROP_GRID_CLASS : PROFILE_POSTER_GRID_CLASS;
+  return view === "compact" ? classes.compact : classes.grid;
 }
 
 function DiaryPosterItems({ items, view, viewerTitleStates, animateWithin }) {
@@ -1573,6 +1766,17 @@ function ProfileGroupHeading({ children }) {
   );
 }
 
+// Título de un subgrupo: más discreto que el del grupo, con su recuento.
+function ProfileSubGroupHeading({ children, count }) {
+  return (
+    <h3 className="mb-2.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-300">
+      <span className="min-w-0 truncate">{children}</span>
+      <span className="shrink-0 text-[10px] text-emerald-300/80">{count}</span>
+      <span className="h-px flex-1 bg-gradient-to-r from-emerald-400/25 to-transparent" aria-hidden="true" />
+    </h3>
+  );
+}
+
 function ProfileMonthHeading({ children }) {
   return (
     <h2 className="mb-3 flex items-center gap-3 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-200">
@@ -1583,12 +1787,20 @@ function ProfileMonthHeading({ children }) {
   );
 }
 
-function ProfilePosterItems({ items, view, showStars, viewerTitleStates, animateWithin, fixedIndicator = false }) {
+// `userPageEntrance`: entrada de las páginas de usuario, con el índice contado
+// en toda la sección (`indexOffset`) y su total (`entranceTotal`).
+function ProfilePosterItems({ items, view, imageMode = "poster", showStars, viewerTitleStates, animateWithin, fixedIndicator = false, userPageEntrance = false, indexOffset = 0, entranceTotal }) {
+  const entrance = (index) => ({
+    index: indexOffset + index,
+    total: entranceTotal ?? items.length,
+    animateWithin,
+    userPage: userPageEntrance ? view : null,
+  });
   if (view === "list") {
     return (
       <div className="space-y-2">
         {items.map((item, index) => (
-          <ProfileEntrance key={profileItemKey(item, index)} index={index} total={items.length} animateWithin={animateWithin}>
+          <ProfileEntrance key={profileItemKey(item, index)} {...entrance(index)}>
             <ProfileMediaListItem
               item={item}
               showStars={showStars}
@@ -1602,13 +1814,11 @@ function ProfilePosterItems({ items, view, showStars, viewerTitleStates, animate
   }
 
   return (
-    <div className={profilePosterGridClass(view)}>
+    <div className={profilePosterGridClass(view, imageMode)}>
       {items.map((item, index) => (
         <ProfileEntrance
           key={profileItemKey(item, index)}
-          index={index}
-          total={items.length}
-          animateWithin={animateWithin}
+          {...entrance(index)}
           className={view === "compact" ? "relative z-0 overflow-visible focus-within:z-[40] hover:z-[50]" : undefined}
         >
           <PosterTile
@@ -1619,6 +1829,8 @@ function ProfilePosterItems({ items, view, showStars, viewerTitleStates, animate
             compactIndicator={view === "compact"}
             hoverExpand={view === "compact"}
             sheen
+            backdrop={imageMode === "backdrop"}
+            backdropSizes={view === "compact" ? PROFILE_BACKDROP_SIZES.compact : PROFILE_BACKDROP_SIZES.grid}
             fixedIndicator={fixedIndicator}
             // Sin píldora fija bajo la tarjeta en móvil/táctil: los estados
             // solo se ven en el overlay de hover del ordenador.
@@ -1630,9 +1842,13 @@ function ProfilePosterItems({ items, view, showStars, viewerTitleStates, animate
   );
 }
 
-function profileGridColumnCount(view) {
+function profileGridColumnCount(view, imageMode = "poster") {
   if (typeof window === "undefined") return 0;
   const width = window.innerWidth;
+  if (imageMode === "backdrop") {
+    if (view === "compact") return width >= 768 ? 4 : width >= 640 ? 3 : 2;
+    return width >= 768 ? 3 : 2;
+  }
   if (view === "compact") {
     if (width >= 1280) return 8;
     if (width >= 1024) return 7;
@@ -1658,11 +1874,11 @@ const PROFILE_FILL_MAX_PAGES = 6;
 // sobrellenado), alineadas a filas completas. Sirve tanto para el objetivo de
 // carga inicial como para el número de esqueletos, de modo que la altura del
 // esqueleto se parezca a la del contenido final y no haya salto/parpadeo.
-function estimateFillCount(config, controls) {
+function estimateFillCount(config, controls, imageMode = "poster") {
   if (typeof window === "undefined") return 30;
   const isPosters = config?.layout === "posters";
   const view = controls?.view;
-  const columns = isPosters && view !== "list" ? profileGridColumnCount(view) || 1 : 1;
+  const columns = isPosters && view !== "list" ? profileGridColumnCount(view, imageMode) || 1 : 1;
   const viewportHeight = window.innerHeight || 800;
 
   let rowHeight;
@@ -1677,7 +1893,9 @@ function estimateFillCount(config, controls) {
     const container = Math.min(window.innerWidth || 1120, 1120) - 32;
     const gap = view === "compact" ? 8 : 12;
     const cardWidth = (container - gap * (columns - 1)) / columns;
-    rowHeight = cardWidth * 1.5 + 28 + gap; // póster 2:3 + fila de estrellas + gap
+    rowHeight = imageMode === "backdrop"
+      ? cardWidth * 0.5625 + 28 + gap // backdrop 16:9 + fila de estrellas + gap
+      : cardWidth * 1.5 + 28 + gap; // póster 2:3 + fila de estrellas + gap
   }
 
   const rows = Math.ceil((viewportHeight * 1.25) / Math.max(rowHeight, 1)) + 1;
@@ -1692,7 +1910,38 @@ function estimateFillCount(config, controls) {
 // por índice (con tope para listas largas) y DESACTIVADA al volver atrás
 // (la página se restaura estática). Las tarjetas ya montadas no re-animan; solo
 // las nuevas (primer pintado / cargas al desplazarse) entran con animación.
-function ProfileEntrance({ index = 0, total = 0, animateWithin = 24, className, children }) {
+function ProfileEntrance({ userPage = null, ...props }) {
+  return userPage ? <ProfileUserPageEntrance view={userPage} {...props} /> : <ProfileMotionEntrance {...props} />;
+}
+
+// Entrada de las tarjetas de Favoritos, Pendientes y Puntuaciones: la MISMA que
+// la de las páginas de usuario Favoritos y Pendientes (`FavoriteCard`): Web
+// Animations una sola vez al montar, desde `scale(0.95)` (cuadrícula, 200 ms) o
+// `translateY(10px) scale(0.95)` (lista y compacta, 250 ms), con la cascada de
+// 30 ms por tarjeta (15 ms y tope de 250 ms con más de 30) que sigue de un
+// grupo al siguiente (`index` es el índice en toda la sección).
+function ProfileUserPageEntrance({ view, index = 0, total = 0, animateWithin = 24, className, children }) {
+  const isBackNav = useIsHistoryNavigation();
+  const [{ shouldAnimate, animDelay }] = useState(() => ({
+    shouldAnimate: !isBackNav && index < Math.max(1, animateWithin),
+    animDelay: total > 30 ? Math.min(index * 0.015, 0.25) : index * 0.03,
+  }));
+  const ref = useRef(null);
+  const rows = view === "list" || view === "compact";
+  useCardEntrance(ref, {
+    enabled: shouldAnimate,
+    delayS: animDelay,
+    durationS: rows ? 0.25 : 0.2,
+    fromTransform: rows ? "translateY(10px) scale(0.95)" : "scale(0.95)",
+  });
+  return (
+    <div ref={ref} className={className}>
+      {children}
+    </div>
+  );
+}
+
+function ProfileMotionEntrance({ index = 0, total = 0, animateWithin = 24, className, children }) {
   const isBackNav = useIsHistoryNavigation();
   const animDelay = total > 30 ? Math.min(index * 0.015, 0.25) : index * 0.03;
   // Se animan todas las tarjetas que caben en pantalla en el modo de vista
@@ -1715,7 +1964,10 @@ function ProfileEntrance({ index = 0, total = 0, animateWithin = 24, className, 
   );
 }
 
-function ProfileContentSection({ username, section, actor }) {
+// Secciones con la entrada de las páginas de usuario Favoritos y Pendientes.
+export const PROFILE_USER_PAGE_ENTRANCE_SECTIONS = new Set(["favorites", "watchlist", "ratings"]);
+
+function ProfileContentSection({ username, section, actor, entrance = null }) {
   const { user: viewer } = useAuth();
   const isBackNav = useIsHistoryNavigation();
   const config = SECTIONS[section];
@@ -1749,6 +2001,15 @@ function ProfileContentSection({ username, section, actor }) {
   const viewerTitleStates = useViewerTitleStates(items, Boolean(viewer?.username));
   const menuEnabled = PROFILE_MENU_SECTIONS.has(section);
   const [controls, setControls] = useState(() => getSectionPreference(cacheKey, section, profileKey));
+  // Póster o backdrop en las cuadrículas de Favoritos, Pendientes y
+  // Puntuaciones. Se lee antes del primer pintado, como la vista.
+  const imageModeEnabled = PROFILE_IMAGE_MODE_SECTIONS.has(section);
+  const [storedImageMode, setStoredImageMode] = useState("poster");
+  const imageMode = imageModeEnabled ? storedImageMode : "poster";
+  const updateImageMode = useCallback((mode) => {
+    setStoredImageMode(mode);
+    saveProfileImageMode(mode);
+  }, []);
   // Nº de tarjetas objetivo para llenar la primera pantalla (carga y esqueleto).
   const fillTargetRef = useRef(30);
 
@@ -1759,14 +2020,22 @@ function ProfileContentSection({ username, section, actor }) {
     const storedView = readStoredProfileView(profileKey);
     if (storedView) profileViewPreferences.set(profileKey, storedView);
     const nextControls = getSectionPreference(cacheKey, section, profileKey);
-    fillTargetRef.current = estimateFillCount(config, nextControls);
+    const nextImageMode = readStoredProfileImageMode();
+    fillTargetRef.current = estimateFillCount(
+      config,
+      nextControls,
+      PROFILE_IMAGE_MODE_SECTIONS.has(section) ? nextImageMode : "poster",
+    );
     setControls(nextControls);
+    setStoredImageMode(nextImageMode);
   }, [cacheKey, config, profileKey, section]);
 
   const updateControls = (patch) => {
     setControls((current) => {
       const isManualGroupChange = Object.hasOwn(patch, "group") && !Object.hasOwn(patch, "autoMonthGroup");
       const next = { ...current, ...patch, ...(isManualGroupChange ? { autoMonthGroup: false } : {}) };
+      // Sin agrupación, o agrupando por lo que se subagrupaba, la subagrupación sobra.
+      if (next.group === "none" || next.group === next.subGroup) next.subGroup = "none";
       profileSectionPreferences.set(cacheKey, next);
       if (Object.hasOwn(patch, "view")) saveProfileView(profileKey, next.view);
       return next;
@@ -1828,6 +2097,39 @@ function ProfileContentSection({ username, section, actor }) {
 
   // La búsqueda mira también el nombre en inglés y en español (llegan al escribir).
   const titleNamesVersion = useTitleNameSearch(menuEnabled ? sourceItems : null, controls.query);
+  // Orden y agrupaciones válidos para quien mira (sin sesión no hay «Mis notas»,
+  // «Veces vista» ni «Vista reciente»); lo guardado que ya no exista vuelve al
+  // valor por defecto.
+  const viewerSignedIn = Boolean(viewer?.username);
+  const titleList = TITLE_LIST_SECTIONS.has(section);
+  const menuOptions = useMemo(() => sectionMenuOptions(section, viewerSignedIn), [section, viewerSignedIn]);
+  const menuControls = useMemo(() => {
+    const hasSort = menuOptions.sorts.some(([value]) => value === controls.sort);
+    const hasGroup = menuOptions.groups.some(([value]) => value === controls.group);
+    if (hasSort && hasGroup) return controls;
+    return {
+      ...controls,
+      sort: hasSort ? controls.sort : titleList ? TITLE_LIST_DEFAULT_SORT : "recent",
+      group: hasGroup ? controls.group : "none",
+      subGroup: hasGroup ? controls.subGroup : "none",
+    };
+  }, [controls, menuOptions, titleList]);
+  // Filtros avanzados (los de Favoritos y Pendientes) en las secciones de títulos.
+  const advanced = useProfileAdvancedFilters({
+    section,
+    items: sourceItems,
+    enabled: menuEnabled && config?.layout === "posters",
+    viewerSignedIn,
+    grouping: titleList ? menuControls : null,
+  });
+  const filterAdvanced = advanced.filterItems;
+  const titleData = advanced.titleData;
+  // «Mis notas» en Puntuaciones: la nota de la propia entrada (la del dueño).
+  const titleGroupData = useMemo(
+    () => (section === "ratings" ? { ...titleData, userRating: (item) => getItemRating(item) || null } : titleData),
+    [section, titleData],
+  );
+  const hasAdvancedFilters = advanced.activeFilters.length > 0;
   const visibleItems = useMemo(() => {
     if (!menuEnabled) return sourceItems;
     const query = normalizeSearchText(controls.query);
@@ -1842,18 +2144,28 @@ function ProfileContentSection({ username, section, actor }) {
       return getItemMediaType(item) === controls.filter;
     });
 
-    return filtered.sort((a, b) => {
-      if (controls.sort === "title-asc") return getItemTitle(a).localeCompare(getItemTitle(b), "es");
-      if (controls.sort === "title-desc") return getItemTitle(b).localeCompare(getItemTitle(a), "es");
-      if (controls.sort === "rating-desc") return getItemRating(b) - getItemRating(a);
-      if (controls.sort === "rating-asc") return getItemRating(a) - getItemRating(b);
+    const sort = menuControls.sort;
+    return filterAdvanced(filtered).sort((a, b) => {
+      if (sort === "title-asc") return getItemTitle(a).localeCompare(getItemTitle(b), "es");
+      if (sort === "title-desc") return getItemTitle(b).localeCompare(getItemTitle(a), "es");
+      if (sort === "rating-desc" || sort === "rating-asc") {
+        // «Valoración» en Favoritos y Pendientes = nota de IMDb.
+        return compareImdbRatings(titleData.imdbRating(a), titleData.imdbRating(b), sort === "rating-desc" ? "desc" : "asc");
+      }
+      if (sort === "watched-desc" || sort === "watched-asc") {
+        // Sin fecha de visionado, al final en ambos sentidos (como en Favoritos).
+        const aWatched = Date.parse(titleData.watchedAt(a) || "") || 0;
+        const bWatched = Date.parse(titleData.watchedAt(b) || "") || 0;
+        if (!aWatched || !bWatched) return (aWatched ? 0 : 1) - (bWatched ? 0 : 1);
+        return sort === "watched-asc" ? aWatched - bWatched : bWatched - aWatched;
+      }
       const aDate = getItemDate(a)?.getTime() || 0;
       const bDate = getItemDate(b)?.getTime() || 0;
-      return controls.sort === "oldest" ? aDate - bDate : bDate - aDate;
+      return sort === "oldest" || sort === "added-asc" ? aDate - bDate : bDate - aDate;
     });
     // titleNamesVersion: recalcular al llegar los nombres en inglés y español.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controls, sourceItems, menuEnabled, section, titleNamesVersion]);
+  }, [controls, menuControls, sourceItems, menuEnabled, section, titleList, titleData, titleNamesVersion, filterAdvanced]);
 
   // El modo con póster es una representación de títulos, no del registro
   // textual de actividad. Las acciones como crear una lista no tienen artwork
@@ -1873,16 +2185,33 @@ function ProfileContentSection({ username, section, actor }) {
   );
   const displayItems = activityArtworkView ? activityArtworkItems : visibleItems;
 
-  const effectiveGroup = controls.group;
-  const groups = useMemo(
-    () => (menuEnabled ? groupProfileItems(displayItems, effectiveGroup, section) : [{ key: "all", label: null, items: displayItems }]),
-    [displayItems, effectiveGroup, menuEnabled, section],
-  );
+  const effectiveGroup = menuControls.group;
+  // Subagrupación: dentro de cada grupo, la misma agrupación por otro criterio.
+  const effectiveSubGroup =
+    effectiveGroup !== "none" &&
+    menuControls.subGroup &&
+    menuControls.subGroup !== effectiveGroup &&
+    menuOptions.groups.some(([value]) => value === menuControls.subGroup)
+      ? menuControls.subGroup
+      : "none";
+  const groups = useMemo(() => {
+    if (!menuEnabled) return [{ key: "all", label: null, items: displayItems }];
+    if (titleList) return buildTitleGroups(displayItems, effectiveGroup, effectiveSubGroup, titleGroupData);
+    const list = groupProfileItems(displayItems, effectiveGroup, section);
+    if (effectiveSubGroup === "none") return list;
+    return list.map((group) => ({
+      ...group,
+      subgroups: groupProfileItems(group.items, effectiveSubGroup, section),
+    }));
+  }, [displayItems, effectiveGroup, effectiveSubGroup, menuEnabled, section, titleList, titleGroupData]);
 
   // Nº de tarjetas a animar a la entrada = las que caben en pantalla en el modo
   // de vista actual (mismo cálculo que el llenado). Así se anima todo lo visible
   // (p. ej. 4 filas de 8 en cuadrícula), no un tope fijo de 3 filas.
-  const entranceCount = estimateFillCount(config, controls);
+  const entranceCount = estimateFillCount(config, controls, imageMode);
+  // Favoritos, Pendientes y Puntuaciones entran como las páginas de usuario
+  // Favoritos y Pendientes: barra y tarjetas (ver `ProfileUserPageEntrance`).
+  const userPageEntrance = PROFILE_USER_PAGE_ENTRANCE_SECTIONS.has(section);
 
   // Carga inicial estilo Historial: en lugar de una página pequeña que luego
   // dispara peticiones visibles, se encadenan lotes GRANDES hasta llenar la
@@ -2182,16 +2511,19 @@ function ProfileContentSection({ username, section, actor }) {
       config?.layout === "posters" &&
       section !== "watched" &&
       effectiveGroup === "none" &&
+      // Con filtros avanzados el nº de tarjetas no sigue a las páginas: completar
+      // la fila encadenaría cargas sin fin.
+      !hasAdvancedFilters &&
       (controls.view === "grid" || controls.view === "compact") &&
       hasMore &&
       !loadingMore &&
       !loadMoreError;
-    const columns = canCompleteGrid ? profileGridColumnCount(controls.view) : 0;
+    const columns = canCompleteGrid ? profileGridColumnCount(controls.view, imageMode) : 0;
     const remainder = columns > 0 ? visibleItems.length % columns : 0;
     if (columns > 0 && remainder > 0) {
       loadMore({ limit: columns - remainder });
     }
-  }, [config?.layout, controls.view, effectiveGroup, hasMore, loadMore, loadMoreError, loadingMore, section, visibleItems.length]);
+  }, [config?.layout, controls.view, effectiveGroup, hasAdvancedFilters, hasMore, imageMode, loadMore, loadMoreError, loadingMore, section, visibleItems.length]);
 
   if (!config) return null;
 
@@ -2218,9 +2550,83 @@ function ProfileContentSection({ username, section, actor }) {
     );
   }
 
+  // Tarjetas de un grupo (o de un subgrupo), según la maquetación de la sección.
+  // `offset`: tarjetas ya pintadas en los grupos anteriores, para que la
+  // cascada de entrada siga de un grupo al siguiente (como en Favoritos).
+  const renderGroupItems = (items, offset = 0) => (
+    <>
+      {config.layout === "posters" ? (
+        section === "watched" ? (
+          <DiaryPosterItems
+            items={items}
+            view={menuEnabled ? controls.view : "grid"}
+            viewerTitleStates={viewerTitleStates}
+            animateWithin={entranceCount}
+          />
+        ) : (
+          <ProfilePosterItems
+            items={items}
+            view={menuEnabled ? controls.view : "grid"}
+            imageMode={imageMode}
+            showStars={config.showStars}
+            viewerTitleStates={viewerTitleStates}
+            animateWithin={entranceCount}
+            fixedIndicator={section === "favorites" ? "favorite" : section === "watchlist" ? "watchlist" : false}
+            userPageEntrance={userPageEntrance}
+            indexOffset={offset}
+            entranceTotal={displayItems.length}
+          />
+        )
+      ) : null}
+      {config.layout === "reviews" ? (
+        <div className="space-y-3">
+          {items.map((item, index) => (
+            <ProfileEntrance key={item.id} index={index} total={items.length} animateWithin={entranceCount}>
+              <ReviewCard item={item} />
+            </ProfileEntrance>
+          ))}
+        </div>
+      ) : null}
+      {/* Listas: mismas columnas y mismo hueco que la cuadrícula de
+          /lists. El contenedor del perfil tiene el mismo ancho útil
+          (`max-w-[1600px]` con idéntico padding), así que copiando los
+          breakpoints la tarjeta sale EXACTAMENTE del mismo tamaño en las
+          dos páginas, con cuatro por fila a partir de `xl`. */}
+      {config.layout === "lists" ? (
+        <div className="grid grid-cols-1 gap-4 @[640px]/detail-page:grid-cols-2 @[640px]/detail-page:gap-6 @[1024px]/detail-page:grid-cols-3 @[1280px]/detail-page:grid-cols-4">
+          {items.map((item, index) => (
+            <ProfileEntrance key={item.id} index={index} total={items.length} animateWithin={entranceCount}>
+              <ProfileListCard item={item} actor={actor} />
+            </ProfileEntrance>
+          ))}
+        </div>
+      ) : null}
+      {config.layout === "activity" ? (
+        <ActivityFeed
+          items={items}
+          actor={actor}
+          posterList={controls.view === "poster-list"}
+          backdropList={controls.view === "backdrop-list"}
+          animateWithin={entranceCount}
+        />
+      ) : null}
+    </>
+  );
+
   return (
     <div>
-      {menuEnabled ? <ProfileSectionToolbar section={section} controls={controls} onChange={updateControls} /> : null}
+      {menuEnabled ? (
+        <ProfileSectionToolbar
+          section={section}
+          entrance={userPageEntrance && !isBackNav ? entrance : null}
+          controls={menuControls}
+          onChange={updateControls}
+          advanced={advanced}
+          options={menuOptions}
+          imageMode={imageModeEnabled ? imageMode : null}
+          onImageModeChange={updateImageMode}
+        />
+      ) : null}
 
       {displayItems.length === 0 && searching && hasMore && !loadMoreError ? null : displayItems.length === 0 ? (
         <div className="flex flex-col items-center gap-2 py-14 text-center">
@@ -2233,66 +2639,33 @@ function ProfileContentSection({ username, section, actor }) {
         </div>
       ) : (
         <div className="space-y-7" data-user-details-sequence>
-          {groups.map((group) => (
+          {(() => {
+            let renderedCards = 0;
+            const nextOffset = (items) => {
+              const offset = renderedCards;
+              renderedCards += items.length;
+              return offset;
+            };
+            return groups.map((group) => (
             <section key={group.key}>
               {group.label
                 ? effectiveGroup === "month"
                   ? <ProfileMonthHeading>{group.label}</ProfileMonthHeading>
                   : <ProfileGroupHeading>{group.label}</ProfileGroupHeading>
                 : null}
-              {config.layout === "posters" ? (
-                section === "watched" ? (
-                  <DiaryPosterItems
-                    items={group.items}
-                    view={menuEnabled ? controls.view : "grid"}
-                    viewerTitleStates={viewerTitleStates}
-                    animateWithin={entranceCount}
-                  />
-                ) : (
-                  <ProfilePosterItems
-                    items={group.items}
-                    view={menuEnabled ? controls.view : "grid"}
-                    showStars={config.showStars}
-                    viewerTitleStates={viewerTitleStates}
-                    animateWithin={entranceCount}
-                    fixedIndicator={section === "favorites" ? "favorite" : section === "watchlist" ? "watchlist" : false}
-                  />
-                )
-              ) : null}
-              {config.layout === "reviews" ? (
-                <div className="space-y-3">
-                  {group.items.map((item, index) => (
-                    <ProfileEntrance key={item.id} index={index} total={group.items.length} animateWithin={entranceCount}>
-                      <ReviewCard item={item} />
-                    </ProfileEntrance>
+              {group.subgroups ? (
+                <div className="space-y-5">
+                  {group.subgroups.map((subgroup) => (
+                    <div key={subgroup.key}>
+                      <ProfileSubGroupHeading count={subgroup.items.length}>{subgroup.label}</ProfileSubGroupHeading>
+                      {renderGroupItems(subgroup.items, nextOffset(subgroup.items))}
+                    </div>
                   ))}
                 </div>
-              ) : null}
-              {/* Listas: mismas columnas y mismo hueco que la cuadrícula de
-                  /lists. El contenedor del perfil tiene el mismo ancho útil
-                  (`max-w-[1600px]` con idéntico padding), así que copiando los
-                  breakpoints la tarjeta sale EXACTAMENTE del mismo tamaño en las
-                  dos páginas, con cuatro por fila a partir de `xl`. */}
-              {config.layout === "lists" ? (
-                <div className="grid grid-cols-1 gap-4 @[640px]/detail-page:grid-cols-2 @[640px]/detail-page:gap-6 @[1024px]/detail-page:grid-cols-3 @[1280px]/detail-page:grid-cols-4">
-                  {group.items.map((item, index) => (
-                    <ProfileEntrance key={item.id} index={index} total={group.items.length} animateWithin={entranceCount}>
-                      <ProfileListCard item={item} actor={actor} />
-                    </ProfileEntrance>
-                  ))}
-                </div>
-              ) : null}
-              {config.layout === "activity" ? (
-                <ActivityFeed
-                  items={group.items}
-                  actor={actor}
-                  posterList={controls.view === "poster-list"}
-                  backdropList={controls.view === "backdrop-list"}
-                  animateWithin={entranceCount}
-                />
-              ) : null}
+              ) : renderGroupItems(group.items, nextOffset(group.items))}
             </section>
-          ))}
+            ));
+          })()}
         </div>
       )}
 
@@ -2462,7 +2835,9 @@ function ProfileSocialSection({ username }) {
   );
 }
 
-export default function ProfileSection({ username, section, actor }) {
+// `entrance`: "page" al entrar en la página, "tab" al cambiar de pestaña, `null`
+// sin entrada (al volver atrás).
+export default function ProfileSection({ username, section, actor, entrance = null }) {
   if (section === "social") return <ProfileSocialSection username={username} />;
-  return <ProfileContentSection username={username} section={section} actor={actor} />;
+  return <ProfileContentSection username={username} section={section} actor={actor} entrance={entrance} />;
 }

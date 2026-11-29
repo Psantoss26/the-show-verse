@@ -23,7 +23,7 @@ import LevelPanel from "@/components/level/LevelPanel";
 import { formatXp } from "@/lib/level/tiers.mjs";
 import RecapPromoBanner from "@/components/recap/RecapPromoBanner";
 import RecapPreviewCard from "@/components/recap/RecapPreviewCard";
-import ProfileSection from "./ProfileSection";
+import ProfileSection, { PROFILE_USER_PAGE_ENTRANCE_SECTIONS } from "./ProfileSection";
 import ProfileTitleRow from "./ProfileTitleRow";
 import { PROFILE_TAB_IDS, profileTabHref } from "./profileRoutes";
 import { translateGenreName } from "@/lib/dashboard/media";
@@ -853,6 +853,9 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
   // clic no remonte ni vuelva a animar cabecera, métricas y navegación.
   const [pendingTab, setPendingTab] = useState(null);
   const tab = pendingTab || routeTab;
+  // Pestaña con la que se entró: la suya entra con la página; las demás, al
+  // cambiar de pestaña, sin esperar.
+  const [entryTab] = useState(tab);
   const compactHeader = tab === "neuronal" && neuralHeaderCollapsed;
   // Cualquier cambio de la cabecera (botón o cambio de pestaña) se anima como
   // un morph entre las dos cabeceras (ver `morphProfileHeader`). En efecto de
@@ -1304,7 +1307,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
         </div>
 
         {/* ── BARRA DE PESTAÑAS ── */}
-        <div className={enter("sv-section-toolbar-in")}>
+        <div className={enter("sv-section-toolbar-in")} data-profile-tabs-entrance="">
           <ProfileTabs
             tab={tab}
             username={user.username}
@@ -1353,11 +1356,23 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             </ProGate>
           </div>
         ) : tab !== "profile" ? (
-          <div className={`${entry} sv-profile-entry--content mt-5 @[640px]/detail-page:mt-6`}>
+          <div
+            className={`${
+              // Favoritos, Pendientes y Puntuaciones: barra y tarjetas entran
+              // como en las páginas de usuario, sin el fundido del bloque.
+              PROFILE_USER_PAGE_ENTRANCE_SECTIONS.has(tab) ? "" : `${entry} sv-profile-entry--content `
+            }mt-5 @[640px]/detail-page:mt-6`}
+          >
             {/* `key={tab}` remonta la sección al cambiar de pestaña: evita un
                 render intermedio con el layout nuevo pero los items del layout
                 anterior (que no comparten forma de `key`) → aviso de keys. */}
-            <ProfileSection key={tab} username={user.username} section={tab} actor={user} />
+            <ProfileSection
+              key={tab}
+              username={user.username}
+              section={tab}
+              actor={user}
+              entrance={isBackNav ? null : tab === entryTab ? "page" : "tab"}
+            />
           </div>
         ) : (
         <div className="mt-8 grid grid-cols-1 gap-8 @[1280px]/detail-page:grid-cols-[minmax(0,1fr)_360px] @[1536px]/detail-page:grid-cols-[minmax(0,1fr)_400px]">
