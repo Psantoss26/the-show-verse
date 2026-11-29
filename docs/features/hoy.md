@@ -174,7 +174,13 @@ npm run bots:social -- --remove   # borra las cuentas y toda su actividad
 
 Usuarios de The Show Verse que copian la actividad pública de otra persona en Letterboxd. Se dan de alta a mano, una por usuario de Letterboxd. A partir de ahí se mantienen al día solas y aparecen en Social y en su perfil como cualquier otro usuario.
 
-**Qué copian.** Lo que publica el RSS del perfil (`letterboxd.com/<usuario>/rss/`): los visionados del diario con su fecha y si son revisionados, las notas, los «me gusta» (pasan a Favoritas) y las reseñas (pasan a reseñas de la ficha, con su aviso de spoilers). El RSS solo trae las últimas ~50 entradas: al dar de alta la cuenta entra eso y, desde ahí, todo lo nuevo. No hay historial anterior ni watchlist, porque ninguno de los dos sale en el RSS.
+**Qué copian.** Lo que publica el RSS del perfil (`letterboxd.com/<usuario>/rss/`): los visionados del diario con su fecha y si son revisionados, las notas, los «me gusta» (pasan a Favoritas) y las reseñas (pasan a reseñas de la ficha, con su aviso de spoilers). El RSS solo trae las últimas ~50 entradas: al dar de alta la cuenta entra eso y, desde ahí, todo lo nuevo. El historial anterior y la watchlist no salen en el RSS; se traen una vez a mano con la importación completa (abajo).
+
+**Importación completa del historial.** `backend/src/lib/letterboxdBackfill.js` y `scripts/letterboxd-mirrors-backfill.js`. Las páginas públicas del perfil (diario, películas vistas, «me gusta», watchlist y reseñas) se leen desde un navegador, porque Letterboxd pone Cloudflare delante del diario para peticiones de servidor, y llegan al script como JSON (`{ "<usuario>": { diary, watched, likes, watchlist, reviews } }`). El script pasa cada película a TMDb leyendo su ficha (eso sí funciona desde el servidor; guarda una caché `slug → tmdbId`) e importa con las reglas de la importación del ZIP: los visionados no se duplican por día, las notas y favoritas que ya existen se respetan y las reseñas con el mismo texto no se repiten. Las películas vistas que no están en el diario no tienen fecha: entran todas en un mismo instante, a mediodía UTC del día antes de la primera entrada del diario, y solo si esa película no tiene ya otro visionado. Ese bloque de instantes iguales ya se descarta en las estadísticas temporales. Sin `--apply` solo cuenta lo que entraría:
+
+```bash
+docker exec theshowverse-backend-1 node src/scripts/letterboxd-mirrors-backfill.js /tmp/lb/perfiles.json --cache /tmp/lb/slugs.json [--apply]
+```
 
 **Cómo está hecho.** `backend/src/lib/letterboxdMirrors.js`. Cada espejo es un usuario sin contraseña (nadie puede entrar en él) con el correo `mirror+<usuario>@theshowverse.invalid`, del mismo dominio que los usuarios automáticos. Lleva una fila normal en `connected_accounts` (proveedor `letterboxd`), así que lo sincroniza la misma pasada que a las cuentas conectadas por su dueño (`syncAllLetterboxdAccounts`, cada 2 h, `LETTERBOXD_SYNC_MS`), con sus reglas: solo añade, nunca reescribe, y no manda notificaciones push. El nombre de usuario es el de Letterboxd (con sufijo si ya está en uso) y la bio dice de quién es espejo. La baja solo borra cuentas con ese correo de espejo, así que nunca toca un usuario real. Al borrar la cuenta se va en cascada todo lo copiado.
 
@@ -185,7 +191,7 @@ npm run letterboxd:mirrors -- list                                   # espejos y
 npm run letterboxd:mirrors -- remove <usuario|url>                   # borra la cuenta y lo copiado
 ```
 
-Sin `NODE_ENV=test`, `backend/.env.local` decide a qué base de datos va el script. Para crear los espejos de producción, ejecútalo con la `DATABASE_URL` de producción.
+En local el script va a la Postgres de desarrollo (`backend/.env.local`). La base de producción solo es accesible dentro del stack del NAS, así que contra producción se lanza en su contenedor: `docker exec theshowverse-backend-1 node src/scripts/letterboxd-mirrors.js add <usuario>`.
 
 ## Endpoints
 
