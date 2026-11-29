@@ -319,7 +319,7 @@ const STORY_VERBS = [
   {
     kind: "comment",
     matches: (a) => a.kind === "comment",
-    phrase: (_acts, many) => (many ? "la han reseñado" : "la ha reseñado"),
+    phrase: (_acts, many) => (many ? "han escrito reseña" : "ha escrito reseña"),
   },
 ];
 
@@ -347,9 +347,10 @@ export function storySummaryLines(story) {
 }
 
 /**
- * Lo que dice la línea de debajo de un título (rejilla, destacada), como en
- * Trakt: «Visto T1 · E2», «Vistos 3 episodios», «Visto y calificado»,
- * «Calificado», «Reseñado». Con varias personas: «3 personas».
+ * Lo que dice la línea de debajo de un título (lista, destacada), como en
+ * Trakt pero en el castellano de la app («puntuar», no «calificar»): «Visto
+ * T1 · E2», «Vistos 3 episodios», «Visto y puntuado», «Puntuado», «Con
+ * reseña», «Visto, puntuado y con reseña». Con varias personas: «3 personas».
  */
 export function summarizeActions(actions, { people = 1 } = {}) {
   if (people > 1) return `${people} personas`;
@@ -357,17 +358,23 @@ export function summarizeActions(actions, { people = 1 } = {}) {
   const watch = list.find((a) => a.kind === "watch");
   const rated = list.some((a) => a.kind === "rating" || (a.kind === "watch" && a.rating != null));
   const reviewed = list.some((a) => a.kind === "comment");
-  const extras = [rated && "calificado", reviewed && "reseñado"].filter(Boolean).join(" y ");
-  if (!watch) return extras ? extras.charAt(0).toUpperCase() + extras.slice(1) : "";
-  const count = watch.episodeCount || (watch.target === "episode" ? 1 : 0);
-  if (count > 1) return extras ? `Vistos ${count} episodios y ${extras}` : `Vistos ${count} episodios`;
-  if (watch.target === "episode" && !extras) return `Visto T${watch.season} · E${watch.episode}`;
-  return extras ? `Visto y ${extras}` : "Visto";
+  const extras = [rated && "puntuado", reviewed && "con reseña"].filter(Boolean);
+  const count = watch ? watch.episodeCount || (watch.target === "episode" ? 1 : 0) : 0;
+  let first = null;
+  if (watch) {
+    if (count > 1) first = `Vistos ${count} episodios`;
+    else if (watch.target === "episode" && !extras.length) first = `Visto T${watch.season} · E${watch.episode}`;
+    else first = "Visto";
+  }
+  const parts = first ? [first, ...extras] : extras;
+  if (!parts.length) return "";
+  const text = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /**
  * Lo mismo que `summarizeActions`, en piezas para pintarlas como iconos (pie
- * de los carteles de la rejilla): qué se hizo (visto, calificado, reseñado) y,
+ * de los carteles de la rejilla): qué se hizo (visto, puntuado, con reseña) y,
  * si es UN episodio, cuál; si son varios, cuántos. Con varias personas se
  * juntan las acciones de todas.
  */

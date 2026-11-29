@@ -70,6 +70,27 @@ export function whenLabel(value, tz, now = Date.now()) {
   return `${weekday}, ${time}`;
 }
 
+/**
+ * Cuándo, corto, para el pie de los carteles: lo de hoy en tiempo relativo
+ * («ahora», «25 min», «3 h»), que se lee de un vistazo mejor que una hora;
+ * después «ayer» y, más atrás, el día de la semana («jue»).
+ */
+export function shortWhenLabel(value, tz, now = Date.now()) {
+  const ms = new Date(value).getTime();
+  if (!Number.isFinite(ms)) return "";
+  const day = localKey(ms, tz);
+  if (day === localKey(now, tz)) {
+    const minutes = Math.max(0, Math.floor((now - ms) / 60000));
+    if (minutes < 1) return "ahora";
+    if (minutes < 60) return `${minutes} min`;
+    return `${Math.floor(minutes / 60)} h`;
+  }
+  if (day === localKey(now - 24 * 60 * 60 * 1000, tz)) return "ayer";
+  return new Intl.DateTimeFormat("es-ES", { weekday: "short", timeZone: tz || undefined })
+    .format(new Date(ms))
+    .replace(".", "");
+}
+
 export function milestoneLabel(milestone) {
   return MILESTONE_LABELS[milestone] || "";
 }

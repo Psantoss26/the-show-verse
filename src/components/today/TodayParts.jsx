@@ -193,14 +193,22 @@ export function ColumnHeading({ id, children, count, action }) {
   );
 }
 
-/** Nota de 0 a 10 con su estrella: «9,5 ★». */
+/**
+ * Nota de 0 a 10 en una píldora de fondo suave, sin borde, con la estrella
+ * ámbar delante: «★ 9,5». La estrella usa trazo de 2 px de pantalla para que
+ * no se vea borrosa a 1x, y estrella y cifra se centran en la caja de la
+ * píldora (`leading-none`).
+ */
 export function RatingBadge({ rating, className = "" }) {
   const value = ratingTen(rating);
   if (!value) return null;
   return (
-    <span className={`inline-flex items-center gap-1 text-xs font-bold leading-none tabular-nums text-white ${className}`}>
-      {value}
-      <Star className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+    <span
+      className={`inline-flex h-6 items-center gap-1 rounded-full bg-white/[0.07] pl-1.5 pr-2 text-xs font-bold leading-none tabular-nums text-zinc-100 ${className}`}
+      aria-label={`Nota ${value} de 10`}
+    >
+      <Star size={13} strokeWidth={2} absoluteStrokeWidth className="shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
+      <span>{value}</span>
     </span>
   );
 }
@@ -318,10 +326,18 @@ export function TodayHighlightCard({ action, tz, onOpenPerson }) {
 // Para ti
 // ─────────────────────────────────────────────
 
+// Debajo de cada cartel de «Para ti» solo va una etiqueta corta: el título ya
+// está en la portada (y en el `title` y la `aria-label` del enlace).
 const FOR_YOU_REASON = {
   new_episode: "Nuevo episodio",
-  watchlist_release: "Estreno de tu lista",
+  watchlist_release: "Estreno",
 };
+
+function forYouLabel(item) {
+  if (item.milestone) return milestoneLabel(item.milestone);
+  if (item.reason === "new_episode" && item.season != null) return episodeLabel(item);
+  return FOR_YOU_REASON[item.reason] || "";
+}
 
 export function TodayForYouRow({ items }) {
   if (!items?.length) return null;
@@ -329,18 +345,26 @@ export function TodayForYouRow({ items }) {
     <section aria-labelledby="today-for-you" className="mt-8">
       <h3 id="today-for-you" className="mb-3 text-base font-bold text-white">Para ti</h3>
       <ol className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" data-mobile-page-swipe-ignore>
-        {items.map((item) => (
-          <li key={item.key} className="w-[104px] shrink-0">
-            <TitleLink media={item.media} className="group block">
-              <Poster media={item.media} className="aspect-[2/3] w-full rounded-card" />
-              <span className="mt-2 block truncate text-sm text-white">{item.media.title}</span>
-              <span className="block truncate text-xs text-zinc-400">
-                {item.milestone ? milestoneLabel(item.milestone) : FOR_YOU_REASON[item.reason] || ""}
-                {item.season != null ? ` · ${episodeLabel(item)}` : ""}
-              </span>
-            </TitleLink>
-          </li>
-        ))}
+        {items.map((item) => {
+          const label = forYouLabel(item);
+          return (
+            <li key={item.key} className="w-[104px] shrink-0">
+              <TitleLink
+                media={item.media}
+                className="group block"
+                title={item.media.title}
+                aria-label={label ? `${item.media.title}: ${label}` : item.media.title}
+              >
+                <Poster media={item.media} className="aspect-[2/3] w-full rounded-card" />
+                {label ? (
+                  <span className="mt-2 block truncate text-xs font-bold tabular-nums text-pink-300" aria-hidden="true">
+                    {label}
+                  </span>
+                ) : null}
+              </TitleLink>
+            </li>
+          );
+        })}
       </ol>
     </section>
   );

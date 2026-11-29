@@ -162,10 +162,13 @@ test("línea de cada título, como en Trakt", () => {
   const ep = { kind: "watch", target: "episode", season: 1, episode: 2, episodeCount: 1 };
   assert.equal(summarizeActions([ep]), "Visto T1 · E2");
   assert.equal(summarizeActions([{ ...ep, episodeCount: 3 }]), "Vistos 3 episodios");
-  assert.equal(summarizeActions([{ kind: "watch", target: "movie" }, { kind: "rating", rating: 8 }]), "Visto y calificado");
-  assert.equal(summarizeActions([{ ...ep, rating: 7 }]), "Visto y calificado");
-  assert.equal(summarizeActions([{ kind: "rating", rating: 8 }]), "Calificado");
-  assert.equal(summarizeActions([{ kind: "comment" }, { kind: "rating" }]), "Calificado y reseñado");
+  assert.equal(summarizeActions([{ kind: "watch", target: "movie" }, { kind: "rating", rating: 8 }]), "Visto y puntuado");
+  assert.equal(summarizeActions([{ ...ep, rating: 7 }]), "Visto y puntuado");
+  assert.equal(summarizeActions([{ kind: "rating", rating: 8 }]), "Puntuado");
+  assert.equal(summarizeActions([{ kind: "comment" }, { kind: "rating" }]), "Puntuado y con reseña");
+  assert.equal(summarizeActions([{ kind: "comment" }]), "Con reseña");
+  assert.equal(summarizeActions([{ kind: "watch", target: "movie", rating: 9 }, { kind: "comment" }]), "Visto, puntuado y con reseña");
+  assert.equal(summarizeActions([{ ...ep, episodeCount: 3 }, { kind: "comment" }]), "Vistos 3 episodios y con reseña");
   assert.equal(summarizeActions([ep], { people: 3 }), "3 personas");
 });
 
@@ -205,7 +208,7 @@ test("resumen de una historia con varias personas: qué han hecho", () => {
       action(LUIS, SHOW, "2026-10-24T20:00:00Z", { season: 1, episode: 2 }),
       action(ANA, SHOW, "2026-10-24T21:00:00Z", { kind: "comment", target: "show", comment: { body: "x" } }),
     ])),
-    { headline: "2 personas han visto episodios", details: ["1 la ha reseñado"] },
+    { headline: "2 personas han visto episodios", details: ["1 ha escrito reseña"] },
   );
   // Nada en común: el titular solo cuenta a la gente.
   assert.deepEqual(
@@ -213,6 +216,6 @@ test("resumen de una historia con varias personas: qué han hecho", () => {
       action(ANA, MOVIE, "2026-10-24T20:00:00Z"),
       action(LUIS, MOVIE, "2026-10-24T20:00:00Z", { kind: "comment", target: "movie", comment: { body: "x" } }),
     ])),
-    { headline: "2 personas", details: ["1 la ha visto", "1 la ha reseñado"] },
+    { headline: "2 personas", details: ["1 la ha visto", "1 ha escrito reseña"] },
   );
 });

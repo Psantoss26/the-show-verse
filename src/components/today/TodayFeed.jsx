@@ -1,18 +1,19 @@
 "use client";
 
 // src/components/today/TodayFeed.jsx
-// Columna central de Hoy, como la de Trakt: una rejilla de carteles con solo la
-// foto de quien lo vio arriba a la derecha y, debajo, una fila de iconos de lo
-// hecho con el episodio, las personas y la hora (`BadgeLine`). Al pulsar un
-// cartel se abre su historia.
+// Columna central de Hoy, como la de Trakt: una rejilla de carteles con la
+// foto de quien lo vio en la esquina inferior izquierda y, debajo, fuera de la
+// portada, su usuario y una fila con sus estrellas, el episodio y cuándo
+// (`BadgeLine`). Al pulsar un cartel se abre su historia.
 // La agrupación (título, persona o franja horaria) y la vista (rejilla o lista,
 // ListRow) se eligen en la barra de Social.
 
-import { Eye, MessageSquare, Star, Users } from "lucide-react";
+import { Clock, Eye, MessageSquare } from "lucide-react";
+import Stars from "@/components/social/Stars";
 import EntranceItem, { estimateVisibleRows } from "@/components/ui/EntranceItem";
 import { actionBadges, mediaKey, summarizeActions } from "@/lib/today/stories";
 import { AvatarStack, Poster, RatingBadge, UserAvatar } from "./TodayParts";
-import { CARD_SURFACE, dayHeading, displayName, milestoneLabel, whenLabel } from "./todayUi";
+import { CARD_SURFACE, dayHeading, displayName, milestoneLabel, shortWhenLabel, whenLabel } from "./todayUi";
 
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(124px,1fr))] sm:gap-x-4";
 // Vista lista: una fila por título, con el cartel pequeño a la izquierda; cabe
@@ -47,45 +48,57 @@ function averageOf(actions) {
 // en zinc-300 y, en 2xl (monitores 2K), a 13 px: en zinc-400 a 12 px los
 // trazos de las cifras de la hora quedaban a medio tono y se veía difusa.
 const BADGE_ICON = { size: 16, strokeWidth: 2, absoluteStrokeWidth: true };
+// El reloj de la fecha, algo menor que los iconos de lo hecho para que no
+// compita con las estrellas.
+const WHEN_ICON = { size: 13, strokeWidth: 2, absoluteStrokeWidth: true };
 
 /**
- * Pie de un cartel de la rejilla, sin frases: iconos de lo hecho (visto,
- * calificado, reseñado, con el tono de cada acción en la Actividad del perfil
- * y de Siguiendo / Yo: `ACCIONES` de SocialClient), el episodio («T1·E2») o cuántos («3 ep.»), las
- * personas si son varias y la hora, a la derecha. Lo dicho en palabras va en
- * la `aria-label` del cartel.
+ * Pie de un cartel de la rejilla, sin frases: lo que hizo la persona que
+ * firma la tarjeta (`actions` ya filtradas a ella), de izquierda a derecha:
+ * sus estrellas si puntuó (o un ojo si solo lo vio), el episodio («T1·E2») o
+ * cuántos («3 ep.»), un bocadillo si escribió reseña y, con un reloj, cuándo
+ * (`shortWhenLabel`: «3 h», «ayer», «jue»). Lo dicho en palabras va en la `aria-label` del cartel.
  */
-function BadgeLine({ actions, people, latestAt, tz }) {
+function BadgeLine({ actions, latestAt, tz }) {
   const badges = actionBadges(actions);
+  const rating = averageOf(actions);
+  const when = shortWhenLabel(latestAt, tz);
   return (
-    <span className="mt-1.5 flex min-w-0 items-center gap-1 text-xs text-zinc-300 sm:gap-1.5 2xl:text-[13px]" aria-hidden="true">
-      {badges.watched ? <Eye {...BADGE_ICON} className="shrink-0 text-emerald-400" /> : null}
-      {badges.rated ? <Star {...BADGE_ICON} className="shrink-0 text-amber-400" /> : null}
-      {badges.reviewed ? <MessageSquare {...BADGE_ICON} className="shrink-0 text-orange-400" /> : null}
+    <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-zinc-300 2xl:text-[13px]" aria-hidden="true">
+      {typeof rating === "number" ? (
+        <Stars rating={rating} className="shrink-0" iconClassName="h-3.5 w-3.5" />
+      ) : badges.watched ? (
+        <Eye {...BADGE_ICON} className="shrink-0 text-emerald-400" />
+      ) : null}
       {badges.episode ? (
         <span className="shrink-0 tabular-nums">T{badges.episode.season}·E{badges.episode.episode}</span>
       ) : badges.episodes ? (
         <span className="shrink-0 tabular-nums">{badges.episodes} ep.</span>
       ) : null}
-      {people > 1 ? (
-        <span className="flex shrink-0 items-center gap-0.5 tabular-nums">
-          <Users {...BADGE_ICON} className="shrink-0 text-zinc-400" />
-          {people}
+      {badges.reviewed ? <MessageSquare {...BADGE_ICON} className="shrink-0 text-orange-400" /> : null}
+      {when ? (
+        <span className="flex min-w-0 items-center gap-1 font-bold text-zinc-200">
+          <Clock {...WHEN_ICON} className="shrink-0 text-zinc-400" />
+          <span className="truncate tabular-nums">{when}</span>
         </span>
       ) : null}
-      <span className="ml-auto min-w-0 truncate tabular-nums">{whenLabel(latestAt, tz)}</span>
     </span>
   );
 }
 
 /**
- * Un cartel de la rejilla. Encima solo va la foto de quien lo vio (`users`):
- * la nota, el hito y el tipo se quedan para la lista y la historia, para no
- * llenar la portada de indicadores. Debajo no va el título (ya está en la
- * portada) sino `BadgeLine`.
+ * Un cartel de la rejilla. Encima solo va la foto de quien lo vio (`users`),
+ * pegada a la esquina inferior izquierda: la nota, el hito y el tipo se quedan
+ * para la lista y la historia. Debajo no va el título (ya está en la portada)
+ * sino el usuario de la persona más reciente («+N» si hay más) y `BadgeLine`
+ * con lo que hizo ella, no la suma de todas.
  */
 function PosterTile({ media, users, actions, latestAt, tz, onOpen, entrance }) {
   const line = summarizeActions(actions, { people: users.length });
+  const lead = users[0];
+  const own = lead?.id ? actions.filter((a) => !a.user?.id || a.user.id === lead.id) : actions;
+  const ownActions = own.length ? own : actions;
+  const ownLatest = ownActions[0]?.activityAt || latestAt;
   return (
     <EntranceItem as="li" className="min-w-0" {...entrance}>
       <button
@@ -95,13 +108,22 @@ function PosterTile({ media, users, actions, latestAt, tz, onOpen, entrance }) {
         title={media.title}
         className="group block w-full text-left focus-visible:outline-none"
       >
-        <span className="relative block overflow-hidden rounded-lg transition-transform duration-200 group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-pink-400">
-          <Poster media={media} size="w342" className="aspect-[2/3] w-full" />
-          <span className="absolute right-1.5 top-1.5">
-            <AvatarStack users={users} max={2} size="h-7 w-7" />
+        <span className="relative block transition-transform duration-200 group-hover:-translate-y-0.5">
+          <span className="block overflow-hidden rounded-lg group-focus-visible:ring-2 group-focus-visible:ring-pink-400">
+            <Poster media={media} size="w342" className="aspect-[2/3] w-full" />
+          </span>
+          {/* Foto de quien lo vio pegada a la esquina inferior izquierda,
+              asomando un poco por debajo, con un canto oscuro que la separa
+              de la portada. */}
+          <span className="absolute -bottom-1 -left-0.5 rounded-full bg-zinc-950 p-0.5">
+            <AvatarStack users={users} max={2} size="h-8 w-8" />
           </span>
         </span>
-        <BadgeLine actions={actions} people={users.length} latestAt={latestAt} tz={tz} />
+        <span className="mt-2.5 flex min-w-0 items-baseline gap-1 text-sm font-bold text-zinc-100 2xl:text-[15px]" aria-hidden="true">
+          <span className="truncate">{lead?.username || displayName(lead)}</span>
+          {users.length > 1 ? <span className="shrink-0 font-normal text-zinc-400">+{users.length - 1}</span> : null}
+        </span>
+        <BadgeLine actions={ownActions} latestAt={ownLatest} tz={tz} />
       </button>
     </EntranceItem>
   );
@@ -138,7 +160,7 @@ function ListRow({ media, users, actions, rating, milestone, latestAt, tz, onOpe
             <span className="tabular-nums">{whenLabel(latestAt, tz)}</span>
           </span>
         </span>
-        {typeof rating === "number" ? <RatingBadge rating={rating} className="shrink-0 2xl:text-sm" /> : null}
+        {typeof rating === "number" ? <RatingBadge rating={rating} className="shrink-0 2xl:h-7 2xl:text-sm" /> : null}
         <span className="shrink-0">
           <AvatarStack users={users} max={3} size="h-7 w-7 2xl:h-9 2xl:w-9" />
         </span>
