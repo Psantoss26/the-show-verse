@@ -12,7 +12,7 @@
 // nada: ninguna deja hueco vacío.
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import { createPortal } from "react-dom";
 import {
@@ -24,8 +24,9 @@ import {
   Heart,
   ListPlus,
   ListVideo,
-  MessageSquareQuote,
+  MessageSquareText,
   Play,
+  ThumbsUp,
   X,
   UsersRound,
 } from "lucide-react";
@@ -174,13 +175,14 @@ export function hasFollowingActivity(data) {
 // Mismo lenguaje de iconos que la actividad del perfil (ProfileSection
 // ActivityRow) y que el menú: visto = ojo verde, en progreso = play, terminada
 // = check, pendiente = marcador azul, favorito = corazón rojo relleno,
-// lista = violeta y la nota como número ámbar, sin estrella.
+// reseña = bocadillo naranja, lista = violeta y la nota como número ámbar, sin estrella.
 const MARKS = {
   watched: { icon: Eye, tone: "text-emerald-400" },
   watching: { icon: Play, tone: "text-emerald-400", fill: true },
   completed: { icon: CheckCircle2, tone: "text-emerald-400" },
   watchlist: { icon: BookmarkPlus, tone: "text-sky-400" },
   favorite: { icon: Heart, tone: "text-red-500", fill: true },
+  review: { icon: MessageSquareText, tone: "text-orange-400" },
   list: { icon: ListPlus, tone: "text-violet-400" },
 };
 
@@ -256,42 +258,84 @@ export function FollowingActivityAvatars({ data, mediaType, onOpen, compact = fa
   );
 }
 
+// Reseña dentro de la fila de la persona: cita con filete naranja (no otra
+// tarjeta dentro de la tarjeta), recortada a 4 líneas con «Leer más» y, si
+// tiene spoilers, desenfocada a 2 líneas con el botón debajo, no encima.
+const REVIEW_ACTION_CLASS =
+  "inline-flex items-center gap-1 rounded text-[11px] font-bold text-zinc-400 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400";
+
 function ReviewQuote({ review }) {
   const [revealed, setRevealed] = useState(!review.spoiler);
+  const [expanded, setExpanded] = useState(false);
+  const [clamped, setClamped] = useState(false);
+  const textRef = useRef(null);
+
+  // ¿Corta el recorte de 4 líneas? Solo entonces hace falta «Leer más».
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    if (!el || !revealed || expanded) return;
+    setClamped(el.scrollHeight - el.clientHeight > 1);
+  }, [review.body, revealed, expanded]);
+
+  const clampClass = !revealed ? "line-clamp-2 select-none blur-[5px]" : expanded ? "" : "line-clamp-4";
+  const hasFooter = !revealed || review.spoiler || (clamped && !expanded) || expanded || review.likes;
+
   return (
-    <figure className="mt-3 rounded-card bg-black/25 p-3">
-      <MessageSquareQuote aria-hidden="true" strokeWidth={2.5} className="mb-1.5 h-4 w-4 text-violet-400" />
-      <blockquote className="relative">
-        <p className={`whitespace-pre-line text-sm leading-relaxed text-zinc-200 ${revealed ? "" : "select-none blur-[5px]"}`} aria-hidden={!revealed}>
+    <figure className="mt-3 border-l-2 border-orange-400/60 pl-3">
+      <figcaption className="sr-only">Reseña</figcaption>
+      <blockquote>
+        <p
+          ref={textRef}
+          className={`whitespace-pre-line text-[13px] leading-5 text-zinc-300 ${clampClass}`}
+          aria-hidden={!revealed}
+        >
           {review.body}
         </p>
-        {!revealed ? (
-          <button
-            type="button"
-            onClick={() => setRevealed(true)}
-            className="absolute inset-0 flex items-center justify-center gap-1.5 text-xs font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400/70"
-          >
-            <Eye aria-hidden="true" className="h-4 w-4" /> Contiene spoilers · Mostrar
-          </button>
-        ) : review.spoiler ? (
-          <button
-            type="button"
-            onClick={() => setRevealed(false)}
-            className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-zinc-400 hover:text-zinc-200"
-          >
-            <EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> Ocultar spoiler
-          </button>
-        ) : null}
       </blockquote>
-      {review.likes ? <figcaption className="mt-1.5 text-[11px] font-bold text-zinc-500">{review.likes} me gusta</figcaption> : null}
+      {hasFooter ? (
+        <div className="mt-1.5 flex items-center gap-3">
+          {!revealed ? (
+            <button type="button" onClick={() => setRevealed(true)} className={`${REVIEW_ACTION_CLASS} text-zinc-200`}>
+              <Eye aria-hidden="true" className="h-3.5 w-3.5" /> Contiene spoilers · Mostrar
+            </button>
+          ) : (
+            <>
+              {clamped || expanded ? (
+                <button type="button" onClick={() => setExpanded((v) => !v)} className={REVIEW_ACTION_CLASS} aria-expanded={expanded}>
+                  {expanded ? "Ver menos" : "Leer más"}
+                </button>
+              ) : null}
+              {review.spoiler ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRevealed(false);
+                    setExpanded(false);
+                  }}
+                  className={REVIEW_ACTION_CLASS}
+                >
+                  <EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> Ocultar spoiler
+                </button>
+              ) : null}
+            </>
+          )}
+          {review.likes ? (
+            <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-zinc-500">
+              <ThumbsUp aria-hidden="true" strokeWidth={2.5} className="h-3 w-3" />
+              {review.likes}
+              <span className="sr-only"> me gusta</span>
+            </span>
+          ) : null}
+        </div>
+      ) : null}
     </figure>
   );
 }
 
 // Una persona en el modal: misma fila que un registro de la actividad del
-// perfil (ProfileSection ActivityRow): foto, los iconos de lo que ha hecho con
-// el título (sin texto: lo dicen el tooltip y la etiqueta del enlace), nombre
-// y cuándo, y la flecha a su perfil.
+// perfil (ProfileSection ActivityRow): foto; en una línea el nombre y su @, y
+// en otra la nota y los iconos de lo que ha hecho con el título (sin texto: lo
+// dicen el tooltip y la etiqueta del enlace) con cuándo; y la flecha al perfil.
 function PersonRow({ item, mediaType, onNavigate }) {
   const when = item.lastActivityApprox ? null : relativeTime(item.lastActivityAt);
   const w = item.watched;
@@ -305,28 +349,40 @@ function PersonRow({ item, mediaType, onNavigate }) {
         aria-label={`Ver el perfil de ${item.user.displayName}${marksLabel ? `. ${marksLabel}` : ""}`}
         className="group/link flex w-full items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
       >
-        <PersonAvatar user={item.user} className="h-11 w-11 transition duration-300 group-hover/link:scale-105" />
-        {marks.length ? (
-          <span className="flex shrink-0 items-center [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))]" aria-hidden="true">
-            {marks.map((mark) => (
-              <span key={mark.id} title={mark.label} className="flex h-8 min-w-8 items-center justify-center">
-                <MarkIcon mark={mark} iconClassName="h-5 w-5" ratingClassName="text-xl" />
-              </span>
-            ))}
-          </span>
-        ) : null}
+        <PersonAvatar user={item.user} className="h-12 w-12 transition duration-300 group-hover/link:scale-105" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-black leading-tight text-white">{item.user.displayName}</span>
-          {/* Una sola línea: si "· hace 2 meses" no cabe entero, pasa a la
-              segunda, que no se ve. Nunca sale cortado con puntos. */}
-          <span className="mt-1 flex h-4 flex-wrap overflow-hidden text-xs font-semibold leading-4 text-zinc-400 transition-colors group-hover/link:text-zinc-300">
-            <span className="min-w-0 max-w-full truncate">@{item.user.username}</span>
-            {when ? <span className="whitespace-nowrap">&nbsp;· {when}</span> : null}
+          {/* Primera línea: el nombre entero (si no cabe, se corta el @). */}
+          <span className="flex min-w-0 items-baseline gap-1.5">
+            <span className="min-w-0 shrink-0 truncate text-sm font-black leading-tight text-white" style={{ maxWidth: "100%" }}>
+              {item.user.displayName}
+            </span>
+            <span className="min-w-0 truncate text-xs font-semibold text-zinc-500 transition-colors group-hover/link:text-zinc-400">
+              @{item.user.username}
+            </span>
+          </span>
+          {/* Segunda línea: nota e iconos de lo que ha hecho, y cuándo. */}
+          <span className="mt-1.5 flex h-6 items-center gap-2 overflow-hidden">
+            {marks.length ? (
+              <span className="flex shrink-0 items-center gap-2 [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))]" aria-hidden="true">
+                {marks.map((mark) => (
+                  <span key={mark.id} title={mark.label} className="flex h-6 items-center justify-center">
+                    <MarkIcon mark={mark} iconClassName="h-[18px] w-[18px]" ratingClassName="text-lg" />
+                  </span>
+                ))}
+              </span>
+            ) : null}
+            {when ? (
+              <span className="min-w-0 truncate text-xs font-semibold text-zinc-500 transition-colors group-hover/link:text-zinc-400">
+                {marks.length ? "· " : ""}
+                {when}
+              </span>
+            ) : null}
           </span>
         </span>
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/5 text-zinc-400 transition duration-300 group-hover/link:bg-white/10 group-hover/link:text-white">
-          <ChevronRight aria-hidden="true" className="h-4 w-4" />
-        </span>
+        <ChevronRight
+          aria-hidden="true"
+          className="h-4 w-4 shrink-0 text-zinc-500 transition duration-300 group-hover/link:translate-x-0.5 group-hover/link:text-white"
+        />
       </Link>
 
       {mediaType === "tv" && w?.episodes ? (
@@ -423,7 +479,7 @@ export function FollowingActivityModal({ open, onClose, data, mediaType }) {
           </button>
         </div>
 
-        <div className="sv-modal-scroll-fade flex-1 overflow-y-auto p-6 pb-8 sm:px-8">
+        <div className="sv-modal-scroll-fade no-scrollbar flex-1 overflow-y-auto p-6 pb-8 sm:px-8">
           <ul className="space-y-2">
             {data.items.map((item) => (
               <PersonRow key={item.user.username} item={item} mediaType={mediaType} onNavigate={onClose} />

@@ -84,7 +84,7 @@ export function statusLabel(item, mediaType = "movie") {
     case "favorite":
       return { text: "En favoritos", tone: "rose" };
     case "reviewed":
-      return { text: "Reseñada", tone: "violet" };
+      return { text: "Reseñada", tone: "orange" };
     default:
       return { text: "En una lista", tone: "zinc" };
   }
@@ -122,7 +122,7 @@ export function relativeTime(iso, now = Date.now()) {
  * Marcas de una persona con el título, en orden de lectura, con el mismo
  * lenguaje de iconos que la actividad del perfil. Cada una: { id, label } y,
  * la nota, `value`. Ids: rating · completed · watching · watched · watchlist ·
- * favorite · list.
+ * favorite · review · list.
  */
 export function activityMarks(item, mediaType = "movie") {
   if (!item) return [];
@@ -136,6 +136,7 @@ export function activityMarks(item, mediaType = "movie") {
   }
   if (item.watchlist && !item.watched) marks.push({ id: "watchlist", label: "En pendientes" });
   if (item.favorite) marks.push({ id: "favorite", label: "En favoritos" });
+  if (item.review) marks.push({ id: "review", label: "Ha escrito una reseña" });
   if (item.lists?.length) marks.push({ id: "list", label: `En ${item.lists.length === 1 ? "una lista" : `${item.lists.length} listas`}` });
   return marks;
 }
