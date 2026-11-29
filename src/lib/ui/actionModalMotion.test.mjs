@@ -85,7 +85,15 @@ test("anchor below: el panel encogido conserva su borde superior bajo el botón"
 test("en la app de Android, el contenido de los modales pesados va sin desenfoques anidados, siempre", async () => {
   const { readFile } = await import("node:fs/promises");
   const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /html\[data-android-app\] \.sv-modal-flat-glass \*\s*\{\s*backdrop-filter:\s*none/);
+  // También los pseudoelementos (`*` no casa con ellos): el cristal de la
+  // columna fija de valoración de episodios es un ::before por fila y hacía ir
+  // a tirones el deslizamiento de la tabla en la app.
+  assert.match(
+    css,
+    /html\[data-android-app\] \.sv-modal-flat-glass \*,\s*html\[data-android-app\] \.sv-modal-flat-glass ::before,\s*html\[data-android-app\] \.sv-modal-flat-glass ::after\s*\{\s*backdrop-filter:\s*none/,
+  );
+  // Sin desenfoque, la columna va casi opaca para no transparentar las casillas.
+  assert.match(css, /html\[data-android-app\] \.sv-ergrid-label::before\s*\{\s*background: linear-gradient\(\s*90deg,\s*rgba\(9, 9, 11, 0\.9\)/);
   // Conmutarlo durante la animación hacía parpadear el contenido al terminar.
   assert.doesNotMatch(css, /data-sv-modal-moving/);
   for (const rel of ["../../components/trakt/TraktEpisodesWatchedModal.jsx", "../../components/details/EpisodeRatingsModal.jsx"]) {

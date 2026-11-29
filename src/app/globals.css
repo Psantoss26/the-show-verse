@@ -3054,9 +3054,25 @@ html[data-android-app] .sv-glass-rim {
    entra: apagarlos al moverse y encenderlos al terminar hacía parpadear el
    contenido (la WebView pinta sin fondo el primer fotograma de un
    backdrop-filter recién encendido). El cristal del panel y las capas que se
-   abren encima (confirmaciones, submodales) quedan fuera de la clase. */
-html[data-android-app] .sv-modal-flat-glass * {
+   abren encima (confirmaciones, submodales) quedan fuera de la clase.
+   También los pseudoelementos: `*` no casa con `::before`, y en valoración de
+   episodios el cristal de la columna fija (E1, E2…, `.sv-ergrid-label::before`)
+   es uno POR FILA (~30 en una serie larga) que se rehace en cada fotograma al
+   deslizar la tabla; en la app el contenido iba a tirones, como ralentizado. */
+html[data-android-app] .sv-modal-flat-glass *,
+html[data-android-app] .sv-modal-flat-glass ::before,
+html[data-android-app] .sv-modal-flat-glass ::after {
   backdrop-filter: none;
+}
+
+/* Sin desenfoque, el tinte de la columna (0,42-0,58) dejaba ver nítidas las
+   casillas que pasan por detrás: en la app va casi opaco. */
+html[data-android-app] .sv-ergrid-label::before {
+  background: linear-gradient(
+    90deg,
+    rgba(9, 9, 11, 0.9),
+    rgba(9, 9, 11, 0.82)
+  );
 }
 
 .sv-topbar {
