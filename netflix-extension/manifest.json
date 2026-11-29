@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "The Show Verse - Streaming Sync",
-  "version": "3.3",
-  "description": "Sincroniza la reproducción de servicios compatibles y tu historial de Letterboxd con The Show Verse. Incluye recuperación de envíos y seguimiento de progreso.",
+  "version": "3.4",
+  "description": "Sincroniza la reproducción de servicios compatibles y tu historial de Letterboxd con The Show Verse, y puede enviar a Letterboxd lo que hagas en ella. Incluye recuperación de envíos y seguimiento de progreso.",
   "permissions": [
     "cookies",
     "storage",

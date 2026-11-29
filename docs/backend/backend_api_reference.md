@@ -367,6 +367,9 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | `DELETE` | `/v1/import/letterboxd/connection` | Desvincula |
 | `POST` | `/v1/import/letterboxd/sync` | "Sincronizar ahora" (lee el RSS; tambien corre cada pocas horas) |
 | `POST` | `/v1/import/letterboxd/extension-sync` | Sincronizacion enviada por la extension |
+| `PUT` | `/v1/import/letterboxd/connection/push` | `{ enabled }`: activa o apaga el envio a Letterboxd (apagarlo vacia lo pendiente) |
+| `GET` | `/v1/letterboxd/outbox` | Cola de envios a Letterboxd para la extension (Bearer = token de sincronizacion). `{ enabled, items }`; vacia con la opcion apagada |
+| `POST` | `/v1/letterboxd/outbox/ack` | `{ results: [{ id, ok, error?, retry? }] }`: resultado de cada envio. Un fallo se reintenta hasta 6 veces; `retry: false` lo da por fallido |
 | `POST` | `/v1/import/netflix/data/chunk` | Importa un lote del historial de Netflix |
 | `GET` | `/v1/import/netflix/status` | Estado de importacion Netflix |
 | `GET` | `/v1/import/netflix/poll` | Sondeo de visionados nuevos sincronizados: solo filas de `watch_history` con `source` (plataforma que las sincronizó por el token del dispositivo); lo marcado a mano no sale |

@@ -239,6 +239,13 @@
       "when": 1795106227015,
       "tag": "0033_request_log",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1795942603144,
+      "tag": "0034_letterboxd_outbox",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { favorites, userRatings } from '../db/schema.js';
+import { enqueueLetterboxdPush } from '../lib/letterboxdPush.js';
 import { eq, and, desc, inArray } from 'drizzle-orm';
 import {
   getMediaMetadataMap,
@@ -122,6 +123,9 @@ export default async function favoritesRoutes(fastify) {
       })
       .returning();
 
+    // Favorita = "me gusta" en Letterboxd (lib/letterboxdPush).
+    await enqueueLetterboxdPush(req.user.id, { action: 'like', tmdbId, mediaType, payload: { liked: true } }, req.log);
+
     return reply.status(201).send({
       item: {
         ...item,
@@ -151,6 +155,7 @@ export default async function favoritesRoutes(fastify) {
         )
       );
 
+    await enqueueLetterboxdPush(req.user.id, { action: 'like', tmdbId, mediaType, payload: { liked: false } }, req.log);
     return reply.send({ ok: true });
   });
 

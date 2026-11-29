@@ -218,7 +218,7 @@ Se editan en Ajustes → Preferencias con `MobileBottomNavEditor` (`ProfileSetti
 | Trakt / TMDb | Importación de historial, puntuaciones, favoritos y pendientes. |
 | `ImdbImportPanel` | Importa la exportación de IMDb: puntuaciones (películas, series y episodios), vistos, watchlist y listas. `/api/imdb/import` resuelve los ids de IMDb a TMDb. |
 | `LetterboxdImportPanel` | Importa la exportación oficial de Letterboxd, incluidas las reseñas. |
-| `LetterboxdConnectionCard` / `LetterboxdAutoSync` | Sincronización continua por el RSS público del perfil: visionados del diario, notas, «me gusta» → favoritos y reseñas. Corre cada pocas horas y con «Sincronizar ahora». Nunca sobrescribe lo que ya tienes. |
+| `LetterboxdConnectionCard` / `LetterboxdAutoSync` | Sincronización continua por el RSS público del perfil: visionados del diario, notas, «me gusta» → favoritos y reseñas. Corre cada pocas horas y con «Sincronizar ahora». Nunca sobrescribe lo que ya tienes. Interruptor «Enviar también a Letterboxd» (apagado por defecto, `PUT /api/letterboxd/connection/push`): lo hecho con películas desde que se activa (visionados, notas, «me gusta», watchlist y reseñas) entra en la cola `letterboxd_outbox` (`backend/src/lib/letterboxdPush.js`) y lo registra la extensión con la sesión de letterboxd.com (`netflix-extension/letterboxd-push.js`). Apagarlo o desvincular vacía lo pendiente; la tarjeta enseña pendientes, fallidos y último error. |
 | `DataExportPanel` | Exporta favoritos, pendientes y puntuaciones a CSV, JSON o el formato del importador de Letterboxd. En Android la descarga la hace el nativo. |
 | `AndroidSyncPanel` | Emparejamiento de la app Android. |
 

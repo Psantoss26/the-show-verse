@@ -857,3 +857,28 @@ export const requestLog = pgTable('request_log', {
   tsIdx: index('idx_request_log_ts').on(t.ts),
   userTsIdx: index('idx_request_log_user_ts').on(t.userId, t.ts),
 }));
+
+// ─────────────────────────────────────────────
+// LETTERBOXD OUTBOX
+// ─────────────────────────────────────────────
+// Lo que el usuario hace aquí (solo películas) y aún hay que registrar en su
+// Letterboxd. Lo envía la extensión con la sesión del navegador
+// (lib/letterboxdPush.js). Solo se llena con la opción activada en Ajustes.
+//   action: 'watch' | 'rate' | 'like' | 'watchlist' | 'review'
+//   status: 'pending' | 'sent' | 'failed'
+export const letterboxdOutbox = pgTable('letterboxd_outbox', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  action: text('action').notNull(),
+  tmdbId: integer('tmdb_id').notNull(),
+  payload: jsonb('payload').default({}).notNull(),
+  status: text('status').default('pending').notNull(),
+  attempts: integer('attempts').default(0).notNull(),
+  lastError: text('last_error'),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  sentAt: timestamp('sent_at', { withTimezone: true }),
+}, (t) => ({
+  userStatusIdx: index('idx_letterboxd_outbox_user_status').on(t.userId, t.status, t.createdAt),
+  actionCheck: check('chk_letterboxd_outbox_action', sql`action IN ('watch', 'rate', 'like', 'watchlist', 'review')`),
+  statusCheck: check('chk_letterboxd_outbox_status', sql`status IN ('pending', 'sent', 'failed')`),
+}));

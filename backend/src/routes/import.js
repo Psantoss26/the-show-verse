@@ -36,6 +36,7 @@ import {
   syncLetterboxdAccount,
 } from '../lib/letterboxdSync.js';
 import { fetchLetterboxdFeed, normalizeLetterboxdUsername } from '../lib/letterboxdRss.js';
+import { letterboxdPushView, setLetterboxdPush } from '../lib/letterboxdPush.js';
 
 const TRAKT_BASE = 'https://api.trakt.tv';
 const CLIENT_ID = process.env.TRAKT_CLIENT_ID;
@@ -1139,7 +1140,19 @@ export default async function importRoutes(fastify) {
 
   // Sincronización automática por el RSS público del perfil (lib/letterboxdSync).
   fastify.get('/letterboxd/connection', async (req, reply) => {
-    return reply.send(letterboxdConnectionView(await getLetterboxdAccount(req.user.id)));
+    const account = await getLetterboxdAccount(req.user.id);
+    const view = letterboxdConnectionView(account);
+    return reply.send(account ? { ...view, push: await letterboxdPushView(account) } : view);
+  });
+
+  // PUT /import/letterboxd/connection/push { enabled } - enviar a Letterboxd lo
+  // que haces aquí (lib/letterboxdPush; lo registra la extensión).
+  fastify.put('/letterboxd/connection/push', async (req, reply) => {
+    const account = await getLetterboxdAccount(req.user.id);
+    if (!account) return reply.status(404).send({ error: 'Letterboxd no está conectado.' });
+    await setLetterboxdPush(account, req.body?.enabled === true);
+    const updated = await getLetterboxdAccount(req.user.id);
+    return reply.send({ ...letterboxdConnectionView(updated), push: await letterboxdPushView(updated) });
   });
 
   // POST /import/letterboxd/connection { username } - conecta (o cambia) el
@@ -1182,6 +1195,9 @@ export default async function importRoutes(fastify) {
   });
 
   fastify.delete('/letterboxd/connection', async (req, reply) => {
+    const account = await getLetterboxdAccount(req.user.id);
+    // Sin cuenta no sale nada: se vacía lo pendiente de enviar.
+    if (account) await setLetterboxdPush(account, false);
     await deleteLetterboxdAccount(req.user.id);
     return reply.send({ connected: false });
   });

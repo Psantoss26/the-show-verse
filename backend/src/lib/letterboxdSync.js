@@ -21,6 +21,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { connectedAccounts, favorites, titleComments, userRatings, users, watchHistory } from '../db/schema.js';
 import {
+  letterboxdReviewKey,
   mapLetterboxdCollectionItem,
   mapLetterboxdRatingItem,
   selectLetterboxdHistory,
@@ -34,6 +35,7 @@ import {
   pendingLetterboxdLikes,
   pendingLetterboxdReviews,
 } from './letterboxdRss.js';
+import { pushedWatchKey, pushedWatchKeys } from './letterboxdPush.js';
 import { getTitlePoster } from './tmdbPoster.js';
 
 export const LETTERBOXD_PROVIDER = 'letterboxd';
@@ -175,6 +177,17 @@ async function applyReviews(userId, items, previous = {}) {
   if (!create.length && !update.length) return { state, created: 0, updated: 0 };
 
   const [author] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  // Reseñas escritas aquí (también las enviadas a Letterboxd, que vuelven por
+  // el feed con otros espacios o recortadas): se reconocen por su clave.
+  const ownReviews = new Map();
+  const nativeRows = await db
+    .select({ id: titleComments.id, tmdbId: titleComments.tmdbId, body: titleComments.body })
+    .from(titleComments)
+    .where(and(eq(titleComments.userId, userId), eq(titleComments.mediaType, 'movie'), eq(titleComments.source, 'native')));
+  for (const row of nativeRows) {
+    const key = letterboxdReviewKey(row.tmdbId, row.body);
+    if (key && !ownReviews.has(key)) ownReviews.set(key, row.id);
+  }
   let created = 0;
   let updated = 0;
   for (const item of create) {
@@ -192,7 +205,7 @@ async function applyReviews(userId, items, previous = {}) {
         ),
       )
       .limit(1);
-    let id = existing?.id || null;
+    let id = existing?.id || ownReviews.get(letterboxdReviewKey(item.tmdbId, item.review.body)) || null;
     if (!id) {
       const [row] = await db
         .insert(titleComments)
@@ -238,9 +251,13 @@ export async function syncLetterboxdAccount(account, { fetchFeed = fetchLetterbo
     const { fresh, ratings, edited } = pendingLetterboxdEntries(items, meta.seenGuids || [], meta.seenRatings);
 
     let historyImported = 0;
-    if (fresh.length) {
+    // Lo que salió de aquí hacia Letterboxd (lib/letterboxdPush) vuelve en el
+    // feed: ese visionado ya está aquí, aunque la fecha en UTC no coincida.
+    const pushed = fresh.length ? await pushedWatchKeys(userId) : new Set();
+    const freshHistory = fresh.filter((item) => !pushed.has(pushedWatchKey(item.tmdbId, item.watchedAt)));
+    if (freshHistory.length) {
       const existing = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
-      const values = selectLetterboxdHistory(await withPosters(fresh), existing, userId);
+      const values = selectLetterboxdHistory(await withPosters(freshHistory), existing, userId);
       if (values.length) {
         const rows = await db.insert(watchHistory).values(values).onConflictDoNothing().returning({ id: watchHistory.id });
         historyImported = rows.length;

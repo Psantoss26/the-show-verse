@@ -38,6 +38,7 @@ import communityRoutes from './routes/community.js';
 import pushRoutes from './routes/push.js';
 import levelRoutes from './routes/level.js';
 import streamingDetectionsRoutes from './routes/streamingDetections.js';
+import letterboxdPushRoutes from './routes/letterboxdPush.js';
 import billingRoutes from './routes/billing.js';
 import adminRoutes from './routes/admin.js';
 import { refreshAllPools } from './dashboard/pools.js';
@@ -277,6 +278,7 @@ const apiV1 = async (app) => {
   app.register(communityRoutes, { prefix: '/community' });
   app.register(pushRoutes, { prefix: '/push' });
   app.register(streamingDetectionsRoutes, { prefix: '/streaming' });
+  app.register(letterboxdPushRoutes, { prefix: '/letterboxd' });
   app.register(billingRoutes, { prefix: '/billing' });
   app.register(adminRoutes, { prefix: '/admin' });
 };

@@ -15,6 +15,7 @@ import {
 } from '../community/actorLikes.js';
 import { getTitleRatingStats } from '../community/ratingStats.js';
 import { db } from '../db/client.js';
+import { cancelLetterboxdPush, enqueueLetterboxdPush } from '../lib/letterboxdPush.js';
 import { invalidateLevelState } from '../level/store.js';
 import { getFollowingTitleActivity } from '../lib/followingTitleActivity.js';
 import { getArtworkVoteCounts, getCommunityArtwork, getCommunityArtworkForTitles, getCommunitySeasonPosters } from '../lib/artworkVotes.js';
@@ -101,6 +102,13 @@ export default async function communityRoutes(fastify) {
       tmdbId: t.tmdbId, mediaType: t.type, userId: req.user.id, author: req.user,
       body: parsed.data.comment, spoiler: parsed.data.spoiler,
     });
+    // Reseña de película → reseña en Letterboxd (lib/letterboxdPush).
+    if (item?.id) {
+      await enqueueLetterboxdPush(req.user.id, {
+        action: 'review', tmdbId: t.tmdbId, mediaType: t.type,
+        payload: { commentId: item.id, body: parsed.data.comment, spoiler: Boolean(parsed.data.spoiler) },
+      }, req.log);
+    }
     return reply.status(201).send({ comment: item });
   });
 
@@ -124,6 +132,7 @@ export default async function communityRoutes(fastify) {
     const t = parseTarget(req, reply); if (!t) return;
     const ok = await deleteNativeComment({ id: req.params.id, userId: req.user.id });
     if (!ok) return reply.status(404).send({ error: 'Comment not found' });
+    await cancelLetterboxdPush(req.user.id, 'review', 'commentId', req.params.id, req.log);
     return reply.send({ ok: true });
   });
 

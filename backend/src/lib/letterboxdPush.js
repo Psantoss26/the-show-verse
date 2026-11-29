@@ -1,0 +1,324 @@
+// src/lib/letterboxdPush.js
+// Envío a Letterboxd de lo que el usuario hace aquí (la otra dirección de
+// letterboxdSync). Letterboxd no tiene API pública de escritura: lo registra
+// la extensión con la sesión de letterboxd.com de ese navegador, igual que la
+// propia web. El backend solo guarda la cola (letterboxd_outbox):
+//
+//   - Opción de Ajustes, apagada por defecto: metadata.push = { enabled, since }
+//     en la cuenta de Letterboxd (connected_accounts). Apagada, no se encola nada.
+//   - Solo películas. Solo lo hecho desde la activación: no se rellena el pasado.
+//   - Las rutas de escritura (history, ratings, favorites, watchlist y reseñas)
+//     llaman a enqueueLetterboxdPush. Las importaciones escriben en la BD sin
+//     pasar por ellas, así que nunca se reenvían a Letterboxd.
+//   - Nota, me gusta y watchlist son un ESTADO: solo cuenta el último que el
+//     usuario dejó (el pendiente anterior del mismo título se sustituye).
+//     Visionados y reseñas son entradas: una por acción.
+//   - La extensión pide los pendientes (GET /letterboxd/outbox con su token) y
+//     confirma cada uno (POST /letterboxd/outbox/ack). Un fallo se reintenta
+//     hasta MAX_ATTEMPTS y luego queda como 'failed' con su error.
+//   - Para que el RSS no lo traiga de vuelta duplicado, letterboxdSync se salta
+//     los visionados del diario que salieron de aquí (pushedWatchKeys).
+
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+
+import { db } from '../db/client.js';
+import { connectedAccounts, favorites, letterboxdOutbox, userRatings, users, watchHistory } from '../db/schema.js';
+
+export const LETTERBOXD_PUSH_ACTIONS = ['watch', 'rate', 'like', 'watchlist', 'review'];
+/** Acciones que guardan un estado: el último pendiente sustituye a los anteriores. */
+const STATE_ACTIONS = new Set(['rate', 'like', 'watchlist']);
+export const MAX_ATTEMPTS = 6;
+const BATCH_LIMIT = 20;
+const ERROR_MAX = 300;
+
+/** Estado de la opción guardado en metadata. */
+export function letterboxdPushSettings(account) {
+  const push = account?.metadata?.push || {};
+  return { enabled: push.enabled === true, since: push.since || null };
+}
+
+/**
+ * Nota de aquí (1-10) → valor de Letterboxd (1-10 en medias estrellas:
+ * 7 = 3,5 estrellas). null = quitar la nota.
+ */
+export function letterboxdRatingValue(rating) {
+  if (rating == null) return null;
+  const value = Number(rating);
+  if (!Number.isFinite(value)) return null;
+  return Math.min(10, Math.max(1, Math.round(value)));
+}
+
+/** Día del visionado en la zona horaria del usuario (YYYY-MM-DD), como lo apunta Letterboxd. */
+export function letterboxdViewingDate(watchedAt, timeZone = 'Europe/Madrid') {
+  const date = new Date(watchedAt);
+  if (Number.isNaN(date.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+}
+
+/**
+ * ¿Entra esta acción en la cola? Solo películas, solo con la opción activada
+ * y, para los visionados, solo los posteriores a la activación (un visionado
+ * con fecha antigua es pasado: no se rellena el diario de Letterboxd).
+ */
+export function shouldQueueLetterboxdPush(settings, { action, mediaType, tmdbId, watchedAt } = {}) {
+  if (!settings?.enabled || !settings.since) return false;
+  if (mediaType !== 'movie' || !LETTERBOXD_PUSH_ACTIONS.includes(action)) return false;
+  if (!Number.isInteger(Number(tmdbId)) || Number(tmdbId) <= 0) return false;
+  if (action === 'watch') {
+    const at = new Date(watchedAt).getTime();
+    // Margen de un día: marcar como visto "ayer" justo después de activarla.
+    if (!Number.isFinite(at) || at < new Date(settings.since).getTime() - 24 * 60 * 60 * 1000) return false;
+  }
+  return true;
+}
+
+/** Clave día de un visionado enviado, igual que el RSS lo devuelve: "tmdbId:YYYY-MM-DD". */
+export const pushedWatchKey = (tmdbId, date) => `${Number(tmdbId)}:${String(date || '').slice(0, 10)}`;
+
+async function getAccount(userId) {
+  const [account] = await db
+    .select()
+    .from(connectedAccounts)
+    .where(and(eq(connectedAccounts.userId, userId), eq(connectedAccounts.provider, 'letterboxd')))
+    .limit(1);
+  return account || null;
+}
+
+async function userTimeZone(userId) {
+  const [row] = await db.select({ timezone: users.timezone }).from(users).where(eq(users.id, userId)).limit(1);
+  return row?.timezone || 'Europe/Madrid';
+}
+
+/**
+ * Encola una acción del usuario si la opción está activada. Nunca lanza: un
+ * fallo aquí no puede tumbar la acción en The Show Verse.
+ *
+ * @param entry { action, tmdbId, mediaType, payload, watchedAt }
+ */
+export async function enqueueLetterboxdPush(userId, entry, log) {
+  try {
+    if (entry?.mediaType !== 'movie') return false;
+    const account = await getAccount(userId);
+    const settings = letterboxdPushSettings(account);
+    if (!shouldQueueLetterboxdPush(settings, entry)) return false;
+
+    const tmdbId = Number(entry.tmdbId);
+    const payload = { ...((typeof entry.payload === 'function' ? await entry.payload() : entry.payload) || {}) };
+    if (entry.action === 'watch') {
+      payload.date = letterboxdViewingDate(entry.watchedAt, await userTimeZone(userId));
+    }
+    await db.transaction(async (tx) => {
+      if (STATE_ACTIONS.has(entry.action)) {
+        await tx
+          .delete(letterboxdOutbox)
+          .where(and(
+            eq(letterboxdOutbox.userId, userId),
+            eq(letterboxdOutbox.action, entry.action),
+            eq(letterboxdOutbox.tmdbId, tmdbId),
+            inArray(letterboxdOutbox.status, ['pending', 'failed']),
+          ));
+      }
+      await tx.insert(letterboxdOutbox).values({ userId, action: entry.action, tmdbId, payload });
+    });
+    return true;
+  } catch (err) {
+    log?.warn?.({ err }, 'letterboxd push enqueue failed');
+    return false;
+  }
+}
+
+/**
+ * Deshacer antes de que salga: un visionado o una reseña borrados aquí que
+ * aún no se enviaron se quitan de la cola (lo ya enviado se queda en
+ * Letterboxd). `ids` son ids de watch_history o de title_comments.
+ */
+export async function cancelLetterboxdPush(userId, action, key, ids, log) {
+  const list = (Array.isArray(ids) ? ids : [ids]).filter(Boolean).map(String);
+  if (!list.length) return 0;
+  try {
+    const rows = await db
+      .delete(letterboxdOutbox)
+      .where(and(
+        eq(letterboxdOutbox.userId, userId),
+        eq(letterboxdOutbox.action, action),
+        inArray(letterboxdOutbox.status, ['pending', 'failed']),
+        inArray(sql`${letterboxdOutbox.payload}->>${key}`, list),
+      ))
+      .returning({ id: letterboxdOutbox.id });
+    return rows.length;
+  } catch (err) {
+    log?.warn?.({ err }, 'letterboxd push cancel failed');
+    return 0;
+  }
+}
+
+/**
+ * Lo que la extensión tiene que enviar, en orden. A cada visionado se le
+ * añade el estado actual del título (nota y si es favorita) para registrar
+ * en Letterboxd una entrada de diario completa.
+ */
+export async function pendingLetterboxdPush(userId, { limit = BATCH_LIMIT } = {}) {
+  const settings = letterboxdPushSettings(await getAccount(userId));
+  if (!settings.enabled) return { enabled: false, items: [] };
+
+  const rows = await db
+    .select()
+    .from(letterboxdOutbox)
+    .where(and(eq(letterboxdOutbox.userId, userId), eq(letterboxdOutbox.status, 'pending')))
+    .orderBy(asc(letterboxdOutbox.createdAt))
+    .limit(limit);
+
+  const watchIds = [...new Set(rows.filter((row) => row.action === 'watch').map((row) => row.tmdbId))];
+  const ratings = new Map();
+  const liked = new Set();
+  if (watchIds.length) {
+    const ratingRows = await db
+      .select({ tmdbId: userRatings.tmdbId, rating: userRatings.rating })
+      .from(userRatings)
+      .where(and(
+        eq(userRatings.userId, userId),
+        eq(userRatings.mediaType, 'movie'),
+        inArray(userRatings.tmdbId, watchIds),
+        sql`${userRatings.season} IS NULL AND ${userRatings.episode} IS NULL`,
+      ));
+    for (const row of ratingRows) ratings.set(row.tmdbId, letterboxdRatingValue(row.rating));
+    const favoriteRows = await db
+      .select({ tmdbId: favorites.tmdbId })
+      .from(favorites)
+      .where(and(eq(favorites.userId, userId), eq(favorites.mediaType, 'movie'), inArray(favorites.tmdbId, watchIds)));
+    for (const row of favoriteRows) liked.add(row.tmdbId);
+  }
+
+  return {
+    enabled: true,
+    items: rows.map((row) => ({
+      id: row.id,
+      action: row.action,
+      tmdbId: row.tmdbId,
+      attempts: row.attempts,
+      ...row.payload,
+      ...(row.action === 'rate' ? { rating: letterboxdRatingValue(row.payload?.rating) } : {}),
+      ...(row.action === 'watch'
+        ? { rating: ratings.get(row.tmdbId) ?? null, liked: liked.has(row.tmdbId) }
+        : {}),
+    })),
+  };
+}
+
+/**
+ * Resultado de la extensión: [{ id, ok, error?, retry? }]. retry=false (p. ej.
+ * la película no existe en Letterboxd) lo da por fallido sin más intentos.
+ */
+export async function ackLetterboxdPush(userId, results) {
+  let sent = 0;
+  let failed = 0;
+  for (const result of Array.isArray(results) ? results : []) {
+    if (!result?.id || typeof result.id !== 'string') continue;
+    const where = and(eq(letterboxdOutbox.id, result.id), eq(letterboxdOutbox.userId, userId), eq(letterboxdOutbox.status, 'pending'));
+    if (result.ok) {
+      const rows = await db
+        .update(letterboxdOutbox)
+        .set({ status: 'sent', sentAt: new Date(), lastError: null, attempts: sql`${letterboxdOutbox.attempts} + 1` })
+        .where(where)
+        .returning({ id: letterboxdOutbox.id });
+      sent += rows.length;
+      continue;
+    }
+    const error = String(result.error || 'Error al enviar').slice(0, ERROR_MAX);
+    const giveUp = result.retry === false;
+    const rows = await db
+      .update(letterboxdOutbox)
+      .set({
+        attempts: sql`${letterboxdOutbox.attempts} + 1`,
+        lastError: error,
+        status: giveUp
+          ? 'failed'
+          : sql`CASE WHEN ${letterboxdOutbox.attempts} + 1 >= ${MAX_ATTEMPTS} THEN 'failed' ELSE 'pending' END`,
+      })
+      .where(where)
+      .returning({ id: letterboxdOutbox.id });
+    failed += rows.length;
+  }
+  return { sent, failed };
+}
+
+/** Claves "tmdbId:YYYY-MM-DD" de los visionados ya enviados (para el RSS). */
+export async function pushedWatchKeys(userId) {
+  const rows = await db
+    .select({ tmdbId: letterboxdOutbox.tmdbId, payload: letterboxdOutbox.payload })
+    .from(letterboxdOutbox)
+    .where(and(eq(letterboxdOutbox.userId, userId), eq(letterboxdOutbox.action, 'watch'), eq(letterboxdOutbox.status, 'sent')));
+  return new Set(rows.filter((row) => row.payload?.date).map((row) => pushedWatchKey(row.tmdbId, row.payload.date)));
+}
+
+/** Resumen para Ajustes. */
+export async function letterboxdPushView(account) {
+  const settings = letterboxdPushSettings(account);
+  if (!account) return { ...settings, pending: 0, failed: 0, lastSentAt: null, lastError: null };
+  const counts = await db
+    .select({ status: letterboxdOutbox.status, n: count() })
+    .from(letterboxdOutbox)
+    .where(eq(letterboxdOutbox.userId, account.userId))
+    .groupBy(letterboxdOutbox.status);
+  const byStatus = Object.fromEntries(counts.map((row) => [row.status, Number(row.n)]));
+  const [lastSent] = await db
+    .select({ sentAt: letterboxdOutbox.sentAt })
+    .from(letterboxdOutbox)
+    .where(and(eq(letterboxdOutbox.userId, account.userId), eq(letterboxdOutbox.status, 'sent')))
+    .orderBy(desc(letterboxdOutbox.sentAt))
+    .limit(1);
+  const [lastFailure] = await db
+    .select({ lastError: letterboxdOutbox.lastError })
+    .from(letterboxdOutbox)
+    .where(and(eq(letterboxdOutbox.userId, account.userId), sql`${letterboxdOutbox.lastError} IS NOT NULL`, inArray(letterboxdOutbox.status, ['pending', 'failed'])))
+    .orderBy(desc(letterboxdOutbox.createdAt))
+    .limit(1);
+  return {
+    ...settings,
+    pending: byStatus.pending || 0,
+    failed: byStatus.failed || 0,
+    sent: byStatus.sent || 0,
+    lastSentAt: lastSent?.sentAt || null,
+    lastError: lastFailure?.lastError || null,
+  };
+}
+
+/**
+ * Enciende o apaga la opción. Al encenderla se fija `since` (desde cuándo
+ * cuenta); al apagarla se vacía lo pendiente: nada sale sin la opción.
+ */
+export async function setLetterboxdPush(account, enabled) {
+  const current = letterboxdPushSettings(account);
+  const push = enabled
+    ? { enabled: true, since: current.enabled && current.since ? current.since : new Date().toISOString() }
+    : { enabled: false, since: null };
+  await db
+    .update(connectedAccounts)
+    .set({ metadata: sql`coalesce(${connectedAccounts.metadata}, '{}'::jsonb) || ${JSON.stringify({ push })}::jsonb` })
+    .where(eq(connectedAccounts.id, account.id));
+  if (!enabled) {
+    await db
+      .delete(letterboxdOutbox)
+      .where(and(eq(letterboxdOutbox.userId, account.userId), inArray(letterboxdOutbox.status, ['pending', 'failed'])));
+  }
+  return push;
+}
+
+/** ¿Hubo otro visionado de esta película antes que este? (rewatch en Letterboxd). */
+export async function isMovieRewatch(userId, tmdbId, historyId, watchedAt) {
+  const [row] = await db
+    .select({ n: count() })
+    .from(watchHistory)
+    .where(and(
+      eq(watchHistory.userId, userId),
+      eq(watchHistory.mediaType, 'movie'),
+      eq(watchHistory.tmdbId, Number(tmdbId)),
+      sql`${watchHistory.id} <> ${historyId}`,
+      sql`${watchHistory.watchedAt} <= ${new Date(watchedAt).toISOString()}::timestamptz`,
+    ));
+  return Number(row?.n || 0) > 0;
+}

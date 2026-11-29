@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { userRatings } from '../db/schema.js';
+import { enqueueLetterboxdPush } from '../lib/letterboxdPush.js';
 import { eq, and, desc, isNull } from 'drizzle-orm';
 import {
   resolveEnglishPosterPaths,
@@ -139,6 +140,10 @@ export default async function ratingsRoutes(fastify) {
           .values(values)
           .returning();
 
+    if (season == null && episode == null) {
+      await enqueueLetterboxdPush(req.user.id, { action: 'rate', tmdbId, mediaType, payload: { rating } }, req.log);
+    }
+
     return reply.status(201).send({
       item: {
         ...item,
@@ -173,6 +178,9 @@ export default async function ratingsRoutes(fastify) {
     await db
       .delete(userRatings)
       .where(ratingIdentity(req.user.id, tmdbId, mediaType, seasonNumber, episodeNumber));
+    if (season == null && episode == null) {
+      await enqueueLetterboxdPush(req.user.id, { action: 'rate', tmdbId, mediaType, payload: { rating: null } }, req.log);
+    }
     return reply.send({ ok: true });
   });
 }

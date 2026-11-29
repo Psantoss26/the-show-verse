@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { watchlist, userRatings } from '../db/schema.js';
+import { enqueueLetterboxdPush } from '../lib/letterboxdPush.js';
 import { eq, and, desc, inArray } from 'drizzle-orm';
 import {
   getMediaMetadataMap,
@@ -124,6 +125,8 @@ export default async function watchlistRoutes(fastify) {
       })
       .returning();
 
+    await enqueueLetterboxdPush(req.user.id, { action: 'watchlist', tmdbId, mediaType, payload: { inWatchlist: true } }, req.log);
+
     return reply.status(201).send({
       item: {
         ...item,
@@ -153,6 +156,7 @@ export default async function watchlistRoutes(fastify) {
         )
       );
 
+    await enqueueLetterboxdPush(req.user.id, { action: 'watchlist', tmdbId, mediaType, payload: { inWatchlist: false } }, req.log);
     return reply.send({ ok: true });
   });
 

@@ -4,6 +4,7 @@
 import { z } from 'zod';
 import { db } from '../db/client.js';
 import { watchHistory } from '../db/schema.js';
+import { cancelLetterboxdPush, enqueueLetterboxdPush, isMovieRewatch } from '../lib/letterboxdPush.js';
 import { eq, and, desc, gte, lte, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getMediaMetadataMap, hydrateMediaRow } from '../utils/mediaMetadata.js';
 
@@ -122,6 +123,18 @@ export default async function historyRoutes(fastify) {
       })
       .returning();
 
+    // Solo películas y con la opción de Ajustes activada (lib/letterboxdPush).
+    await enqueueLetterboxdPush(req.user.id, {
+      action: 'watch',
+      tmdbId,
+      mediaType,
+      watchedAt: item.watchedAt,
+      payload: async () => ({
+        historyId: item.id,
+        rewatch: await isMovieRewatch(req.user.id, tmdbId, item.id, item.watchedAt),
+      }),
+    }, req.log);
+
     return reply.status(201).send({ item });
   });
 
@@ -142,6 +155,7 @@ export default async function historyRoutes(fastify) {
       .returning({ id: watchHistory.id });
 
     if (!deleted.length) return reply.status(404).send({ error: 'Not found' });
+    await cancelLetterboxdPush(req.user.id, 'watch', 'historyId', id, req.log);
     return reply.send({ ok: true });
   });
 
@@ -178,6 +192,7 @@ export default async function historyRoutes(fastify) {
         .returning({ id: watchHistory.id });
       deleted += result.length;
     }
+    await cancelLetterboxdPush(req.user.id, 'watch', 'historyId', ids, req.log);
 
     return reply.send({ ok: true, deleted });
   });

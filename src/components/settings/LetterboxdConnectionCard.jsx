@@ -9,6 +9,9 @@
 //   - Historial completo: la exportación oficial de Letterboxd, con la
 //     extensión de The Show Verse (la descarga sola con la sesión de este
 //     navegador y se repite cada día, ver LetterboxdAutoSync) o subiendo el ZIP.
+//   - Envío a Letterboxd (opcional, apagado por defecto): las películas que
+//     marques aquí desde que lo actives salen solas a tu Letterboxd con la
+//     extensión y la sesión de letterboxd.com (backend/src/lib/letterboxdPush).
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { DownloadCloud, History, Loader2, Puzzle, RefreshCw, Unlink } from "lucide-react";
@@ -179,6 +182,24 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
     void syncWithExtension();
   }, [connection, hasExtension, syncWithExtension]);
 
+  const togglePush = useCallback(
+    async (enabled) => {
+      const json = await run("push", "/api/letterboxd/connection/push", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      if (json) {
+        setMessage(
+          enabled
+            ? "Envío a Letterboxd activado: lo que marques desde ahora saldrá solo con la extensión."
+            : "Envío a Letterboxd desactivado. Lo pendiente se ha descartado.",
+        );
+      }
+    },
+    [run],
+  );
+
   const disconnect = useCallback(async () => {
     const json = await run("disconnect", "/api/letterboxd/connection", { method: "DELETE" });
     if (json) setMessage("Letterboxd desconectado. Lo ya importado se queda en tu cuenta.");
@@ -189,6 +210,8 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
   const extRunning = Boolean(extSync);
   const lastSync = formatSyncDate(connection?.lastSyncedAt);
   const lastResult = connection?.lastResult || null;
+  const push = connection?.push || null;
+  const pushOn = Boolean(push?.enabled);
 
   return (
     <div className={`${className} rounded-3xl p-5 sm:p-6 flex flex-col gap-4`}>
@@ -289,6 +312,46 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
               Instalar la extensión
             </a>
           )}
+        </div>
+      )}
+
+      {connected && (
+        <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 text-xs text-zinc-300 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="font-bold text-zinc-100">Enviar también a Letterboxd</p>
+            <p className="mt-1 leading-relaxed text-zinc-400">
+              Las películas que veas, puntúes, marques como favoritas o añadas a Pendientes aquí, y tus reseñas,
+              se registran solas en tu Letterboxd con la extensión y la sesión de letterboxd.com de este navegador.
+              Solo películas y solo desde que lo actives.
+            </p>
+            {pushOn && (
+              <p className="mt-1.5 text-zinc-400">
+                {push.pending ? `${plural(push.pending, "envío pendiente", "envíos pendientes")}` : "Nada pendiente"}
+                {formatSyncDate(push.lastSentAt) ? ` · último envío ${formatSyncDate(push.lastSentAt)}` : ""}
+                {push.failed ? ` · ${plural(push.failed, "fallido", "fallidos")}` : ""}
+                {!hasExtension && hasExtension !== null ? " · necesita la extensión en este navegador" : ""}
+              </p>
+            )}
+            {pushOn && push.lastError && (
+              <p className="mt-1 font-bold text-amber-300/90">Último error: {push.lastError}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={pushOn}
+            aria-label="Enviar a Letterboxd"
+            data-online-only="true"
+            disabled={Boolean(busy)}
+            onClick={() => togglePush(!pushOn)}
+            className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60 ${
+              pushOn ? "bg-emerald-500/80 shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "bg-white/10"
+            }`}
+          >
+            <span
+              className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-md transition-all duration-300 ${pushOn ? "left-6" : "left-1"}`}
+            />
+          </button>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-importScripts("sync-reliability.js", "letterboxd-export.js");
+importScripts("sync-reliability.js", "letterboxd-export.js", "letterboxd-push.js");
 
 // background.js - Service worker with dynamic origin resolution and diagnostic logging
 
@@ -450,6 +450,39 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes[SYNC_PAUSED_KEY]?.newValue === false) drainProgress().catch(() => {});
 });
 ensureProgressAlarm();
+
+// Envío a Letterboxd (letterboxd-push.js): cada pocos minutos pide la cola a
+// The Show Verse. Si la opción está apagada en Ajustes, la cola llega vacía y
+// no se toca letterboxd.com.
+const LETTERBOXD_PUSH_ALARM = "letterboxdPush";
+let letterboxdPushRunning = false;
+async function runLetterboxdPush() {
+  if (letterboxdPushRunning) return;
+  const config = await getStored(["showVerseOrigin", "netflixSyncToken", SYNC_PAUSED_KEY]);
+  if (!config.showVerseOrigin || !config.netflixSyncToken || config[SYNC_PAUSED_KEY]) return;
+  letterboxdPushRunning = true;
+  try {
+    const result = await pushLetterboxdOutbox({
+      origin: config.showVerseOrigin, syncToken: config.netflixSyncToken, storage: chrome.storage.local,
+    });
+    if (result.sent) addLog(`Letterboxd: ${result.sent} ${result.sent === 1 ? "cambio enviado" : "cambios enviados"}.`, "success");
+    if (result.failed) addLog(`Letterboxd: ${result.failed} sin enviar (se reintenta).`, "warning");
+    if (result.code === "not_logged_in") addLog("Letterboxd: inicia sesión en letterboxd.com para enviar tus cambios.", "warning");
+  } finally {
+    letterboxdPushRunning = false;
+  }
+}
+function ensureLetterboxdPushAlarm() {
+  chrome.alarms.get(LETTERBOXD_PUSH_ALARM, (alarm) => {
+    if (!alarm) chrome.alarms.create(LETTERBOXD_PUSH_ALARM, { periodInMinutes: 2 });
+  });
+}
+chrome.runtime.onInstalled.addListener(ensureLetterboxdPushAlarm);
+chrome.runtime.onStartup.addListener(ensureLetterboxdPushAlarm);
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === LETTERBOXD_PUSH_ALARM) runLetterboxdPush().catch((e) => console.error("[The Show Verse SW] Letterboxd push failed:", e));
+});
+ensureLetterboxdPushAlarm();
 
 chrome.runtime.onInstalled.addListener(ensureActivityAlarm);
 chrome.runtime.onStartup.addListener(ensureActivityAlarm);

@@ -190,3 +190,25 @@ The Show Verse, que la importa (`letterboxd-export.js`, permiso de host
 - Se lanza desde Ajustes → Conexiones → Letterboxd y, después, una vez al día al
   abrir The Show Verse (solo se envía lo nuevo o cambiado).
 - Requisito: tener la sesión iniciada en letterboxd.com en el mismo navegador.
+
+### Envío a Letterboxd (desde la versión 3.4)
+
+La otra dirección: lo que haces con películas en The Show Verse se registra en
+tu Letterboxd (`letterboxd-push.js`). Solo con la opción «Enviar también a
+Letterboxd» activada en Ajustes → Conexiones → Letterboxd.
+
+- Cada 2 minutos (alarma `letterboxdPush`, solo con el token puesto y la
+  sincronización sin pausar) pide la cola a `GET /api/letterboxd/outbox` y
+  confirma cada envío en `POST /api/letterboxd/outbox/ack`.
+- Letterboxd no tiene API pública de escritura: usa la API interna de su web
+  (`letterboxd.com/api/v0`) con la cookie de sesión y la cabecera
+  `X-CSRF-TOKEN` (`supermodelCSRF` de la ficha). La película se resuelve con
+  `letterboxd.com/tmdb/<id>/`.
+  - Visionado → `POST /api/v0/production-log-entries` (fecha, revisionado, nota y «me gusta»).
+  - Reseña → la misma ruta con `review`.
+  - Nota → `PATCH /api/v0/me/rate/<lid>`; watchlist → `PATCH /api/v0/me/watchlist/<lid>`.
+  - «Me gusta» → `POST /s/film:<id>/like/` (formulario con `__csrf`).
+- Visionados y reseñas crean entradas: se apuntan en `chrome.storage`
+  (`letterboxdPushSent`) antes de enviarlos para no duplicarlos si la
+  confirmación se pierde.
+- Sin sesión en letterboxd.com no gasta intentos: todo sigue pendiente.
