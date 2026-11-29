@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { backfillSlugs, buildLetterboxdBackfill, parseLetterboxdFilmTmdb } from './letterboxdBackfill.js';
+import {
+  backfillSlugs,
+  buildLetterboxdBackfill,
+  isSpoilerPlaceholder,
+  parseLetterboxdFilmTmdb,
+  parseLetterboxdReviewPage,
+  reviewPageCandidates,
+} from './letterboxdBackfill.js';
 
 const ids = new Map([['toy-story', 862], ['up', 14160], ['heat', 949]]);
 
@@ -54,4 +61,53 @@ test('slugs y ficha de Letterboxd → TMDb solo para películas', () => {
   assert.equal(parseLetterboxdFilmTmdb('<body class="film" data-tmdb-type="movie" data-tmdb-id="862">'), 862);
   assert.equal(parseLetterboxdFilmTmdb('<body class="film" data-tmdb-type="tv" data-tmdb-id="1399">'), null);
   assert.equal(parseLetterboxdFilmTmdb('<html>Just a moment...</html>'), null);
+});
+
+const PLACEHOLDER =
+  '<p>This review may contain spoilers. <a href="#" class="trigger" data-js-trigger="spoiler.reveal">I can handle the truth.</a></p>';
+
+test('reseñas con spoiler: el aviso no se importa como texto y &nbsp; se decodifica', () => {
+  const data = buildLetterboxdBackfill(
+    {
+      reviews: [
+        { slug: 'up', date: '2024-05-01', html: PLACEHOLDER },
+        { slug: 'heat', date: '2024-05-02', html: '<p>que película tan increíble&nbsp;<br>verla en el cine</p>' },
+      ],
+    },
+    ids,
+  );
+  assert.deepEqual(
+    data.reviews.map((r) => r.body),
+    ['que película tan increíble\nverla en el cine'],
+  );
+  assert.equal(isSpoilerPlaceholder(PLACEHOLDER), true);
+  assert.equal(isSpoilerPlaceholder('<p>Preciosa.</p>'), false);
+});
+
+test('página de una reseña: texto completo y si lleva spoilers', () => {
+  const page = `<div class="body-text -small"> ${PLACEHOLDER} </div>
+    <div class="body-text -prose" hidden data-js-reveal-on-trigger="spoiler.reveal">
+      <p><em>This review may contain spoilers.</em></p>
+      <div class=""><h3 class="hidden">Irene’s review published on Letterboxd:</h3>
+        <div class="js-review-body" lang="es" data-is-translatable="true">
+          <p>Intentar comparar <i>esto</i>.</p><p>Final&nbsp;sorpresa.</p>
+        </div>
+      </div>
+    </div>`;
+  assert.deepEqual(parseLetterboxdReviewPage(page), {
+    html: '<p>Intentar comparar <i>esto</i>.</p><p>Final&nbsp;sorpresa.</p>',
+    spoiler: true,
+  });
+  assert.deepEqual(parseLetterboxdReviewPage('<div class="js-review-body"><p>Sin aviso.</p></div>'), {
+    html: '<p>Sin aviso.</p>',
+    spoiler: false,
+  });
+  assert.equal(parseLetterboxdReviewPage('<html>Just a moment...</html>'), null);
+  // Varias reseñas de la misma película: /film/<slug>/, /1/, /2/…
+  assert.deepEqual(reviewPageCandidates('ireneimd', 'la-la-land', 3), [
+    'https://letterboxd.com/ireneimd/film/la-la-land/',
+    'https://letterboxd.com/ireneimd/film/la-la-land/1/',
+    'https://letterboxd.com/ireneimd/film/la-la-land/2/',
+    'https://letterboxd.com/ireneimd/film/la-la-land/3/',
+  ]);
 });

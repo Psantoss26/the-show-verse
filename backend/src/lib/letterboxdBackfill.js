@@ -125,6 +125,38 @@ export function parseLetterboxdFilmTmdb(html) {
   return type === 'movie' && Number.isInteger(id) && id > 0 ? id : null;
 }
 
+/**
+ * En la lista de reseñas del perfil, las que llevan spoilers solo traen el
+ * aviso («This review may contain spoilers. I can handle the truth.»): el
+ * texto está en la página de la reseña (scripts/letterboxd-mirrors-backfill
+ * la lee, sin Cloudflare delante).
+ */
+export function isSpoilerPlaceholder(html) {
+  const text = String(html || '').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+  return /^this review may contain spoilers\.?( i can handle the truth\.?)?$/i.test(text);
+}
+
+/**
+ * Página de una reseña → { html, spoiler } con el HTML del texto completo;
+ * null si no la trae (Cloudflare, error). El cuerpo es el último bloque del
+ * `div.js-review-body`, que no lleva divs dentro (solo párrafos).
+ */
+export function parseLetterboxdReviewPage(html) {
+  const page = String(html || '');
+  const match = page.match(/<div class="js-review-body"[^>]*>([\s\S]*?)<\/div>/i);
+  if (!match) return null;
+  return { html: match[1].trim(), spoiler: /data-js-reveal-on-trigger="spoiler\.reveal"/.test(page) };
+}
+
+/**
+ * Direcciones posibles de una reseña: la primera de la película y, si la
+ * persona tiene varias, /1/, /2/… (`count` = reseñas suyas de esa película).
+ */
+export function reviewPageCandidates(username, slug, count = 1) {
+  const base = `https://letterboxd.com/${encodeURIComponent(username)}/film/${encodeURIComponent(slug)}/`;
+  return [base, ...Array.from({ length: Math.max(1, count) }, (_, index) => `${base}${index + 1}/`)];
+}
+
 async function withPosters(items) {
   const out = [];
   for (const item of items) {

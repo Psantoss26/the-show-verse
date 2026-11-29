@@ -25,7 +25,9 @@ export function letterboxdFeedUrl(username) {
   return `https://letterboxd.com/${encodeURIComponent(username)}/rss/`;
 }
 
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+// nbsp: las páginas del perfil (lib/letterboxdBackfill) lo traen escrito así;
+// sin decodificar, la misma reseña no se reconoce al llegar por el RSS.
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 function decodeXml(value) {
   return String(value || '')
@@ -80,7 +82,8 @@ export function parseLetterboxdReview(html) {
   const body = paragraphs
     .filter((text) => {
       if (!text) return false;
-      if (/^this review may contain spoilers\.?$/i.test(text)) {
+      // En las páginas del perfil el aviso lleva el botón «I can handle the truth.».
+      if (/^this review may contain spoilers\.?( i can handle the truth\.?)?$/i.test(text)) {
         spoiler = true;
         return false;
       }
