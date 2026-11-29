@@ -48,7 +48,7 @@ import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import LiquidButton from "@/components/LiquidButton";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
-import HoverExpandCard from "@/components/ui/HoverExpandCard";
+import HoverExpandCard, { HOVER_OVERLAY_SHOW } from "@/components/ui/HoverExpandCard";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 import { ImageModeSheetGroup } from "@/components/ui/ImageModeSelector";
 import PageStatCard from "@/components/ui/PageStatCard";
@@ -565,6 +565,8 @@ function SectionHoverIndicator({
   watchCount = 0,
   userRating,
   compact = false,
+  // Dentro de `fixedOverlay` de HoverExpandCard (fuera de la tarjeta).
+  inOverlay = false,
 }) {
   const tmdb = Number(tmdbScore);
   const imdb = Number(imdbScore);
@@ -578,7 +580,7 @@ function SectionHoverIndicator({
 
   return (
     <div
-      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-1" : "bottom-2 px-1.5"} left-1/2 z-20 hidden -translate-x-1/2 translate-y-3 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white shadow-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:flex lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 will-change-transform transform-gpu`}
+      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-1" : "bottom-2 px-1.5"} left-1/2 z-20 hidden -translate-x-1/2 translate-y-1 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white shadow-xl transition-[opacity,translate,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex ${inOverlay ? HOVER_OVERLAY_SHOW : "lg:group-hover:duration-[360ms] lg:group-hover:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100"} will-change-transform transform-gpu`}
       aria-hidden="true"
     >
       <span
@@ -729,6 +731,7 @@ function SectionCard({
       watchCount={watchCount}
       userRating={userRating}
       compact={compact}
+      inOverlay={compact}
     />
   );
 
@@ -793,6 +796,10 @@ function SectionCard({
             cellClassName={aspect}
             className="group overflow-hidden rounded-lg bg-zinc-900 shadow-md"
             onMouseEnter={loadImdbScore}
+            // Fuera de la tarjeta: dentro heredaba su escala y crecía al
+            // cerrarse (la tarjeta pasa a su tamaño de reposo con escala).
+            overlayAnchor="bottom"
+            fixedOverlay={indicator(true)}
           >
             <PosterImage
               item={item}
@@ -804,7 +811,6 @@ function SectionCard({
               backdropPending={backdropPending}
               eager={index < EAGER_IMAGE_COUNT}
             />
-            {indicator(true)}
           </HoverExpandCard>
         </Link>
       </motion.div>

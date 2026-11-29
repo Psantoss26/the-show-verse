@@ -82,7 +82,10 @@ import { titleMatchesQuery } from "@/lib/search/titleMatching";
 import { useTitleNameSearch } from "@/lib/search/useTitleNameSearch";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { compareImdbRatings } from "@/lib/userLists/imdbRatingSort";
-import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
+import HoverExpandCard, {
+  HOVER_OVERLAY_SHOW,
+  HoverExpandZoom,
+} from "@/components/ui/HoverExpandCard";
 import FlipReorder from "@/components/ui/FlipReorder";
 import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
 import useCardEntrance from "@/hooks/useCardEntrance";
@@ -1558,6 +1561,8 @@ function WatchlistHoverIndicator({
   tmdbScore,
   imdbScore,
   compact = false,
+  // Dentro de `fixedOverlay` de HoverExpandCard (fuera de la tarjeta).
+  inOverlay = false,
 }) {
   const normalizedTmdbScore = Number(tmdbScore);
   const normalizedImdbScore = Number(imdbScore);
@@ -1571,7 +1576,7 @@ function WatchlistHoverIndicator({
 
   return (
     <div
-      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-1" : "bottom-2 px-1.5"} left-1/2 z-20 hidden -translate-x-1/2 translate-y-3 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white shadow-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:flex lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 will-change-transform transform-gpu`}
+      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-1" : "bottom-2 px-1.5"} left-1/2 z-20 hidden -translate-x-1/2 translate-y-1 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white shadow-xl transition-[opacity,translate,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex ${inOverlay ? HOVER_OVERLAY_SHOW : "lg:group-hover:duration-[360ms] lg:group-hover:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100"} will-change-transform transform-gpu`}
       aria-hidden="true"
     >
       <span
@@ -1760,16 +1765,22 @@ const WatchlistCard = memo(function WatchlistCard({
             cellClassName={aspectRatio}
             className="group overflow-hidden rounded-card shadow-md"
             onMouseEnter={handleHover}
+            // Fuera de la tarjeta: dentro heredaba su escala y crecía al
+            // cerrarse (la tarjeta pasa a su tamaño de reposo con escala).
+            overlayAnchor="bottom"
+            fixedOverlay={
+              <WatchlistHoverIndicator
+                type={type}
+                tmdbScore={item.vote_average}
+                imdbScore={imdbScore}
+                compact
+                inOverlay
+              />
+            }
           >
             <HoverExpandZoom>
               <SmartPoster item={item} title={title} mode={effectiveImageMode} />
             </HoverExpandZoom>
-            <WatchlistHoverIndicator
-              type={type}
-              tmdbScore={item.vote_average}
-              imdbScore={imdbScore}
-              compact
-            />
           </HoverExpandCard>
         </Link>
       </div>

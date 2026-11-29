@@ -62,6 +62,14 @@ import {
 //   fixedOverlay:  contenido anclado a la ESQUINA SUPERIOR IZQUIERDA de la
 //                  tarjeta que NO cambia de tamaño al ampliarse (p. ej. el
 //                  contador de episodios agrupados del Historial).
+//   overlayAnchor: "top-left" (por defecto) o "bottom": el overlay sigue al
+//                  centro del borde inferior (indicadores de hover de las
+//                  páginas de usuario y del dashboard). Mientras la tarjeta
+//                  está señalada lleva `data-sv-hover` y la clase
+//                  `group/hover-overlay`: su contenido se muestra con
+//                  `group-data-[sv-hover]/hover-overlay:`, que se apaga al
+//                  EMPEZAR el cierre (no con el `:hover` de la tarjeta, que ya
+//                  no lo envuelve).
 //
 // CONTENIDO DE TAMAÑO FIJO. Dentro de la tarjeta, todo se escala con ella
 // durante el FLIP: un indicador se encogía al arrancar y crecía hasta su
@@ -72,6 +80,11 @@ import {
 // esquina de la tarjeta ampliada con la MISMA duración y curva: la esquina de
 // una caja escalada desde su centro avanza en línea recta con la escala, así
 // que las dos transiciones coinciden en cada fotograma.
+
+// Clases que muestran un indicador dentro de `fixedOverlay` mientras la
+// tarjeta está señalada (el equivalente de `lg:group-hover:` de la tarjeta).
+export const HOVER_OVERLAY_SHOW =
+  "lg:group-data-[sv-hover]/hover-overlay:duration-[360ms] lg:group-data-[sv-hover]/hover-overlay:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-data-[sv-hover]/hover-overlay:translate-y-0 lg:group-data-[sv-hover]/hover-overlay:scale-100 lg:group-data-[sv-hover]/hover-overlay:opacity-100";
 
 const EXPAND = 1.15;
 // Acercamiento de la imagen dentro de la tarjeta (`HoverExpandZoom`), el mismo
@@ -143,6 +156,8 @@ function measureExpansion(el) {
     scale,
     // Esquina superior izquierda de la tarjeta ampliada respecto a la celda.
     corner: `${-dx}px ${-dy}px`,
+    // Centro del borde inferior (`overlayAnchor="bottom"`).
+    bottom: `0px ${dy}px`,
     zoomRest: zoomBox(width, ratio),
     zoomGrown: zoomBox(width + 2 * dx, ratio),
   };
@@ -192,6 +207,11 @@ function restOverlay(overlay) {
   if (!overlay) return;
   moveOverlay(overlay, "");
   delete overlay.dataset.expanded;
+  delete overlay.dataset.svHover;
+}
+
+function overlayTarget(geometry, anchor) {
+  return anchor === "bottom" ? geometry.bottom : geometry.corner;
 }
 
 // DELANTE HASTA ACABAR DE CERRARSE. Las páginas elevan la celda de la
@@ -242,11 +262,16 @@ export default function HoverExpandCard({
   onPointerEnter,
   onPointerLeave,
   fixedOverlay = null,
+  overlayAnchor = "top-left",
   children,
   ...props
 }) {
   const cardRef = useRef(null);
   const overlayRef = useRef(null);
+  const anchorRef = useRef(overlayAnchor);
+  useEffect(() => {
+    anchorRef.current = overlayAnchor;
+  }, [overlayAnchor]);
   // Cada gesto invalida el cierre pendiente del anterior (entrar de nuevo a
   // mitad de la salida no debe acabar encogiendo la tarjeta).
   const gestureRef = useRef(0);
@@ -322,6 +347,9 @@ export default function HoverExpandCard({
       el.classList.add(styles.expanded);
       if (overlayRef.current) overlayRef.current.dataset.expanded = "";
     }
+    // Estado «señalada» del overlay (`group-data-[sv-hover]/hover-overlay:`):
+    // entra con la ampliación y se va al EMPEZAR el cierre.
+    if (overlayRef.current) overlayRef.current.dataset.svHover = "";
     const geometry = geometryRef.current;
     if (!grownRef.current) {
       // Escala visible ahora sobre el tamaño de reposo: 1 desde reposo, o la
@@ -333,7 +361,7 @@ export default function HoverExpandCard({
       grownRef.current = true;
       if (reduced) {
         el.style.transform = "";
-        moveOverlay(overlayRef.current, geometry.corner);
+        moveOverlay(overlayRef.current, overlayTarget(geometry, anchorRef.current));
         return;
       }
       // Tamaño final YA, compensado con la escala inversa: visualmente la
@@ -346,7 +374,11 @@ export default function HoverExpandCard({
     }
     el.style.transition = `transform ${DURATION_MS}ms ${EASING}`;
     el.style.transform = "";
-    moveOverlay(overlayRef.current, geometry.corner, `translate ${DURATION_MS}ms ${EASING}`);
+    moveOverlay(
+      overlayRef.current,
+      overlayTarget(geometry, anchorRef.current),
+      `translate ${DURATION_MS}ms ${EASING}`,
+    );
   }, []);
 
   const collapse = useCallback(() => {
@@ -354,6 +386,7 @@ export default function HoverExpandCard({
     if (!el || !el.classList.contains(styles.expanded)) return;
     const gesture = (gestureRef.current += 1);
     const geometry = geometryRef.current;
+    if (overlayRef.current) delete overlayRef.current.dataset.svHover;
 
     const finish = () => {
       if (gestureRef.current !== gesture) return;
@@ -554,7 +587,7 @@ export default function HoverExpandCard({
         {children}
       </Tag>
       {fixedOverlay ? (
-        <div ref={overlayRef} className={styles.fixedOverlay}>
+        <div ref={overlayRef} className={`group/hover-overlay ${styles.fixedOverlay}`}>
           {fixedOverlay}
         </div>
       ) : null}

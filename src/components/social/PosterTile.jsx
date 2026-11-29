@@ -8,8 +8,12 @@ import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import { resolvePosterViewerState } from "./posterViewerState.mjs";
 import Stars from "./Stars";
-import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
+import HoverExpandCard, {
+  HOVER_OVERLAY_SHOW,
+  HoverExpandZoom,
+} from "@/components/ui/HoverExpandCard";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
+import ActivityBackdropImage from "./ActivityBackdropImage";
 
 function tmdbPoster(path, size = "w342") {
   return path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
@@ -52,7 +56,7 @@ function clampScore(score) {
   return Number.isNaN(num) ? null : Math.max(0, Math.min(10, num));
 }
 
-export default function PosterTile({ item, showStars = false, viewerState, starIconClassName, compactIndicator = false, indicatorSize = "default", hoverExpand = false, cornerOverlay = null, fixedIndicator = false, showFixedIndicator = true, sheen = false, onClick }) {
+export default function PosterTile({ item, showStars = false, viewerState, starIconClassName, compactIndicator = false, indicatorSize = "default", hoverExpand = false, cornerOverlay = null, fixedIndicator = false, showFixedIndicator = true, sheen = false, backdrop = false, backdropSizes, onClick }) {
   const [failed, setFailed] = useState(false);
   const previewClick = usePreviewOpen();
   const mediaType = mediaTypeOf(item);
@@ -111,6 +115,37 @@ export default function PosterTile({ item, showStars = false, viewerState, starI
       ? "h-8 w-9 text-lg"
       : "h-9 w-10 text-xl";
 
+  // Con `hoverExpand` va en `fixedOverlay` de HoverExpandCard, fuera de la
+  // tarjeta: dentro heredaba su escala y crecía al cerrarse.
+  const viewerIndicator = hasViewerIndicators ? (
+    <div
+      className={`pointer-events-none absolute ${
+        useCompactSize ? "bottom-1.5 px-1 sm:px-1.5" : useProfileIndicatorSize ? "bottom-1.5 px-1.5" : "bottom-2 px-1.5"
+      } left-1/2 z-20 hidden -translate-x-1/2 translate-y-1 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white shadow-xl transition-[opacity,translate,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex ${hoverExpand ? HOVER_OVERLAY_SHOW : "lg:group-hover/card:duration-[360ms] lg:group-hover/card:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover/card:translate-y-0 lg:group-hover/card:scale-100 lg:group-hover/card:opacity-100"} lg:group-focus-visible/card:translate-y-0 lg:group-focus-visible/card:scale-100 lg:group-focus-visible/card:opacity-100 will-change-transform transform-gpu`}
+      aria-hidden="true"
+    >
+      {hasCollectionIndicator && (
+        <span className={`flex ${indicatorItemClassName} shrink-0 items-center justify-center ${favorite ? "text-red-400" : "text-sky-400"}`}>
+          {favorite ? (
+            <Heart className={`${indicatorIconClassName} fill-current`} />
+          ) : (
+            <BookmarkPlus className={`${indicatorIconClassName} fill-current`} />
+          )}
+        </span>
+      )}
+      {watched && (
+        <span className={`flex ${indicatorItemClassName} shrink-0 items-center justify-center text-emerald-400`}>
+          <Eye className={indicatorIconClassName} />
+        </span>
+      )}
+      {hasUserRating && (
+        <span className={`flex ${indicatorRatingClassName} shrink-0 items-center justify-center font-black leading-none text-amber-300`}>
+          <span className="tabular-nums leading-none">{userRating}</span>
+        </span>
+      )}
+    </div>
+  ) : null;
+
   return (
     <Link
       href={detailsHref(item)}
@@ -118,17 +153,23 @@ export default function PosterTile({ item, showStars = false, viewerState, starI
       className={`group/card relative block ${hoverExpand ? "z-0 overflow-visible focus-within:z-[40] hover:z-[50]" : ""}`}
     >
       <HoverExpandCard
-        cellClassName="aspect-[2/3]"
+        // `backdrop`: la imagen horizontal del título (modo «Backdrop» de las
+        // páginas de usuario), con la misma escalera de idioma que la actividad.
+        cellClassName={backdrop ? "aspect-video" : "aspect-[2/3]"}
         // Sin fondo en la caja que recorta: un gris aquí asoma como filo claro en
         // el canto (antialias del recorte). Las cuadrículas grandes llevan el
         // mismo brillo diagonal en hover que Favoritos (`sheen`).
         className={`overflow-hidden shadow-md ${hoverExpand ? "rounded-lg" : "rounded-xl"}${sheen && !hoverExpand ? " sv-card-sheen" : ""}`}
         enabled={hoverExpand}
+        overlayAnchor="bottom"
+        fixedOverlay={hoverExpand ? viewerIndicator : null}
       >
 
         {/* Imagen del póster */}
         <HoverExpandZoom>
-          {src && !failed ? (
+          {backdrop ? (
+            <ActivityBackdropImage item={item} alt={title} sizes={backdropSizes} />
+          ) : src && !failed ? (
             <OptimizedImage
               src={src}
               alt={title}
@@ -149,34 +190,7 @@ export default function PosterTile({ item, showStars = false, viewerState, starI
         {/* En escritorio todos los estados viven dentro del póster y aparecen
             únicamente al interactuar. `fixedIndicator` solo mantiene la
             variante visible bajo la tarjeta en superficies táctiles. */}
-        {hasViewerIndicators && (
-          <div
-            className={`pointer-events-none absolute ${
-              useCompactSize ? "bottom-1.5 px-1 sm:px-1.5" : useProfileIndicatorSize ? "bottom-1.5 px-1.5" : "bottom-2 px-1.5"
-            } left-1/2 z-20 hidden -translate-x-1/2 translate-y-3 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white shadow-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:flex lg:group-hover/card:translate-y-0 lg:group-hover/card:scale-100 lg:group-hover/card:opacity-100 lg:group-focus-visible/card:translate-y-0 lg:group-focus-visible/card:scale-100 lg:group-focus-visible/card:opacity-100 will-change-transform transform-gpu`}
-            aria-hidden="true"
-          >
-            {hasCollectionIndicator && (
-              <span className={`flex ${indicatorItemClassName} shrink-0 items-center justify-center ${favorite ? "text-red-400" : "text-sky-400"}`}>
-                {favorite ? (
-                  <Heart className={`${indicatorIconClassName} fill-current`} />
-                ) : (
-                  <BookmarkPlus className={`${indicatorIconClassName} fill-current`} />
-                )}
-              </span>
-            )}
-            {watched && (
-              <span className={`flex ${indicatorItemClassName} shrink-0 items-center justify-center text-emerald-400`}>
-                <Eye className={indicatorIconClassName} />
-              </span>
-            )}
-            {hasUserRating && (
-              <span className={`flex ${indicatorRatingClassName} shrink-0 items-center justify-center font-black leading-none text-amber-300`}>
-                <span className="tabular-nums leading-none">{userRating}</span>
-              </span>
-            )}
-          </div>
-        )}
+        {hoverExpand ? null : viewerIndicator}
 
       </HoverExpandCard>
 
