@@ -128,25 +128,33 @@ function PersonName({ user, onOpenPerson }) {
 export function StoryRail({ groups, seen, onOpen }) {
   if (!groups.length) return null;
   return (
-    <section aria-label="Historias" className="-mx-4 mb-6 sm:mx-0" data-mobile-page-swipe-ignore>
-      <ol className="flex gap-3 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] sm:px-0">
+    // Ancho medido sobre el carril (@container): en móvil caben 4 carteles
+    // enteros y medio quinto asomando (1rem de margen + 4 huecos de 8 px), sea
+    // cual sea el ancho del teléfono; en tabletas se queda en 112 px.
+    <section aria-label="Historias" className="@container -mx-4 mb-6 sm:mx-0" data-mobile-page-swipe-ignore>
+      <ol className="no-scrollbar flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-1 sm:px-0">
         {groups.map((group, index) => {
           const unseen = hasUnseenFrames(group, seen);
           return (
-            <li key={group.key} className="shrink-0">
+            <li
+              key={group.key}
+              className="w-[min(112px,calc((100cqw-3rem)/4.5))] shrink-0 sm:w-[min(112px,calc((100cqw-2rem)/4.5))]"
+            >
               <button
                 type="button"
                 onClick={() => onOpen(index)}
-                className="group block focus-visible:outline-none"
+                className="group block w-full focus-visible:outline-none"
                 aria-label={`Ver historia de ${group.kind === "for-you" ? "Para ti" : group.media?.title}`}
               >
+                {/* Radios concéntricos: el cartel lleva el de las tarjetas
+                    (rounded-card, 8 px) y cada anillo suma su grosor. */}
                 <span
-                  className={`block rounded-[14px] p-[2.5px] transition-transform group-hover:scale-105 group-focus-visible:ring-2 group-focus-visible:ring-pink-400 ${
+                  className={`block rounded-[12.5px] p-[2.5px] transition-transform group-hover:scale-[1.03] group-focus-visible:ring-2 group-focus-visible:ring-pink-400 ${
                     unseen ? "bg-gradient-to-tr from-amber-400 via-pink-500 to-fuchsia-600" : "bg-zinc-700"
                   }`}
                 >
-                  <span className="block rounded-xl bg-black p-[2px]">
-                    <Poster media={group.media} size="w154" className="h-[96px] w-[64px] rounded-[10px]" />
+                  <span className="block rounded-[10px] bg-black p-[2px]">
+                    <Poster media={group.media} size="w185" className="aspect-[2/3] w-full rounded-card" />
                   </span>
                 </span>
               </button>
@@ -320,7 +328,7 @@ export function TodayForYouRow({ items }) {
   return (
     <section aria-labelledby="today-for-you" className="mt-8">
       <h3 id="today-for-you" className="mb-3 text-base font-bold text-white">Para ti</h3>
-      <ol className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0" data-mobile-page-swipe-ignore>
+      <ol className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" data-mobile-page-swipe-ignore>
         {items.map((item) => (
           <li key={item.key} className="w-[104px] shrink-0">
             <TitleLink media={item.media} className="group block">

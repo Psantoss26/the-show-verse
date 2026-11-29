@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Social en el móvil, historias: los carteles se ajustan al ancho de la pantalla, con 4 enteros y medio quinto asomando en cualquier teléfono (antes medían siempre 64 px y en cada móvil se cortaban por un sitio distinto), 8 px de separación entre ellos y el redondeo de 8 px de las tarjetas. El carril de historias y la fila «Para ti» ya no muestran barra de desplazamiento horizontal. → [Hoy](docs/features/hoy.md)
 - App Android, Valoración de episodios: deslizar la tabla (en vertical o en horizontal) va fluido y el contenido ya no se ve ralentizado. La columna fija de los episodios (E1, E2…) seguía desenfocando lo que pasa por detrás con un cristal por fila, unas 30 pasadas de desenfoque en cada fotograma; en la app esa columna va ahora con un fondo oscuro casi opaco, sin desenfoque. En el navegador no cambia. → [hooks](docs/frontend/lib/lib-hooks.md)
 - Páginas de usuario y fichas (película, serie, temporada, episodio, actor y su vista previa): todas las tarjetas llevan el mismo redondeo, más discreto, de 8 px. Antes cada una iba a su aire: 8, 12, 16 o 24 px según la página (pósters, temporadas, episodios, reparto, listas, reseñas, paneles de la ficha). Botones, píldoras y avatares no cambian. → [componentes](docs/frontend/components.md)
 - Social en el móvil: el título queda a la misma distancia de la barra superior que en el resto de páginas de usuario; antes tenía el doble de margen encima. → [páginas de usuario](docs/features/paginas-de-usuario.md)
