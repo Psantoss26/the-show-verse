@@ -86,6 +86,32 @@ class WebOriginTest {
     }
 
     @Test
+    fun `los enlaces a Disney+ van dirigidos a su app`() {
+        assertTrue(WebOrigin.isDisneyPlusLink("https://www.disneyplus.com/es-es/browse/entity-0d1e9a4c-6a8f-4b2b-9b1e-1a2b3c4d5e6f"))
+        assertTrue(WebOrigin.isDisneyPlusLink("https://www.disneyplus.com/movies/encanto/33q7DY1rtHQH"))
+        assertTrue(WebOrigin.isDisneyPlusLink("https://disneyplus.com/video/abc"))
+        assertTrue(WebOrigin.isDisneyPlusLink("https://WWW.DisneyPlus.com/series/x/1"))
+        assertFalse(WebOrigin.isDisneyPlusLink("http://www.disneyplus.com/movies/x/1"))
+        assertFalse(WebOrigin.isDisneyPlusLink("https://www.disneyplus.com.evil.example/movies/x/1"))
+        assertFalse(WebOrigin.isDisneyPlusLink("https://notdisneyplus.com/movies/x/1"))
+        assertFalse(WebOrigin.isDisneyPlusLink("https://www.disneyplus.com:8443/movies/x/1"))
+        assertFalse(WebOrigin.isDisneyPlusLink(null))
+    }
+
+    @Test
+    fun `solo Plex y Disney+ se dirigen a su app, Netflix y Prime siguen por la pestana`() {
+        assertEquals(WebOrigin.PLEX_PACKAGE, WebOrigin.titleAppPackage("https://watch.plex.tv/movie/fight-club"))
+        assertEquals(
+            WebOrigin.DISNEY_PLUS_PACKAGE,
+            WebOrigin.titleAppPackage("https://www.disneyplus.com/movies/encanto/33q7DY1rtHQH"),
+        )
+        assertNull(WebOrigin.titleAppPackage("https://www.netflix.com/title/81231974"))
+        assertNull(WebOrigin.titleAppPackage("https://www.primevideo.com/detail/0ABCDEF"))
+        assertNull(WebOrigin.titleAppPackage("https://app.plex.tv/desktop/"))
+        assertNull(WebOrigin.titleAppPackage(null))
+    }
+
+    @Test
     fun `solo se fuerzan al navegador paginas https`() {
         assertTrue(WebOrigin.isBrowserUrl("https://letterboxd.com/data/export"))
         assertFalse(WebOrigin.isBrowserUrl("http://letterboxd.com/data/export"))

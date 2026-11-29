@@ -308,12 +308,13 @@ class WebAppActivity : AppCompatActivity() {
             request: WebResourceRequest,
         ): Boolean {
             val url = request.url?.toString() ?: return false
+            if (WebOrigin.isInternal(url, origin)) return false // se queda dentro
+            // Antes que el login: watch.plex.tv es subdominio de plex.tv y
+            // isProviderLogin lo dejaría dentro del WebView.
+            val appDelTitulo = WebOrigin.titleAppPackage(url)
             return when {
-                WebOrigin.isInternal(url, origin) -> false // se queda dentro
-                // Antes que el login: watch.plex.tv es subdominio de plex.tv y
-                // isProviderLogin lo dejaría dentro del WebView.
-                WebOrigin.isPlexTitle(url) -> {
-                    abrirEnPlex(url)
+                appDelTitulo != null -> {
+                    abrirEnAppDelTitulo(url, appDelTitulo)
                     true
                 }
                 // El login de Trakt/Plex/TMDb TAMBIÉN se queda dentro: sacarlo
@@ -813,17 +814,17 @@ class WebAppActivity : AppCompatActivity() {
     }
 
     /**
-     * Ficha de un título en Plex: se abre en la app de Plex si está instalada
-     * (en su ficha exacta, no en el inicio). El intent va dirigido al paquete
-     * porque Plex no tiene watch.plex.tv verificado como App Link y, sin
-     * dirigirlo, Android lo resuelve al navegador. Sin la app, la ficha web.
+     * Título de una plataforma sin App Links verificados (Plex, Disney+): se
+     * abre en su app si está instalada, en ese título y no en el inicio. El
+     * intent va dirigido al paquete porque, sin dirigirlo, Android lo resuelve
+     * al navegador. Sin la app (o si no atiende esa ruta), la web.
      */
-    private fun abrirEnPlex(url: String) {
-        val plex = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    private fun abrirEnAppDelTitulo(url: String, paquete: String) {
+        val app = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .addCategory(Intent.CATEGORY_BROWSABLE)
-            .setPackage(WebOrigin.PLEX_PACKAGE)
+            .setPackage(paquete)
         try {
-            startActivity(plex)
+            startActivity(app)
         } catch (e: ActivityNotFoundException) {
             abrirEnNavegador(url)
         }

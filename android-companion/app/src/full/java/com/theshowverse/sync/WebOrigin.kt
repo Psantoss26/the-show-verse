@@ -161,6 +161,41 @@ object WebOrigin {
             RUTA_FICHA_PLEX.matches(uri.rawPath.orEmpty())
     }
 
+    /** Paquete de la app de Disney+ para Android (móvil y tablet). */
+    const val DISNEY_PLUS_PACKAGE = "com.disney.disneyplus"
+
+    /**
+     * ¿Es un enlace https a Disney+ (disneyplus.com o un subdominio suyo)?
+     *
+     * La app de Disney+ declara sus URLs pero no las tiene verificadas como App
+     * Links: la pestaña personalizada, que sí cede a Netflix y Prime Video
+     * (verificados), se quedaba en la web de Disney+. Se lanzan dirigidas a
+     * [DISNEY_PLUS_PACKAGE]; si la app no está o no atiende esa ruta, sale la
+     * pestaña como antes.
+     */
+    fun isDisneyPlusLink(url: String?): Boolean {
+        val uri = try {
+            URI(url ?: return false)
+        } catch (e: Exception) {
+            return false
+        }
+        val host = uri.host?.lowercase() ?: return false
+        return uri.scheme?.lowercase() == "https" &&
+            (host == "disneyplus.com" || host.endsWith(".disneyplus.com")) &&
+            uri.port.let { it == -1 || it == 443 }
+    }
+
+    /**
+     * Paquete de la app que debe abrir [url] dirigida a ella (enlaces a títulos
+     * de plataformas sin App Links verificados), o null si va por el camino
+     * normal (Netflix y Prime Video lo resuelven solos con la pestaña).
+     */
+    fun titleAppPackage(url: String?): String? = when {
+        isPlexTitle(url) -> PLEX_PACKAGE
+        isDisneyPlusLink(url) -> DISNEY_PLUS_PACKAGE
+        else -> null
+    }
+
     /**
      * URL con la que se autoriza el dispositivo cuando la web está tras el gate
      * de acceso privado. Devuelve null si no hay clave.
