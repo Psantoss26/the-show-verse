@@ -29,16 +29,36 @@ const ACCENTS = {
 // mayúscula (`0.5cap`, con el tamaño de letra del contenedor): queda en el
 // centro de las mayúsculas a cualquier tamaño y fuente. Se sube con `bottom`
 // (posición relativa), no con transform, que lo usa su animación de entrada.
-export default function SectionEyebrow({ children, accent = "amber", className = "mb-1.5 md:mb-2" }) {
+//
+// `size="sm"`: el de las filas de los dashboards. Más pequeño y pegado al
+// título, para que no compita con él ni ocupe tanto alto como en la cabecera
+// de una página.
+const SIZES = {
+  md: {
+    wrap: "gap-2.5 md:gap-3 text-[11px] md:text-xs",
+    margin: "mb-1.5 md:mb-2",
+    line: "w-7 md:w-12",
+    text: "tracking-[0.16em] md:tracking-[0.28em]",
+  },
+  sm: {
+    wrap: "gap-2 md:gap-2.5 text-[9px] md:text-[10px] leading-none",
+    margin: "mb-1 md:mb-1.5",
+    line: "w-5 md:w-8",
+    text: "tracking-[0.14em] md:tracking-[0.22em]",
+  },
+};
+
+export default function SectionEyebrow({ children, accent = "amber", size = "md", className }) {
   const a = ACCENTS[accent] ?? ACCENTS.amber;
+  const z = SIZES[size] ?? SIZES.md;
   return (
-    <div className={`flex min-w-0 items-baseline gap-2.5 md:gap-3 text-[11px] md:text-xs ${className}`}>
+    <div className={`flex min-w-0 items-baseline ${z.wrap} ${className ?? z.margin}`}>
       <span
         aria-hidden="true"
-        className={`sv-upage-eyebrow-line relative bottom-[calc(0.5cap-0.5px)] h-px w-7 shrink-0 md:w-12 bg-gradient-to-r ${a.line} via-current to-transparent ${a.text}`}
+        className={`sv-upage-eyebrow-line relative bottom-[calc(0.5cap-0.5px)] h-px ${z.line} shrink-0 bg-gradient-to-r ${a.line} via-current to-transparent ${a.text}`}
       />
       <span
-        className={`sv-upage-eyebrow-text min-w-0 truncate ${a.text} font-bold uppercase tracking-[0.16em] md:tracking-[0.28em]`}
+        className={`sv-upage-eyebrow-text min-w-0 truncate ${a.text} font-bold uppercase ${z.text}`}
       >
         {children}
       </span>

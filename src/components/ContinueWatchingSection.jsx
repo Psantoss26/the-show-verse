@@ -2020,7 +2020,7 @@ function ContinueWatchingSection({
       variants={titleReveal}
       className="relative z-20 mb-5 px-1 sm:px-0 pointer-events-none"
     >
-      <SectionEyebrow accent="amber">{isCalendar ? "PRÓXIMOS EPISODIOS" : "CONTINUAR"}</SectionEyebrow>
+      <SectionEyebrow size="sm" accent="amber">{isCalendar ? "PRÓXIMOS EPISODIOS" : "CONTINUAR"}</SectionEyebrow>
       {/* Mismo indicador de título que el resto de secciones del dashboard
           (ExpandableSectionTitle): flecha tenue, siempre visible, que se aviva
           y avanza al pasar el cursor. El `pointer-events-auto` lo hace

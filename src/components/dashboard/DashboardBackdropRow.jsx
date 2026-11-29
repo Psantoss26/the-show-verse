@@ -1568,7 +1568,7 @@ export default function DashboardBackdropRow({
       className="relative z-20 mb-5 px-1 pointer-events-none sm:px-0"
     >
       {sectionLabel && (
-        <SectionEyebrow accent={accent}>{sectionLabel}</SectionEyebrow>
+        <SectionEyebrow size="sm" accent={accent}>{sectionLabel}</SectionEyebrow>
       )}
       {href ? (
         <Link

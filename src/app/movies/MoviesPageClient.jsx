@@ -1280,7 +1280,7 @@ function Row({
       >
         {/* Título para Top 10 móvil con diseño igual a escritorio */}
         <div className="mb-4 px-1 sm:px-0">
-          <SectionEyebrow accent="sky">TOP 10</SectionEyebrow>
+          <SectionEyebrow size="sm" accent="sky">TOP 10</SectionEyebrow>
           <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
             {title}<span className="text-sky-400">.</span>
           </h3>
@@ -1388,7 +1388,7 @@ function Row({
         className="mb-4 px-1 sm:px-0"
       >
         {labelText && (
-          <SectionEyebrow accent="sky">{labelText}</SectionEyebrow>
+          <SectionEyebrow size="sm" accent="sky">{labelText}</SectionEyebrow>
         )}
         <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
           {title}

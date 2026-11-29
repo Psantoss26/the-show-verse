@@ -1614,7 +1614,7 @@ const RowWithTimeFilter = memo(function RowWithTimeFilter({
     <div className="relative">
       {/* Título con selector de período */}
       <div className="mb-5 px-1 sm:px-0">
-        <SectionEyebrow accent="amber">TRAKT</SectionEyebrow>
+        <SectionEyebrow size="sm" accent="amber">TRAKT</SectionEyebrow>
         <div className="flex items-center justify-between gap-4">
           <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
             {title}
@@ -1701,7 +1701,7 @@ const RowWithSourceFilter = memo(function RowWithSourceFilter({
     <div className="relative">
       {/* Título con selector de fuente */}
       <div className="mb-5 px-1 sm:px-0">
-        <SectionEyebrow accent="amber">
+        <SectionEyebrow size="sm" accent="amber">
           {effectiveSource === "trakt" ? "TRAKT" : "TMDB"}
         </SectionEyebrow>
         <div className="flex items-center justify-between gap-4">
@@ -2026,7 +2026,7 @@ export function Row({
         {!hideTitle && (
           <motion.div variants={titleReveal} className="mb-5 px-1 sm:px-0">
             {labelText && (
-              <SectionEyebrow accent={accent}>{labelText}</SectionEyebrow>
+              <SectionEyebrow size="sm" accent={accent}>{labelText}</SectionEyebrow>
             )}
             <ExpandableSectionTitle
               title={title}
@@ -2115,7 +2115,7 @@ export function Row({
       {!hideTitle && (
         <motion.div variants={titleReveal} className="mb-5 px-1 sm:px-0">
           {labelText && (
-            <SectionEyebrow accent={accent}>{labelText}</SectionEyebrow>
+            <SectionEyebrow size="sm" accent={accent}>{labelText}</SectionEyebrow>
           )}
           <ExpandableSectionTitle
             title={title}
@@ -2411,7 +2411,7 @@ function TraktMixedRow({ title, items, isMobile, hydrated }) {
     >
       <motion.div variants={titleReveal} className="mb-5 px-1 sm:px-0">
         {labelText && (
-          <SectionEyebrow accent="emerald">{labelText}</SectionEyebrow>
+          <SectionEyebrow size="sm" accent="emerald">{labelText}</SectionEyebrow>
         )}
         <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
           {title}
@@ -2542,7 +2542,7 @@ const AnticipatedSection = memo(function AnticipatedSection({
       {/* Título con selector */}
       <div className="flex items-center justify-between mb-5 px-1 sm:px-0">
         <div>
-          <SectionEyebrow accent="amber">PRÓXIMAMENTE</SectionEyebrow>
+          <SectionEyebrow size="sm" accent="amber">PRÓXIMAMENTE</SectionEyebrow>
           <ExpandableSectionTitle
             title="Más esperadas"
             href={EXPANDABLE_SECTION_HREFS["Más esperadas"]}
@@ -2656,7 +2656,7 @@ const RecommendedSection = memo(function RecommendedSection({
     >
       <div className="flex items-center justify-between mb-5 px-1 sm:px-0">
         <div>
-          <SectionEyebrow accent="amber">TRAKT</SectionEyebrow>
+          <SectionEyebrow size="sm" accent="amber">TRAKT</SectionEyebrow>
           <ExpandableSectionTitle
             title="Recomendados"
             href={EXPANDABLE_SECTION_HREFS["Recomendados"]}
@@ -2884,7 +2884,7 @@ function TopRatedHero({
     >
       {/* Título de la clasificación mixta */}
       <motion.div variants={titleReveal} className="mb-5 px-1 sm:px-0">
-        <SectionEyebrow accent="amber">DESTACADAS</SectionEyebrow>
+        <SectionEyebrow size="sm" accent="amber">DESTACADAS</SectionEyebrow>
         <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
           Mejor valoradas<span className="text-amber-500">.</span>
         </h3>
