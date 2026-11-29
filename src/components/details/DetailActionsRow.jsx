@@ -190,6 +190,9 @@ export default function DetailActionsRow({
 
   onSoundtrack,
   soundtrackAvailable = false,
+  // Botón propio en el hueco del soundtrack (el hero del dashboard controla
+  // ahí el sonido de su tráiler). Recibe el mismo dimensionado que el resto.
+  soundtrackSlot = null,
   // `{ available, playing }` de useAmbientSoundtrack, o null: anima el icono.
   soundtrackAmbient = null,
 
@@ -810,7 +813,8 @@ export default function DetailActionsRow({
         )}
 
         {/* Botón de música/soundtrack */}
-        {onSoundtrack && (
+        {soundtrackSlot}
+        {!soundtrackSlot && onSoundtrack && (
           <LiquidButton
             onClick={onSoundtrack}
             disabled={!soundtrackAvailable}

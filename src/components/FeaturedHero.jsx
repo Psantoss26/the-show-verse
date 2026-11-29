@@ -52,7 +52,7 @@ import {
   resolveHeroSoundtrackVolume,
 } from "@/lib/dashboard/heroSoundtrack";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
-import DetailActionsRow from "@/components/details/DetailActionsRow";
+import DetailActionsRow, { DETAIL_ACTION_DESKTOP_SIZE_CLASS } from "@/components/details/DetailActionsRow";
 import DetailsMetaGenresRow from "@/components/details/DetailsMetaGenresRow";
 import { DetailsRatingsBadges } from "@/components/details/DetailsScoreboardPanel";
 import { traktGetItemStatus, traktSetRating } from "@/lib/api/traktClient";
@@ -62,6 +62,7 @@ import {
   withoutArtworkVotes,
 } from "@/lib/artworkApi";
 import { useOwnArtwork } from "@/lib/hooks/useOwnCardPoster";
+import usePixelSnappedTop from "@/hooks/usePixelSnappedTop";
 
 import {
   buildImg,
@@ -154,6 +155,42 @@ function subscribeHeroWide(onChange) {
   mq.addEventListener("change", onChange);
   return () => mq.removeEventListener("change", onChange);
 }
+
+/* En escritorio el tráiler conserva su píldora «Ver trailer», y con ella
+   DetailActionsRow pasa a `labeled-row` (círculos de 46px). Esto devuelve los
+   círculos, sus iconos/cifras y la altura de la píldora a la medida de la
+   ficha (las variables de DETAIL_ACTION_DESKTOP_SIZE_CLASS: 48px, 52px en lg).
+   `.hero-trailer-row` sube la especificidad por encima de las del componente. */
+const HERO_LABELED_TRUE_SIZE_CLASS = [
+  "sm:[&.hero-trailer-row.labeled-row>*:not(.separator):not(.labeled)]:!w-[var(--detail-action-desktop-size,48px)]",
+  "sm:[&.hero-trailer-row.labeled-row>*:not(.separator):not(.labeled)]:!h-[var(--detail-action-desktop-size,48px)]",
+  "sm:[&.hero-trailer-row.labeled-row>*:not(.separator):not(.labeled)]:!max-w-none",
+  "sm:[&.hero-trailer-row.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!w-[var(--detail-action-desktop-icon,22px)]",
+  "sm:[&.hero-trailer-row.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!h-[var(--detail-action-desktop-icon,22px)]",
+  "sm:[&.hero-trailer-row.labeled-row_[data-liquid-button]:not(.labeled)_.text-xl]:!text-[22px]",
+  "sm:[&.hero-trailer-row.labeled-row_[data-liquid-button]:not(.labeled)_.text-2xl]:!text-[24px]",
+  "sm:[&.hero-trailer-row.labeled-row_[data-liquid-button]:not(.labeled)_.text-lg]:!text-[18px]",
+  "sm:[&.hero-trailer-row.labeled-row_[data-liquid-button]:not(.labeled)_.text-xs]:!text-[12px]",
+  "sm:[&.hero-trailer-row_.labeled]:!h-[var(--detail-action-desktop-size,48px)]",
+  "sm:[&.hero-trailer-row_.labeled]:!px-5",
+  // Texto de la píldora a 16px (antes 13,75px, pequeño junto a círculos de
+  // 52px) e icono a 20px; la píldora es de ancho automático y crece con él.
+  "sm:[&.hero-trailer-row_.labeled_span.grid]:!text-base",
+  "sm:[&.hero-trailer-row_.labeled_svg]:!h-5",
+  "sm:[&.hero-trailer-row_.labeled_svg]:!w-5",
+].join(" ");
+
+/* Estado de los botones de acción por título (y si Trakt está conectado), en
+   memoria. Cada título monta su propio FeaturedSlide (`key`), así que sin esto
+   los botones volvían a «sin marcar», Trakt a «desconectado» y aparecían
+   spinners en cada cambio. Ahora arrancan con lo último conocido de ese título
+   (o neutros, con la conexión de Trakt de antes) y cambian sin spinner solo si
+   la respuesta trae otra cosa; el color se funde con la transición del botón. */
+const heroAccountStatusCache = new Map();
+const heroTraktStatusCache = new Map();
+let heroTraktConnectedHint = false;
+const heroStatusKey = (movie) =>
+  movie?.id != null ? `${getMediaTypeForItem(movie)}:${movie.id}` : null;
 
 function useHeroMobileLayout() {
   return useSyncExternalStore(
@@ -544,18 +581,28 @@ function FeaturedSlide({
     status: null,
   });
   // Estado de Trakt para el control de "visto" y la puntuación (fila compartida).
-  const [traktInfo, setTraktInfo] = useState({
-    connected: false,
-    watched: false,
-    plays: 0,
-    badge: null,
-    loading: false,
-  });
-  const [rating, setRating] = useState(null);
+  const statusKey = heroStatusKey(movie);
+  const cachedAccount = statusKey ? heroAccountStatusCache.get(statusKey) : null;
+  const cachedTrakt = statusKey ? heroTraktStatusCache.get(statusKey) : null;
+  const [traktInfo, setTraktInfo] = useState(
+    () =>
+      cachedTrakt?.traktInfo || {
+        connected: heroTraktConnectedHint,
+        watched: false,
+        plays: 0,
+        badge: null,
+        loading: false,
+      },
+  );
+  const [rating, setRating] = useState(() => cachedTrakt?.rating ?? null);
   const [ratingLoading, setRatingLoading] = useState(false);
-  const [favorite, setFavorite] = useState(false);
-  const [watchlist, setWatchlist] = useState(false);
-  const [watched, setWatched] = useState(false);
+  const [favorite, setFavorite] = useState(() => !!cachedAccount?.favorite);
+  const [watchlist, setWatchlist] = useState(() => !!cachedAccount?.watchlist);
+  const [watched, setWatched] = useState(() => !!cachedAccount?.watched);
+  // Solo se guarda en caché lo que ya viene de una respuesta (o de un cambio
+  // del usuario después), nunca el estado neutro de arranque.
+  const accountStatusLoadedRef = useRef(!!cachedAccount);
+  const traktStatusLoadedRef = useRef(!!cachedTrakt);
   const [updating, setUpdating] = useState("");
   const [error, setError] = useState("");
 
@@ -638,6 +685,15 @@ function FeaturedSlide({
       : "off";
 
   const infoPanelRef = useRef(null);
+  // Círculos de acción en píxel entero (arriba e izquierda): Chrome coloca el
+  // icono SVG en píxel entero y el círculo en su posición real, así que con la
+  // fila en y = 581,45 los iconos se veían hasta 1 px bajos. La referencia es
+  // el primer botón redondo: la píldora «Ver trailer» tiene ancho fraccionario.
+  const actionsSnapRef = usePixelSnappedTop({
+    observe: ".hero-info-panel",
+    horizontal: true,
+    reference: "[data-liquid-button]:not(.labeled)",
+  });
   const infoExtraRef = useRef(null);
   const infoTrailerModeRef = useRef(showTrailer);
 
@@ -1110,11 +1166,8 @@ function FeaturedSlide({
         setWatched(false);
         return;
       }
-      // Al cambiar de título reseteamos a estado neutro (sin spinner de carga) y
-      // solo pintamos la versión final de los botones cuando llega la respuesta.
-      setFavorite(false);
-      setWatchlist(false);
-      setWatched(false);
+      // Sin reset ni spinner: los botones siguen como estaban (lo último
+      // conocido de este título o neutros) y solo cambian si la respuesta difiere.
       try {
         // Estado leído del backend/BBDD propio (nunca Trakt).
         const status = await getBackendItemStatus({
@@ -1122,6 +1175,7 @@ function FeaturedSlide({
           tmdbId: movie.id,
         }).catch(() => null);
         if (!cancel && status) {
+          accountStatusLoadedRef.current = true;
           setFavorite(!!status.favorite);
           setWatchlist(!!status.watchlist);
           setWatched(!!status.watched);
@@ -1135,6 +1189,16 @@ function FeaturedSlide({
       cancel = true;
     };
   }, [isActive, movie, account, mediaType]);
+
+  useEffect(() => {
+    if (!statusKey || !accountStatusLoadedRef.current) return;
+    heroAccountStatusCache.set(statusKey, { favorite, watchlist, watched });
+  }, [statusKey, favorite, watchlist, watched]);
+
+  useEffect(() => {
+    if (!statusKey || !traktStatusLoadedRef.current || traktInfo.loading) return;
+    heroTraktStatusCache.set(statusKey, { traktInfo, rating });
+  }, [statusKey, traktInfo, rating]);
 
   // Extras: duración/temporadas + nota IMDb
   useEffect(() => {
@@ -1215,7 +1279,10 @@ function FeaturedSlide({
   // (%) de series para no cargar temporadas/episodios en el hero.
   useEffect(() => {
     let cancel = false;
-    if (!isActive || !secondaryReady || !movie) {
+    // Hasta secondaryReady (cada título lo espera al montar) se queda como
+    // arrancó: lo último conocido o neutro con la conexión de antes.
+    if (isActive && movie && !secondaryReady) return;
+    if (!isActive || !movie) {
       setTraktInfo({
         connected: false,
         watched: false,
@@ -1228,8 +1295,7 @@ function FeaturedSlide({
     }
     (async () => {
       try {
-        setTraktInfo((prev) => ({ ...prev, loading: true }));
-        setRatingLoading(true);
+        // Sin spinner mientras llega: el control conserva lo que mostraba.
         const status = await traktGetItemStatus({
           type: mediaType === "tv" ? "show" : "movie",
           tmdbId: movie.id,
@@ -1240,6 +1306,8 @@ function FeaturedSlide({
           status?.rating == null || !Number.isFinite(Number(status.rating))
             ? null
             : Number(status.rating);
+        heroTraktConnectedHint = connected;
+        traktStatusLoadedRef.current = true;
         setRating(ratingValue);
         setRatingLoading(false);
         setTraktInfo({
@@ -1739,69 +1807,59 @@ function FeaturedSlide({
                 forma absoluta debajo para no desplazar la información. */}
             <div className="hero-info-actions relative mb-4 w-full max-w-full hero-wide:mb-6 hero-wide:w-auto">
             <div
-              className="hero-reveal hero-reveal-glass flex flex-nowrap items-center justify-center gap-1.5 hero-wide:justify-start hero-wide:gap-3 w-full max-w-full"
+              ref={actionsSnapRef}
+              className="hero-reveal hero-reveal-glass hero-actions-row flex w-full max-w-full"
               style={{ "--hero-delay": "130ms" }}
             >
-              {/* Fila de acciones COMPARTIDA con DetailsClient/DetailModal y las
-                  vistas previas (MISMO componente y estilo, size="lg" para el
-                  hero). Va en DOS bloques para intercalar el botón de sonido justo
-                  tras el tráiler: 1) solo la píldora de tráiler. El contenedor
-                  corta la propagación al onClick del hero (que abre la ficha). */}
-              <div className="min-w-0 shrink-0" onClick={(e) => e.stopPropagation()}>
+              {/* Fila de acciones COMPARTIDA con DetailsClient: MISMA
+                  configuración (tamaño por defecto + DETAIL_ACTION_DESKTOP_SIZE_CLASS,
+                  4px entre círculos en móvil; tráiler redondo en móvil y píldora
+                  «Ver trailer» en escritorio, con HERO_LABELED_TRUE_SIZE_CLASS), así
+                  que los botones miden y se separan igual que en la ficha. En
+                  móvil la ficha reparte su ancho (100vw − 2×16px) entre 8
+                  botones con 4px de hueco; el hero tiene menos botones, así
+                  que su tope es ese mismo tamaño y no crecen de más. El
+                  botón de sonido del hero va en el hueco del soundtrack. El
+                  contenedor corta la propagación al onClick del hero (que abre
+                  la ficha). */}
+              <div className="w-full min-w-0" onClick={(e) => e.stopPropagation()}>
                 <DetailActionsRow
-                  size={isMobile ? "md" : "lg"}
-                  className="labeled-row"
-                  mobileGapClass="gap-1.5"
-                  showSeparator={false}
+                  mobileGapClass="gap-1"
+                  className={`hero-trailer-row ${DETAIL_ACTION_DESKTOP_SIZE_CLASS} max-sm:[--detail-action-mobile-size:calc((100vw_-_60px)/8)] [@media(min-width:40rem)_and_(max-aspect-ratio:4/5)]:!justify-center ${HERO_LABELED_TRUE_SIZE_CLASS}`}
                   onTrailer={handleToggleTrailer}
                   trailerAvailable
                   trailerLoading={trailerLoading}
                   trailerLabel={isMobile ? null : "Ver trailer"}
                   trailerPlaying={showTrailer}
-                />
-              </div>
-
-              {/* En escritorio abre el reproductor; en táctil controla el sonido. */}
-              <LiquidButton
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleSoundtrackButton();
-                }}
-                disabled={!soundtrackPreferenceReady || (!hasSoundtrackPlayer && !soundtrackTrack)}
-                active={soundtrackPreferenceReady && soundtrackButtonActive}
-                aria-pressed={soundtrackButtonActive}
-                activeColor="yellow"
-                groupId="featured-hero-actions"
-                title={
-                  hasSoundtrackPlayer
-                    ? soundtrackVisible ? "Ocultar soundtrack" : "Mostrar soundtrack"
-                    : !soundtrackTrack
-                      ? "Sonido no disponible"
-                      : soundtrackButtonActive ? "Silenciar sonido" : "Reproducir sonido"
-                }
-                className={`shrink-0 ${
-                  isMobile
-                    ? "!h-10 !w-10 [&_svg]:!h-5 [&_svg]:!w-5"
-                    : "!h-12 !w-12 [&_svg]:!h-6 [&_svg]:!w-6"
-                } ${
-                  soundtrackButtonActive ? "!bg-white !text-black" : ""
-                } ${
-                  soundtrackPreferenceReady ? "" : "invisible pointer-events-none"
-                }`}
-              >
-                {soundtrackButtonActive ? <Volume2 /> : <VolumeX />}
-              </LiquidButton>
-
-              {/* 2) Resto de acciones compartidas: valoración episodios · Trakt ·
-                  puntuar · favorito · pendiente. `labeled-row` mantiene el tamaño
-                  uniforme de los iconos (igual que la píldora de arriba). El
-                  control de "visto" lo aporta ya Trakt (no se duplica). */}
-              <div className="min-w-0" onClick={(e) => e.stopPropagation()}>
-                <DetailActionsRow
-                  size={isMobile ? "md" : "lg"}
-                  className="labeled-row"
-                  mobileGapClass="gap-1.5"
-                  showSeparator={mediaType === "tv"}
+                  soundtrackSlot={
+                    /* En escritorio abre el reproductor; en táctil controla el sonido. */
+                    <LiquidButton
+                      liquidGlass
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSoundtrackButton();
+                      }}
+                      disabled={!soundtrackPreferenceReady || (!hasSoundtrackPlayer && !soundtrackTrack)}
+                      active={soundtrackPreferenceReady && soundtrackButtonActive}
+                      aria-pressed={soundtrackButtonActive}
+                      activeColor="yellow"
+                      groupId="details-actions"
+                      title={
+                        hasSoundtrackPlayer
+                          ? soundtrackVisible ? "Ocultar soundtrack" : "Mostrar soundtrack"
+                          : !soundtrackTrack
+                            ? "Sonido no disponible"
+                            : soundtrackButtonActive ? "Silenciar sonido" : "Reproducir sonido"
+                      }
+                      className={`${
+                        soundtrackButtonActive ? "!bg-white !text-black" : ""
+                      } ${
+                        soundtrackPreferenceReady ? "" : "invisible pointer-events-none"
+                      }`}
+                    >
+                      {soundtrackButtonActive ? <Volume2 /> : <VolumeX />}
+                    </LiquidButton>
+                  }
                   onEpisodeRatings={
                     mediaType === "tv" ? openEpisodeRatings : undefined
                   }
@@ -2118,16 +2176,24 @@ function FeaturedSlide({
            OJO: esto es un template literal, aqui NO pueden ir acentos graves. */
         @media (min-width: 40rem) and (min-aspect-ratio: 4 / 5) {
           .hero-info-panel {
-            left: max(4.75rem, calc(var(--hero-ui-scale, 1) * 9rem));
+            /* zoom (no scale): con una transformacion, Chrome ajusta los
+               iconos al pixel en coordenadas locales y la fila de acciones
+               (que lo deshace con zoom) los pintaba hasta 1 px descentrados.
+               zoom tambien escala left/bottom, por eso van divididos. */
+            left: max(calc(4.75rem / var(--hero-ui-scale, 1)), 9rem);
             right: auto;
-            bottom: max(3.5rem, calc(var(--hero-ui-scale, 1) * 7.5rem));
+            bottom: max(calc(3.5rem / var(--hero-ui-scale, 1)), 7.5rem);
             width: 36rem;
             padding: 0;
             background: none;
-            scale: var(--hero-ui-scale, 1);
-            transform-origin: left bottom;
+            zoom: var(--hero-ui-scale, 1);
           }
         }
+
+        /* Los botones de accion se escalan CON el bloque (--hero-ui-scale o
+           el zoom de tablet vertical): guardan la forma y las separaciones de
+           la ficha, pero su tamano acompana al logo y al texto en cada
+           pantalla (a tamano fijo quedaban pequenos en pantallas grandes). */
 
         /* Tablet en VERTICAL (layout movil a mas ancho que un telefono): el
            mismo bloque que en movil, ampliado para que no quede diminuto. */

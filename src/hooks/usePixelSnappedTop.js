@@ -21,8 +21,19 @@ import { useLayoutEffect, useRef } from "react";
  * `viewport`: para elementos dentro de una capa `fixed` (modales), que no se
  * mueven con el scroll de la página: se ajusta su posición en la ventana, no
  * en el documento (con un scroll fraccionario saldría al revés).
+ *
+ * `horizontal`: ajusta también `left` (fila de botones redondos del hero).
+ * `reference`: selector de un descendiente cuya posición manda (por defecto el
+ * propio elemento); p. ej. el primer botón redondo detrás de una píldora de
+ * ancho fraccionario, para que sean los círculos los que caigan en píxel entero.
  */
-export default function usePixelSnappedTop({ enabled = true, observe = null, viewport = false } = {}) {
+export default function usePixelSnappedTop({
+  enabled = true,
+  observe = null,
+  viewport = false,
+  horizontal = false,
+  reference = null,
+} = {}) {
   const ref = useRef(null);
 
   useLayoutEffect(() => {
@@ -58,16 +69,20 @@ export default function usePixelSnappedTop({ enabled = true, observe = null, vie
         }
         return;
       }
-      const current = Number.parseFloat(el.style.top) || 0;
-      const top = el.getBoundingClientRect().top + (viewport ? 0 : window.scrollY) - current;
+      const box = ((reference && el.querySelector(reference)) || el).getBoundingClientRect();
       // En sesenta y cuatroavos de píxel, la unidad de maqueta de Chrome: un
       // desplazamiento redondeado a decimales (0,156 en vez de 0,15625) se
       // queda corto, deja la insignia en 190,984 y el texto cae al píxel de
       // arriba, peor que sin ajustar.
-      const units = Math.round(top * 64);
-      const offset = (Math.round(units / 64) * 64 - units) / 64;
-      const next = offset === 0 ? "" : `${offset}px`;
-      if (el.style.top !== next) el.style.top = next;
+      const snapTo = (prop, position) => {
+        const current = Number.parseFloat(el.style[prop]) || 0;
+        const units = Math.round((position - current) * 64);
+        const offset = (Math.round(units / 64) * 64 - units) / 64;
+        const next = offset === 0 ? "" : `${offset}px`;
+        if (el.style[prop] !== next) el.style[prop] = next;
+      };
+      snapTo("top", box.top + (viewport ? 0 : window.scrollY));
+      if (horizontal) snapTo("left", box.left + (viewport ? 0 : window.scrollX));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(snap);
@@ -93,9 +108,10 @@ export default function usePixelSnappedTop({ enabled = true, observe = null, vie
       ro.disconnect();
       window.removeEventListener("resize", schedule);
       el.style.top = "";
+      el.style.left = "";
       el.style.position = "";
     };
-  }, [enabled, observe, viewport]);
+  }, [enabled, observe, viewport, horizontal, reference]);
 
   return ref;
 }
