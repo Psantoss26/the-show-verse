@@ -39,6 +39,10 @@ test('el provider publica el ancho del drawer en <html>', async () => {
   )
   // Y se retira al cerrar, o la barra se quedaría apartada sin motivo.
   assert.match(provider, /publishDrawerInset\(null\)/)
+  // Al abrir y al cerrar se mueve con el reloj del panel, no con su transición
+  // CSS: al cerrar volvía a su sitio antes de que el panel saliera.
+  assert.match(provider, /syncDrawerInsetWithPanel\(false\)/)
+  assert.match(provider, /syncDrawerInsetWithPanel\(true\)/)
 })
 
 test('el navbar publica el hueco libre como tope', async () => {

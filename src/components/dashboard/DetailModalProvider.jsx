@@ -31,7 +31,11 @@ import {
 } from "react";
 import { AnimatePresence } from "framer-motion";
 import { SHEET_ENTER, SHEET_EXIT } from "@/lib/ui/sectionSheetMotion";
-import { flipDrawerContent, stopDrawerContentFlip } from "@/lib/ui/drawerContentFlip";
+import {
+  flipDrawerContent,
+  stopDrawerContentFlip,
+  syncTransitionsWithPanel,
+} from "@/lib/ui/drawerContentFlip";
 
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { isServerReachable } from "@/lib/offline/client";
@@ -95,6 +99,20 @@ const DRAWER_INSET_CONSUMERS =
   ".sv-navbar-right-shift, .sv-navbar-bottom-shift, .sv-navbar-touch-shift";
 let dragInsetTargets = null;
 
+// Propiedades con las que esas tres piezas siguen el hueco (ver globals.css).
+const DRAWER_INSET_TRANSITIONS = ["transform", "translate", "margin-right"];
+
+// AL ABRIR O CERRAR el navbar se aparta (o vuelve) con el reloj del panel, no
+// con la transición de 320 ms de su CSS: al cerrar volvía a su sitio antes de
+// que el panel terminara de salir, y la página —que sí lo sigue— iba detrás.
+function syncDrawerInsetWithPanel(opening) {
+  syncTransitionsWithPanel(
+    Array.from(document.querySelectorAll(DRAWER_INSET_CONSUMERS)),
+    DRAWER_INSET_TRANSITIONS,
+    opening ? SHEET_ENTER : SHEET_EXIT,
+  );
+}
+
 function isDrawerResizing() {
   return document.documentElement.hasAttribute("data-sv-drawer-resizing");
 }
@@ -113,6 +131,7 @@ function publishDrawerInset(width) {
     if (publishedDrawerInset === null) return;
     publishedDrawerInset = null;
     root.style.removeProperty(DRAWER_INSET_VAR);
+    syncDrawerInsetWithPanel(false);
     return;
   }
   const next = Math.max(0, Math.round(width));
@@ -133,8 +152,10 @@ function publishDrawerInset(width) {
   // las copias locales se retiran para que no se queden desfasadas.
   releaseDragInsetTargets();
   if (next === publishedDrawerInset) return;
+  const opening = publishedDrawerInset === null;
   publishedDrawerInset = next;
   root.style.setProperty(DRAWER_INSET_VAR, value);
+  if (opening) syncDrawerInsetWithPanel(true);
 }
 
 // REORGANIZACIÓN DE LA PÁGINA AL ABRIR, CERRAR O CAMBIAR DE VISTA.

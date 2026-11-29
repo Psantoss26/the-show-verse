@@ -259,6 +259,37 @@ function startWithPanel(group, motion, triesLeft = 3) {
   });
 }
 
+// TRANSICIONES CSS QUE TAMBIÉN VIAJAN CON EL PANEL (el navbar que se aparta).
+//
+// Sus `transition` del CSS tienen su propia duración y curva (320 ms, frenando
+// al final): al cerrar, el navbar volvía a su sitio mucho antes que el panel
+// saliente —que acelera al irse— y que la página, que copia el reloj del panel.
+// Aquí se toman las transiciones recién creadas de `properties` en `elements`
+// y se les da la duración, la curva y el `startTime` del panel, como al FLIP.
+// Sin panel animado (movimiento reducido) se dejan como están.
+export function syncTransitionsWithPanel(elements, properties, motion, triesLeft = 3) {
+  if (typeof window === "undefined" || !elements?.length) return;
+  window.requestAnimationFrame(() => {
+    const transitions = [];
+    for (const el of elements) {
+      if (!el.isConnected || typeof el.getAnimations !== "function") continue;
+      for (const animation of el.getAnimations()) {
+        if (properties.includes(animation.transitionProperty)) transitions.push(animation);
+      }
+    }
+    if (!transitions.length) return;
+    const panel = findPanelTransformAnimation();
+    if (panel?.startTime == null) {
+      if (triesLeft > 0) syncTransitionsWithPanel(elements, properties, motion, triesLeft - 1);
+      return;
+    }
+    for (const animation of transitions) {
+      animation.effect.updateTiming({ duration: motion.duration, easing: motion.easing });
+      animation.startTime = panel.startTime;
+    }
+  });
+}
+
 export function stopDrawerContentFlip() {
   const group = running;
   running = [];

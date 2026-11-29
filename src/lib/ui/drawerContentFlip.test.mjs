@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { growthClipInsets } from "./drawerContentFlip.js";
+import { growthClipInsets, syncTransitionsWithPanel } from "./drawerContentFlip.js";
 
 const rect = (width, height) => ({ width, height });
 
@@ -23,4 +23,29 @@ test("una caja pequeña con fondo que crece se recorta a su medida anterior", ()
 
 test("al encoger no hay nada que recortar", () => {
   assert.equal(growthClipInsets(rect(500, 40), rect(300, 40), 1000, false), null);
+});
+
+// Navbar que se aparta del drawer: su `transition` CSS (320 ms, frenando) iba
+// por libre y al cerrar volvía a su sitio antes que el panel.
+test("las transiciones del navbar copian duración, curva y startTime del panel", async () => {
+  const timing = (a) => Object.assign(a, { effect: { updateTiming(t) { a.timing = t; } } });
+  const panelAnimation = { startTime: 1234, effect: { getKeyframes: () => [{ transform: "x" }] } };
+  const shift = timing({ transitionProperty: "transform", startTime: 999 });
+  const scale = timing({ transitionProperty: "scale", startTime: 999 });
+  const navbar = { isConnected: true, getAnimations: () => [shift, scale] };
+  globalThis.window = { requestAnimationFrame: (cb) => cb() };
+  globalThis.document = {
+    querySelectorAll: () => [{ getAnimations: () => [panelAnimation] }],
+  };
+  try {
+    syncTransitionsWithPanel([navbar], ["transform"], { duration: 260, easing: "ease-in" });
+    assert.equal(shift.startTime, 1234);
+    assert.deepEqual(shift.timing, { duration: 260, easing: "ease-in" });
+    // Lo que no sigue al hueco (la escala del compactado) no se toca.
+    assert.equal(scale.startTime, 999);
+    assert.equal(scale.timing, undefined);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
 });
