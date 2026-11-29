@@ -20,6 +20,7 @@
     "demo:social": "node src/scripts/seed-social-demo.js",
     "bots:social": "node src/scripts/social-bots.js",
     "ratings:copy": "node src/scripts/copy-user-ratings.js",
+    "letterboxd:mirrors": "node src/scripts/letterboxd-mirrors.js",
     "db:studio": "drizzle-kit studio",
     "db:seed": "node src/db/seed.js",
     "test": "NODE_ENV=test DATABASE_URL=${DATABASE_URL:-postgresql://ci:ci@127.0.0.1:5432/ci_test} node --test src/**/*.test.js"

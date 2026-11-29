@@ -170,6 +170,23 @@ npm run bots:social -- --tick     # además pone al día ahora lo que ya tocaba
 npm run bots:social -- --remove   # borra las cuentas y toda su actividad
 ```
 
+## Cuentas espejo de Letterboxd
+
+Usuarios de The Show Verse que copian la actividad pública de otra persona en Letterboxd. Se dan de alta a mano, una por usuario de Letterboxd. A partir de ahí se mantienen al día solas y aparecen en Social y en su perfil como cualquier otro usuario.
+
+**Qué copian.** Lo que publica el RSS del perfil (`letterboxd.com/<usuario>/rss/`): los visionados del diario con su fecha y si son revisionados, las notas, los «me gusta» (pasan a Favoritas) y las reseñas (pasan a reseñas de la ficha, con su aviso de spoilers). El RSS solo trae las últimas ~50 entradas: al dar de alta la cuenta entra eso y, desde ahí, todo lo nuevo. No hay historial anterior ni watchlist, porque ninguno de los dos sale en el RSS.
+
+**Cómo está hecho.** `backend/src/lib/letterboxdMirrors.js`. Cada espejo es un usuario sin contraseña (nadie puede entrar en él) con el correo `mirror+<usuario>@theshowverse.invalid`, del mismo dominio que los usuarios automáticos. Lleva una fila normal en `connected_accounts` (proveedor `letterboxd`), así que lo sincroniza la misma pasada que a las cuentas conectadas por su dueño (`syncAllLetterboxdAccounts`, cada 2 h, `LETTERBOXD_SYNC_MS`), con sus reglas: solo añade, nunca reescribe, y no manda notificaciones push. El nombre de usuario es el de Letterboxd (con sufijo si ya está en uso) y la bio dice de quién es espejo. La baja solo borra cuentas con ese correo de espejo, así que nunca toca un usuario real. Al borrar la cuenta se va en cascada todo lo copiado.
+
+```bash
+cd backend
+npm run letterboxd:mirrors -- add <usuario|url> [--handle nombre]   # crea, vincula y trae su RSS ya
+npm run letterboxd:mirrors -- list                                   # espejos y su última pasada
+npm run letterboxd:mirrors -- remove <usuario|url>                   # borra la cuenta y lo copiado
+```
+
+Sin `NODE_ENV=test`, `backend/.env.local` decide a qué base de datos va el script. Para crear los espejos de producción, ejecútalo con la `DATABASE_URL` de producción.
+
 ## Endpoints
 
 `GET /v1/users/today`, en la sección *Social y perfiles* de [[backend_api_reference]]. Proxy de Next en `src/app/api/users/today/route.js`.
