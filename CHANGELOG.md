@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Favoritos, Pendientes y demás páginas de usuario, cuadrícula compacta: la ampliación al pasar el ratón abre y cierra centrada y por igual en todas direcciones. Al cerrar ya no se desplaza un poco a la izquierda al empezar ni da un saltito al acabar, y al abrir la imagen no se mueve medio píxel en el primer instante. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
 - Dashboards (Inicio, Películas, Series, Continuar viendo): el antetítulo de cada sección («— TENDENCIAS») es más pequeño respecto al título y ocupa menos alto: letra de 10 px en escritorio y 9 px en móvil (antes 12 y 11), línea más corta, letras menos espaciadas y menos hueco hasta el título. Las cabeceras de las páginas no cambian. → [Componentes](docs/frontend/components.md)
 - Social, «Para ti»: debajo de cada cartel ya no va el título y «Estreno de tu lista…» cortado, solo «Estreno» (o el episodio nuevo, «T2 · E5»). → [Hoy](docs/features/hoy.md)
 - Social: la línea de cada título dice «Puntuado» en vez de «Calificado» y «Con reseña» en vez de «Reseñado» («Visto y puntuado», «Visto, puntuado y con reseña»), como el resto de la app. En el resumen de una historia con varias personas, «1 ha escrito reseña» en vez de «1 la ha reseñado». → [Hoy](docs/features/hoy.md)

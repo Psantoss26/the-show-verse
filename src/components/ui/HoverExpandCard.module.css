@@ -72,8 +72,12 @@
 .zoom {
   --sv-zoom: 1.05;
   position: absolute;
-  inset: calc((1 - var(--sv-zoom)) * 50%);
-  scale: calc(1 / var(--sv-zoom));
+  /* Margen en píxeles enteros que fija el componente según el tamaño
+     maquetado de la tarjeta (`zoomBox` en HoverExpandCard.jsx): el 5% con
+     decimales se ajustaba distinto a la rejilla en reposo y ampliada, y la
+     imagen se desplazaba 0,6 px al empezar a cerrarse. */
+  inset: var(--sv-zoom-inset, calc((1 - var(--sv-zoom)) * 50%));
+  scale: var(--sv-zoom-rest-scale, calc(1 / var(--sv-zoom)));
   /* Al quitar el cursor vuelve con la MISMA duración y curva que la tarjeta
      (las fija el componente): un solo movimiento que acaba a la vez. Con
      700 ms y otra curva, la tarjeta recuperaba su tamaño a mitad del zoom

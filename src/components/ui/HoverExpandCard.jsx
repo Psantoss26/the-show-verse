@@ -98,20 +98,73 @@ const COLLAPSE_VARS = {
   "--sv-collapse-ease": COLLAPSE_EASING,
 };
 
-// Crecimiento en píxeles ENTEROS por lado, a partir del tamaño real de la celda,
-// y la escala que devuelve la tarjeta ampliada al tamaño exacto de la celda.
+// Crecimiento por lado en píxeles ENTEROS, cerca de `fraction` del ancho, con
+// el MISMO factor en los dos ejes. Redondear cada eje por su lado (13 px a los
+// lados y 19 px arriba y abajo en 166,75 × 250,13) daba otra proporción: el
+// póster se recortaba distinto y la escala horizontal no era la vertical, así
+// que la tarjeta no crecía ni encogía igual en todas direcciones. Se busca un
+// crecimiento horizontal entero con el que el vertical también lo sea (en 2:3
+// cualquier par: 12 → 18); si no lo hay (16:9), el vertical lleva decimales.
+function uniformGrowth(width, ratio, fraction) {
+  const target = (width * fraction) / 2;
+  const whole = [0, -1, 1, -2, 2]
+    .map((offset) => Math.round(target) + offset)
+    .filter((value) => value > 0)
+    .sort((a, b) => Math.abs(a - target) - Math.abs(b - target))
+    .find((value) => Math.abs(value * ratio - Math.round(value * ratio)) < 0.01);
+  const dx = whole || Math.max(1, Math.round(target));
+  return { dx, dy: whole ? Math.round(dx * ratio) : dx * ratio };
+}
+
+// Envoltorio del zoom de la imagen (`.zoom`) para una tarjeta de `width`:
+// margen en píxeles enteros y la escala que lo devuelve al tamaño de la
+// tarjeta. Con el 2,5% del CSS (−4,625 px en reposo, −5,325 px ampliada) cada
+// tamaño se ajustaba a la rejilla de píxeles de otra forma y, al cambiar de
+// tamaño la tarjeta al empezar a cerrarse, la imagen se iba 0,6 px a la
+// izquierda durante toda la vuelta. Con márgenes enteros iguales a los dos
+// lados queda centrada en los dos tamaños.
+function zoomBox(width, ratio) {
+  const { dx, dy } = uniformGrowth(width, ratio, ZOOM - 1);
+  return { inset: `${-dy}px ${-dx}px`, scale: width / (width + 2 * dx) };
+}
+
+// Tamaño ampliado, escalas entre los dos tamaños y esquina de la tarjeta
+// ampliada. Con decimales (`getBoundingClientRect`): `offsetWidth` redondea
+// (167 en vez de 166,75) y la escala inversa no cuadraba con la celda.
 function measureExpansion(el) {
-  const cell = el.parentElement;
-  const width = cell?.offsetWidth || el.offsetWidth;
-  const height = cell?.offsetHeight || el.offsetHeight;
-  const dx = Math.round((width * (EXPAND - 1)) / 2);
-  const dy = Math.round((height * (EXPAND - 1)) / 2);
+  const box = (el.parentElement || el).getBoundingClientRect();
+  const width = box.width || el.offsetWidth;
+  const height = box.height || el.offsetHeight;
+  const ratio = height / width;
+  const { dx, dy } = uniformGrowth(width, ratio, EXPAND - 1);
+  const scale = (width + 2 * dx) / width;
   return {
     inset: `${-dy}px ${-dx}px`,
-    shrunk: `scale(${width / (width + 2 * dx)}, ${height / (height + 2 * dy)})`,
+    scale,
     // Esquina superior izquierda de la tarjeta ampliada respecto a la celda.
     corner: `${-dx}px ${-dy}px`,
+    zoomRest: zoomBox(width, ratio),
+    zoomGrown: zoomBox(width + 2 * dx, ratio),
   };
+}
+
+// El envoltorio del zoom sigue al tamaño MAQUETADO de la tarjeta (variables
+// que lee `.zoom`); sin medida, el porcentaje del CSS.
+function setZoomBox(el, zoom, restScale) {
+  if (!zoom) {
+    el.style.removeProperty("--sv-zoom-inset");
+    el.style.removeProperty("--sv-zoom-rest-scale");
+    return;
+  }
+  el.style.setProperty("--sv-zoom-inset", zoom.inset);
+  if (restScale) el.style.setProperty("--sv-zoom-rest-scale", String(restScale));
+}
+
+// Escala visible AHORA (a mitad de una transición, el valor en curso).
+function currentScale(el) {
+  const transform = window.getComputedStyle(el).transform;
+  if (!transform || transform === "none") return 1;
+  return new DOMMatrixReadOnly(transform).a;
 }
 
 function canHover() {
@@ -160,10 +213,11 @@ export default function HoverExpandCard({
   // mitad de la salida no debe acabar encogiendo la tarjeta).
   const gestureRef = useRef(0);
   const leaveTimerRef = useRef(null);
-  // Escala "encogida" del gesto en curso (la que iguala la celda) y esquina de
-  // la tarjeta ampliada (para `fixedOverlay`).
-  const shrunkRef = useRef("none");
-  const cornerRef = useRef("0px 0px");
+  // Medidas del gesto en curso (`measureExpansion`).
+  const geometryRef = useRef(null);
+  // `true` mientras la tarjeta tiene maquetado su tamaño AMPLIADO (al entrar y
+  // ampliada); al empezar a cerrarse recupera ya el de reposo.
+  const grownRef = useRef(false);
 
   const clearLeaveTimer = () => {
     if (leaveTimerRef.current) {
@@ -187,6 +241,8 @@ export default function HoverExpandCard({
     el.style.transition = "none";
     el.style.transform = "";
     el.style.inset = "";
+    if (geometryRef.current) setZoomBox(el, geometryRef.current.zoomRest);
+    grownRef.current = false;
     el.classList.remove(styles.expanded);
     restOverlay(overlayRef.current);
   }, []);
@@ -197,37 +253,44 @@ export default function HoverExpandCard({
     gestureRef.current += 1;
     clearLeaveTimer();
 
-    const wasExpanded = el.classList.contains(styles.expanded);
-    if (!wasExpanded) {
-      const { inset, shrunk, corner } = measureExpansion(el);
-      shrunkRef.current = shrunk;
-      cornerRef.current = corner;
-      el.style.transition = "none";
-      el.style.inset = inset;
+    const reduced = prefersReducedMotion();
+    if (!el.classList.contains(styles.expanded)) {
+      geometryRef.current = measureExpansion(el);
       el.classList.add(styles.expanded);
       if (overlayRef.current) overlayRef.current.dataset.expanded = "";
-      if (prefersReducedMotion()) {
+    }
+    const geometry = geometryRef.current;
+    if (!grownRef.current) {
+      // Escala visible ahora sobre el tamaño de reposo: 1 desde reposo, o la
+      // del cierre en curso si se vuelve a entrar a mitad.
+      const current = reduced ? 1 : currentScale(el);
+      el.style.transition = "none";
+      el.style.inset = geometry.inset;
+      setZoomBox(el, geometry.zoomGrown, geometry.zoomRest.scale);
+      grownRef.current = true;
+      if (reduced) {
         el.style.transform = "";
-        moveOverlay(overlayRef.current, corner);
+        moveOverlay(overlayRef.current, geometry.corner);
         return;
       }
       // Tamaño final YA, compensado con la escala inversa: visualmente la
       // tarjeta sigue igual y el póster ya está pintado a tamaño ampliado.
-      el.style.transform = shrunk;
+      el.style.transform = `scale(${current / geometry.scale})`;
       // Fuerza a aplicar ese estado antes de arrancar la transición.
       void el.offsetWidth;
-    } else if (prefersReducedMotion()) {
+    } else if (reduced) {
       return;
     }
     el.style.transition = `transform ${DURATION_MS}ms ${EASING}`;
     el.style.transform = "";
-    moveOverlay(overlayRef.current, cornerRef.current, `translate ${DURATION_MS}ms ${EASING}`);
+    moveOverlay(overlayRef.current, geometry.corner, `translate ${DURATION_MS}ms ${EASING}`);
   }, []);
 
   const collapse = useCallback(() => {
     const el = cardRef.current;
     if (!el || !el.classList.contains(styles.expanded)) return;
     const gesture = (gestureRef.current += 1);
+    const geometry = geometryRef.current;
 
     const finish = () => {
       if (gestureRef.current !== gesture) return;
@@ -236,6 +299,8 @@ export default function HoverExpandCard({
       el.classList.remove(styles.expanded);
       el.style.inset = "";
       el.style.transform = "";
+      setZoomBox(el, geometry.zoomRest);
+      grownRef.current = false;
       restOverlay(overlayRef.current);
     };
 
@@ -244,14 +309,30 @@ export default function HoverExpandCard({
       return;
     }
 
+    // ACABAR EN EL TAMAÑO DE REPOSO, NO LLEGAR A ÉL. Antes la tarjeta
+    // ampliada se reducía con la escala hasta igualar la celda y, al pararse,
+    // recuperaba su tamaño. Chrome pinta esa capa reducida ajustada a otra
+    // rejilla de píxeles: con composición por GPU los últimos fotogramas
+    // salían hasta 1 px desplazados y, al relevarla la de reposo, la tarjeta
+    // saltaba. Ahora es la inversa de la entrada: al empezar a cerrarse toma
+    // YA su tamaño de reposo, ampliada con la escala inversa (desde la que
+    // tenga, por si se cierra a medio abrir), y se anima hasta 1. El último
+    // fotograma ES la tarjeta en reposo: nada que relevar.
+    if (grownRef.current) {
+      const current = currentScale(el);
+      el.style.transition = "none";
+      el.style.inset = "";
+      setZoomBox(el, geometry.zoomRest);
+      grownRef.current = false;
+      el.style.transform = `scale(${current * geometry.scale})`;
+      void el.offsetWidth;
+    }
     const collapseTransition = `${COLLAPSE_MS}ms ${COLLAPSE_EASING}`;
     el.style.transition = `transform ${collapseTransition}`;
-    el.style.transform = shrunkRef.current;
+    el.style.transform = "";
     moveOverlay(overlayRef.current, "0px 0px", `translate ${collapseTransition}`);
-    // Al terminar la animación la tarjeta recupera su tamaño normal, en el
-    // mismo fotograma en que se para (con un margen de 40 ms se repintaba
-    // suelta con la imagen ya quieta). `transitionend` no llega si la
-    // transición se interrumpe o no arranca: el temporizador lo cubre.
+    // Al pararse deja la capa superior (`expanded`). `transitionend` no llega
+    // si la transición se interrumpe o no arranca: el temporizador lo cubre.
     const onEnd = (event) => {
       if (event.target !== el || event.propertyName !== "transform") return;
       el.removeEventListener("transitionend", onEnd);
@@ -295,6 +376,7 @@ export default function HoverExpandCard({
     // CPU ×4, durante el que ningún toque respondía. La primera notificación
     // del observador llega antes de pintar, con el layout ya hecho.
     let cellWidth = 0;
+    let cellHeight = 0;
     const update = () => {
       frame = 0;
       if (isDrawerResizeActive()) {
@@ -302,6 +384,17 @@ export default function HoverExpandCard({
         return;
       }
       deferred = false;
+      // Márgenes enteros del zoom YA en reposo (ver `zoomBox`): si solo se
+      // fijaran al pasar el ratón, la imagen saltaría 0,5 px al empezar.
+      if (enabled && !grownRef.current && card.querySelector(`.${styles.zoom}`)) {
+        const rect = cellWidth ? null : cell.getBoundingClientRect();
+        const w = cellWidth || rect.width;
+        const h = cellHeight || rect.height;
+        if (w && h) {
+          const rest = zoomBox(w, h / w);
+          setZoomBox(card, rest, rest.scale);
+        }
+      }
       const width = (cellWidth || cell.offsetWidth) * (enabled ? EXPAND : 1);
       card.querySelectorAll("img").forEach((img) => {
         // Dentro del zoom la imagen se maqueta un 5% más grande (ver `.zoom`).
@@ -336,6 +429,7 @@ export default function HoverExpandCard({
             if (!box?.inlineSize) return schedule();
             const first = !cellWidth;
             cellWidth = box.inlineSize;
+            cellHeight = box.blockSize;
             // La primera medida se aplica ya (antes de pintar); los cambios
             // de tamaño siguientes, agrupados en el próximo fotograma.
             if (first && !isDrawerResizeActive()) update();
@@ -362,6 +456,8 @@ export default function HoverExpandCard({
     el.style.transition = "none";
     el.style.transform = "";
     el.style.inset = "";
+    if (geometryRef.current) setZoomBox(el, geometryRef.current.zoomRest);
+    grownRef.current = false;
     el.classList.remove(styles.expanded);
     restOverlay(overlayRef.current);
   }, [enabled]);
