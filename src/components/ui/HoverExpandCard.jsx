@@ -194,6 +194,44 @@ function restOverlay(overlay) {
   delete overlay.dataset.expanded;
 }
 
+// DELANTE HASTA ACABAR DE CERRARSE. Las páginas elevan la celda de la
+// tarjeta con su propio `:hover` (p. ej. `relative z-0 hover:z-[50]` en
+// Favoritos): ese contexto de apilamiento encierra el z-index de la tarjeta.
+// Al quitar el cursor la celda bajaba a 0 en el acto y las vecinas, después
+// en el DOM, tapaban la tarjeta durante todo el cierre. Al ampliarse se
+// anotan los ancestros cercanos con z-index y su valor con el cursor encima;
+// al cerrarse, los que han bajado se fijan en línea un punto por debajo de
+// ese valor (otra tarjeta que se abra a la vez queda delante) hasta acabar.
+const STACK_DEPTH = 5;
+
+function stackAncestors(el) {
+  const found = [];
+  let node = el.parentElement;
+  for (let i = 0; node && node !== document.body && i < STACK_DEPTH; i += 1) {
+    const z = Number.parseInt(window.getComputedStyle(node).zIndex, 10);
+    if (Number.isFinite(z)) found.push({ node, z });
+    node = node.parentElement;
+  }
+  return found;
+}
+
+function pinStack(hovered) {
+  const pinned = [];
+  for (const { node, z } of hovered || []) {
+    if (!node.isConnected || node.style.zIndex) continue;
+    const rest = Number.parseInt(window.getComputedStyle(node).zIndex, 10);
+    if (!Number.isFinite(rest) || rest >= z) continue;
+    node.style.zIndex = String(Math.max(rest + 1, z - 1));
+    pinned.push(node);
+  }
+  return pinned;
+}
+
+function unpinStack(pinned) {
+  for (const node of pinned) node.style.zIndex = "";
+  pinned.length = 0;
+}
+
 export default function HoverExpandCard({
   as: Tag = "div",
   cellClassName = "",
@@ -218,6 +256,11 @@ export default function HoverExpandCard({
   // `true` mientras la tarjeta tiene maquetado su tamaño AMPLIADO (al entrar y
   // ampliada); al empezar a cerrarse recupera ya el de reposo.
   const grownRef = useRef(false);
+  // Ancestros con z-index medidos con el cursor encima, y los fijados en
+  // línea durante el cierre (ver `pinStack`).
+  const hoverStackRef = useRef(null);
+  const pinnedStackRef = useRef([]);
+  const stackFrameRef = useRef(0);
 
   const clearLeaveTimer = () => {
     if (leaveTimerRef.current) {
@@ -226,7 +269,18 @@ export default function HoverExpandCard({
     }
   };
 
-  useEffect(() => () => clearLeaveTimer(), []);
+  const releaseStack = () => {
+    if (stackFrameRef.current) {
+      window.cancelAnimationFrame(stackFrameRef.current);
+      stackFrameRef.current = 0;
+    }
+    unpinStack(pinnedStackRef.current);
+  };
+
+  useEffect(() => () => {
+    clearLeaveTimer();
+    releaseStack();
+  }, []);
 
   // AL OCULTARSE LA PÁGINA, A REPOSO. Pulsar la tarjeta abre la ficha y la
   // página queda oculta debajo (<Activity>, ver OverlayRouteHost): el puntero
@@ -238,6 +292,7 @@ export default function HoverExpandCard({
     if (!el) return;
     gestureRef.current += 1;
     clearLeaveTimer();
+    releaseStack();
     el.style.transition = "none";
     el.style.transform = "";
     el.style.inset = "";
@@ -252,6 +307,14 @@ export default function HoverExpandCard({
     if (!el) return;
     gestureRef.current += 1;
     clearLeaveTimer();
+    releaseStack();
+    // El `:hover` de las celdas ya está aplicado al fotograma siguiente.
+    stackFrameRef.current = window.requestAnimationFrame(() => {
+      stackFrameRef.current = 0;
+      if (el.classList.contains(styles.expanded)) {
+        hoverStackRef.current = stackAncestors(el.parentElement || el);
+      }
+    });
 
     const reduced = prefersReducedMotion();
     if (!el.classList.contains(styles.expanded)) {
@@ -295,6 +358,7 @@ export default function HoverExpandCard({
     const finish = () => {
       if (gestureRef.current !== gesture) return;
       clearLeaveTimer();
+      releaseStack();
       el.style.transition = "none";
       el.classList.remove(styles.expanded);
       el.style.inset = "";
@@ -308,6 +372,11 @@ export default function HoverExpandCard({
       finish();
       return;
     }
+    if (stackFrameRef.current) {
+      window.cancelAnimationFrame(stackFrameRef.current);
+      stackFrameRef.current = 0;
+    }
+    pinnedStackRef.current = pinStack(hoverStackRef.current);
 
     // ACABAR EN EL TAMAÑO DE REPOSO, NO LLEGAR A ÉL. Antes la tarjeta
     // ampliada se reducía con la escala hasta igualar la celda y, al pararse,
@@ -453,6 +522,7 @@ export default function HoverExpandCard({
     if (!el) return;
     gestureRef.current += 1;
     clearLeaveTimer();
+    releaseStack();
     el.style.transition = "none";
     el.style.transform = "";
     el.style.inset = "";
