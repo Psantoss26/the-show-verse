@@ -1826,6 +1826,13 @@ body {
   animation: sv-section-aside-in 500ms ease-out 400ms backwards;
 }
 
+/* Columna lateral del Perfil: mismos tiempos, pero solo fundido. Se vuelve a
+   montar cada vez que se regresa al resumen y el deslizamiento lateral se veía
+   como un salto. */
+.sv-profile-aside-in {
+  animation: sv-section-fade-in 500ms ease-out 400ms backwards;
+}
+
 /* ENTRADA DE EN PROGRESO Y COMPLETADAS (InProgressClient): antes con framer,
    que anima `y`, `scale` y `width` en JS fotograma a fotograma y limita el
    avance a 40 ms por fotograma; en la primera visita de la sesión (portadas
@@ -1915,7 +1922,8 @@ body {
   .sv-section-card-rise,
   .sv-section-card-grow,
   .sv-section-label-in,
-  .sv-section-aside-in {
+  .sv-section-aside-in,
+  .sv-profile-aside-in {
     animation: none;
   }
 }
@@ -4678,6 +4686,7 @@ html[data-details-sequence-transition] .sv-topbar {
   .sv-section-card-grow,
   .sv-section-label-in,
   .sv-section-aside-in,
+  .sv-profile-aside-in,
   .sv-phone-actions-reveal > * > *,
   .sv-mobile-poster-reveal,
   .sv-mobile-logo-reveal,

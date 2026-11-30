@@ -25,7 +25,7 @@ import RecapPromoBanner from "@/components/recap/RecapPromoBanner";
 import RecapPreviewCard from "@/components/recap/RecapPreviewCard";
 import ProfileSection, { PROFILE_USER_PAGE_ENTRANCE_SECTIONS } from "./ProfileSection";
 import ProfileTitleRow from "./ProfileTitleRow";
-import { PROFILE_TAB_IDS, profileTabHref } from "./profileRoutes";
+import { PROFILE_MENU_IDS, PROFILE_TAB_IDS, profileMenuTab, profileTabHref } from "./profileRoutes";
 import { translateGenreName } from "@/lib/dashboard/media";
 import { getActivityDetailsHref } from "@/lib/profile/activityRatingTarget";
 import { hasTargetActivity, likeTargetHref, likeTargetName, likeVerb } from "@/lib/profile/activityLikes";
@@ -544,10 +544,13 @@ function ActivitySidebarPreview({ username, onOpen, isSelf = false }) {
   const isBackNav = useIsHistoryNavigation();
   const reduceMotion = useReducedMotion();
   const animate = !isBackNav && !reduceMotion;
+  // Usuario cuya actividad ya está pintada. Al volver atrás React repite el
+  // efecto: se pide de nuevo, pero sin pasar por el esqueleto (parpadeaba).
+  const loadedForRef = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
-    setStatus("loading");
+    if (loadedForRef.current !== username) setStatus("loading");
     (async () => {
       try {
         const response = await fetch(
@@ -558,6 +561,7 @@ function ActivitySidebarPreview({ username, onOpen, isSelf = false }) {
         const payload = await response.json();
         if (cancelled) return;
         setItems(Array.isArray(payload.items) ? payload.items.slice(0, 5) : []);
+        loadedForRef.current = username;
         setStatus("ready");
       } catch {
         if (!cancelled) setStatus("ready");
@@ -1148,13 +1152,13 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
     const deltaY = event.changedTouches[0].clientY - gesture.y;
     if (Math.abs(deltaX) < 64 || Math.abs(deltaX) <= Math.abs(deltaY) * 1.25) return;
 
-    const currentIndex = PROFILE_TAB_IDS.indexOf(tab);
+    const currentIndex = PROFILE_MENU_IDS.indexOf(profileMenuTab(tab));
     const direction = deltaX < 0 ? 1 : -1;
     const nextIndex = Math.min(
-      PROFILE_TAB_IDS.length - 1,
+      PROFILE_MENU_IDS.length - 1,
       Math.max(0, currentIndex + direction),
     );
-    navigateToTab(PROFILE_TAB_IDS[nextIndex]);
+    navigateToTab(PROFILE_MENU_IDS[nextIndex]);
   };
 
   return (
@@ -1441,7 +1445,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
           </div>
 
           {/* ── COLUMNA LATERAL ── */}
-          <aside className={`space-y-8${enter("sv-section-aside-in")} @[1280px]/detail-page:sticky @[1280px]/detail-page:top-24 @[1280px]/detail-page:self-start`}>
+          <aside className={`space-y-8${enter("sv-profile-aside-in")} @[1280px]/detail-page:sticky @[1280px]/detail-page:top-24 @[1280px]/detail-page:self-start`}>
             {/* Nivel y experiencia: encabeza el lateral, antes del resumen del mes */}
             <ProfileLevelSidebar
               level={profile.level}
@@ -1558,7 +1562,6 @@ function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
     { id: "profile", label: "Perfil" },
     { id: "level", label: "Nivel" },
     { id: "statistics", label: "Estadísticas" },
-    { id: "neuronal", label: "Neuronal" },
     { id: "activity", label: "Actividad", count: sections?.activity },
     { id: "watched", label: "Diario", count: sections?.watched },
     { id: "reviews", label: "Reseñas", count: sections?.reviews },
@@ -1607,9 +1610,10 @@ function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
   // El subrayado de la pestaña activa se desliza de una a otra, como el del
   // menú Detalles · Producción · Sinopsis de la ficha. Vive dentro del nav con
   // scroll horizontal (se mide por offsetLeft), así que acompaña al scroll.
+  const menuTab = profileMenuTab(tab);
   const { ready: indicatorReady, indicator } = useSlidingSectionIndicator({
     navRef,
-    activeKey: tab,
+    activeKey: menuTab,
     groupId: "profile-tabs",
     className: PROFILE_TAB_UNDERLINE,
   });
@@ -1622,7 +1626,7 @@ function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
       block: "nearest",
       inline: "center",
     });
-  }, [tab]);
+  }, [menuTab]);
 
   return (
     <nav
@@ -1638,13 +1642,15 @@ function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
     >
       {indicator}
       {items.map((it) => {
-        const active = tab === it.id;
+        const active = menuTab === it.id;
         const handleNavigate = (event) => {
           // Se conservan los modificadores del enlace para abrir en otra
           // pestaña o copiar la URL. Para la navegación normal adelantamos el
           // estado local antes de que llegue el primer RSC de la ruta hija.
+          // `tab`, no `active`: en la vista neuronal «Perfil» va marcada y
+          // aun así lleva al resumen.
           if (
-            active ||
+            tab === it.id ||
             event.defaultPrevented ||
             event.button !== 0 ||
             event.metaKey ||
@@ -1661,15 +1667,6 @@ function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
             href={profileTabHref(username, it.id, routeBase)}
             scroll={false}
             onClick={handleNavigate}
-            // Vista neuronal: al mostrar intención de abrirla (ratón encima,
-            // foco o dedo), se adelantan su código y sus datos.
-            {...(it.id === "neuronal"
-              ? {
-                  onPointerEnter: () => preloadNeuralView(username),
-                  onFocus: () => preloadNeuralView(username),
-                  onTouchStart: () => preloadNeuralView(username),
-                }
-              : {})}
             data-offline-local-nav="true"
             data-profile-tab-active={active || undefined}
             data-section-key={it.id}

@@ -8,6 +8,9 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Perfil: al volver atrás al resumen, la Actividad de la columna lateral ya no parpadea; se actualiza sin pasar por el esqueleto de carga. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
+- Perfil: al volver al resumen (pestaña «Perfil» o menú), la columna lateral ya no se desplaza de lado; aparece en su sitio con un fundido. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
+- Perfil: «Neuronal» ya no es una pestaña del menú de secciones. La vista neuronal se abre desde su recuadro del lateral del resumen (en el móvil y en pantallas estrechas, debajo de la columna principal); dentro, el menú marca «Perfil», que devuelve al resumen, y el deslizamiento en móvil ya no pasa por ella. La dirección `/u/usuario/neuronal` sigue funcionando. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Historial: al pasar el ratón por una tarjeta (cuadrícula y compacta, escritorio) sale la misma píldora que en Favoritos —favorito, visto y tu nota, con la misma animación— en vez del tipo y la fecha. En los episodios, el favorito y la nota son los de la serie. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
 - Fichas: en el modal «Actividad de amigos», «Leer más» ya enseña la reseña completa; antes se cortaba a los 280 caracteres. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Fichas: bajo el título del modal «Actividad de amigos» ya solo sale cuántos usuarios tienen actividad («3 usuarios con actividad»), sin sus nombres. → [Social y perfiles](docs/features/social-y-perfiles.md)
