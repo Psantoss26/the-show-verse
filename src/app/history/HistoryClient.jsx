@@ -2408,11 +2408,13 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
       // recortan las esquinas redondeadas ni lo tapa la confirmación de borrar.
       fixedOverlay={
         isGroup && !confirmDel ? (
-          <HistoryGroupedEpisodesIndicator
-            count={groupCount}
-            compact
-            className="rounded-tl-lg"
-          />
+          // Caja del tamaño de la tarjeta y con su mismo radio (proporcional):
+          // recorta la esquina del contador igual que la de la portada.
+          <div
+            className={`absolute inset-0 overflow-hidden ${imageMode === "backdrop" ? "rounded-card-video" : "rounded-card-poster"}`}
+          >
+            <HistoryGroupedEpisodesIndicator count={groupCount} compact />
+          </div>
         ) : null
       }
     >
