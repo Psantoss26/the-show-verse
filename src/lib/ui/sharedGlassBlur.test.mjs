@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { buildMaskImage, pieceCornerRadius, piecesBounds } from "./sharedGlassBlur.js";
+
+test("corner radius is capped at half the shorter side", () => {
+  assert.equal(pieceCornerRadius("9999px", 120, 40), 20);
+  assert.equal(pieceCornerRadius("12px", 120, 40), 12);
+  assert.equal(pieceCornerRadius("0px", 120, 40), 0);
+  assert.equal(pieceCornerRadius("", 120, 40), 0);
+});
+
+test("bounds wrap every piece and are null without pieces", () => {
+  assert.equal(piecesBounds([]), null);
+  assert.deepEqual(
+    piecesBounds([
+      { left: 10, top: 100, width: 50, height: 20 },
+      { left: 30, top: 80, width: 100, height: 10 },
+    ]),
+    { left: 10, top: 80, width: 120, height: 40 },
+  );
+});
+
+test("mask has one rounded rect per piece relative to the bounds", () => {
+  const rects = [
+    { left: 10.123, top: 100, width: 50, height: 20, radius: "9999px" },
+    { left: 30, top: 80, width: 100, height: 10, radius: "4px" },
+  ];
+  const mask = buildMaskImage(rects, piecesBounds(rects));
+  assert.match(mask, /^url\("data:image\/svg\+xml,/);
+  const svg = decodeURIComponent(mask.slice('url("data:image/svg+xml,'.length, -2));
+  assert.equal((svg.match(/<rect /g) || []).length, 2);
+  assert.match(svg, /<rect x='0' y='20' width='50' height='20' rx='10'\/>/);
+  assert.match(svg, /<rect x='19.88' y='0' width='100' height='10' rx='4'\/>/);
+  assert.match(svg, /viewBox='0 0 119.88 40'/);
+});

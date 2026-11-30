@@ -79,15 +79,26 @@ function cardPayload(recap, user) {
 // negro y el cambio parpadeaba. Se anima `transform` como cadena (no x/scale)
 // para que framer lo mande a WAAPI y vaya en el compositor: la pantalla nueva
 // se monta a la vez y, en JS, el desplazamiento iba a tirones.
+// La que entra llega opaca, a tamaño real y desde el borde (100 %), como una
+// cortina. Con `scale` y opacidad en la entrada, su borde quedaba en fracción
+// de píxel y medio transparente, y la anterior (encogida detrás) asomaba como
+// una franja de otro color: los bordes se veían deformados al taparla.
+// RENDIJA DEL FINAL: con la curva de frenado, la que entra pasa los últimos
+// fotogramas a 1-2 px del borde del marco y por esa rendija asomaba la que
+// sale (una línea azul al tapar con una pantalla negra). Por eso cada
+// pantalla alarga su fondo con una sombra sólida hacia el borde por el que
+// avanza (SLIDE_LEAD px): viaja en la misma capa, así que la rendija queda
+// siempre tapada con su color, y el marco recorta el sobrante al llegar.
 const SLIDE_EASE = [0.22, 1, 0.36, 1];
 const SLIDE_DURATION = 0.5;
 const instantZ = { zIndex: { duration: 0 } };
+const SLIDE_LEAD = 48;
 
 const slideVariants = {
-  enter: (direction) => ({ transform: `translateX(${direction * 22}%) scale(0.96)`, opacity: 0, zIndex: 2 }),
-  center: { transform: "translateX(0%) scale(1)", opacity: 1, zIndex: 2, transition: { duration: SLIDE_DURATION, ease: SLIDE_EASE, ...instantZ } },
+  enter: (direction) => ({ transform: `translateX(${direction * 100}%)`, opacity: 1, zIndex: 2 }),
+  center: { transform: "translateX(0%)", opacity: 1, zIndex: 2, transition: { duration: SLIDE_DURATION, ease: SLIDE_EASE, ...instantZ } },
   exit: (direction) => ({
-    transform: `translateX(${direction * -8}%) scale(0.94)`,
+    transform: `translateX(${direction * -30}%)`,
     opacity: 1,
     zIndex: 1,
     transition: { duration: SLIDE_DURATION, ease: SLIDE_EASE, ...instantZ },
@@ -405,7 +416,7 @@ export default function RecapStory({ recap, user, onClose }) {
               aria-roledescription="diapositiva"
               aria-label={`${index + 1} de ${slides.length}: ${slide.label}`}
               className="absolute inset-0 overflow-hidden"
-              style={{ background: theme.bg, color: theme.fg }}
+              style={{ background: theme.bg, color: theme.fg, boxShadow: `${-direction * SLIDE_LEAD}px 0 0 ${theme.bg}` }}
             >
               <Component
                 recap={recap}

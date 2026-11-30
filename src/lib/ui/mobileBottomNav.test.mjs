@@ -30,7 +30,7 @@ test("Recomendaciones (sección retirada) se quita sin perder la barra", () => {
 
 test("desktop side nav hides on dashboards and shows on full-screen pages", async () => {
   const { showsDesktopSideNav } = await import("./mobileBottomNav.js");
-  for (const path of ["/", "/movies", "/series/", "/dashboard/trending", "/login", "/embed/details/movie/550"]) {
+  for (const path of ["/", "/movies", "/series/", "/dashboard/trending", "/login", "/embed/details/movie/550", "/recap", "/recap/2026"]) {
     assert.equal(showsDesktopSideNav(path), false, path);
   }
   for (const path of [
@@ -43,4 +43,10 @@ test("desktop side nav hides on dashboards and shows on full-screen pages", asyn
   ]) {
     assert.equal(showsDesktopSideNav(path), true, path);
   }
+});
+
+test("immersive routes hide every app navigation bar", async () => {
+  const { hidesAppNavigation } = await import("./mobileBottomNav.js");
+  for (const path of ["/recap", "/recap/", "/recap/2026"]) assert.equal(hidesAppNavigation(path), true, path);
+  for (const path of ["/", "/recaps", "/favorites", "/details/movie/550", null]) assert.equal(hidesAppNavigation(path), false, String(path));
 });

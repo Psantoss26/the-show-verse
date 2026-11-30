@@ -97,7 +97,7 @@ import {
   getTitleCandidates,
   normalizeSearchText,
 } from "@/lib/search/titleMatching";
-import { getMobileBottomNavItems, showsDesktopSideNav } from "@/lib/ui/mobileBottomNav";
+import { getMobileBottomNavItems, hidesAppNavigation, showsDesktopSideNav } from "@/lib/ui/mobileBottomNav";
 
 // Búsqueda tolerante a erratas: por debajo de esta longitud de consulta el fuzzy
 // es ruido (todo "se parece"), así que se mantiene el comportamiento por substring.
@@ -2148,7 +2148,15 @@ function BottomNavActiveLens({ activeKey, circleClassName, tone }) {
 export default function Navbar() {
   const pathname = usePathname();
   if (pathname?.startsWith("/embed/details/")) return null;
-  return <NavbarContent />;
+  // En Recap (pantalla inmersiva) las barras se ocultan sin desmontarse: al
+  // volver reaparecen tal cual, sin rehacer su estado ni sus medidas.
+  // `display: contents` mantiene la barra superior pegada (sticky) como hija
+  // directa del contenedor de la página.
+  return (
+    <div data-sv-navbar-host style={{ display: hidesAppNavigation(pathname) ? "none" : "contents" }}>
+      <NavbarContent />
+    </div>
+  );
 }
 
 function NavbarContent() {

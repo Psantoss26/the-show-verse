@@ -204,6 +204,7 @@ import TraktWatchedControl from "@/components/trakt/TraktWatchedControl"; // Bot
 import TraktWatchedModal from "@/components/trakt/TraktWatchedModal"; // Modal de historial de visionados
 import TraktEpisodesWatchedModal from "@/components/trakt/TraktEpisodesWatchedModal"; // Modal de episodios vistos
 import { useTraktEpisodesWatched } from "@/lib/hooks/useTraktEpisodesWatched";
+import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
 import { statusRetryDelay } from "@/lib/trakt/statusRetry";
 // -- API client de Trakt: estado, visionados, ratings, comentarios, listas, temporadas --
 import {
@@ -1370,6 +1371,11 @@ export default function DetailsClient({
   // dependencias de los callbacks (cambiarían de identidad y re-dispararían la
   // carga inicial).
   const hasBackendSessionRef = useRef(false);
+  // Columna de info y capa del desenfoque compartido de sus piezas de cristal
+  // (solo app de Android): ver useSharedGlassBlur.
+  const infoColumnRef = useRef(null);
+  const sharedGlassLayerRef = useRef(null);
+  useSharedGlassBlur(infoColumnRef, sharedGlassLayerRef, [type, id]);
   useEffect(() => {
     hasBackendSessionRef.current = !!session || hasBackendSession;
   }, [session, hasBackendSession]);
@@ -11274,11 +11280,17 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
 
           {/* --- COLUMNA DERECHA: INFO (sin tabs cuando es backdrop) --- */}
           <div
+            ref={infoColumnRef}
             data-details-transition-part="info"
             className={`flex-1 flex flex-col min-w-0 w-full ${
               isBackdropPoster ? "" : ""
             }`}
           >
+            <div
+              ref={sharedGlassLayerRef}
+              aria-hidden="true"
+              className="sv-shared-glass-layer"
+            />
             <FadeIn delay={0.06} className="hidden sm:order-none sm:mb-6 sm:flex sm:flex-col sm:items-center sm:gap-0 sm:px-1 sm:text-center md:items-start md:text-left">
               {/* En MÓVIL (&lt;640) el título va como LOGO sobre la portada (ver poster
                   card); el h1 de texto se muestra de sm: en adelante. */}

@@ -63,7 +63,17 @@ const DESKTOP_SIDE_NAV_HIDDEN = [
   /^\/login(?:\/|$)/,
   /^\/auth(?:\/|$)/,
   /^\/embed(?:\/|$)/,
+  /^\/recap(?:\/|$)/,
 ];
+
+// PANTALLAS INMERSIVAS: Recap ocupa toda la pantalla como una historia y no
+// lleva barra superior, inferior ni lateral.
+const APP_NAVIGATION_HIDDEN = [/^\/recap(?:\/|$)/];
+
+export function hidesAppNavigation(pathname) {
+  const path = pathname || "/";
+  return APP_NAVIGATION_HIDDEN.some((pattern) => pattern.test(path));
+}
 
 export function showsDesktopSideNav(pathname) {
   const path = pathname || "/";

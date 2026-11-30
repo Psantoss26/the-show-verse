@@ -11,6 +11,7 @@ Resumen anual al estilo *Wrapped*, en pantallas que se pasan como historias.
 - `/recap`: el año actual si ya tiene actividad; si no, el último con datos.
 - `/recap/[year]`: un año concreto.
 - Accesos: menú del navbar, barra inferior móvil (configurable en ajustes) y banner y tarjeta de vista previa en el perfil (`RecapPromoBanner`, `RecapPreviewCard`).
+- Pantalla inmersiva: en `/recap` y `/recap/[year]` no se ven la barra superior, la inferior del móvil ni la lateral de escritorio. `Navbar` sigue montado dentro de un contenedor con `display: none` (`hidesAppNavigation` en `src/lib/ui/mobileBottomNav.js`), así que al cerrar el Recap las barras vuelven tal como estaban, y `showsDesktopSideNav` tampoco reserva el hueco de la lateral.
 
 ## Pantallas (`src/components/recap/RecapSlides.jsx`)
 
@@ -20,7 +21,7 @@ La *persona* del año sale de las señales del usuario: El Maratoniano, El Ciné
 
 ### Transiciones
 
-- **Entre pantallas** (`RecapStory`): la que entra se desliza encima de la que sale, que no se desvanece; así no asoma el fondo negro a mitad del cambio. Se anima `transform` como cadena (no `x`/`scale`) para que framer lo mande a WAAPI y vaya en el compositor mientras se monta la pantalla nueva. Con *reduced motion*, solo un fundido corto.
+- **Entre pantallas** (`RecapStory`): la que entra se desliza encima de la que sale como una cortina: llega opaca, a tamaño real y desde el borde (`translateX(100%)`), y la que sale solo se desplaza un 30 % hacia el otro lado, sin desvanecerse ni encogerse; así no asoma el fondo negro a mitad del cambio. Antes la nueva entraba desde el 22 % con `scale(0.96)` y opacidad 0, y la anterior se encogía a 0,94: el borde de la nueva quedaba en fracción de píxel y medio transparente, y la anterior asomaba detrás como una franja de otro color. Con la curva de frenado, la que entra pasa los últimos fotogramas a 1–2 px del borde del marco y por esa rendija se veía la que sale (una línea de color al llegar a una pantalla negra); por eso cada `motion.section` alarga su fondo con una sombra sólida de `SLIDE_LEAD` (48 px) hacia el borde por el que avanza (`box-shadow: ±48px 0 0 <bg>`), que viaja en su misma capa y el marco recorta al llegar. Fundir la que sale en el último tramo no bastaba: la rendija seguía unos 11 fotogramas. Se anima `transform` como cadena (no `x`/`scale`) para que framer lo mande a WAAPI y vaya en el compositor mientras se monta la pantalla nueva. Con *reduced motion*, solo un fundido corto.
 - **Entre vistas** (`RecapClient`): cargando, mensajes (sin sesión, Pro, error, año vacío) y el resumen se relevan con un fundido de 350 ms; la vista anterior se queda opaca debajo hasta el final. Las frases de «cargando» también se relevan con un fundido.
 - **Segmentos de progreso**: claves estables y transición CSS en los que no son el activo; al saltar o volver atrás, el segmento que se deja se llena o se vacía deslizando en vez de saltar. El activo lo pinta el temporizador en cada fotograma, fuera de React.
 - **Entradas dentro de cada pantalla** (`recapUi`): `Reveal` y `WordsReveal` animan `transform` como cadena (compositor). `CountUp` escribe la cifra en el nodo de texto en cada fotograma, sin re-renderizar la pantalla 60 veces por segundo.

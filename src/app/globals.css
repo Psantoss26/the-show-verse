@@ -3048,6 +3048,29 @@ html[data-android-statusbar] {
   --sv-cover-strip: var(--sv-safe-top, 0px);
 }
 
+/* DESENFOQUE COMPARTIDO DEL CRISTAL EN LA APP DE ANDROID (ficha móvil).
+   Las ~21 piezas de cristal de la columna de info (botones, puntuaciones,
+   plataformas, enlaces, filas de «Detalles»…) desenfocaban cada una el fondo
+   fijo en cada fotograma del deslizamiento: en la WebView pesa el NÚMERO de
+   pasadas de desenfoque, no su área (a 120 Hz, 17 % de fotogramas tarde con
+   21; 1-1,5 % con una sola). useSharedGlassBlur pone detrás de ellas UNA capa
+   desenfocada con la forma de todas (máscara SVG) y marca las piezas con
+   `data-sv-glass-shared`: se quedan solo con su brillo, saturación y tinte,
+   que se aplican sobre la capa ya desenfocada, así que el cristal se ve igual.
+   Sin el script (web, escritorio, pieza animándose) nada cambia. */
+.sv-shared-glass-layer {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  backdrop-filter: blur(7px);
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+
+html[data-android-app] [data-sv-glass-shared] {
+  --tw-backdrop-blur: initial;
+}
+
 /* CANTO DEL CRISTAL EN LA APP DE ANDROID: sin su segundo desenfoque.
    `.sv-glass-rim` (LiquidGlassOpticalLayers y la barra inferior del Navbar) es
    un `backdrop-filter` con máscara DENTRO de otro: como el cristal padre es su
