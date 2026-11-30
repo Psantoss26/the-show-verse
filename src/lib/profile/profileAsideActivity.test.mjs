@@ -7,6 +7,7 @@ const start = profile.indexOf("function ActivitySidebarPreview");
 const preview = profile.slice(start, profile.indexOf("<SectionHeader", start));
 
 test("al volver atrás, la actividad del lateral se refresca sin volver al esqueleto", () => {
-  assert.match(preview, /if \(loadedForRef\.current !== username\) setStatus\("loading"\);/);
-  assert.match(preview, /loadedForRef\.current = username;/);
+  assert.match(preview, /useState\(\(\) => sidebarActivityCache\.get\(username\) \|\| \[\]\)/);
+  assert.match(preview, /setStatus\(cached \? "ready" : "loading"\);/);
+  assert.match(preview, /sidebarActivityCache\.set\(username, next\);/);
 });

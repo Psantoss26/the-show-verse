@@ -537,20 +537,25 @@ const activityTimelineDot = {
   visible: { scale: 1, opacity: 1, transition: { type: "spring", stiffness: 480, damping: 20 } },
 };
 
+// Última actividad pintada en el lateral, por usuario. Solo se escribe en el
+// cliente (en un efecto).
+const sidebarActivityCache = new Map();
+
 function ActivitySidebarPreview({ username, onOpen, isSelf = false }) {
-  const [items, setItems] = useState([]);
-  const [status, setStatus] = useState("loading");
+  const [items, setItems] = useState(() => sidebarActivityCache.get(username) || []);
+  const [status, setStatus] = useState(() => (sidebarActivityCache.has(username) ? "ready" : "loading"));
   // Al volver atrás o con "reducir movimiento" NO se anima: se pinta estático.
   const isBackNav = useIsHistoryNavigation();
   const reduceMotion = useReducedMotion();
   const animate = !isBackNav && !reduceMotion;
-  // Usuario cuya actividad ya está pintada. Al volver atrás React repite el
-  // efecto: se pide de nuevo, pero sin pasar por el esqueleto (parpadeaba).
-  const loadedForRef = useRef(null);
 
+  // Al volver al resumen (montado de nuevo o revelado) se pinta lo último y se
+  // pide otra vez por detrás: pasar por el esqueleto parpadeaba.
   useEffect(() => {
     let cancelled = false;
-    if (loadedForRef.current !== username) setStatus("loading");
+    const cached = sidebarActivityCache.get(username);
+    setItems(cached || []);
+    setStatus(cached ? "ready" : "loading");
     (async () => {
       try {
         const response = await fetch(
@@ -560,8 +565,9 @@ function ActivitySidebarPreview({ username, onOpen, isSelf = false }) {
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         const payload = await response.json();
         if (cancelled) return;
-        setItems(Array.isArray(payload.items) ? payload.items.slice(0, 5) : []);
-        loadedForRef.current = username;
+        const next = Array.isArray(payload.items) ? payload.items.slice(0, 5) : [];
+        sidebarActivityCache.set(username, next);
+        setItems(next);
         setStatus("ready");
       } catch {
         if (!cancelled) setStatus("ready");
