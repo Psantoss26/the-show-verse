@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  letterboxdPreviewTitles,
   mapLetterboxdCollectionItem,
   mapLetterboxdHistoryItem,
   mapLetterboxdRatingItem,
@@ -121,4 +122,24 @@ test('series (ids corregidos en TMDb): notas, favoritas y reseñas sí; historia
   assert.equal(mapLetterboxdCollectionItem(tv, 'u').mediaType, 'tv');
   assert.equal(mapLetterboxdCollectionItem({ tmdbId: 550 }, 'u').mediaType, 'movie');
   assert.equal(selectLetterboxdReviews([{ ...tv, body: 'Bonita.' }], [], 'u')[0].mediaType, 'tv');
+});
+
+test('vista previa: títulos únicos por ficha, visionados primero y con tope', () => {
+  const preview = letterboxdPreviewTitles(
+    [
+      [{ tmdbId: 603, title: 'Matrix' }, { tmdbId: 603, title: 'Matrix' }],
+      [{ tmdbId: 1044, mediaType: 'tv', title: 'Planet Earth' }, { tmdbId: 603, title: 'Matrix' }, { tmdbId: 0 }],
+      [{ tmdbId: 550, title: 'Fight Club' }],
+    ],
+    2,
+  );
+  assert.equal(preview.count, 3);
+  assert.deepEqual(
+    preview.titles.map((row) => [row.tmdbId, row.mediaType, row.title]),
+    [
+      [603, 'movie', 'Matrix'],
+      [1044, 'tv', 'Planet Earth'],
+    ],
+  );
+  assert.deepEqual(letterboxdPreviewTitles([]), { count: 0, titles: [] });
 });

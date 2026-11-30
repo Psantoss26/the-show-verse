@@ -118,6 +118,15 @@ document.addEventListener("request-netflix-sync", (event) => {
   });
 });
 
+// «Enviar ahora» a Letterboxd desde Ajustes: el service worker envía la cola ya.
+document.addEventListener("request-letterboxd-push", () => {
+  safeSendMessage({ action: "letterboxdPush" }, (response) => {
+    document.dispatchEvent(new CustomEvent("response-letterboxd-push", {
+      detail: response || { success: false, code: "extension", error: "La extensión no respondió." }
+    }));
+  });
+});
+
 // Exportación de Letterboxd (todo el historial) solicitada desde la web: la
 // descarga el service worker con la sesión de letterboxd.com de este navegador.
 document.addEventListener("request-letterboxd-export", () => {

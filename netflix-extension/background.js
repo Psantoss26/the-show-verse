@@ -455,22 +455,38 @@ ensureProgressAlarm();
 // The Show Verse. Si la opción está apagada en Ajustes, la cola llega vacía y
 // no se toca letterboxd.com.
 const LETTERBOXD_PUSH_ALARM = "letterboxdPush";
-let letterboxdPushRunning = false;
-async function runLetterboxdPush() {
-  if (letterboxdPushRunning) return;
-  const config = await getStored(["showVerseOrigin", "netflixSyncToken", SYNC_PAUSED_KEY]);
-  if (!config.showVerseOrigin || !config.netflixSyncToken || config[SYNC_PAUSED_KEY]) return;
-  letterboxdPushRunning = true;
-  try {
-    const result = await pushLetterboxdOutbox({
-      origin: config.showVerseOrigin, syncToken: config.netflixSyncToken, storage: chrome.storage.local,
+// Una sola pasada a la vez: si la web pide «Enviar ahora» con otra en marcha,
+// espera a esa y devuelve su resultado.
+let letterboxdPushInFlight = null;
+function runLetterboxdPush() {
+  if (!letterboxdPushInFlight) {
+    letterboxdPushInFlight = doLetterboxdPush().finally(() => {
+      letterboxdPushInFlight = null;
     });
-    if (result.sent) addLog(`Letterboxd: ${result.sent} ${result.sent === 1 ? "cambio enviado" : "cambios enviados"}.`, "success");
-    if (result.failed) addLog(`Letterboxd: ${result.failed} sin enviar (se reintenta).`, "warning");
-    if (result.code === "not_logged_in") addLog("Letterboxd: inicia sesión en letterboxd.com para enviar tus cambios.", "warning");
-  } finally {
-    letterboxdPushRunning = false;
   }
+  return letterboxdPushInFlight;
+}
+async function doLetterboxdPush() {
+  const config = await getStored(["showVerseOrigin", "netflixSyncToken", SYNC_PAUSED_KEY]);
+  if (!config.showVerseOrigin || !config.netflixSyncToken) {
+    return { success: false, code: "unauthorized", error: "La extensión no está vinculada a tu cuenta de The Show Verse." };
+  }
+  if (config[SYNC_PAUSED_KEY]) {
+    return { success: false, code: "paused", error: "La sincronización de la extensión está en pausa." };
+  }
+  const result = await pushLetterboxdOutbox({
+    origin: config.showVerseOrigin, syncToken: config.netflixSyncToken, storage: chrome.storage.local,
+  });
+  if (result.sent) addLog(`Letterboxd: ${result.sent} ${result.sent === 1 ? "cambio enviado" : "cambios enviados"}.`, "success");
+  if (result.failed) addLog(`Letterboxd: ${result.failed} sin enviar (se reintenta).`, "warning");
+  if (result.code === "not_logged_in") addLog("Letterboxd: inicia sesión en letterboxd.com para enviar tus cambios.", "warning");
+  return result;
+}
+function answerLetterboxdPush(sendResponse) {
+  runLetterboxdPush()
+    .then(sendResponse)
+    .catch((e) => sendResponse({ success: false, code: "extension", error: e?.message || "Error de la extensión." }));
+  return true;
 }
 function ensureLetterboxdPushAlarm() {
   chrome.alarms.get(LETTERBOXD_PUSH_ALARM, (alarm) => {
@@ -503,6 +519,9 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   // Exportación oficial de Letterboxd con la sesión de este navegador
   // (letterboxd-export.js). La pide la web para sincronizar todo el historial.
+  // «Enviar ahora» de Ajustes: la cola de Letterboxd sin esperar a la alarma.
+  if (message.action === "letterboxdPush") return answerLetterboxdPush(sendResponse);
+
   if (message.action === "letterboxdExport") {
     addLog("Descargando la exportación de Letterboxd...", "info");
     fetchLetterboxdExport().then((result) => {
@@ -866,6 +885,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
   // Exportación oficial de Letterboxd con la sesión de este navegador
   // (letterboxd-export.js). La pide la web para sincronizar todo el historial.
+  // «Enviar ahora» de Ajustes: la cola de Letterboxd sin esperar a la alarma.
+  if (message.action === "letterboxdPush") return answerLetterboxdPush(sendResponse);
+
   if (message.action === "letterboxdExport") {
     addLog("Descargando la exportación de Letterboxd...", "info");
     fetchLetterboxdExport().then((result) => {

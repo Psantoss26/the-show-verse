@@ -360,12 +360,13 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | `POST` | `/v1/import/tmdb/data/chunk` | Importa un lote de favoritos, pendientes y puntuaciones de TMDb descargado por Next. Las puntuaciones sobrescriben ratings existentes |
 | `GET` | `/v1/import/tmdb/status` | Estado de importacion TMDb |
 | `POST` | `/v1/import/imdb/data/chunk` | Importa un lote de IMDb (puntuaciones, vistos, watchlist y listas, ya resueltos a TMDb por `/api/imdb/import`) |
-| `POST` | `/v1/import/letterboxd/data/chunk` | Importa un lote de la exportacion oficial de Letterboxd (incluye reseñas) |
+| `POST` | `/v1/import/letterboxd/data/chunk` | Importa un lote de la exportacion oficial de Letterboxd (incluye reseñas). Con `dryRun: true` no escribe y devuelve lo que entraria (`preview`: recuentos y titulos) |
 | `GET` | `/v1/import/letterboxd/status` | Estado de importacion Letterboxd |
 | `GET` | `/v1/import/letterboxd/connection` | Cuenta de Letterboxd vinculada |
 | `POST` | `/v1/import/letterboxd/connection` | Vincula un usuario de Letterboxd (sincronizacion por RSS) |
 | `DELETE` | `/v1/import/letterboxd/connection` | Desvincula |
 | `POST` | `/v1/import/letterboxd/sync` | "Sincronizar ahora" (lee el RSS; tambien corre cada pocas horas) |
+| `POST` | `/v1/import/letterboxd/sync/preview` | Simula "Sincronizar ahora" sin escribir: recuentos y titulos que entrarian (para el aviso de confirmacion) |
 | `POST` | `/v1/import/letterboxd/extension-sync` | Sincronizacion enviada por la extension |
 | `PUT` | `/v1/import/letterboxd/connection/push` | `{ enabled }`: activa o apaga el envio a Letterboxd (apagarlo vacia lo pendiente) |
 | `GET` | `/v1/letterboxd/outbox` | Cola de envios a Letterboxd para la extension (Bearer = token de sincronizacion). `{ enabled, items }`; vacia con la opcion apagada |

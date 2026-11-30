@@ -200,6 +200,10 @@ Letterboxd» activada en Ajustes → Conexiones → Letterboxd.
 - Cada 2 minutos (alarma `letterboxdPush`, solo con el token puesto y la
   sincronización sin pausar) pide la cola a `GET /api/letterboxd/outbox` y
   confirma cada envío en `POST /api/letterboxd/outbox/ack`.
+- Desde la 3.5, «Enviar ahora» en Ajustes lanza esa pasada al momento
+  (mensaje `letterboxdPush`, o el evento DOM `request-letterboxd-push` →
+  `response-letterboxd-push`); si ya hay una en marcha, espera a esa y devuelve
+  su resultado (`sent`, `failed`, `skipped` o `code: not_logged_in`).
 - Letterboxd no tiene API pública de escritura: usa la API interna de su web
   (`letterboxd.com/api/v0`) con la cookie de sesión y la cabecera
   `X-CSRF-TOKEN` (`supermodelCSRF` de la ficha). La película se resuelve con

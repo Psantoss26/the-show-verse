@@ -101,6 +101,34 @@ export async function requestLetterboxdExport() {
   return bytes.buffer;
 }
 
+/**
+ * «Enviar ahora»: la extensión envía ya a Letterboxd la cola pendiente, sin
+ * esperar a su pasada de cada 2 minutos. Devuelve { sent, failed, skipped }.
+ */
+export async function requestLetterboxdPush() {
+  const response =
+    (await viaExtensionId({ action: "letterboxdPush" }, EXPORT_TIMEOUT_MS)) ||
+    (await viaDomEvents("request-letterboxd-push", "response-letterboxd-push", EXPORT_TIMEOUT_MS));
+  if (!response) {
+    throw new LetterboxdSyncError(
+      "no_extension",
+      "No responde la extensión de The Show Verse. Instálala o actualízala (versión 3.5 o posterior) y recarga la página.",
+    );
+  }
+  if (!response.success) {
+    const message =
+      response.code === "not_logged_in"
+        ? "Inicia sesión en letterboxd.com en este navegador para enviar tus cambios."
+        : response.error || "No se pudo enviar a Letterboxd.";
+    throw new LetterboxdSyncError(response.code || "push", message);
+  }
+  return {
+    sent: Number(response.sent || 0),
+    failed: Number(response.failed || 0),
+    skipped: Number(response.skipped || 0),
+  };
+}
+
 function storageKey(username) {
   return `${SYNCED_KEY_PREFIX}${String(username || "").toLowerCase()}`;
 }
@@ -144,7 +172,7 @@ export function writeLastAutoSync(value = Date.now()) {
  * @param onChunk  ({ done, total, totals }) tras cada tanda.
  * @param onChunkDone  (chunk) tras cada tanda importada (para recordar sus claves).
  */
-export async function runLetterboxdImport(data, { onChunk, onChunkDone, isCancelled } = {}) {
+export async function runLetterboxdImport(data, { onChunk, onChunkDone, isCancelled, payloads = null } = {}) {
   const chunks = chunkLetterboxdImport(data);
   const totals = {
     historyImported: 0,
@@ -164,7 +192,10 @@ export async function runLetterboxdImport(data, { onChunk, onChunkDone, isCancel
     const res = await fetch("/api/letterboxd/import", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...chunk, reset: index === 0 }),
+      // Con la tanda ya resuelta en la simulación, no se vuelve a consultar TMDb.
+      body: JSON.stringify(
+        payloads?.[index] ? { payload: payloads[index], reset: index === 0 } : { ...chunk, reset: index === 0 },
+      ),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) throw new LetterboxdSyncError("import", json?.error || "No se pudo importar desde Letterboxd.");
@@ -187,10 +218,56 @@ export async function runLetterboxdImport(data, { onChunk, onChunkDone, isCancel
 }
 
 /**
+ * Simulación de la importación (nada se escribe): por tandas, lo que entraría
+ * y la tanda ya resuelta a TMDb para importarla luego tal cual.
+ * @returns {{ summary, payloads, cancelled }}
+ */
+export async function previewLetterboxdImport(data, { onChunk, isCancelled } = {}) {
+  const chunks = chunkLetterboxdImport(data);
+  const summary = { history: 0, ratings: 0, favorites: 0, watchlist: 0, reviews: 0, titleCount: 0, titles: [], missing: [] };
+  const payloads = [];
+  const titleKeys = new Set();
+  let done = 0;
+  for (let index = 0; index < chunks.length; index += 1) {
+    if (isCancelled?.()) return { summary, payloads, cancelled: true };
+    const chunk = chunks[index];
+    const res = await fetch("/api/letterboxd/import", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...chunk, dryRun: true }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || !json?.payload) {
+      throw new LetterboxdSyncError("import", json?.error || "No se pudo comprobar qué hay nuevo en Letterboxd.");
+    }
+    payloads.push(json.payload);
+    const preview = json.preview || {};
+    for (const key of ["history", "ratings", "favorites", "watchlist", "reviews"]) {
+      summary[key] += Number(preview[key] || 0);
+    }
+    // Las tandas van por película: un título no se repite entre tandas.
+    summary.titleCount += Number(preview.titleCount || 0);
+    for (const title of Array.isArray(preview.titles) ? preview.titles : []) {
+      const key = `${title.tmdbId}:${title.mediaType}`;
+      if (titleKeys.has(key) || summary.titles.length >= 50) continue;
+      titleKeys.add(key);
+      summary.titles.push(title);
+    }
+    summary.missing.push(...(Array.isArray(json?.missing) ? json.missing : []));
+    done += chunk.films.length;
+    onChunk?.({ done, total: data.films.length });
+  }
+  return { summary, payloads, cancelled: false };
+}
+
+/**
  * Sincronización completa con la extensión.
  * @param username  usuario de Letterboxd conectado (para recordar lo enviado).
  * @param full      reenviar todo aunque ya se hubiera enviado.
- * @param onPhase   ("export" | "read" | "import", { done, total, totals }).
+ * @param onPhase   ("export" | "read" | "preview" | "import", { done, total, totals }).
+ * @param confirm   (preview) => Promise<boolean>. Si se pasa, antes de importar
+ *                  se simula todo y se pide confirmación con lo que entraría
+ *                  (sin ella, la sincronización automática importa directa).
  */
 let currentSync = null;
 
@@ -207,7 +284,7 @@ export function syncLetterboxdWithExtension(options = {}) {
   return currentSync;
 }
 
-async function runExtensionSync({ username, full = false, onPhase, isCancelled } = {}) {
+async function runExtensionSync({ username, full = false, onPhase, isCancelled, confirm } = {}) {
   onPhase?.("export", {});
   const buffer = await requestLetterboxdExport();
 
@@ -221,9 +298,29 @@ async function runExtensionSync({ username, full = false, onPhase, isCancelled }
   const synced = full ? new Set() : readSyncedKeys(username);
   const pending = pendingLetterboxdImport(all, synced);
   const sent = new Set(synced);
+
+  let payloads = null;
+  let previewMissing = null;
+  if (confirm && pending.films.length) {
+    onPhase?.("preview", { done: 0, total: pending.films.length });
+    const preview = await previewLetterboxdImport(pending, {
+      isCancelled,
+      onChunk: (progress) => onPhase?.("preview", progress),
+    });
+    const accepted =
+      !preview.cancelled &&
+      (await confirm({ ...preview.summary, films: all.films.length, pending: pending.films.length, full }));
+    if (!accepted) {
+      return { films: all.films.length, pending: pending.films.length, cancelled: true, declined: !preview.cancelled };
+    }
+    payloads = preview.payloads;
+    previewMissing = preview.summary.missing;
+  }
+
   onPhase?.("import", { done: 0, total: pending.films.length });
   const { totals, cancelled } = await runLetterboxdImport(pending, {
     isCancelled,
+    payloads,
     onChunk: (progress) => onPhase?.("import", progress),
     onChunkDone: (chunk) => {
       letterboxdChunkKeys(chunk).forEach((key) => sent.add(key));
@@ -239,7 +336,7 @@ async function runExtensionSync({ username, full = false, onPhase, isCancelled }
     favorites: totals.favoritesImported,
     watchlist: totals.watchlistImported,
     reviews: totals.reviewsImported,
-    missing: totals.missing,
+    missing: previewMissing || totals.missing,
   };
   if (!cancelled) {
     await fetch("/api/letterboxd/extension-sync", {

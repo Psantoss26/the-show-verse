@@ -171,3 +171,25 @@ export function selectLetterboxdReviews(items, existing, userId, author = null, 
   }
   return values;
 }
+
+/**
+ * Títulos que una sincronización añadiría, para avisar antes de confirmar:
+ * únicos por ficha, en el orden de las listas (visionados primero) y como
+ * mucho `limit`. Devuelve también cuántos hay en total.
+ *
+ * @param lists  listas de filas ({ tmdbId, mediaType, title }).
+ */
+export function letterboxdPreviewTitles(lists, limit = 8) {
+  const seen = new Map();
+  for (const list of Array.isArray(lists) ? lists : []) {
+    for (const row of Array.isArray(list) ? list : []) {
+      const tmdbId = movieId(row);
+      if (!tmdbId) continue;
+      const key = `${tmdbId}:${mediaTypeOf(row)}`;
+      if (seen.has(key)) continue;
+      seen.set(key, { tmdbId, mediaType: mediaTypeOf(row), title: row?.title || null });
+    }
+  }
+  const titles = [...seen.values()];
+  return { count: titles.length, titles: titles.slice(0, limit) };
+}

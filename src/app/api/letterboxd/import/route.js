@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 
 const MAX_FILMS = 200;
 const MAX_ENTRIES = 1000;
+const PAYLOAD_KEYS = ["history", "ratings", "favorites", "watchlist", "reviews"];
 
 // POST /api/letterboxd/import
 // Una tanda de la exportación de Letterboxd (la lee el navegador, ver
@@ -25,22 +26,39 @@ export async function POST(request) {
     const favorites = Array.isArray(body?.favorites) ? body.favorites : [];
     const watchlist = Array.isArray(body?.watchlist) ? body.watchlist : [];
     const reviews = Array.isArray(body?.reviews) ? body.reviews : [];
-    if (!films) {
+    // Tanda ya resuelta en una simulación previa (el usuario confirmó lo que
+    // iba a entrar): se importa tal cual, sin volver a consultar TMDb.
+    const resolvedPayload = body?.payload && typeof body.payload === "object" ? body.payload : null;
+    if (!films && !resolvedPayload) {
       return NextResponse.json({ error: "Faltan las películas de la exportación." }, { status: 400 });
     }
     if (
-      films.length > MAX_FILMS ||
+      (films && films.length > MAX_FILMS) ||
       [history, ratings, favorites, watchlist, reviews].some((list) => list.length > MAX_ENTRIES)
     ) {
       return NextResponse.json({ error: "La tanda es demasiado grande." }, { status: 413 });
     }
 
-    const { resolved, missing } = await resolveLetterboxdFilms(films);
-    const payload = mapLetterboxdChunk({ history, ratings, favorites, watchlist, reviews }, resolved);
+    let payload;
+    let resolvedCount = 0;
+    let missing = [];
+    if (resolvedPayload) {
+      const lists = PAYLOAD_KEYS.map((key) => resolvedPayload[key] ?? []);
+      if (!lists.every(Array.isArray)) {
+        return NextResponse.json({ error: "La tanda no es válida." }, { status: 400 });
+      }
+      payload = Object.fromEntries(PAYLOAD_KEYS.map((key, index) => [key, lists[index]]));
+    } else {
+      const result = await resolveLetterboxdFilms(films);
+      resolvedCount = result.resolved.size;
+      missing = result.missing;
+      payload = mapLetterboxdChunk({ history, ratings, favorites, watchlist, reviews }, result.resolved);
+    }
+    const dryRun = Boolean(body?.dryRun) && !resolvedPayload;
 
     const backend = await backendFetchJson(request, "/v1/import/letterboxd/data/chunk", {
       method: "POST",
-      body: JSON.stringify({ ...payload, reset: Boolean(body?.reset) }),
+      body: JSON.stringify({ ...payload, reset: Boolean(body?.reset), dryRun }),
     });
 
     // El refresco ha podido ROTAR el refresh token: se guarda también en los errores.
@@ -59,10 +77,10 @@ export async function POST(request) {
     return keepTokens(
       NextResponse.json({
         ok: true,
-        films: films.length,
-        resolved: resolved.size,
+        films: films?.length || 0,
+        resolved: resolvedCount,
         missing: missing.map((film) => ({ name: film.name, year: film.year ?? null })),
-        import: backend.json,
+        ...(dryRun ? { preview: backend.json?.preview || null, payload } : { import: backend.json }),
       }),
     );
   } catch (error) {

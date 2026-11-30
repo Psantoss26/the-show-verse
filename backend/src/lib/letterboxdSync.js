@@ -21,6 +21,7 @@ import { and, eq, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { connectedAccounts, favorites, titleComments, userRatings, users, watchHistory } from '../db/schema.js';
 import {
+  letterboxdPreviewTitles,
   letterboxdReviewKey,
   mapLetterboxdCollectionItem,
   mapLetterboxdRatingItem,
@@ -290,6 +291,96 @@ export async function syncLetterboxdAccount(
       lastError: err?.message || 'Error al sincronizar',
     }).catch(() => {});
     return { ok: false, error: err?.message || 'Error al sincronizar', code: err?.code || null };
+  }
+}
+
+/**
+ * Lo que haría «Sincronizar ahora» SIN escribir nada (ni datos ni el estado
+ * del feed), para avisar antes de confirmar: cuántos visionados, notas,
+ * favoritas y reseñas entrarían y qué títulos. Mismas reglas que
+ * syncLetterboxdAccount.
+ */
+export async function previewLetterboxdSync(
+  account,
+  { fetchFeed = fetchLetterboxdFeed, resolveTitle = resolveLetterboxdTitle } = {},
+) {
+  const meta = account.metadata || {};
+  const userId = account.userId;
+  try {
+    const { items } = await resolveLetterboxdItems(await fetchFeed(meta.username), resolveTitle);
+    const { fresh, ratings } = pendingLetterboxdEntries(items, meta.seenGuids || [], meta.seenRatings);
+
+    let history = [];
+    const pushed = fresh.length ? await pushedWatchKeys(userId) : new Set();
+    const freshHistory = fresh.filter((item) => !pushed.has(pushedWatchKey(item.tmdbId, item.watchedAt)));
+    if (freshHistory.length) {
+      const existing = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
+      history = selectLetterboxdHistory(freshHistory, existing, userId);
+    }
+
+    let newRatings = [];
+    const ratingValues = ratings
+      .map((item) => mapLetterboxdRatingItem({ ...item, ratedAt: item.publishedAt }, userId))
+      .filter(Boolean);
+    if (ratingValues.length) {
+      const existing = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
+      const rated = new Set(existing.filter((row) => row.season == null && row.episode == null).map(ratingKey));
+      newRatings = ratingValues.filter((value) => {
+        if (rated.has(ratingKey(value))) return false;
+        rated.add(ratingKey(value));
+        return true;
+      });
+    }
+
+    let newFavorites = [];
+    const likes = pendingLetterboxdLikes(items, meta.likedGuids || []);
+    if (likes.length) {
+      const existing = await db
+        .select({ tmdbId: favorites.tmdbId, mediaType: favorites.mediaType })
+        .from(favorites)
+        .where(eq(favorites.userId, userId));
+      const known = new Set(existing.map(ratingKey));
+      newFavorites = likes
+        .map((item) => mapLetterboxdCollectionItem(item, userId))
+        .filter((value) => {
+          if (!value || known.has(ratingKey(value))) return false;
+          known.add(ratingKey(value));
+          return true;
+        });
+    }
+
+    let newReviews = [];
+    const previous = meta.reviews || {};
+    const state = {};
+    for (const item of items) if (previous[item.guid]) state[item.guid] = previous[item.guid];
+    const { create } = pendingLetterboxdReviews(items, state);
+    if (create.length) {
+      const own = await db
+        .select({ tmdbId: titleComments.tmdbId, body: titleComments.body })
+        .from(titleComments)
+        .where(and(eq(titleComments.userId, userId), eq(titleComments.source, 'native')));
+      const known = new Set(own.map((row) => letterboxdReviewKey(row.tmdbId, row.body)));
+      newReviews = create.filter((item) => {
+        const key = letterboxdReviewKey(item.tmdbId, item.review.body);
+        if (known.has(key)) return false;
+        known.add(key);
+        return true;
+      });
+    }
+
+    const { count, titles } = letterboxdPreviewTitles([history, newRatings, newFavorites, newReviews]);
+    return {
+      ok: true,
+      entries: fresh.length,
+      history: history.length,
+      ratings: newRatings.length,
+      favorites: newFavorites.length,
+      reviews: newReviews.length,
+      titleCount: count,
+      titles,
+    };
+  } catch (err) {
+    return { ok: false, error: err?.message || 'No se pudo leer el feed de Letterboxd', code: err?.code || null };
   }
 }
 

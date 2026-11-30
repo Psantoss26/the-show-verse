@@ -14,12 +14,14 @@
 //     extensión y la sesión de letterboxd.com (backend/src/lib/letterboxdPush).
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { DownloadCloud, History, Loader2, Puzzle, RefreshCw, Unlink } from "lucide-react";
+import { DownloadCloud, History, Loader2, Puzzle, RefreshCw, Send, Unlink } from "lucide-react";
 import {
   detectShowVerseExtension,
+  requestLetterboxdPush,
   syncLetterboxdWithExtension,
   writeLastAutoSync,
 } from "@/lib/letterboxd/sync";
+import LetterboxdSyncConfirmModal from "@/components/settings/LetterboxdSyncConfirmModal";
 
 const EXTENSION_INSTALL_URL =
   process.env.NEXT_PUBLIC_NETFLIX_EXTENSION_URL ||
@@ -31,6 +33,12 @@ function describeExtensionSync(state) {
   const n = (value) => Number(value || 0).toLocaleString("es-ES");
   if (!state || state.phase === "export") return "Descargando tu exportación de Letterboxd…";
   if (state.phase === "read") return "Leyendo tu historial…";
+  if (state.phase === "confirm") return "Esperando tu confirmación…";
+  if (state.phase === "preview") {
+    return state.total
+      ? `Comprobando qué hay nuevo… ${n(state.done)} de ${n(state.total)} películas`
+      : "Comprobando qué hay nuevo…";
+  }
   if (!state.total) return "Comprobando cambios…";
   return `Importando… ${n(state.done)} de ${n(state.total)} películas`;
 }
@@ -77,6 +85,26 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
   const [hasExtension, setHasExtension] = useState(null);
   const [extSync, setExtSync] = useState(null);
   const autoTriedRef = useRef(false);
+  // Aviso antes de sincronizar: { kind, preview } y quién espera la respuesta.
+  const [confirmState, setConfirmState] = useState(null);
+  const confirmResolveRef = useRef(null);
+
+  const askConfirm = useCallback(
+    (kind, preview) =>
+      new Promise((resolve) => {
+        confirmResolveRef.current = resolve;
+        setConfirmState({ kind, preview });
+      }),
+    [],
+  );
+  const answerConfirm = useCallback((accepted) => {
+    const resolve = confirmResolveRef.current;
+    confirmResolveRef.current = null;
+    setConfirmState(null);
+    resolve?.(accepted);
+  }, []);
+  // Si la tarjeta se desmonta con el aviso abierto, la sincronización no se queda colgada.
+  useEffect(() => () => confirmResolveRef.current?.(false), []);
 
   useEffect(() => {
     let alive = true;
@@ -140,14 +168,21 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
     [run, username],
   );
 
+  // Primero se simula (nada se escribe) y se avisa de lo que entraría.
   const syncNow = useCallback(async () => {
+    const preview = await run("preview", "/api/letterboxd/sync/preview", { method: "POST" });
+    if (!preview) return;
+    if (!(await askConfirm("rss", preview))) {
+      setMessage("Sincronización cancelada: no se ha añadido nada.");
+      return;
+    }
     const json = await run("sync", "/api/letterboxd/sync", { method: "POST" });
     if (json) setMessage(describeSync(json.sync));
-  }, [run]);
+  }, [askConfirm, run]);
 
   // Historial completo con la exportación oficial (extensión).
   const syncWithExtension = useCallback(
-    async ({ full = false } = {}) => {
+    async ({ full = false, confirm = false } = {}) => {
       if (!connection?.username) return;
       setError("");
       setMessage("");
@@ -158,10 +193,20 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
           username: connection.username,
           full,
           onPhase: (phase, progress) => setExtSync({ phase, ...progress }),
+          confirm: confirm
+            ? (preview) => {
+                setExtSync({ phase: "confirm" });
+                return askConfirm("full", preview);
+              }
+            : undefined,
         });
         await refreshConnection();
         setMessage(
-          result.pending
+          result.declined
+            ? "Sincronización cancelada: no se ha añadido nada."
+            : result.cancelled
+              ? "Sincronización interrumpida."
+              : result.pending
             ? `Sincronización terminada: ${plural(result.history, "visionado nuevo", "visionados nuevos")}, ${plural(result.ratings, "puntuación", "puntuaciones")}, ${plural(result.reviews || 0, "reseña", "reseñas")}, ${plural(result.favorites || 0, "favorita", "favoritas")} y ${plural(result.watchlist || 0, "pendiente", "pendientes")}.`
             : "Historial completo al día: no había cambios en Letterboxd.",
         );
@@ -171,7 +216,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
         setExtSync(null);
       }
     },
-    [connection?.username, refreshConnection],
+    [askConfirm, connection?.username, refreshConnection],
   );
 
   // Recién conectada y con la extensión en este navegador: se trae todo el
@@ -199,6 +244,28 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
     },
     [run],
   );
+
+  // «Enviar ahora»: la extensión vacía la cola ya, sin esperar a su pasada.
+  const pushNow = useCallback(async () => {
+    setBusy("push-now");
+    setError("");
+    setMessage("");
+    try {
+      const result = await requestLetterboxdPush();
+      await refreshConnection();
+      setMessage(
+        result.sent
+          ? `${plural(result.sent, "cambio enviado", "cambios enviados")} a Letterboxd${result.failed ? `; ${plural(result.failed, "no se pudo enviar", "no se pudieron enviar")} y se reintentará` : ""}.`
+          : result.failed
+            ? `${plural(result.failed, "cambio no se pudo enviar", "cambios no se pudieron enviar")}; se reintentará.`
+            : "No había nada pendiente de enviar a Letterboxd.",
+      );
+    } catch (err) {
+      setError(err?.message || "No se pudo enviar a Letterboxd.");
+    } finally {
+      setBusy("");
+    }
+  }, [refreshConnection]);
 
   const disconnect = useCallback(async () => {
     const json = await run("disconnect", "/api/letterboxd/connection", { method: "DELETE" });
@@ -335,6 +402,22 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
             {pushOn && push.lastError && (
               <p className="mt-1 font-bold text-amber-300/90">Último error: {push.lastError}</p>
             )}
+            {pushOn && hasExtension && (
+              <button
+                type="button"
+                data-online-only="true"
+                onClick={pushNow}
+                disabled={Boolean(busy) || extRunning}
+                className="mt-2.5 inline-flex min-h-9 items-center gap-2 rounded-xl bg-white/5 px-4 font-bold text-white transition hover:bg-white/10 disabled:opacity-60"
+              >
+                {busy === "push-now" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                )}
+                {busy === "push-now" ? "Enviando…" : "Enviar ahora"}
+              </button>
+            )}
           </div>
           <button
             type="button"
@@ -364,14 +447,14 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
             disabled={Boolean(busy) || extRunning}
             className="flex-1 inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/5 px-4 text-xs sm:text-sm font-bold text-white transition hover:bg-white/10 disabled:opacity-60"
           >
-            {busy === "sync" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
+            {busy === "sync" || busy === "preview" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
             Sincronizar ahora
           </button>
           {hasExtension && (
             <button
               type="button"
               data-online-only="true"
-              onClick={() => syncWithExtension({ full: true })}
+              onClick={() => syncWithExtension({ full: true, confirm: true })}
               disabled={Boolean(busy) || extRunning}
               className="flex-1 inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/5 px-4 text-xs sm:text-sm font-bold text-white transition hover:bg-white/10 disabled:opacity-60"
             >
@@ -451,6 +534,15 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
           {error}
         </p>
       )}
+
+      <LetterboxdSyncConfirmModal
+        open={Boolean(confirmState)}
+        kind={confirmState?.kind}
+        username={connection?.username || ""}
+        preview={confirmState?.preview || null}
+        onConfirm={() => answerConfirm(true)}
+        onClose={() => answerConfirm(false)}
+      />
     </div>
   );
 }

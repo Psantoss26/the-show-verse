@@ -18,6 +18,7 @@ import {
   mapLetterboxdCollectionItem,
   mapLetterboxdRatingItem,
   selectLetterboxdHistory,
+  letterboxdPreviewTitles,
   selectLetterboxdReviews,
 } from '../lib/letterboxdImport.js';
 import {
@@ -31,6 +32,7 @@ import {
   deleteLetterboxdAccount,
   getLetterboxdAccount,
   letterboxdConnectionView,
+  previewLetterboxdSync,
   recordLetterboxdExtensionSync,
   saveLetterboxdAccount,
   syncLetterboxdAccount,
@@ -392,6 +394,67 @@ async function importRatingValues(userId, traktRatings = []) {
  * (Antes se sobrescribían: una importación de Letterboxd, que puntúa en
  * estrellas, cambió las notas de 0,5 en 0,5 de títulos ya puntuados aquí.)
  */
+/**
+ * Lo que entraría de una tanda de la exportación de Letterboxd, sin escribir:
+ * mismas reglas que /letterboxd/data/chunk (solo se añade lo que no está).
+ */
+async function previewLetterboxdChunk(userId, { history, ratings, likes, queue, reviews }) {
+  const typedKey = (item) => `${Number(item.tmdbId)}:${item.mediaType}`;
+  const onlyNew = (values, existing, keyOf = typedKey) => {
+    const known = new Set(existing.map(keyOf));
+    return values.filter((value) => {
+      const key = keyOf(value);
+      if (known.has(key)) return false;
+      known.add(key);
+      return true;
+    });
+  };
+  const forUser = (table, columns = { tmdbId: table.tmdbId, mediaType: table.mediaType }) =>
+    db.select(columns).from(table).where(eq(table.userId, userId));
+
+  const newHistory = history.length
+    ? selectLetterboxdHistory(history, await db.select().from(watchHistory).where(eq(watchHistory.userId, userId)), userId)
+    : [];
+  const ratingValues = ratings.map((item) => mapLetterboxdRatingItem(item, userId)).filter(Boolean);
+  const newRatings = ratingValues.length
+    ? onlyNew(ratingValues, await db.select().from(userRatings).where(eq(userRatings.userId, userId)), ratingKey)
+    : [];
+  const collection = (items) => items.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean);
+  const likeValues = collection(likes);
+  const newFavorites = likeValues.length ? onlyNew(likeValues, await forUser(favorites)) : [];
+  const queueValues = collection(queue);
+  const newWatchlist = queueValues.length ? onlyNew(queueValues, await forUser(watchlist)) : [];
+  let newReviews = [];
+  const reviewMovies = [...new Set(reviews.map((item) => Number(item?.tmdbId)).filter(Number.isInteger))];
+  if (reviewMovies.length) {
+    const existingReviews = await db
+      .select({ tmdbId: titleComments.tmdbId, body: titleComments.body })
+      .from(titleComments)
+      .where(
+        and(
+          eq(titleComments.userId, userId),
+          eq(titleComments.mediaType, 'movie'),
+          eq(titleComments.source, 'native'),
+          inArray(titleComments.tmdbId, reviewMovies),
+        ),
+      );
+    newReviews = selectLetterboxdReviews(reviews, existingReviews, userId);
+  }
+  const { count, titles } = letterboxdPreviewTitles(
+    [newHistory, newRatings, newFavorites, newWatchlist, newReviews],
+    50,
+  );
+  return {
+    history: newHistory.length,
+    ratings: newRatings.length,
+    favorites: newFavorites.length,
+    watchlist: newWatchlist.length,
+    reviews: newReviews.length,
+    titleCount: count,
+    titles,
+  };
+}
+
 async function importNormalizedRatingValues(userId, sourceValues = [], fetched = 0) {
   const existing = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
   const existingKeys = new Set(existing.map(ratingKey));
@@ -899,6 +962,7 @@ export default async function importRoutes(fastify) {
       watchlist: queue = [],
       reviews = [],
       reset = false,
+      dryRun = false,
     } = req.body || {};
     if (![history, ratings, likes, queue, reviews].every(Array.isArray)) {
       return reply.status(400).send({ error: 'history, ratings, favorites, watchlist and reviews must be arrays' });
@@ -908,6 +972,17 @@ export default async function importRoutes(fastify) {
     }
 
     const userId = req.user.id;
+    // Simulación (aviso antes de confirmar): lo que entraría, sin escribir nada.
+    if (dryRun) {
+      try {
+        return reply.send({
+          preview: await previewLetterboxdChunk(userId, { history, ratings, likes, queue, reviews }),
+        });
+      } catch (err) {
+        req.log.error({ err, userId }, 'Letterboxd import preview failed');
+        return reply.status(500).send({ error: err.message });
+      }
+    }
     const key = progressKey(userId, 'letterboxd');
     const previous = importProgress.get(key);
     const progress =
@@ -1173,6 +1248,15 @@ export default async function importRoutes(fastify) {
     // Primera pasada del RSS: las últimas entradas del diario, ya.
     const sync = await syncLetterboxdAccount(account);
     return reply.send({ ...letterboxdConnectionView(await getLetterboxdAccount(req.user.id)), sync });
+  });
+
+  // POST /import/letterboxd/sync/preview - qué traería «Sincronizar ahora»,
+  // sin escribir nada (para el aviso de confirmación).
+  fastify.post('/letterboxd/sync/preview', async (req, reply) => {
+    const account = await getLetterboxdAccount(req.user.id);
+    if (!account) return reply.status(404).send({ error: 'Letterboxd no está conectado.' });
+    const preview = await previewLetterboxdSync(account);
+    return reply.status(preview.ok ? 200 : 502).send(preview);
   });
 
   // POST /import/letterboxd/sync - sincronizar ahora.
