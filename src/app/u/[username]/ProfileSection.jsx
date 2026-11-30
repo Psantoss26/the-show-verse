@@ -249,9 +249,11 @@ const PROFILE_REVIEW_POSTER_CLASS =
 // Reseñas y la miniatura 16:9 tiene el alto del cartel (142×80, 171×96 desde
 // 1280 px y 199×112 desde 1536). Los mismos tamaños que en Social, con
 // container queries porque el perfil también se pinta en el panel lateral.
+// `mr-1` en las tres: entre la imagen y lo que la sigue (avatar, icono o
+// texto) quedan 16 px en vez de los 12 del hueco de la fila.
 const ACTIVITY_BACKDROP_CLASS =
-  "aspect-video w-[8.9rem] rounded-card @[1280px]/detail-page:w-[10.67rem] @[1536px]/detail-page:w-[12.45rem]";
-const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} rounded-card`;
+  "mr-1 aspect-video w-[8.9rem] rounded-card @[1280px]/detail-page:w-[10.67rem] @[1536px]/detail-page:w-[12.45rem]";
+const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} mr-1 rounded-card`;
 // Hueco entre la imagen y el texto y relleno de las filas de Actividad: los
 // mismos que las filas de Diario, Favoritos o Pendientes (PROFILE_LIST_ROW_CLASS),
 // que a partir de 1536 px abren el hueco a 16 px y bajan el relleno a 12.
@@ -262,7 +264,7 @@ const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} rounded-card`;
 const ACTIVITY_ROW_GAP = "gap-3";
 const activityRowPad = (compact) =>
   compact ? "px-3 py-2 @[640px]/detail-page:px-4" : "px-3 py-3 @[640px]/detail-page:px-4";
-const ACTIVITY_REVIEW_POSTER_CLASS = `${PROFILE_REVIEW_POSTER_CLASS} rounded-card`;
+const ACTIVITY_REVIEW_POSTER_CLASS = `${PROFILE_REVIEW_POSTER_CLASS} mr-1 rounded-card`;
 
 // Los eventos de Perfil pueden representar un episodio sin cambiar el tipo
 // público de la serie (`tv`). Conservamos la serie como ficha padre, pero la
@@ -1143,7 +1145,7 @@ function ActivityReview({ item, actor, isSelf = false, compact = false, posterLi
         ) : (
           <>
             <ActivityAvatar actor={actor} />
-            <Link href={href} onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })} className="hidden h-28 w-[76px] shrink-0 self-start overflow-hidden rounded-card bg-zinc-900 @[640px]/detail-page:block">
+            <Link href={href} onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })} className="mr-1 hidden h-28 w-[76px] shrink-0 self-start overflow-hidden rounded-card bg-zinc-900 @[640px]/detail-page:block">
               {src ? (
                 <OptimizedImage src={src} alt={item.title || ""} className="h-full w-full object-cover" loading="lazy" />
               ) : (
@@ -1298,49 +1300,61 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
   const marks = titleActivityMarks(summary, formatScore);
   const target = titleActivityTargetLabel(item);
   const review = summary.review;
+  const hasReview = Boolean(review?.body);
+  const withAvatar = !(backdropList || posterList);
+  // Con reseña, el cartel va arriba (self-start) y el bloque de texto centrado
+  // respecto a él: si el bloque es más alto, empieza en el borde superior del
+  // cartel y el avatar nunca lo sobrepasa.
+  const posterAlign = hasReview ? "self-start" : "";
+  const title = (
+    <p className={`min-w-0 truncate ${PROFILE_LIST_TITLE_CLASS}`}>
+      <ActivityTitle item={item} />
+    </p>
+  );
+  const marksLine = (
+    <ActivityMarksLine marks={marks} className={hasReview && withAvatar ? "mt-1" : "mt-1.5"}>
+      {target ? <span className="tabular-nums">{target}</span> : null}
+    </ActivityMarksLine>
+  );
+  const dateBelow = backdropList ? (
+    <ActivityDate value={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} />
+  ) : null;
   return (
     <article className={`${LIST_ROW_SURFACE} ${activityRowPad(compact)}`}>
       <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
         {backdropList ? (
-          <ActivityPoster item={item} backdrop className={ACTIVITY_BACKDROP_CLASS} />
+          <ActivityPoster item={item} backdrop className={`${ACTIVITY_BACKDROP_CLASS} ${posterAlign}`} />
         ) : posterList ? (
-          <ActivityPoster item={item} className={ACTIVITY_POSTER_CLASS} />
+          <ActivityPoster item={item} className={`${ACTIVITY_POSTER_CLASS} ${posterAlign}`} />
         ) : null}
-        {/* La fila con reseña es como las demás (cartel, título y marcas
-            centrados) y la reseña va a continuación del título (el bloque mide
-            lo que su texto, hasta el 45 %), recortada a 2 líneas para no
-            crecer. Por debajo de 640 px no cabe al lado y va debajo, alineada
-            con el título. */}
-        <div className="flex min-w-0 flex-1 flex-col @[640px]/detail-page:flex-row @[640px]/detail-page:items-center @[640px]/detail-page:gap-6">
-          <div
-            className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP} ${
-              review?.body ? "@[640px]/detail-page:flex-initial @[640px]/detail-page:max-w-[45%]" : "flex-1"
-            }`}
-          >
-            {backdropList || posterList ? null : <ActivityAvatar actor={actor} />}
-            <div className="min-w-0 flex-1">
-              <p className={`truncate ${PROFILE_LIST_TITLE_CLASS}`}>
-                <ActivityTitle item={item} />
-              </p>
-              <ActivityMarksLine marks={marks} className="mt-1.5">
-                {target ? <span className="tabular-nums">{target}</span> : null}
-              </ActivityMarksLine>
-              {backdropList ? (
-                <ActivityDate value={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} />
-              ) : null}
+        {hasReview ? (
+          /* Con reseña: (avatar y) título arriba, centrados entre sí, y debajo,
+             alineados con el título, las marcas y la reseña. */
+          <div className="min-w-0 flex-1">
+            {withAvatar ? (
+              <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
+                <ActivityAvatar actor={actor} />
+                {title}
+              </div>
+            ) : (
+              title
+            )}
+            <div className={`min-w-0 ${withAvatar ? "ml-11" : ""}`}>
+              {marksLine}
+              {dateBelow}
+              <ReviewQuote review={review} size="lg" lines={2} className="mt-2 min-w-0" />
             </div>
           </div>
-          {review?.body ? (
-            <ReviewQuote
-              review={review}
-              size="lg"
-              lines={2}
-              className={`min-w-0 flex-1 mt-3 @[640px]/detail-page:mt-0 ${
-                backdropList || posterList ? "" : "ml-11 @[640px]/detail-page:ml-0"
-              }`}
-            />
-          ) : null}
-        </div>
+        ) : (
+          <div className={`flex min-w-0 flex-1 items-center ${ACTIVITY_ROW_GAP}`}>
+            {withAvatar ? <ActivityAvatar actor={actor} /> : null}
+            <div className="min-w-0 flex-1">
+              {title}
+              {marksLine}
+              {dateBelow}
+            </div>
+          </div>
+        )}
         <ActivityDate value={item.createdAt} wide={relativeActivityTime(item.createdAt)} wideClassName="hidden @[640px]/detail-page:inline" narrowClassName="@[640px]/detail-page:hidden" className={`${ACTIVITY_TIME_RIGHT} ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} />
       </div>
     </article>

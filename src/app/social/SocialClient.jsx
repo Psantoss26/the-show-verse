@@ -408,48 +408,60 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
   const objetivo = titleActivityTargetLabel(evento);
   const resena = resumen.review;
   const autor = mostrarAutor ? evento.author : null;
+  const conResena = Boolean(resena?.body);
+  // Con reseña, el cartel va arriba (self-start) y el bloque de texto centrado
+  // respecto a él: si el bloque es más alto que el cartel, empieza en su mismo
+  // borde superior, así que el avatar nunca lo sobrepasa.
+  const cartelClase = conResena ? "self-start" : "";
+  const titulo = (
+    <p className="min-w-0 truncate text-sm leading-5 sm:text-[15px]">
+      <TituloEvento evento={evento} />
+    </p>
+  );
+  const marcasLinea = (
+    <ActivityMarksLine marks={marcas} className={conResena ? "mt-1" : "mt-1.5"}>
+      {autor || objetivo ? (
+        <>
+          {autor ? <span>{autor.displayName || autor.username}</span> : null}
+          {autor && objetivo ? " · " : null}
+          {objetivo ? <span className="tabular-nums">{objetivo}</span> : null}
+        </>
+      ) : null}
+    </ActivityMarksLine>
+  );
+  const fechaDebajo = conBackdrop ? <ActivityDate value={evento.createdAt} className={`${HORA_DEBAJO} sm:hidden`} /> : null;
   return (
     <article className={`px-3 py-3 sm:px-4 ${FONDO_FILA}`}>
       <div className="flex min-w-0 items-center gap-3">
         {conBackdrop ? (
-          <CartelEvento evento={evento} backdrop className={BACKDROP_FILA} />
+          <CartelEvento evento={evento} backdrop className={`${BACKDROP_FILA} ${cartelClase}`} />
         ) : conPoster ? (
-          <CartelEvento evento={evento} className={POSTER_FILA} />
+          <CartelEvento evento={evento} className={`${POSTER_FILA} ${cartelClase}`} />
         ) : null}
-        {/* La fila con reseña es como las demás (cartel, avatar, título y
-            marcas centrados) y la reseña va a continuación del título (el bloque
-            mide lo que su texto, hasta el 45 %), recortada a 2 líneas.
-            En el móvil no cabe al lado y va debajo, alineada con el título. */}
-        <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-6">
-          <div className={`flex min-w-0 items-center gap-3 ${resena?.body ? "sm:flex-initial sm:max-w-[45%]" : "flex-1"}`}>
-            <AvatarEvento actor={actor} />
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm leading-5 sm:text-[15px]">
-                <TituloEvento evento={evento} />
-              </p>
-              <ActivityMarksLine marks={marcas} className="mt-1.5">
-                {autor || objetivo ? (
-                  <>
-                    {autor ? <span>{autor.displayName || autor.username}</span> : null}
-                    {autor && objetivo ? " · " : null}
-                    {objetivo ? <span className="tabular-nums">{objetivo}</span> : null}
-                  </>
-                ) : null}
-              </ActivityMarksLine>
-              {conBackdrop ? (
-                <ActivityDate value={evento.createdAt} className={`${HORA_DEBAJO} sm:hidden`} />
-              ) : null}
+        {conResena ? (
+          /* Con reseña: avatar arriba con el título centrado a su altura y,
+             debajo, alineados con el título, las marcas y la reseña. */
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-3">
+              <AvatarEvento actor={actor} />
+              {titulo}
+            </div>
+            <div className="ml-11 min-w-0">
+              {marcasLinea}
+              {fechaDebajo}
+              <ReviewQuote review={resena} size="lg-screen" lines={2} className="mt-2 min-w-0" />
             </div>
           </div>
-          {resena?.body ? (
-            <ReviewQuote
-              review={resena}
-              size="lg-screen"
-              lines={2}
-              className="ml-11 mt-3 min-w-0 flex-1 sm:ml-0 sm:mt-0"
-            />
-          ) : null}
-        </div>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <AvatarEvento actor={actor} />
+            <div className="min-w-0 flex-1">
+              {titulo}
+              {marcasLinea}
+              {fechaDebajo}
+            </div>
+          </div>
+        )}
         <ActivityDate value={evento.createdAt} wide={relativeTime(evento.createdAt)} wideClassName="hidden sm:inline" narrowClassName="sm:hidden" className={`${HORA_DERECHA} ${conBackdrop ? "hidden sm:block" : ""}`} />
       </div>
     </article>
@@ -478,7 +490,7 @@ function EventoResena({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
         ) : (
           <>
             <AvatarEvento actor={actor} />
-            <CartelEvento evento={evento} className="hidden h-28 w-[76px] self-start rounded-card sm:block" />
+            <CartelEvento evento={evento} className="mr-1 hidden h-28 w-[76px] self-start rounded-card sm:block" />
           </>
         )}
         <div className="min-w-0 flex-1">
@@ -526,11 +538,13 @@ const FONDO_FILA = LIST_ROW_SURFACE;
 // pantalla (en monitores 2K, con tamaño de móvil, se quedaban diminutos) hasta
 // un tamaño intermedio. Cartel 2:3: 57×80 px, 64×96 desde `xl` y 75×112 desde
 // `2xl`; la miniatura 16:9 tiene su alto (142×80, 171×96 y 199×112).
-const BACKDROP_FILA = "aspect-video w-[8.9rem] rounded-card xl:w-[10.67rem] 2xl:w-[12.45rem]";
-const POSTER_FILA = "h-20 w-[3.55rem] rounded-card xl:h-24 xl:w-16 2xl:h-28 2xl:w-[4.67rem]";
+// `mr-1`: entre la imagen y lo que la sigue (avatar, icono o texto) quedan
+// 16 px en vez de los 12 del hueco de la fila.
+const BACKDROP_FILA = "mr-1 aspect-video w-[8.9rem] rounded-card xl:w-[10.67rem] 2xl:w-[12.45rem]";
+const POSTER_FILA = "mr-1 h-20 w-[3.55rem] rounded-card xl:h-24 xl:w-16 2xl:h-28 2xl:w-[4.67rem]";
 // Cartel de una reseña en esa vista (el de Reseñas del perfil): de 64×96 a
 // 85×128 px.
-const POSTER_RESENA = "h-24 w-16 rounded-card xl:h-28 xl:w-[4.67rem] 2xl:h-32 2xl:w-[5.33rem]";
+const POSTER_RESENA = "mr-1 h-24 w-16 rounded-card xl:h-28 xl:w-[4.67rem] 2xl:h-32 2xl:w-[5.33rem]";
 
 // Un bloque de eventos con la vista elegida, como `ActivityFeed` del perfil.
 // Lo usan los dos caminos de pintado (con grupos y sin ellos) para que no
