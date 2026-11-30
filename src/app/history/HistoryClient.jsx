@@ -32,7 +32,6 @@ import {
   X,
   LogOut,
   SlidersHorizontal,
-  MonitorPlay,
 } from "lucide-react";
 
 import {
@@ -107,7 +106,8 @@ import {
   writeAdvancedFilters,
 } from "@/lib/userLists/advancedFilters";
 import { useCanonicalProviders } from "@/lib/userLists/canonicalProviders";
-import { useLazyWatchCountsAndRatings } from "@/lib/hooks/useUserTitleStates";
+import useUserTitleStates from "@/lib/hooks/useUserTitleStates";
+import { PosterViewerIndicator } from "@/components/social/PosterTile";
 import { useTitleMetaMap } from "@/lib/tmdb/titleMetaBatch";
 import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
 import { readScoreCache } from "@/lib/userLists/listScoreCache";
@@ -378,6 +378,8 @@ function formatWatchedBadgeDate(value) {
     label: `${day} ${monthLong}`,
   };
 }
+
+const NO_RATINGS = new Map();
 
 const HISTORY_ADVANCED_FILTERS_KEY = "showverse:history:advancedFilters:v1";
 
@@ -853,34 +855,6 @@ function HistoryCornerIndicator({
   }
 
   return null;
-}
-
-function HistoryHoverIndicator({ type, dateParts, compact = false }) {
-  const itemClassName = compact ? "h-7 w-7" : "h-9 w-8";
-  const iconClassName = compact ? "h-4 w-4" : "h-5 w-5";
-  const dateClassName = compact ? "h-7 w-[3.65rem] text-[11px]" : "h-9 w-16 text-sm";
-
-  return (
-    <div
-      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-0.5" : "bottom-2 px-1"} inset-x-0 z-20 mx-auto hidden w-fit items-center overflow-hidden rounded-full opacity-0 ${LIQUID_GLASS_PANEL} text-white shadow-xl transition-opacity duration-200 ease-out motion-reduce:transition-none lg:flex lg:group-hover:opacity-100`}
-      aria-hidden="true"
-    >
-      <span className={`grid ${itemClassName} shrink-0 place-items-center ${type === "movie" ? "text-sky-400" : "text-violet-400"}`}>
-        {type === "movie" ? (
-          <Film className={`block ${iconClassName}`} />
-        ) : (
-          <MonitorPlay className={`block ${iconClassName}`} />
-        )}
-      </span>
-      {dateParts ? (
-        <span className={`grid ${dateClassName} shrink-0 place-items-center whitespace-nowrap font-bold uppercase leading-none tracking-wide text-zinc-100 subpixel-antialiased`}>
-          <span className="tabular-nums leading-none [text-box:trim-both_cap_alphabetic]">
-            {dateParts.day} {dateParts.month}
-          </span>
-        </span>
-      ) : null}
-    </div>
-  );
 }
 
 function normalizeHistoryResponse(json) {
@@ -2341,6 +2315,8 @@ const HistoryItemCard = memo(function HistoryItemCard({
 // Tarjeta modo COMPACT (vista intermedia)
 const HistoryCompactCard = memo(function HistoryCompactCard({
   entry,
+  favorite = false,
+  userRating = null,
   busy,
   onRemoveFromHistory,
   index = 0,
@@ -2352,7 +2328,6 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
   const type = getItemType(entry);
   const isGroup = entry?._group && entry._group.length > 1;
   const groupCount = isGroup ? entry._group.length : 0;
-  const watchedDate = formatWatchedBadgeDate(entry?.watched_at);
   const href = useMemo(() => getDetailsHref(entry), [entry]);
   // Al pulsar la tarjeta se abre la ficha rápida (drawer derecho): la del EPISODIO
   // si la entrada es un episodio, o la de la serie/película en otro caso. Sin
@@ -2417,6 +2392,19 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
           </div>
         ) : null
       }
+      // Favorito, visto y nota, como en Favoritos. Fuera de la tarjeta para no
+      // crecer con ella; con la confirmación de borrar delante, no se pinta.
+      bottomOverlay={
+        confirmDel ? null : (
+          <PosterViewerIndicator
+            favorite={favorite}
+            watched
+            userRating={userRating}
+            compactIndicator
+            hoverExpand
+          />
+        )
+      }
     >
       <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
         {/* Póster o backdrop, según el modo de imagen (como en Favoritos). */}
@@ -2431,8 +2419,6 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
         {isGroup && (
           <div className="absolute inset-x-0 top-0 z-10 h-20 pointer-events-none bg-gradient-to-b from-black/50 via-black/10 to-transparent" />
         )}
-        <HistoryHoverIndicator type={type} dateParts={watchedDate} compact />
-
         {/* Delete confirmation overlay */}
         <FadePresence
           show={confirmDel}
@@ -2511,6 +2497,8 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
 // Tarjeta modo GRID
 const HistoryGridCard = memo(function HistoryGridCard({
   entry,
+  favorite = false,
+  userRating = null,
   busy,
   onRemoveFromHistory,
   index = 0,
@@ -2532,7 +2520,6 @@ const HistoryGridCard = memo(function HistoryGridCard({
   const groupCount = isGroup ? entry._group.length : 0;
   const groupRange = isGroup ? getEpisodeRange(entry._group) : null;
 
-  const watchedDate = formatWatchedBadgeDate(entry?.watched_at);
   const href = useMemo(() => getDetailsHref(entry), [entry]);
   // Al pulsar la tarjeta se abre la ficha rápida (drawer derecho): la del EPISODIO
   // si la entrada es un episodio, o la de la serie/película en otro caso. Sin
@@ -2615,7 +2602,7 @@ const HistoryGridCard = memo(function HistoryGridCard({
     <div
       className={[
         // IMPORTANTE: hover SOLO en desktop para evitar "hover pegajoso" en móvil
-        `relative ${imageMode === "backdrop" ? "aspect-video rounded-card-video" : "aspect-[2/3] rounded-card-poster"} group overflow-hidden shadow-md`,
+        `relative ${imageMode === "backdrop" ? "aspect-video rounded-card-video" : "aspect-[2/3] rounded-card-poster"} group group/card overflow-hidden shadow-md`,
         "lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen",
         disabledCls,
       ].join(" ")}
@@ -2633,7 +2620,11 @@ const HistoryGridCard = memo(function HistoryGridCard({
             <HistoryGroupedEpisodesIndicator count={groupCount} />
           </>
         )}
-        <HistoryHoverIndicator type={type} dateParts={watchedDate} />
+        <PosterViewerIndicator
+          favorite={favorite}
+          watched
+          userRating={userRating}
+        />
 
         {/* MÓVIL: banda inferior - solo en editMode */}
         {(!isMobile || editMode) && (
@@ -3899,9 +3890,14 @@ export default function HistoryClient() {
         advancedNeeds.votes,
     },
   );
-  const { ratings: userRatings } = useLazyWatchCountsAndRatings({
-    enabled: advancedPanelShown || advancedNeeds.userRatings,
+  // Favoritos y notas de la píldora de las tarjetas (y del filtro por mi nota).
+  const { ratings: userRatings, favorites } = useUserTitleStates({
+    skipWatchCounts: true,
+    skipWatchlist: true,
   });
+  // Los filtros solo las miran si hacen falta: así su llegada no rehace la lista.
+  const filterRatings =
+    advancedPanelShown || advancedNeeds.userRatings ? userRatings : NO_RATINGS;
   const { providersByKey, loading: loadingProviders } = useCanonicalProviders(
     historyTitleKeys,
     { enabled: advancedNeeds.providers },
@@ -3994,7 +3990,7 @@ export default function HistoryClient() {
           titleMetaByKey.get(getHistoryTitleKey(entry))?.genreIds,
         getTmdbRating: (entry) =>
           titleMetaByKey.get(getHistoryTitleKey(entry))?.voteAverage,
-        getUserRating: (entry) => userRatings.get(getHistoryTitleKey(entry)),
+        getUserRating: (entry) => filterRatings.get(getHistoryTitleKey(entry)),
         getImdbRating: (entry) => imdbScores.get(getHistoryTitleKey(entry)),
         getProviders: (entry) => providersByKey.get(getHistoryTitleKey(entry)),
         getRuntime: (entry) =>
@@ -4018,7 +4014,7 @@ export default function HistoryClient() {
       advancedYearBounds,
       getEntryYear,
       titleMetaByKey,
-      userRatings,
+      filterRatings,
       imdbScores,
       providersByKey,
       bulkWatchInstants,
@@ -5039,6 +5035,15 @@ export default function HistoryClient() {
                   // Índice global de la primera tarjeta de este grupo → cascada
                   // continua tarjeta-a-tarjeta en toda la lista (como Favoritos).
                   const baseIndex = historyCardOrder.offsets[groupIndex] ?? 0;
+                  // Favorito y nota del título (en episodios, los de la serie).
+                  // Sueltos y no en un objeto, para no romper el `memo`.
+                  const viewerProps = (entry) => {
+                    const key = getHistoryTitleKey(entry);
+                    return {
+                      favorite: favorites.has(key),
+                      userRating: userRatings.get(key) ?? null,
+                    };
+                  };
                   const renderItems = (
                     CardComponent,
                     entry,
@@ -5140,6 +5145,7 @@ export default function HistoryClient() {
                         >
                           {g.collapsedItems.map((entry, idx) =>
                             renderItems(HistoryGridCard, entry, idx, {
+                              ...viewerProps(entry),
                               imageMode: gridImageMode,
                             }),
                           )}
@@ -5158,6 +5164,7 @@ export default function HistoryClient() {
                         >
                           {g.collapsedItems.map((entry, idx) =>
                             renderItems(HistoryCompactCard, entry, idx, {
+                              ...viewerProps(entry),
                               imageMode: gridImageMode,
                             }),
                           )}

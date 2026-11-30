@@ -7,32 +7,30 @@ import { fileURLToPath } from "node:url";
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const componentPath = path.resolve(currentDirectory, "HistoryClient.jsx");
 
-test("centra de forma independiente el icono y la fecha del indicador hover", async () => {
+test("las tarjetas usan la píldora de Favoritos: favorito, visto y nota", async () => {
   const source = await readFile(componentPath, "utf8");
 
+  // Cuadrícula: dentro de la tarjeta (`group/card`).
   assert.match(
     source,
-    /className={`grid \$\{itemClassName\} shrink-0 place-items-center/,
+    /<PosterViewerIndicator\s+favorite=\{favorite\}\s+watched\s+userRating=\{userRating\}\s+\/>/,
   );
-  assert.match(source, /className={`block \$\{iconClassName\}`}/);
-  assert.match(
-    source,
-    /className={`grid \$\{dateClassName\} shrink-0 place-items-center/,
-  );
-  assert.match(
-    source,
-    /className="tabular-nums leading-none \[text-box:trim-both_cap_alphabetic\]"/,
-  );
+  assert.match(source, /group group\/card overflow-hidden/);
+  // Compacta: anclada abajo de la tarjeta que se amplía.
+  assert.match(source, /bottomOverlay=\{\s+confirmDel \? null : \(/);
+  assert.match(source, /compactIndicator\s+hoverExpand/);
+  // El indicador antiguo de tipo y fecha ya no existe.
+  assert.doesNotMatch(source, /HistoryHoverIndicator/);
 });
 
-test("mantiene las dimensiones visuales actuales del indicador", async () => {
+test("pide favoritos y notas sin descargar visionados ni pendientes", async () => {
   const source = await readFile(componentPath, "utf8");
 
-  assert.match(source, /compact \? "h-7 w-7" : "h-9 w-8"/);
   assert.match(
     source,
-    /compact \? "h-7 w-\[3\.65rem\] text-\[11px\]" : "h-9 w-16 text-sm"/,
+    /useUserTitleStates\(\{\s+skipWatchCounts: true,\s+skipWatchlist: true,/,
   );
+  assert.equal(source.match(/\.\.\.viewerProps\(entry\)/g)?.length, 2);
 });
 
 test("no reutiliza la referencia de temporada y episodio como titulo provisional", async () => {

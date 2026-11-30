@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Historial: al pasar el ratón por una tarjeta (cuadrícula y compacta, escritorio) sale la misma píldora que en Favoritos —favorito, visto y tu nota, con la misma animación— en vez del tipo y la fecha. En los episodios, el favorito y la nota son los de la serie. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
 - Fichas: en el modal «Actividad de amigos», «Leer más» ya enseña la reseña completa; antes se cortaba a los 280 caracteres. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Fichas: bajo el título del modal «Actividad de amigos» ya solo sale cuántos usuarios tienen actividad («3 usuarios con actividad»), sin sus nombres. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Ficha de película y serie: el texto de la sinopsis va alineado a la izquierda en todos los tamaños; antes iba justificado. → [Componentes](docs/frontend/components.md)

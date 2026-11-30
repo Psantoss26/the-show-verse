@@ -70,6 +70,8 @@ import {
 //                  `group-data-[sv-hover]/hover-overlay:`, que se apaga al
 //                  EMPEZAR el cierre (no con el `:hover` de la tarjeta, que ya
 //                  no lo envuelve).
+//   bottomOverlay: segundo overlay, siempre anclado abajo, para las tarjetas
+//                  que ya ocupan `fixedOverlay` con algo en la esquina.
 //
 // CONTENIDO DE TAMAÑO FIJO. Dentro de la tarjeta, todo se escala con ella
 // durante el FLIP: un indicador se encogía al arrancar y crecía hasta su
@@ -234,6 +236,13 @@ function overlayTarget(geometry, anchor) {
   return anchor === "bottom" ? geometry.bottom : geometry.corner;
 }
 
+// Lleva cada overlay (`[elemento, anclaje]`) a su sitio en la tarjeta ampliada.
+function expandOverlays(overlays, geometry, transition) {
+  for (const [overlay, anchor] of overlays) {
+    moveOverlay(overlay, overlayTarget(geometry, anchor), transition);
+  }
+}
+
 // DELANTE HASTA ACABAR DE CERRARSE. Las páginas elevan la celda de la
 // tarjeta con su propio `:hover` (p. ej. `relative z-0 hover:z-[50]` en
 // Favoritos): ese contexto de apilamiento encierra el z-index de la tarjeta.
@@ -283,11 +292,13 @@ export default function HoverExpandCard({
   onPointerLeave,
   fixedOverlay = null,
   overlayAnchor = "top-left",
+  bottomOverlay = null,
   children,
   ...props
 }) {
   const cardRef = useRef(null);
   const overlayRef = useRef(null);
+  const bottomOverlayRef = useRef(null);
   const shadowRef = useRef(null);
   const anchorRef = useRef(overlayAnchor);
   useEffect(() => {
@@ -307,6 +318,14 @@ export default function HoverExpandCard({
   const hoverStackRef = useRef(null);
   const pinnedStackRef = useRef([]);
   const stackFrameRef = useRef(0);
+
+  // Los overlays montados, con el anclaje de cada uno (solo refs: vale dentro
+  // de los `useCallback` sin dependencias).
+  const overlays = () =>
+    [
+      [overlayRef.current, anchorRef.current],
+      [bottomOverlayRef.current, "bottom"],
+    ].filter(([overlay]) => overlay);
 
   const clearLeaveTimer = () => {
     if (leaveTimerRef.current) {
@@ -345,7 +364,7 @@ export default function HoverExpandCard({
     if (geometryRef.current) setZoomBox(el, geometryRef.current.zoomRest);
     grownRef.current = false;
     el.classList.remove(styles.expanded);
-    restOverlay(overlayRef.current);
+    overlays().forEach(([overlay]) => restOverlay(overlay));
     syncShadow(el, shadowRef.current, "");
   }, []);
 
@@ -367,11 +386,11 @@ export default function HoverExpandCard({
     if (!el.classList.contains(styles.expanded)) {
       geometryRef.current = measureExpansion(el);
       el.classList.add(styles.expanded);
-      if (overlayRef.current) overlayRef.current.dataset.expanded = "";
+      overlays().forEach(([overlay]) => { overlay.dataset.expanded = ""; });
     }
     // Estado «señalada» del overlay (`group-data-[sv-hover]/hover-overlay:`):
     // entra con la ampliación y se va al EMPEZAR el cierre.
-    if (overlayRef.current) overlayRef.current.dataset.svHover = "";
+    overlays().forEach(([overlay]) => { overlay.dataset.svHover = ""; });
     const geometry = geometryRef.current;
     if (!grownRef.current) {
       // Escala visible ahora sobre el tamaño de reposo: 1 desde reposo, o la
@@ -383,7 +402,7 @@ export default function HoverExpandCard({
       grownRef.current = true;
       if (reduced) {
         el.style.transform = "";
-        moveOverlay(overlayRef.current, overlayTarget(geometry, anchorRef.current));
+        expandOverlays(overlays(), geometry);
         syncShadow(el, shadowRef.current, "1");
         return;
       }
@@ -402,11 +421,7 @@ export default function HoverExpandCard({
     el.style.transition = `transform ${DURATION_MS}ms ${EASING}`;
     el.style.transform = "";
     syncShadow(el, shadowRef.current, "1");
-    moveOverlay(
-      overlayRef.current,
-      overlayTarget(geometry, anchorRef.current),
-      `translate ${DURATION_MS}ms ${EASING}`,
-    );
+    expandOverlays(overlays(), geometry, `translate ${DURATION_MS}ms ${EASING}`);
   }, []);
 
   const collapse = useCallback(() => {
@@ -414,7 +429,7 @@ export default function HoverExpandCard({
     if (!el || !el.classList.contains(styles.expanded)) return;
     const gesture = (gestureRef.current += 1);
     const geometry = geometryRef.current;
-    if (overlayRef.current) delete overlayRef.current.dataset.svHover;
+    overlays().forEach(([overlay]) => { delete overlay.dataset.svHover; });
 
     const finish = () => {
       if (gestureRef.current !== gesture) return;
@@ -426,7 +441,7 @@ export default function HoverExpandCard({
       el.style.transform = "";
       setZoomBox(el, geometry.zoomRest);
       grownRef.current = false;
-      restOverlay(overlayRef.current);
+      overlays().forEach(([overlay]) => restOverlay(overlay));
       syncShadow(el, shadowRef.current, "");
     };
 
@@ -463,7 +478,9 @@ export default function HoverExpandCard({
     el.style.transition = `transform ${collapseTransition}`;
     el.style.transform = "";
     syncShadow(el, shadowRef.current, "0");
-    moveOverlay(overlayRef.current, "0px 0px", `translate ${collapseTransition}`);
+    overlays().forEach(([overlay]) =>
+      moveOverlay(overlay, "0px 0px", `translate ${collapseTransition}`),
+    );
     // Al pararse deja la capa superior (`expanded`). `transitionend` no llega
     // si la transición se interrumpe o no arranca: el temporizador lo cubre.
     const onEnd = (event) => {
@@ -593,7 +610,7 @@ export default function HoverExpandCard({
     if (geometryRef.current) setZoomBox(el, geometryRef.current.zoomRest);
     grownRef.current = false;
     el.classList.remove(styles.expanded);
-    restOverlay(overlayRef.current);
+    overlays().forEach(([overlay]) => restOverlay(overlay));
     syncShadow(el, shadowRef.current, "");
   }, [enabled]);
 
@@ -624,6 +641,11 @@ export default function HoverExpandCard({
       {fixedOverlay ? (
         <div ref={overlayRef} className={`group/hover-overlay ${styles.fixedOverlay}`}>
           {fixedOverlay}
+        </div>
+      ) : null}
+      {bottomOverlay ? (
+        <div ref={bottomOverlayRef} className={`group/hover-overlay ${styles.fixedOverlay}`}>
+          {bottomOverlay}
         </div>
       ) : null}
     </div>

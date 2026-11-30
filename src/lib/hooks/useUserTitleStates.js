@@ -83,7 +83,9 @@ async function loadKeySet(url, field, signal) {
   );
 }
 
-export default function useUserTitleStates() {
+// `skipWatchCounts` / `skipWatchlist`: para páginas que no pintan esa parte
+// (en Historial todo está visto y no hay marcador de pendiente).
+export default function useUserTitleStates({ skipWatchCounts = false, skipWatchlist = false } = {}) {
   const { session, account, hydrated } = useAuth();
   const [watchCounts, setWatchCounts] = useState(EMPTY_MAP);
   const [ratings, setRatings] = useState(EMPTY_MAP);
@@ -107,12 +109,12 @@ export default function useUserTitleStates() {
     // parte, sin esperar a las demás.
     const apply = (promise, setter) =>
       promise.then((value) => { if (!signal.aborted) setter(value); }).catch(() => {});
-    apply(loadWatchCounts(signal), setWatchCounts);
+    if (!skipWatchCounts) apply(loadWatchCounts(signal), setWatchCounts);
     apply(loadRatings({ isShowverse, accountId, session, signal }), setRatings);
     apply(loadKeySet("/api/tmdb/account/favorite", "favorites", signal), setFavorites);
-    apply(loadKeySet("/api/tmdb/account/watchlist", "watchlist", signal), setWatchlist);
+    if (!skipWatchlist) apply(loadKeySet("/api/tmdb/account/watchlist", "watchlist", signal), setWatchlist);
     return () => controller.abort();
-  }, [signedIn, session, accountId, isShowverse]);
+  }, [signedIn, session, accountId, isShowverse, skipWatchCounts, skipWatchlist]);
 
   // Cambios hechos en esta pestaña (ficha rápida, otras páginas).
   useEffect(() => {
