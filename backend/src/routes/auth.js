@@ -1122,11 +1122,15 @@ export default async function authRoutes(fastify) {
       .where(eq(connectedAccounts.userId, req.user.id));
 
     const connections = ['tmdb', 'google', 'trakt', 'netflix'].map((provider) => {
-      const conn = accounts.find((a) => a.provider === provider && a.metadata?.syncMode === 'browser-extension')
-        || accounts.find((a) => a.provider === provider);
+      const browserConn = accounts.find((a) => a.provider === provider && a.metadata?.syncMode === 'browser-extension');
+      const conn = browserConn || accounts.find((a) => a.provider === provider);
       return {
         provider,
         connected: !!conn,
+        // Netflix: la app Android también guarda filas `netflix`. La tarjeta
+        // de la extensión del navegador solo cuenta la suya: sin ella, el token
+        // de la extensión no vale (ni para Netflix ni para el envío a Letterboxd).
+        ...(provider === 'netflix' ? { browserLinked: !!browserConn } : {}),
         email: conn?.metadata?.email || (conn?.providerUid?.startsWith("mobile:") ? "Android" : conn?.providerUid) || null,
         metadata: conn?.metadata || {},
       };

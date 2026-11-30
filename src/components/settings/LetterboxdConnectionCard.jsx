@@ -22,6 +22,7 @@ import {
   writeLastAutoSync,
 } from "@/lib/letterboxd/sync";
 import LetterboxdSyncConfirmModal from "@/components/settings/LetterboxdSyncConfirmModal";
+import { useAuth } from "@/context/AuthContext";
 
 const EXTENSION_INSTALL_URL =
   process.env.NEXT_PUBLIC_NETFLIX_EXTENSION_URL ||
@@ -77,6 +78,7 @@ function describeSync(sync) {
 
 export default function LetterboxdConnectionCard({ className = "", onOpenImport }) {
   const inputId = useId();
+  const { user } = useAuth();
   const [connection, setConnection] = useState(null);
   const [username, setUsername] = useState("");
   const [busy, setBusy] = useState("");
@@ -251,7 +253,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
     setError("");
     setMessage("");
     try {
-      const result = await requestLetterboxdPush();
+      const result = await requestLetterboxdPush({ email: user?.email, userId: user?.id });
       await refreshConnection();
       setMessage(
         result.sent
@@ -265,7 +267,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
     } finally {
       setBusy("");
     }
-  }, [refreshConnection]);
+  }, [refreshConnection, user?.email, user?.id]);
 
   const disconnect = useCallback(async () => {
     const json = await run("disconnect", "/api/letterboxd/connection", { method: "DELETE" });

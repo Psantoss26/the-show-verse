@@ -2388,7 +2388,9 @@ function ProfileSettingsClient() {
   };
 
   const netflixAccountInfo = connections.find((c) => c.provider === "netflix");
-  const isNetflixConnected = !!netflixAccountInfo?.connected;
+  // Solo la vinculación de la extensión del navegador (las filas de la app
+  // Android no la sustituyen). Backend antiguo sin el campo: `connected`.
+  const isNetflixConnected = netflixAccountInfo?.browserLinked ?? !!netflixAccountInfo?.connected;
 
   return (
     // Fuera de escritorio el hueco del navbar inferior ya lo reserva el layout

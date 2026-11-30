@@ -105,10 +105,64 @@ export async function requestLetterboxdExport() {
  * «Enviar ahora»: la extensión envía ya a Letterboxd la cola pendiente, sin
  * esperar a su pasada de cada 2 minutos. Devuelve { sent, failed, skipped }.
  */
-export async function requestLetterboxdPush() {
-  const response =
+function askExtensionPush() {
+  return (async () =>
     (await viaExtensionId({ action: "letterboxdPush" }, EXPORT_TIMEOUT_MS)) ||
-    (await viaDomEvents("request-letterboxd-push", "response-letterboxd-push", EXPORT_TIMEOUT_MS));
+    (await viaDomEvents("request-letterboxd-push", "response-letterboxd-push", EXPORT_TIMEOUT_MS)))();
+}
+
+/**
+ * Vuelve a vincular la extensión de este navegador con la cuenta (el mismo
+ * paso que «Conectar» en Plataformas de streaming): un token nuevo en el
+ * servidor y guardado en la extensión. Hace falta cuando el token que guarda
+ * la extensión ya no existe (se borró su vinculación): sin él la extensión no
+ * puede leer la cola de envíos y nada llega a Letterboxd.
+ */
+export async function relinkShowVerseExtension({ email, userId } = {}) {
+  let deviceId;
+  try {
+    deviceId = window.localStorage.getItem("tsv.streaming.browserDeviceId");
+    if (!deviceId) {
+      deviceId = crypto.randomUUID();
+      window.localStorage.setItem("tsv.streaming.browserDeviceId", deviceId);
+    }
+  } catch {
+    deviceId = crypto.randomUUID();
+  }
+  const bindEmail = email || `tsv-${userId || "user"}@users.theshowverse.local`;
+  const res = await fetch("/api/netflix/connect", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: bindEmail, deviceId, profileName: "Streaming" }),
+  }).catch(() => null);
+  const json = res ? await res.json().catch(() => ({})) : {};
+  if (!res?.ok || !json.syncToken) return false;
+  const payload = { syncToken: json.syncToken, email: bindEmail, profileName: "Streaming" };
+  const bound =
+    (await viaExtensionId({ action: "storeSyncConfig", origin: window.location.origin, ...payload }, PING_TIMEOUT_MS * 4)) ||
+    (await new Promise((resolve) => {
+      const timer = window.setTimeout(() => {
+        document.removeEventListener("response-netflix-bind", onResponse);
+        resolve(null);
+      }, 6000);
+      function onResponse(event) {
+        window.clearTimeout(timer);
+        document.removeEventListener("response-netflix-bind", onResponse);
+        resolve(event?.detail || null);
+      }
+      document.addEventListener("response-netflix-bind", onResponse);
+      document.dispatchEvent(new CustomEvent("request-netflix-bind", { detail: payload }));
+    }));
+  if (bound?.success) window.dispatchEvent(new CustomEvent("netflix-connection-changed", { detail: { connected: true } }));
+  return Boolean(bound?.success);
+}
+
+export async function requestLetterboxdPush({ email, userId } = {}) {
+  let response = await askExtensionPush();
+  // Token de la extensión rechazado: se vuelve a vincular sola y se reintenta.
+  if (response && !response.success && response.code === "unauthorized") {
+    if (await relinkShowVerseExtension({ email, userId })) response = await askExtensionPush();
+  }
   if (!response) {
     throw new LetterboxdSyncError(
       "no_extension",
@@ -119,7 +173,9 @@ export async function requestLetterboxdPush() {
     const message =
       response.code === "not_logged_in"
         ? "Inicia sesión en letterboxd.com en este navegador para enviar tus cambios."
-        : response.error || "No se pudo enviar a Letterboxd.";
+        : response.code === "unauthorized"
+          ? "La extensión no está vinculada a tu cuenta. Vincúlala en Plataformas de streaming y vuelve a intentarlo."
+          : response.error || "No se pudo enviar a Letterboxd.";
     throw new LetterboxdSyncError(response.code || "push", message);
   }
   return {
