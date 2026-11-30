@@ -43,7 +43,8 @@ test('película: visto, nota, favorito, reseña y media del círculo', () => {
   assert.equal(ana.favorite, true);
   const luis = r.items.find((i) => i.user.username === 'luis');
   assert.equal(luis.user.displayName, 'luis');
-  assert.equal(luis.review.truncated, true);
+  // La reseña llega entera: el recorte de 4 líneas lo pone el cliente.
+  assert.equal(luis.review.body, 'x'.repeat(400));
   assert.equal(luis.review.spoiler, true);
   assert.equal(r.items.find((i) => i.user.username === 'eva').status, 'planned');
   // Quien tiene reseña va primero.

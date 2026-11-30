@@ -26,7 +26,6 @@ import { countByInstant, isRealInstant, time } from './realActivityInstant.js';
 
 // Cota defensiva: con más cuentas seguidas, las más recientes.
 export const FOLLOWING_TITLE_MAX = 500;
-const REVIEW_SNIPPET = 280;
 
 /** Episodios emitidos por temporada (sin especiales) a partir de la ficha de TMDb. */
 export function airedEpisodeCounts(metadata) {
@@ -104,11 +103,10 @@ export function buildFollowingTitleActivity(input) {
     if (!person) continue;
     // La más reciente de cada persona.
     if (!person.review || time(row.at) > time(person.review.at)) {
-      const body = String(row.body || '').trim();
       person.review = {
         id: row.id,
-        body: body.length > REVIEW_SNIPPET ? `${body.slice(0, REVIEW_SNIPPET).trimEnd()}…` : body,
-        truncated: body.length > REVIEW_SNIPPET,
+        // Entera: ReviewQuote la recorta a 4 líneas y «Leer más» la despliega.
+        body: String(row.body || '').trim(),
         spoiler: Boolean(row.spoiler),
         likes: Number(row.likes || 0),
         at: row.at,

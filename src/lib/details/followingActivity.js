@@ -9,49 +9,11 @@ export function formatScore(value) {
   return numberFormatter.format(Number(value) || 0);
 }
 
-function nameOf(item) {
-  return item?.user?.displayName || item?.user?.username || "Alguien";
-}
-
-/** "Ana", "Ana y Luis", "Ana, Luis y Eva", "Ana, Luis y 3 más". */
-export function joinNames(items, max = 2) {
-  const names = (items || []).map(nameOf);
-  if (names.length <= 1) return names[0] || "";
-  if (names.length === 2) return `${names[0]} y ${names[1]}`;
-  if (names.length === 3 && max >= 2) return `${names[0]}, ${names[1]} y ${names[2]}`;
-  return `${names.slice(0, max).join(", ")} y ${names.length - max} más`;
-}
-
-/**
- * Frase principal de la franja de la cabecera. Prioriza lo más útil para
- * decidir: quién la ha visto; si nadie, quién la está viendo; si no, quién la
- * tiene pendiente, quién la ha puntuado o a quién le gusta; como último
- * recurso, cualquier interacción.
- */
+/** Subtítulo del modal: cuántos usuarios tienen actividad, sin sus nombres. */
 export function summarySentence(data) {
-  const items = data?.items || [];
-  if (!items.length) return "";
-  const watched = items.filter((item) => item.watched);
-  const planned = items.filter((item) => !item.watched && item.watchlist);
-  if (watched.length) {
-    const watching = watched.filter((item) => item.status === "watching");
-    if (watching.length === watched.length) {
-      return `${joinNames(watching)} ${watching.length === 1 ? "la está viendo" : "la están viendo"}`;
-    }
-    return `${joinNames(watched)} ${watched.length === 1 ? "la ha visto" : "la han visto"}`;
-  }
-  if (planned.length) {
-    return `${joinNames(planned)} ${planned.length === 1 ? "la tiene pendiente" : "la tienen pendiente"}`;
-  }
-  const rated = items.filter((item) => item.rating != null);
-  if (rated.length) {
-    return `${joinNames(rated)} ${rated.length === 1 ? "la ha puntuado" : "la han puntuado"}`;
-  }
-  const favorites = items.filter((item) => item.favorite);
-  if (favorites.length) {
-    return `Le${favorites.length === 1 ? "" : "s"} gusta a ${joinNames(favorites)}`;
-  }
-  return `${joinNames(items)} ${items.length === 1 ? "se ha fijado en ella" : "se han fijado en ella"}`;
+  const count = data?.items?.length || 0;
+  if (!count) return "";
+  return `${count} ${count === 1 ? "usuario" : "usuarios"} con actividad`;
 }
 
 /** Datos secundarios de la franja (chips cortos). */

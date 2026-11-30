@@ -5,7 +5,6 @@ import {
   activityMarks,
   episodeLabel,
   primaryMark,
-  joinNames,
   relativeTime,
   statusLabel,
   summaryChips,
@@ -18,33 +17,13 @@ import {
 
 const person = (name, extra = {}) => ({ user: { username: name.toLowerCase(), displayName: name }, ...extra });
 
-test("nombres en castellano natural", () => {
-  assert.equal(joinNames([person("Ana")]), "Ana");
-  assert.equal(joinNames([person("Ana"), person("Luis")]), "Ana y Luis");
-  assert.equal(joinNames([person("Ana"), person("Luis"), person("Eva")]), "Ana, Luis y Eva");
-  assert.equal(joinNames([1, 2, 3, 4, 5].map((n) => person(`P${n}`))), "P1, P2 y 3 más");
-});
-
-test("frase de la cabecera: visto antes que pendiente", () => {
+test("la cabecera solo cuenta usuarios con actividad, sin nombres", () => {
   const watched = person("Ana", { watched: { plays: 1 }, status: "watched" });
   const planned = person("Luis", { watchlist: true, status: "planned" });
-  assert.equal(summarySentence({ items: [watched, planned] }), "Ana la ha visto");
-  assert.equal(summarySentence({ items: [planned] }), "Luis la tiene pendiente");
-  const watching = person("Eva", { watched: { episodes: 3 }, status: "watching" });
-  assert.equal(summarySentence({ items: [watching] }), "Eva la está viendo");
+  assert.equal(summarySentence({ items: [watched] }), "1 usuario con actividad");
+  assert.equal(summarySentence({ items: [watched, planned] }), "2 usuarios con actividad");
   assert.equal(summarySentence({ items: [] }), "");
-});
-
-test("la cabecera identifica favoritos y puntuaciones de una o varias personas", () => {
-  const favorite = person("Ana", { favorite: true });
-  const anotherFavorite = person("Luis", { favorite: true });
-  const rated = person("Eva", { rating: 0 });
-  const anotherRated = person("Leo", { rating: 8 });
-  const listed = person("Irene", { lists: [{}] });
-  assert.equal(summarySentence({ items: [favorite, listed] }), "Le gusta a Ana");
-  assert.equal(summarySentence({ items: [favorite, anotherFavorite] }), "Les gusta a Ana y Luis");
-  assert.equal(summarySentence({ items: [rated, listed] }), "Eva la ha puntuado");
-  assert.equal(summarySentence({ items: [rated, anotherRated] }), "Eva y Leo la han puntuado");
+  assert.equal(summarySentence(null), "");
 });
 
 test("chips: media de notas sin repetir pendientes", () => {
