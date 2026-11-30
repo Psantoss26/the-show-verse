@@ -3091,6 +3091,21 @@ html[data-android-app] .sv-ergrid-label::before {
   );
 }
 
+/* CRISTAL QUE SE DESPLAZA EN EL HISTORIAL (app de Android): la píldora de fecha
+   de cada grupo y el indicador de episodios agrupados de las tarjetas van sin
+   `backdrop-filter` en la APK. Con el Historial lleno había ~31 visibles a la
+   vez (Favoritos, 5), y cada una se rehace en cada fotograma mientras se
+   desliza: el desplazamiento táctil iba a tirones. Encima de tarjetas y del
+   fondo oscuro el desenfoque apenas se nota; el indicador, sobre la portada,
+   lleva un tinte más opaco para seguir leyéndose. */
+html[data-android-app] .sv-history-scroll-glass {
+  backdrop-filter: none;
+}
+
+html[data-android-app] .sv-history-grouped-badge {
+  background-color: rgba(6, 46, 34, 0.82);
+}
+
 .sv-topbar {
   transition:
     background-color 300ms,

@@ -78,6 +78,7 @@ import {
   historyEpisodeStillSrcSet,
   readResolvedSeasonMetadata,
 } from "@/lib/history/episodeSeasonMetadata";
+import { reuseCollapsedEntries } from "@/lib/history/reuseCollapsedEntries";
 import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import { ControlledOptionsSheet, OptionsSheetTrigger, SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
@@ -809,7 +810,7 @@ function getHistoryIndicatorClass({
 function HistoryGroupedEpisodesIndicator({ count, compact = false, className = "" }) {
   return (
     <div
-      className={`pointer-events-none absolute left-0 top-0 z-30 flex items-center justify-center rounded-br-2xl bg-emerald-500/15 text-emerald-300 shadow-sm backdrop-blur-md ${compact ? "p-1.5 sm:p-2" : "p-2 sm:p-2.5"} ${className}`}
+      className={`pointer-events-none absolute left-0 top-0 z-30 flex items-center justify-center rounded-br-2xl bg-emerald-500/15 text-emerald-300 shadow-sm backdrop-blur-md sv-history-scroll-glass sv-history-grouped-badge ${compact ? "p-1.5 sm:p-2" : "p-2 sm:p-2.5"} ${className}`}
       aria-hidden="true"
     >
       <div className={`flex items-center font-bold ${compact ? "gap-1 text-[10px] sm:text-xs" : "gap-1 text-xs sm:text-sm"}`}>
@@ -4169,12 +4170,26 @@ export default function HistoryClient() {
     }));
   }, [sorted, groupBy]);
 
-  // Agrupar episodios consecutivos de la misma serie
+  // Agrupar episodios consecutivos de la misma serie. collapseConsecutive crea
+  // un objeto nuevo por tarjeta en cada cálculo: sin reutilizar el anterior
+  // cuando su grupo no cambia, cargar la tanda siguiente al deslizar volvía a
+  // renderizar TODAS las tarjetas ya pintadas (su memo nunca acertaba) y el
+  // desplazamiento táctil daba tirones de cientos de ms en la APK.
+  const collapsedEntryCacheRef = useRef(new Map());
   const groupedWithCollapse = useMemo(() => {
-    return grouped.map((g) => ({
+    const previous = collapsedEntryCacheRef.current;
+    const next = new Map();
+    const result = grouped.map((g) => ({
       ...g,
-      collapsedItems: collapseConsecutive(g.items),
+      collapsedItems: reuseCollapsedEntries(
+        collapseConsecutive(g.items),
+        previous,
+        next,
+        getHistoryId,
+      ),
     }));
+    collapsedEntryCacheRef.current = next;
+    return result;
   }, [grouped]);
 
   // Índice GLOBAL de cada tarjeta (para la cascada continua tarjeta-a-tarjeta,
@@ -4188,6 +4203,10 @@ export default function HistoryClient() {
     }
     return { offsets, total: acc };
   }, [groupedWithCollapse]);
+
+  // Las tarjetas solo leen el total al montar (`> 30` → cascada más corta).
+  // Se acota para que no cambie con cada tanda cargada y no rompa su memo.
+  const historyStaggerTotal = Math.min(historyCardOrder.total, 31);
 
   // Firma del ORDEN visible para <FlipReorder> (grupo de cada tarjeta incluido).
   // Cargar la página siguiente solo AÑADE al final: si la firma nueva empieza
@@ -5052,7 +5071,7 @@ export default function HistoryClient() {
                               entry={entry}
                               busy={false}
                               index={baseIndex + idx}
-                              totalItems={historyCardOrder.total}
+                              totalItems={historyStaggerTotal}
                               animateWithin={historyEntranceCount}
                               editMode={editMode}
                               isMobile={isMobile}
@@ -5081,7 +5100,7 @@ export default function HistoryClient() {
                         busy={mutatingId === `del:${getHistoryId(entry)}`}
                         onRemoveFromHistory={removeFromHistory}
                         index={baseIndex + idx}
-                        totalItems={historyCardOrder.total}
+                        totalItems={historyStaggerTotal}
                         animateWithin={historyEntranceCount}
                         editMode={editMode}
                         isMobile={isMobile}
@@ -5096,7 +5115,7 @@ export default function HistoryClient() {
                     <div key={g.key}>
                       <div className="flex items-center gap-3 py-1.5 sm:py-4 mb-2">
                         <div className="h-px flex-1 bg-gradient-to-r from-transparent via-emerald-500/40 to-emerald-500/15" />
-                        <div className="relative overflow-hidden inline-flex max-w-[80%] items-center gap-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg px-4 py-1.5 text-xs sm:text-sm">
+                        <div className="relative overflow-hidden inline-flex max-w-[80%] items-center gap-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg sv-history-scroll-glass shadow-lg px-4 py-1.5 text-xs sm:text-sm">
                           <span className="relative z-10 truncate font-black uppercase tracking-wide text-emerald-100 drop-shadow-sm">
                             {formatDateHeader(g.date, groupBy)}
                           </span>
