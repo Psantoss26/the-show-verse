@@ -809,7 +809,7 @@ function LibraryMediaCard({
         >
           {/* Como la fila de lista de Favoritos (TitleRow): backdrop 16:9 sin
               fondo propio, título y datos a su lado. */}
-            <div className="w-[180px] sm:w-[280px] aspect-video rounded-lg overflow-hidden relative shadow-md shrink-0">
+            <div className="w-[180px] sm:w-[280px] aspect-video rounded-card overflow-hidden relative shadow-md shrink-0">
               {renderMedia()}
             </div>
             <div className="flex-1 min-w-0">
@@ -853,7 +853,7 @@ function LibraryMediaCard({
           <HoverExpandCard
             as="article"
             cellClassName={aspectRatio}
-            className={`group rounded-lg overflow-hidden shadow-md ${canOpen ? "cursor-pointer" : ""}`}
+            className={`group rounded-card overflow-hidden shadow-md ${canOpen ? "cursor-pointer" : ""}`}
             enabled={canOpen && enableHoverLift}
             onClick={openItem}
           >
@@ -878,7 +878,7 @@ function LibraryMediaCard({
     >
       <div className="block">
         <article
-          className={`relative ${aspectRatio} group rounded-xl overflow-hidden shadow-md lg:hover:shadow-amber-900/20 transition-shadow duration-300 sv-card-sheen ${canOpen ? "cursor-pointer" : ""}`}
+          className={`relative ${aspectRatio} group rounded-card overflow-hidden shadow-md lg:hover:shadow-amber-900/20 transition-shadow duration-300 sv-card-sheen ${canOpen ? "cursor-pointer" : ""}`}
           onClick={openItem}
         >
           {renderMedia()}

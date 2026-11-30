@@ -109,7 +109,7 @@ function PosterTile({ media, users, actions, latestAt, tz, onOpen, entrance }) {
         className="group block w-full text-left focus-visible:outline-none"
       >
         <span className="relative block transition-transform duration-200 group-hover:-translate-y-0.5">
-          <span className="block overflow-hidden rounded-lg group-focus-visible:ring-2 group-focus-visible:ring-pink-400">
+          <span className="block overflow-hidden rounded-card group-focus-visible:ring-2 group-focus-visible:ring-pink-400">
             <Poster media={media} size="w342" className="aspect-[2/3] w-full" />
           </span>
           {/* Foto de quien lo vio pegada a la esquina inferior izquierda,

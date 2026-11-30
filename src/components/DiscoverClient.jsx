@@ -947,7 +947,7 @@ function DiscoverCard({
           imdbRating={imdbScore}
           showTitleMeta
           media={image}
-          mediaClassName="aspect-video w-[180px] sm:w-[280px] rounded-lg shadow-md"
+          mediaClassName="aspect-video w-[180px] sm:w-[280px] rounded-card shadow-md"
           className="relative overflow-hidden"
           surface="card"
         />
@@ -961,7 +961,7 @@ function DiscoverCard({
         <Link href={href} prefetch={false} onClick={onPreviewClick} {...intentProps} className="block">
           <HoverExpandCard
             cellClassName={aspectRatio}
-            className="group overflow-hidden rounded-lg shadow-md"
+            className="group overflow-hidden rounded-card shadow-md"
           >
             <HoverExpandZoom>{image}</HoverExpandZoom>
             <DiscoverHoverIndicator
@@ -980,7 +980,7 @@ function DiscoverCard({
     <div ref={shellRef} className={shellClassName} data-flip-key={flipKey} data-discover-card="">
       <Link href={href} prefetch={false} onClick={onPreviewClick} {...intentProps} className="block">
         <div
-          className={`relative ${aspectRatio} group rounded-xl overflow-hidden shadow-md lg:hover:shadow-orange-900/20 transition-shadow duration-300 sv-card-sheen`}
+          className={`relative ${aspectRatio} group rounded-card overflow-hidden shadow-md lg:hover:shadow-orange-900/20 transition-shadow duration-300 sv-card-sheen`}
         >
           {image}
           <DiscoverHoverIndicator

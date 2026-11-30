@@ -1091,7 +1091,7 @@ const InProgressCard = memo(function InProgressCard({
     <div className={enterClass("sv-progress-card-in").trim() || undefined} style={enterStyle(animDelay)}>
       <Link href={href} prefetch={false} onClick={onPreviewClick} className="block group">
         <div
-          className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg transition-all duration-300 hover:shadow-xl"
+          className="relative rounded-card overflow-hidden bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg transition-all duration-300 hover:shadow-xl"
           onMouseEnter={(e) => {
             e.currentTarget.style.boxShadow = `0 20px 25px -5px rgba(${colors.accent}, 0.15), 0 8px 10px -6px rgba(${colors.accent}, 0.1)`;
           }}
@@ -1259,7 +1259,7 @@ function SkeletonCard({ viewMode = "cards" }) {
   }
 
   return (
-    <div className="rounded-2xl overflow-hidden border border-white/5 bg-zinc-900/60 animate-pulse">
+    <div className="rounded-card overflow-hidden border border-white/5 bg-zinc-900/60 animate-pulse">
       <div className="aspect-video bg-zinc-800" />
       <div className="p-4 space-y-3">
         <div className="space-y-1.5">

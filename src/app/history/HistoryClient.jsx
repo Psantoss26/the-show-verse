@@ -1511,7 +1511,7 @@ function CalendarWithPosters({
                             transition: "all 0.25s ease-out",
                           }}
                         >
-                          <div className="w-full h-full rounded-md lg:rounded-lg overflow-hidden shadow-xl shadow-black/50">
+                          <div className="w-full h-full rounded-card overflow-hidden shadow-xl shadow-black/50">
                             <Poster entry={item} className="w-full h-full" />
                           </div>
                         </div>
@@ -1607,7 +1607,7 @@ function CalendarDrawerGroup({ entry, title, type, range }) {
         className="w-full flex items-center gap-3.5 p-2.5 hover:bg-white/5 transition-colors"
       >
         <div className="w-[56px] h-[84px] shrink-0 relative">
-          <div className="absolute inset-0 rounded-lg overflow-hidden shadow-md">
+          <div className="absolute inset-0 rounded-card overflow-hidden shadow-md">
             <Poster entry={entry} className="w-full h-full" />
           </div>
           <div className="absolute top-1 right-1 z-10 flex items-center gap-0.5 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-600 text-white shadow-lg">
@@ -1739,7 +1739,7 @@ function DayItemsList({ items }) {
         href={href || "#"} prefetch
         className="flex items-center gap-3.5 p-2.5 rounded-xl hover:bg-white/5 transition-colors group/row"
       >
-        <div className="w-[56px] h-[84px] shrink-0 rounded-lg overflow-hidden shadow-md">
+        <div className="w-[56px] h-[84px] shrink-0 rounded-card overflow-hidden shadow-md">
           <Poster entry={entry} className="w-full h-full" />
         </div>
         <div className="flex-1 min-w-0">
@@ -2755,7 +2755,7 @@ function EpisodeSubItem({
   };
 
   return (
-    <div className="group/subitem relative overflow-hidden rounded-2xl border border-white/5 bg-white/[0.02] transition-all duration-300 hover:border-white/10 hover:bg-white/[0.06]">
+    <div className="group/subitem relative overflow-hidden rounded-card border border-white/5 bg-white/[0.02] transition-all duration-300 hover:border-white/10 hover:bg-white/[0.06]">
       <Link
         href={href || "#"} prefetch
         onClick={onPreviewClick}

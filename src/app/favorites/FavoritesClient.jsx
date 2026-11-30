@@ -1687,7 +1687,7 @@ function CardSkeleton({ mode = "poster" }) {
 
   return (
     <div
-      className={`relative ${wrapAspect} w-full overflow-hidden rounded-xl bg-neutral-900 shadow-lg ring-1 ring-white/5`}
+      className={`relative ${wrapAspect} w-full overflow-hidden rounded-card bg-neutral-900 shadow-lg ring-1 ring-white/5`}
     >
       <div className="absolute inset-0 bg-gradient-to-br from-neutral-800/50 via-neutral-900/50 to-neutral-800/50 animate-pulse" />
       <div

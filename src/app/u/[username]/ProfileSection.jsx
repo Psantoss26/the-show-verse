@@ -245,8 +245,8 @@ const PROFILE_REVIEW_POSTER_CLASS =
 // container queries porque el perfil también se pinta en el panel lateral.
 const ACTIVITY_BACKDROP_CLASS =
   "aspect-video w-[8.9rem] rounded-card @[1280px]/detail-page:w-[10.67rem] @[1536px]/detail-page:w-[12.45rem]";
-const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} rounded-lg`;
-const ACTIVITY_REVIEW_POSTER_CLASS = `${PROFILE_REVIEW_POSTER_CLASS} rounded-lg`;
+const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} rounded-card`;
+const ACTIVITY_REVIEW_POSTER_CLASS = `${PROFILE_REVIEW_POSTER_CLASS} rounded-card`;
 
 // Los eventos de Perfil pueden representar un episodio sin cambiar el tipo
 // público de la serie (`tv`). Conservamos la serie como ficha padre, pero la
@@ -1119,7 +1119,7 @@ function ActivityReview({ item, actor, compact = false, posterList = false, back
         ) : (
           <>
             <ActivityAvatar actor={actor} />
-            <Link href={href} onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })} className="hidden h-28 w-[76px] shrink-0 self-start overflow-hidden rounded-lg bg-zinc-900 @[640px]/detail-page:block">
+            <Link href={href} onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })} className="hidden h-28 w-[76px] shrink-0 self-start overflow-hidden rounded-card bg-zinc-900 @[640px]/detail-page:block">
               {src ? (
                 <OptimizedImage src={src} alt={item.title || ""} className="h-full w-full object-cover" loading="lazy" />
               ) : (
@@ -1280,7 +1280,7 @@ function ReviewCard({ item }) {
       <Link
         href={`/details/${type}/${item.tmdbId}`}
         onClick={previewClick(item)}
-        className={`${PROFILE_REVIEW_POSTER_CLASS} flex-shrink-0 overflow-hidden rounded-lg shadow-sm`}
+        className={`${PROFILE_REVIEW_POSTER_CLASS} flex-shrink-0 overflow-hidden rounded-card shadow-sm`}
       >
         {src ? (
           <OptimizedImage src={src} alt={item.title || ""} className="h-full w-full object-cover" loading="lazy" />
@@ -1453,7 +1453,7 @@ function ProfileMediaListItem({ item, showStars, viewerState, compact = false, s
       onClick={previewClick(item, { mediaType: type })}
       className={`group flex min-w-0 items-center ${PROFILE_LIST_ROW_CLASS} ${LIST_ROW_SURFACE} ${LIST_ROW_SURFACE_HOVER}`}
     >
-      <span className={`${sizeClass} shrink-0 overflow-hidden rounded-lg`}>
+      <span className={`${sizeClass} shrink-0 overflow-hidden rounded-card`}>
         {src ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${src}`} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
       </span>
       <span className="min-w-0 flex-1">
@@ -1496,7 +1496,7 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
   const cardClassName = `flex w-full min-w-0 items-center ${PROFILE_LIST_ROW_CLASS} text-left transition-colors hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70`;
   const cardContent = (
     <>
-      <span className={`${PROFILE_LIST_POSTER_CLASS} shrink-0 overflow-hidden rounded-lg`}>
+      <span className={`${PROFILE_LIST_POSTER_CLASS} shrink-0 overflow-hidden rounded-card`}>
         {src ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${src}`} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
       </span>
       <span className="min-w-0 flex-1">
@@ -1556,7 +1556,7 @@ function DiaryGroupedEpisodeRow({ item, stillPath }) {
     : `/details/tv/${item.tmdbId}`;
 
   return (
-    <div className="group/subitem relative overflow-hidden rounded-2xl border border-white/5 bg-white/[0.02] transition-all duration-300 hover:border-white/10 hover:bg-white/[0.06]">
+    <div className="group/subitem relative overflow-hidden rounded-card border border-white/5 bg-white/[0.02] transition-all duration-300 hover:border-white/10 hover:bg-white/[0.06]">
       <Link
         href={href}
         onClick={previewClick(item, { mediaType: "tv", episode: getEpisodePreview(item) })}

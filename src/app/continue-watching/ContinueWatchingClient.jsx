@@ -782,7 +782,7 @@ const ProgressCard = memo(function ProgressCard({
       <motion.div initial={isBackNav ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35, delay: isBackNav ? 0 : animDelay, ease: "easeOut" }}>
         <Link href={href} prefetch={false} onClick={onPreviewClick} draggable={false} className={`relative block overflow-hidden [-webkit-tap-highlight-color:transparent] group ${LIST_ROW_SURFACE} ${LIST_ROW_SURFACE_HOVER}`}>
           <div className={`relative flex items-center gap-2 sm:gap-6 p-1.5 sm:p-4 ${canDelete ? "pr-12 sm:pr-14" : ""}`}>
-            <div data-meta-thumb="" className="w-[var(--meta-thumb,180px)] sm:w-[280px] aspect-video rounded-lg overflow-hidden relative shadow-md bg-zinc-900 shrink-0">
+            <div data-meta-thumb="" className="w-[var(--meta-thumb,180px)] sm:w-[280px] aspect-video rounded-card overflow-hidden relative shadow-md bg-zinc-900 shrink-0">
               <SmartImage item={item} kind="backdrop" alt={title} />
             </div>
             <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5 pr-2.5 sm:pr-0">
@@ -868,7 +868,7 @@ const ProgressCard = memo(function ProgressCard({
     return (
       <motion.div initial={isBackNav ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35, delay: isBackNav ? 0 : animDelay, ease: "easeOut" }}>
         <Link href={href} prefetch={false} onClick={onPreviewClick} draggable={false} className="block [-webkit-tap-highlight-color:transparent]">
-          <div className={`relative ${imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"} group rounded-xl overflow-hidden bg-zinc-900 shadow-md lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen`}>
+          <div className={`relative ${imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"} group rounded-card overflow-hidden bg-zinc-900 shadow-md lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen`}>
             <SmartImage item={item} kind={imageMode} alt={title} />
 
             <ContinueWatchingPosterHoverIndicator
@@ -915,7 +915,7 @@ const ProgressCard = memo(function ProgressCard({
     <motion.div initial={isBackNav ? false : { opacity: 0, y: 30, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.4, delay: isBackNav ? 0 : animDelay, ease: [0.25, 0.46, 0.45, 0.94] }}>
       <Link href={href} prefetch={false} onClick={onPreviewClick} draggable={false} aria-label={title} className="block group [-webkit-tap-highlight-color:transparent]">
         <div
-          className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg transition-all duration-300 hover:shadow-xl"
+          className="relative rounded-card overflow-hidden bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg transition-all duration-300 hover:shadow-xl"
           onMouseEnter={(e) => {
             e.currentTarget.style.boxShadow = `0 20px 25px -5px rgba(${colors.accent}, 0.15), 0 8px 10px -6px rgba(${colors.accent}, 0.1)`;
           }}
@@ -1950,13 +1950,13 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
                       type="button"
                       onClick={() => handleSelect(item)}
                       disabled={alreadyAdded || Boolean(addingKey)}
-                      className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border p-3 text-left transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
+                      className={`group relative flex w-full items-center gap-3 overflow-hidden rounded-card border p-3 text-left transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${
                         alreadyAdded
                           ? "cursor-default border-emerald-500/20 bg-emerald-500/[0.03]"
                           : "border-white/5 bg-white/[0.02] hover:border-white/10 hover:bg-white/[0.06] active:scale-[0.98]"
                       } disabled:opacity-70`}
                     >
-                      <div className="h-[72px] w-12 shrink-0 overflow-hidden rounded-lg border border-white/10 bg-zinc-900">
+                      <div className="h-[72px] w-12 shrink-0 overflow-hidden rounded-card border border-white/10 bg-zinc-900">
                         {poster ? (
                           <OptimizedImage
                             src={poster}
@@ -2155,7 +2155,7 @@ function AddProgressConfig({
     <form onSubmit={onSubmit} className="space-y-4">
       {/* Título elegido */}
       <div className="flex items-center gap-4 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 p-3 shadow-lg">
-        <div className="h-24 w-16 shrink-0 overflow-hidden rounded-xl bg-zinc-900 shadow-md">
+        <div className="h-24 w-16 shrink-0 overflow-hidden rounded-card bg-zinc-900 shadow-md">
           {poster ? (
             <OptimizedImage src={poster} alt="" width={128} height={192} className="h-full w-full object-cover" />
           ) : (

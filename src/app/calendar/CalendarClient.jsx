@@ -526,7 +526,7 @@ const CalendarCompactCard = memo(function CalendarCompactCard({
       <Link href={item.href} className="block">
         <HoverExpandCard
           cellClassName="aspect-[2/3]"
-          className="compact-card group overflow-hidden rounded-lg bg-zinc-900 shadow-md"
+          className="compact-card group overflow-hidden rounded-card bg-zinc-900 shadow-md"
         >
           <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
             <HoverExpandZoom>

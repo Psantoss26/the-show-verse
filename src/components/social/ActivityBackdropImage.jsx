@@ -77,11 +77,11 @@ function PersonPortrait({ item, alt }) {
         <OptimizedImage
           src={photo}
           alt={alt}
-          className="aspect-[2/3] h-full w-auto rounded-lg object-cover"
+          className="aspect-[2/3] h-full w-auto rounded-card object-cover"
           loading="lazy"
         />
       ) : (
-        <span className="flex aspect-[2/3] h-full items-center justify-center rounded-lg bg-zinc-900 text-zinc-700">
+        <span className="flex aspect-[2/3] h-full items-center justify-center rounded-card bg-zinc-900 text-zinc-700">
           <ImageOff className="h-5 w-5" aria-hidden="true" />
         </span>
       )}

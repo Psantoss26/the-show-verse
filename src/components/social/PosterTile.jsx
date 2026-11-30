@@ -159,7 +159,11 @@ export default function PosterTile({ item, showStars = false, viewerState, starI
         // Sin fondo en la caja que recorta: un gris aquí asoma como filo claro en
         // el canto (antialias del recorte). Las cuadrículas grandes llevan el
         // mismo brillo diagonal en hover que Favoritos (`sheen`).
-        className={`overflow-hidden shadow-md ${hoverExpand ? "rounded-lg" : "rounded-xl"}${sheen && !hoverExpand ? " sv-card-sheen" : ""}`}
+        // El MISMO radio en todas las vistas (y en móvil y en escritorio):
+        // `rounded-card` (8 px). Antes la rejilla usaba `rounded-xl`
+        // (12 px) y la compacta `rounded-lg`, así el mismo póster se veía
+        // más redondeado según la vista y el dispositivo.
+        className={`overflow-hidden shadow-md rounded-card${sheen && !hoverExpand ? " sv-card-sheen" : ""}`}
         enabled={hoverExpand}
         overlayAnchor="bottom"
         fixedOverlay={hoverExpand ? viewerIndicator : null}
