@@ -62,11 +62,11 @@ import { careerRange, formatCareerRange } from "@/lib/actor/careerRange";
 import MobileFiltersPanel from "@/components/ui/MobileFiltersPanel";
 import MobileOptionsSheet, { SheetAction, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
-import RecommendationHoverIndicator from "@/components/details/RecommendationHoverIndicator";
+import { PosterViewerIndicator } from "@/components/social/PosterTile";
+import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
 import { useAuth } from "@/context/AuthContext";
 import { titleStateKey, useViewerTitleStates } from "@/components/social/useViewerTitleStates";
-import { getMediaAccountStates, getExternalIds } from "@/lib/api/tmdb";
-import { fetchImdbRatingByImdb } from "@/lib/api/imdbRatings";
+import { getMediaAccountStates } from "@/lib/api/tmdb";
 import ActorCollageBackground from "@/components/details/ActorCollageBackground";
 import {
   creditPopularityScore,
@@ -109,14 +109,17 @@ const ACTOR_HERO_MIN_SPACER_RATIO = 1;
 const ACTOR_COVER_EDGE_BAND_PX = 160;
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const TMDB_BASE = "https://api.themoviedb.org/3";
-// Estilo de "borde" de las tarjetas de contenido: SIN borde en reposo + anillo
-// EMERALD inset (2.5px) en hover, vía pseudo-elemento `after`. Misma receta que las
-// secciones de Reparto y Recomendaciones de DetailsClient, pero con el verde
-// dominante de ActorDetails (emerald-500) en vez del amarillo dorado. Se aplica
-// sobre el elemento redondeado hovereado (por eso `hover:after`, no
-// `group-hover:after`, que es un gotcha conocido con `after`).
-const CARD_HOVER_RING =
-  "after:pointer-events-none after:absolute after:inset-0 after:z-30 after:rounded-[inherit] after:content-[''] after:transition-shadow after:duration-300 hover:after:shadow-[inset_0_0_0_2.5px_rgba(16,185,129,0.95)]";
+// Superficie de las tarjetas de contenido: la de Películas y Series favoritas
+// del Perfil (PosterTile con `sheen`): radio `rounded-card`, sombra, sin borde
+// ni anillo y el brillo diagonal `.sv-card-sheen` al pasar el ratón.
+const ACTOR_CARD_SURFACE = "overflow-hidden rounded-card shadow-md sv-card-sheen";
+// Tarjetas que no son títulos (Premios, Fotos, En medios): las de DetailsClient
+// (Premios y «Portadas y fondos»): sube 4 px, se aclara y sombra dorada tenue
+// al pasar el ratón; la imagen hace el zoom nítido `sv-crisp-zoom`.
+const ACTOR_EXTRA_CARD_SURFACE =
+  "group overflow-hidden rounded-card shadow-md transform-gpu transition-all duration-300 motion-reduce:transition-none hover:-translate-y-1 hover:brightness-110 hover:shadow-yellow-900/20";
+const ACTOR_EXTRA_CARD_ZOOM =
+  "transition-transform duration-500 ease-out sv-crisp-zoom [--sv-zoom:1.08] group-hover:scale-100";
 
 function ActorActionButton({ title, activeColor, tone, ...props }) {
   return <ListDetailsActionButton {...props} label={title} tone={tone || activeColor} />;
@@ -1342,13 +1345,13 @@ function ActorRowCarousel({ children, variant = "poster" }) {
 
 /**
  * PosterCard (CONOCIDO POR, TÍTULOS VISTOS, CRÉDITOS EN PANTALLA)
- * Mismo diseño y estilo de indicador hover que las tarjetas de Colección en DetailsClient.
+ * Misma tarjeta, brillo e indicador hover que Películas y Series favoritas del
+ * Perfil (PosterTile): píldora de cristal con favorito/pendiente, visto y nota.
  */
 function PosterCard({
   item,
   viewerStates,
   accountStates,
-  imdbRatings,
   onPrefetchHover,
 }) {
   const title = item?.title || item?.name || "Sin título";
@@ -1372,17 +1375,16 @@ function PosterCard({
 
   const isFavorite = Boolean(viewerState?.favorite || accountState?.favorite);
   const isWatchlist = Boolean(viewerState?.watchlist || accountState?.watchlist);
+  const isWatched = Boolean(viewerState?.watched);
   const rawRating = viewerState?.rating ?? accountState?.rating;
   const userRating =
     typeof rawRating === "number" && Number.isFinite(rawRating) && rawRating > 0
       ? rawRating
       : null;
-  const imdbRating = imdbRatings?.[key] ?? null;
-  const tmdbRating = item?.vote_average ?? null;
 
   const handleHover = () => {
     if (onPrefetchHover) {
-      onPrefetchHover(item, mediaType, isFavorite);
+      onPrefetchHover(item, mediaType);
     }
   };
 
@@ -1390,46 +1392,51 @@ function PosterCard({
     <Link
       href={href}
       prefetch={false}
-      className="group relative block w-full bg-zinc-900 rounded-xl overflow-hidden shadow-md transition-all duration-300"
+      className="group/card relative block w-full"
       aria-label={title}
       title={title}
       onMouseEnter={handleHover}
       onFocus={handleHover}
     >
-      <div
-        className={`relative aspect-[2/3] overflow-hidden rounded-card bg-zinc-900 shadow-md transition-all duration-300 lg:hover:shadow-emerald-900/20 ${CARD_HOVER_RING}`}
+      <HoverExpandCard
+        cellClassName="aspect-[2/3]"
+        className={ACTOR_CARD_SURFACE}
+        enabled={false}
       >
-        {poster && !err ? (
-          <OptimizedImage
-            src={poster}
-            alt={title}
-            className="w-full h-full object-cover transition-transform duration-500 ease-out sv-crisp-zoom [--sv-zoom:1.1] group-hover:scale-100"
-            loading="lazy"
-            decoding="async"
-            onError={() => setErr(true)}
-          />
-        ) : posterPending ? (
-          <div className="h-full w-full bg-zinc-900" />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-zinc-800 text-zinc-600">
-            {mediaType === "movie" ? (
-              <Film className="h-9 w-9 opacity-60" />
-            ) : (
-              <TvIcon className="h-9 w-9 opacity-60" />
-            )}
-          </div>
-        )}
+        <HoverExpandZoom>
+          {poster && !err ? (
+            <OptimizedImage
+              src={poster}
+              alt={title}
+              className="h-full w-full object-cover"
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              onError={() => setErr(true)}
+            />
+          ) : posterPending ? (
+            <div className="h-full w-full bg-zinc-900" />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700">
+              {mediaType === "movie" ? (
+                <Film className="h-7 w-7 opacity-50" />
+              ) : (
+                <TvIcon className="h-7 w-7 opacity-50" />
+              )}
+            </div>
+          )}
+        </HoverExpandZoom>
 
-        <RecommendationHoverIndicator
+        <PosterViewerIndicator
           favorite={isFavorite}
           watchlist={isWatchlist}
+          watched={isWatched}
           userRating={userRating}
-          tmdbRating={tmdbRating}
-          imdbRating={imdbRating}
+          indicatorSize="profile"
         />
 
         <span className="sr-only">{title}</span>
-      </div>
+      </HoverExpandCard>
     </Link>
   );
 }
@@ -1460,7 +1467,7 @@ function AwardCard({ item }) {
 
   return (
     <article
-      className={`mt-3 block group relative rounded-xl overflow-hidden shadow-md lg:hover:shadow-emerald-900/20 transition-all duration-300 ${CARD_HOVER_RING}`}
+      className={`relative mt-3 block bg-zinc-900 ${ACTOR_EXTRA_CARD_SURFACE}`}
     >
       <div
         className="aspect-[2/3] overflow-hidden relative flex flex-col"
@@ -1499,7 +1506,7 @@ function AwardCard({ item }) {
             Si el texto ocupa mucho, el logo se encoge (`min-h-0`). */}
         <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center px-2 pt-2 sm:px-4 sm:pt-8">
           {imageSrc ? (
-            <div className="flex aspect-square max-h-full w-[85%] items-center justify-center">
+            <div className="flex aspect-square max-h-full w-[85%] items-center justify-center transform-gpu transition-transform duration-500 ease-out motion-reduce:transition-none group-hover:scale-110">
               <OptimizedImage
                 key={imageSrc}
                 src={imageSrc}
@@ -1518,7 +1525,7 @@ function AwardCard({ item }) {
               />
             </div>
           ) : (
-            <div className="flex aspect-square max-h-full w-[85%] items-center justify-center">
+            <div className="flex aspect-square max-h-full w-[85%] items-center justify-center transform-gpu transition-transform duration-500 ease-out motion-reduce:transition-none group-hover:scale-110">
               {result === "winner" ? (
                 <Trophy className="h-[85%] w-[85%] text-yellow-300 drop-shadow-[0_8px_20px_rgba(0,0,0,0.6)]" />
               ) : (
@@ -1558,22 +1565,16 @@ function AwardCard({ item }) {
 
 function PhotoCard({ image }) {
   return (
-    <motion.a
+    <a
       href={tmdbImg(image.file_path, "original")}
       target="_blank"
       rel="noreferrer"
-      className={`group relative z-0 block aspect-[2/3] overflow-hidden rounded-card bg-zinc-900 hover:z-[60] focus:z-[60] focus:outline-none ${CARD_HOVER_RING}`}
-      whileHover={{
-        y: -7,
-        boxShadow:
-          "0 20px 45px -24px rgba(16,185,129,0.72), 0 18px 32px -28px rgba(0,0,0,0.9)",
-      }}
-      transition={{ type: "spring", stiffness: 360, damping: 26 }}
+      className={`relative block aspect-[2/3] bg-zinc-900 focus:outline-none ${ACTOR_EXTRA_CARD_SURFACE}`}
     >
       <OptimizedImage
         src={tmdbImg(image.file_path, "w500")}
         alt=""
-        className="h-full w-full object-cover transition-transform duration-500 sv-crisp-zoom [--sv-zoom:1.06] group-hover:scale-100"
+        className={`h-full w-full object-cover ${ACTOR_EXTRA_CARD_ZOOM}`}
         loading="lazy"
         decoding="async"
       />
@@ -1581,7 +1582,7 @@ function PhotoCard({ image }) {
       <div className="absolute bottom-2 right-2 rounded bg-black/65 px-2 py-1 font-mono text-[10px] text-white opacity-0 backdrop-blur transition-opacity group-hover:opacity-100">
         {image.width}x{image.height}
       </div>
-    </motion.a>
+    </a>
   );
 }
 
@@ -1747,25 +1748,19 @@ function TaggedMediaCard({ image, width, height }) {
   const title = image?.media?.title || image?.media?.name || "";
 
   return (
-    <motion.a
+    <a
       href={tmdbImg(image.file_path, "original")}
       target="_blank"
       rel="noreferrer"
       // Tamaño de su página justificada (TaggedMediaRow), con la proporción
       // de la imagen: sin recortes ni bandas.
-      className={`group relative z-0 block shrink-0 overflow-hidden rounded-2xl bg-zinc-900/60 hover:z-[60] focus:z-[60] focus:outline-none ${CARD_HOVER_RING}`}
+      className={`relative block shrink-0 bg-zinc-900/60 focus:outline-none ${ACTOR_EXTRA_CARD_SURFACE}`}
       style={{ width, height }}
-      whileHover={{
-        y: -7,
-        boxShadow:
-          "0 20px 45px -24px rgba(16,185,129,0.72), 0 18px 32px -28px rgba(0,0,0,0.9)",
-      }}
-      transition={{ type: "spring", stiffness: 360, damping: 26 }}
     >
       <OptimizedImage
         src={tmdbImg(image.file_path, "w780")}
         alt=""
-        className="h-full w-full object-cover transition-transform duration-500 sv-crisp-zoom [--sv-zoom:1.06] group-hover:scale-100"
+        className={`h-full w-full object-cover ${ACTOR_EXTRA_CARD_ZOOM}`}
         loading="lazy"
         decoding="async"
       />
@@ -1778,7 +1773,7 @@ function TaggedMediaCard({ image, width, height }) {
           <p className="line-clamp-1 text-xs font-bold text-white">{title}</p>
         </div>
       )}
-    </motion.a>
+    </a>
   );
 }
 
@@ -2746,20 +2741,12 @@ export default function ActorDetails({
   const actorAccountStatesRef = useRef({});
   const actorAccountStateInFlightRef = useRef(new Set());
 
-  const [actorImdbRatings, setActorImdbRatings] = useState({});
-  const actorImdbRatingsRef = useRef({});
-  const actorImdbRatingInFlightRef = useRef(new Set());
-
   useEffect(() => {
     actorAccountStatesRef.current = actorAccountStates;
   }, [actorAccountStates]);
 
-  useEffect(() => {
-    actorImdbRatingsRef.current = actorImdbRatings;
-  }, [actorImdbRatings]);
-
   const handlePrefetchHover = useCallback(
-    async (item, mediaType, isFavorite) => {
+    async (item, mediaType) => {
       if (!item?.id) return;
 
       if (session && account?.id && session !== "showverse") {
@@ -2790,42 +2777,6 @@ export default function ActorDetails({
           }
         }
       }
-
-      if (!isFavorite) {
-        const key = `${mediaType}:${item.id}`;
-        if (
-          !Object.prototype.hasOwnProperty.call(
-            actorImdbRatingsRef.current,
-            key
-          ) &&
-          !actorImdbRatingInFlightRef.current.has(key)
-        ) {
-          actorImdbRatingInFlightRef.current.add(key);
-          try {
-            const ext =
-              item?.imdb_id || item?.imdbId
-                ? null
-                : await getExternalIds(mediaType, item.id);
-            const imdbId =
-              item?.imdb_id || item?.imdbId || ext?.imdb_id || null;
-            if (imdbId) {
-              const payload = await fetchImdbRatingByImdb(imdbId, {
-                timeoutMs: 5_000,
-              });
-              const rating = Number(payload?.rating);
-              const nextRating =
-                Number.isFinite(rating) && rating > 0 ? rating : null;
-              setActorImdbRatings((prev) => ({ ...prev, [key]: nextRating }));
-            } else {
-              setActorImdbRatings((prev) => ({ ...prev, [key]: null }));
-            }
-          } catch {
-            setActorImdbRatings((prev) => ({ ...prev, [key]: null }));
-          } finally {
-            actorImdbRatingInFlightRef.current.delete(key);
-          }
-        }
-      }
     },
     [account?.id, session]
   );
@@ -2838,11 +2789,10 @@ export default function ActorDetails({
         item={c}
         viewerStates={actorViewerStates}
         accountStates={actorAccountStates}
-        imdbRatings={actorImdbRatings}
         onPrefetchHover={handlePrefetchHover}
       />
     ),
-    [actorViewerStates, actorAccountStates, actorImdbRatings, handlePrefetchHover],
+    [actorViewerStates, actorAccountStates, handlePrefetchHover],
   );
 
   // VISTAS LATERALES de las secciones (como en DetailsClient): pulsar el
@@ -3477,8 +3427,7 @@ export default function ActorDetails({
                           item={item}
                           viewerStates={actorViewerStates}
                           accountStates={actorAccountStates}
-                          imdbRatings={actorImdbRatings}
-                          onPrefetchHover={handlePrefetchHover}
+                                            onPrefetchHover={handlePrefetchHover}
                         />
                       ))}
                     </ActorRowCarousel>
@@ -3505,8 +3454,7 @@ export default function ActorDetails({
                           item={item}
                           viewerStates={actorViewerStates}
                           accountStates={actorAccountStates}
-                          imdbRatings={actorImdbRatings}
-                          onPrefetchHover={handlePrefetchHover}
+                                            onPrefetchHover={handlePrefetchHover}
                         />
                       ))}
                     </ActorRowCarousel>

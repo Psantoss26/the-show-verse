@@ -56,36 +56,11 @@ function clampScore(score) {
   return Number.isNaN(num) ? null : Math.max(0, Math.min(10, num));
 }
 
-export default function PosterTile({ item, showStars = false, viewerState, starIconClassName, compactIndicator = false, indicatorSize = "default", hoverExpand = false, cornerOverlay = null, fixedIndicator = false, showFixedIndicator = true, sheen = false, backdrop = false, backdropSizes, onClick }) {
-  const [failed, setFailed] = useState(false);
-  const previewClick = usePreviewOpen();
-  const mediaType = mediaTypeOf(item);
-  // Portada elegida en la ficha del título (no en temporadas sueltas, que
-  // tienen la suya).
-  const rawType = item?.mediaType ?? item?.media_type ?? item?.type;
-  const ownPoster = useOwnCardPoster(
-    mediaType,
-    rawType === "season" ? null : item?.tmdbId || item?.id,
-  );
-  const src = tmdbPoster(ownPoster || item?.posterPath || item?.poster_path);
-  const title = item?.title || item?.name || "";
-
-  const { favorite, watchlist, watched, userRating } =
-    resolvePosterViewerState({
-      item,
-      viewerState,
-      showStars,
-      fixedIndicator,
-    });
-
-  const tmdbScore = clampScore(item?.vote_average ?? item?.voteAverage ?? item?.tmdbScore ?? item?.tmdb_rating ?? item?.rating);
-  const imdbScore = clampScore(item?.imdbScore ?? item?.imdb_score ?? item?.imdbRating ?? item?.imdb_rating ?? item?._imdb?.rating);
-
-  const hasUserRating = userRating != null && Number(userRating) > 0;
-  const hasCollectionIndicator = favorite || watchlist;
-  const hasViewerIndicators = hasCollectionIndicator || watched || hasUserRating;
+// Tamaños de la píldora de estado (favorito o pendiente, visto y nota propia)
+// según la variante de la tarjeta.
+function posterIndicatorClasses({ compactIndicator = false, indicatorSize = "default", fixedIndicator = false }) {
   const useProfileIndicatorSize = indicatorSize === "profile";
-  const useCompactSize = compactIndicator;
+  const useCompactSize = Boolean(compactIndicator);
   const useResponsiveFixedSize = Boolean(fixedIndicator) && !compactIndicator;
   const indicatorItemClassName = useCompactSize
     ? "h-6 w-7 sm:h-6.5 sm:w-7.5"
@@ -115,9 +90,40 @@ export default function PosterTile({ item, showStars = false, viewerState, starI
       ? "h-8 w-9 text-lg"
       : "h-9 w-10 text-xl";
 
-  // Con `hoverExpand` va en `fixedOverlay` de HoverExpandCard, fuera de la
-  // tarjeta: dentro heredaba su escala y crecía al cerrarse.
-  const viewerIndicator = hasViewerIndicators ? (
+  return {
+    itemClassName: indicatorItemClassName,
+    iconClassName: indicatorIconClassName,
+    ratingClassName: indicatorRatingClassName,
+    useCompactSize,
+    useProfileIndicatorSize,
+  };
+}
+
+// Píldora de cristal de las tarjetas de Favoritos del Perfil: aparece al pasar
+// el ratón (sube y crece en 360 ms) con favorito/pendiente, visto y nota propia.
+// La usan también las tarjetas de títulos de ActorDetails.
+export function PosterViewerIndicator({
+  favorite = false,
+  watchlist = false,
+  watched = false,
+  userRating = null,
+  compactIndicator = false,
+  indicatorSize = "default",
+  fixedIndicator = false,
+  hoverExpand = false,
+}) {
+  const hasUserRating = userRating != null && Number(userRating) > 0;
+  const hasCollectionIndicator = favorite || watchlist;
+  if (!hasCollectionIndicator && !watched && !hasUserRating) return null;
+  const {
+    itemClassName: indicatorItemClassName,
+    iconClassName: indicatorIconClassName,
+    ratingClassName: indicatorRatingClassName,
+    useCompactSize,
+    useProfileIndicatorSize,
+  } = posterIndicatorClasses({ compactIndicator, indicatorSize, fixedIndicator });
+
+  return (
     <div
       className={`pointer-events-none absolute ${
         useCompactSize ? "bottom-1.5 px-1 sm:px-1.5" : useProfileIndicatorSize ? "bottom-1.5 px-1.5" : "bottom-2 px-1.5"
@@ -144,6 +150,56 @@ export default function PosterTile({ item, showStars = false, viewerState, starI
         </span>
       )}
     </div>
+  );
+}
+
+export default function PosterTile({ item, showStars = false, viewerState, starIconClassName, compactIndicator = false, indicatorSize = "default", hoverExpand = false, cornerOverlay = null, fixedIndicator = false, showFixedIndicator = true, sheen = false, backdrop = false, backdropSizes, onClick }) {
+  const [failed, setFailed] = useState(false);
+  const previewClick = usePreviewOpen();
+  const mediaType = mediaTypeOf(item);
+  // Portada elegida en la ficha del título (no en temporadas sueltas, que
+  // tienen la suya).
+  const rawType = item?.mediaType ?? item?.media_type ?? item?.type;
+  const ownPoster = useOwnCardPoster(
+    mediaType,
+    rawType === "season" ? null : item?.tmdbId || item?.id,
+  );
+  const src = tmdbPoster(ownPoster || item?.posterPath || item?.poster_path);
+  const title = item?.title || item?.name || "";
+
+  const { favorite, watchlist, watched, userRating } =
+    resolvePosterViewerState({
+      item,
+      viewerState,
+      showStars,
+      fixedIndicator,
+    });
+
+  const tmdbScore = clampScore(item?.vote_average ?? item?.voteAverage ?? item?.tmdbScore ?? item?.tmdb_rating ?? item?.rating);
+  const imdbScore = clampScore(item?.imdbScore ?? item?.imdb_score ?? item?.imdbRating ?? item?.imdb_rating ?? item?._imdb?.rating);
+
+  const hasUserRating = userRating != null && Number(userRating) > 0;
+  const hasCollectionIndicator = favorite || watchlist;
+  const hasViewerIndicators = hasCollectionIndicator || watched || hasUserRating;
+  const {
+    itemClassName: indicatorItemClassName,
+    iconClassName: indicatorIconClassName,
+    ratingClassName: indicatorRatingClassName,
+  } = posterIndicatorClasses({ compactIndicator, indicatorSize, fixedIndicator });
+
+  // Con `hoverExpand` va en `fixedOverlay` de HoverExpandCard, fuera de la
+  // tarjeta: dentro heredaba su escala y crecía al cerrarse.
+  const viewerIndicator = hasViewerIndicators ? (
+    <PosterViewerIndicator
+      favorite={favorite}
+      watchlist={watchlist}
+      watched={watched}
+      userRating={userRating}
+      compactIndicator={compactIndicator}
+      indicatorSize={indicatorSize}
+      fixedIndicator={fixedIndicator}
+      hoverExpand={hoverExpand}
+    />
   ) : null;
 
   return (
