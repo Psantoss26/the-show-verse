@@ -139,3 +139,37 @@ test("con ventana, un bloque viejo de la misma clave no se pierde al abrir otro"
   );
   assert.deepEqual(out.map((e) => e.id), [3, 2, 1]);
 });
+
+test("con sameDay, la vista importada (12:00 UTC) se une a la nota de la noche con otros en medio", () => {
+  process.env.TZ = "Europe/Madrid";
+  const a = { author: { id: "a" } };
+  const b = { author: { id: "b" } };
+  const opts = { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS, sameDay: true };
+  const events = [
+    ev(6, "favorite", { ...a, createdAt: "2026-10-31T21:59:42Z" }),
+    ev(5, "rating", { ...a, createdAt: "2026-10-31T21:59:42Z", rating: 6 }),
+    ev(4, "favorite", { ...b, createdAt: "2026-10-31T21:50:00Z" }),
+    ev(3, "rating", { ...b, createdAt: "2026-10-31T21:50:00Z", rating: 6 }),
+    ev(2, "watched", { ...a, createdAt: "2026-10-31T12:00:00Z" }),
+    ev(1, "watched", { ...b, createdAt: "2026-10-31T12:00:00Z" }),
+  ];
+  assert.equal(mergeContiguousTitleEvents(events, { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS }).length, 4);
+  const out = mergeContiguousTitleEvents(events, opts);
+  assert.deepEqual(out.map((e) => e.id), ["title:6", "title:4"]);
+  assert.ok(out.every((e) => e.titleActivity.rating === 6 && e.titleActivity.favorite && e.titleActivity.watchedCount === 1));
+});
+
+test("con sameDay, otro día fuera de la ventana sigue aparte", () => {
+  process.env.TZ = "Europe/Madrid";
+  const a = { author: { id: "a" } };
+  const like = { id: 9, type: "like_list", createdAt: "2026-10-31T08:00:00Z" };
+  const out = mergeContiguousTitleEvents(
+    [
+      ev(3, "rating", { ...a, createdAt: "2026-10-31T21:00:00Z", rating: 6 }),
+      like,
+      ev(2, "watched", { ...a, createdAt: "2026-10-30T12:00:00Z" }),
+    ],
+    { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS, sameDay: true },
+  );
+  assert.deepEqual(out.map((e) => e.id), [3, 9, 2]);
+});

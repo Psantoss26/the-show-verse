@@ -7,7 +7,8 @@
 // se hizo. En el perfil solo se unen eventos CONTIGUOS: si entre dos registros
 // del mismo título hay otro, cada uno sigue en su sitio. En Social, donde los
 // registros de varias personas se intercalan, se unen también con otros en
-// medio si caen dentro de una ventana de tiempo (`windowMs`).
+// medio si caen dentro de una ventana de tiempo (`windowMs`) o el mismo día
+// (`sameDay`).
 //
 // «Mismo título» es el mismo objetivo: la película, la serie, una temporada o
 // un episodio concreto. Ver el S01E03 y puntuar la serie son cosas distintas y
@@ -74,6 +75,14 @@ export function summarizeTitleEvents(events) {
   };
 }
 
+/** Día local del evento («2026-10-31»), o `null` si la fecha no vale. */
+function dayKey(event) {
+  const value = time(event);
+  if (!Number.isFinite(value)) return null;
+  const date = new Date(value);
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
 /** Ventana de Social para unir registros del mismo título con otros en medio. */
 export const TITLE_MERGE_WINDOW_MS = 6 * 60 * 60 * 1000;
 
@@ -88,11 +97,16 @@ export const TITLE_MERGE_WINDOW_MS = 6 * 60 * 60 * 1000;
  * puntúan el mismo título a la vez intercalan sus registros, y sin ventana
  * ninguno se unía. La entrada se queda en el sitio del más reciente.
  *
+ * Con `sameDay`, también si el evento es del mismo día (local) que alguno del
+ * bloque. Las vistas importadas llevan una hora inventada (00:00 o 12:00 UTC):
+ * ver a las «12:00» y puntuar a las 22:59 se quedaba fuera de la ventana de
+ * 6 h y salían dos filas del mismo título y persona.
+ *
  * La entrada lleva los campos del evento más reciente del bloque (título,
  * cartel, autor, fecha) y su `id` es el del primero, estable mientras el
  * bloque no cambie de cabeza.
  */
-export function mergeContiguousTitleEvents(events, { byAuthor = false, windowMs = 0 } = {}) {
+export function mergeContiguousTitleEvents(events, { byAuthor = false, windowMs = 0, sameDay = false } = {}) {
   if (!Array.isArray(events)) return [];
   const out = [];
   const blocks = [];
@@ -116,10 +130,14 @@ export function mergeContiguousTitleEvents(events, { byAuthor = false, windowMs 
       continue;
     }
     let block = current && current.key === key ? current : null;
-    if (!block && windowMs > 0) {
+    if (!block && (windowMs > 0 || sameDay)) {
       const candidate = open.get(key);
-      const last = candidate?.events.at(-1);
-      if (last && Math.abs(time(last) - time(event)) <= windowMs) block = candidate;
+      const near = candidate?.events.some(
+        (other) =>
+          (windowMs > 0 && Math.abs(time(other) - time(event)) <= windowMs) ||
+          (sameDay && dayKey(other) != null && dayKey(other) === dayKey(event)),
+      );
+      if (near) block = candidate;
     }
     if (block) {
       block.events.push(event);

@@ -556,8 +556,9 @@ function ListaEventos({ eventos, vista, mostrarAutor, yo, inicio = 0, total = ev
   const conBackdrop = vista === "backdrop-list";
   const animarHasta = estimateVisibleRows(conBackdrop ? 110 : conPoster ? 90 : 72);
   // Se unen los eventos del mismo título y autor contiguos, y también con
-  // registros de otros en medio si caen dentro de la ventana (TITLE_MERGE_WINDOW_MS).
-  const entradas = useMemo(() => mergeContiguousTitleEvents(eventos, { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS }), [eventos]);
+  // registros de otros en medio si caen dentro de la ventana (TITLE_MERGE_WINDOW_MS)
+  // o el mismo día (las vistas importadas llevan una hora inventada).
+  const entradas = useMemo(() => mergeContiguousTitleEvents(eventos, { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS, sameDay: true }), [eventos]);
   return (
     <ol role="list" className="space-y-3">
       {entradas.map((evento, indice) => {
