@@ -48,6 +48,7 @@ import PosterTile from "@/components/social/PosterTile";
 import Stars from "@/components/social/Stars";
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import ReviewQuote from "@/components/social/ReviewQuote";
+import ActivityDate from "@/components/social/ActivityDate";
 import { formatScore } from "@/lib/details/followingActivity";
 import { mergeContiguousTitleEvents, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
 import { titleStateKey, useViewerTitleStates } from "@/components/social/useViewerTitleStates";
@@ -640,7 +641,8 @@ function cacheProfileSection(cacheKey, sectionState) {
 // Social (14 px, negrita, cifras tabulares, zinc-400). Con backdrop, por debajo
 // de 640 px va bajo la frase o el título (a la derecha no cabe junto a la
 // miniatura).
-const ACTIVITY_TIME_RIGHT = "shrink-0 whitespace-nowrap text-sm font-bold tabular-nums leading-5 text-zinc-400";
+// `mr-2`: 8 px más de aire con el borde de la fila que el relleno (12/16 px).
+const ACTIVITY_TIME_RIGHT = "mr-1 @[640px]/detail-page:mr-2 shrink-0 whitespace-nowrap text-xs @[640px]/detail-page:text-sm font-bold tabular-nums leading-4 @[640px]/detail-page:leading-5 text-zinc-400";
 const ACTIVITY_TIME_BELOW = "mt-1 block text-[13px] font-bold tabular-nums leading-4 text-zinc-400";
 
 function relativeActivityTime(value) {
@@ -1171,9 +1173,7 @@ function ActivityReview({ item, actor, isSelf = false, compact = false, posterLi
             <p className="mt-3 whitespace-pre-line text-sm leading-6 text-zinc-200 @[640px]/detail-page:text-[15px] @[640px]/detail-page:leading-7">{item.body}</p>
           )}
         </div>
-        <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_RIGHT} self-start`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
-          {relativeActivityTime(item.createdAt)}
-        </time>
+        <ActivityDate value={item.createdAt} wide={relativeActivityTime(item.createdAt)} wideClassName="hidden @[640px]/detail-page:inline" narrowClassName="@[640px]/detail-page:hidden" className={`${ACTIVITY_TIME_RIGHT} self-start`} />
       </div>
     </article>
   );
@@ -1281,14 +1281,10 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
         {/* Con el backdrop, en estrecho la hora va bajo la frase: a la derecha
             le quitaba a la frase el ancho que ya ocupa la miniatura. */}
         {backdropList ? (
-          <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
-            {relativeActivityTime(item.createdAt)}
-          </time>
+          <ActivityDate value={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} />
         ) : null}
       </p>
-      <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_RIGHT} ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
-        {relativeActivityTime(item.createdAt)}
-      </time>
+      <ActivityDate value={item.createdAt} wide={relativeActivityTime(item.createdAt)} wideClassName="hidden @[640px]/detail-page:inline" narrowClassName="@[640px]/detail-page:hidden" className={`${ACTIVITY_TIME_RIGHT} ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} />
     </article>
   );
 }
@@ -1330,9 +1326,7 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
                 {target ? <span className="tabular-nums">{target}</span> : null}
               </ActivityMarksLine>
               {backdropList ? (
-                <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
-                  {relativeActivityTime(item.createdAt)}
-                </time>
+                <ActivityDate value={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} />
               ) : null}
             </div>
           </div>
@@ -1347,9 +1341,7 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
             />
           ) : null}
         </div>
-        <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_RIGHT} ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
-          {relativeActivityTime(item.createdAt)}
-        </time>
+        <ActivityDate value={item.createdAt} wide={relativeActivityTime(item.createdAt)} wideClassName="hidden @[640px]/detail-page:inline" narrowClassName="@[640px]/detail-page:hidden" className={`${ACTIVITY_TIME_RIGHT} ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} />
       </div>
     </article>
   );
@@ -1634,7 +1626,8 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
   const rating = viewerState?.rating ?? item?.rating;
   const ratingVal = Number(rating) > 0 ? Number(rating) : null;
   // Mismo lenguaje que el modal Actividad de la ficha (ActivityMarksLine): nota
-  // en ámbar y ojo verde bajo el título, y detrás el episodio y cuándo. La nota
+  // en ámbar y ojo verde bajo el título, y detrás el episodio; la fecha, a la
+  // derecha como en Actividad. La nota
   // ya no va al borde derecho de la fila.
   const marks = [
     ...(ratingVal != null ? [{ id: "rating", value: formatScore(ratingVal), label: `Nota: ${formatScore(ratingVal)}` }] : []),
@@ -1654,16 +1647,20 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
       <span className="min-w-0 flex-1">
         <span className={`block truncate ${PROFILE_LIST_TITLE_CLASS} font-bold text-white transition-colors group-hover:text-emerald-300`}>{title}</span>
         <ActivityMarksLine marks={marks} className="mt-1.5">
-          {episodeText || date ? (
-            <span className="tabular-nums">
-              {episodeText}
-              {episodeText && date ? " · " : ""}
-              {date ? <time dateTime={date.toISOString()}>{new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(date)}</time> : null}
-            </span>
-          ) : null}
+          {episodeText ? <span className="tabular-nums">{episodeText}</span> : null}
         </ActivityMarksLine>
       </span>
-      {grouped ? <ChevronRight className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" /> : null}
+      {/* La fecha, como en Actividad: a la derecha de la fila, con su estilo y
+          su texto (relativo o con año; solo día y mes en el móvil). */}
+      {date ? (
+        <ActivityDate
+          value={date}
+          wide={relativeActivityTime(date)}
+          wideClassName="hidden @[640px]/detail-page:inline"
+          narrowClassName="@[640px]/detail-page:hidden"
+          className={ACTIVITY_TIME_RIGHT}
+        />
+      ) : null}
     </>
   );
 

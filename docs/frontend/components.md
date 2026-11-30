@@ -120,6 +120,7 @@ Componentes de listas propias, colecciones TMDb y listas públicas de Trakt.
 | Archivo | Qué es |
 |---|---|
 | `PersonActivity.jsx` | Firma de la actividad de una persona: `PersonNameLine` (nombre y @; en Hoy, solo «@usuario», en gris) y `ActivityMarksLine` (nota en ámbar, iconos de lo que ha hecho y cuándo). La usan el modal «Actividad de amigos» de la ficha, las tarjetas y la lista de Hoy (`TodayFeed.jsx`) y las filas de Diario del perfil (`DiaryListItem` en `ProfileSection.jsx`). |
+| `ActivityDate.jsx` | Fecha de un registro de Actividad, Social o Diario: el texto de siempre en ancho y solo día y mes («30 nov») en el móvil; quien la usa pasa las clases del corte. |
 | `ReviewQuote.jsx` | Texto de una reseña como cita con filete naranja, recortada a 4 líneas con «Leer más» y spoilers desenfocados. La usan el modal «Actividad de amigos» y las filas de título de la Actividad del perfil y de Social. |
 
 ## `trakt/`

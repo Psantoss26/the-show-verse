@@ -90,6 +90,7 @@ import {
 import Stars from "@/components/social/Stars";
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import ReviewQuote from "@/components/social/ReviewQuote";
+import ActivityDate from "@/components/social/ActivityDate";
 import { formatScore } from "@/lib/details/followingActivity";
 import { mergeContiguousTitleEvents, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
@@ -259,11 +260,6 @@ function verboDe(evento, mostrarAutor) {
   return v[evento.type] || v.watched;
 }
 
-function tiempoTitle(fecha) {
-  const d = new Date(fecha);
-  return Number.isNaN(d.getTime()) ? undefined : d.toLocaleString("es-ES");
-}
-
 // Cartel enlazado, como `ActivityPoster` del perfil. Con `backdrop`, el
 // backdrop del título (vista «Lista con backdrop»).
 function CartelEvento({ evento, className = "", backdrop = false, size = "w185" }) {
@@ -394,22 +390,10 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
         {/* Con el backdrop, en móvil la hora va bajo la frase: a la derecha le
             quitaba a la frase el ancho que ya ocupa la miniatura. */}
         {conBackdrop ? (
-          <time
-            dateTime={evento.createdAt}
-            title={tiempoTitle(evento.createdAt)}
-            className={`${HORA_DEBAJO} sm:hidden`}
-          >
-            {relativeTime(evento.createdAt)}
-          </time>
+          <ActivityDate value={evento.createdAt} className={`${HORA_DEBAJO} sm:hidden`} />
         ) : null}
       </p>
-      <time
-        dateTime={evento.createdAt}
-        title={tiempoTitle(evento.createdAt)}
-        className={`${HORA_DERECHA} ${conBackdrop ? "hidden sm:block" : ""}`}
-      >
-        {relativeTime(evento.createdAt)}
-      </time>
+      <ActivityDate value={evento.createdAt} wide={relativeTime(evento.createdAt)} wideClassName="hidden sm:inline" narrowClassName="sm:hidden" className={`${HORA_DERECHA} ${conBackdrop ? "hidden sm:block" : ""}`} />
     </article>
   );
 }
@@ -453,9 +437,7 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
                 ) : null}
               </ActivityMarksLine>
               {conBackdrop ? (
-                <time dateTime={evento.createdAt} title={tiempoTitle(evento.createdAt)} className={`${HORA_DEBAJO} sm:hidden`}>
-                  {relativeTime(evento.createdAt)}
-                </time>
+                <ActivityDate value={evento.createdAt} className={`${HORA_DEBAJO} sm:hidden`} />
               ) : null}
             </div>
           </div>
@@ -468,13 +450,7 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
             />
           ) : null}
         </div>
-        <time
-          dateTime={evento.createdAt}
-          title={tiempoTitle(evento.createdAt)}
-          className={`${HORA_DERECHA} ${conBackdrop ? "hidden sm:block" : ""}`}
-        >
-          {relativeTime(evento.createdAt)}
-        </time>
+        <ActivityDate value={evento.createdAt} wide={relativeTime(evento.createdAt)} wideClassName="hidden sm:inline" narrowClassName="sm:hidden" className={`${HORA_DERECHA} ${conBackdrop ? "hidden sm:block" : ""}`} />
       </div>
     </article>
   );
@@ -528,9 +504,7 @@ function EventoResena({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
             </p>
           ) : null}
         </div>
-        <time dateTime={evento.createdAt} title={tiempoTitle(evento.createdAt)} className={`${HORA_DERECHA} self-start`}>
-          {relativeTime(evento.createdAt)}
-        </time>
+        <ActivityDate value={evento.createdAt} wide={relativeTime(evento.createdAt)} wideClassName="hidden sm:inline" narrowClassName="sm:hidden" className={`${HORA_DERECHA} self-start`} />
       </div>
     </article>
   );
@@ -539,7 +513,8 @@ function EventoResena({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
 // Hora de cada registro, a la derecha de la fila (14 px, negrita, cifras
 // tabulares, zinc-400). Con backdrop, en el móvil va bajo la frase o el título:
 // a la derecha le quitaba el ancho que ya ocupa la miniatura.
-const HORA_DERECHA = "shrink-0 whitespace-nowrap text-sm font-bold tabular-nums leading-5 text-zinc-400";
+// `mr-2`: 8 px más de aire con el borde de la fila que el relleno (12/16 px).
+const HORA_DERECHA = "mr-1 sm:mr-2 shrink-0 whitespace-nowrap text-xs sm:text-sm font-bold tabular-nums leading-4 sm:leading-5 text-zinc-400";
 const HORA_DEBAJO = "mt-1 block text-[13px] font-bold tabular-nums leading-4 text-zinc-400";
 
 // Zona de cada registro (eventos y reseñas): el fondo de las filas de las
