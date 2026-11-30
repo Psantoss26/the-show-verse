@@ -85,20 +85,36 @@ function cardPayload(recap, user) {
 // una franja de otro color: los bordes se veían deformados al taparla.
 // RENDIJA DEL FINAL: con la curva de frenado, la que entra pasa los últimos
 // fotogramas a 1-2 px del borde del marco y por esa rendija asomaba la que
-// sale (una línea azul al tapar con una pantalla negra). Por eso cada
-// pantalla alarga su fondo con una sombra sólida hacia el borde por el que
-// avanza (SLIDE_LEAD px): viaja en la misma capa, así que la rendija queda
-// siempre tapada con su color, y el marco recorta el sobrante al llegar.
+// sale (una línea azul al tapar con una pantalla negra). Por eso el fondo de
+// cada pantalla es un único rectángulo SLIDE_LEAD px más ancho por cada lado
+// (el contenido va en un hijo recortado al tamaño del marco): la rendija queda
+// tapada con su color y el marco recorta el sobrante al llegar. No vale una
+// sombra (box-shadow) para alargarlo: deja una costura entre la sombra y el
+// fondo por la que, con GPU, asomaba la que sale como una línea de colores.
+// Los desplazamientos se calculan sobre el ancho del marco (100 % - 2 lados).
+// LÍNEA DEL BORDE DEL CONTENIDO: mientras la pantalla está en posiciones
+// fraccionarias, las capas animadas de dentro (el fondo de película con Ken
+// Burns bajo el negro del avance) se salían 1 px de su recorte y pintaban una
+// columna de colores en el borde. Durante el deslizamiento, dos franjas del
+// color de la pantalla (edgeGuardVariants) tapan los bordes del contenido;
+// al llegar se apagan, así que en reposo no recortan nada.
 const SLIDE_EASE = [0.22, 1, 0.36, 1];
 const SLIDE_DURATION = 0.5;
 const instantZ = { zIndex: { duration: 0 } };
 const SLIDE_LEAD = 48;
 
+const EDGE_GUARD = 5;
+const edgeGuardVariants = {
+  enter: { opacity: 1 },
+  center: { opacity: 0, transition: { delay: SLIDE_DURATION, duration: 0 } },
+  exit: { opacity: 1, transition: { duration: 0 } },
+};
+
 const slideVariants = {
-  enter: (direction) => ({ transform: `translateX(${direction * 100}%)`, opacity: 1, zIndex: 2 }),
-  center: { transform: "translateX(0%)", opacity: 1, zIndex: 2, transition: { duration: SLIDE_DURATION, ease: SLIDE_EASE, ...instantZ } },
+  enter: (direction) => ({ transform: `translateX(calc((100% - ${2 * SLIDE_LEAD}px) * ${direction}))`, opacity: 1, zIndex: 2 }),
+  center: { transform: "translateX(calc((100% - " + 2 * SLIDE_LEAD + "px) * 0))", opacity: 1, zIndex: 2, transition: { duration: SLIDE_DURATION, ease: SLIDE_EASE, ...instantZ } },
   exit: (direction) => ({
-    transform: `translateX(${direction * -30}%)`,
+    transform: `translateX(calc((100% - ${2 * SLIDE_LEAD}px) * ${direction * -0.3}))`,
     opacity: 1,
     zIndex: 1,
     transition: { duration: SLIDE_DURATION, ease: SLIDE_EASE, ...instantZ },
@@ -415,22 +431,35 @@ export default function RecapStory({ recap, user, onClose }) {
               exit="exit"
               aria-roledescription="diapositiva"
               aria-label={`${index + 1} de ${slides.length}: ${slide.label}`}
-              className="absolute inset-0 overflow-hidden"
-              style={{ background: theme.bg, color: theme.fg, boxShadow: `${-direction * SLIDE_LEAD}px 0 0 ${theme.bg}` }}
+              className="absolute inset-y-0"
+              style={{ left: -SLIDE_LEAD, right: -SLIDE_LEAD, background: theme.bg, color: theme.fg }}
             >
-              <Component
-                recap={recap}
-                theme={theme}
-                user={user}
-                started={started}
-                onStart={start}
-                muted={muted}
-                onToggleMute={toggleMute}
-                onReplay={() => goTo(1)}
-                onShare={onShare}
-                shareState={shareState}
-              />
-              <Grain />
+              <div className="absolute inset-y-0 overflow-hidden" style={{ left: SLIDE_LEAD, right: SLIDE_LEAD }}>
+                <Component
+                  recap={recap}
+                  theme={theme}
+                  user={user}
+                  started={started}
+                  onStart={start}
+                  muted={muted}
+                  onToggleMute={toggleMute}
+                  onReplay={() => goTo(1)}
+                  onShare={onShare}
+                  shareState={shareState}
+                />
+                <Grain />
+              </div>
+              {reduceMotion
+                ? null
+                : [SLIDE_LEAD - 2, null].map((left) => (
+                    <motion.div
+                      key={left === null ? "right" : "left"}
+                      aria-hidden="true"
+                      variants={edgeGuardVariants}
+                      className="pointer-events-none absolute inset-y-0"
+                      style={{ width: EDGE_GUARD, background: theme.bg, ...(left === null ? { right: SLIDE_LEAD - 2 } : { left }) }}
+                    />
+                  ))}
             </motion.section>
           </AnimatePresence>
 
