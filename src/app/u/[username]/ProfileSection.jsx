@@ -1313,9 +1313,24 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
   );
   const marksLine = (
     <ActivityMarksLine marks={marks} className="mt-1.5">
-      {target ? <span className="tabular-nums">{target}</span> : null}
+      {target || hasReview ? (
+        <>
+          {target ? <span className="tabular-nums">{target}</span> : null}
+          {/* Con reseña, en estrecho la fecha sigue a las marcas en vez de ir
+              a la derecha de la fila. */}
+          {hasReview ? (
+            <span className="@[640px]/detail-page:hidden">
+              {target ? " · " : null}
+              <ActivityDate value={item.createdAt} className="tabular-nums" />
+            </span>
+          ) : null}
+        </>
+      ) : null}
     </ActivityMarksLine>
   );
+  // En estrecho, la fecha no va a la derecha con backdrop (va bajo las
+  // marcas) ni con reseña (va en la línea de las marcas).
+  const noRightDateNarrow = backdropList || hasReview;
   const dateBelow = backdropList ? (
     <ActivityDate value={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} />
   ) : null;
@@ -1337,7 +1352,6 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
               <div className="min-w-0 flex-1">
                 {title}
                 {marksLine}
-                {dateBelow}
               </div>
             </div>
             <ReviewQuote review={review} size="lg" lines={2} className="mt-2 min-w-0" />
@@ -1352,7 +1366,7 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
             </div>
           </div>
         )}
-        <ActivityDate value={item.createdAt} wide={relativeActivityTime(item.createdAt)} wideClassName="hidden @[640px]/detail-page:inline" narrowClassName="@[640px]/detail-page:hidden" className={`${ACTIVITY_TIME_RIGHT} ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} />
+        <ActivityDate value={item.createdAt} wide={relativeActivityTime(item.createdAt)} wideClassName="hidden @[640px]/detail-page:inline" narrowClassName="@[640px]/detail-page:hidden" className={`${ACTIVITY_TIME_RIGHT} ${noRightDateNarrow ? "hidden @[640px]/detail-page:block" : ""}`} />
       </div>
     </article>
   );

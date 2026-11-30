@@ -420,15 +420,26 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
   );
   const marcasLinea = (
     <ActivityMarksLine marks={marcas} className="mt-1.5">
-      {autor || objetivo ? (
+      {autor || objetivo || conResena ? (
         <>
           {autor ? <span>{autor.displayName || autor.username}</span> : null}
           {autor && objetivo ? " · " : null}
           {objetivo ? <span className="tabular-nums">{objetivo}</span> : null}
+          {/* Con reseña, en el móvil la fecha sigue a las marcas y al nombre
+              en vez de ir a la derecha de la fila. */}
+          {conResena ? (
+            <span className="sm:hidden">
+              {autor || objetivo ? " · " : null}
+              <ActivityDate value={evento.createdAt} className="tabular-nums" />
+            </span>
+          ) : null}
         </>
       ) : null}
     </ActivityMarksLine>
   );
+  // En el móvil, la fecha no va a la derecha con backdrop (va bajo las
+  // marcas) ni con reseña (va en la línea de las marcas, tras el nombre).
+  const sinFechaDerechaMovil = conBackdrop || conResena;
   const fechaDebajo = conBackdrop ? <ActivityDate value={evento.createdAt} className={`${HORA_DEBAJO} sm:hidden`} /> : null;
   return (
     <article className={`px-3 py-3 sm:px-4 ${FONDO_FILA}`}>
@@ -448,7 +459,6 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
               <div className="min-w-0 flex-1">
                 {titulo}
                 {marcasLinea}
-                {fechaDebajo}
               </div>
             </div>
             <ReviewQuote review={resena} size="lg-screen" lines={2} className="mt-2 min-w-0" />
@@ -463,7 +473,7 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
             </div>
           </div>
         )}
-        <ActivityDate value={evento.createdAt} wide={relativeTime(evento.createdAt)} wideClassName="hidden sm:inline" narrowClassName="sm:hidden" className={`${HORA_DERECHA} ${conBackdrop ? "hidden sm:block" : ""}`} />
+        <ActivityDate value={evento.createdAt} wide={relativeTime(evento.createdAt)} wideClassName="hidden sm:inline" narrowClassName="sm:hidden" className={`${HORA_DERECHA} ${sinFechaDerechaMovil ? "hidden sm:block" : ""}`} />
       </div>
     </article>
   );
