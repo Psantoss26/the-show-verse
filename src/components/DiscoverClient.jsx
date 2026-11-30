@@ -896,6 +896,9 @@ function DiscoverCard({
   const effectiveImageMode = viewMode === "list" ? "backdrop" : imageMode;
   const aspectRatio =
     effectiveImageMode === "backdrop" ? "aspect-[16/9]" : "aspect-[2/3]";
+  // Radio proporcional al tamaño de la tarjeta (ver `rounded-card-poster` en globals.css).
+  const cardRadius =
+    effectiveImageMode === "backdrop" ? "rounded-card-video" : "rounded-card-poster";
   const image = (
     <DiscoverCardImage item={item} type={type} mode={effectiveImageMode} title={title} />
   );
@@ -961,7 +964,7 @@ function DiscoverCard({
         <Link href={href} prefetch={false} onClick={onPreviewClick} {...intentProps} className="block">
           <HoverExpandCard
             cellClassName={aspectRatio}
-            className="group overflow-hidden rounded-card shadow-md"
+            className={`group overflow-hidden ${cardRadius} shadow-md`}
           >
             <HoverExpandZoom>{image}</HoverExpandZoom>
             <DiscoverHoverIndicator
@@ -980,7 +983,7 @@ function DiscoverCard({
     <div ref={shellRef} className={shellClassName} data-flip-key={flipKey} data-discover-card="">
       <Link href={href} prefetch={false} onClick={onPreviewClick} {...intentProps} className="block">
         <div
-          className={`relative ${aspectRatio} group rounded-card overflow-hidden shadow-md lg:hover:shadow-orange-900/20 transition-shadow duration-300 sv-card-sheen`}
+          className={`relative ${aspectRatio} group ${cardRadius} overflow-hidden shadow-md lg:hover:shadow-orange-900/20 transition-shadow duration-300 sv-card-sheen`}
         >
           {image}
           <DiscoverHoverIndicator

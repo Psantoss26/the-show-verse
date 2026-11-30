@@ -1643,6 +1643,9 @@ const WatchlistCard = memo(function WatchlistCard({
   // Dynamic aspect ratio based on image mode
   const aspectRatio =
     effectiveImageMode === "backdrop" ? "aspect-[16/9]" : "aspect-[2/3]";
+  // Radio proporcional al tamaño de la tarjeta (ver `rounded-card-poster` en globals.css).
+  const cardRadius =
+    effectiveImageMode === "backdrop" ? "rounded-card-video" : "rounded-card-poster";
 
   // Load scores on hover if not in cache
   const handleHover = useCallback(async () => {
@@ -1763,7 +1766,7 @@ const WatchlistCard = memo(function WatchlistCard({
         >
           <HoverExpandCard
             cellClassName={aspectRatio}
-            className="group overflow-hidden rounded-card shadow-md"
+            className={`group overflow-hidden ${cardRadius} shadow-md`}
             onMouseEnter={handleHover}
             // Fuera de la tarjeta: dentro heredaba su escala y crecía al
             // cerrarse (la tarjeta pasa a su tamaño de reposo con escala).
@@ -1797,7 +1800,7 @@ const WatchlistCard = memo(function WatchlistCard({
         className="block"
       >
         <div
-          className={`relative ${aspectRatio} group rounded-card overflow-hidden shadow-md lg:hover:shadow-blue-900/20 transition-shadow duration-300 sv-card-sheen`}
+          className={`relative ${aspectRatio} group ${cardRadius} overflow-hidden shadow-md lg:hover:shadow-blue-900/20 transition-shadow duration-300 sv-card-sheen`}
           onMouseEnter={handleHover}
         >
           <SmartPoster item={item} title={title} mode={effectiveImageMode} />

@@ -868,7 +868,7 @@ const ProgressCard = memo(function ProgressCard({
     return (
       <motion.div initial={isBackNav ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35, delay: isBackNav ? 0 : animDelay, ease: "easeOut" }}>
         <Link href={href} prefetch={false} onClick={onPreviewClick} draggable={false} className="block [-webkit-tap-highlight-color:transparent]">
-          <div className={`relative ${imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"} group rounded-card overflow-hidden bg-zinc-900 shadow-md lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen`}>
+          <div className={`relative ${imageMode === "backdrop" ? "aspect-video rounded-card-video" : "aspect-[2/3] rounded-card-poster"} group overflow-hidden bg-zinc-900 shadow-md lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen`}>
             <SmartImage item={item} kind={imageMode} alt={title} />
 
             <ContinueWatchingPosterHoverIndicator
@@ -884,7 +884,7 @@ const ProgressCard = memo(function ProgressCard({
               busy={busy}
               onCancel={handleCancel}
               onConfirm={handleConfirm}
-              rounded="rounded-xl"
+              rounded="rounded-[inherit]"
             />
           </div>
         </Link>

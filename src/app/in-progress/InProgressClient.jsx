@@ -1042,7 +1042,7 @@ const InProgressCard = memo(function InProgressCard({
     return (
       <div className={enterClass("sv-progress-rise").trim() || undefined} style={enterStyle(animDelay)}>
         <Link href={href} prefetch={false} onClick={onPreviewClick} className="block">
-          <div className={`relative ${imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"} group rounded-card overflow-hidden shadow-md lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen`}>
+          <div className={`relative ${imageMode === "backdrop" ? "aspect-video rounded-card-video" : "aspect-[2/3] rounded-card-poster"} group overflow-hidden shadow-md lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen`}>
             {imageMode === "backdrop" ? (
               <SmartBackdrop item={item} title={title} />
             ) : (
@@ -1245,7 +1245,7 @@ function SkeletonCard({ viewMode = "cards" }) {
 
   if (viewMode === "poster") {
     return (
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-card bg-zinc-900 shadow-lg ring-1 ring-white/5 animate-pulse">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-card-poster bg-zinc-900 shadow-lg ring-1 ring-white/5 animate-pulse">
         <div className="absolute inset-0 bg-gradient-to-br from-zinc-800/50 via-zinc-900/50 to-zinc-800/50" />
         <div
           className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent animate-shimmer"

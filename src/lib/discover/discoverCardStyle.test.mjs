@@ -21,9 +21,10 @@ test("las tarjetas de Descubrir usan el indicador liquid glass de Pendientes sin
   assert.doesNotMatch(source, /top-0 left-0 z-20/);
   assert.doesNotMatch(source, /bg-gradient-to-t from-black\/95/);
   assert.doesNotMatch(source, /year \|\| "N\/A"/);
-  // Radio único de 8 px (`rounded-card`) en las tres vistas: el mismo póster
-  // no debe verse más redondeado en una vista que en otra ni en el móvil.
-  assert.match(source, /rounded-card overflow-hidden shadow-md/);
+  // Radio proporcional al tamaño de la tarjeta (`rounded-card-poster` /
+  // `rounded-card-video`): la misma esquina en cualquier vista y pantalla.
+  assert.match(source, /"rounded-card-video" : "rounded-card-poster"/);
+  assert.match(source, /\$\{cardRadius\} overflow-hidden shadow-md/);
   assert.doesNotMatch(source, /rounded-(xl|2xl) overflow-hidden shadow-md/);
   assert.match(source, /imdbScore/);
   assert.match(source, /text-amber-300/);

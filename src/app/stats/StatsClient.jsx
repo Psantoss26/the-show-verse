@@ -1176,7 +1176,7 @@ function ProfileUnifiedCard({
       onDragStart={(e) => e.preventDefault()}
     >
       <motion.div
-        className={`${PROFILE_GLASS_PANEL} group z-0 aspect-[2/3] w-full rounded-card shadow-lg transform-gpu will-change-transform`}
+        className={`${PROFILE_GLASS_PANEL} group z-0 aspect-[2/3] w-full rounded-card-poster shadow-lg transform-gpu will-change-transform`}
         whileHover={{
           y: -6,
           zIndex: 300,

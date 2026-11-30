@@ -132,7 +132,7 @@ export default function ListPosterCard({
 
   const content = (
     <div
-      className={`relative aspect-[2/3] w-full overflow-hidden rounded-card bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/35 shadow-lg backdrop-blur-[28px] ${className}`}
+      className={`relative aspect-[2/3] w-full overflow-hidden rounded-card-poster bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/35 shadow-lg backdrop-blur-[28px] ${className}`}
     >
       <TmdbPoster
         posterPath={shownPosterPath}

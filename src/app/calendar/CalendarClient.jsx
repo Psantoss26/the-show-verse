@@ -526,7 +526,7 @@ const CalendarCompactCard = memo(function CalendarCompactCard({
       <Link href={item.href} className="block">
         <HoverExpandCard
           cellClassName="aspect-[2/3]"
-          className="compact-card group overflow-hidden rounded-card bg-zinc-900 shadow-md"
+          className="compact-card group overflow-hidden rounded-card-poster bg-zinc-900 shadow-md"
         >
           <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
             <HoverExpandZoom>
@@ -571,7 +571,7 @@ const CalendarGridCard = memo(function CalendarGridCard({
     >
       <Link href={item.href} className="block">
         {/* Hover SOLO en escritorio: en táctil se queda "pegado". */}
-        <div className="relative aspect-[2/3] group overflow-hidden rounded-card bg-zinc-900 shadow-md lg:hover:shadow-yellow-900/20 transition-all sv-card-sheen">
+        <div className="relative aspect-[2/3] group overflow-hidden rounded-card-poster bg-zinc-900 shadow-md lg:hover:shadow-yellow-900/20 transition-all sv-card-sheen">
           <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
             <TmdbPoster
               path={item.posterPath}

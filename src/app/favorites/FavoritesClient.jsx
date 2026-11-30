@@ -1934,6 +1934,9 @@ const FavoriteCard = memo(function FavoriteCard({
   // Dynamic aspect ratio based on image mode
   const aspectRatio =
     effectiveImageMode === "backdrop" ? "aspect-[16/9]" : "aspect-[2/3]";
+  // Radio proporcional al tamaño de la tarjeta (ver `rounded-card-poster` en globals.css).
+  const cardRadius =
+    effectiveImageMode === "backdrop" ? "rounded-card-video" : "rounded-card-poster";
 
   // En navegación de historial (atrás/adelante) NO se anima la entrada: la página
   // debe verse estática, tal cual estaba antes de salir.
@@ -2022,7 +2025,7 @@ const FavoriteCard = memo(function FavoriteCard({
         >
           <HoverExpandCard
             cellClassName={aspectRatio}
-            className="group overflow-hidden rounded-card shadow-md"
+            className={`group overflow-hidden ${cardRadius} shadow-md`}
             // Fuera de la tarjeta: dentro heredaba su escala y crecía al
             // cerrarse (la tarjeta pasa a su tamaño de reposo con escala).
             overlayAnchor="bottom"
@@ -2061,7 +2064,7 @@ const FavoriteCard = memo(function FavoriteCard({
         className="block"
       >
         <div
-          className={`relative ${aspectRatio} group rounded-card overflow-hidden shadow-md lg:hover:shadow-red-900/20 transition-shadow duration-300 sv-card-sheen`}
+          className={`relative ${aspectRatio} group ${cardRadius} overflow-hidden shadow-md lg:hover:shadow-red-900/20 transition-shadow duration-300 sv-card-sheen`}
         >
           <SmartPoster item={item} title={title} mode={effectiveImageMode} />
           <FavoriteHoverIndicator

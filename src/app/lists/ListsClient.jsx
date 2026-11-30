@@ -1152,7 +1152,7 @@ const ListItemCard = memo(function ListItemCard({
       onFocus={prefetchEnabled ? prefetchImdb : undefined}
     >
       <motion.div
-        className="group relative z-0 aspect-[2/3] w-full overflow-hidden rounded-card bg-neutral-800/80 shadow-lg transform-gpu will-change-transform sv-card-sheen"
+        className="group relative z-0 aspect-[2/3] w-full overflow-hidden rounded-card-poster bg-neutral-800/80 shadow-lg transform-gpu will-change-transform sv-card-sheen"
         whileHover={{
           y: -6,
           zIndex: 50,

@@ -156,6 +156,22 @@
   --radius-card: 8px;
 }
 
+/* Tarjetas de las cuadrículas (vistas compacta y cuadrícula, póster y fondo):
+   radio PROPORCIONAL al lado corto de la tarjeta, 5,16 % (= 8 px en el póster
+   compacto de escritorio, 155 px). Con un radio fijo, la misma esquina se veía
+   el doble de curva en el póster de 84 px del móvil que en escritorio. El
+   radio en % va por ejes (ancho / alto), así que cada proporción tiene el suyo
+   para que la esquina siga siendo circular:
+     póster 2:3 → 5,16 % del ancho / 5,16 % × 2/3 del alto
+     fondo 16:9 → 5,16 % × 9/16 del ancho / 5,16 % del alto
+   Las capas interiores heredan con `rounded-[inherit]` (misma caja). */
+@utility rounded-card-poster {
+  border-radius: 5.16% / 3.44%;
+}
+@utility rounded-card-video {
+  border-radius: 2.9% / 5.16%;
+}
+
 /* Reserva SIEMPRE el hueco de la barra de scroll vertical. Sin esto, al abrir
    un dashboard la página empieza sin scrollbar (solo el hero) y, al montarse las
    filas, aparece la barra: el ancho útil se reduce ~15px y el hero —imagen

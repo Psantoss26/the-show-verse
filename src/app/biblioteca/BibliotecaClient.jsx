@@ -693,6 +693,9 @@ function LibraryMediaCard({
   const effectiveImageMode = viewMode === "list" ? "backdrop" : imageMode;
   const aspectRatio =
     effectiveImageMode === "backdrop" ? "aspect-[16/9]" : "aspect-[2/3]";
+  // Radio proporcional al tamaño de la tarjeta (ver `rounded-card-poster` en globals.css).
+  const cardRadius =
+    effectiveImageMode === "backdrop" ? "rounded-card-video" : "rounded-card-poster";
   const waitForPosterArtwork = posterPending || (!posterSrc && backdropPending);
   const waitForBackdropArtwork =
     backdropPending || (!backdropSrc && posterPending);
@@ -853,7 +856,7 @@ function LibraryMediaCard({
           <HoverExpandCard
             as="article"
             cellClassName={aspectRatio}
-            className={`group rounded-card overflow-hidden shadow-md ${canOpen ? "cursor-pointer" : ""}`}
+            className={`group ${cardRadius} overflow-hidden shadow-md ${canOpen ? "cursor-pointer" : ""}`}
             enabled={canOpen && enableHoverLift}
             onClick={openItem}
           >
@@ -878,7 +881,7 @@ function LibraryMediaCard({
     >
       <div className="block">
         <article
-          className={`relative ${aspectRatio} group rounded-card overflow-hidden shadow-md lg:hover:shadow-amber-900/20 transition-shadow duration-300 sv-card-sheen ${canOpen ? "cursor-pointer" : ""}`}
+          className={`relative ${aspectRatio} group ${cardRadius} overflow-hidden shadow-md lg:hover:shadow-amber-900/20 transition-shadow duration-300 sv-card-sheen ${canOpen ? "cursor-pointer" : ""}`}
           onClick={openItem}
         >
           {renderMedia()}

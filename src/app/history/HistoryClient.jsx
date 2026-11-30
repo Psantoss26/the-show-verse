@@ -2388,7 +2388,7 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
   const CardInner = (
     <HoverExpandCard
       cellClassName={imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"}
-      className={`compact-card group overflow-hidden rounded-card shadow-md ${disabledCls}`}
+      className={`compact-card group overflow-hidden ${imageMode === "backdrop" ? "rounded-card-video" : "rounded-card-poster"} shadow-md ${disabledCls}`}
       // El contador de episodios agrupados NO crece con la tarjeta: va fuera de
       // ella y solo acompaña a su esquina (ver HoverExpandCard). Fuera, ya no lo
       // recortan las esquinas redondeadas ni lo tapa la confirmación de borrar.
@@ -2599,7 +2599,7 @@ const HistoryGridCard = memo(function HistoryGridCard({
     <div
       className={[
         // IMPORTANTE: hover SOLO en desktop para evitar "hover pegajoso" en móvil
-        `relative ${imageMode === "backdrop" ? "aspect-video" : "aspect-[2/3]"} group overflow-hidden rounded-card shadow-md`,
+        `relative ${imageMode === "backdrop" ? "aspect-video rounded-card-video" : "aspect-[2/3] rounded-card-poster"} group overflow-hidden shadow-md`,
         "lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen",
         disabledCls,
       ].join(" ")}
