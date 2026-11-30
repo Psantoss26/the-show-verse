@@ -92,7 +92,7 @@ import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import ReviewQuote from "@/components/social/ReviewQuote";
 import ActivityDate from "@/components/social/ActivityDate";
 import { formatScore } from "@/lib/details/followingActivity";
-import { mergeContiguousTitleEvents, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
+import { mergeContiguousTitleEvents, TITLE_MERGE_WINDOW_MS, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 import ActivityBackdropImage from "@/components/social/ActivityBackdropImage";
 import { activityBackdropTarget, hasActivityBackdropArtwork, isPortraitActivity, isUserActivity } from "@/lib/profile/activityBackdrops";
@@ -541,8 +541,9 @@ function ListaEventos({ eventos, vista, mostrarAutor, yo, inicio = 0, total = ev
   const conPoster = vista === "poster-list";
   const conBackdrop = vista === "backdrop-list";
   const animarHasta = estimateVisibleRows(conBackdrop ? 110 : conPoster ? 90 : 72);
-  // Solo se unen eventos contiguos (y del mismo autor): el orden no cambia.
-  const entradas = useMemo(() => mergeContiguousTitleEvents(eventos, { byAuthor: true }), [eventos]);
+  // Se unen los eventos del mismo título y autor contiguos, y también con
+  // registros de otros en medio si caen dentro de la ventana (TITLE_MERGE_WINDOW_MS).
+  const entradas = useMemo(() => mergeContiguousTitleEvents(eventos, { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS }), [eventos]);
   return (
     <ol role="list" className="space-y-3">
       {entradas.map((evento, indice) => {

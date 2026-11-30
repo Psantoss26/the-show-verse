@@ -4,8 +4,10 @@
 // Ver una película, puntuarla, marcarla como favorita y reseñarla eran cuatro
 // filas seguidas con el mismo título. Aquí se juntan en una sola, que se pinta
 // como las filas del Diario: el título y debajo la nota y los iconos de lo que
-// se hizo. Solo se unen eventos CONTIGUOS: si entre dos registros del mismo
-// título hay otro, cada uno sigue en su sitio y el orden del feed no cambia.
+// se hizo. En el perfil solo se unen eventos CONTIGUOS: si entre dos registros
+// del mismo título hay otro, cada uno sigue en su sitio. En Social, donde los
+// registros de varias personas se intercalan, se unen también con otros en
+// medio si caen dentro de una ventana de tiempo (`windowMs`).
 //
 // «Mismo título» es el mismo objetivo: la película, la serie, una temporada o
 // un episodio concreto. Ver el S01E03 y puntuar la serie son cosas distintas y
@@ -72,46 +74,64 @@ export function summarizeTitleEvents(events) {
   };
 }
 
+/** Ventana de Social para unir registros del mismo título con otros en medio. */
+export const TITLE_MERGE_WINDOW_MS = 6 * 60 * 60 * 1000;
+
 /**
  * Devuelve [events] con los eventos de título contiguos del mismo objetivo
  * juntos. Cada evento de título sale como una entrada con `titleActivity`
  * (aunque esté solo, para que se pinte igual); el resto sale tal cual.
  *
+ * Con `windowMs`, además, un evento se une a un bloque anterior del mismo
+ * objetivo aunque haya otros registros en medio, si está a menos de esa
+ * ventana del último evento del bloque. Es para Social: dos personas que ven y
+ * puntúan el mismo título a la vez intercalan sus registros, y sin ventana
+ * ninguno se unía. La entrada se queda en el sitio del más reciente.
+ *
  * La entrada lleva los campos del evento más reciente del bloque (título,
  * cartel, autor, fecha) y su `id` es el del primero, estable mientras el
  * bloque no cambie de cabeza.
  */
-export function mergeContiguousTitleEvents(events, { byAuthor = false } = {}) {
+export function mergeContiguousTitleEvents(events, { byAuthor = false, windowMs = 0 } = {}) {
   if (!Array.isArray(events)) return [];
   const out = [];
-  let block = null;
+  const blocks = [];
+  const open = new Map(); // clave → último bloque de esa clave
+  let current = null; // bloque del evento anterior (unión por contigüidad)
 
-  const flush = () => {
-    if (!block) return;
+  const entry = (block) => {
     const base = newest(block.events) || block.events[0];
-    out.push({
+    return {
       ...base,
       id: block.events.length > 1 ? `title:${block.events[0].id}` : block.events[0].id,
       titleActivity: { key: block.key, events: block.events, ...summarizeTitleEvents(block.events) },
-    });
-    block = null;
+    };
   };
 
   for (const event of events) {
     const key = activityTitleKey(event, { byAuthor });
     if (key == null) {
-      flush();
+      current = null;
       out.push(event);
       continue;
     }
-    if (block && block.key === key) {
-      block.events.push(event);
-      continue;
+    let block = current && current.key === key ? current : null;
+    if (!block && windowMs > 0) {
+      const candidate = open.get(key);
+      const last = candidate?.events.at(-1);
+      if (last && Math.abs(time(last) - time(event)) <= windowMs) block = candidate;
     }
-    flush();
-    block = { key, events: [event] };
+    if (block) {
+      block.events.push(event);
+    } else {
+      block = { key, events: [event], index: out.length };
+      out.push(null);
+      blocks.push(block);
+      open.set(key, block);
+    }
+    current = block;
   }
-  flush();
+  for (const block of blocks) out[block.index] = entry(block);
   return out;
 }
 

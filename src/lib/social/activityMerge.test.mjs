@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   activityTitleKey,
   mergeContiguousTitleEvents,
+  TITLE_MERGE_WINDOW_MS,
   titleActivityMarks,
   titleActivityTargetLabel,
 } from "./activityMerge.js";
@@ -91,4 +92,50 @@ test("la entrada toma los datos del evento más reciente", () => {
   assert.equal(entry.createdAt, "2026-11-02T10:00:00Z");
   assert.equal(entry.posterPath, "/nuevo.jpg");
   assert.equal(entry.id, "title:1");
+});
+
+test("en Social, con ventana, se unen los registros intercalados de dos personas", () => {
+  const a = { author: { id: "a" } };
+  const b = { author: { id: "b" } };
+  const at = (h) => ({ createdAt: `2026-11-30T${String(h).padStart(2, "0")}:00:00Z` });
+  const events = [
+    ev(4, "watched", { ...a, ...at(12) }),
+    ev(3, "watched", { ...b, ...at(12) }),
+    ev(2, "rating", { ...a, ...at(10), rating: 8 }),
+    ev(1, "rating", { ...b, ...at(10), rating: 8 }),
+  ];
+  assert.equal(mergeContiguousTitleEvents(events, { byAuthor: true }).length, 4);
+  const out = mergeContiguousTitleEvents(events, { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS });
+  assert.deepEqual(out.map((e) => e.id), ["title:4", "title:3"]);
+  assert.deepEqual(out.map((e) => e.author.id), ["a", "b"]);
+  assert.ok(out.every((e) => e.titleActivity.rating === 8 && e.titleActivity.watchedCount === 1));
+});
+
+test("con ventana, fuera de ella o con otro objetivo no se une", () => {
+  const a = { author: { id: "a" } };
+  const like = { id: 9, type: "like_list", createdAt: "2026-11-30T08:00:00Z" };
+  const out = mergeContiguousTitleEvents(
+    [
+      ev(3, "watched", { ...a, createdAt: "2026-11-30T20:00:00Z" }),
+      like,
+      ev(2, "rating", { ...a, createdAt: "2026-11-30T08:00:00Z", rating: 6 }),
+      ev(1, "rating", { ...a, tmdbId: 11, createdAt: "2026-11-30T07:00:00Z", rating: 5 }),
+    ],
+    { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS },
+  );
+  assert.deepEqual(out.map((e) => e.id), [3, 9, 2, 1]);
+});
+
+test("con ventana, un bloque viejo de la misma clave no se pierde al abrir otro", () => {
+  const a = { author: { id: "a" } };
+  const other = { author: { id: "b" } };
+  const out = mergeContiguousTitleEvents(
+    [
+      ev(3, "watched", { ...a, createdAt: "2026-11-30T20:00:00Z" }),
+      ev(2, "watched", { ...other, createdAt: "2026-11-30T10:00:00Z" }),
+      ev(1, "rating", { ...a, createdAt: "2026-11-30T09:00:00Z", rating: 7 }),
+    ],
+    { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS },
+  );
+  assert.deepEqual(out.map((e) => e.id), [3, 2, 1]);
 });
