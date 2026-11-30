@@ -1906,8 +1906,12 @@ function CalendarPanel({
 // ----------------------------
 // History Item Component
 // ----------------------------
+// La ruta resuelta se guarda con el título al que pertenece (`artKey`) y se
+// enseña solo si sigue siendo el de la tarjeta. NO se vacía al repetirse el
+// efecto: al volver de una ficha, <Activity> repite los efectos de la página
+// y vaciarla pintaba un fotograma el icono de reserva en todas las tarjetas.
 function Poster({ entry, className = "" }) {
-  const [posterPath, setPosterPath] = useState(null);
+  const [poster, setPoster] = useState(null);
   const { ref, hasBeenInView } = useInView({
     threshold: 0.01,
     rootMargin: "350px",
@@ -1915,18 +1919,20 @@ function Poster({ entry, className = "" }) {
 
   const type = getItemType(entry);
   const id = getTmdbId(entry);
+  const artKey = `${type}:${id}`;
   // Portada elegida en la ficha: manda sobre la automática y no pide nada.
   const ownPoster = useOwnCardPoster(type, id);
 
   useEffect(() => {
     let abort = false;
     if (ownPoster || !hasBeenInView || !type || !id) return;
-    setPosterPath(null);
 
     const load = async () => {
       const finalPath = await resolveFinalPosterPath({ type, id, entry });
       if (finalPath && !abort) {
-        setPosterPath(finalPath);
+        setPoster((prev) =>
+          prev?.key === artKey && prev.path === finalPath ? prev : { key: artKey, path: finalPath },
+        );
       }
     };
 
@@ -1934,8 +1940,9 @@ function Poster({ entry, className = "" }) {
     return () => {
       abort = true;
     };
-  }, [entry, hasBeenInView, type, id, ownPoster]);
+  }, [entry, hasBeenInView, type, id, artKey, ownPoster]);
 
+  const posterPath = poster?.key === artKey ? poster.path : null;
   const shownPosterPath = ownPoster || posterPath;
   const src = shownPosterPath
     ? `https://image.tmdb.org/t/p/${POSTER_CARD_SIZE}${shownPosterPath}`
@@ -1991,21 +1998,23 @@ function HistoryArtImage({ src, alt }) {
   );
 }
 
+// Misma regla que Poster: la ruta va con su título y no se vacía al repetirse.
 function Backdrop({ entry, className = "" }) {
-  const [backdropPath, setBackdropPath] = useState(null);
+  const [backdrop, setBackdrop] = useState(null);
   const { ref, hasBeenInView } = useInView({
     threshold: 0.01,
     rootMargin: "350px",
   });
   const type = getItemType(entry);
   const id = getTmdbId(entry);
+  const artKey = `${type}:${id}`;
   // Backdrop elegido en la ficha (pestaña «Backdrop»): manda y no pide nada.
   const ownBackdrop = useOwnCardBackdrop(type, id);
+  const backdropPath = backdrop?.key === artKey ? backdrop.path : null;
 
   useEffect(() => {
     let abort = false;
     if (ownBackdrop || !hasBeenInView || !type || !id) return;
-    setBackdropPath(null);
 
     const load = async () => {
       const tmdbType = type === "show" ? "tv" : "movie";
@@ -2014,14 +2023,18 @@ function Backdrop({ entry, className = "" }) {
       const path = backdropCache.has(key)
         ? backdropCache.get(key) || fallback
         : (await getBestBackdropCached(tmdbType, id, entry?.original_language)) || fallback;
-      if (!abort) setBackdropPath(path);
+      if (!abort) {
+        setBackdrop((prev) =>
+          prev?.key === artKey && prev.path === path ? prev : { key: artKey, path },
+        );
+      }
     };
 
     load();
     return () => {
       abort = true;
     };
-  }, [entry, hasBeenInView, id, type, ownBackdrop]);
+  }, [entry, hasBeenInView, id, type, artKey, ownBackdrop]);
 
   const shownBackdropPath = ownBackdrop || backdropPath;
   const src = shownBackdropPath
