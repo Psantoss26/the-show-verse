@@ -280,6 +280,9 @@ export default function DetailsInfoTabs({
   // actor en teléfono pide más: su biografía es una pestaña junto a otras de
   // 4 tarjetas y así mide más o menos lo mismo que ellas.
   synopsisCollapsedLines = 4,
+  // Sinopsis alineada a la izquierda en vez de justificada. Lo pide la ficha
+  // de película y serie.
+  synopsisAlignLeft = false,
   // Pestaña de tarjetas propia, la PRIMERA del menú: `{ id, label, cards }`
   // (mismo formato que `detailCards`). La usa la ficha de un actor en
   // teléfono para sus datos personales.
@@ -406,7 +409,7 @@ export default function DetailsInfoTabs({
       <div>
         <p
           id={synopsisId}
-          className={`whitespace-pre-line text-justify text-base leading-relaxed text-zinc-200 md:text-lg ${
+          className={`whitespace-pre-line ${synopsisAlignLeft ? "text-left" : "text-justify"} text-base leading-relaxed text-zinc-200 md:text-lg ${
             synopsisIsExpandable && !showFullSynopsis
               ? "line-clamp-4 mask-fade-bottom"
               : ""

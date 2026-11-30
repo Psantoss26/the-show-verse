@@ -11497,6 +11497,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 productionText={production}
                 tagline={data.tagline}
                 overview={data.overview}
+                synopsisAlignLeft
                 awardsValue={headerAwardsValue}
                 showAwardsTab={false}
                 genres={data.genres}
@@ -11749,6 +11750,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                     productionText={production}
                     tagline={data.tagline}
                     overview={data.overview}
+                    synopsisAlignLeft
                     awards={extras.awards}
                     awardItems={awardItems}
                     showAwardsTab={false}
@@ -11791,6 +11793,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
               productionText={production}
               tagline={data.tagline}
               overview={data.overview}
+              synopsisAlignLeft
               awards={extras.awards}
               awardItems={awardItems}
               showAwardsTab={false}
