@@ -419,7 +419,7 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
     </p>
   );
   const marcasLinea = (
-    <ActivityMarksLine marks={marcas} className={conResena ? "mt-1" : "mt-1.5"}>
+    <ActivityMarksLine marks={marcas} className="mt-1.5">
       {autor || objetivo ? (
         <>
           {autor ? <span>{autor.displayName || autor.username}</span> : null}
@@ -439,18 +439,19 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
           <CartelEvento evento={evento} className={`${POSTER_FILA} ${cartelClase}`} />
         ) : null}
         {conResena ? (
-          /* Con reseña: avatar arriba con el título centrado a su altura y,
-             debajo, alineados con el título, las marcas y la reseña. */
+          /* Con reseña: arriba, el avatar centrado con el título y las marcas
+             (como en las filas sin reseña) y, debajo, la reseña alineada con
+             el avatar, al mismo hueco del cartel. */
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-3">
               <AvatarEvento actor={actor} />
-              {titulo}
+              <div className="min-w-0 flex-1">
+                {titulo}
+                {marcasLinea}
+                {fechaDebajo}
+              </div>
             </div>
-            <div className="ml-11 min-w-0">
-              {marcasLinea}
-              {fechaDebajo}
-              <ReviewQuote review={resena} size="lg-screen" lines={2} className="mt-2 min-w-0" />
-            </div>
+            <ReviewQuote review={resena} size="lg-screen" lines={2} className="mt-2 min-w-0" />
           </div>
         ) : (
           <div className="flex min-w-0 flex-1 items-center gap-3">

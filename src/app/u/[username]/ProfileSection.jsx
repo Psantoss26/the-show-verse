@@ -1312,7 +1312,7 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
     </p>
   );
   const marksLine = (
-    <ActivityMarksLine marks={marks} className={hasReview && withAvatar ? "mt-1" : "mt-1.5"}>
+    <ActivityMarksLine marks={marks} className="mt-1.5">
       {target ? <span className="tabular-nums">{target}</span> : null}
     </ActivityMarksLine>
   );
@@ -1328,22 +1328,19 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
           <ActivityPoster item={item} className={`${ACTIVITY_POSTER_CLASS} ${posterAlign}`} />
         ) : null}
         {hasReview ? (
-          /* Con reseña: (avatar y) título arriba, centrados entre sí, y debajo,
-             alineados con el título, las marcas y la reseña. */
+          /* Con reseña: arriba, (el avatar centrado con) el título y las
+             marcas, como en las filas sin reseña, y debajo la reseña, alineada
+             con el avatar (o con el título si no lo hay). */
           <div className="min-w-0 flex-1">
-            {withAvatar ? (
-              <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
-                <ActivityAvatar actor={actor} />
+            <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
+              {withAvatar ? <ActivityAvatar actor={actor} /> : null}
+              <div className="min-w-0 flex-1">
                 {title}
+                {marksLine}
+                {dateBelow}
               </div>
-            ) : (
-              title
-            )}
-            <div className={`min-w-0 ${withAvatar ? "ml-11" : ""}`}>
-              {marksLine}
-              {dateBelow}
-              <ReviewQuote review={review} size="lg" lines={2} className="mt-2 min-w-0" />
             </div>
+            <ReviewQuote review={review} size="lg" lines={2} className="mt-2 min-w-0" />
           </div>
         ) : (
           <div className={`flex min-w-0 flex-1 items-center ${ACTIVITY_ROW_GAP}`}>
