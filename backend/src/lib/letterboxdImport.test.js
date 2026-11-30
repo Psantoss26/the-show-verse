@@ -36,10 +36,12 @@ test('no duplica visionados ni marca otra vez las películas ya vistas', () => {
   ];
   const items = [
     { tmdbId: 1, watchedAt: '2023-01-01T12:00:00.000Z' }, // ya está
-    { tmdbId: 1, watchedAt: '2024-03-01T12:00:00.000Z' }, // rewatch del diario
-    { tmdbId: 1, watchedAt: '2024-03-01T12:00:00.000Z' }, // repetido en la tanda
+    { tmdbId: 1, watchedAt: '2024-03-01T12:00:00.000Z' }, // ya vista aquí: no entra
     { tmdbId: 2, watchedAt: '2021-06-01T12:00:00.000Z', undated: true }, // ya vista
     { tmdbId: 3, watchedAt: '2021-06-01T12:00:00.000Z', undated: true }, // nueva
+    { tmdbId: 4, watchedAt: '2022-02-02T12:00:00.000Z' }, // nueva, con rewatch
+    { tmdbId: 4, watchedAt: '2023-02-02T12:00:00.000Z' },
+    { tmdbId: 4, watchedAt: '2023-02-02T12:00:00.000Z' }, // repetido en la tanda
   ];
   const values = selectLetterboxdHistory(items, existing, 'u1', keyOf);
   // Por día (por defecto): el de las 23:00 del mismo día ya está.
@@ -52,10 +54,21 @@ test('no duplica visionados ni marca otra vez las películas ya vistas', () => {
   assert.deepEqual(
     values.map((row) => [row.tmdbId, row.watchedAt.toISOString()]),
     [
-      [1, '2024-03-01T12:00:00.000Z'],
       [3, '2021-06-01T12:00:00.000Z'],
+      [4, '2022-02-02T12:00:00.000Z'],
+      [4, '2023-02-02T12:00:00.000Z'],
     ],
   );
+});
+
+test('una película ya en el historial no se vuelve a añadir aunque Letterboxd tenga otra fecha', () => {
+  // Caso real: marcada aquí el 15/08 y anotada en el diario de Letterboxd el 17/08.
+  const values = selectLetterboxdHistory(
+    [{ tmdbId: 808, watchedAt: '2026-08-17T12:00:00.000Z', title: 'Shrek' }],
+    [{ tmdbId: 808, mediaType: 'movie', season: null, episode: null, watchedAt: new Date('2026-08-15T00:00:00Z') }],
+    'u1',
+  );
+  assert.deepEqual(values, []);
 });
 
 test('mapea favoritas y pendientes', () => {

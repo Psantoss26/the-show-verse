@@ -81,11 +81,12 @@ export function letterboxdDayKey(item) {
 }
 
 /**
- * Qué visionados entran. Los del diario (con fecha real) entran salvo que ya
- * exista ese mismo visionado (película + instante). Los "sin fecha" (vistas
- * de watched.csv que no están en el diario) solo si la película no tiene
- * ningún visionado: no hay que duplicar lo que ya está marcado como visto.
- * Además, un mismo día cuenta una vez (letterboxdDayKey).
+ * Qué visionados entran: SOLO los de películas que aún no tienen ningún
+ * visionado aquí. Una película ya marcada en The Show Verse no recibe nada de
+ * Letterboxd aunque allí tenga otra fecha (la del diario suele ir uno o
+ * varios días desfasada de la que marcaste aquí, y se duplicaba). De una
+ * película nueva entran todos sus visionados (rewatches incluidos), cada día
+ * una vez (letterboxdDayKey).
  *
  * @param items     visionados de la tanda ({ ..., undated }).
  * @param existing  filas de watch_history del usuario.
@@ -93,18 +94,21 @@ export function letterboxdDayKey(item) {
  */
 export function selectLetterboxdHistory(items, existing, userId, keyOf = letterboxdDayKey) {
   const existingKeys = new Set(existing.map(keyOf));
-  const watchedMovies = new Set(
+  const alreadyWatched = new Set(
     existing.filter((row) => row.mediaType === 'movie').map((row) => Number(row.tmdbId)),
   );
+  const addedMovies = new Set();
   const values = [];
   for (const item of Array.isArray(items) ? items : []) {
     const value = mapLetterboxdHistoryItem(item, userId);
     if (!value) continue;
-    if (item?.undated && watchedMovies.has(value.tmdbId)) continue;
+    if (alreadyWatched.has(value.tmdbId)) continue;
+    // Un "sin fecha" (watched.csv) no añade nada si el diario ya trae la película.
+    if (item?.undated && addedMovies.has(value.tmdbId)) continue;
     const key = keyOf(value);
     if (existingKeys.has(key)) continue;
     existingKeys.add(key);
-    watchedMovies.add(value.tmdbId);
+    addedMovies.add(value.tmdbId);
     values.push(value);
   }
   return values;
