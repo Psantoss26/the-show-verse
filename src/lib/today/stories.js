@@ -169,6 +169,13 @@ export function toHighlights(stories, hero) {
   return [comment, rating].filter(Boolean).slice(0, HIGHLIGHTS_MAX);
 }
 
+/** Lo que hizo quien firma `action` con ese mismo título (para sus iconos). */
+export function ownStoryActions(stories, action) {
+  const story = stories.find((item) => item.actions.includes(action));
+  const own = story?.actions.filter((item) => item.user?.id === action.user?.id);
+  return own?.length ? own : [action];
+}
+
 /** Una tarjeta por persona, con todo lo suyo de la ventana. */
 export function toPersonGroups(prepared) {
   const groups = new Map();

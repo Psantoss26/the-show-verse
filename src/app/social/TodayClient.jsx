@@ -38,6 +38,7 @@ import { hasUnseenFrames, readSeenStories, writeSeenStories } from "@/lib/today/
 import { fetchTodayFeed, peekTodayFeed, rememberTodayFeed } from "@/lib/today/todayFeedClient";
 import {
   isQuietDay,
+  ownStoryActions,
   pickHeroStory,
   prepareActions,
   summarize,
@@ -346,9 +347,15 @@ export default function TodayClient({
                 </ColumnHeading>
                 <TodayHero story={derived.hero} tz={tz} onPlay={() => openStory(derived.hero?.key)} onOpenPerson={setPerson} />
                 {derived.highlights.length ? (
-                  <div className="mt-3 grid gap-2">
+                  <div className="mt-3 grid grid-cols-1 gap-2">
                     {derived.highlights.map((action) => (
-                      <TodayHighlightCard key={action.key} action={action} tz={tz} onOpenPerson={setPerson} />
+                      <TodayHighlightCard
+                        key={action.key}
+                        action={action}
+                        actions={ownStoryActions(derived.stories, action)}
+                        tz={tz}
+                        onOpenPerson={setPerson}
+                      />
                     ))}
                   </div>
                 ) : null}

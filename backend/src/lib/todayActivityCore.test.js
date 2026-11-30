@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  addTitleMarks,
   buildTodayActions,
   countActionsByDay,
   episodeMilestone,
@@ -112,4 +113,18 @@ test('recuentos por pestaña', () => {
   assert.equal(counts[0].count, 2);
   assert.equal(counts[1].count, 1);
   assert.equal(counts[2].count, 1);
+});
+
+test('favorito y pendiente son del autor y del título de cada acción', () => {
+  const actions = [
+    { userId: 'ana', mediaType: 'movie', tmdbId: 5 },
+    { userId: 'ana', mediaType: 'tv', tmdbId: 5 },
+    { userId: 'leo', mediaType: 'movie', tmdbId: 5 },
+  ];
+  const marked = addTitleMarks(
+    actions,
+    [{ userId: 'ana', mediaType: 'movie', tmdbId: 5 }],
+    [{ userId: 'ana', mediaType: 'tv', tmdbId: 5 }],
+  );
+  assert.deepEqual(marked.map((a) => [a.favorite, a.watchlist]), [[true, false], [false, true], [false, false]]);
 });

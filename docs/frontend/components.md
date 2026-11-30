@@ -115,6 +115,12 @@ Componentes de listas propias, colecciones TMDb y listas públicas de Trakt.
 | `CollectionDetailsClient.jsx` | Cliente de `/lists/collection/[collectionId]` (saga/colección TMDb). |
 | `TraktListDetailsClient.jsx` | Cliente de `/lists/trakt/[username]/[listId]` (lista pública de Trakt, paginada). |
 
+## `social/`
+
+| Archivo | Qué es |
+|---|---|
+| `PersonActivity.jsx` | Firma de la actividad de una persona: `PersonNameLine` (nombre y @; en Hoy, solo «@usuario», en gris) y `ActivityMarksLine` (nota en ámbar, iconos de lo que ha hecho y cuándo). La usan el modal «Actividad de amigos» de la ficha y las tarjetas y la lista de Hoy (`TodayFeed.jsx`). |
+
 ## `trakt/`
 
 Integración de UI con Trakt (auth, estado de visto, modales de historial).

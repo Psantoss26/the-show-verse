@@ -225,6 +225,21 @@ export function buildTodayActions({ watches = [], ratings = [], comments = [] } 
   return actions;
 }
 
+/**
+ * Marca cada acción con si su autor tiene el título en favoritos o pendientes.
+ * Las de temporada y episodio cuentan con las marcas de su serie.
+ */
+export function addTitleMarks(actions, favoriteRows = [], watchlistRows = []) {
+  const key = (row) => `${row.userId}:${row.mediaType}:${Number(row.tmdbId)}`;
+  const favorite = new Set(favoriteRows.map(key));
+  const pending = new Set(watchlistRows.map(key));
+  return actions.map((action) => ({
+    ...action,
+    favorite: favorite.has(key(action)),
+    watchlist: pending.has(key(action)),
+  }));
+}
+
 /** Acciones por pestaña de día (las ventanas pueden solaparse: hoy móvil y ayer). */
 export function countActionsByDay(actions, days) {
   return days.map((day) => ({

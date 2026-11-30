@@ -6,9 +6,10 @@
 // del feed vive en TodayFeed y el reproductor en TodayStoryViewer.
 
 import Link from "next/link";
-import { ImageOff, MessageSquare, Play, Star, UserPlus } from "lucide-react";
+import { ImageOff, Play, Star, UserPlus } from "lucide-react";
 
 import OptimizedImage from "@/components/OptimizedImage";
+import { PersonNameLine } from "@/components/social/PersonActivity";
 import Avatar from "@/components/ui/Avatar";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import { hasUnseenFrames } from "@/lib/today/seenStories";
@@ -25,6 +26,7 @@ import {
   whenLabel,
 } from "./todayUi";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
+import { FeedMarks, listMarksLabel } from "./TodayMarks";
 
 export function previewItem(media) {
   return {
@@ -286,8 +288,13 @@ export function TodayHero({ story, tz, onPlay, onOpenPerson }) {
 // Destacados (reseña y nota), en fila compacta
 // ─────────────────────────────────────────────
 
-export function TodayHighlightCard({ action, tz, onOpenPerson }) {
-  const isComment = action.kind === "comment";
+/**
+ * Destacado: fila con la misma firma que la vista lista del feed (usuario y
+ * `FeedMarks` con lo que hizo con ese título, `actions`) y la foto a la
+ * derecha. El texto de la reseña no va: haría la fila más alta que las demás.
+ */
+export function TodayHighlightCard({ action, actions, tz, onOpenPerson }) {
+  const openPerson = () => onOpenPerson?.(action.user);
   return (
     <article className={`flex items-center gap-3 rounded-2xl p-2.5 ${CARD_SURFACE}`}>
       <TitleLink media={action.media} className="shrink-0">
@@ -297,27 +304,24 @@ export function TodayHighlightCard({ action, tz, onOpenPerson }) {
         <TitleLink media={action.media} className="block truncate text-sm font-bold text-white hover:underline">
           {action.media.title}
         </TitleLink>
-        {isComment ? (
-          <p className="mt-0.5 line-clamp-2 text-sm text-zinc-300">“{action.comment.body}”</p>
-        ) : (
-          <p className="mt-0.5 text-xs text-zinc-400 tabular-nums">{whenLabel(action.activityAt, tz)}</p>
-        )}
-      </div>
-      <div className="flex shrink-0 items-center gap-2">
-        {isComment ? (
-          <MessageSquare className="h-4 w-4 text-zinc-400" aria-label="Reseña" />
-        ) : (
-          <RatingBadge rating={action.rating} />
-        )}
         <button
           type="button"
-          onClick={() => onOpenPerson?.(action.user)}
-          className="flex items-center gap-2 rounded-full text-sm text-zinc-200 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70"
+          onClick={openPerson}
+          className="group/link mt-1 flex max-w-full rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70"
         >
-          <span className="hidden max-w-[7rem] truncate sm:inline">{displayName(action.user)}</span>
-          <UserAvatar user={action.user} className="h-7 w-7" />
+          <PersonNameLine user={action.user} usernameOnly />
         </button>
+        <span className="sr-only">{`${summarizeActions(actions)}${listMarksLabel(actions)}`}</span>
+        <FeedMarks actions={actions} when={whenLabel(action.activityAt, tz)} className="mt-1" />
       </div>
+      <button
+        type="button"
+        onClick={openPerson}
+        aria-label={displayName(action.user)}
+        className="shrink-0 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70"
+      >
+        <UserAvatar user={action.user} className="h-7 w-7" />
+      </button>
     </article>
   );
 }

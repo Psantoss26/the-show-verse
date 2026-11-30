@@ -16,21 +16,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import { createPortal } from "react-dom";
 import {
-  BookmarkPlus,
-  CheckCircle2,
   ChevronRight,
   Eye,
   EyeOff,
-  Heart,
-  ListPlus,
   ListVideo,
-  MessageSquareText,
-  Play,
   ThumbsUp,
   X,
   UsersRound,
 } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
+import { ActivityMarksLine, PersonNameLine } from "@/components/social/PersonActivity";
 import { shownActivityTile } from "@/lib/details/tilesLayoutFlip";
 
 import Avatar from "@/components/ui/Avatar";
@@ -171,34 +166,6 @@ export function hasFollowingActivity(data) {
 // ─────────────────────────────────────────────
 // Piezas
 // ─────────────────────────────────────────────
-
-// Mismo lenguaje de iconos que la actividad del perfil (ProfileSection
-// ActivityRow) y que el menú: visto = ojo verde, en progreso = play, terminada
-// = check, pendiente = marcador azul, favorito = corazón rojo relleno,
-// reseña = bocadillo naranja, lista = violeta y la nota como número ámbar, sin estrella.
-const MARKS = {
-  watched: { icon: Eye, tone: "text-emerald-400" },
-  watching: { icon: Play, tone: "text-emerald-400", fill: true },
-  completed: { icon: CheckCircle2, tone: "text-emerald-400" },
-  watchlist: { icon: BookmarkPlus, tone: "text-sky-400" },
-  favorite: { icon: Heart, tone: "text-red-500", fill: true },
-  review: { icon: MessageSquareText, tone: "text-orange-400" },
-  list: { icon: ListPlus, tone: "text-violet-400" },
-};
-
-/** Icono de una marca. `size` en clases de Tailwind para el icono. */
-function MarkIcon({ mark, iconClassName = "h-4 w-4", ratingClassName = "text-base" }) {
-  if (mark.id === "rating") {
-    return (
-      <span className={`font-black leading-none tabular-nums text-amber-400 ${ratingClassName}`} aria-hidden="true">
-        {mark.value}
-      </span>
-    );
-  }
-  const def = MARKS[mark.id] || MARKS.watched;
-  const Icon = def.icon;
-  return <Icon aria-hidden="true" strokeWidth={2.5} className={`shrink-0 ${iconClassName} ${def.tone} ${def.fill ? "fill-current" : ""}`} />;
-}
 
 function PersonAvatar({ user, className = "h-8 w-8" }) {
   return (
@@ -351,33 +318,10 @@ function PersonRow({ item, mediaType, onNavigate }) {
       >
         <PersonAvatar user={item.user} className="h-12 w-12 transition duration-300 group-hover/link:scale-105" />
         <span className="min-w-0 flex-1">
-          {/* Primera línea: el nombre entero (si no cabe, se corta el @). */}
-          <span className="flex min-w-0 items-baseline gap-1.5">
-            <span className="min-w-0 shrink-0 truncate text-sm font-black leading-tight text-white" style={{ maxWidth: "100%" }}>
-              {item.user.displayName}
-            </span>
-            <span className="min-w-0 truncate text-xs font-semibold text-zinc-500 transition-colors group-hover/link:text-zinc-400">
-              @{item.user.username}
-            </span>
-          </span>
-          {/* Segunda línea: nota e iconos de lo que ha hecho, y cuándo. */}
-          <span className="mt-1.5 flex h-6 items-center gap-2 overflow-hidden">
-            {marks.length ? (
-              <span className="flex shrink-0 items-center gap-2 [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))]" aria-hidden="true">
-                {marks.map((mark) => (
-                  <span key={mark.id} title={mark.label} className="flex h-6 items-center justify-center">
-                    <MarkIcon mark={mark} iconClassName="h-[18px] w-[18px]" ratingClassName="text-lg" />
-                  </span>
-                ))}
-              </span>
-            ) : null}
-            {when ? (
-              <span className="min-w-0 truncate text-xs font-semibold text-zinc-500 transition-colors group-hover/link:text-zinc-400">
-                {marks.length ? "· " : ""}
-                {when}
-              </span>
-            ) : null}
-          </span>
+          <PersonNameLine user={item.user} />
+          <ActivityMarksLine marks={marks} className="mt-1.5">
+            {when}
+          </ActivityMarksLine>
         </span>
         <ChevronRight
           aria-hidden="true"

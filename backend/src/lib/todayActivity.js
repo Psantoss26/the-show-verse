@@ -1,7 +1,8 @@
 // src/lib/todayActivity.js
 // Página Hoy: qué han visto, puntuado y reseñado en la ventana elegida las
 // cuentas que sigo (o toda la comunidad). Como en Trakt, el servidor solo
-// entrega las acciones planas (visto · nota · reseña) y el cliente arma las
+// entrega las acciones planas (visto · nota · reseña, cada una con las marcas
+// de favorito y pendiente de su autor) y el cliente arma las
 // historias, los destacados y el ranking.
 //
 // A diferencia del feed de /social (getFollowingActivity, 11 consultas POR
@@ -11,6 +12,7 @@
 import { and, desc, eq, gte, inArray, lt, or, sql } from 'drizzle-orm';
 
 import {
+  favorites,
   follows,
   titleComments,
   userRatings,
@@ -23,6 +25,7 @@ import { getMediaMetadataMap, metadataFor } from '../utils/mediaMetadata.js';
 import { cacheDel, withCache } from './redis.js';
 import {
   actionsInRange,
+  addTitleMarks,
   buildTodayActions,
   countActionsByDay,
   episodeMilestone,
@@ -49,8 +52,8 @@ const CACHE_TTL = { following: 30, community: 60 };
 
 export function todayCacheKey(scope, viewerId, day, tz) {
   return scope === 'community'
-    ? `today:v2:community:${tz}:${day}`
-    : `today:v2:following:${viewerId}:${day}`;
+    ? `today:v3:community:${tz}:${day}`
+    : `today:v3:following:${viewerId}:${day}`;
 }
 
 /** Al seguir o dejar de seguir, la pestaña Siguiendo debe cambiar ya. */
@@ -174,6 +177,17 @@ async function loadViewerFollows(db, viewerId, range) {
       target: authors.get(row.followingId) || null,
     }))
     .filter((follow) => follow.user && follow.target);
+}
+
+// Quién tiene en favoritos o pendientes los títulos de sus propias acciones.
+async function loadTitleMarks(db, actions) {
+  if (!actions.length) return [[], []];
+  const userIds = [...new Set(actions.map((a) => a.userId))];
+  const tmdbIds = [...new Set(actions.map((a) => a.tmdbId))];
+  return Promise.all([favorites, watchlist].map((table) => db
+    .select({ userId: table.userId, tmdbId: table.tmdbId, mediaType: table.mediaType })
+    .from(table)
+    .where(and(inArray(table.userId, userIds), inArray(table.tmdbId, tmdbIds)))));
 }
 
 function imagePaths(meta) {
@@ -342,13 +356,14 @@ async function buildToday(db, viewerId, { scope, range, tz, nowMs, withViewer = 
   const counted = countActionsByDay(all, [...days, week]);
   const selected = actionsInRange(all, range);
 
-  const [hydrated, authors, forYou, followEvents] = await Promise.all([
+  const [hydrated, [favoriteRows, watchlistRows], authors, forYou, followEvents] = await Promise.all([
     hydrateActions(db, selected),
+    loadTitleMarks(db, selected),
     loadAuthors(db, [...new Set(selected.map((a) => a.userId))]),
     withViewer ? loadForYou(db, viewerId, range, tz).catch(() => []) : null,
     withViewer ? loadViewerFollows(db, viewerId, range).catch(() => []) : [],
   ]);
-  const actions = hydrated
+  const actions = addTitleMarks(hydrated, favoriteRows, watchlistRows)
     .map(({ userId, mediaType, tmdbId, ...action }) => ({ ...action, user: authors.get(userId) || null }))
     .filter((action) => action.user);
 

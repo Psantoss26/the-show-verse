@@ -12,6 +12,7 @@ import {
   summarizeActions,
   toFeedSections,
   toHighlights,
+  ownStoryActions,
   toMostActive,
   toPersonGroups,
   toStoryGroups,
@@ -218,4 +219,17 @@ test("resumen de una historia con varias personas: qué han hecho", () => {
     ])),
     { headline: "2 personas", details: ["1 la ha visto", "1 ha escrito reseña"] },
   );
+});
+
+test('ownStoryActions: lo de esa persona con ese título, no lo de otras', () => {
+  const ana = { id: 'ana' };
+  const stories = [
+    { key: 'x', actions: [{ key: '1', user: ana }, { key: '2', user: { id: 'leo' } }, { key: '3', user: ana }] },
+    { key: 'y', actions: [{ key: '4', user: ana }] },
+  ];
+  const action = stories[0].actions[2];
+  assert.deepEqual(ownStoryActions(stories, action).map((a) => a.key), ['1', '3']);
+  // Sin historia que la contenga, queda la propia acción.
+  const orphan = { key: '9', user: ana };
+  assert.deepEqual(ownStoryActions(stories, orphan), [orphan]);
 });
