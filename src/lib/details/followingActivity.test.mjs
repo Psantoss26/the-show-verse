@@ -50,7 +50,7 @@ test("la cabecera identifica favoritos y puntuaciones de una o varias personas",
 test("chips: media de notas sin repetir pendientes", () => {
   const items = [person("Ana", { watched: { plays: 1 }, watchlist: true }), person("Luis", { watchlist: true })];
   const chips = summaryChips({ summary: { averageRating: 8.25, rated: 2, watched: 1, watching: 0, watchlist: 2, reviews: 0 }, items });
-  assert.deepEqual(chips.map((c) => c.label), ["8,3"]);
+  assert.deepEqual(chips.map((c) => c.label), ["8.3"]);
   const singleRating = summaryChips({ summary: { averageRating: 10, rated: 1 } });
   assert.equal(singleRating[0].prefix, "Puntuación:");
   assert.equal(singleRating[0].label, "10");

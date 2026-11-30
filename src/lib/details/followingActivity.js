@@ -2,7 +2,8 @@
 // un título). Puro, sin React, para poder probarlo con node:test. Los datos
 // vienen de backend/src/lib/followingTitleActivity.js.
 
-const numberFormatter = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
+// Decimales con punto (7.5), como el resto de notas de la app.
+const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, useGrouping: false });
 
 export function formatScore(value) {
   return numberFormatter.format(Number(value) || 0);

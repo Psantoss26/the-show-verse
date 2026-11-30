@@ -46,6 +46,10 @@ import { hasActivityBackdropArtwork, isPortraitActivity, isUserActivity } from "
 import MemberRow from "@/components/social/MemberRow";
 import PosterTile from "@/components/social/PosterTile";
 import Stars from "@/components/social/Stars";
+import { ActivityMarksLine } from "@/components/social/PersonActivity";
+import ReviewQuote from "@/components/social/ReviewQuote";
+import { formatScore } from "@/lib/details/followingActivity";
+import { mergeContiguousTitleEvents, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
 import { titleStateKey, useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { useAuth } from "@/context/AuthContext";
@@ -247,6 +251,16 @@ const PROFILE_REVIEW_POSTER_CLASS =
 const ACTIVITY_BACKDROP_CLASS =
   "aspect-video w-[8.9rem] rounded-card @[1280px]/detail-page:w-[10.67rem] @[1536px]/detail-page:w-[12.45rem]";
 const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} rounded-card`;
+// Hueco entre la imagen y el texto y relleno de las filas de Actividad: los
+// mismos que las filas de Diario, Favoritos o Pendientes (PROFILE_LIST_ROW_CLASS),
+// que a partir de 1536 px abren el hueco a 16 px y bajan el relleno a 12.
+// Huecos y relleno de las filas de Actividad: los de Social (`EventoFila`,
+// `FilaTitulo`, `EventoResena`) en todos los tamaños, para que las dos páginas
+// se vean iguales. Antes, desde 1536 px, el hueco pasaba a 16 px y el relleno
+// lateral bajaba a 12.
+const ACTIVITY_ROW_GAP = "gap-3";
+const activityRowPad = (compact) =>
+  compact ? "px-3 py-2 @[640px]/detail-page:px-4" : "px-3 py-3 @[640px]/detail-page:px-4";
 const ACTIVITY_REVIEW_POSTER_CLASS = `${PROFILE_REVIEW_POSTER_CLASS} rounded-card`;
 
 // Los eventos de Perfil pueden representar un episodio sin cambiar el tipo
@@ -621,6 +635,13 @@ function cacheProfileSection(cacheKey, sectionState) {
     // La caché en memoria basta para esta navegación si sessionStorage no cabe.
   }
 }
+
+// Hora de cada registro de Actividad, a la derecha de la fila, con el estilo de
+// Social (14 px, negrita, cifras tabulares, zinc-400). Con backdrop, por debajo
+// de 640 px va bajo la frase o el título (a la derecha no cabe junto a la
+// miniatura).
+const ACTIVITY_TIME_RIGHT = "shrink-0 whitespace-nowrap text-sm font-bold tabular-nums leading-5 text-zinc-400";
+const ACTIVITY_TIME_BELOW = "mt-1 block text-[13px] font-bold tabular-nums leading-4 text-zinc-400";
 
 function relativeActivityTime(value) {
   const date = new Date(value);
@@ -1102,7 +1123,7 @@ function ActivityPoster({ item, className = "", backdrop = false, size = "w185" 
   );
 }
 
-function ActivityReview({ item, actor, compact = false, posterList = false, backdropList = false }) {
+function ActivityReview({ item, actor, isSelf = false, compact = false, posterList = false, backdropList = false }) {
   const [showSpoiler, setShowSpoiler] = useState(false);
   const previewClick = usePreviewOpen();
   const type = ["tv", "show", "season", "episode"].includes(item.mediaType) ? "tv" : "movie";
@@ -1112,7 +1133,7 @@ function ActivityReview({ item, actor, compact = false, posterList = false, back
 
   return (
     <article className={`${LIST_ROW_SURFACE} px-3 @[640px]/detail-page:px-4 ${compact ? "py-3" : "py-4"}`}>
-      <div className="flex items-start gap-3">
+      <div className={`flex items-start ${ACTIVITY_ROW_GAP}`}>
         {backdropList ? (
           <ActivityPoster item={item} backdrop className={`${ACTIVITY_BACKDROP_CLASS} self-start`} />
         ) : posterList ? (
@@ -1131,8 +1152,14 @@ function ActivityReview({ item, actor, compact = false, posterList = false, back
         )}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
-            <span className="font-semibold text-zinc-300">{actor?.displayName || actor?.username || "Este usuario"}</span>
-            <span>ha escrito una reseña de</span>
+            {isSelf ? (
+              <span>Has escrito una reseña de</span>
+            ) : (
+              <>
+                <span className="font-semibold text-zinc-300">{actor?.displayName || actor?.username || "Este usuario"}</span>
+                <span>ha escrito una reseña de</span>
+              </>
+            )}
             <ActivityTitle item={item} />
             {typeof item.rating === "number" && <Stars rating={item.rating} />}
           </div>
@@ -1143,16 +1170,27 @@ function ActivityReview({ item, actor, compact = false, posterList = false, back
           ) : (
             <p className="mt-3 whitespace-pre-line text-sm leading-6 text-zinc-200 @[640px]/detail-page:text-[15px] @[640px]/detail-page:leading-7">{item.body}</p>
           )}
-          <time dateTime={item.createdAt} className="mt-3 block text-xs font-medium text-zinc-500">
-            {relativeActivityTime(item.createdAt)}
-          </time>
         </div>
+        <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_RIGHT} self-start`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
+          {relativeActivityTime(item.createdAt)}
+        </time>
       </div>
     </article>
   );
 }
 
-function ActivityRow({ item, actor, compact = false, posterList = false, backdropList = false }) {
+// En el propio perfil la frase va en segunda persona («Has visto…») y sin el
+// nombre del usuario delante.
+const SELF_ACTIVITY_TEXT = {
+  watched: "Has visto",
+  watchlist: "Has añadido a Pendientes",
+  favorite: "Has añadido a Favoritos",
+  rating: "Has puntuado",
+  list: "Has creado la lista",
+  list_item: "Has añadido a una lista",
+};
+
+function ActivityRow({ item, actor, isSelf = false, compact = false, posterList = false, backdropList = false }) {
   const definitions = {
     watched: { icon: Eye, tone: "text-emerald-400", text: "ha visto" },
     watchlist: { icon: BookmarkPlus, tone: "text-sky-400", text: "ha añadido a Pendientes" },
@@ -1173,10 +1211,12 @@ function ActivityRow({ item, actor, compact = false, posterList = false, backdro
   const Icon = definition.icon;
   const isLike = hasTargetActivity(item);
   const actionText = isLike
-    ? likeVerb(item)
+    ? likeVerb(item, { firstPerson: isSelf })
     : item.type === "watched" && item.completedShow
-      ? "ha completado"
-      : definition.text;
+      ? isSelf ? "Has completado" : "ha completado"
+      : isSelf
+        ? SELF_ACTIVITY_TEXT[item.type] || SELF_ACTIVITY_TEXT.watched
+        : definition.text;
   const author = isLike ? likeAuthor(item) : null;
   const likeHref = likeTargetHref(item);
   const watchedEpisode = item.type === "watched" ? getEpisodePreview(item) : null;
@@ -1185,9 +1225,13 @@ function ActivityRow({ item, actor, compact = false, posterList = false, backdro
     : "";
   const ratingTargetLabel =
     item.type === "rating" ? `${formatActivityRatingTarget(item)} ` : "";
+  // La caja del icono (o la nota) mide lo que el glifo: centrado en 32 px
+  // dejaba 6 px de aire a cada lado y el hueco imagen/avatar → icono → texto se
+  // veía mayor que el ACTIVITY_ROW_GAP de las filas de títulos.
+  const iconBox = "justify-start";
 
   return (
-    <article className={`flex min-w-0 items-center gap-3 ${LIST_ROW_SURFACE} px-3 @[640px]/detail-page:px-4 ${compact ? "py-2" : "py-3"}`}>
+    <article className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP} ${LIST_ROW_SURFACE} ${activityRowPad(compact)}`}>
       {backdropList ? (
         <ActivityPoster item={item} backdrop className={ACTIVITY_BACKDROP_CLASS} />
       ) : posterList ? (
@@ -1196,16 +1240,20 @@ function ActivityRow({ item, actor, compact = false, posterList = false, backdro
         <ActivityAvatar actor={actor} />
       )}
       {item.type === "rating" ? (
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center text-xl font-black leading-none tabular-nums [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${definition.tone}`} aria-hidden="true">
+        <span className={`flex h-8 shrink-0 items-center ${iconBox} text-xl font-black leading-none tabular-nums [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${definition.tone}`} aria-hidden="true">
           {item.rating}
         </span>
       ) : (
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${definition.tone}`} aria-hidden="true">
+        <span className={`flex h-8 shrink-0 items-center ${iconBox} [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${definition.tone}`} aria-hidden="true">
           <Icon strokeWidth={2.5} className={`h-5 w-5 ${item.type === "favorite" || definition.filled ? "fill-current" : ""}`} />
         </span>
       )}
       <p className="min-w-0 flex-1 text-sm leading-5 text-zinc-400">
-        <span className="font-semibold text-zinc-300">{actor?.displayName || actor?.username || "Este usuario"}</span>{" "}
+        {isSelf ? null : (
+          <>
+            <span className="font-semibold text-zinc-300">{actor?.displayName || actor?.username || "Este usuario"}</span>{" "}
+          </>
+        )}
         {actionText}{" "}
         {ratingTargetLabel || episodeLabel}
         {item.type === "list" ? (
@@ -1233,28 +1281,94 @@ function ActivityRow({ item, actor, compact = false, posterList = false, backdro
         {/* Con el backdrop, en estrecho la hora va bajo la frase: a la derecha
             le quitaba a la frase el ancho que ya ocupa la miniatura. */}
         {backdropList ? (
-          <time dateTime={item.createdAt} className="mt-1 block text-xs font-medium text-zinc-600 @[640px]/detail-page:hidden" title={new Date(item.createdAt).toLocaleString("es-ES")}>
+          <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
             {relativeActivityTime(item.createdAt)}
           </time>
         ) : null}
       </p>
-      <time dateTime={item.createdAt} className={`shrink-0 text-xs font-medium text-zinc-600 ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
+      <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_RIGHT} ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
         {relativeActivityTime(item.createdAt)}
       </time>
     </article>
   );
 }
 
-function ActivityFeed({ items, actor, compact = false, posterList = false, backdropList = false, animateWithin }) {
+// Eventos de un título (visto, nota, favorito, pendiente, reseña), solos o
+// unidos con los contiguos del mismo título (activityMerge.js): la fila del
+// Diario, con el título y debajo la nota y los iconos de lo que se hizo, el
+// episodio y cuándo. La reseña va debajo como cita.
+function TitleActivityRow({ item, actor, compact = false, posterList = false, backdropList = false }) {
+  const summary = item.titleActivity;
+  const marks = titleActivityMarks(summary, formatScore);
+  const target = titleActivityTargetLabel(item);
+  const review = summary.review;
+  return (
+    <article className={`${LIST_ROW_SURFACE} ${activityRowPad(compact)}`}>
+      <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
+        {backdropList ? (
+          <ActivityPoster item={item} backdrop className={ACTIVITY_BACKDROP_CLASS} />
+        ) : posterList ? (
+          <ActivityPoster item={item} className={ACTIVITY_POSTER_CLASS} />
+        ) : null}
+        {/* La fila con reseña es como las demás (cartel, título y marcas
+            centrados) y la reseña va a continuación del título (el bloque mide
+            lo que su texto, hasta el 45 %), recortada a 2 líneas para no
+            crecer. Por debajo de 640 px no cabe al lado y va debajo, alineada
+            con el título. */}
+        <div className="flex min-w-0 flex-1 flex-col @[640px]/detail-page:flex-row @[640px]/detail-page:items-center @[640px]/detail-page:gap-6">
+          <div
+            className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP} ${
+              review?.body ? "@[640px]/detail-page:flex-initial @[640px]/detail-page:max-w-[45%]" : "flex-1"
+            }`}
+          >
+            {backdropList || posterList ? null : <ActivityAvatar actor={actor} />}
+            <div className="min-w-0 flex-1">
+              <p className={`truncate ${PROFILE_LIST_TITLE_CLASS}`}>
+                <ActivityTitle item={item} />
+              </p>
+              <ActivityMarksLine marks={marks} className="mt-1.5">
+                {target ? <span className="tabular-nums">{target}</span> : null}
+              </ActivityMarksLine>
+              {backdropList ? (
+                <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
+                  {relativeActivityTime(item.createdAt)}
+                </time>
+              ) : null}
+            </div>
+          </div>
+          {review?.body ? (
+            <ReviewQuote
+              review={review}
+              size="lg"
+              lines={2}
+              className={`min-w-0 flex-1 mt-3 @[640px]/detail-page:mt-0 ${
+                backdropList || posterList ? "" : "ml-11 @[640px]/detail-page:ml-0"
+              }`}
+            />
+          ) : null}
+        </div>
+        <time dateTime={item.createdAt} className={`${ACTIVITY_TIME_RIGHT} ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} title={new Date(item.createdAt).toLocaleString("es-ES")}>
+          {relativeActivityTime(item.createdAt)}
+        </time>
+      </div>
+    </article>
+  );
+}
+
+function ActivityFeed({ items, actor, isSelf = false, compact = false, posterList = false, backdropList = false, animateWithin }) {
+  // Solo se unen eventos contiguos: el orden del feed no cambia.
+  const entries = useMemo(() => mergeContiguousTitleEvents(items), [items]);
   return (
     <ol className={compact ? "space-y-2" : "space-y-3"} role="list">
-      {items.map((item, index) => (
+      {entries.map((item, index) => (
         <li key={item.id}>
-          <ProfileEntrance index={index} total={items.length} animateWithin={animateWithin}>
-            {item.type === "review" ? (
-              <ActivityReview item={item} actor={actor} compact={compact} posterList={posterList} backdropList={backdropList} />
+          <ProfileEntrance index={index} total={entries.length} animateWithin={animateWithin}>
+            {item.titleActivity ? (
+              <TitleActivityRow item={item} actor={actor} compact={compact} posterList={posterList} backdropList={backdropList} />
+            ) : item.type === "review" ? (
+              <ActivityReview item={item} actor={actor} isSelf={isSelf} compact={compact} posterList={posterList} backdropList={backdropList} />
             ) : (
-              <ActivityRow item={item} actor={actor} compact={compact} posterList={posterList} backdropList={backdropList} />
+              <ActivityRow item={item} actor={actor} isSelf={isSelf} compact={compact} posterList={posterList} backdropList={backdropList} />
             )}
           </ProfileEntrance>
         </li>
@@ -1519,32 +1633,35 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
     : `/details/${type}/${item?.tmdbId || item?.id}`;
   const rating = viewerState?.rating ?? item?.rating;
   const ratingVal = Number(rating) > 0 ? Number(rating) : null;
+  // Mismo lenguaje que el modal Actividad de la ficha (ActivityMarksLine): nota
+  // en ámbar y ojo verde bajo el título, y detrás el episodio y cuándo. La nota
+  // ya no va al borde derecho de la fila.
+  const marks = [
+    ...(ratingVal != null ? [{ id: "rating", value: formatScore(ratingVal), label: `Nota: ${formatScore(ratingVal)}` }] : []),
+    { id: "watched", label: "Visto" },
+  ];
+  const episodeText = grouped
+    ? [`${episodeGroup.length} episodios`, formatDiaryEpisodeRange(episodeGroup)].filter(Boolean).join(" · ")
+    : episode
+      ? formatDiaryEpisode(episode)
+      : null;
   const cardClassName = `flex w-full min-w-0 items-center gap-3 ${PROFILE_LIST_ROW_CLASS} px-3 @[640px]/detail-page:px-4 py-3 text-left transition-colors hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70`;
   const cardContent = (
     <>
       <span className={`${PROFILE_LIST_POSTER_CLASS} shrink-0 overflow-hidden rounded-card`}>
         {src ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${src}`} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
       </span>
-      <span className={`flex h-8 w-8 shrink-0 items-center justify-center [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${ratingVal != null ? "text-amber-400" : "text-emerald-400"}`} aria-hidden="true">
-        {ratingVal != null ? (
-          <span className="text-xl font-black leading-none tabular-nums">{ratingVal}</span>
-        ) : (
-          <Eye strokeWidth={2.5} className="h-5 w-5" />
-        )}
-      </span>
       <span className="min-w-0 flex-1">
         <span className={`block truncate ${PROFILE_LIST_TITLE_CLASS} font-bold text-white transition-colors group-hover:text-emerald-300`}>{title}</span>
-        <span className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 ${PROFILE_LIST_META_CLASS} text-zinc-500`}>
-          {grouped ? (
-            <span className="font-semibold text-emerald-300">{episodeGroup.length} episodios</span>
-          ) : episode ? (
-            <span className="font-semibold text-emerald-300">{formatDiaryEpisode(episode)}</span>
-          ) : (
-            <span>Película</span>
-          )}
-          {grouped && formatDiaryEpisodeRange(episodeGroup) ? <span>{formatDiaryEpisodeRange(episodeGroup)}</span> : null}
-          {date ? <time dateTime={date.toISOString()}>{new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(date)}</time> : null}
-        </span>
+        <ActivityMarksLine marks={marks} className="mt-1.5">
+          {episodeText || date ? (
+            <span className="tabular-nums">
+              {episodeText}
+              {episodeText && date ? " · " : ""}
+              {date ? <time dateTime={date.toISOString()}>{new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(date)}</time> : null}
+            </span>
+          ) : null}
+        </ActivityMarksLine>
       </span>
       {grouped ? <ChevronRight className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" /> : null}
     </>
@@ -1567,7 +1684,7 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
           href={href}
           onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })}
           className={cardClassName}
-          aria-label={`Ver ${title}`}
+          aria-label={`Ver ${title}${ratingVal != null ? `. Nota: ${formatScore(ratingVal)}` : ""}`}
         >
           {cardContent}
         </Link>
@@ -2638,6 +2755,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
         <ActivityFeed
           items={items}
           actor={actor}
+          isSelf={isSelfProfile}
           posterList={controls.view === "poster-list"}
           backdropList={controls.view === "backdrop-list"}
           animateWithin={entranceCount}

@@ -88,6 +88,10 @@ import {
   likeVerb,
 } from "@/lib/profile/activityLikes";
 import Stars from "@/components/social/Stars";
+import { ActivityMarksLine } from "@/components/social/PersonActivity";
+import ReviewQuote from "@/components/social/ReviewQuote";
+import { formatScore } from "@/lib/details/followingActivity";
+import { mergeContiguousTitleEvents, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 import ActivityBackdropImage from "@/components/social/ActivityBackdropImage";
 import { activityBackdropTarget, hasActivityBackdropArtwork, isPortraitActivity, isUserActivity } from "@/lib/profile/activityBackdrops";
@@ -359,15 +363,18 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
       {/* El avatar de quien actúa va en las tres vistas: con cartel o backdrop
           también hay que ver de quién es cada evento. */}
       <AvatarEvento actor={actor} />
+      {/* La caja del icono (o la nota) mide lo que el glifo: centrado en 32 px
+          dejaba 6 px de aire a cada lado y el hueco avatar → icono → texto se
+          veía mayor que el avatar → título de las filas de títulos. */}
       {evento.type === "rating" ? (
         <span
-          className={`flex h-8 w-8 shrink-0 items-center justify-center text-xl font-black leading-none tabular-nums [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${tono}`}
+          className={`flex h-8 shrink-0 items-center text-xl font-black leading-none tabular-nums [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${tono}`}
           aria-hidden="true"
         >
           {evento.rating}
         </span>
       ) : (
-        <span className={`flex h-8 w-8 shrink-0 items-center justify-center [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${tono}`} aria-hidden="true">
+        <span className={`flex h-8 shrink-0 items-center [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${tono}`} aria-hidden="true">
           <Icono strokeWidth={2.5} className={`h-5 w-5 ${relleno ? "fill-current" : ""}`} />
         </span>
       )}
@@ -390,7 +397,7 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
           <time
             dateTime={evento.createdAt}
             title={tiempoTitle(evento.createdAt)}
-            className="mt-1 block text-[13px] font-bold tabular-nums leading-4 text-zinc-400 sm:hidden"
+            className={`${HORA_DEBAJO} sm:hidden`}
           >
             {relativeTime(evento.createdAt)}
           </time>
@@ -399,10 +406,76 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
       <time
         dateTime={evento.createdAt}
         title={tiempoTitle(evento.createdAt)}
-        className={`shrink-0 whitespace-nowrap text-sm font-bold tabular-nums leading-5 text-zinc-400 ${conBackdrop ? "hidden sm:block" : ""}`}
+        className={`${HORA_DERECHA} ${conBackdrop ? "hidden sm:block" : ""}`}
       >
         {relativeTime(evento.createdAt)}
       </time>
+    </article>
+  );
+}
+
+// Eventos de un título (visto, nota, favorito, pendiente, reseña), solos o
+// unidos con los contiguos del mismo título y autor (activityMerge.js): la
+// fila de `TitleActivityRow` del perfil, con el título y debajo la nota y los
+// iconos, quién (si no eres tú), el episodio y cuándo. La reseña, como cita.
+function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
+  const resumen = evento.titleActivity;
+  const marcas = titleActivityMarks(resumen, formatScore);
+  const objetivo = titleActivityTargetLabel(evento);
+  const resena = resumen.review;
+  const autor = mostrarAutor ? evento.author : null;
+  return (
+    <article className={`px-3 py-3 sm:px-4 ${FONDO_FILA}`}>
+      <div className="flex min-w-0 items-center gap-3">
+        {conBackdrop ? (
+          <CartelEvento evento={evento} backdrop className={BACKDROP_FILA} />
+        ) : conPoster ? (
+          <CartelEvento evento={evento} className={POSTER_FILA} />
+        ) : null}
+        {/* La fila con reseña es como las demás (cartel, avatar, título y
+            marcas centrados) y la reseña va a continuación del título (el bloque
+            mide lo que su texto, hasta el 45 %), recortada a 2 líneas.
+            En el móvil no cabe al lado y va debajo, alineada con el título. */}
+        <div className="flex min-w-0 flex-1 flex-col sm:flex-row sm:items-center sm:gap-6">
+          <div className={`flex min-w-0 items-center gap-3 ${resena?.body ? "sm:flex-initial sm:max-w-[45%]" : "flex-1"}`}>
+            <AvatarEvento actor={actor} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm leading-5 sm:text-[15px]">
+                <TituloEvento evento={evento} />
+              </p>
+              <ActivityMarksLine marks={marcas} className="mt-1.5">
+                {autor || objetivo ? (
+                  <>
+                    {autor ? <span>{autor.displayName || autor.username}</span> : null}
+                    {autor && objetivo ? " · " : null}
+                    {objetivo ? <span className="tabular-nums">{objetivo}</span> : null}
+                  </>
+                ) : null}
+              </ActivityMarksLine>
+              {conBackdrop ? (
+                <time dateTime={evento.createdAt} title={tiempoTitle(evento.createdAt)} className={`${HORA_DEBAJO} sm:hidden`}>
+                  {relativeTime(evento.createdAt)}
+                </time>
+              ) : null}
+            </div>
+          </div>
+          {resena?.body ? (
+            <ReviewQuote
+              review={resena}
+              size="lg-screen"
+              lines={2}
+              className="ml-11 mt-3 min-w-0 flex-1 sm:ml-0 sm:mt-0"
+            />
+          ) : null}
+        </div>
+        <time
+          dateTime={evento.createdAt}
+          title={tiempoTitle(evento.createdAt)}
+          className={`${HORA_DERECHA} ${conBackdrop ? "hidden sm:block" : ""}`}
+        >
+          {relativeTime(evento.createdAt)}
+        </time>
+      </div>
     </article>
   );
 }
@@ -454,18 +527,20 @@ function EventoResena({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
               {evento.body}
             </p>
           ) : null}
-          <time
-            dateTime={evento.createdAt}
-            title={tiempoTitle(evento.createdAt)}
-            className="mt-3 block text-[13px] font-bold tabular-nums text-zinc-400"
-          >
-            {relativeTime(evento.createdAt)}
-          </time>
         </div>
+        <time dateTime={evento.createdAt} title={tiempoTitle(evento.createdAt)} className={`${HORA_DERECHA} self-start`}>
+          {relativeTime(evento.createdAt)}
+        </time>
       </div>
     </article>
   );
 }
+
+// Hora de cada registro, a la derecha de la fila (14 px, negrita, cifras
+// tabulares, zinc-400). Con backdrop, en el móvil va bajo la frase o el título:
+// a la derecha le quitaba el ancho que ya ocupa la miniatura.
+const HORA_DERECHA = "shrink-0 whitespace-nowrap text-sm font-bold tabular-nums leading-5 text-zinc-400";
+const HORA_DEBAJO = "mt-1 block text-[13px] font-bold tabular-nums leading-4 text-zinc-400";
 
 // Zona de cada registro (eventos y reseñas): el fondo de las filas de las
 // vistas de lista del perfil (ProfileSection), no transparente sobre el fondo.
@@ -491,9 +566,11 @@ function ListaEventos({ eventos, vista, mostrarAutor, yo, inicio = 0, total = ev
   const conPoster = vista === "poster-list";
   const conBackdrop = vista === "backdrop-list";
   const animarHasta = estimateVisibleRows(conBackdrop ? 110 : conPoster ? 90 : 72);
+  // Solo se unen eventos contiguos (y del mismo autor): el orden no cambia.
+  const entradas = useMemo(() => mergeContiguousTitleEvents(eventos, { byAuthor: true }), [eventos]);
   return (
     <ol role="list" className="space-y-3">
-      {eventos.map((evento, indice) => {
+      {entradas.map((evento, indice) => {
         const actor = mostrarAutor && evento.author ? evento.author : yo;
         const props = { evento, actor, mostrarAutor, conPoster, conBackdrop };
         return (
@@ -505,7 +582,13 @@ function ListaEventos({ eventos, vista, mostrarAutor, yo, inicio = 0, total = ev
             total={total}
             animateWithin={animarHasta}
           >
-            {evento.type === "review" ? <EventoResena {...props} /> : <EventoFila {...props} />}
+            {evento.titleActivity ? (
+              <FilaTitulo {...props} />
+            ) : evento.type === "review" ? (
+              <EventoResena {...props} />
+            ) : (
+              <EventoFila {...props} />
+            )}
           </EntranceItem>
         );
       })}

@@ -1,0 +1,147 @@
+// Unión de eventos contiguos del mismo título en los muros de actividad
+// (Actividad del perfil y Social).
+//
+// Ver una película, puntuarla, marcarla como favorita y reseñarla eran cuatro
+// filas seguidas con el mismo título. Aquí se juntan en una sola, que se pinta
+// como las filas del Diario: el título y debajo la nota y los iconos de lo que
+// se hizo. Solo se unen eventos CONTIGUOS: si entre dos registros del mismo
+// título hay otro, cada uno sigue en su sitio y el orden del feed no cambia.
+//
+// «Mismo título» es el mismo objetivo: la película, la serie, una temporada o
+// un episodio concreto. Ver el S01E03 y puntuar la serie son cosas distintas y
+// no se mezclan (la nota no diría de qué es). En Social, además, el mismo autor.
+
+import { ratingTarget } from "../profile/activityRatingTarget.js";
+
+export const TITLE_ACTIVITY_TYPES = new Set(["watched", "rating", "favorite", "watchlist", "review"]);
+
+const TV_TYPES = new Set(["tv", "show", "season", "episode"]);
+
+function authorKey(event) {
+  const author = event?.author;
+  return String(author?.id ?? author?.username ?? "");
+}
+
+/**
+ * Clave del objetivo de un evento de título, o `null` si el evento no es de
+ * título (listas, me gusta, seguimientos) o no trae ficha.
+ */
+export function activityTitleKey(event, { byAuthor = false } = {}) {
+  if (!event || !TITLE_ACTIVITY_TYPES.has(event.type)) return null;
+  const tmdbId = Number(event.tmdbId);
+  if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
+  const media = TV_TYPES.has(event.mediaType) ? "tv" : "movie";
+  const target = ratingTarget(event);
+  const where =
+    target.kind === "episode"
+      ? `e${target.season ?? "?"}x${target.episode ?? "?"}`
+      : target.kind === "season"
+        ? `s${target.season ?? "?"}`
+        : media === "tv"
+          ? "show"
+          : "movie";
+  return `${byAuthor ? `${authorKey(event)}|` : ""}${media}:${tmdbId}:${where}`;
+}
+
+function time(event) {
+  const value = new Date(event?.createdAt).getTime();
+  return Number.isFinite(value) ? value : -Infinity;
+}
+
+function newest(events) {
+  return events.reduce((best, event) => (best == null || time(event) > time(best) ? event : best), null);
+}
+
+/**
+ * Resumen de un bloque de eventos del mismo título: lo último de cada clase.
+ * La nota es la del último evento «rating»; si no hay, la de la reseña.
+ */
+export function summarizeTitleEvents(events) {
+  const ofType = (type) => events.filter((event) => event.type === type);
+  const ratingEvent = newest(ofType("rating"));
+  const review = newest(ofType("review"));
+  const watched = ofType("watched");
+  const reviewRating = typeof review?.rating === "number" ? review.rating : null;
+  return {
+    rating: ratingEvent && ratingEvent.rating != null ? Number(ratingEvent.rating) : reviewRating,
+    watchedCount: watched.length,
+    completed: watched.some((event) => event.completedShow),
+    favorite: ofType("favorite").length > 0,
+    watchlist: ofType("watchlist").length > 0,
+    review,
+  };
+}
+
+/**
+ * Devuelve [events] con los eventos de título contiguos del mismo objetivo
+ * juntos. Cada evento de título sale como una entrada con `titleActivity`
+ * (aunque esté solo, para que se pinte igual); el resto sale tal cual.
+ *
+ * La entrada lleva los campos del evento más reciente del bloque (título,
+ * cartel, autor, fecha) y su `id` es el del primero, estable mientras el
+ * bloque no cambie de cabeza.
+ */
+export function mergeContiguousTitleEvents(events, { byAuthor = false } = {}) {
+  if (!Array.isArray(events)) return [];
+  const out = [];
+  let block = null;
+
+  const flush = () => {
+    if (!block) return;
+    const base = newest(block.events) || block.events[0];
+    out.push({
+      ...base,
+      id: block.events.length > 1 ? `title:${block.events[0].id}` : block.events[0].id,
+      titleActivity: { key: block.key, events: block.events, ...summarizeTitleEvents(block.events) },
+    });
+    block = null;
+  };
+
+  for (const event of events) {
+    const key = activityTitleKey(event, { byAuthor });
+    if (key == null) {
+      flush();
+      out.push(event);
+      continue;
+    }
+    if (block && block.key === key) {
+      block.events.push(event);
+      continue;
+    }
+    flush();
+    block = { key, events: [event] };
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Marcas para `ActivityMarksLine` (mismo orden que el modal Actividad de la
+ * ficha): nota, visto/terminada, pendiente, favorito y reseña.
+ */
+export function titleActivityMarks(summary, formatScore = String) {
+  const marks = [];
+  if (summary.rating != null) {
+    const value = formatScore(summary.rating);
+    marks.push({ id: "rating", value, label: `Nota: ${value}` });
+  }
+  if (summary.completed) marks.push({ id: "completed", label: "Serie terminada" });
+  else if (summary.watchedCount > 0) {
+    marks.push({ id: "watched", label: summary.watchedCount > 1 ? `Vista ${summary.watchedCount} veces` : "Vista" });
+  }
+  if (summary.watchlist) marks.push({ id: "watchlist", label: "Añadida a Pendientes" });
+  if (summary.favorite) marks.push({ id: "favorite", label: "Añadida a Favoritos" });
+  if (summary.review) marks.push({ id: "review", label: "Ha escrito una reseña" });
+  return marks;
+}
+
+/** «S01E03», «Temporada 2» o vacío (película o serie entera). */
+export function titleActivityTargetLabel(event) {
+  const target = ratingTarget(event);
+  const pad = (n) => String(n).padStart(2, "0");
+  if (target.kind === "episode" && target.season != null && target.episode != null) {
+    return `S${pad(target.season)}E${pad(target.episode)}`;
+  }
+  if (target.kind === "season" && target.season != null) return `Temporada ${target.season}`;
+  return "";
+}

@@ -12,20 +12,18 @@
 // nada: ninguna deja hueco vacío.
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import { createPortal } from "react-dom";
 import {
   ChevronRight,
-  Eye,
-  EyeOff,
   ListVideo,
-  ThumbsUp,
   X,
   UsersRound,
 } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import { ActivityMarksLine, PersonNameLine } from "@/components/social/PersonActivity";
+import ReviewQuote from "@/components/social/ReviewQuote";
 import { shownActivityTile } from "@/lib/details/tilesLayoutFlip";
 
 import Avatar from "@/components/ui/Avatar";
@@ -222,80 +220,6 @@ export function FollowingActivityAvatars({ data, mediaType, onOpen, compact = fa
         ) : null}
       </span>
     </button>
-  );
-}
-
-// Reseña dentro de la fila de la persona: cita con filete naranja (no otra
-// tarjeta dentro de la tarjeta), recortada a 4 líneas con «Leer más» y, si
-// tiene spoilers, desenfocada a 2 líneas con el botón debajo, no encima.
-const REVIEW_ACTION_CLASS =
-  "inline-flex items-center gap-1 rounded text-[11px] font-bold text-zinc-400 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400";
-
-function ReviewQuote({ review }) {
-  const [revealed, setRevealed] = useState(!review.spoiler);
-  const [expanded, setExpanded] = useState(false);
-  const [clamped, setClamped] = useState(false);
-  const textRef = useRef(null);
-
-  // ¿Corta el recorte de 4 líneas? Solo entonces hace falta «Leer más».
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el || !revealed || expanded) return;
-    setClamped(el.scrollHeight - el.clientHeight > 1);
-  }, [review.body, revealed, expanded]);
-
-  const clampClass = !revealed ? "line-clamp-2 select-none blur-[5px]" : expanded ? "" : "line-clamp-4";
-  const hasFooter = !revealed || review.spoiler || (clamped && !expanded) || expanded || review.likes;
-
-  return (
-    <figure className="mt-3 border-l-2 border-orange-400/60 pl-3">
-      <figcaption className="sr-only">Reseña</figcaption>
-      <blockquote>
-        <p
-          ref={textRef}
-          className={`whitespace-pre-line text-[13px] leading-5 text-zinc-300 ${clampClass}`}
-          aria-hidden={!revealed}
-        >
-          {review.body}
-        </p>
-      </blockquote>
-      {hasFooter ? (
-        <div className="mt-1.5 flex items-center gap-3">
-          {!revealed ? (
-            <button type="button" onClick={() => setRevealed(true)} className={`${REVIEW_ACTION_CLASS} text-zinc-200`}>
-              <Eye aria-hidden="true" className="h-3.5 w-3.5" /> Contiene spoilers · Mostrar
-            </button>
-          ) : (
-            <>
-              {clamped || expanded ? (
-                <button type="button" onClick={() => setExpanded((v) => !v)} className={REVIEW_ACTION_CLASS} aria-expanded={expanded}>
-                  {expanded ? "Ver menos" : "Leer más"}
-                </button>
-              ) : null}
-              {review.spoiler ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRevealed(false);
-                    setExpanded(false);
-                  }}
-                  className={REVIEW_ACTION_CLASS}
-                >
-                  <EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> Ocultar spoiler
-                </button>
-              ) : null}
-            </>
-          )}
-          {review.likes ? (
-            <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-zinc-500">
-              <ThumbsUp aria-hidden="true" strokeWidth={2.5} className="h-3 w-3" />
-              {review.likes}
-              <span className="sr-only"> me gusta</span>
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-    </figure>
   );
 }
 

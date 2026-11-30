@@ -3,7 +3,7 @@ function wholeNumber(value, { min = 0 } = {}) {
   return Number.isInteger(number) && number >= min ? number : null;
 }
 
-function ratingTarget(item) {
+export function ratingTarget(item) {
   const target = item?.ratingTarget || item?.ratedMediaType;
   const season = wholeNumber(item?.season ?? item?.seasonNumber ?? item?.season_number);
   const episode = wholeNumber(item?.episode ?? item?.episodeNumber ?? item?.episode_number);

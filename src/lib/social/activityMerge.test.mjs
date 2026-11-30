@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  activityTitleKey,
+  mergeContiguousTitleEvents,
+  titleActivityMarks,
+  titleActivityTargetLabel,
+} from "./activityMerge.js";
+
+const ev = (id, type, extra = {}) => ({
+  id,
+  type,
+  tmdbId: 10,
+  mediaType: "movie",
+  createdAt: `2026-11-30T1${id % 10}:00:00Z`,
+  ...extra,
+});
+
+test("une los eventos contiguos del mismo título", () => {
+  const out = mergeContiguousTitleEvents([
+    ev(3, "review", { body: "Muy buena", rating: 4 }),
+    ev(2, "rating", { rating: 8.5 }),
+    ev(1, "watched"),
+  ]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].id, "title:3");
+  assert.equal(out[0].titleActivity.events.length, 3);
+  assert.equal(out[0].titleActivity.rating, 8.5);
+  assert.equal(out[0].titleActivity.watchedCount, 1);
+  assert.equal(out[0].titleActivity.review.body, "Muy buena");
+});
+
+test("no une lo que no es contiguo ni reordena el feed", () => {
+  const out = mergeContiguousTitleEvents([
+    ev(3, "rating", { rating: 7 }),
+    ev(2, "watched", { tmdbId: 20 }),
+    ev(1, "watched"),
+  ]);
+  assert.deepEqual(out.map((e) => e.id), [3, 2, 1]);
+  assert.ok(out.every((e) => e.titleActivity.events.length === 1));
+});
+
+test("listas, me gusta y seguimientos cortan el bloque y salen tal cual", () => {
+  const like = { id: 9, type: "like_list", createdAt: "2026-11-30T09:00:00Z" };
+  const out = mergeContiguousTitleEvents([ev(3, "watched"), like, ev(1, "favorite")]);
+  assert.equal(out.length, 3);
+  assert.equal(out[1], like);
+  assert.equal(out[1].titleActivity, undefined);
+});
+
+test("episodios distintos o serie frente a episodio no se mezclan", () => {
+  const tv = { mediaType: "tv" };
+  const out = mergeContiguousTitleEvents([
+    ev(4, "rating", { ...tv, rating: 9 }),
+    ev(3, "watched", { ...tv, season: 1, episode: 2 }),
+    ev(2, "rating", { ...tv, season: 1, episode: 2, ratingTarget: "episode", rating: 8 }),
+    ev(1, "watched", { ...tv, seasonNumber: 1, episodeNumber: 1 }),
+  ]);
+  assert.deepEqual(out.map((e) => e.titleActivity.events.length), [1, 2, 1]);
+  assert.equal(titleActivityTargetLabel(out[1]), "S01E02");
+});
+
+test("en Social solo se une lo del mismo autor", () => {
+  const a = { author: { id: "a" } };
+  const b = { author: { id: "b" } };
+  const events = [ev(2, "watched", a), ev(1, "rating", { ...b, rating: 6 })];
+  assert.equal(mergeContiguousTitleEvents(events, { byAuthor: true }).length, 2);
+  assert.equal(mergeContiguousTitleEvents(events).length, 1);
+  assert.notEqual(activityTitleKey(events[0], { byAuthor: true }), activityTitleKey(events[1], { byAuthor: true }));
+});
+
+test("marcas en el orden del modal Actividad, con vistas repetidas contadas", () => {
+  const [entry] = mergeContiguousTitleEvents([
+    ev(4, "favorite"),
+    ev(3, "watched"),
+    ev(2, "rating", { rating: 7.5 }),
+    ev(1, "watched"),
+  ]);
+  const marks = titleActivityMarks(entry.titleActivity);
+  assert.deepEqual(marks.map((m) => m.id), ["rating", "watched", "favorite"]);
+  assert.equal(marks[1].label, "Vista 2 veces");
+  assert.equal(marks[0].value, "7.5");
+});
+
+test("la entrada toma los datos del evento más reciente", () => {
+  const [entry] = mergeContiguousTitleEvents([
+    ev(1, "watched", { createdAt: "2026-11-01T10:00:00Z", posterPath: "/viejo.jpg" }),
+    ev(2, "rating", { createdAt: "2026-11-02T10:00:00Z", posterPath: "/nuevo.jpg", rating: 5 }),
+  ]);
+  assert.equal(entry.createdAt, "2026-11-02T10:00:00Z");
+  assert.equal(entry.posterPath, "/nuevo.jpg");
+  assert.equal(entry.id, "title:1");
+});
