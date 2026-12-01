@@ -385,13 +385,11 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
         {/* El espacio de PT Sans (~4 px) se perdía junto a la negrita del
             título: un margen lo separa de la frase. */}
         <TituloEvento evento={evento} className="ml-1" />
-        {/* Con el backdrop, en móvil la hora va bajo la frase: a la derecha le
-            quitaba a la frase el ancho que ya ocupa la miniatura. */}
-        {conBackdrop ? (
-          <ActivityDate value={evento.createdAt} className={`${HORA_DEBAJO} sm:hidden`} />
-        ) : null}
+        {/* En el móvil la fecha sigue a la frase (tras el título); en ancho,
+            a la derecha de la fila. */}
+        <FechaMovil value={evento.createdAt} separador className="text-xs font-semibold text-zinc-500" />
       </p>
-      <ActivityDate value={evento.createdAt} wide={relativeTime(evento.createdAt)} wideClassName="hidden sm:inline" narrowClassName="sm:hidden" className={`${HORA_DERECHA} ${conBackdrop ? "hidden sm:block" : ""}`} />
+      <FechaAncha value={evento.createdAt} />
     </article>
   );
 }
@@ -429,27 +427,20 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
       // Si solo queda la fecha (en ancho va a la derecha), fuera también el punto.
       childrenClassName={autor || objetivo ? "" : "sm:hidden"}
     >
-      {autor || objetivo || conResena ? (
+      {/* En el móvil la fecha va justo tras las marcas y después el nombre y
+          el detalle: si no cabe todo, se recorta el nombre, no la fecha. En
+          ancho la fecha va a la derecha de la fila. */}
+      <FechaMovil value={evento.createdAt} />
+      {autor || objetivo ? (
         <>
+          <span className="sm:hidden"> · </span>
           {autor ? <span>{autor.displayName || autor.username}</span> : null}
           {autor && objetivo ? " · " : null}
           {objetivo ? <span className="tabular-nums">{objetivo}</span> : null}
-          {/* Con reseña, en el móvil la fecha sigue a las marcas y al nombre
-              en vez de ir a la derecha de la fila. */}
-          {conResena ? (
-            <span className="sm:hidden">
-              {autor || objetivo ? " · " : null}
-              <ActivityDate value={evento.createdAt} className="tabular-nums" />
-            </span>
-          ) : null}
         </>
       ) : null}
     </ActivityMarksLine>
   );
-  // En el móvil, la fecha no va a la derecha con backdrop (va bajo las
-  // marcas) ni con reseña (va en la línea de las marcas, tras el nombre).
-  const sinFechaDerechaMovil = conBackdrop || conResena;
-  const fechaDebajo = conBackdrop ? <ActivityDate value={evento.createdAt} className={`${HORA_DEBAJO} sm:hidden`} /> : null;
   return (
     <article className={`px-3 py-3 sm:px-4 ${FONDO_FILA} ${ROW_PRIMARY_CLASS}`} onClick={openRowPrimary}>
       <div className="flex min-w-0 items-center gap-3">
@@ -478,11 +469,10 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
             <div className="min-w-0 flex-1">
               {titulo}
               {marcasLinea}
-              {fechaDebajo}
             </div>
           </div>
         )}
-        <ActivityDate value={evento.createdAt} wide={relativeTime(evento.createdAt)} wideClassName="hidden sm:inline" narrowClassName="sm:hidden" className={`${HORA_DERECHA} ${sinFechaDerechaMovil ? "hidden sm:block" : ""}`} />
+        <FechaAncha value={evento.createdAt} />
       </div>
     </article>
   );
@@ -542,12 +532,34 @@ function EventoResena({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
   );
 }
 
-// Hora de cada registro, a la derecha de la fila (14 px, negrita, cifras
-// tabulares, zinc-400). Con backdrop, en el móvil va bajo la frase o el título:
-// a la derecha le quitaba el ancho que ya ocupa la miniatura.
+// Hora de cada registro en ancho, a la derecha de la fila (14 px, negrita,
+// cifras tabulares, zinc-400).
 // `mr-2`: 8 px más de aire con el borde de la fila que el relleno (12/16 px).
 const HORA_DERECHA = "mr-1 sm:mr-2 shrink-0 whitespace-nowrap text-xs sm:text-sm font-bold tabular-nums leading-4 sm:leading-5 text-zinc-400";
-const HORA_DEBAJO = "mt-1 block text-[13px] font-bold tabular-nums leading-4 text-zinc-400";
+
+// Fecha de los eventos (como en la Actividad del perfil): en el móvil va en la
+// línea de las marcas, tras los iconos, el nombre o la frase (`FechaMovil`,
+// solo día y mes); en ancho, a la derecha de la fila (`FechaAncha`, relativa o
+// con año).
+function FechaMovil({ value, separador = false, className = "" }) {
+  return (
+    <span className={`sm:hidden ${className}`}>
+      {separador ? " · " : null}
+      <ActivityDate value={value} className="tabular-nums" />
+    </span>
+  );
+}
+
+function FechaAncha({ value }) {
+  return (
+    <ActivityDate
+      value={value}
+      wide={relativeTime(value)}
+      narrowClassName="hidden"
+      className={`${HORA_DERECHA} hidden sm:block`}
+    />
+  );
+}
 
 // Zona de cada registro (eventos y reseñas): el fondo de las filas de las
 // vistas de lista del perfil (ProfileSection), no transparente sobre el fondo.

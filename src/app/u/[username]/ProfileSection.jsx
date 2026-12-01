@@ -645,12 +645,33 @@ function cacheProfileSection(cacheKey, sectionState) {
 }
 
 // Hora de cada registro de Actividad, a la derecha de la fila, con el estilo de
-// Social (14 px, negrita, cifras tabulares, zinc-400). Con backdrop, por debajo
-// de 640 px va bajo la frase o el título (a la derecha no cabe junto a la
-// miniatura).
+// Social (14 px, negrita, cifras tabulares, zinc-400), en ancho.
 // `mr-2`: 8 px más de aire con el borde de la fila que el relleno (12/16 px).
 const ACTIVITY_TIME_RIGHT = "mr-1 @[640px]/detail-page:mr-2 shrink-0 whitespace-nowrap text-xs @[640px]/detail-page:text-sm font-bold tabular-nums leading-4 @[640px]/detail-page:leading-5 text-zinc-400";
-const ACTIVITY_TIME_BELOW = "mt-1 block text-[13px] font-bold tabular-nums leading-4 text-zinc-400";
+
+// Fecha de cada registro (Actividad y Diario): en el móvil va en la línea de las
+// marcas, tras los iconos, el detalle o la frase (`NarrowActivityDate`, solo
+// día y mes); en ancho, a la derecha de la fila (`WideActivityDate`, relativa
+// o con año).
+function NarrowActivityDate({ value, separator = false, className = "" }) {
+  return (
+    <span className={`@[640px]/detail-page:hidden ${className}`}>
+      {separator ? " · " : null}
+      <ActivityDate value={value} className="tabular-nums" />
+    </span>
+  );
+}
+
+function WideActivityDate({ value }) {
+  return (
+    <ActivityDate
+      value={value}
+      wide={relativeActivityTime(value)}
+      narrowClassName="hidden"
+      className={`${ACTIVITY_TIME_RIGHT} hidden @[640px]/detail-page:block`}
+    />
+  );
+}
 
 function relativeActivityTime(value) {
   const date = new Date(value);
@@ -1274,13 +1295,11 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
           // Margen: el espacio de PT Sans se perdía junto a la negrita.
           <ActivityTitle item={item} className="ml-1" />
         )}
-        {/* Con el backdrop, en estrecho la hora va bajo la frase: a la derecha
-            le quitaba a la frase el ancho que ya ocupa la miniatura. */}
-        {backdropList ? (
-          <ActivityDate value={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} />
-        ) : null}
+        {/* En estrecho la fecha sigue a la frase (tras el nombre); en ancho,
+            a la derecha de la fila. */}
+        <NarrowActivityDate value={item.createdAt} separator className="text-xs font-semibold text-zinc-500" />
       </p>
-      <ActivityDate value={item.createdAt} wide={relativeActivityTime(item.createdAt)} wideClassName="hidden @[640px]/detail-page:inline" narrowClassName="@[640px]/detail-page:hidden" className={`${ACTIVITY_TIME_RIGHT} ${backdropList ? "hidden @[640px]/detail-page:block" : ""}`} />
+      <WideActivityDate value={item.createdAt} />
     </article>
   );
 }
@@ -1323,27 +1342,12 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
       // Si solo queda la fecha (en ancho va a la derecha), fuera también el punto.
       childrenClassName={target ? "" : "@[640px]/detail-page:hidden"}
     >
-      {target || hasReview ? (
-        <>
-          {target ? <span className="tabular-nums">{target}</span> : null}
-          {/* Con reseña, en estrecho la fecha sigue a las marcas en vez de ir
-              a la derecha de la fila. */}
-          {hasReview ? (
-            <span className="@[640px]/detail-page:hidden">
-              {target ? " · " : null}
-              <ActivityDate value={item.createdAt} className="tabular-nums" />
-            </span>
-          ) : null}
-        </>
-      ) : null}
+      {target ? <span className="tabular-nums">{target}</span> : null}
+      {/* En estrecho la fecha sigue a las marcas (y al detalle) en vez de ir a
+          la derecha de la fila; en ancho, a la derecha. */}
+      <NarrowActivityDate value={item.createdAt} separator={Boolean(target)} />
     </ActivityMarksLine>
   );
-  // En estrecho, la fecha no va a la derecha con backdrop (va bajo las
-  // marcas) ni con reseña (va en la línea de las marcas).
-  const noRightDateNarrow = backdropList || hasReview;
-  const dateBelow = backdropList ? (
-    <ActivityDate value={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} />
-  ) : null;
   return (
     <article className={`${LIST_ROW_SURFACE} ${ROW_PRIMARY_CLASS} ${activityRowPad(compact)}`} onClick={openRowPrimary}>
       <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
@@ -1372,11 +1376,10 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
             <div className="min-w-0 flex-1">
               {title}
               {marksLine}
-              {dateBelow}
             </div>
           </div>
         )}
-        <ActivityDate value={item.createdAt} wide={relativeActivityTime(item.createdAt)} wideClassName="hidden @[640px]/detail-page:inline" narrowClassName="@[640px]/detail-page:hidden" className={`${ACTIVITY_TIME_RIGHT} ${noRightDateNarrow ? "hidden @[640px]/detail-page:block" : ""}`} />
+        <WideActivityDate value={item.createdAt} />
       </div>
     </article>
   );
@@ -1675,21 +1678,19 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className={`block truncate ${PROFILE_LIST_TITLE_CLASS} font-bold text-white transition-colors group-hover:text-emerald-300`}>{title}</span>
-        <ActivityMarksLine marks={marks} className="mt-1.5">
+        <ActivityMarksLine
+          marks={marks}
+          className="mt-1.5"
+          // Si solo queda la fecha (en ancho va a la derecha), fuera también el punto.
+          childrenClassName={episodeText ? "" : "@[640px]/detail-page:hidden"}
+        >
           {episodeText ? <span className="tabular-nums">{episodeText}</span> : null}
+          {date ? <NarrowActivityDate value={date} separator={Boolean(episodeText)} /> : null}
         </ActivityMarksLine>
       </span>
-      {/* La fecha, como en Actividad: a la derecha de la fila, con su estilo y
-          su texto (relativo o con año; solo día y mes en el móvil). */}
-      {date ? (
-        <ActivityDate
-          value={date}
-          wide={relativeActivityTime(date)}
-          wideClassName="hidden @[640px]/detail-page:inline"
-          narrowClassName="@[640px]/detail-page:hidden"
-          className={ACTIVITY_TIME_RIGHT}
-        />
-      ) : null}
+      {/* La fecha, como en Actividad: en el móvil tras las marcas y el
+          episodio; en ancho, a la derecha de la fila (relativa o con año). */}
+      {date ? <WideActivityDate value={date} /> : null}
     </>
   );
 
