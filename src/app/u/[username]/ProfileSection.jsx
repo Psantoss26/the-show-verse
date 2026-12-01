@@ -1312,7 +1312,12 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
     </p>
   );
   const marksLine = (
-    <ActivityMarksLine marks={marks} className="mt-1.5">
+    <ActivityMarksLine
+      marks={marks}
+      className="mt-1.5"
+      // Si solo queda la fecha (en ancho va a la derecha), fuera también el punto.
+      childrenClassName={target ? "" : "@[640px]/detail-page:hidden"}
+    >
       {target || hasReview ? (
         <>
           {target ? <span className="tabular-nums">{target}</span> : null}

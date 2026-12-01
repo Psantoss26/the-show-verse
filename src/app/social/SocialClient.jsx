@@ -419,7 +419,12 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
     </p>
   );
   const marcasLinea = (
-    <ActivityMarksLine marks={marcas} className="mt-1.5">
+    <ActivityMarksLine
+      marks={marcas}
+      className="mt-1.5"
+      // Si solo queda la fecha (en ancho va a la derecha), fuera también el punto.
+      childrenClassName={autor || objetivo ? "" : "sm:hidden"}
+    >
       {autor || objetivo || conResena ? (
         <>
           {autor ? <span>{autor.displayName || autor.username}</span> : null}

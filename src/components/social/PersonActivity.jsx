@@ -64,9 +64,11 @@ export function PersonNameLine({ user, extra = 0, usernameOnly = false, classNam
 /**
  * Segunda línea: nota e iconos de lo que ha hecho, y detrás `children` (cuándo).
  * Con `wrap` (carteles estrechos de Hoy) el texto que no cabe entero baja a
- * otra línea en vez de cortarse.
+ * otra línea en vez de cortarse. `childrenClassName` se aplica a todo el tramo
+ * del texto, punto de separación incluido: sirve para ocultarlo entero en los
+ * anchos en los que no tiene nada que mostrar.
  */
-export function ActivityMarksLine({ marks, children, wrap = false, className = "" }) {
+export function ActivityMarksLine({ marks, children, wrap = false, className = "", childrenClassName = "" }) {
   return (
     <span className={`flex min-w-0 items-center overflow-hidden ${wrap ? "min-h-6 flex-wrap gap-x-2" : "h-6 gap-2"} ${className}`}>
       {marks.length ? (
@@ -79,7 +81,7 @@ export function ActivityMarksLine({ marks, children, wrap = false, className = "
         </span>
       ) : null}
       {children ? (
-        <span className={`min-w-0 truncate ${QUIET_TEXT}`}>
+        <span className={`min-w-0 truncate ${QUIET_TEXT} ${childrenClassName}`}>
           {marks.length && !wrap ? "· " : ""}
           {children}
         </span>
