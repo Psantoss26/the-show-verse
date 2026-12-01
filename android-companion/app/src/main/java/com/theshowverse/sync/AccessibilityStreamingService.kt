@@ -23,6 +23,9 @@ class AccessibilityStreamingService : AccessibilityService() {
     private val handler = Handler(Looper.getMainLooper())
     private var lastText: String? = null
     private var lastAt = 0L
+    // Lecturas de una ficha con título seguro que se han esperado a su año.
+    private var yearWaits = 0
+    private var yearWaitTitle: String? = null
     private var lastDiagText: String? = null
     private var pendingPkg: String? = null
     // Desde cuándo hay un procesado pendiente (ver MAX_WAIT_MS).
@@ -453,9 +456,29 @@ class AccessibilityStreamingService : AccessibilityService() {
         }
 
         val primary = candidates.first()
+        // Disney+ pinta el logotipo antes que la línea del año: si el título es
+        // seguro y el año aún no está, se espera unas lecturas. Sin el año, «The
+        // Punisher» resolvía una serie desconocida del mismo nombre en vez de la de
+        // Marvel (2017), y luego la repetición quedaba bloqueada DEDUP_MS.
+        if (analysis.sureTitle && analysis.releaseYear == null) {
+            if (!primary.equals(yearWaitTitle, ignoreCase = true)) {
+                yearWaitTitle = primary
+                yearWaits = 0
+            }
+            if (yearWaits < MAX_YEAR_WAITS) {
+                yearWaits++
+                pendingPkg = pkg
+                handler.removeCallbacks(resolveRunnable)
+                handler.postDelayed(resolveRunnable, DEBOUNCE_MS)
+                return
+            }
+        }
+        // La clave lleva el año: si llega después de mandar el título sin él, se
+        // vuelve a resolver en vez de quedarse con lo resuelto sin año.
+        val dedupKey = primary + (analysis.releaseYear?.let { " ($it)" } ?: "")
         val now = SystemClock.elapsedRealtime()
-        if (primary.equals(lastText, ignoreCase = true) && now - lastAt < DEDUP_MS) return
-        lastText = primary
+        if (dedupKey.equals(lastText, ignoreCase = true) && now - lastAt < DEDUP_MS) return
+        lastText = dedupKey
         lastAt = now
 
         // Diagnóstico (solo Prime): barrido de ventanas y candidato elegido.
@@ -489,7 +512,7 @@ class AccessibilityStreamingService : AccessibilityService() {
         val textosDePantalla = candidates
         SyncClient.send(origin, token, signal, resolveOnly = true, detectionKind = "detail") { ok, _, synced, _ ->
             handler.post {
-                if (p.paused || p.token != token || p.origin != origin || pendingPkg != pkg || lastText != primary) return@post
+                if (p.paused || p.token != token || p.origin != origin || pendingPkg != pkg || lastText != dedupKey) return@post
                 if (!ok || synced == null) return@post
 
                 // CORROBORACIÓN. Resolver contra TMDb es BUSCAR, y una búsqueda casi
@@ -547,6 +570,8 @@ class AccessibilityStreamingService : AccessibilityService() {
         val browse: Boolean = false,
         // Año de estreno de la línea de metadatos (ver ScreenHeuristics.releaseYearFrom).
         val releaseYear: Int? = null,
+        // El título salió del id de la ficha o del botón de la lista (Disney+).
+        val sureTitle: Boolean = false,
     )
 
     // Recorre el árbol (acotado): recoge candidatos de título (encabezados primero,
@@ -645,6 +670,7 @@ class AccessibilityStreamingService : AccessibilityService() {
             season = season,
             browse = browse,
             releaseYear = releaseYear,
+            sureTitle = sure.isNotEmpty(),
         )
     }
 
@@ -751,6 +777,8 @@ class AccessibilityStreamingService : AccessibilityService() {
         private const val DEBOUNCE_MS = 700L
         private const val MAX_WAIT_MS = 2_500L
         private const val DEDUP_MS = 60_000L
+        // Lecturas (de DEBOUNCE_MS) que se espera al año de una ficha con título seguro.
+        private const val MAX_YEAR_WAITS = 4
         // 1600 (antes 900): las fichas de Prime son árboles muy poblados y las
         // señales de detalle (watchlist, IMDb, calidad…) quedaban fuera de la poda
         // → señales=0 → la ficha no se reconocía y no salía la notificación.

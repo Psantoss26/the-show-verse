@@ -199,6 +199,11 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
   `ScreenHeuristics.releaseYearFrom`). En el servidor, con el año casando, un
   trozo de un título compuesto también es exacto (`isExactTitle`): Disney+ dice
   «The Punisher» y TMDb «Marvel - The Punisher» (2017).
+- **Disney+ pinta el logotipo antes que la línea del año.** Con un título
+  seguro y sin año todavía, la app espera hasta cuatro lecturas más (`MAX_YEAR_WAITS`,
+  de 700 ms) antes de mandarlo. El año entra en la clave de repetición: si llega
+  después de mandar el título sin él, se vuelve a resolver en vez de quedar
+  bloqueado un minuto con lo resuelto sin año.
 
 ### La portada no es una ficha
 
