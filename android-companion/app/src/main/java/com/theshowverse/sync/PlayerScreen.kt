@@ -35,7 +35,7 @@ object PlayerScreen {
 
     // Tiempo "12:34" o "1:02:03"; con un menos delante es el tiempo RESTANTE.
     private val TIME_TOKEN = Regex("([-−–]\\s*)?(?<![\\d:])(\\d{1,2}):(\\d{2})(?::(\\d{2}))?(?![\\d:])")
-    private val REMAINING_WORDS = Regex("\\b(?:quedan?|restan?|restante|remaining|left)\\b", RegexOption.IGNORE_CASE)
+    private val REMAINING_WORDS = Regex("\\b(?:quedan?|restan?|restantes?|remaining|left)\\b", RegexOption.IGNORE_CASE)
     // "Termina a las 22:15", "Ends at 10:15 PM": una HORA del día, no un tiempo del vídeo.
     private val CLOCK_WORDS = Regex("\\b(?:termina|finaliza|acaba|ends?|a las|at|[ap]\\.?\\s?m\\.?)\\b", RegexOption.IGNORE_CASE)
 
@@ -65,10 +65,58 @@ object PlayerScreen {
 
     private fun norm(t: String) = t.trim().trimEnd('.', '…', ':').lowercase()
 
+    // Tiempo HABLADO de la barra de avance (Prime Video no pinta «21:09»: su barra,
+    // que no es una SeekBar, lo describe así para TalkBack): «Barra de progreso del
+    // reproductor. A las 21 minutos, 9 segundos. 1 hora, 25 minutos, 4 segundos
+    // restantes». Solo en el texto de la barra: la ficha dice «Quedan 1 h 25 min» y
+    // los botones «Retroceder 10 segundos», y nada de eso es la posición.
+    private val PROGRESS_BAR_WORDS = Regex(
+        "barra de (?:progreso|reproducci[oó]n|avance)|progress ?bar|seek ?bar|playback position|posici[oó]n de reproducci[oó]n",
+        RegexOption.IGNORE_CASE,
+    )
+    private val SPOKEN_UNIT = Regex(
+        "\\b(\\d{1,4}|una?|one)\\s*(horas?|hours?|hrs?|h|minutos?|minutes?|mins?|min|segundos?|seconds?|secs?|seg|s)\\b",
+        RegexOption.IGNORE_CASE,
+    )
+    // Cada tiempo de la descripción va en su frase («. »); «X de Y» / «X of Y» separa
+    // la posición del total.
+    private val SPOKEN_SPLIT = Regex("[.;]\\s+|\\s+(?:de|of)\\s+(?=\\d|una?\\b|one\\b)", RegexOption.IGNORE_CASE)
+
     private data class Times(val elapsed: List<Long>, val remaining: List<Long>)
+
+    private fun unitSeconds(unit: String): Long = when (unit.lowercase().first()) {
+        'h' -> 3600L
+        'm' -> 60L
+        else -> 1L
+    }
+
+    /** Tiempos de la descripción hablada de la barra de avance (ver [PROGRESS_BAR_WORDS]). */
+    private fun readSpokenTimes(text: String): Times? {
+        if (text.length > 240 || !PROGRESS_BAR_WORDS.containsMatchIn(text)) return null
+        val elapsed = ArrayList<Long>()
+        val remaining = ArrayList<Long>()
+        for (part in text.split(SPOKEN_SPLIT)) {
+            // Una frase = un tiempo: «1 hora, 25 minutos, 4 segundos». Si una unidad
+            // no es menor que la anterior, empieza otro tiempo («21 minutos 1 hora»).
+            val values = ArrayList<Long>()
+            var lastUnit = Long.MAX_VALUE
+            for (m in SPOKEN_UNIT.findAll(part)) {
+                val n = m.groupValues[1].toLongOrNull() ?: 1L
+                val u = unitSeconds(m.groupValues[2])
+                if (u >= lastUnit || values.isEmpty()) values.add(0L)
+                values[values.size - 1] = values.last() + n * u
+                lastUnit = u
+            }
+            if (values.isEmpty()) continue
+            if (REMAINING_WORDS.containsMatchIn(part)) remaining.addAll(values) else elapsed.addAll(values)
+        }
+        if (elapsed.isEmpty() && remaining.isEmpty()) return null
+        return Times(elapsed, remaining)
+    }
 
     /** Segundos de cada token de tiempo de [text], si es una etiqueta de tiempo. */
     private fun readTimes(text: String): Times? {
+        readSpokenTimes(text)?.let { return it }
         if (text.length > 40 || CLOCK_WORDS.containsMatchIn(text)) return null
         val matches = TIME_TOKEN.findAll(text).toList()
         if (matches.isEmpty()) return null

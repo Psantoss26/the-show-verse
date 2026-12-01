@@ -227,4 +227,55 @@ class PlayerScreenTest {
         assertEquals(9, r.episode)
         assertNull(r.positionSec)
     }
+
+    @Test
+    fun readsPrimeVideoSpokenProgressBar() {
+        // Volcado real (tablet, 2026-12): Prime no pinta «21:09»; el tiempo solo va
+        // en la descripción hablada de su barra, que no es una SeekBar. La sesión
+        // multimedia publica position=-1, así que sin esto el progreso iba en 0 %.
+        val texts = listOf(
+            "Reproductor de vídeo", "Cerrar", "Imagen en imagen", "Subtítulos. Desactivado",
+            "Velocidad, 1x", "Configuración", "Quantum of Solace",
+            "Barra de progreso del reproductor. A las 21 minutos, 9 segundos. 1 hora, 25 minutos, 4 segundos restantes",
+            "Retroceder 10\n        segundos", "Reproducir/Pausar", "Avanzar 10\n        segundos", "X-Ray",
+        )
+        val r = PlayerScreen.parse(texts, seekFraction = null, atMs = 1_000L, knownPlayer = ScreenHeuristics.isPlayerScreen(texts))!!
+        assertEquals(1269L, r.positionSec)
+        assertEquals(1269L + 5104L, r.durationSec)
+    }
+
+    @Test
+    fun readsSpokenProgressInEnglishAndWithTotal() {
+        val en = PlayerScreen.parse(
+            listOf("Player progress bar. At 1 hour, 2 minutes, 3 seconds. 40 minutes remaining"),
+            seekFraction = null,
+            atMs = 0L,
+        )!!
+        assertEquals(3723L, en.positionSec)
+        assertEquals(3723L + 2400L, en.durationSec)
+
+        val total = PlayerScreen.parse(
+            listOf("Barra de progreso. 5 minutos, 30 segundos de 45 minutos"),
+            seekFraction = null,
+            atMs = 0L,
+        )!!
+        assertEquals(330L, total.positionSec)
+        assertEquals(2700L, total.durationSec)
+    }
+
+    @Test
+    fun spokenTimesOutsideTheProgressBarAreNotPlayerTimes() {
+        // La ficha de Prime dice «Quedan 1 h 25 min» y los botones «Retroceder 10
+        // segundos»: ni son la posición ni convierten la ficha en un reproductor.
+        assertNull(
+            PlayerScreen.parse(listOf("Quantum of Solace", "Reanudar", "Quedan 1 h 25 min", "Duración", "1 h 46 min"), null, 0L),
+        )
+        val r = PlayerScreen.parse(
+            listOf("Quantum of Solace", "Retroceder 10 segundos", "Avanzar 10 segundos"),
+            seekFraction = null,
+            atMs = 0L,
+            knownPlayer = true,
+        )!!
+        assertNull(r.positionSec)
+    }
 }
