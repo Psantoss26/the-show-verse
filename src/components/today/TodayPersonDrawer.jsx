@@ -44,7 +44,7 @@ function detailOf(action) {
   );
 }
 
-export default function TodayPersonDrawer({ person, actions, following, viewerId, onClose }) {
+export default function TodayPersonDrawer({ person, actions, following, onFollowChange, viewerId, onClose }) {
   const { openDetailModal } = useDetailModal();
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
@@ -80,7 +80,7 @@ export default function TodayPersonDrawer({ person, actions, following, viewerId
       headerAction={
         <div className="flex shrink-0 items-center gap-2">
           {person && person.id !== viewerId && person.username ? (
-            <FollowButton username={person.username} initialFollowing={following} iconOnly />
+            <FollowButton username={person.username} initialFollowing={following} onChange={onFollowChange} iconOnly />
           ) : null}
           {href ? (
             <Link

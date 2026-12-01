@@ -97,6 +97,7 @@ Maqueta como la Today de Trakt. En escritorio hay tres columnas con su título a
   - buscador si hay más de 4 títulos;
   - filas `TitleRow` con lo que hizo («Ha puntuado · 8,5/10 · hace 1 h»), y la reseña si la hay;
   - botón Seguir y enlace al perfil, junto al de cerrar: los tres redondos de 40 px y solo con icono (`FollowButton iconOnly`: verde con «seguir», gris con «siguiendo»; el nombre va en `aria-label` y `title`).
+  - el estado del botón sale de `viewerFollows` (a quién sigues entre los autores de las historias y las dos personas de cada seguimiento), en los dos ámbitos, así que también acierta con quien abres desde Seguimientos o tapa el buscador. Lo que sigas o dejes de seguir desde el panel se guarda en `TodayClient` (`followOverrides`, por el `onChange` de `FollowButton`) y manda hasta la próxima carga: al reabrir el panel no vuelve al estado de la respuesta.
 
   Pulsar un título abre su ficha rápida.
 - Al pulsar un título en la destacada, los destacados o «Para ti» se abre la ficha rápida (`DetailModalProvider placement="right"`).
@@ -117,7 +118,7 @@ Maqueta como la Today de Trakt. En escritorio hay tres columnas con su título a
   - Hace **una consulta por tabla** (`watch_history`, `user_ratings`, `title_comments` nativos) para todas las cuentas a la vez, acotada por fecha. El feed de `/social` hace 11 consultas por cuenta.
   - La consulta cubre la semana entera, así que los recuentos de las pestañas salen de la misma respuesta.
   - Tope de 2000 filas por tabla (`truncated`).
-  - Caché en Redis: 30 s por usuario en Siguiendo, que se invalida al seguir o dejar de seguir; 60 s compartidos en Comunidad. «Para ti» y `viewerFollows` se calculan aparte para quien mira.
+  - Caché en Redis: 30 s por usuario en Siguiendo, que se invalida al seguir o dejar de seguir; 60 s compartidos en Comunidad. «Para ti» y `viewerFollows` se calculan aparte para quien mira; `viewerFollows` también en Siguiendo, fuera de la caché.
 - **Frontend:**
   - `src/app/social/page.jsx` (RSC: con la vista «Hoy» carga sus datos con presupuesto de 2,5 s y solo con el token de acceso, como `/calendar`), `SocialHub.jsx` y `TodayClient.jsx`.
   - Componentes en `src/components/today/`.

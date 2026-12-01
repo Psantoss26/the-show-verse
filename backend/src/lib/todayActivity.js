@@ -389,10 +389,17 @@ async function buildToday(db, viewerId, { scope, range, tz, nowMs, withViewer = 
   };
 }
 
-// En Comunidad la respuesta es compartida: a quién sigue el que mira (para el
-// botón Seguir de «Más activos») se calcula aparte, sin caché.
-async function viewerFollowsAmong(db, viewerId, actions) {
-  const ids = [...new Set((actions || []).map((a) => a.user?.id).filter((id) => id && id !== viewerId))];
+// A quién sigue el que mira entre la gente que sale en la página (autores de
+// las historias y los dos lados de cada seguimiento), para el botón Seguir del
+// panel de persona. Se calcula aparte y sin caché en los dos ámbitos: la
+// respuesta de Comunidad es compartida y la de Siguiendo puede venir de antes
+// de seguir o dejar de seguir a alguien.
+async function viewerFollowsAmong(db, viewerId, actions, followEvents) {
+  const people = [
+    ...(actions || []).map((a) => a.user?.id),
+    ...(followEvents || []).flatMap((f) => [f.user?.id, f.target?.id]),
+  ];
+  const ids = [...new Set(people.filter((id) => id && id !== viewerId))];
   if (!ids.length) return [];
   const rows = await db
     .select({ id: follows.followingId })
@@ -416,8 +423,14 @@ export async function getTodayActivity(db, viewer, { scope, day, now = Date.now(
   const run = (withViewer = true) => buildToday(db, viewer.id, { scope: normalizedScope, range, tz, nowMs: now, withViewer });
 
   if (normalizedScope === 'following') {
-    if (!cacheable) return run();
-    return withCache(todayCacheKey('following', viewer.id, day || 'today', tz), CACHE_TTL.following, run);
+    const result = cacheable
+      ? await withCache(todayCacheKey('following', viewer.id, day || 'today', tz), CACHE_TTL.following, run)
+      : await run();
+    if (!result) return result;
+    return {
+      ...result,
+      viewerFollows: await viewerFollowsAmong(db, viewer.id, result.actions, result.follows).catch(() => []),
+    };
   }
 
   // Comunidad: lo de todos se cachea compartido; «Para ti», sus seguimientos y
@@ -433,6 +446,6 @@ export async function getTodayActivity(db, viewer, { scope, day, now = Date.now(
     ...shared,
     forYou,
     follows: viewerFollowEvents,
-    viewerFollows: await viewerFollowsAmong(db, viewer.id, shared?.actions),
+    viewerFollows: await viewerFollowsAmong(db, viewer.id, shared?.actions, viewerFollowEvents).catch(() => []),
   };
 }

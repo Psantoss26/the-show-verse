@@ -174,11 +174,27 @@ export default function TodayClient({
     };
   }, [data, tz, text]);
 
-  // En Siguiendo todos los que salen son gente que sigues; en Comunidad lo dice
-  // el backend aparte (la respuesta común va cacheada).
-  const followingSet = useMemo(
-    () => new Set(scope === "following" ? derived.people.map((p) => p.user.id) : data?.viewerFollows || []),
-    [scope, derived.people, data?.viewerFollows],
+  // A quién sigues entre los que salen lo dice el backend en los dos ámbitos
+  // (también los de Seguimientos, que no tienen historias, y los que tapa el
+  // buscador). Lo que sigas o dejes de seguir desde el panel de persona manda
+  // sobre eso hasta la próxima carga: si no, al reabrir el panel el botón
+  // volvería al estado de la respuesta.
+  const [followOverrides, setFollowOverrides] = useState({});
+  const followingSet = useMemo(() => {
+    const set = new Set(data?.viewerFollows || []);
+    if (scope === "following") for (const p of derived.people) set.add(p.user.id);
+    for (const [id, on] of Object.entries(followOverrides)) {
+      if (on) set.add(id);
+      else set.delete(id);
+    }
+    return set;
+  }, [scope, derived.people, data?.viewerFollows, followOverrides]);
+  const personId = person?.id;
+  const onFollowChange = useCallback(
+    (on) => {
+      if (personId) setFollowOverrides((prev) => ({ ...prev, [personId]: Boolean(on) }));
+    },
+    [personId],
   );
 
   // Se escribe FUERA del actualizador de estado: writeSeenStories avisa a la
@@ -421,6 +437,7 @@ export default function TodayClient({
         person={person}
         actions={derived.prepared}
         following={person ? followingSet.has(person.id) : false}
+        onFollowChange={onFollowChange}
         viewerId={account.id}
         onClose={() => setPerson(null)}
       />

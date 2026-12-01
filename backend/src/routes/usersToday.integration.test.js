@@ -29,14 +29,22 @@ test('GET /users/today: ventanas, importaciones, ámbitos y exclusión de la com
   const friend = randomUUID();
   const stranger = randomUUID();
   const hidden = randomUUID();
-  const ids = [viewer, friend, stranger, hidden];
+  // Sin actividad: solo salen en Seguimientos (el que mira sigue a `pal` hoy y
+  // `fan` le sigue a él).
+  const pal = randomUUID();
+  const fan = randomUUID();
+  const ids = [viewer, friend, stranger, hidden, pal, fan];
   await db.insert(users).values(ids.map((id, i) => ({
     id,
     username: `today-${i}-${id.slice(0, 8)}`,
     email: `${id}@example.test`,
     timezone: 'Europe/Madrid',
   })));
-  await db.insert(follows).values({ followerId: viewer, followingId: friend });
+  await db.insert(follows).values([
+    { followerId: viewer, followingId: friend },
+    { followerId: viewer, followingId: pal },
+    { followerId: fan, followingId: viewer },
+  ]);
   await db.insert(userPreferences).values({ userId: hidden, uiSettings: { hideFromCommunityToday: true } });
   const MOVIE = 990001;
   const SHOW = 990002;
@@ -82,8 +90,10 @@ test('GET /users/today: ventanas, importaciones, ámbitos y exclusión de la com
     const res = await get('scope=following&day=today');
     assert.equal(res.statusCode, 200, res.body);
     const body = res.json();
-    assert.equal(body.following, 1);
+    assert.equal(body.following, 2);
     assert.deepEqual(new Set(body.actions.map((a) => a.user.id)), new Set([friend]));
+    // El botón Seguir del panel: también la gente de Seguimientos sin historias.
+    assert.deepEqual(new Set(body.viewerFollows), new Set([friend, pal]));
     assert.equal(body.actions.filter((a) => a.kind === 'watch').length, 2);
     const finale = body.actions.find((a) => a.episode === 8);
     assert.equal(finale.milestone, 'season_finale');
@@ -99,6 +109,7 @@ test('GET /users/today: ventanas, importaciones, ámbitos y exclusión de la com
     assert.ok(people.has(stranger));
     assert.ok(people.has(friend));
     assert.ok(!people.has(hidden));
+    assert.deepEqual(new Set(body.viewerFollows), new Set([friend, pal]));
   });
 
   await t.test('ayer está vacío y un día inválido es 400', async () => {
