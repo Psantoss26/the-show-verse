@@ -1658,7 +1658,9 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
   const cardClassName = `flex w-full min-w-0 items-center gap-3 ${PROFILE_LIST_ROW_CLASS} px-3 @[640px]/detail-page:px-4 py-3 text-left transition-colors hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70`;
   const cardContent = (
     <>
-      <span className={`${PROFILE_LIST_POSTER_CLASS} shrink-0 overflow-hidden rounded-card-poster`}>
+      {/* 16 px entre cartel y texto, como en Actividad: `mr-1` suma 4 al
+          hueco de 12 de la fila; desde 1536 px el hueco ya es de 16. */}
+      <span className={`${PROFILE_LIST_POSTER_CLASS} mr-1 shrink-0 overflow-hidden rounded-card-poster @[1536px]/detail-page:mr-0`}>
         {src ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${src}`} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
       </span>
       <span className="min-w-0 flex-1">

@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Perfil, Diario: en el móvil, el cartel de cada fila deja el mismo espacio hasta el texto que en Actividad (16 px; antes 12). → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil, Diario: el texto de los episodios («4 episodios · T1 · E1–E4») queda centrado con el ojo y el resto de iconos de la fila; en algunas filas salía 1 px más arriba. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil, Diario: cuando un visionado es de algo que ya habías visto antes (la misma película o el mismo episodio), su fila lleva un icono de volver a ver (flechas en bucle, en gris) junto al ojo y la nota. Los duplicados de un import con la misma fecha no cuentan. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil y Social: las filas de Actividad, Reseñas y Social se abren al pulsar en cualquier parte, como las del Diario (antes solo el título o el cartel), y la foto de perfil de cada fila abre la página de ese usuario. → [Social y perfiles](docs/features/social-y-perfiles.md)
