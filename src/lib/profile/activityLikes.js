@@ -102,3 +102,33 @@ const LIKE_VERBS = {
 export function likeVerb(item, { firstPerson = false } = {}) {
   return LIKE_VERBS[firstPerson ? "first" : "third"][item?.type] || null;
 }
+
+/**
+ * Me gusta y títulos añadidos a una lista, pintados como las filas de títulos
+ * (visto, nota, favorito…): arriba el nombre de lo que se tocó y debajo el
+ * icono de la acción con un detalle corto. Devuelve null para el resto.
+ *   - marks   marcas de `ActivityMarksLine` (icono de la acción)
+ *   - detail  texto tras el icono: la lista en la que se añadió, o «Lista de» /
+ *             «Reseña de» delante de `author`
+ *   - author  { name, href } del dueño de la lista o reseña, o null
+ *   - quote   el fragmento de la reseña con me gusta, para `ReviewQuote`
+ */
+export function targetActivitySummary(item) {
+  if (item?.type === "list_item") {
+    return {
+      marks: [{ id: "list", label: "Añadido a una lista" }],
+      detail: item.listName || null,
+      author: null,
+      quote: null,
+    };
+  }
+  if (!isLikeActivity(item)) return null;
+  const isReview = item.type === "like_review";
+  const author = likeAuthor(item);
+  return {
+    marks: [{ id: isReview ? "like_review" : "like", label: "Me gusta" }],
+    detail: author ? (isReview ? "Reseña de" : "Lista de") : null,
+    author,
+    quote: isReview && item.excerpt ? { body: item.excerpt, spoiler: false } : null,
+  };
+}

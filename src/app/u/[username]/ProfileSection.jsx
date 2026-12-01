@@ -29,7 +29,6 @@ import {
   Search,
   SlidersHorizontal,
   ArrowUpDown,
-  ThumbsUp,
   UserPlus,
   X,
   ListVideo,
@@ -71,10 +70,10 @@ import {
   hasTargetActivity,
   isFollowActivity,
   isLikeActivity,
-  likeAuthor,
   likeTargetHref,
   likeTargetName,
   likeVerb,
+  targetActivitySummary,
 } from "@/lib/profile/activityLikes";
 import {
   filterPendingHistoryRemovals,
@@ -1202,7 +1201,6 @@ const SELF_ACTIVITY_TEXT = {
   favorite: "Has añadido a Favoritos",
   rating: "Has puntuado",
   list: "Has creado la lista",
-  list_item: "Has añadido a una lista",
 };
 
 function ActivityRow({ item, actor, isSelf = false, compact = false, posterList = false, backdropList = false }) {
@@ -1212,18 +1210,13 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
     favorite: { icon: Heart, tone: "text-red-500", text: "ha añadido a Favoritos" },
     rating: { tone: "text-amber-400", text: "ha puntuado" },
     list: { icon: ListPlus, tone: "text-violet-400", text: "ha creado la lista" },
-    list_item: { icon: ListPlus, tone: "text-violet-400", text: "ha añadido a una lista" },
-    // Me gusta: los iconos de sus botones (pulgar en reseñas, corazón en listas
-    // y colecciones), en rosa para no confundirlos con Favoritos.
-    like_review: { icon: ThumbsUp, tone: "text-pink-400", filled: true },
-    like_list: { icon: Heart, tone: "text-pink-400", filled: true },
-    like_collection: { icon: Heart, tone: "text-pink-400", filled: true },
-    like_actor: { icon: Heart, tone: "text-pink-400", filled: true },
     follow: { icon: UserPlus, tone: "text-sky-400" },
     follower: { icon: UserPlus, tone: "text-sky-400" },
   };
   const definition = definitions[item.type] || definitions.watched;
   const Icon = definition.icon;
+  // Me gusta y añadidos a una lista van en TitleActivityRow; aquí quedan los
+  // seguimientos y las listas creadas.
   const isLike = hasTargetActivity(item);
   const actionText = isLike
     ? likeVerb(item, { firstPerson: isSelf })
@@ -1232,7 +1225,6 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
       : isSelf
         ? SELF_ACTIVITY_TEXT[item.type] || SELF_ACTIVITY_TEXT.watched
         : definition.text;
-  const author = isLike ? likeAuthor(item) : null;
   const likeHref = likeTargetHref(item);
   const watchedEpisode = item.type === "watched" ? getEpisodePreview(item) : null;
   const episodeLabel = watchedEpisode
@@ -1260,7 +1252,7 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
         </span>
       ) : (
         <span className={`flex h-8 shrink-0 items-center ${iconBox} [filter:drop-shadow(0_1px_1px_rgba(0,0,0,0.65))] ${definition.tone}`} aria-hidden="true">
-          <Icon strokeWidth={2.5} className={`h-5 w-5 ${item.type === "favorite" || definition.filled ? "fill-current" : ""}`} />
+          <Icon strokeWidth={2.5} className={`h-5 w-5 ${item.type === "favorite" ? "fill-current" : ""}`} />
         </span>
       )}
       <p className="min-w-0 flex-1 text-sm leading-5 text-zinc-400">
@@ -1279,20 +1271,6 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
           // Margen: el espacio de PT Sans se perdía junto a la negrita.
           <ActivityTitle item={item} className="ml-1" />
         )}
-        {item.type === "list_item" && item.listName ? <span className="text-zinc-500"> · {item.listName}</span> : null}
-        {author ? (
-          <span className="text-zinc-500">
-            {" · de "}
-            {author.href ? (
-              <Link href={author.href} className="text-zinc-400 transition-colors hover:text-emerald-300">{author.name}</Link>
-            ) : (
-              author.name
-            )}
-          </span>
-        ) : null}
-        {item.type === "like_review" && item.excerpt ? (
-          <span className="mt-0.5 line-clamp-2 block text-xs leading-4 text-zinc-500">“{item.excerpt}”</span>
-        ) : null}
         {/* Con el backdrop, en estrecho la hora va bajo la frase: a la derecha
             le quitaba a la frase el ancho que ya ocupa la miniatura. */}
         {backdropList ? (
@@ -1308,12 +1286,19 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
 // unidos con los contiguos del mismo título (activityMerge.js): la fila del
 // Diario, con el título y debajo la nota y los iconos de lo que se hizo, el
 // episodio y cuándo. La reseña va debajo como cita.
+// Los me gusta (reseña, lista, colección, persona) y los títulos añadidos a una
+// lista usan la misma fila (`targetActivitySummary`): arriba lo que se tocó y
+// debajo el icono de la acción, la lista o el autor y, en las reseñas, la cita.
 function TitleActivityRow({ item, actor, compact = false, posterList = false, backdropList = false }) {
+  const targetSummary = item.titleActivity ? null : targetActivitySummary(item);
   const summary = item.titleActivity;
-  const marks = titleActivityMarks(summary, formatScore);
-  const target = titleActivityTargetLabel(item);
-  const review = summary.review;
+  const marks = targetSummary ? targetSummary.marks : titleActivityMarks(summary, formatScore);
+  const target = targetSummary
+    ? targetSummary.detail ? <TargetActivityDetail summary={targetSummary} /> : null
+    : titleActivityTargetLabel(item);
+  const review = targetSummary ? targetSummary.quote : summary.review;
   const hasReview = Boolean(review?.body);
+  const likeHref = targetSummary ? likeTargetHref(item) : null;
   const withAvatar = !(backdropList || posterList);
   // Con reseña, el cartel va arriba (self-start) y el bloque de texto centrado
   // respecto a él: si el bloque es más alto, empieza en el borde superior del
@@ -1321,7 +1306,11 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
   const posterAlign = hasReview ? "self-start" : "";
   const title = (
     <p className={`min-w-0 truncate ${PROFILE_LIST_TITLE_CLASS}`}>
-      <ActivityTitle item={item} />
+      {likeHref ? (
+        <Link href={likeHref} className="font-bold text-white transition-colors hover:text-emerald-300 group-hover/row:text-emerald-300" {...ROW_PRIMARY_PROPS}>{likeTargetName(item)}</Link>
+      ) : (
+        <ActivityTitle item={item} />
+      )}
     </p>
   );
   const marksLine = (
@@ -1390,6 +1379,24 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
   );
 }
 
+// Detalle tras el icono de un me gusta o de un añadido a una lista: la lista,
+// o «Lista de» / «Reseña de» y el autor enlazado a su perfil.
+function TargetActivityDetail({ summary }) {
+  const { detail, author } = summary;
+  if (!detail) return null;
+  if (!author) return detail;
+  return (
+    <>
+      {detail}{" "}
+      {author.href ? (
+        <Link href={author.href} className="text-zinc-400 transition-colors hover:text-emerald-300">{author.name}</Link>
+      ) : (
+        author.name
+      )}
+    </>
+  );
+}
+
 function ActivityFeed({ items, actor, isSelf = false, compact = false, posterList = false, backdropList = false, animateWithin }) {
   // Solo se unen eventos contiguos: el orden del feed no cambia.
   const entries = useMemo(() => mergeContiguousTitleEvents(items), [items]);
@@ -1398,7 +1405,7 @@ function ActivityFeed({ items, actor, isSelf = false, compact = false, posterLis
       {entries.map((item, index) => (
         <li key={item.id}>
           <ProfileEntrance index={index} total={entries.length} animateWithin={animateWithin}>
-            {item.titleActivity ? (
+            {item.titleActivity || targetActivitySummary(item) ? (
               <TitleActivityRow item={item} actor={actor} compact={compact} posterList={posterList} backdropList={backdropList} />
             ) : item.type === "review" ? (
               <ActivityReview item={item} actor={actor} isSelf={isSelf} compact={compact} posterList={posterList} backdropList={backdropList} />

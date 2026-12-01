@@ -49,7 +49,6 @@ import {
   SlidersHorizontal,
   MonitorPlay,
   Star,
-  ThumbsUp,
   User,
   UserPlus,
   Users,
@@ -82,10 +81,10 @@ import {
 import {
   activityActionKey,
   hasTargetActivity,
-  likeAuthor,
   likeTargetHref,
   likeTargetName,
   likeVerb,
+  targetActivitySummary,
 } from "@/lib/profile/activityLikes";
 import Stars from "@/components/social/Stars";
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
@@ -114,11 +113,6 @@ const ACCIONES = {
   rating: { Icono: Star, tono: "text-amber-400" },
   review: { Icono: MessageSquare, tono: "text-orange-400" },
   list: { Icono: ListPlus, tono: "text-violet-400" },
-  list_item: { Icono: ListPlus, tono: "text-violet-400" },
-  like_review: { Icono: ThumbsUp, tono: "text-pink-400", relleno: true },
-  like_list: { Icono: Heart, tono: "text-pink-400", relleno: true },
-  like_collection: { Icono: Heart, tono: "text-pink-400", relleno: true },
-  like_actor: { Icono: Heart, tono: "text-pink-400", relleno: true },
   follow: { Icono: UserPlus, tono: "text-sky-400" },
   follower: { Icono: UserPlus, tono: "text-sky-400" },
 };
@@ -328,22 +322,23 @@ function AvatarEvento({ actor }) {
   );
 }
 
-// Autor de la reseña o de la lista con me gusta (" · de Ana"), enlazado a su
-// perfil si es de aquí.
-function AutorDelMeGusta({ evento }) {
-  const autor = likeAuthor(evento);
-  if (!autor) return null;
+// Detalle tras el icono de un me gusta o de un añadido a una lista (como
+// `TargetActivityDetail` del perfil): la lista, o «Lista de» / «Reseña de» y
+// el autor, enlazado a su perfil si es de aquí.
+function DetalleObjetivo({ resumen }) {
+  const { detail, author } = resumen;
+  if (!author) return detail;
   return (
-    <span className="text-zinc-500">
-      {" · de "}
-      {autor.href ? (
-        <Link href={autor.href} prefetch={false} className="text-zinc-400 transition-colors hover:text-pink-300">
-          {autor.name}
+    <>
+      {detail}{" "}
+      {author.href ? (
+        <Link href={author.href} prefetch={false} className="text-zinc-400 transition-colors hover:text-pink-300">
+          {author.name}
         </Link>
       ) : (
-        autor.name
+        author.name
       )}
-    </span>
+    </>
   );
 }
 
@@ -390,13 +385,6 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
         {/* El espacio de PT Sans (~4 px) se perdía junto a la negrita del
             título: un margen lo separa de la frase. */}
         <TituloEvento evento={evento} className="ml-1" />
-        {evento.type === "list_item" && evento.listName ? (
-          <span className="text-zinc-500"> · {evento.listName}</span>
-        ) : null}
-        <AutorDelMeGusta evento={evento} />
-        {evento.type === "like_review" && evento.excerpt ? (
-          <span className="mt-0.5 line-clamp-2 block text-xs leading-4 text-zinc-500">“{evento.excerpt}”</span>
-        ) : null}
         {/* Con el backdrop, en móvil la hora va bajo la frase: a la derecha le
             quitaba a la frase el ancho que ya ocupa la miniatura. */}
         {conBackdrop ? (
@@ -412,11 +400,17 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
 // unidos con los contiguos del mismo título y autor (activityMerge.js): la
 // fila de `TitleActivityRow` del perfil, con el título y debajo la nota y los
 // iconos, quién (si no eres tú), el episodio y cuándo. La reseña, como cita.
+// Los me gusta y los títulos añadidos a una lista usan la misma fila
+// (`targetActivitySummary`): arriba lo que se tocó y debajo el icono, la lista
+// o el autor y, en las reseñas, la cita.
 function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
+  const deObjetivo = evento.titleActivity ? null : targetActivitySummary(evento);
   const resumen = evento.titleActivity;
-  const marcas = titleActivityMarks(resumen, formatScore);
-  const objetivo = titleActivityTargetLabel(evento);
-  const resena = resumen.review;
+  const marcas = deObjetivo ? deObjetivo.marks : titleActivityMarks(resumen, formatScore);
+  const objetivo = deObjetivo
+    ? deObjetivo.detail ? <DetalleObjetivo resumen={deObjetivo} /> : null
+    : titleActivityTargetLabel(evento);
+  const resena = deObjetivo ? deObjetivo.quote : resumen.review;
   const autor = mostrarAutor ? evento.author : null;
   const conResena = Boolean(resena?.body);
   // Con reseña, el cartel va arriba (self-start) y el bloque de texto centrado
@@ -599,7 +593,7 @@ function ListaEventos({ eventos, vista, mostrarAutor, yo, inicio = 0, total = ev
             total={total}
             animateWithin={animarHasta}
           >
-            {evento.titleActivity ? (
+            {evento.titleActivity || targetActivitySummary(evento) ? (
               <FilaTitulo {...props} />
             ) : evento.type === "review" ? (
               <EventoResena {...props} />

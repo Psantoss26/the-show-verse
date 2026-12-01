@@ -8,6 +8,7 @@ import {
   likeTargetHref,
   likeTargetName,
   likeVerb,
+  targetActivitySummary,
 } from "./activityLikes.js";
 
 test("los cuatro me gusta son una sola acción para filtrar y agrupar", () => {
@@ -65,4 +66,31 @@ test("seguimientos: acción, enlace, nombre y verbos", async () => {
   assert.equal(likeVerb(follow, { firstPerson: true }), "Has empezado a seguir a");
   assert.equal(likeVerb(follower), "tiene un nuevo seguidor:");
   assert.equal(likeVerb(follower, { firstPerson: true }), "Tienes un nuevo seguidor:");
+});
+
+test("me gusta y añadidos a una lista se resumen como las filas de títulos", () => {
+  assert.equal(targetActivitySummary({ type: "follow" }), null);
+  assert.equal(targetActivitySummary({ type: "watched" }), null);
+
+  const list = targetActivitySummary({ type: "list_item", title: "Interstellar", listName: "Títulos favoritos" });
+  assert.deepEqual(list.marks.map((m) => m.id), ["list"]);
+  assert.equal(list.detail, "Títulos favoritos");
+  assert.equal(list.author, null);
+  assert.equal(list.quote, null);
+
+  const review = targetActivitySummary({ type: "like_review", excerpt: "Muy buena", reviewAuthor: { name: "Fran", username: "fran" } });
+  assert.deepEqual(review.marks.map((m) => m.id), ["like_review"]);
+  assert.equal(review.detail, "Reseña de");
+  assert.deepEqual(review.author, { name: "Fran", href: "/u/fran" });
+  assert.deepEqual(review.quote, { body: "Muy buena", spoiler: false });
+
+  const likedList = targetActivitySummary({ type: "like_list", name: "Top", listOwner: { name: "Justin" } });
+  assert.deepEqual(likedList.marks.map((m) => m.id), ["like"]);
+  assert.equal(likedList.detail, "Lista de");
+  assert.deepEqual(likedList.author, { name: "Justin", href: null });
+
+  const actor = targetActivitySummary({ type: "like_actor", name: "Paul Walker", personId: 1 });
+  assert.equal(actor.detail, null);
+  assert.equal(actor.author, null);
+  assert.equal(actor.quote, null);
 });
