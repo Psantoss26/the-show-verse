@@ -963,10 +963,12 @@ export default function SocialClient({ initialView = "today", initialToday = {},
 
   // Lista con póster: como en el perfil, fuera las acciones sin portada (una
   // lista creada, por ejemplo), que dejarían un hueco vacío en lugar del cartel.
-  // Con backdrop entran también las que tienen backdrop de título, colección o
+  // Los seguimientos se quedan: su cartel es la foto de la otra cuenta. Con
+  // backdrop entran también las que tienen backdrop de título, colección o
   // estantería de lista.
   const visibles = useMemo(() => {
-    const conCartel = (evento) => typeof evento.posterPath === "string" && evento.posterPath.trim();
+    const conCartel = (evento) =>
+      isUserActivity(evento) || (typeof evento.posterPath === "string" && evento.posterPath.trim());
     if (vista === "poster-list") return filtrados.filter(conCartel);
     if (vista === "backdrop-list") return filtrados.filter(hasActivityBackdropArtwork);
     return filtrados;

@@ -222,7 +222,10 @@ function profileItemKey(item, index = 0) {
   return `${getItemMediaType(item)}:${item?.tmdbId || "unknown"}:${date}:${index}`;
 }
 
+// Los seguimientos cuentan como con cartel: `ActivityPoster` pinta la foto de
+// la otra cuenta.
 function hasActivityPoster(item) {
+  if (isUserActivity(item)) return true;
   return typeof item?.posterPath === "string" && item.posterPath.trim().length > 0;
 }
 

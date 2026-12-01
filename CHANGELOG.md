@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Social (Siguiendo y Yo) y Actividad del perfil, vista lista con póster: los seguimientos ya salen, con la foto de la otra cuenta como cartel. Antes esa vista quitaba todo lo que no tuviera cartel de título, y con el filtro «Seguimientos» no se veía ninguno. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Social, panel de una persona: el botón Seguir acierta si ya la sigues también cuando la abres desde Seguimientos o cuando el buscador la tapa (antes salía «Seguir» aunque la siguieras), y lo que sigas o dejes de seguir desde el panel se mantiene al cerrarlo y volver a abrirlo. → [Hoy](docs/features/hoy.md)
 - Dashboard, fila «Continuar viendo»: en la vista previa al pasar el ratón, el botón de visionado muestra el estado «en curso» de la ficha (reloj de arena verde que se llena hasta el % visto) en vez de escribir el porcentaje. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
 - Modales de vistos (historial de una película y episodios de una serie): «En curso» pasa de ámbar a verde, el mismo color que «visto», para no confundirse con el amarillo de la nota; el reloj de arena es lo que lo distingue. En la rejilla de episodios, el que está a medias sale con contorno verde en vez de relleno. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
