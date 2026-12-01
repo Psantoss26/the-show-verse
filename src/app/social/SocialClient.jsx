@@ -506,7 +506,7 @@ function EventoResena({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
         ) : (
           <>
             <AvatarEvento actor={actor} />
-            <CartelEvento evento={evento} className="mr-1 hidden h-28 w-[76px] self-start rounded-card sm:block" />
+            <CartelEvento evento={evento} className="mr-1 hidden h-28 w-[76px] self-start rounded-card-poster sm:block" />
           </>
         )}
         <div className="min-w-0 flex-1">
@@ -556,11 +556,11 @@ const FONDO_FILA = LIST_ROW_SURFACE;
 // `2xl`; la miniatura 16:9 tiene su alto (142×80, 171×96 y 199×112).
 // `mr-1`: entre la imagen y lo que la sigue (avatar, icono o texto) quedan
 // 16 px en vez de los 12 del hueco de la fila.
-const BACKDROP_FILA = "mr-1 aspect-video w-[8.9rem] rounded-card xl:w-[10.67rem] 2xl:w-[12.45rem]";
-const POSTER_FILA = "mr-1 h-20 w-[3.55rem] rounded-card xl:h-24 xl:w-16 2xl:h-28 2xl:w-[4.67rem]";
+const BACKDROP_FILA = "mr-1 aspect-video w-[8.9rem] rounded-card-video xl:w-[10.67rem] 2xl:w-[12.45rem]";
+const POSTER_FILA = "mr-1 h-20 w-[3.55rem] rounded-card-poster xl:h-24 xl:w-16 2xl:h-28 2xl:w-[4.67rem]";
 // Cartel de una reseña en esa vista (el de Reseñas del perfil): de 64×96 a
 // 85×128 px.
-const POSTER_RESENA = "mr-1 h-24 w-16 rounded-card xl:h-28 xl:w-[4.67rem] 2xl:h-32 2xl:w-[5.33rem]";
+const POSTER_RESENA = "mr-1 h-24 w-16 rounded-card-poster xl:h-28 xl:w-[4.67rem] 2xl:h-32 2xl:w-[5.33rem]";
 
 // Un bloque de eventos con la vista elegida, como `ActivityFeed` del perfil.
 // Lo usan los dos caminos de pintado (con grupos y sin ellos) para que no
