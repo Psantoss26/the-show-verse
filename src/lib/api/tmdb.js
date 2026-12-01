@@ -822,6 +822,9 @@ export async function markAsFavorite({
       title,
       posterPath: resolvedPosterPath,
     });
+    // Un título nunca está en las dos listas: al entrar en Favoritos sale de
+    // Pendientes (el backend lo quita en la misma escritura).
+    cacheRemoveWatchlist({ type, mediaId });
   }
   else cacheRemoveFavorite({ type, mediaId });
   return data;

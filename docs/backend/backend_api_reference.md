@@ -141,7 +141,7 @@ Las rutas `sync`/`progress` se autentican con el **token de sincronizacion** del
 | Metodo | Ruta | Descripcion |
 | --- | --- | --- |
 | `GET` | `/v1/favorites` | Lista favoritos |
-| `POST` | `/v1/favorites` | Anade o refresca favorito |
+| `POST` | `/v1/favorites` | Anade o refresca favorito; lo quita de pendientes (trigger `favorites_leave_watchlist`) y devuelve `removedFromWatchlist` |
 | `DELETE` | `/v1/favorites/{tmdbId}/{mediaType}` | Elimina favorito |
 | `GET` | `/v1/favorites/check/{tmdbId}/{mediaType}` | Comprueba favorito |
 

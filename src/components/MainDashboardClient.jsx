@@ -982,11 +982,14 @@ function InlinePreviewCard({
   const handleToggleFavorite = async (e) => {
     e.stopPropagation();
     if (requireLogin() || updating || !movie) return;
+    const wasInWatchlist = watchlist;
     try {
       setUpdating(true);
       setError("");
       const next = !favorite;
       setFavorite(next);
+      // Un favorito sale de Pendientes (el backend lo quita a la vez).
+      if (next) setWatchlist(false);
       await markAsFavorite({
         accountId: account.id,
         sessionId: session,
@@ -998,6 +1001,7 @@ function InlinePreviewCard({
       });
     } catch {
       setFavorite((v) => !v);
+      setWatchlist(wasInWatchlist);
       setError("No se pudo actualizar favoritos.");
     } finally {
       setUpdating(false);

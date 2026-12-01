@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 import { db } from '../db/client.js';
-import { favorites, userRatings } from '../db/schema.js';
+import { favorites, userRatings, watchlist } from '../db/schema.js';
 import { enqueueLetterboxdPush } from '../lib/letterboxdPush.js';
 import { eq, and, desc, inArray } from 'drizzle-orm';
 import {
@@ -102,6 +102,15 @@ export default async function favoritesRoutes(fastify) {
     const hasEnglishPosterDecision = resolvedPosters.has(posterKey);
     const englishPosterPath = resolvedPosters.get(posterKey) || null;
 
+    // Al entrar en favoritos sale de pendientes: lo hace la BD (trigger
+    // favorites_leave_watchlist); aquí solo se mira antes para avisar a
+    // Letterboxd y al cliente.
+    const [pending] = await db
+      .select({ id: watchlist.id })
+      .from(watchlist)
+      .where(and(eq(watchlist.userId, req.user.id), eq(watchlist.tmdbId, tmdbId), eq(watchlist.mediaType, mediaType)))
+      .limit(1);
+
     const [item] = await db
       .insert(favorites)
       .values({
@@ -125,12 +134,16 @@ export default async function favoritesRoutes(fastify) {
 
     // Favorita = "me gusta" en Letterboxd (lib/letterboxdPush).
     await enqueueLetterboxdPush(req.user.id, { action: 'like', tmdbId, mediaType, payload: { liked: true } }, req.log);
+    if (pending) {
+      await enqueueLetterboxdPush(req.user.id, { action: 'watchlist', tmdbId, mediaType, payload: { inWatchlist: false } }, req.log);
+    }
 
     return reply.status(201).send({
       item: {
         ...item,
         posterPath: hasEnglishPosterDecision ? englishPosterPath : null,
       },
+      removedFromWatchlist: !!pending,
     });
   });
 

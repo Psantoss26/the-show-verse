@@ -11,6 +11,7 @@
 // Se usa con scripts/letterboxd-mirrors-backfill.js.
 
 import { and, eq, inArray } from 'drizzle-orm';
+import { withoutFavorited } from './favoriteWatchlist.js';
 
 import { db } from '../db/client.js';
 import { favorites, titleComments, userRatings, users, watchHistory, watchlist } from '../db/schema.js';
@@ -288,7 +289,8 @@ export async function importLetterboxdBackfill(letterboxdUsername, scraped, { dr
     ),
     watchlist: await insertAll(
       watchlist,
-      watchlistItems.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean),
+      // Después de favoritos: lo que ya es favorito no entra en pendientes.
+      await withoutFavorited(db, watchlistItems.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean)),
       { id: watchlist.id },
     ),
     reviews: await insertAll(titleComments, reviewValues, { id: titleComments.id }),

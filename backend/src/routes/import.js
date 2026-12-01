@@ -2,6 +2,7 @@
 // Importacion puntual desde Trakt.tv hacia la base de datos propia.
 
 import { eq, and, desc, gt, inArray, isNotNull } from 'drizzle-orm';
+import { withoutFavorited } from '../lib/favoriteWatchlist.js';
 import { db } from '../db/client.js';
 import {
   favorites,
@@ -312,6 +313,8 @@ function mergeStepData(current = {}, next = {}) {
 }
 
 async function insertInChunks(table, values, chunkSize = 500) {
+  // Lo que ya es favorito no entra en pendientes (lib/favoriteWatchlist).
+  if (table === watchlist) values = await withoutFavorited(db, values);
   let inserted = 0;
   for (let i = 0; i < values.length; i += chunkSize) {
     const chunk = values.slice(i, i + chunkSize);
@@ -423,7 +426,10 @@ async function previewLetterboxdChunk(userId, { history, ratings, likes, queue, 
   const likeValues = collection(likes);
   const newFavorites = likeValues.length ? onlyNew(likeValues, await forUser(favorites)) : [];
   const queueValues = collection(queue);
-  const newWatchlist = queueValues.length ? onlyNew(queueValues, await forUser(watchlist)) : [];
+  // Lo que ya es favorito (o entra como tal en esta tanda) no va a pendientes.
+  const newWatchlist = queueValues.length
+    ? onlyNew(queueValues, [...await forUser(watchlist), ...await forUser(favorites), ...likeValues])
+    : [];
   let newReviews = [];
   const reviewMovies = [...new Set(reviews.map((item) => Number(item?.tmdbId)).filter(Number.isInteger))];
   if (reviewMovies.length) {

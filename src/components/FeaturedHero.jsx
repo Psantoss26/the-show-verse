@@ -1424,9 +1424,12 @@ function FeaturedSlide({
   const handleToggleFavorite = async (e) => {
     e.stopPropagation();
     if (requireLogin() || updating) return;
+    const wasInWatchlist = watchlist;
     const next = !favorite;
     setUpdating("favorite");
     setFavorite(next);
+    // Un favorito sale de Pendientes (el backend lo quita a la vez).
+    if (next) setWatchlist(false);
     try {
       await markAsFavorite({
         accountId: account.id,
@@ -1439,6 +1442,7 @@ function FeaturedSlide({
       });
     } catch {
       setFavorite((v) => !v);
+      setWatchlist(wasInWatchlist);
       setError("No se pudo actualizar favoritos.");
     } finally {
       setUpdating("");

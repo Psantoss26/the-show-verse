@@ -18,6 +18,7 @@
 //     reinicio no duplica acciones.
 
 import { and, eq, gte, inArray, sql } from 'drizzle-orm';
+import { isFavorited } from './favoriteWatchlist.js';
 
 import { getPool } from '../dashboard/pools.js';
 import { db } from '../db/client.js';
@@ -213,6 +214,8 @@ async function runSession(handle, account, session, rng, nowMs) {
   const { kind, title } = session;
 
   if (kind === 'watchlist') {
+    // Un favorito no vuelve a pendientes (lib/favoriteWatchlist).
+    if (await isFavorited(handle, account.id, title.tmdbId, title.mediaType)) return null;
     await handle.insert(watchlist).values({
       userId: account.id,
       tmdbId: title.tmdbId,
@@ -347,6 +350,7 @@ export async function runSocialBotsTick({ now = Date.now(), log = console, force
         const session = chooseSession(rng, account, candidates, done);
         if (!session) break;
         const summary = await runSession(tx, account, { ...session, done }, rng, now);
+        if (!summary) continue;
         log_.push(`${account.username}: ${summary}`);
         ran += 1;
       }

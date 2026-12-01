@@ -4130,10 +4130,13 @@ export default function DetailsClient({
   // Alterna el estado de favorito con actualizacion optimista (cambio inmediato + rollback si falla)
   const toggleFavorite = async () => {
     if (requireLogin() || favLoading) return;
+    const wasInWatchlist = watchlist;
     try {
       setFavLoading(true);
       const next = !favorite;
       setFavorite(next);
+      // Un favorito sale de Pendientes (el backend lo quita a la vez).
+      if (next) setWatchlist(false);
       const result = await markAsFavorite({
         accountId: account.id,
         sessionId: session,
@@ -4152,6 +4155,7 @@ export default function DetailsClient({
       });
     } catch {
       setFavorite((v) => !v);
+      setWatchlist(wasInWatchlist);
     } finally {
       setFavLoading(false);
     }

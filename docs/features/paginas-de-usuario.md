@@ -72,6 +72,16 @@ La lista se carga de 200 en 200 al hacer scroll, pero la cabecera (Vistos, Títu
 
 Páginas «Ver todos» de *Tendencias*, *Populares*, *Recomendados* y *Más esperadas* (`src/lib/dashboard/sectionItems.js`). La lista llega ya en el RSC, sin esqueletos, y es la misma (mismo orden) que la fila de Inicio. Tienen botón de recargar junto al de volver. Backend: `/v1/dashboard/sections/{key}`. Sin portada propia ni votada, el póster de cada tarjeta sigue la misma escalera de idioma que Favoritos (inglés → español → original → sin idioma, `poster` del lote `/api/tmdb/artwork`), no el es-ES que trae el motor, que solo se usa si la escalera no encuentra ninguno. Las 24 primeras llegan elegidas en el RSC (`lib/dashboard/sectionArtwork.js`, póster y backdrop con el mismo criterio que el lote); el resto, por el lote en tandas de 16, sin pintar el póster del motor mientras se resuelve. Ver [[dashboards-implementation]].
 
+## Favoritos y Pendientes nunca a la vez
+
+Un título no puede estar en Favoritos y en Pendientes al mismo tiempo: al entrar en Favoritos, por la vía que sea (botón de favorito en la ficha, el modal, el hero o las filas del dashboard; importaciones de Trakt, TMDb y Letterboxd; el «me gusta» que llega por el RSS de Letterboxd; el backfill de cuentas espejo; los bots de Social), sale de Pendientes.
+
+- **Base de datos:** la regla la aplica Postgres con el trigger `favorites_leave_watchlist` (migración `0035_favorites_leave_watchlist.sql`) tras cada alta en `favorites` y al volver a añadir uno existente (`UPDATE OF added_at`, el upsert de `POST /v1/favorites`); refrescar el póster o el título de un favorito no toca Pendientes. La misma migración limpió los títulos que ya estaban en las dos listas.
+- **Altas en lote de Pendientes** (importaciones, backfill de Letterboxd, bots): lo que ya es favorito no entra (`withoutFavorited` / `isFavorited`, `backend/src/lib/favoriteWatchlist.js`). La simulación de la importación de Letterboxd tampoco lo cuenta.
+- **Añadir a mano a Pendientes** un favorito sigue siendo posible: es decisión del usuario.
+- **`POST /v1/favorites`** devuelve `removedFromWatchlist: true` si el título estaba en Pendientes, y en ese caso encola también su salida de la watchlist de Letterboxd.
+- **Cliente:** `markAsFavorite` (`src/lib/api/tmdb.js`) quita el título de la caché optimista de Pendientes (`cacheRemoveWatchlist`, que avisa a las páginas montadas), y cada vista con botones de favorito y pendiente apaga el de pendiente al marcar favorito (y lo restaura si la petición falla).
+
 ## Vista de lista de Favoritos y Pendientes
 
 Cada título es la misma fila que la vista de lista de listas y colecciones (`TitleRow`, `components/details/sectionSheet/SectionSheetRows.jsx`): título, «año · duración», dos géneros y las notas de TMDb e IMDb, con el **backdrop** 16:9 de la tarjeta (`SmartPoster` en modo backdrop, prop `media`) en lugar del póster, al tamaño de siempre de estas páginas (180 px de ancho; 280 px desde `sm`, prop `mediaClassName`). Se mantienen las dos columnas desde `xl` y el anillo de color de la página al pasar el cursor. Con la vista de lista activa se cargan las notas de IMDb aunque no se ordene ni agrupe por ellas.

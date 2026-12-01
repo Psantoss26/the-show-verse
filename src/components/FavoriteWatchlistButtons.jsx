@@ -55,12 +55,15 @@ export default function FavoriteWatchlistButtons({ type, mediaId }) {
 
   const handleToggleFavorite = async () => {
     if (updating || !serverOnline) return;
+    const wasInWatchlist = watchlist;
     setUpdating(true);
     setError("");
     const next = !favorite;
 
     // Optimista
     setFavorite(next);
+    // Un favorito sale de Pendientes (el backend lo quita a la vez).
+    if (next) setWatchlist(false);
 
     try {
       await markAsFavorite({
@@ -73,6 +76,7 @@ export default function FavoriteWatchlistButtons({ type, mediaId }) {
     } catch (e) {
       console.error(e);
       setFavorite(!next); // revertir
+      setWatchlist(wasInWatchlist);
       setError("No se pudo actualizar favorito");
     } finally {
       setUpdating(false);

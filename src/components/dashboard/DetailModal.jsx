@@ -1571,11 +1571,14 @@ export default function DetailModal({
   const handleToggleFavorite = async (e) => {
     stopDrawerActionEvent(e);
     if (requireLogin() || updating || !item) return;
+    const wasInWatchlist = watchlist;
     try {
       setUpdating(true);
       setError("");
       const next = !favorite;
       setFavorite(next);
+      // Un favorito sale de Pendientes (el backend lo quita a la vez).
+      if (next) setWatchlist(false);
       await markAsFavorite({
         accountId: account.id,
         sessionId: session,
@@ -1587,6 +1590,7 @@ export default function DetailModal({
       });
     } catch {
       setFavorite((v) => !v);
+      setWatchlist(wasInWatchlist);
       setError("No se pudo actualizar favoritos.");
     } finally {
       setUpdating(false);

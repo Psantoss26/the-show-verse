@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Favoritos y Pendientes: un título ya no puede estar en las dos listas. Al añadirlo a Favoritos, de la forma que sea (botón en la ficha, el modal o el dashboard, importaciones de Trakt, TMDb o Letterboxd, el «me gusta» del RSS de Letterboxd…), sale de Pendientes; las importaciones no vuelven a meter en Pendientes lo que ya es favorito, y los títulos que ya estaban en las dos se han quitado de Pendientes. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
 - Perfil, Diario: en el móvil, el cartel de cada fila deja el mismo espacio hasta el texto que en Actividad (16 px; antes 12). → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil, Diario: el texto de los episodios («4 episodios · T1 · E1–E4») queda centrado con el ojo y el resto de iconos de la fila; en algunas filas salía 1 px más arriba. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil, Diario: cuando un visionado es de algo que ya habías visto antes (la misma película o el mismo episodio), su fila lleva un icono de volver a ver (flechas en bucle, en gris) junto al ojo y la nota. Los duplicados de un import con la misma fecha no cuentan. → [Social y perfiles](docs/features/social-y-perfiles.md)
