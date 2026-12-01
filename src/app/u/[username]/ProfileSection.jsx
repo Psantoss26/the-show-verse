@@ -57,6 +57,7 @@ import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import useModalGuard from "@/hooks/useModalGuard";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import useCardEntrance from "@/hooks/useCardEntrance";
+import usePixelSnappedTop from "@/hooks/usePixelSnappedTop";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { profileSectionCacheKey } from "@/lib/profile/sectionCache";
 import { isServerReachable } from "@/lib/offline/client";
@@ -1940,9 +1941,14 @@ function ProfileSubGroupHeading({ children, count }) {
   );
 }
 
+// Interlineado entero (`leading-4`): con el «normal» de PT Sans a 11 px la
+// cabecera medía 28,5 px y todas las filas de debajo quedaban a medio píxel.
+// Chrome pinta el texto en píxel entero y los iconos no, así que en esas filas
+// el texto de la línea de marcas (episodios del Diario) quedaba 1 px por encima
+// del ojo.
 function ProfileMonthHeading({ children }) {
   return (
-    <h2 className="mb-3 flex items-center gap-3 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-emerald-200">
+    <h2 className="mb-3 flex items-center gap-3 text-center text-[11px] leading-4 font-bold uppercase tracking-[0.14em] text-emerald-200">
       <span className="h-px flex-1 bg-gradient-to-r from-transparent to-emerald-400/35" aria-hidden="true" />
       <span className="rounded-full bg-emerald-400/[0.09] px-3 py-1.5 shadow-sm">{children}</span>
       <span className="h-px flex-1 bg-gradient-to-l from-transparent to-emerald-400/35" aria-hidden="true" />
@@ -2694,6 +2700,14 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
     }
   }, [config?.layout, controls.view, effectiveGroup, hasAdvancedFilters, hasMore, imageMode, loadMore, loadMoreError, loadingMore, section, visibleItems.length]);
 
+  // La lista agrupada empieza en píxel entero: la cabecera del perfil deja su
+  // inicio en medio píxel (152,5 px en escritorio, ~,05 en el móvil) y, como las
+  // cabeceras de mes y las filas miden píxeles enteros, todas las filas
+  // heredaban esa fracción. Chrome pinta el texto en píxel entero y los iconos
+  // no: el texto de la línea de marcas quedaba 1 px por encima del ojo.
+  // Solo existe con contenido: el efecto se vuelve a montar al aparecer.
+  const groupedListSnapRef = usePixelSnappedTop({ enabled: status === "ready" && displayItems.length > 0 });
+
   if (!config) return null;
 
   if (status === "loading") {
@@ -2809,7 +2823,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
           </p>
         </div>
       ) : (
-        <div className="space-y-7" data-user-details-sequence>
+        <div ref={groupedListSnapRef} className="space-y-7" data-user-details-sequence>
           {(() => {
             let renderedCards = 0;
             const nextOffset = (items) => {
