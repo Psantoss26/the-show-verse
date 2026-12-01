@@ -239,6 +239,7 @@ import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { useCardArtworkState } from "@/lib/hooks/useOwnCardPoster";
 import { PEEK_OVER_PAGE_Z } from "@/lib/ui/pageModal";
 import { CRISP_ZOOM_FILL_STYLE } from "@/lib/ui/crispZoom";
+import { useContinueWatchingPercent } from "@/hooks/useContinueWatchingPercent";
 
 function normalizeUrl(url) {
   if (!url) return null;
@@ -636,6 +637,15 @@ export default function DetailModal({
     pending: !authHydrated && !isEpisode,
   });
   const showFollowingActivity = hasFollowingActivity(followingActivity);
+  // «Continuar viendo»: película o episodio a medias → el botón de visionado
+  // pasa a «en curso» (reloj de arena ámbar con el %), como en sus fichas.
+  const continueWatchingPct = useContinueWatchingPercent({
+    enabled: !!session && (isEpisode || mediaType === "movie"),
+    tmdbId: isEpisode ? (item?.showId ?? item?.id) : item?.id,
+    mediaType: isEpisode ? "tv" : mediaType,
+    season: isEpisode ? item?.seasonNumber : undefined,
+    episode: isEpisode ? item?.episodeNumber : undefined,
+  });
   const detailKey = `${mediaType}:${item?.id ?? ""}`;
   // Backdrop de «Vista previa» y logo de la cabecera ancha (botón Editar).
   const canEditHeaderArtwork =
@@ -3209,6 +3219,8 @@ export default function DetailModal({
                     !episodesWatched.watchedBySeasonLoaded)
                 : traktStatusLoading,
             onOpen: openTraktWatched,
+            continueWatchingPercent:
+              mediaType === "movie" ? continueWatchingPct : null,
           }}
           rate={{
             rating: ratingActionValue,
@@ -3274,6 +3286,7 @@ export default function DetailModal({
                 busy: epWatch.busy,
                 loading: epWatch.loading,
                 onOpen: openEpisodePlays,
+                continueWatchingPercent: continueWatchingPct,
               }}
               rate={{
                 rating: epRate.value,
@@ -3306,6 +3319,7 @@ export default function DetailModal({
               busy: epWatch.busy,
               loading: epWatch.loading,
               onOpen: openEpisodePlays,
+              continueWatchingPercent: continueWatchingPct,
             }}
             rate={{
               rating: epRate.value,

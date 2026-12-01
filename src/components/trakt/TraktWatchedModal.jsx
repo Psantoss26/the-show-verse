@@ -200,34 +200,47 @@ export default function TraktWatchedModal({
   const serverOnline = useServerOnline();
   const isBusy = !!(busy || busyKey);
 
-  const [progress, setProgress] = useState(null);
+  // La entrada se guarda con la clave de su título y NO se vacía al cerrar: el
+  // modal sigue pintado durante su animación de salida y, si se quitaba aquí,
+  // el recuadro de «Continuar viendo» desaparecía de golpe a mitad del cierre.
+  // Al abrir otro título no se enseña la del anterior (otra clave).
+  const [progressEntry, setProgressEntry] = useState({ key: null, value: null });
   const [progressBusy, setProgressBusy] = useState(""); // "" | "complete" | "remove"
   const [progressError, setProgressError] = useState("");
   const targetTmdbId = progressTarget?.tmdbId ?? null;
   const targetMediaType = progressTarget?.mediaType ?? null;
   const targetSeason = progressTarget?.season ?? null;
   const targetEpisode = progressTarget?.episode ?? null;
+  const progressKey = targetTmdbId && targetMediaType
+    ? `${targetMediaType}:${targetTmdbId}:${targetSeason ?? ""}:${targetEpisode ?? ""}`
+    : null;
+  const progress = !open || progressEntry.key === progressKey ? progressEntry.value : null;
+  const setProgress = (value) => setProgressEntry((entry) => ({ ...entry, value }));
 
   useEffect(() => {
+    if (!open) return undefined;
     setProgressError("");
-    if (!open || !targetTmdbId || !targetMediaType) {
-      setProgress(null);
+    if (!progressKey) {
+      setProgressEntry({ key: null, value: null });
       return undefined;
     }
     let abort = false;
     getLocalInProgress().then((rows) => {
       if (abort) return;
-      setProgress(findLocalProgress(rows, {
-        tmdbId: targetTmdbId,
-        mediaType: targetMediaType,
-        season: targetSeason,
-        episode: targetEpisode,
-      }));
+      setProgressEntry({
+        key: progressKey,
+        value: findLocalProgress(rows, {
+          tmdbId: targetTmdbId,
+          mediaType: targetMediaType,
+          season: targetSeason,
+          episode: targetEpisode,
+        }),
+      });
     });
     return () => {
       abort = true;
     };
-  }, [open, targetTmdbId, targetMediaType, targetSeason, targetEpisode]);
+  }, [open, progressKey, targetTmdbId, targetMediaType, targetSeason, targetEpisode]);
 
   const runProgressAction = async (action) => {
     const id = progress?.id;

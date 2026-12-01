@@ -384,6 +384,7 @@ export default function DetailActionsRow({
       loading={trakt.loading}
       onOpen={trakt.onOpen}
       progressOverride={trakt.progressOverride}
+      continueWatchingPercent={trakt.continueWatchingPercent}
     />
   ) : null;
 
@@ -862,6 +863,7 @@ export default function DetailActionsRow({
             loading={trakt.loading}
             onOpen={trakt.onOpen}
             progressOverride={trakt.progressOverride}
+            continueWatchingPercent={trakt.continueWatchingPercent}
           />
         )}
 

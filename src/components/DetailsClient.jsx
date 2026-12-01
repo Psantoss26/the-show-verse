@@ -11415,6 +11415,10 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                   busy: !!traktBusy,
                   loading: watchedActionLoading,
                   onOpen: handleOpenTraktWatched,
+                  // Película a medias en «Continuar viendo»: el botón de
+                  // visionado pasa a «en curso» (reloj de arena ámbar que se
+                  // llena hasta el %), igual que en la ficha del episodio.
+                  continueWatchingPercent: inProgressPct,
                 }}
                 rate={{
                   rating: ratingActionValue,
