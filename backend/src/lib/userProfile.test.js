@@ -11,6 +11,7 @@ import {
   normalizeProfileFavorites,
   countCompletedShows,
   getUserReviews,
+  getUserWatched,
   pageParams,
   packPage,
   applyEnglishPostersToProfileOverview,
@@ -107,6 +108,34 @@ test('getUserReviews muestra el título en español, como Actividad', async () =
   );
 
   assert.equal(page.items[0].title, 'El señor de los anillos: Las dos torres');
+});
+
+test('getUserWatched muestra en el Diario el título en español, no el guardado del import', async (t) => {
+  // Sin clave de TMDb, la portada inglesa no sale a la red ni escribe caché.
+  const apiKey = process.env.TMDB_API_KEY;
+  delete process.env.TMDB_API_KEY;
+  t.after(() => {
+    if (apiKey !== undefined) process.env.TMDB_API_KEY = apiKey;
+  });
+  const page = await getUserWatched(
+    reviewQueryDb([{
+      id: 'watch-1',
+      tmdbId: 424,
+      mediaType: 'movie',
+      season: null,
+      episode: null,
+      title: "Schindler's List",
+      posterPath: '/schindler.jpg',
+      activityGroup: null,
+      watchedAt: new Date('2026-11-20T00:00:00.000Z'),
+    }]),
+    'watcher-1',
+    {
+      loadTitleMetadata: async () => new Map([['movie:424', { title: 'La lista de Schindler' }]]),
+    },
+  );
+
+  assert.equal(page.items[0].title, 'La lista de Schindler');
 });
 
 test('pickLadderPosterPath: inglés, español, idioma original y sin idioma', () => {

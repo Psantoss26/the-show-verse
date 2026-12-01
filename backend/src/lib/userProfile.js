@@ -1190,6 +1190,10 @@ export async function getUserRatings(db, targetId, opts = {}) {
 // consecutivos igual que Historial sin perder el detalle al desplegarlos.
 export async function getUserWatched(db, targetId, opts = {}) {
   const { limit, offset } = pageParams(opts);
+  // Inyectable únicamente para pruebas (como en getUserReviews).
+  const loadTitleMetadata = typeof opts.loadTitleMetadata === 'function'
+    ? opts.loadTitleMetadata
+    : getMediaMetadataMap;
   const rows = await db
     .select({
       id: watchHistory.id,
@@ -1234,6 +1238,13 @@ export async function getUserWatched(db, targetId, opts = {}) {
   }));
   // watch_history se guarda a menudo sin póster: se resuelve aquí (serie/película).
   await fillMissingPosters(db, targetId, page.items);
+  // Como en Actividad y Reseñas: el título guardado en watch_history puede venir
+  // en inglés de los imports, así que el que se muestra se normaliza a es-ES con
+  // TMDb. Best-effort: si falla, se envían los títulos almacenados.
+  const titleMetadata = await Promise.resolve()
+    .then(() => loadTitleMetadata(page.items))
+    .catch(() => new Map());
+  applySpanishTitles(page.items, titleMetadata);
   // Diario recibe la misma selección de portada inglesa de DetailsClient antes
   // de responder. Así la UI no necesita renderizar artwork español, placeholders
   // ni una segunda pasada visual para sustituir cada tarjeta.

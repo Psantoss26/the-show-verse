@@ -590,7 +590,9 @@ function getSectionPreference(cacheKey, section, profileKey) {
   };
 }
 const profileSectionCache = new Map();
-const PROFILE_SECTION_CACHE_STORAGE_PREFIX = "showverse:profile:section-snapshot:v2:";
+// v3: las instantáneas anteriores guardaban títulos en inglés de los imports
+// (Diario y Reseñas); los nuevos llegan ya en español desde el backend.
+const PROFILE_SECTION_CACHE_STORAGE_PREFIX = "showverse:profile:section-snapshot:v3:";
 
 function getCachedProfileSection(cacheKey) {
   const memory = profileSectionCache.get(cacheKey);
