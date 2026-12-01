@@ -480,11 +480,11 @@ test('las acciones de lista llevan sus primeros títulos para la portada', () =>
 
 test('datos de las tarjetas de sección: nota media a un decimal y ceros sin datos', () => {
   assert.deepEqual(
-    mapSectionHighlights({ reviewLikes: 12, favoritesAverage: '8.4666', watchlistThisMonth: 3, ratingsAverage: 7 }),
-    { reviewLikes: 12, favoritesAverage: 8.5, watchlistThisMonth: 3, ratingsAverage: 7 },
+    mapSectionHighlights({ reviewLikes: 12, favoritesAverage: '8.4666', watchlistThisMonth: 3, activityThisMonth: 9, ratingsAverage: 7 }),
+    { reviewLikes: 12, favoritesAverage: 8.5, watchlistThisMonth: 3, activityThisMonth: 9, ratingsAverage: 7 },
   );
   assert.deepEqual(
     mapSectionHighlights({ reviewLikes: null, favoritesAverage: null }),
-    { reviewLikes: 0, favoritesAverage: null, watchlistThisMonth: 0, ratingsAverage: null },
+    { reviewLikes: 0, favoritesAverage: null, watchlistThisMonth: 0, activityThisMonth: 0, ratingsAverage: null },
   );
 });

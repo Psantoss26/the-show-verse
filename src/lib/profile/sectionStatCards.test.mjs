@@ -5,8 +5,7 @@ import { profileSectionStatCards } from "./sectionStatCards.js";
 const data = {
   sections: { activity: 40, watched: 30, reviews: 4, favorites: 12, watchlist: 9, ratings: 21 },
   stats: { episodes: 512 },
-  thisMonth: { total: 17 },
-  highlights: { reviewLikes: 6, favoritesAverage: 8.5, watchlistThisMonth: 2, ratingsAverage: 7 },
+  highlights: { activityThisMonth: 17, reviewLikes: 6, favoritesAverage: 8.5, watchlistThisMonth: 2, ratingsAverage: 7 },
 };
 
 const pairs = (tab, input = data) =>

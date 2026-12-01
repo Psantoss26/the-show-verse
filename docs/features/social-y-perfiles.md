@@ -32,7 +32,7 @@ El subrayado verde de la pestaña activa (`ProfileTabs` en `ProfileClient.jsx`) 
 
   | Sección | Tarjetas |
   |---|---|
-  | Actividad | Actividades · Este mes (visionados del mes) |
+  | Actividad | Actividades · Este mes (esas mismas actividades, fechadas en el mes natural, UTC) |
   | Diario | Títulos · Episodios vistos |
   | Reseñas | Reseñas · Me gusta recibidos |
   | Favoritos | Favoritos · Nota media que les ha puesto |

@@ -637,7 +637,9 @@ export async function buildUserProfile(db, targetUser, viewerId = null) {
     // Conteos de las secciones (Phase 2) para la barra de pestañas.
     buildSectionCounts(db, targetId, { includePrivateLists: Boolean(viewerId && viewerId === targetId) }),
     // Segundo dato de las tarjetas de cabecera de cada sección.
-    buildSectionHighlights(db, targetId),
+    buildSectionHighlights(db, targetId, new Date(), {
+      includePrivateLists: Boolean(viewerId && viewerId === targetId),
+    }),
   ]);
 
   const recentWatched = dedupeRecentWatched(recentRows, RECENT_WATCHED_LIMIT);
@@ -803,11 +805,12 @@ export function mapSectionHighlights(raw = {}) {
     reviewLikes: Number(raw.reviewLikes) || 0,
     favoritesAverage: average(raw.favoritesAverage),
     watchlistThisMonth: Number(raw.watchlistThisMonth) || 0,
+    activityThisMonth: Number(raw.activityThisMonth) || 0,
     ratingsAverage: average(raw.ratingsAverage),
   };
 }
 
-export async function buildSectionHighlights(db, targetId, now = new Date()) {
+export async function buildSectionHighlights(db, targetId, now = new Date(), { includePrivateLists = false } = {}) {
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   // Solo notas de título (no de temporadas ni episodios): lo que cuenta
   // la sección Puntuaciones.
@@ -817,13 +820,15 @@ export async function buildSectionHighlights(db, targetId, now = new Date()) {
     isNull(userRatings.season),
     isNull(userRatings.episode),
   );
-  const [likes, favoriteRatings, pending, ratings] = await Promise.all([
+  // Redondeada en SQL con decimales exactos: en coma flotante un 8,35 salía 8,3.
+  const averageRating = sql`ROUND(AVG(${userRatings.rating}::numeric), 1)`;
+  const [likes, favoriteRatings, pending, ratings, activityThisMonth] = await Promise.all([
     db
       .select({ n: sql`COALESCE(SUM(${titleComments.likes}), 0)`.mapWith(Number) })
       .from(titleComments)
       .where(and(eq(titleComments.userId, targetId), eq(titleComments.source, 'native'))),
     db
-      .select({ n: sql`AVG(${userRatings.rating})` })
+      .select({ n: averageRating })
       .from(userRatings)
       .innerJoin(
         favorites,
@@ -838,14 +843,60 @@ export async function buildSectionHighlights(db, targetId, now = new Date()) {
       .select({ n: count() })
       .from(watchlist)
       .where(and(eq(watchlist.userId, targetId), gte(watchlist.addedAt, monthStart))),
-    db.select({ n: sql`AVG(${userRatings.rating})` }).from(userRatings).where(titleRatings),
+    db.select({ n: averageRating }).from(userRatings).where(titleRatings),
+    countProfileActivity(db, targetId, { includePrivateLists, since: monthStart }),
   ]);
   return mapSectionHighlights({
     reviewLikes: likes[0]?.n,
     favoritesAverage: favoriteRatings[0]?.n,
     watchlistThisMonth: pending[0]?.n,
     ratingsAverage: ratings[0]?.n,
+    activityThisMonth,
   });
+}
+
+// Actividades del perfil (las de la pestaña Actividad). Con `since`, solo las
+// fechadas desde entonces: la tarjeta «Este mes».
+async function countProfileActivity(db, targetId, { includePrivateLists = false, since = null } = {}) {
+  const listVisibility = includePrivateLists
+    ? eq(userLists.userId, targetId)
+    : and(eq(userLists.userId, targetId), eq(userLists.isPublic, true));
+  const during = (column, ...conditions) => and(...conditions, since ? gte(column, since) : undefined);
+  const sources = await Promise.all([
+    db.select({ n: count() }).from(titleComments).where(during(titleComments.createdAt, eq(titleComments.userId, targetId), eq(titleComments.source, 'native'))),
+    db
+      .select({
+        n: sql`count(distinct coalesce(${watchHistory.activityGroup}, ${watchHistory.id}::text))`,
+      })
+      .from(watchHistory)
+      .where(during(watchHistory.watchedAt, eq(watchHistory.userId, targetId))),
+    db.select({ n: count() }).from(watchlist).where(during(watchlist.addedAt, eq(watchlist.userId, targetId))),
+    db.select({ n: count() }).from(favorites).where(during(favorites.addedAt, eq(favorites.userId, targetId))),
+    db.select({ n: count() }).from(userRatings).where(during(userRatings.ratedAt, eq(userRatings.userId, targetId))),
+    db.select({ n: count() }).from(userLists).where(during(userLists.createdAt, listVisibility)),
+    db
+      .select({ n: count() })
+      .from(userListItems)
+      .innerJoin(userLists, eq(userLists.id, userListItems.listId))
+      .where(during(userListItems.addedAt, listVisibility)),
+    // Me gusta: en reseñas, listas de la comunidad, colecciones y actores.
+    db.select({ n: count() }).from(commentLikes).where(during(commentLikes.createdAt, eq(commentLikes.userId, targetId))),
+    db.select({ n: count() }).from(listLikes).where(during(listLikes.createdAt, eq(listLikes.userId, targetId))),
+    db.select({ n: count() }).from(collectionLikes).where(during(collectionLikes.createdAt, eq(collectionLikes.userId, targetId))),
+    db.select({ n: count() }).from(actorLikes).where(during(actorLikes.createdAt, eq(actorLikes.userId, targetId))),
+    // Seguimientos en los dos sentidos, solo con cuentas activas (como el feed).
+    db
+      .select({ n: count() })
+      .from(follows)
+      .innerJoin(users, eq(users.id, follows.followingId))
+      .where(during(follows.createdAt, eq(follows.followerId, targetId), eq(users.isActive, true))),
+    db
+      .select({ n: count() })
+      .from(follows)
+      .innerJoin(users, eq(users.id, follows.followerId))
+      .where(during(follows.createdAt, eq(follows.followingId, targetId), eq(users.isActive, true))),
+  ]);
+  return sources.reduce((total, rows) => total + Number(rows[0]?.n || 0), 0);
 }
 
 // Conteos de cada sección para la barra de pestañas.
@@ -854,7 +905,7 @@ export async function buildSectionCounts(db, targetId, { includePrivateLists = f
   const listVisibility = includePrivateLists
     ? eq(userLists.userId, targetId)
     : and(eq(userLists.userId, targetId), eq(userLists.isPublic, true));
-  const [reviews, watched, watchlistC, favoritesC, ratingsC, listsC, activitySources] = await Promise.all([
+  const [reviews, watched, watchlistC, favoritesC, ratingsC, listsC, activity] = await Promise.all([
     db
       .select({ n: count() })
       .from(titleComments)
@@ -878,40 +929,7 @@ export async function buildSectionCounts(db, targetId, { includePrivateLists = f
       .select({ n: count() })
       .from(userLists)
       .where(listVisibility),
-    Promise.all([
-      db.select({ n: count() }).from(titleComments).where(and(eq(titleComments.userId, targetId), eq(titleComments.source, 'native'))),
-      db
-        .select({
-          n: sql`count(distinct coalesce(${watchHistory.activityGroup}, ${watchHistory.id}::text))`,
-        })
-        .from(watchHistory)
-        .where(eq(watchHistory.userId, targetId)),
-      db.select({ n: count() }).from(watchlist).where(eq(watchlist.userId, targetId)),
-      db.select({ n: count() }).from(favorites).where(eq(favorites.userId, targetId)),
-      db.select({ n: count() }).from(userRatings).where(eq(userRatings.userId, targetId)),
-      db.select({ n: count() }).from(userLists).where(listVisibility),
-      db
-        .select({ n: count() })
-        .from(userListItems)
-        .innerJoin(userLists, eq(userLists.id, userListItems.listId))
-        .where(listVisibility),
-      // Me gusta: en reseñas, listas de la comunidad, colecciones y actores.
-      db.select({ n: count() }).from(commentLikes).where(eq(commentLikes.userId, targetId)),
-      db.select({ n: count() }).from(listLikes).where(eq(listLikes.userId, targetId)),
-      db.select({ n: count() }).from(collectionLikes).where(eq(collectionLikes.userId, targetId)),
-      db.select({ n: count() }).from(actorLikes).where(eq(actorLikes.userId, targetId)),
-      // Seguimientos en los dos sentidos, solo con cuentas activas (como el feed).
-      db
-        .select({ n: count() })
-        .from(follows)
-        .innerJoin(users, eq(users.id, follows.followingId))
-        .where(and(eq(follows.followerId, targetId), eq(users.isActive, true))),
-      db
-        .select({ n: count() })
-        .from(follows)
-        .innerJoin(users, eq(users.id, follows.followerId))
-        .where(and(eq(follows.followingId, targetId), eq(users.isActive, true))),
-    ]),
+    countProfileActivity(db, targetId, { includePrivateLists }),
   ]);
   return {
     reviews: reviews[0]?.n || 0,
@@ -920,7 +938,7 @@ export async function buildSectionCounts(db, targetId, { includePrivateLists = f
     favorites: favoritesC[0]?.n || 0,
     ratings: ratingsC[0]?.n || 0,
     lists: listsC[0]?.n || 0,
-    activity: activitySources.reduce((total, rows) => total + Number(rows[0]?.n || 0), 0),
+    activity,
   };
 }
 

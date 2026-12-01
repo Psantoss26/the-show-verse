@@ -1167,7 +1167,6 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
   const sectionCards = profileSectionStatCards(tab, {
     sections,
     stats,
-    thisMonth,
     highlights: profile.sectionHighlights,
   });
   const leadCards = sectionCards

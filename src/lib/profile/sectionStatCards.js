@@ -8,9 +8,9 @@ const average = (value) =>
     : Number(value).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 const CARDS = {
-  activity: ({ sections, thisMonth }) => [
+  activity: ({ sections, highlights }) => [
     { iconKey: "activity", label: "Actividades", value: sections?.activity ?? 0 },
-    { iconKey: "month", label: "Este mes", value: thisMonth?.total },
+    { iconKey: "month", label: "Este mes", value: highlights?.activityThisMonth },
   ],
   watched: ({ sections, stats }) => [
     { iconKey: "watched", label: "Títulos", value: sections?.watched ?? 0 },
