@@ -34,6 +34,7 @@ test("ActivityReview en ProfileSection no estira ni recorta el backdrop con text
   assert.ok(funcEnd > funcStart, "ActivityRow debe seguir a ActivityReview");
 
   const snippet = source.slice(funcStart, funcEnd);
-  assert.match(snippet, /<div className="flex items-start gap-3">/);
+  // El hueco sale de ACTIVITY_ROW_GAP; lo que importa aquí es items-start
+  assert.match(snippet, /<div className=\{`flex items-start \$\{ACTIVITY_ROW_GAP\}`\}>/);
   assert.match(snippet, /\$\{ACTIVITY_BACKDROP_CLASS\} self-start/);
 });
