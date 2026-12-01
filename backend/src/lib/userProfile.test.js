@@ -77,11 +77,36 @@ test('getUserReviews hydrates title and poster for a review-only user', async ()
         items[0].title = 'Ejemplo';
         items[0].posterPath = '/ejemplo.jpg';
       },
+      loadTitleMetadata: async () => new Map(),
     },
   );
 
   assert.equal(page.items[0].title, 'Ejemplo');
   assert.equal(page.items[0].posterPath, '/ejemplo.jpg');
+});
+
+test('getUserReviews muestra el título en español, como Actividad', async () => {
+  const page = await getUserReviews(
+    reviewQueryDb([{
+      id: 'review-2',
+      tmdbId: 121,
+      mediaType: 'movie',
+      body: 'Épica.',
+      spoiler: false,
+      likes: 0,
+      createdAt: new Date('2026-10-16T00:00:00.000Z'),
+    }]),
+    'reviewer-1',
+    {
+      hydrateMissing: async (_db, _userId, items) => {
+        items[0].title = 'The Lord of the Rings: The Two Towers';
+        items[0].posterPath = '/towers.jpg';
+      },
+      loadTitleMetadata: async () => new Map([['movie:121', { title: 'El señor de los anillos: Las dos torres' }]]),
+    },
+  );
+
+  assert.equal(page.items[0].title, 'El señor de los anillos: Las dos torres');
 });
 
 test('pickLadderPosterPath: inglés, español, idioma original y sin idioma', () => {

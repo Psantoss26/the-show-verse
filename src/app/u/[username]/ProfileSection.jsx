@@ -13,7 +13,6 @@ import {
   ChevronDown,
   ChevronRight,
   Eye,
-  EyeOff,
   Filter,
   Grid2X2,
   Heart,
@@ -1404,81 +1403,42 @@ const EMPTY_SOCIAL_RELATIONS = Object.freeze({
   following: EMPTY_SOCIAL_RELATION,
 });
 
+// Fila de la sección Reseñas: la de una reseña en Actividad, vista con póster
+// (`TitleActivityRow` con reseña), sin el avatar. El cartel va arriba y el
+// bloque de título, marcas y reseña, centrado respecto a él. Las marcas son la
+// nota del autor (si la hay) y el bocadillo de reseña; en estrecho la fecha
+// sigue a las marcas y en ancho va a la derecha.
 function ReviewCard({ item }) {
-  const [revealed, setRevealed] = useState(!item.spoiler);
-  const [expanded, setExpanded] = useState(false);
-  const [clamped, setClamped] = useState(false);
-  const textRef = useRef(null);
-  const previewClick = usePreviewOpen();
-  const type = item.mediaType === "tv" ? "tv" : "movie";
-  const posterPath = useItemCardPosterPath(item, item.posterPath);
-  const src = posterPath
-    ? `https://image.tmdb.org/t/p/w185${posterPath}`
-    : null;
-  // ¿Corta el recorte de 4 líneas? Solo entonces hace falta «Leer más».
-  useLayoutEffect(() => {
-    const el = textRef.current;
-    if (!el || !revealed || expanded) return;
-    setClamped(el.scrollHeight - el.clientHeight > 1);
-  }, [item.body, revealed, expanded]);
-  const clampClass = !revealed ? "line-clamp-2 select-none blur-[5px]" : expanded ? "" : "line-clamp-4";
-  const hasFooter = !revealed || item.spoiler || (clamped && !expanded) || expanded || item.likes;
+  const ratingVal = Number(item?.rating) > 0 ? Number(item.rating) : null;
+  const marks = [
+    ...(ratingVal != null ? [{ id: "rating", value: formatScore(ratingVal), label: `Nota: ${formatScore(ratingVal)}` }] : []),
+    { id: "review", label: "Reseña" },
+  ];
 
   return (
-    <figure className="mt-3 border-l-2 border-orange-400/60 pl-3">
-      <figcaption className="sr-only">Reseña</figcaption>
-      <blockquote>
-        <p
-          ref={textRef}
-          className={`whitespace-pre-line text-[13px] leading-5 text-zinc-300 ${clampClass}`}
-          aria-hidden={!revealed}
-        >
-          {item.body}
-        </p>
-      </blockquote>
-      {hasFooter ? (
-        <div className="mt-1.5 flex items-center gap-3">
-          {!revealed ? (
-            <button type="button" onClick={() => setRevealed(true)} className={`${REVIEW_ACTION_CLASS} text-zinc-200`}>
-              <Eye aria-hidden="true" className="h-3.5 w-3.5" /> Contiene spoilers · Mostrar
-            </button>
-          ) : (
-            <>
-              {clamped || expanded ? (
-                <button type="button" onClick={() => setExpanded((v) => !v)} className={REVIEW_ACTION_CLASS} aria-expanded={expanded}>
-                  {expanded ? "Ver menos" : "Leer más"}
-                </button>
-              ) : null}
-              {item.spoiler ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setRevealed(false);
-                    setExpanded(false);
-                  }}
-                  className={REVIEW_ACTION_CLASS}
-                >
-                  <EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> Ocultar spoiler
-                </button>
-              ) : null}
-            </>
-          )}
-          {item.likes ? (
-            <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-zinc-500">
-              <ThumbsUp aria-hidden="true" strokeWidth={2.5} className="h-3 w-3" />
-              {item.likes}
-              <span className="sr-only"> me gusta</span>
-            </span>
-          ) : null}
+    <article className={`${LIST_ROW_SURFACE} ${activityRowPad(false)}`}>
+      <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
+        <ActivityPoster item={item} className={`${ACTIVITY_POSTER_CLASS} self-start`} />
+        <div className="min-w-0 flex-1">
+          <p className={`min-w-0 truncate ${PROFILE_LIST_TITLE_CLASS}`}>
+            <ActivityTitle item={item} />
+          </p>
+          <ActivityMarksLine marks={marks} className="mt-1.5" childrenClassName="@[640px]/detail-page:hidden">
+            <ActivityDate value={item.createdAt} className="tabular-nums" />
+          </ActivityMarksLine>
+          <ReviewQuote review={item} size="lg" lines={2} className="mt-2 min-w-0" />
         </div>
-      ) : null}
-    </figure>
+        <ActivityDate
+          value={item.createdAt}
+          wide={relativeActivityTime(item.createdAt)}
+          wideClassName="hidden @[640px]/detail-page:inline"
+          narrowClassName="@[640px]/detail-page:hidden"
+          className={`${ACTIVITY_TIME_RIGHT} hidden @[640px]/detail-page:block`}
+        />
+      </div>
+    </article>
   );
 }
-
-// Reutilizamos los estilos del modal FollowingActivity
-const REVIEW_ACTION_CLASS =
-  "inline-flex items-center gap-1 rounded text-[11px] font-bold text-zinc-400 transition-colors hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400";
 
 // ===================== SECCIÓN LISTAS: TARJETA DE PORTADA =====================
 // La MISMA tarjeta que la vista «Cuadrícula» de /lists (`ListShowcaseCard`):

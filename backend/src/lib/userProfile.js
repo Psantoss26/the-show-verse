@@ -1042,6 +1042,9 @@ export async function getUserReviews(db, targetId, opts = {}) {
   const hydrateMissing = typeof opts.hydrateMissing === 'function'
     ? opts.hydrateMissing
     : fillMissingPosters;
+  const loadTitleMetadata = typeof opts.loadTitleMetadata === 'function'
+    ? opts.loadTitleMetadata
+    : getMediaMetadataMap;
   const rows = await db
     .select({
       id: titleComments.id,
@@ -1090,6 +1093,13 @@ export async function getUserReviews(db, targetId, opts = {}) {
   // lista. En ese caso resolveTitleMetadata no tiene de dónde sacar el título
   // ni el póster, así que completamos ambos antes de responder al perfil.
   await hydrateMissing(db, targetId, page.items);
+  // Como en Actividad: el título guardado puede venir en inglés de los imports,
+  // así que el que se muestra se normaliza a es-ES con TMDb. Best-effort: si
+  // falla, se envían los títulos almacenados.
+  const titleMetadata = await Promise.resolve()
+    .then(() => loadTitleMetadata(page.items))
+    .catch(() => new Map());
+  applySpanishTitles(page.items, titleMetadata);
   return page;
 }
 
