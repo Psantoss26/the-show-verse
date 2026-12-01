@@ -444,6 +444,18 @@ de accesibilidad lo lee (`PlayerScreen`, recorrido en orden de lectura) y lo dej
 - **Posición.** Si la sesión no la publica, se toma la de la pantalla y se avanza con
   el tiempo que la sesión pasa reproduciendo (no durante las pausas). No se marca como
   estimada, así que sí puede completar el visionado al 90%.
+- **Prime Video dice el tiempo, no lo pinta.** Su sesión multimedia está activa
+  («reproduciendo») pero con `position=-1` y sin metadatos, y en pantalla no hay
+  «21:09»: el tiempo va solo en la descripción hablada de su barra de avance, que
+  no es una `SeekBar` («Barra de progreso del reproductor. A las 21 minutos, 9
+  segundos. 1 hora, 25 minutos, 4 segundos restantes»). Sin leerla, la posición se
+  estimaba por reloj y el título se quedaba en el 0 % de «Continuar viendo».
+  `PlayerScreen` interpreta ese texto (`readSpokenTimes`): cada frase es un tiempo,
+  la que lleva «restantes», «quedan» o «remaining» es lo que falta, y «X de Y» /
+  «X of Y» separa la posición del total. Solo se lee en un texto que nombra la
+  barra («barra de progreso», «progress bar», «seek bar»…): la ficha dice «Quedan
+  1 h 25 min» y los controles «Retroceder 10 segundos», y nada de eso es la
+  posición ni convierte la ficha en un reproductor.
 - **Ficha.** En la pantalla del reproductor no se busca ficha: el botón de reproducir
   de los controles en pausa la hacía pasar por una. Se reconocen los botones de
   Crunchyroll («Empezar a ver T1 E1», «Continue watching S1 E3», «Crunchylista»…), y
