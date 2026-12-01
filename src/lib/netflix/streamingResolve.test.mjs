@@ -432,6 +432,22 @@ test("pickTmdbResult: con año, el exacto de ese año aunque TMDb le añada un p
   assert.equal(isExactTitle(INCONTROLABLE[1], "Incontrolable", "movie", { year: 2025 }), true);
 });
 
+// «The Punisher» en Disney+ (2017 – 2019): TMDb la titula «Marvel - The
+// Punisher» y la serie exacta «The Punisher» es otra, sin año ni votos.
+const PUNISHER = [
+  { id: 67178, name: "Marvel - The Punisher", original_name: "Marvel's The Punisher", first_air_date: "2017-11-17", popularity: 39, vote_count: 3465 },
+  { id: 278177, name: "The Punisher", original_name: "The Punisher", first_air_date: "", popularity: 0.2, vote_count: 0 },
+];
+
+test("pickTmdbResult: con año, un trozo del título compuesto cuenta como exacto", () => {
+  assert.equal(pickTmdbResult(PUNISHER, "The Punisher", "tv", { exactOnly: true }).id, 278177);
+  assert.equal(pickTmdbResult(PUNISHER, "The Punisher", "tv", { exactOnly: true, year: 2017 }).id, 67178);
+  // Sin año que case, el trozo no vale: «Marvel» no es «Marvel - The Punisher».
+  assert.equal(isExactTitle(PUNISHER[0], "The Punisher", "tv"), false);
+  assert.equal(isExactTitle(PUNISHER[0], "The Punisher", "tv", { year: 2010 }), false);
+  assert.equal(isExactTitle(PUNISHER[0], "The Punisher", "tv", { year: 2017 }), true);
+});
+
 test("resolveStreamingEntity: una película segura no se busca entre series", async () => {
   const searched = [];
   const resolution = await resolveStreamingEntity({

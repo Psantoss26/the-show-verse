@@ -60,6 +60,7 @@ object SyncClient {
                 put("screenTitles", org.json.JSONArray(signal.screenTitles))
             }
             putOpt("mediaTypeHint", signal.mediaTypeHint)
+            signal.releaseYear?.let { put("releaseYear", it) }
             if (resolveOnly) put("resolveOnly", true)
             // "detail" (ficha navegando) | "playback": lo guarda la detección corregible.
             putOpt("detectionKind", detectionKind)

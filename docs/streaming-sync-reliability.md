@@ -178,6 +178,27 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
   alpino», que sí delatan una serie), «Porque has visto…», los avisos de
   notificaciones, los premios («2 Emmy · 86 premios») ni «Calificación», «Me
   encanta» o «No es para mí».
+- **El logotipo de la ficha de Disney+ es el título.** Disney+ deja la portada
+  colgada en el árbol de accesibilidad detrás de la ficha, y sus textos («Pablo»,
+  «Recomendadas para ti», «Hulu», «Recién añadida»…) llenaban los candidatos antes
+  de llegar al título, que es la descripción de la imagen `detailLogoImage`. Ahora
+  la descripción de una vista con «detail» y «logo» o «title» en su id
+  (`ScreenHeuristics.isDetailTitleViewId`, sin «episode» ni «season»: los episodios
+  van en `detailEpisodeTitle`) pasa delante de todo lo demás. «Hulu» cuenta como
+  nombre de plataforma.
+- **Con el título de la ficha se manda solo ese.** Si había más textos, el
+  servidor salta los que casan con un título desconocido (`skipObscure`): «The
+  Punisher» casaba exacto con una serie sin año ni votos (TMDb 278177), se
+  saltaba y ganaba el siguiente texto, el nombre del perfil. Ahora, si hay
+  logotipo, va solo él. Si aún no ha cargado, va el título que nombra el botón de
+  la lista («Selecciona esta opción para añadir X a tu lista.»,
+  `ScreenHeuristics.titleFromWatchlistLabel`). Los nodos cuyo id lleva «profile»
+  o «avatar» (`profileName`, `sideMenuProfile`) no se leen.
+- **El año de la ficha va con la señal** (`releaseYear`). Sale de la línea de
+  metadatos que empieza por el año y un separador («2017 – 2019 • 2 temporadas»,
+  `ScreenHeuristics.releaseYearFrom`). En el servidor, con el año casando, un
+  trozo de un título compuesto también es exacto (`isExactTitle`): Disney+ dice
+  «The Punisher» y TMDb «Marvel - The Punisher» (2017).
 
 ### La portada no es una ficha
 

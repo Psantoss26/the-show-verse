@@ -481,6 +481,7 @@ class AccessibilityStreamingService : AccessibilityService() {
             showName = if (esSerie) primary else null,
             tabTitle = if (esSerie) null else primary,
             mediaTypeHint = if (esSerie) "tv" else null,
+            releaseYear = analysis.releaseYear,
             notifTitle = candidates.getOrNull(1),
             notifText = candidates.getOrNull(2),
             notifSubText = candidates.getOrNull(3),
@@ -544,6 +545,8 @@ class AccessibilityStreamingService : AccessibilityService() {
         val season: Int? = null,
         // La PORTADA y no una ficha (ver ScreenHeuristics.isBrowseScreen).
         val browse: Boolean = false,
+        // Año de estreno de la línea de metadatos (ver ScreenHeuristics.releaseYearFrom).
+        val releaseYear: Int? = null,
     )
 
     // Recorre el árbol (acotado): recoge candidatos de título (encabezados primero,
@@ -551,6 +554,9 @@ class AccessibilityStreamingService : AccessibilityService() {
     // ficha (añadir a lista, descargar, tráiler, temporada, duración…). Con eso
     // decide si es una ficha aunque el botón no se reconozca (clave en Prime/Max).
     private fun analyzeScreen(root: AccessibilityNodeInfo): ScreenAnalysis {
+        val titled = ArrayList<String>()
+        var watchlistTitle: String? = null
+        var releaseYear: Int? = null
         val headings = ArrayList<String>()
         val texts = ArrayList<String>()
         val labels = ArrayList<String>()
@@ -578,7 +584,10 @@ class AccessibilityStreamingService : AccessibilityService() {
                 sawPlay = true
             }
             val raw = (node.text ?: node.contentDescription)?.toString()?.trim()
-            if (!raw.isNullOrBlank()) {
+            // El nombre del perfil (Disney+) no es la ficha: resolvía una película.
+            if (!raw.isNullOrBlank() && !ScreenHeuristics.isProfileViewId(node.viewIdResourceName)) {
+                if (watchlistTitle == null) watchlistTitle = ScreenHeuristics.titleFromWatchlistLabel(raw)
+                if (releaseYear == null) releaseYear = ScreenHeuristics.releaseYearFrom(raw)
                 if (!sawPlay && ScreenHeuristics.isPlayLabel(raw)) sawPlay = true
                 if (ScreenHeuristics.isDetailSignal(raw) && detailSeen.add(raw.lowercase())) {
                     detailSignals++
@@ -595,7 +604,12 @@ class AccessibilityStreamingService : AccessibilityService() {
                 if (ScreenHeuristics.isLikelyTitle(raw) && seen.add(raw.lowercase())) {
                     val isHeading =
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && node.isHeading
-                    if (isHeading) headings.add(raw) else texts.add(raw)
+                    when {
+                        // El título de la ficha por su id (Disney+): el primero.
+                        ScreenHeuristics.isDetailTitleViewId(node.viewIdResourceName) -> titled.add(raw)
+                        isHeading -> headings.add(raw)
+                        else -> texts.add(raw)
+                    }
                 } else if (raw.length in 2..28 && raw.split(' ').size <= 4 &&
                     raw.any { it.isLetter() } && labels.size < MAX_LABELS &&
                     labelSeen.add(raw.lowercase())
@@ -610,7 +624,12 @@ class AccessibilityStreamingService : AccessibilityService() {
                 node.getChild(i)?.let { queue.add(it) }
             }
         }
-        val ordered = (headings + texts).take(MAX_CANDIDATES)
+        // Con el título de la ficha por su id (o, si el logotipo aún no ha cargado,
+        // el que nombra el botón de la lista) se manda SOLO ese: el resto de textos
+        // («Pablo», un carrusel) resolvía otro título cuando el de verdad casaba con
+        // uno desconocido en TMDb y el servidor pasaba al siguiente texto.
+        val sure = titled.ifEmpty { listOfNotNull(watchlistTitle) }
+        val ordered = sure.ifEmpty { headings + texts }.take(MAX_CANDIDATES)
         // El destacado de la portada trae «Reproducir» y sus señales de ficha: si
         // la pantalla es la portada, no es una ficha aunque lo parezca.
         val browse = ScreenHeuristics.isBrowseScreen(browseSignals, strongDetailSignals)
@@ -625,6 +644,7 @@ class AccessibilityStreamingService : AccessibilityService() {
             playerControls = playerControls,
             season = season,
             browse = browse,
+            releaseYear = releaseYear,
         )
     }
 

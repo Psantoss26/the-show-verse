@@ -231,6 +231,52 @@ class ScreenHeuristicsTest {
     }
 
     @Test
+    fun `el logo de la ficha de Disney+ es su titulo y los episodios no`() {
+        assertTrue(ScreenHeuristics.isDetailTitleViewId("com.disney.disneyplus:id/detailLogoImage"))
+        for (id in listOf(
+            "com.disney.disneyplus:id/detailEpisodeTitle", "com.disney.disneyplus:id/titleView",
+            "com.disney.disneyplus:id/detailPageMetadataTextView", "com.disney.disneyplus:id/profileName",
+            "com.disney.disneyplus:id/shelfTitle", null,
+        )) {
+            assertFalse(id.toString(), ScreenHeuristics.isDetailTitleViewId(id))
+        }
+        // La ficha de Disney+ (tablet, español): señales de sobra para ser ficha.
+        val signals = listOf("TRÁILER", "DESCARGAR", "EXTRAS", "DETALLES", "2011", "6+")
+            .count { ScreenHeuristics.isDetailSignal(it) }
+        assertTrue(ScreenHeuristics.looksLikeDetail(false, signals))
+        assertFalse(ScreenHeuristics.isLikelyTitle("Hulu"))
+    }
+
+    @Test
+    fun `el perfil de Disney+ no es la ficha`() {
+        assertTrue(ScreenHeuristics.isProfileViewId("com.disney.disneyplus:id/profileName"))
+        assertTrue(ScreenHeuristics.isProfileViewId("com.disney.disneyplus:id/sideMenuProfile"))
+        assertFalse(ScreenHeuristics.isProfileViewId("com.disney.disneyplus:id/detailLogoImage"))
+        assertFalse(ScreenHeuristics.isProfileViewId(null))
+    }
+
+    @Test
+    fun `el boton de la lista de Disney+ nombra el titulo`() {
+        assertEquals("The Punisher", ScreenHeuristics.titleFromWatchlistLabel(
+            "Selecciona esta opción para añadir The Punisher a tu lista."))
+        assertEquals("This Is Us: La serie", ScreenHeuristics.titleFromWatchlistLabel(
+            "Selecciona esta opción para eliminar This Is Us: La serie de tu lista."))
+        assertNull(ScreenHeuristics.titleFromWatchlistLabel("Añadir a mi lista"))
+        assertNull(ScreenHeuristics.titleFromWatchlistLabel(null))
+    }
+
+    @Test
+    fun `el año sale de la linea de metadatos de la ficha`() {
+        assertEquals(2017, ScreenHeuristics.releaseYearFrom("2017 – 2019 • 2 temporadas • 16+"))
+        assertEquals(2023, ScreenHeuristics.releaseYearFrom("2023 • 1 h 52 min • Acción"))
+        assertEquals(2016, ScreenHeuristics.releaseYearFrom("2016- • 6 temporadas"))
+        // Un título que empieza por un número no es la línea de metadatos.
+        assertNull(ScreenHeuristics.releaseYearFrom("1917"))
+        assertNull(ScreenHeuristics.releaseYearFrom("2001: Una odisea del espacio"))
+        assertNull(ScreenHeuristics.releaseYearFrom("Temporada 2"))
+    }
+
+    @Test
     fun `el reproductor en pausa muestra reproducir y no pausa`() {
         assertTrue(ScreenHeuristics.playerPaused(listOf("Suits", "Reproducir", "Retroceder 10 s")))
         assertFalse(ScreenHeuristics.playerPaused(listOf("Suits", "Pausa", "Retroceder 10 s")))

@@ -37,6 +37,8 @@ data class PlaybackSignal(
     // Tipo SEGURO, cuando la pantalla lo demuestra ("tv": ficha con temporadas o
     // episodios). El servidor no busca entonces entre películas.
     val mediaTypeHint: String? = null,
+    // Año de estreno leído en la ficha: desempata títulos iguales en TMDb.
+    val releaseYear: Int? = null,
 ) {
     /** Título principal (para retrocompat con el endpoint: mainTitle). */
     val mainTitle: String?

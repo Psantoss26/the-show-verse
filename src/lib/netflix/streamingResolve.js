@@ -31,6 +31,14 @@ const sameYear = (item, year) => year != null && yearOf(item) != null && Math.ab
 // Swear)» lo que la plataforma llama «Incontrolable».
 const withoutTrailingParenthetical = (title) => String(title || "").replace(/\s*\([^)]*\)\s*$/, "");
 
+// Trozos de un título compuesto («Marvel - The Punisher» → «Marvel», «The
+// Punisher»; «Suits: la clave del éxito» → «Suits», «la clave del éxito»),
+// normalizados. Vacío si el título no tiene separador.
+const titleSegments = (title) => {
+  const parts = String(title || "").split(/\s+[-–—]\s+|:\s+/);
+  return parts.length > 1 ? parts.map((part) => normalizeText(part)).filter(Boolean) : [];
+};
+
 /**
  * ¿Es este resultado EXACTAMENTE el título buscado? Con `year` (el que da la
  * plataforma) cuenta también el título sin un paréntesis final si el año casa.
@@ -40,8 +48,12 @@ export function isExactTitle(entity, query, mediaType, { year = null } = {}) {
   const q = normalizeText(query);
   const names = [titleFor(entity, mediaType), entity?.original_title || entity?.original_name];
   if (names.some((name) => normalizeText(name) === q)) return true;
-  return sameYear(entity, validYear(year))
-    && names.some((name) => normalizeText(withoutTrailingParenthetical(name)) === q);
+  if (!sameYear(entity, validYear(year))) return false;
+  // Con el año de la plataforma casando, también un trozo del título compuesto:
+  // Disney+ titula «The Punisher» lo que TMDb llama «Marvel - The Punisher»
+  // (2017), y la serie «The Punisher» exacta es otra, sin año ni votos.
+  return names.some((name) => normalizeText(withoutTrailingParenthetical(name)) === q
+    || titleSegments(name).includes(q));
 }
 
 /**

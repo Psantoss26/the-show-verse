@@ -237,7 +237,7 @@ object ScreenHeuristics {
         "paramount+", "paramount plus", "paramount", "apple tv+", "apple tv",
         "movistar+", "movistar plus", "movistar", "filmin", "skyshowtime",
         "pluto tv", "pluto", "rakuten tv", "rakuten", "atresplayer", "rtve",
-        "rtve play", "crunchyroll", "plex",
+        "rtve play", "crunchyroll", "plex", "hulu",
     )
 
     private val PLAY_EXACT = setOf(
@@ -363,6 +363,56 @@ object ScreenHeuristics {
         val id = viewId?.substringAfterLast('/')?.lowercase() ?: return false
         if (id.isEmpty()) return false
         return PLAY_VIEW_ID_HINTS.any { id.contains(it) } || id == "play"
+    }
+
+    /**
+     * ¿El viewId del nodo es el TÍTULO de la ficha («…:id/detailLogoImage» de
+     * Disney+, que lo pinta como logo con el nombre en su descripción)? Su texto va
+     * el primero entre los candidatos: Disney+ deja la portada colgada en el árbol
+     * detrás de la ficha, y al recorrerlo por niveles salían antes el nombre del
+     * perfil, «Recomendadas para ti» o «Hulu», que llenaban los candidatos y el
+     * título se quedaba fuera.
+     */
+    fun isDetailTitleViewId(viewId: String?): Boolean {
+        val id = viewId?.substringAfterLast('/')?.lowercase() ?: return false
+        // Sin las filas de episodios («detailEpisodeTitle»): son de un episodio.
+        if (id.contains("episode") || id.contains("season")) return false
+        return id.contains("detail") && (id.contains("logo") || id.contains("title"))
+    }
+
+    /**
+     * ¿El viewId es del PERFIL de la cuenta («…:id/profileName»,
+     * «…:id/sideMenuProfile» en Disney+)? Su texto es el nombre del perfil, que
+     * resolvía una película de ese nombre como si fuera la ficha.
+     */
+    fun isProfileViewId(viewId: String?): Boolean {
+        val id = viewId?.substringAfterLast('/')?.lowercase() ?: return false
+        return id.contains("profile") || id.contains("avatar")
+    }
+
+    // «Selecciona esta opción para añadir The Punisher a tu lista.» (Disney+): el
+    // botón de la lista nombra el título aunque el logotipo aún no haya cargado.
+    private val WATCHLIST_LABEL = Regex(
+        "^selecciona esta opci[oó]n para (?:a[ñn]adir|eliminar|quitar) (.+?) (?:a|de) tu lista\\.?$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** Título que nombra la etiqueta del botón de la lista de Disney+, o null. */
+    fun titleFromWatchlistLabel(text: String?): String? {
+        val t = text?.trim() ?: return null
+        val title = WATCHLIST_LABEL.find(t)?.groupValues?.get(1)?.trim() ?: return null
+        return title.takeIf { it.length in 2..80 }
+    }
+
+    // Línea de metadatos de la ficha que empieza por el año («2017 – 2019 • 2
+    // temporadas • …», «2023 • 1 h 52 min»). El punto separador la distingue de un
+    // título que empiece por un número («1917», «2001: Una odisea…»).
+    private val YEAR_LINE = Regex("^((?:19|20)\\d{2})(?:\\s*[–—-]\\s*(?:(?:19|20)\\d{2})?)?\\s*[•·|]")
+
+    /** Año de estreno de la línea de metadatos de la ficha, o null. */
+    fun releaseYearFrom(text: String?): Int? {
+        val t = text?.trim() ?: return null
+        return YEAR_LINE.find(t)?.groupValues?.get(1)?.toIntOrNull()
     }
 
     private val STOP_WORDS = setOf(
