@@ -2436,14 +2436,10 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
       setHasMore(cachedSection.hasMore);
       setOffset(cachedSection.offset);
       setStatus("ready");
-      // Actividad también se revalida aunque no tenga altas optimistas: al
-      // puntuar desde una ficha se crea o actualiza fuera de esta sección y la
-      // instantánea de sessionStorage no puede quedarse como fuente final.
-      if (!pendingListType && section !== "activity") {
-        return () => {
-          cancelled = true;
-        };
-      }
+      // Y se revalida SIEMPRE en segundo plano: reseñas, puntuaciones, diario
+      // o actividad se editan y borran fuera de esta sección (desde la ficha),
+      // así que la instantánea de sessionStorage no puede ser la fuente final.
+      // Sin esto, una reseña borrada seguía en Reseñas toda la sesión.
     }
 
     if (!cachedSection) {
