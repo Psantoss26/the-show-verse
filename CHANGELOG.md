@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Perfil, Diario: en el perfil de otro usuario, la nota de cada título (lista y cuadrícula) es la suya. Antes, si tú también lo habías visto y puntuado, salía tu nota. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil: en Actividad, Diario, Reseñas, Favoritos, Pendientes y Puntuaciones, las tarjetas «Películas» y «Series» de la cabecera se relevan, animadas, por dos de la sección: su número de elementos y otro dato (visionados de este mes, episodios vistos, me gusta recibidos, nota media o pendientes nuevos este mes). Las tarjetas no cambian de tamaño: el texto se ajusta a ellas. El perfil del servidor añade `sectionHighlights`. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Sincronización en Android, Disney+: al abrir la ficha de una película o serie ya se reconoce su título. Antes la app leía textos de la portada que Disney+ deja detrás (tu nombre de perfil, «Recomendadas para ti», «Hulu»…) y el título se quedaba fuera; a veces se detectaba tu nombre de perfil como si fuera una película. Ahora la app manda solo el título de la ficha y su año, que deshace empates en TMDb: «The Punisher» es la serie de Marvel de 2017 y no otra del mismo nombre. → [Fiabilidad de la sincronización](docs/streaming-sync-reliability.md)
 - Perfil en el móvil: las pestañas del menú de secciones ya no muestran el número de elementos de cada sección; en pantallas anchas siguen igual. → [Social y perfiles](docs/features/social-y-perfiles.md)

@@ -1641,6 +1641,16 @@ function ProfileMediaListItem({ item, showStars, viewerState, compact = false, s
   );
 }
 
+// La nota del Diario es la del DUEÑO del perfil (el backend la manda en
+// `item.rating`). El estado del visitante solo vale en su propio perfil, donde
+// además va al día con lo que puntúe desde una ficha. Las demás marcas (visto,
+// favorito, pendiente) siguen siendo las del visitante.
+function diaryTitleState(item, viewerState, isSelfProfile) {
+  if (isSelfProfile) return viewerState;
+  const ownerRating = Number(item?.rating) > 0 ? Number(item.rating) : null;
+  return { ...(viewerState || {}), rating: ownerRating };
+}
+
 function DiaryListItem({ item, viewerState, onOpenGroup }) {
   const previewClick = usePreviewOpen();
   const type = getItemMediaType(item);
@@ -1856,7 +1866,7 @@ function profilePosterGridClass(view, imageMode = "poster") {
   return view === "compact" ? classes.compact : classes.grid;
 }
 
-function DiaryPosterItems({ items, view, viewerTitleStates, animateWithin }) {
+function DiaryPosterItems({ items, view, viewerTitleStates, isSelfProfile = false, animateWithin }) {
   const [selectedGroup, setSelectedGroup] = useState(null);
   const collapsedItems = useMemo(() => collapseDiaryEpisodes(items), [items]);
 
@@ -1871,7 +1881,7 @@ function DiaryPosterItems({ items, view, viewerTitleStates, animateWithin }) {
               <ProfileEntrance key={groupId} index={index} total={collapsedItems.length} animateWithin={animateWithin}>
                 <DiaryListItem
                   item={item}
-                  viewerState={viewerTitleStates[titleStateKey(item)]}
+                  viewerState={diaryTitleState(item, viewerTitleStates[titleStateKey(item)], isSelfProfile)}
                   onOpenGroup={setSelectedGroup}
                 />
               </ProfileEntrance>
@@ -1903,7 +1913,7 @@ function DiaryPosterItems({ items, view, viewerTitleStates, animateWithin }) {
             <PosterTile
               item={item}
               showStars
-              viewerState={viewerTitleStates[titleStateKey(item)]}
+              viewerState={diaryTitleState(item, viewerTitleStates[titleStateKey(item)], isSelfProfile)}
               starIconClassName={view === "compact" ? "h-2.5 w-2.5" : undefined}
               compactIndicator={view === "compact"}
               hoverExpand={view === "compact"}
@@ -2738,6 +2748,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
             items={items}
             view={menuEnabled ? controls.view : "grid"}
             viewerTitleStates={viewerTitleStates}
+            isSelfProfile={isSelfProfile}
             animateWithin={entranceCount}
           />
         ) : (
