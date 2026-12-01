@@ -98,6 +98,7 @@ import ActivityBackdropImage from "@/components/social/ActivityBackdropImage";
 import { activityBackdropTarget, hasActivityBackdropArtwork, isPortraitActivity, isUserActivity } from "@/lib/profile/activityBackdrops";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
 import { LIST_ROW_SURFACE } from "@/lib/ui/listRowSurface";
+import { ROW_PRIMARY_CLASS, ROW_PRIMARY_PROPS, openRowPrimary } from "@/lib/ui/rowPrimaryClick";
 
 const PAGE_SIZE = 30;
 const FEED_VACIO = { items: [], hasMore: false, offset: 0, loaded: false, error: "" };
@@ -225,7 +226,7 @@ function TituloEvento({ evento, className = "" }) {
   const href = hrefDeEvento(evento);
   if (!href) return <span className={`font-bold text-white ${className}`}>{titulo}</span>;
   return (
-    <Link href={href} prefetch={false} className={`font-bold text-white transition-colors hover:text-pink-300 ${className}`}>
+    <Link href={href} prefetch={false} className={`font-bold text-white transition-colors hover:text-pink-300 group-hover/row:text-pink-300 ${className}`} {...ROW_PRIMARY_PROPS}>
       {titulo}
     </Link>
   );
@@ -308,13 +309,22 @@ function CartelEvento({ evento, className = "", backdrop = false, size = "w185" 
   );
 }
 
-// Avatar de quien actúa, como `ActivityAvatar` del perfil.
+const AVATAR_EVENTO = "flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-zinc-900 text-xs font-black text-zinc-300";
+
+// Avatar de quien actúa, como `ActivityAvatar` del perfil: abre su perfil.
 function AvatarEvento({ actor }) {
   const nombre = actor?.displayName || actor?.username || "Usuario";
+  const avatar = <Avatar src={actor?.avatarUrl} name={nombre} alt="" loading="lazy" />;
+  if (!actor?.username) return <span className={AVATAR_EVENTO}>{avatar}</span>;
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-zinc-900 text-xs font-black text-zinc-300">
-      <Avatar src={actor?.avatarUrl} name={nombre} alt="" loading="lazy" />
-    </span>
+    <Link
+      href={`/u/${encodeURIComponent(actor.username)}`}
+      prefetch={false}
+      aria-label={`Ver el perfil de ${nombre}`}
+      className={`${AVATAR_EVENTO} transition-[border-color,transform] hover:scale-[1.06] hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70`}
+    >
+      {avatar}
+    </Link>
   );
 }
 
@@ -350,7 +360,7 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
         : "";
 
   return (
-    <article className={`flex min-w-0 items-center gap-3 px-3 py-3 sm:px-4 ${FONDO_FILA}`}>
+    <article className={`flex min-w-0 items-center gap-3 px-3 py-3 sm:px-4 ${FONDO_FILA} ${ROW_PRIMARY_CLASS}`} onClick={openRowPrimary}>
       {conBackdrop ? (
         <CartelEvento evento={evento} backdrop className={BACKDROP_FILA} />
       ) : conPoster ? (
@@ -447,7 +457,7 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
   const sinFechaDerechaMovil = conBackdrop || conResena;
   const fechaDebajo = conBackdrop ? <ActivityDate value={evento.createdAt} className={`${HORA_DEBAJO} sm:hidden`} /> : null;
   return (
-    <article className={`px-3 py-3 sm:px-4 ${FONDO_FILA}`}>
+    <article className={`px-3 py-3 sm:px-4 ${FONDO_FILA} ${ROW_PRIMARY_CLASS}`} onClick={openRowPrimary}>
       <div className="flex min-w-0 items-center gap-3">
         {conBackdrop ? (
           <CartelEvento evento={evento} backdrop className={`${BACKDROP_FILA} ${cartelClase}`} />
@@ -491,7 +501,7 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
 function EventoResena({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
   const [verSpoiler, setVerSpoiler] = useState(false);
   return (
-    <article className={`px-3 py-4 sm:px-4 ${FONDO_FILA}`}>
+    <article className={`px-3 py-4 sm:px-4 ${FONDO_FILA} ${ROW_PRIMARY_CLASS}`} onClick={openRowPrimary}>
       <div className="flex items-start gap-3">
         {conBackdrop ? (
           <>

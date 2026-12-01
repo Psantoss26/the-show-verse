@@ -7,16 +7,17 @@
 // ficha (FollowingActivity) y Hoy (TodayFeed y TodayParts). Dentro de un grupo
 // `group/link`, el @ y el texto se aclaran al pasar el cursor.
 
-import { BookmarkPlus, CheckCircle2, Eye, Heart, ListPlus, MessageSquareText, Play } from "lucide-react";
+import { BookmarkPlus, CheckCircle2, Eye, Heart, ListPlus, MessageSquareText, Play, Repeat } from "lucide-react";
 
 // Mismo lenguaje de iconos que la actividad del perfil (ProfileSection
 // ActivityRow) y que el menú: visto = ojo verde, en progreso = play, terminada
-// = check, pendiente = marcador azul, favorito = corazón rojo relleno,
+// = check, volver a ver = flechas en bucle sin color (gris), pendiente = marcador azul, favorito = corazón rojo relleno,
 // reseña = bocadillo naranja, lista = violeta y la nota como número ámbar, sin estrella.
 const MARKS = {
   watched: { icon: Eye, tone: "text-emerald-400" },
   watching: { icon: Play, tone: "text-emerald-400", fill: true },
   completed: { icon: CheckCircle2, tone: "text-emerald-400" },
+  rewatch: { icon: Repeat, tone: "text-zinc-400" },
   watchlist: { icon: BookmarkPlus, tone: "text-sky-400" },
   favorite: { icon: Heart, tone: "text-red-500", fill: true },
   review: { icon: MessageSquareText, tone: "text-orange-400" },

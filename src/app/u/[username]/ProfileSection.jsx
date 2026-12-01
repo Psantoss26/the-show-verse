@@ -109,6 +109,7 @@ import { normalizeSearchText, titleMatchesQuery } from "@/lib/search/titleMatchi
 import { useTitleNameSearch } from "@/lib/search/useTitleNameSearch";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { ROW_PRIMARY_CLASS, ROW_PRIMARY_PROPS, openRowPrimary } from "@/lib/ui/rowPrimaryClick";
 
 // Sección de Perfil ↔ lista del store de altas optimistas.
 const PROFILE_PENDING_LIST_BY_SECTION = {
@@ -1049,12 +1050,21 @@ function ProfileSectionToolbar({ section, entrance = null, controls, onChange, a
   );
 }
 
+const ACTIVITY_AVATAR_CLASS = "flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-zinc-900 text-xs font-black text-zinc-300";
+
+// La foto de quien actúa abre su perfil.
 function ActivityAvatar({ actor }) {
   const name = actor?.displayName || actor?.username || "Usuario";
+  const avatar = <Avatar src={actor?.avatarUrl} name={name} alt="" loading="lazy" />;
+  if (!actor?.username) return <span className={ACTIVITY_AVATAR_CLASS}>{avatar}</span>;
   return (
-    <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-zinc-900 text-xs font-black text-zinc-300">
-      <Avatar src={actor?.avatarUrl} name={name} alt="" loading="lazy" />
-    </span>
+    <Link
+      href={`/u/${encodeURIComponent(actor.username)}`}
+      aria-label={`Ver el perfil de ${name}`}
+      className={`${ACTIVITY_AVATAR_CLASS} transition-[border-color,transform] hover:scale-[1.06] hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70`}
+    >
+      {avatar}
+    </Link>
   );
 }
 
@@ -1067,7 +1077,8 @@ function ActivityTitle({ item, className = "" }) {
     <Link
       href={href || `/details/${type}/${item.tmdbId}`}
       onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })}
-      className={`font-bold text-white transition-colors hover:text-emerald-300 ${className}`}
+      className={`font-bold text-white transition-colors hover:text-emerald-300 group-hover/row:text-emerald-300 ${className}`}
+      {...ROW_PRIMARY_PROPS}
     >
       {item.title || "Ver ficha"}
     </Link>
@@ -1137,7 +1148,7 @@ function ActivityReview({ item, actor, isSelf = false, compact = false, posterLi
   const src = posterPath ? `https://image.tmdb.org/t/p/w185${posterPath}` : null;
 
   return (
-    <article className={`${LIST_ROW_SURFACE} px-3 @[640px]/detail-page:px-4 ${compact ? "py-3" : "py-4"}`}>
+    <article className={`${LIST_ROW_SURFACE} ${ROW_PRIMARY_CLASS} px-3 @[640px]/detail-page:px-4 ${compact ? "py-3" : "py-4"}`} onClick={openRowPrimary}>
       <div className={`flex items-start ${ACTIVITY_ROW_GAP}`}>
         {backdropList ? (
           <ActivityPoster item={item} backdrop className={`${ACTIVITY_BACKDROP_CLASS} self-start`} />
@@ -1234,7 +1245,7 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
   const iconBox = "justify-start";
 
   return (
-    <article className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP} ${LIST_ROW_SURFACE} ${activityRowPad(compact)}`}>
+    <article className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP} ${LIST_ROW_SURFACE} ${ROW_PRIMARY_CLASS} ${activityRowPad(compact)}`} onClick={openRowPrimary}>
       {backdropList ? (
         <ActivityPoster item={item} backdrop className={ACTIVITY_BACKDROP_CLASS} />
       ) : posterList ? (
@@ -1260,9 +1271,9 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
         {actionText}{" "}
         {ratingTargetLabel || episodeLabel}
         {item.type === "list" ? (
-          <Link href={`/lists/${item.id.replace("list:", "")}`} className="ml-1 font-bold text-white hover:text-emerald-300">{item.name}</Link>
+          <Link href={`/lists/${item.id.replace("list:", "")}`} className="ml-1 font-bold text-white hover:text-emerald-300 group-hover/row:text-emerald-300" {...ROW_PRIMARY_PROPS}>{item.name}</Link>
         ) : likeHref ? (
-          <Link href={likeHref} className="ml-1 font-bold text-white hover:text-emerald-300">{likeTargetName(item)}</Link>
+          <Link href={likeHref} className="ml-1 font-bold text-white hover:text-emerald-300 group-hover/row:text-emerald-300" {...ROW_PRIMARY_PROPS}>{likeTargetName(item)}</Link>
         ) : (
           // Margen: el espacio de PT Sans se perdía junto a la negrita.
           <ActivityTitle item={item} className="ml-1" />
@@ -1341,7 +1352,7 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
     <ActivityDate value={item.createdAt} className={`${ACTIVITY_TIME_BELOW} @[640px]/detail-page:hidden`} />
   ) : null;
   return (
-    <article className={`${LIST_ROW_SURFACE} ${activityRowPad(compact)}`}>
+    <article className={`${LIST_ROW_SURFACE} ${ROW_PRIMARY_CLASS} ${activityRowPad(compact)}`} onClick={openRowPrimary}>
       <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
         {backdropList ? (
           <ActivityPoster item={item} backdrop className={`${ACTIVITY_BACKDROP_CLASS} ${posterAlign}`} />
@@ -1418,7 +1429,7 @@ function ReviewCard({ item }) {
   ];
 
   return (
-    <article className={`${LIST_ROW_SURFACE} ${activityRowPad(false)}`}>
+    <article className={`${LIST_ROW_SURFACE} ${ROW_PRIMARY_CLASS} ${activityRowPad(false)}`} onClick={openRowPrimary}>
       <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
         <ActivityPoster item={item} className={`${ACTIVITY_POSTER_CLASS} self-start`} />
         <div className="min-w-0 flex-1">
@@ -1634,6 +1645,9 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
   const marks = [
     ...(ratingVal != null ? [{ id: "rating", value: formatScore(ratingVal), label: `Nota: ${formatScore(ratingVal)}` }] : []),
     { id: "watched", label: "Visto" },
+    // Ya lo había visto antes de este visionado (el backend lo marca por título
+    // o episodio). En un grupo de episodios basta con que lo sea uno.
+    ...((grouped ? episodeGroup.some((ep) => ep?.rewatch) : item?.rewatch) ? [{ id: "rewatch", label: "Volver a ver" }] : []),
   ];
   const episodeText = grouped
     ? [`${episodeGroup.length} episodios`, formatDiaryEpisodeRange(episodeGroup)].filter(Boolean).join(" · ")

@@ -36,6 +36,7 @@ function queryRows(rows) {
     from: () => query,
     where: () => query,
     orderBy: () => query,
+    groupBy: () => query,
     limit: () => query,
     offset: () => rows,
     then: (resolve, reject) => Promise.resolve(rows).then(resolve, reject),
@@ -136,6 +137,36 @@ test('getUserWatched muestra en el Diario el título en español, no el guardado
   );
 
   assert.equal(page.items[0].title, 'La lista de Schindler');
+});
+
+test('getUserWatched marca como rewatch el visionado de algo ya visto antes', async (t) => {
+  const apiKey = process.env.TMDB_API_KEY;
+  delete process.env.TMDB_API_KEY;
+  t.after(() => {
+    if (apiKey !== undefined) process.env.TMDB_API_KEY = apiKey;
+  });
+  const base = { title: 'X', posterPath: '/x.jpg', activityGroup: null };
+  const watchRows = [
+    // Segunda vez que ve la película: rewatch.
+    { ...base, id: 'w3', tmdbId: 1, mediaType: 'movie', season: null, episode: null, watchedAt: new Date('2026-11-20T20:00:00Z') },
+    // Episodio visto por primera vez (otros episodios de la serie no cuentan).
+    { ...base, id: 'w2', tmdbId: 2, mediaType: 'tv', season: 1, episode: 2, watchedAt: new Date('2026-11-10T20:00:00Z') },
+    // Primer visionado de la película.
+    { ...base, id: 'w1', tmdbId: 1, mediaType: 'movie', season: null, episode: null, watchedAt: new Date('2026-01-01T20:00:00Z') },
+    // Duplicado de import con el mismo instante: no es rewatch.
+    { ...base, id: 'w0', tmdbId: 3, mediaType: 'movie', season: null, episode: null, watchedAt: new Date('2025-05-05T00:00:00Z') },
+  ];
+  const firstRows = [
+    { tmdbId: 1, mediaType: 'movie', season: null, episode: null, first: new Date('2026-01-01T20:00:00Z') },
+    { tmdbId: 2, mediaType: 'tv', season: 1, episode: 2, first: new Date('2026-11-10T20:00:00Z') },
+    { tmdbId: 2, mediaType: 'tv', season: 1, episode: 1, first: new Date('2026-11-01T20:00:00Z') },
+    { tmdbId: 3, mediaType: 'movie', season: null, episode: null, first: new Date('2025-05-05T00:00:00Z') },
+  ];
+  const results = [watchRows, [], firstRows];
+  let call = 0;
+  const db = { select: () => queryRows(results[call++] || []) };
+  const page = await getUserWatched(db, 'watcher-1', { loadTitleMetadata: async () => new Map() });
+  assert.deepEqual(page.items.map((i) => [i.id, i.rewatch]), [['w3', true], ['w2', false], ['w1', false], ['w0', false]]);
 });
 
 test('pickLadderPosterPath: inglés, español, idioma original y sin idioma', () => {

@@ -1188,6 +1188,37 @@ export async function getUserRatings(db, targetId, opts = {}) {
 // Diario: registros reales de historial, no títulos deduplicados. Así una serie
 // conserva cada episodio que se ha visto; el cliente puede colapsar episodios
 // consecutivos igual que Historial sin perder el detalle al desplegarlos.
+// Clave de un visionado concreto: la película, o la serie con su temporada y
+// episodio (un episodio visto dos veces es un rewatch; dos episodios distintos
+// de la misma serie, no).
+function watchKey(r) {
+  return `${r.mediaType}:${Number(r.tmdbId)}:${r.season ?? ''}:${r.episode ?? ''}`;
+}
+
+// Primera vez que el usuario vio cada título (o episodio) de la página.
+async function loadFirstWatchTimes(db, targetId, items) {
+  const rows = await db
+    .select({
+      tmdbId: watchHistory.tmdbId,
+      mediaType: watchHistory.mediaType,
+      season: watchHistory.season,
+      episode: watchHistory.episode,
+      first: sql`min(${watchHistory.watchedAt})`.mapWith(watchHistory.watchedAt),
+    })
+    .from(watchHistory)
+    .where(and(eq(watchHistory.userId, targetId), inArray(watchHistory.tmdbId, [...new Set(items.map((r) => Number(r.tmdbId)))])))
+    .groupBy(watchHistory.tmdbId, watchHistory.mediaType, watchHistory.season, watchHistory.episode);
+  return new Map(rows.map((r) => [watchKey(r), r.first]));
+}
+
+// Rewatch = ya se había visto ANTES de este visionado. Estrictamente antes:
+// los duplicados de un import con el mismo instante no cuentan como volver a verlo.
+function isRewatch(r, firstWatchByKey) {
+  const first = firstWatchByKey.get(watchKey(r));
+  if (!first || !r.watchedAt) return false;
+  return new Date(r.watchedAt).getTime() > new Date(first).getTime();
+}
+
 export async function getUserWatched(db, targetId, opts = {}) {
   const { limit, offset } = pageParams(opts);
   // Inyectable únicamente para pruebas (como en getUserReviews).
@@ -1223,6 +1254,7 @@ export async function getUserWatched(db, targetId, opts = {}) {
     .from(userRatings)
     .where(and(eq(userRatings.userId, targetId), inArray(userRatings.tmdbId, page.items.map((r) => Number(r.tmdbId))), inArray(userRatings.mediaType, ['movie', 'tv'])));
   const ratingByKey = new Map(ratingRows.map((r) => [titleKey(r.mediaType, r.tmdbId), Number(r.rating)]));
+  const firstWatchByKey = await loadFirstWatchTimes(db, targetId, page.items);
 
   page.items = page.items.map((r) => ({
     id: r.id,
@@ -1235,6 +1267,7 @@ export async function getUserWatched(db, targetId, opts = {}) {
     activityGroup: r.activityGroup,
     watchedAt: r.watchedAt,
     rating: ratingByKey.get(titleKey(r.mediaType, r.tmdbId)) ?? null,
+    rewatch: isRewatch(r, firstWatchByKey),
   }));
   // watch_history se guarda a menudo sin póster: se resuelve aquí (serie/película).
   await fillMissingPosters(db, targetId, page.items);
