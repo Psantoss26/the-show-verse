@@ -96,7 +96,7 @@ Maqueta como la Today de Trakt. En escritorio hay tres columnas con su título a
   - pestañas Todo / Vistos / Notas / Reseñas con recuento;
   - buscador si hay más de 4 títulos;
   - filas `TitleRow` con lo que hizo («Ha puntuado · 8,5/10 · hace 1 h»), y la reseña si la hay;
-  - botón Seguir y enlace al perfil.
+  - botón Seguir y enlace al perfil, junto al de cerrar: los tres redondos de 40 px y solo con icono (`FollowButton iconOnly`: verde con «seguir», gris con «siguiendo»; el nombre va en `aria-label` y `title`).
 
   Pulsar un título abre su ficha rápida.
 - Al pulsar un título en la destacada, los destacados o «Para ti» se abre la ficha rápida (`DetailModalProvider placement="right"`).

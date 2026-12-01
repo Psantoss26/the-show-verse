@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Social, panel de una persona (al pulsarla en «Más activos»): el botón Seguir / Siguiendo es compacto, solo con el icono y del mismo tamaño que los de ver perfil y cerrar. → [Hoy](docs/features/hoy.md)
 - Perfil y Social, actividad: los me gusta a colecciones muestran el título completo con «Colección» detrás («Dune - Colección»), en vez de solo «Dune». → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil, secciones: al volver a una sección ya vista (Reseñas, Diario, Puntuaciones, Favoritos…) se pinta al instante la copia guardada y se recarga en segundo plano, así que una reseña borrada o editada desde la ficha ya no sigue apareciendo hasta cerrar la pestaña. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil, tarjetas de la cabecera: en Actividad, «Este mes» cuenta toda la actividad del mes (las mismas que «Actividades»: visionados, notas, favoritos, pendientes, listas, reseñas, me gusta y seguimientos) en vez de solo los visionados, así que ya no marca 0 cuando hay actividad. En Favoritos y Puntuaciones, «Nota media» se redondea con decimales exactos (una media de 8,35 salía 8,3). → [Social y perfiles](docs/features/social-y-perfiles.md)

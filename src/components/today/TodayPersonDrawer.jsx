@@ -80,7 +80,7 @@ export default function TodayPersonDrawer({ person, actions, following, viewerId
       headerAction={
         <div className="flex shrink-0 items-center gap-2">
           {person && person.id !== viewerId && person.username ? (
-            <FollowButton username={person.username} initialFollowing={following} size="sm" bordered={false} />
+            <FollowButton username={person.username} initialFollowing={following} iconOnly />
           ) : null}
           {href ? (
             <Link
