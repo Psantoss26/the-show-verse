@@ -456,6 +456,21 @@ de accesibilidad lo lee (`PlayerScreen`, recorrido en orden de lectura) y lo dej
   barra («barra de progreso», «progress bar», «seek bar»…): la ficha dice «Quedan
   1 h 25 min» y los controles «Retroceder 10 segundos», y nada de eso es la
   posición ni convierte la ficha en un reproductor.
+- **Solo lo que se ve.** Al ocultarse los controles, Prime deja la barra en el árbol
+  de accesibilidad con la descripción congelada en el instante en que se pintó por
+  última vez (a menudo «0 minutos, 2 segundos»). Leída como nueva en cada evento,
+  reiniciaba el reloj del reproductor y la película entera se guardaba en el
+  segundo 0. `playerTexts` descarta los nodos que no son `isVisibleToUser`: la
+  posición sale de la barra solo mientras se ve, y entre lectura y lectura avanza
+  con el reloj.
+- **La sesión miente.** Prime publica una sesión «reproduciendo» con posición: unas
+  décimas de segundo que apenas se mueven (medido: 0,1 s → 0,3 s en un minuto con la
+  barra en 13:37). Como `livePositionMs` va antes que la pantalla, esa posición
+  ganaba y se enviaba el segundo 0 toda la película. `PosicionElegida.de` toma la de
+  la sesión solo si casa con la del reproductor en pantalla (±30 s); si no, manda la
+  pantalla, y el Registro lo apunta una vez («publica una posición que no casa…»).
+  Antes de la primera lectura de la barra (servicio recién arrancado con la película
+  ya en marcha) no hay con qué comparar y se usa la de la sesión.
 - **Ficha.** En la pantalla del reproductor no se busca ficha: el botón de reproducir
   de los controles en pausa la hacía pasar por una. Se reconocen los botones de
   Crunchyroll («Empezar a ver T1 E1», «Continue watching S1 E3», «Crunchylista»…), y

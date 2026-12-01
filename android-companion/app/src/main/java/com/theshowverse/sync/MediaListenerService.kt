@@ -282,12 +282,21 @@ class MediaListenerService : NotificationListenerService() {
         // el tiempo que lleva sonando.
         val realPosMs = controller?.let { livePositionMs(it) }
         val pantallaPosMs = if (lectura != null) playerClock.positionMs(pkg, lectura, now, since) else null
-        val posMs = realPosMs ?: pantallaPosMs ?: (now - since).coerceAtLeast(0L)
-        val posicionEstimada = realPosMs == null && pantallaPosMs == null
+        // Si la de la sesión no casa con la de la pantalla, manda la pantalla: Prime
+        // Video publica una posición de risa (ver PosicionElegida).
+        val elegidaMs = PosicionElegida.de(realPosMs, pantallaPosMs)
+        val posMs = elegidaMs ?: (now - since).coerceAtLeast(0L)
+        val posicionEstimada = elegidaMs == null
         if (realPosMs == null && pantallaPosMs != null) {
             noteOnce(
                 "screenpos:$pkg",
                 "${Platforms.nameFor(pkg)} no publica la posición: se toma la del reproductor en pantalla",
+            )
+        } else if (realPosMs != null && elegidaMs == pantallaPosMs && elegidaMs != realPosMs) {
+            noteOnce(
+                "badpos:$pkg",
+                "${Platforms.nameFor(pkg)} publica una posición que no casa con su reproductor " +
+                    "(${realPosMs / 1000}s frente a ${pantallaPosMs!! / 1000}s): se toma la de la pantalla",
             )
         }
         if (posicionEstimada) {

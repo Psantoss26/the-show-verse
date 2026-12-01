@@ -202,6 +202,17 @@ class PlayerScreenTest {
     }
 
     @Test
+    fun screenPositionWinsOverJunkSessionPosition() {
+        // Prime Video: la sesión dice 0,1 s con la barra en 13:37 → manda la pantalla.
+        assertEquals(817_441L, PosicionElegida.de(realMs = 114L, pantallaMs = 817_441L))
+        // Si casan (desfase del reloj de pantalla), manda la sesión, más precisa.
+        assertEquals(820_000L, PosicionElegida.de(realMs = 820_000L, pantallaMs = 805_000L))
+        assertEquals(5_000L, PosicionElegida.de(realMs = 5_000L, pantallaMs = null))
+        assertEquals(7_000L, PosicionElegida.de(realMs = null, pantallaMs = 7_000L))
+        assertNull(PosicionElegida.de(realMs = null, pantallaMs = null))
+    }
+
+    @Test
     fun cacheKeepsIdentityWhenOnlyTheTimeChanges() {
         val pkg = "test.cache"
         PlayerScreenCache.forget(pkg)

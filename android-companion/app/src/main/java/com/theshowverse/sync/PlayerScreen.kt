@@ -383,3 +383,23 @@ class PlayerClock {
         byPkg.remove(pkg)
     }
 }
+
+/**
+ * Qué posición manda cuando hay dos: la de la MediaSession ([realMs]) y la del
+ * reproductor en pantalla ([pantallaMs]). La de la sesión es más precisa, pero solo
+ * si es de verdad: Prime Video publica una sesión «reproduciendo» cuya posición se
+ * queda en unos cientos de milisegundos durante toda la película (medido en una
+ * tablet: 0,1 s → 0,3 s en un minuto con la barra en 13:37). Tomada como real
+ * pisaba la de la pantalla y «Continuar viendo» se quedaba en el segundo 0. Si las
+ * dos discrepan más de [MAX_DESACUERDO_MS], manda la pantalla, que es lo que se ve.
+ */
+object PosicionElegida {
+    const val MAX_DESACUERDO_MS = 30_000L
+
+    fun de(realMs: Long?, pantallaMs: Long?): Long? = when {
+        realMs == null -> pantallaMs
+        pantallaMs == null -> realMs
+        kotlin.math.abs(realMs - pantallaMs) > MAX_DESACUERDO_MS -> pantallaMs
+        else -> realMs
+    }
+}

@@ -730,6 +730,12 @@ class AccessibilityStreamingService : AccessibilityService() {
         while (stack.isNotEmpty() && visited < MAX_PLAYER_NODES) {
             val node = stack.removeLast()
             visited++
+            // Solo lo que se VE. Al ocultarse los controles, Prime Video deja su
+            // barra en el árbol con una descripción congelada («A las 0 minutos,
+            // 2 segundos») que no avanza con el vídeo; leída como si fuera nueva,
+            // reiniciaba el reloj del reproductor y «Continuar viendo» se quedaba
+            // en el segundo 0 durante toda la película. Sus hijos tampoco se ven.
+            if (!node.isVisibleToUser) continue
             val isSeekBar = node.className?.toString()?.endsWith("SeekBar") == true
             if (isSeekBar && seek == null) {
                 node.rangeInfo?.let { r ->
