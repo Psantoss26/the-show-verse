@@ -18,8 +18,9 @@ export default function TraktWatchedControl({
   // del episodio/película concretos en el propio botón de visionado.
   progressOverride,
   // Porcentaje (1-99) si el contenido está AHORA en "Continuar viendo". El botón
-  // adopta la identidad de "en curso" —icono Hourglass (no MonitorPlay, que es «serie») y color ÁMBAR, el mismo
-  // con el que el modal de episodios vistos marca un episodio a medias— y
+  // adopta la identidad de "en curso" —icono Hourglass (no MonitorPlay, que es «serie»), en el mismo VERDE
+  // que «visto» (el ámbar se confundía con el amarillo de la nota): el reloj de
+  // arena es lo que lo distingue, igual que en el modal de episodios— y
   // se llena como una batería hasta ese punto. Tiene prioridad sobre "visto":
   // es el estado actual (también en un revisionado de algo ya visto).
   continueWatchingPercent,
@@ -64,7 +65,7 @@ export default function TraktWatchedControl({
         onClick={(event) => onOpen?.(event)}
         disabled={disabled}
         active={isContinueWatching || hasOverride || visibleWatched}
-        activeColor={isContinueWatching ? "amber" : "green"}
+        activeColor="green"
         groupId="details-actions"
         loading={loading}
         title={

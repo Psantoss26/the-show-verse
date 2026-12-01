@@ -2130,8 +2130,8 @@ export default function TraktEpisodesWatchedModal({
                             )}
 
                             {inProgress ? (
-                              <div className="absolute inset-0 flex items-center justify-center bg-amber-500/20">
-                                <Hourglass className="w-7 h-7 text-amber-300 drop-shadow-md" />
+                              <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/20">
+                                <Hourglass className="w-7 h-7 text-emerald-300 drop-shadow-md" />
                               </div>
                             ) : watched && (
                               <div
@@ -2213,7 +2213,7 @@ export default function TraktEpisodesWatchedModal({
                                 }}
                                 className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition shrink-0 ${
                                   inProgress
-                                    ? "text-amber-300 bg-amber-500/10 hover:bg-amber-500/20"
+                                    ? "text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20"
                                     : watched
                                     ? isRewatchView
                                       ? "text-purple-200 bg-purple-500/10 hover:bg-purple-500/20"
@@ -2315,7 +2315,7 @@ export default function TraktEpisodesWatchedModal({
                             }
                             className={`w-9 h-9 rounded-lg text-xs font-bold flex items-center justify-center transition ${
                               progressPct != null
-                                ? "bg-amber-500 text-black"
+                                ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-inset ring-emerald-400/70"
                                 : w
                                 ? isRewatchView
                                   ? "bg-purple-600 text-white"
@@ -2824,7 +2824,7 @@ export default function TraktEpisodesWatchedModal({
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                     shownPending.kind === "progress"
-                      ? "bg-amber-500/15 text-amber-300"
+                      ? "bg-emerald-500/15 text-emerald-300"
                       : "bg-emerald-500/15 text-emerald-300"
                   }`}
                   aria-hidden="true"
