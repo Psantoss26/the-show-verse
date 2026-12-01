@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Dashboard, fila «Continuar viendo»: en la vista previa al pasar el ratón, el botón de visionado muestra el estado «en curso» de la ficha (reloj de arena verde que se llena hasta el % visto) en vez de escribir el porcentaje. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
 - Modales de vistos (historial de una película y episodios de una serie): «En curso» pasa de ámbar a verde, el mismo color que «visto», para no confundirse con el amarillo de la nota; el reloj de arena es lo que lo distingue. En la rejilla de episodios, el que está a medias sale con contorno verde en vez de relleno. → [Páginas de usuario](docs/features/paginas-de-usuario.md)
 - Modal de historial de visionado (ficha y modal lateral): al cerrarlo, el recuadro «En curso» de «Continuar viendo» y la etiqueta de la cabecera se quedan mientras el modal vuelve al botón, en vez de desaparecer de golpe al empezar el cierre. → [Componentes](docs/frontend/components.md)
 - Ficha de una película y modal lateral (película o episodio): si el título está en «Continuar viendo», el botón de visionado lo muestra como en la ficha de un episodio: reloj de arena en verde que se llena hasta el % visto (antes la ficha de la película solo lo decía con la barra del cartel y el modal no lo mostraba). → [Páginas de usuario](docs/features/paginas-de-usuario.md)

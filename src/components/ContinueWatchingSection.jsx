@@ -1417,10 +1417,11 @@ function ContinueWatchingPreviewCard({
               watched: traktInfo.watched,
               plays: traktInfo.plays,
               badge: traktInfo.badge,
-              // Continuar viendo: el botón de visionado refleja el PROGRESO del
-              // episodio/película en curso (no el % de la serie en Trakt).
-              progressOverride:
-                !isCalendar && pct > 0 ? `${pct}%` : undefined,
+              // Continuar viendo: el botón de visionado pasa a «en curso»
+              // (reloj de arena que se llena hasta el % del episodio/película),
+              // igual que en DetailsClient, en vez de escribir el porcentaje.
+              continueWatchingPercent:
+                !isCalendar && pct > 0 ? pct : undefined,
               busy: false,
               loading: traktInfo.loading,
               onOpen: (e) => {
