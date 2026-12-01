@@ -340,6 +340,9 @@ function SmartImage({ item, kind, alt, imgClassName = "" }) {
   );
 }
 
+// Tarjetas con entrada animada (las demás quedan fuera de pantalla al llegar).
+const ENTRY_ANIMATED_CARDS = 24;
+
 function CircularProgress({ pct, colors, size = 40 }) {
   const strokeWidth = 3.5;
   const radius = (size - strokeWidth) / 2;
@@ -349,7 +352,7 @@ function CircularProgress({ pct, colors, size = 40 }) {
     <div className="relative" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke={colors.trail} strokeWidth={strokeWidth} />
-        <motion.circle
+        <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
@@ -358,10 +361,14 @@ function CircularProgress({ pct, colors, size = 40 }) {
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
-          initial={{ strokeDashoffset: circumference }}
-          animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 1.1, ease: "easeOut", delay: 0.2 }}
-          style={{ filter: `drop-shadow(0 0 4px ${colors.stroke}60)` }}
+          className="sv-progress-ring-fill"
+          style={{
+            strokeDashoffset: offset,
+            "--sv-ring-from": `${circumference}px`,
+            "--sv-ring-duration": "1100ms",
+            "--sv-ring-delay": "200ms",
+            filter: `drop-shadow(0 0 4px ${colors.stroke}60)`,
+          }}
         />
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
@@ -740,6 +747,15 @@ const ProgressCard = memo(function ProgressCard({
   const animDelay = Math.min(index * 0.05, 0.4);
   // Al volver atrás/adelante NO se anima la entrada: la página se ve estática.
   const isBackNav = useIsHistoryNavigation();
+  // Entrada en CSS (`.sv-progress-*` en globals.css), no en framer: framer la
+  // movía en JS (y/scale/width a 40 ms por fotograma como mucho) y en la
+  // primera visita de la sesión, sobre todo en la app Android, iba a cámara
+  // lenta. Se decide UNA vez, al montar: un refresco en segundo plano no
+  // repite la entrada. Solo las primeras tarjetas; las de abajo, quietas.
+  const [entryAnimated] = useState(() => !isBackNav && index < ENTRY_ANIMATED_CARDS);
+  const enterClass = (name) => (entryAnimated ? ` ${name}` : "");
+  const enterStyle = (delaySec) =>
+    entryAnimated ? { "--sv-enter-delay": `${Math.round(delaySec * 1000)}ms` } : undefined;
 
   // Confirmación por tarjeta. La acción ("remove" o "complete") se conserva al
   // cerrar para que el overlay no cambie de texto mientras se desvanece. Al
@@ -779,7 +795,7 @@ const ProgressCard = memo(function ProgressCard({
 
   if (viewMode === "compact") {
     return (
-      <motion.div initial={isBackNav ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35, delay: isBackNav ? 0 : animDelay, ease: "easeOut" }}>
+      <div className={enterClass("sv-progress-rise").trim() || undefined} style={enterStyle(animDelay)}>
         <Link href={href} prefetch={false} onClick={onPreviewClick} draggable={false} className={`relative block overflow-hidden [-webkit-tap-highlight-color:transparent] group ${LIST_ROW_SURFACE} ${LIST_ROW_SURFACE_HOVER}`}>
           <div className={`relative flex items-center gap-2 sm:gap-6 p-1.5 sm:p-4 ${canDelete ? "pr-12 sm:pr-14" : ""}`}>
             <div data-meta-thumb="" className="w-[var(--meta-thumb,180px)] sm:w-[280px] aspect-video rounded-card overflow-hidden relative shadow-md bg-zinc-900 shrink-0">
@@ -832,14 +848,12 @@ const ProgressCard = memo(function ProgressCard({
                 )}
               </div>
               <div className="h-1.5 w-full rounded-full bg-zinc-800 overflow-hidden relative">
-                <motion.div
-                  className={`h-full rounded-full bg-gradient-to-r ${colors.bar} relative overflow-hidden`}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${pct}%` }}
-                  transition={{ duration: 0.8, delay: animDelay + 0.2, ease: "easeOut" }}
+                <div
+                  className={`h-full rounded-full bg-gradient-to-r ${colors.bar} relative overflow-hidden${enterClass("sv-progress-bar-fill")}`}
+                  style={{ width: `${pct}%`, ...enterStyle(animDelay + 0.2) }}
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-[shimmer_2s_infinite]" style={{ animationDelay: `${animDelay}s` }} />
-                </motion.div>
+                </div>
               </div>
               <div className="text-xs text-zinc-300 flex items-center gap-1.5 font-semibold">
                 <Clock className="w-3.5 h-3.5 text-zinc-400" /> {lastWatched}
@@ -860,13 +874,13 @@ const ProgressCard = memo(function ProgressCard({
             />
           </div>
         </Link>
-      </motion.div>
+      </div>
     );
   }
 
   if (viewMode === "poster") {
     return (
-      <motion.div initial={isBackNav ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.35, delay: isBackNav ? 0 : animDelay, ease: "easeOut" }}>
+      <div className={enterClass("sv-progress-rise").trim() || undefined} style={enterStyle(animDelay)}>
         <Link href={href} prefetch={false} onClick={onPreviewClick} draggable={false} className="block [-webkit-tap-highlight-color:transparent]">
           <div className={`relative ${imageMode === "backdrop" ? "aspect-video rounded-card-video" : "aspect-[2/3] rounded-card-poster"} group overflow-hidden bg-zinc-900 shadow-md lg:hover:shadow-emerald-900/20 transition-all sv-card-sheen`}>
             <SmartImage item={item} kind={imageMode} alt={title} />
@@ -906,13 +920,13 @@ const ProgressCard = memo(function ProgressCard({
             style={{ width: `${pct}%` }}
           />
         </div>
-      </motion.div>
+      </div>
     );
   }
 
   // ==== CARDS (por defecto) ====
   return (
-    <motion.div initial={isBackNav ? false : { opacity: 0, y: 30, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} transition={{ duration: 0.4, delay: isBackNav ? 0 : animDelay, ease: [0.25, 0.46, 0.45, 0.94] }}>
+    <div className={enterClass("sv-progress-card-in").trim() || undefined} style={enterStyle(animDelay)}>
       <Link href={href} prefetch={false} onClick={onPreviewClick} draggable={false} aria-label={title} className="block group [-webkit-tap-highlight-color:transparent]">
         <div
           className="relative rounded-card overflow-hidden bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg transition-all duration-300 hover:shadow-xl"
@@ -967,15 +981,17 @@ const ProgressCard = memo(function ProgressCard({
                 <span className="text-xs text-zinc-300 font-semibold">{pct}% visto</span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-zinc-800/80 overflow-hidden relative">
-                <motion.div
-                  className={`h-full rounded-full bg-gradient-to-r ${colors.bar} relative overflow-hidden`}
-                  initial={{ width: 0 }}
-                  animate={{ width: `${pct}%` }}
-                  transition={{ duration: 1, delay: animDelay + 0.3, ease: "easeOut" }}
-                  style={{ boxShadow: `0 0 8px ${colors.stroke}40` }}
+                <div
+                  className={`h-full rounded-full bg-gradient-to-r ${colors.bar} relative overflow-hidden${enterClass("sv-progress-bar-fill")}`}
+                  style={{
+                    width: `${pct}%`,
+                    boxShadow: `0 0 8px ${colors.stroke}40`,
+                    ...enterStyle(animDelay + 0.3),
+                    ...(entryAnimated ? { "--sv-fill-duration": "1000ms" } : null),
+                  }}
                 >
                   <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/25 to-transparent animate-[shimmer_2s_infinite]" style={{ animationDelay: `${animDelay}s` }} />
-                </motion.div>
+                </div>
               </div>
             </div>
             <div className="flex items-center justify-between">
@@ -999,7 +1015,7 @@ const ProgressCard = memo(function ProgressCard({
           />
         </div>
       </Link>
-    </motion.div>
+    </div>
   );
 });
 
@@ -1344,9 +1360,10 @@ export default function ContinueWatchingClient() {
         <motion.div
           ref={filtersRef}
           data-menu-pinned={filtersPinned}
-          className="sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-3 mb-6 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))]"
-          initial={fromSibling ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
+          className={`${fromSibling ? "" : "sv-toolbar-rise "}sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-3 mb-6 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))]`}
+          // Solo el fundido: la subida va en CSS (`.sv-toolbar-rise`).
+          initial={fromSibling ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
           transition={{ duration: 0.4, delay: 0.5 }}
         >
           {/* Móvil: abierto antes de alcanzar el sticky el panel pertenece al
@@ -2338,7 +2355,8 @@ function Blobs() {
 // (useSiblingArrival); solo se relevan los datos de las tarjetas.
 function Header({ cards, staticEntry = false, onRefresh, refreshing }) {
   return (
-    <motion.header className="mb-6 lg:mb-10" initial={staticEntry ? false : { opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: "easeOut" }}>
+    // Entrada en CSS (`.sv-section-*`, `.sv-progress-pop`), no en framer.
+    <header className={`mb-6 lg:mb-10${staticEntry ? "" : " sv-section-header-in"}`}>
       <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-6">
         <div className="shrink-0 min-w-0">
           <UserPageHeading
@@ -2348,21 +2366,21 @@ function Header({ cards, staticEntry = false, onRefresh, refreshing }) {
             animate={!staticEntry}
             description="Películas y episodios que estás viendo."
             actions={onRefresh ? (
-              <motion.div className="shrink-0" initial={staticEntry ? false : { opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4, delay: 0.3 }}>
+              <div className={staticEntry ? "shrink-0" : "shrink-0 sv-progress-pop"} style={staticEntry ? undefined : { "--sv-enter-delay": "300ms" }}>
                 <LiquidButton onClick={onRefresh} disabled={refreshing} loading={refreshing} activeColor="green" groupId="cw-header-actions" title="Actualizar" className="!bg-white/5 !bg-gradient-to-br !from-white/20 !via-white/5 !to-transparent !border-0 shadow-lg backdrop-blur-md hover:!bg-white/15">
                   <RotateCcw className={`w-5 h-5 ${refreshing ? "animate-spin" : ""}`} />
                 </LiquidButton>
-              </motion.div>
+              </div>
             ) : null}
           />
         </div>
-        <motion.div className="grid grid-cols-4 gap-2 md:gap-4 w-full lg:w-auto lg:flex lg:justify-end shrink-0" initial={staticEntry ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }}>
+        <div className={`grid grid-cols-4 gap-2 md:gap-4 w-full lg:w-auto lg:flex lg:justify-end shrink-0${staticEntry ? "" : " sv-section-stats-in"}`}>
           {cards.map((card, index) => (
             <StatCard key={index} {...card} swapIndex={index} />
           ))}
-        </motion.div>
+        </div>
       </div>
-    </motion.header>
+    </header>
   );
 }
 

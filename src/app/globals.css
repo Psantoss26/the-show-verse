@@ -1900,7 +1900,8 @@ body {
 }
 
 .sv-progress-ring-fill {
-  animation: sv-progress-ring-fill 1200ms ease-out 300ms backwards;
+  animation: sv-progress-ring-fill var(--sv-ring-duration, 1200ms) ease-out
+    var(--sv-ring-delay, 300ms) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
