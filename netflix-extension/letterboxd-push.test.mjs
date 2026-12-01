@@ -144,3 +144,43 @@ test("reseña: texto y spoiler sin entrada de diario", async () => {
     productionId: "1skk", review: { text: "Buena", containsSpoilers: true }, tags: [],
   });
 });
+
+test("visionado con reseña: una sola entrada del diario que confirma las dos filas", async () => {
+  const { run, calls, ack } = load({
+    outbox: { enabled: true, items: [{
+      id: "a", action: "watch", tmdbId: 27205, date: "2026-11-30", rewatch: false, rating: 8, liked: true,
+      review: { body: " Muy buena ", spoiler: false }, mergedIds: ["r"],
+    }] },
+    routes: { ...FILM, "POST https://letterboxd.com/api/v0/production-log-entries": { body: "{}" } },
+  });
+  const result = await run();
+  const entries = calls.filter((call) => call.key.endsWith("/production-log-entries"));
+  assert.equal(entries.length, 1);
+  assert.deepEqual(entries[0].body, {
+    productionId: "1skk", diaryDetails: { diaryDate: "2026-11-30", rewatch: false }, tags: [], like: true, rating: 4,
+    review: { text: "Muy buena", containsSpoilers: false },
+  });
+  assert.deepEqual(ack(), [{ id: "a", ok: true }, { id: "r", ok: true }]);
+  assert.equal(result.skipped, 0);
+});
+
+test("visionado con reseña ya enviado cuya confirmación se perdió: confirma también la reseña", async () => {
+  const { run, ack } = load({
+    sent: ["a"],
+    outbox: { enabled: true, items: [{ id: "a", action: "watch", tmdbId: 27205, date: "2026-11-30", review: { body: "x" }, mergedIds: ["r"] }] },
+    routes: FILM,
+  });
+  await run();
+  assert.deepEqual(ack(), [{ id: "a", ok: true }, { id: "r", ok: true }]);
+});
+
+test("reseña sola: lleva la nota y el me gusta actuales", async () => {
+  const { run, calls } = load({
+    outbox: { enabled: true, items: [{ id: "c", action: "review", tmdbId: 27205, body: "Buena", spoiler: false, rating: 6, liked: true }] },
+    routes: { ...FILM, "POST https://letterboxd.com/api/v0/production-log-entries": { body: "{}" } },
+  });
+  await run();
+  assert.deepEqual(calls.find((call) => call.key.endsWith("/production-log-entries")).body, {
+    productionId: "1skk", review: { text: "Buena", containsSpoilers: false }, tags: [], rating: 3, like: true,
+  });
+});

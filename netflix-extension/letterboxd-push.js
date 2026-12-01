@@ -150,16 +150,25 @@ async function sendLetterboxdPushItem(item, film) {
       };
       const stars = letterboxdStars(item.rating);
       if (stars != null) body.rating = stars;
+      // La reseña pendiente de la película va en la misma entrada del diario.
+      const reviewText = String(item.review?.body || "").trim();
+      if (reviewText) body.review = { text: reviewText, containsSpoilers: Boolean(item.review.spoiler) };
       return letterboxdApi(film, "POST", "/production-log-entries", body);
     }
     case "review": {
       const text = String(item.body || "").trim();
       if (!text) throw new LetterboxdPushError("Reseña vacía", { retry: false });
-      return letterboxdApi(film, "POST", "/production-log-entries", {
+      const body = {
         productionId: film.lid,
         review: { text, containsSpoilers: Boolean(item.spoiler) },
         tags: [],
-      });
+      };
+      // Reseña sin visionado: la nota y el me gusta actuales van con ella.
+      // El me gusta solo se manda si lo hay: una entrada no debe quitarlo.
+      const stars = letterboxdStars(item.rating);
+      if (stars != null) body.rating = stars;
+      if (item.liked) body.like = true;
+      return letterboxdApi(film, "POST", "/production-log-entries", body);
     }
     case "rate":
       return letterboxdApi(film, "PATCH", `/me/rate/${encodeURIComponent(film.lid)}`, { rating: letterboxdStars(item.rating) });
@@ -210,10 +219,17 @@ async function pushLetterboxdOutbox({ origin, syncToken, storage }) {
   const results = [];
   let stopped = null;
 
+  // Una entrada enviada confirma también las filas que lleva dentro (la
+  // reseña que fue con el visionado).
+  const pushOk = (item) => {
+    results.push({ id: item.id, ok: true });
+    for (const id of Array.isArray(item.mergedIds) ? item.mergedIds : []) results.push({ id, ok: true });
+  };
+
   for (const item of items) {
     if (LETTERBOXD_PUSH_ENTRY_ACTIONS.has(item.action) && sentIds.includes(item.id)) {
       // Ya se registró en una pasada anterior cuya confirmación no llegó.
-      results.push({ id: item.id, ok: true });
+      pushOk(item);
       continue;
     }
     try {
@@ -234,7 +250,7 @@ async function pushLetterboxdOutbox({ origin, syncToken, storage }) {
         }
         throw err;
       }
-      results.push({ id: item.id, ok: true });
+      pushOk(item);
     } catch (err) {
       if (err?.code === "not_logged_in") {
         // Sin sesión no se gasta un intento: todo sigue pendiente.
@@ -266,5 +282,6 @@ async function pushLetterboxdOutbox({ origin, syncToken, storage }) {
   const sent = results.filter((result) => result.ok).length;
   const failed = results.length - sent;
   if (stopped) return { success: false, ...stopped, sent, failed };
-  return { success: true, enabled: true, sent, failed, skipped: items.length - results.length };
+  const handled = new Set(results.map((result) => result.id));
+  return { success: true, enabled: true, sent, failed, skipped: items.filter((item) => !handled.has(item.id)).length };
 }

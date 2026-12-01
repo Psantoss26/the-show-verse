@@ -5,6 +5,7 @@ process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL ||= 'postgresql://ci:ci@127.0.0.1:5432/ci_test';
 
 const {
+  composeLetterboxdPushItems,
   letterboxdRatingValue,
   letterboxdViewingDate,
   pushedWatchKey,
@@ -55,4 +56,45 @@ test('clave de visionado enviado = la del RSS', () => {
   assert.equal(pushedWatchKey('550', '2026-11-29'), '550:2026-11-29');
   // El RSS da watchedAt como ISO del día.
   assert.equal(pushedWatchKey(550, '2026-11-29T00:00:00.000Z'), '550:2026-11-29');
+});
+
+test('visionado y reseña: esperan su margen y salen en una sola entrada del diario', () => {
+  const now = Date.parse('2026-11-30T22:00:00Z');
+  const ago = (min) => new Date(now - min * 60 * 1000);
+  const rows = [
+    // Reseña escrita antes de terminar la película: espera al visionado.
+    { id: 'r1', action: 'review', tmdbId: 116745, attempts: 0, createdAt: ago(70), payload: { body: 'Muros', spoiler: false, commentId: 'c1' } },
+    { id: 'n1', action: 'rate', tmdbId: 116745, attempts: 0, createdAt: ago(20), payload: { rating: 7.5 } },
+    { id: 'w1', action: 'watch', tmdbId: 116745, attempts: 0, createdAt: ago(20), payload: { date: '2026-11-30', rewatch: false, historyId: 'h1' } },
+    // Visionado recién registrado: aún dentro del margen (la nota y el me gusta suelen llegar justo después).
+    { id: 'w2', action: 'watch', tmdbId: 862, attempts: 0, createdAt: ago(2), payload: { date: '2026-11-30', rewatch: false, historyId: 'h2' } },
+    // Reseña de una película con el visionado aún en el margen: espera para ir con él.
+    { id: 'r2', action: 'review', tmdbId: 862, attempts: 0, createdAt: ago(30), payload: { body: 'Juguetes', spoiler: true, commentId: 'c2' } },
+    // Reseña sin visionado pendiente: sale sola, con la nota y el me gusta actuales.
+    { id: 'r3', action: 'review', tmdbId: 324857, attempts: 0, createdAt: ago(30), payload: { body: 'Locura', spoiler: false, commentId: 'c3' } },
+    // Reseña recién escrita: espera por si llega su visionado.
+    { id: 'r4', action: 'review', tmdbId: 550, attempts: 0, createdAt: ago(1), payload: { body: 'Jabón', spoiler: false, commentId: 'c4' } },
+  ];
+  const items = composeLetterboxdPushItems(rows, {
+    now,
+    ratings: new Map([[116745, 8], [324857, 8]]),
+    liked: new Set([116745, 324857]),
+  });
+  assert.deepEqual(items.map((item) => item.id), ['n1', 'w1', 'r3']);
+  assert.equal(items[0].rating, 8);
+  assert.deepEqual(items[1], {
+    id: 'w1', action: 'watch', tmdbId: 116745, attempts: 0, date: '2026-11-30', rewatch: false, historyId: 'h1',
+    rating: 8, liked: true, review: { body: 'Muros', spoiler: false }, mergedIds: ['r1'],
+  });
+  assert.equal(items[2].rating, 8);
+  assert.equal(items[2].liked, true);
+  assert.equal(items[2].mergedIds, undefined);
+
+  // Pasado el margen, Toy Story sale con su reseña dentro.
+  const later = composeLetterboxdPushItems(rows, { now: now + 15 * 60 * 1000 });
+  const toyStory = later.find((item) => item.id === 'w2');
+  assert.deepEqual(toyStory.review, { body: 'Juguetes', spoiler: true });
+  assert.deepEqual(toyStory.mergedIds, ['r2']);
+  assert.equal(later.some((item) => item.id === 'r2'), false);
+  assert.equal(later.some((item) => item.id === 'r4'), true);
 });

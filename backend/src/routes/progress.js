@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { db } from '../db/client.js';
 import { watchHistory, watchProgress } from '../db/schema.js';
 import { eq, and, desc } from 'drizzle-orm';
+import { enqueueLetterboxdWatch } from '../lib/letterboxdPush.js';
 import { getRuntimeSeconds } from '../lib/tmdbRuntime.js';
 
 // Plataformas que se pueden elegir al añadir a mano: los mismos ids cortos que
@@ -207,6 +208,7 @@ export default async function progressRoutes(fastify) {
     });
 
     if (!result) return reply.status(404).send({ error: 'Not found' });
+    await enqueueLetterboxdWatch(req.user.id, result, req.log);
     return reply.send({ ok: true, item: result });
   });
 

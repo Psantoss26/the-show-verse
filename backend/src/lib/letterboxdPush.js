@@ -8,8 +8,12 @@
 //     en la cuenta de Letterboxd (connected_accounts). Apagada, no se encola nada.
 //   - Solo películas. Solo lo hecho desde la activación: no se rellena el pasado.
 //   - Las rutas de escritura (history, ratings, favorites, watchlist y reseñas)
-//     llaman a enqueueLetterboxdPush. Las importaciones escriben en la BD sin
-//     pasar por ellas, así que nunca se reenvían a Letterboxd.
+//     llaman a enqueueLetterboxdPush; los visionados de la detección de
+//     plataformas y de «Continuar viendo» también (enqueueLetterboxdWatch).
+//   - Visionado y reseña esperan unos minutos y salen juntos, con la nota y el
+//     me gusta, en una sola entrada del diario (composeLetterboxdPushItems).
+//   - Las importaciones escriben en la BD sin pasar por ellas, así que nunca
+//     se reenvían a Letterboxd.
 //   - Nota, me gusta y watchlist son un ESTADO: solo cuenta el último que el
 //     usuario dejó (el pendiente anterior del mismo título se sustituye).
 //     Visionados y reseñas son entradas: una por acción.
@@ -132,6 +136,25 @@ export async function enqueueLetterboxdPush(userId, entry, log) {
 }
 
 /**
+ * Visionado recién guardado en watch_history (a mano, por la detección de una
+ * plataforma o al cerrar «Continuar viendo») → cola. Las importaciones no
+ * pasan por aquí: nunca se reenvían a Letterboxd.
+ */
+export function enqueueLetterboxdWatch(userId, item, log) {
+  if (!item?.id) return Promise.resolve(false);
+  return enqueueLetterboxdPush(userId, {
+    action: 'watch',
+    tmdbId: item.tmdbId,
+    mediaType: item.mediaType,
+    watchedAt: item.watchedAt,
+    payload: async () => ({
+      historyId: item.id,
+      rewatch: await isMovieRewatch(userId, item.tmdbId, item.id, item.watchedAt),
+    }),
+  }, log);
+}
+
+/**
  * Deshacer antes de que salga: un visionado o una reseña borrados aquí que
  * aún no se enviaron se quitan de la cola (lo ya enviado se queda en
  * Letterboxd). `ids` son ids de watch_history o de title_comments.
@@ -157,11 +180,72 @@ export async function cancelLetterboxdPush(userId, action, key, ids, log) {
 }
 
 /**
- * Lo que la extensión tiene que enviar, en orden. A cada visionado se le
- * añade el estado actual del título (nota y si es favorita) para registrar
- * en Letterboxd una entrada de diario completa.
+ * Margen antes de enviar un visionado o una reseña: la nota, el me gusta y la
+ * reseña de una película suelen llegar unos minutos después del visionado
+ * (sobre todo si lo registró la detección de una plataforma). Esperando, el
+ * visionado sale como UNA entrada del diario con todo, que es lo que se ve en
+ * Letterboxd; la nota y el me gusta sueltos no aparecen en el diario.
  */
-export async function pendingLetterboxdPush(userId, { limit = BATCH_LIMIT } = {}) {
+export const LETTERBOXD_ENTRY_SETTLE_MS = 10 * 60 * 1000;
+
+/**
+ * Filas pendientes de la cola (en orden) → lo que la extensión envía.
+ *   - Visionados y reseñas esperan LETTERBOXD_ENTRY_SETTLE_MS desde que entraron.
+ *   - Cada visionado lleva la nota y el me gusta actuales del título y, si hay
+ *     una reseña pendiente de esa película, su texto: una sola entrada del
+ *     diario. `mergedIds` son las filas que esa entrada confirma también.
+ *   - Una reseña cuya película tiene un visionado pendiente espera a ir con él.
+ *     Sin visionado, sale sola con la nota y el me gusta actuales.
+ */
+export function composeLetterboxdPushItems(rows, {
+  ratings = new Map(),
+  liked = new Set(),
+  now = Date.now(),
+  settleMs = LETTERBOXD_ENTRY_SETTLE_MS,
+} = {}) {
+  const settled = (row) => now - new Date(row.createdAt).getTime() >= settleMs;
+  const state = (tmdbId) => ({ rating: ratings.get(tmdbId) ?? null, liked: liked.has(tmdbId) });
+  const watchFilms = new Set(rows.filter((row) => row.action === 'watch').map((row) => row.tmdbId));
+
+  // Reseña que acompaña a cada visionado listo (la más antigua de su película).
+  const reviewFor = new Map();
+  const merged = new Set();
+  for (const row of rows) {
+    if (row.action !== 'watch' || !settled(row)) continue;
+    const review = rows.find((other) => other.action === 'review' && other.tmdbId === row.tmdbId && !merged.has(other.id));
+    if (review) {
+      merged.add(review.id);
+      reviewFor.set(row.id, review);
+    }
+  }
+
+  const items = [];
+  for (const row of rows) {
+    const base = { id: row.id, action: row.action, tmdbId: row.tmdbId, attempts: row.attempts, ...row.payload };
+    if (row.action === 'watch') {
+      if (!settled(row)) continue;
+      const review = reviewFor.get(row.id);
+      items.push({
+        ...base,
+        ...state(row.tmdbId),
+        ...(review
+          ? { review: { body: review.payload?.body, spoiler: Boolean(review.payload?.spoiler) }, mergedIds: [review.id] }
+          : {}),
+      });
+    } else if (row.action === 'review') {
+      if (merged.has(row.id) || watchFilms.has(row.tmdbId) || !settled(row)) continue;
+      items.push({ ...base, ...state(row.tmdbId) });
+    } else if (row.action === 'rate') {
+      items.push({ ...base, rating: letterboxdRatingValue(row.payload?.rating) });
+    } else {
+      items.push(base);
+    }
+  }
+  return items;
+}
+
+/** Lo que la extensión tiene que enviar, en orden (ver composeLetterboxdPushItems). */
+export async function pendingLetterboxdPush(userId, { limit = BATCH_LIMIT, now = Date.now(), settleMs } = {}) {
   const settings = letterboxdPushSettings(await getAccount(userId));
   if (!settings.enabled) return { enabled: false, items: [] };
 
@@ -172,40 +256,30 @@ export async function pendingLetterboxdPush(userId, { limit = BATCH_LIMIT } = {}
     .orderBy(asc(letterboxdOutbox.createdAt))
     .limit(limit);
 
-  const watchIds = [...new Set(rows.filter((row) => row.action === 'watch').map((row) => row.tmdbId))];
+  const entryIds = [...new Set(rows.filter((row) => row.action === 'watch' || row.action === 'review').map((row) => row.tmdbId))];
   const ratings = new Map();
   const liked = new Set();
-  if (watchIds.length) {
+  if (entryIds.length) {
     const ratingRows = await db
       .select({ tmdbId: userRatings.tmdbId, rating: userRatings.rating })
       .from(userRatings)
       .where(and(
         eq(userRatings.userId, userId),
         eq(userRatings.mediaType, 'movie'),
-        inArray(userRatings.tmdbId, watchIds),
+        inArray(userRatings.tmdbId, entryIds),
         sql`${userRatings.season} IS NULL AND ${userRatings.episode} IS NULL`,
       ));
     for (const row of ratingRows) ratings.set(row.tmdbId, letterboxdRatingValue(row.rating));
     const favoriteRows = await db
       .select({ tmdbId: favorites.tmdbId })
       .from(favorites)
-      .where(and(eq(favorites.userId, userId), eq(favorites.mediaType, 'movie'), inArray(favorites.tmdbId, watchIds)));
+      .where(and(eq(favorites.userId, userId), eq(favorites.mediaType, 'movie'), inArray(favorites.tmdbId, entryIds)));
     for (const row of favoriteRows) liked.add(row.tmdbId);
   }
 
   return {
     enabled: true,
-    items: rows.map((row) => ({
-      id: row.id,
-      action: row.action,
-      tmdbId: row.tmdbId,
-      attempts: row.attempts,
-      ...row.payload,
-      ...(row.action === 'rate' ? { rating: letterboxdRatingValue(row.payload?.rating) } : {}),
-      ...(row.action === 'watch'
-        ? { rating: ratings.get(row.tmdbId) ?? null, liked: liked.has(row.tmdbId) }
-        : {}),
-    })),
+    items: composeLetterboxdPushItems(rows, { ratings, liked, now, ...(settleMs != null ? { settleMs } : {}) }),
   };
 }
 

@@ -64,9 +64,12 @@ test('envío a Letterboxd: cola, confirmación y sin duplicados al volver por el
   }).returning();
   await push.enqueueLetterboxdPush(userId, { action: 'review', tmdbId: 27205, mediaType: 'movie', payload: { commentId: comment.id, body: comment.body, spoiler: false } });
 
+  // Recién encolados, visionado y reseña esperan el margen para salir juntos.
   let { enabled, items } = await push.pendingLetterboxdPush(userId);
   assert.equal(enabled, true);
-  assert.deepEqual(items.map((item) => item.action), ['rate', 'like', 'watchlist', 'watch', 'review']);
+  assert.deepEqual(items.map((item) => item.action), ['rate', 'like', 'watchlist']);
+  ({ items } = await push.pendingLetterboxdPush(userId, { settleMs: 0 }));
+  assert.deepEqual(items.map((item) => item.action), ['rate', 'like', 'watchlist', 'watch']);
   assert.equal(items[0].rating, 7);
   assert.equal(items[1].liked, false);
   const watch = items.find((item) => item.action === 'watch');
@@ -74,23 +77,25 @@ test('envío a Letterboxd: cola, confirmación y sin duplicados al volver por el
   assert.equal(watch.rewatch, false);
   assert.equal(watch.rating, 9);
   assert.equal(watch.liked, false);
+  // La reseña va dentro del visionado: una sola entrada del diario.
+  assert.deepEqual(watch.review, { body: comment.body, spoiler: false });
+  assert.equal(watch.mergedIds.length, 1);
 
   // Confirmación: lo enviado no vuelve; un fallo se reintenta y al agotar
   // los intentos (o con retry=false) queda como fallido.
   const rate = items[0];
   const watchlistItem = items[2];
-  const review = items[4];
   await push.ackLetterboxdPush(userId, [
     { id: watch.id, ok: true },
     { id: rate.id, ok: false, error: 'csrf' },
     { id: watchlistItem.id, ok: false, error: 'No existe en Letterboxd', retry: false },
     { id: randomUUID(), ok: true },
   ]);
-  ({ items } = await push.pendingLetterboxdPush(userId));
+  ({ items } = await push.pendingLetterboxdPush(userId, { settleMs: 0 }));
   assert.deepEqual(items.map((item) => item.action), ['rate', 'like', 'review']);
   assert.equal(items[0].attempts, 1);
   for (let i = 1; i < push.MAX_ATTEMPTS; i += 1) await push.ackLetterboxdPush(userId, [{ id: rate.id, ok: false, error: 'csrf' }]);
-  ({ items } = await push.pendingLetterboxdPush(userId));
+  ({ items } = await push.pendingLetterboxdPush(userId, { settleMs: 0 }));
   assert.deepEqual(items.map((item) => item.action), ['like', 'review']);
   const view = await push.letterboxdPushView(account);
   assert.equal(view.failed, 2);

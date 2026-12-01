@@ -31,6 +31,7 @@ import {
   shouldRecordCompletion,
   REWATCH_COMPLETION_COOLDOWN_MS,
 } from '../lib/rewatchCompletion.js';
+import { enqueueLetterboxdWatch } from '../lib/letterboxdPush.js';
 import { getRuntimeSeconds, isPlausibleRuntime } from '../lib/tmdbRuntime.js';
 import { eq, and, gt, lt, isNull, sql, desc } from 'drizzle-orm';
 
@@ -1352,6 +1353,9 @@ export default async function authRoutes(fastify) {
       })
       .where(eq(connectedAccounts.id, account.id));
 
+    // Visionado detectado → Letterboxd si la opción está activada (lib/letterboxdPush).
+    if (item) await enqueueLetterboxdWatch(account.userId, item, req.log);
+
     return reply.status(recentDuplicate ? 200 : 201).send({
       success: true,
       duplicate: Boolean(recentDuplicate),
@@ -1629,6 +1633,8 @@ export default async function authRoutes(fastify) {
       }
       return outcome;
     });
+    // Fuera de la transacción: el visionado ya está guardado.
+    if (result?.item) await enqueueLetterboxdWatch(userId, result.item, req.log);
     return reply.send(result);
   });
 
