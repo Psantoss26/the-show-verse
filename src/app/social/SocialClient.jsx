@@ -44,6 +44,7 @@ import {
   LayoutGrid,
   List,
   ListPlus,
+  Loader2,
   MessageSquare,
   Search,
   SlidersHorizontal,
@@ -100,7 +101,9 @@ import { LIST_ROW_SURFACE } from "@/lib/ui/listRowSurface";
 import { ROW_PRIMARY_CLASS, ROW_PRIMARY_PROPS, openRowPrimary } from "@/lib/ui/rowPrimaryClick";
 
 const PAGE_SIZE = 30;
-const FEED_VACIO = { items: [], hasMore: false, offset: 0, loaded: false, error: "" };
+// `cargandoMas`/`errorMas`: la página siguiente (carga al llegar al final);
+// un fallo ahí no tapa la lista, deja un botón para reintentar.
+const FEED_VACIO = { items: [], hasMore: false, offset: 0, loaded: false, error: "", cargandoMas: false, errorMas: false };
 
 // Icono y tono de cada acción: EXACTAMENTE los de la Actividad del perfil
 // (`ActivityRow` en ProfileSection), para que una acción se vea igual en los
@@ -729,7 +732,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
   // plano, así que el primer cambio tampoco espera.
   const [feeds, setFeeds] = useState({});
   const feedActual = feeds[scope] || FEED_VACIO;
-  const { items, hasMore, offset, error } = feedActual;
+  const { items, hasMore, offset, error, cargandoMas, errorMas } = feedActual;
   const loading = !feedActual.loaded;
 
 
@@ -777,6 +780,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
 
   const filtersRef = useRef(null);
   const listaRef = useRef(null);
+  const cargarMasRef = useRef(null);
   const { isPinned: filtersPinned } = useStickyToolbarState(filtersRef);
 
   const setVista = useCallback((modo) => {
@@ -842,6 +846,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
           ...prev,
           [alcance]: { ...(prev[alcance] || FEED_VACIO), ...cambios },
         }));
+      if (append) marcar({ cargandoMas: true, errorMas: false });
       try {
         const res = await fetch(
           `/api/users/feed?scope=${alcance}&limit=${PAGE_SIZE}&offset=${desde}`,
@@ -852,7 +857,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
         if (!res.ok) {
           // Un fallo NO vacía el feed: se conserva lo que hubiera (mismo
           // criterio que las listas de usuario).
-          marcar({ loaded: true, error: "No se pudo cargar la actividad." });
+          marcar(append ? { cargandoMas: false, errorMas: true } : { loaded: true, error: "No se pudo cargar la actividad." });
           return;
         }
         const nuevos = Array.isArray(json?.items) ? json.items : [];
@@ -866,12 +871,14 @@ export default function SocialClient({ initialView = "today", initialToday = {},
               offset: Number(json?.offset) || desde + nuevos.length,
               loaded: true,
               error: "",
+              cargandoMas: false,
+              errorMas: false,
             },
           };
         });
       } catch {
         if (peticionRef.current[alcance] !== peticion) return;
-        marcar({ loaded: true, error: "No se pudo cargar la actividad." });
+        marcar(append ? { cargandoMas: false, errorMas: true } : { loaded: true, error: "No se pudo cargar la actividad." });
       }
     },
     [session, account?.id],
@@ -889,9 +896,36 @@ export default function SocialClient({ initialView = "today", initialToday = {},
     setFeeds({});
   }, [cuentaId]);
 
+  // Carga al llegar al final (Siguiendo y Yo), con el patrón de Historial y
+  // las secciones del perfil: un observador sobre el pie de la lista que pide
+  // la página siguiente 360 px antes. Se vuelve a conectar tras cada página,
+  // así que si la lista filtrada aún no llena la pantalla sigue pidiendo.
+  useEffect(() => {
+    if (
+      scope === "today" ||
+      loading ||
+      !hasMore ||
+      cargandoMas ||
+      errorMas ||
+      typeof IntersectionObserver === "undefined"
+    ) {
+      return undefined;
+    }
+    const pie = cargarMasRef.current;
+    if (!pie) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) cargar({ scope, offset, append: true });
+      },
+      { threshold: 0.01, rootMargin: "0px 0px 360px" },
+    );
+    observer.observe(pie);
+    return () => observer.disconnect();
+  }, [cargandoMas, cargar, errorMas, hasMore, loading, offset, scope]);
+
   // Al entrar en un alcance: si ya estaba cargado se enseña TAL CUAL y se
   // revalida en segundo plano (solo si no se ha paginado: sustituir por la
-  // primera página tiraría lo que el usuario ya cargó con "Cargar más"). Si no
+  // primera página tiraría lo que el usuario ya cargó al bajar). Si no
   // estaba, se pide.
   useEffect(() => {
     if (scope === "today") return;
@@ -1322,15 +1356,27 @@ export default function SocialClient({ initialView = "today", initialToday = {},
               )}
             </div>
 
+            {/* Al acercarse al final se pide la página siguiente (como Historial
+                y la Actividad del perfil); el botón queda solo para reintentar
+                un fallo de red. */}
             {hasMore ? (
-              <div className="mt-6 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => cargar({ scope, offset, append: true })}
-                  className={`rounded-2xl px-6 py-3 text-sm font-bold text-white transition-all ${controlGlass} hover:bg-white/10`}
-                >
-                  Cargar más
-                </button>
+              <div ref={cargarMasRef} className="mt-6 flex min-h-10 w-full items-center justify-center" aria-live="polite">
+                {cargandoMas ? (
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-zinc-400">
+                    <Loader2 className="h-4 w-4 animate-spin text-pink-400" aria-hidden="true" />
+                    Cargando más...
+                  </span>
+                ) : errorMas ? (
+                  <button
+                    type="button"
+                    onClick={() => cargar({ scope, offset, append: true })}
+                    className="text-sm font-bold text-pink-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70"
+                  >
+                    Reintentar cargar más
+                  </button>
+                ) : (
+                  <span className="sr-only">Desplázate para cargar más actividad.</span>
+                )}
               </div>
             ) : null}
           </>

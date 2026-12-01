@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Social, Siguiendo y Yo: ya no hay botón «Cargar más»; al bajar hasta el final se carga sola la siguiente tanda de actividad, como en Historial y las secciones del perfil. Mientras llega se ve «Cargando más...» y, si falla, un botón para reintentar. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil (Actividad y Diario) y Social (Siguiendo y Yo) en el móvil: la fecha de cada registro va a continuación de los iconos de la acción (o de la frase o el episodio), en la misma línea, en vez de pegada a la derecha de la fila o debajo con la lista con backdrop; en Social, cuando la fila lleva el nombre de quien actúa, la fecha va antes que el nombre para que no se recorte. En pantallas anchas sigue a la derecha. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Social (Siguiendo y Yo) y Actividad del perfil, vista lista con póster: los seguimientos ya salen, con la foto de la otra cuenta como cartel. Antes esa vista quitaba todo lo que no tuviera cartel de título, y con el filtro «Seguimientos» no se veía ninguno. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Social, panel de una persona: el botón Seguir acierta si ya la sigues también cuando la abres desde Seguimientos o cuando el buscador la tapa (antes salía «Seguir» aunque la siguieras), y lo que sigas o dejes de seguir desde el panel se mantiene al cerrarlo y volver a abrirlo. → [Hoy](docs/features/hoy.md)
