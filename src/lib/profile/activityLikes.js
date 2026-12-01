@@ -61,9 +61,12 @@ export function likeTargetHref(item) {
 /** Nombre de lo que tiene el me gusta, para mostrarlo y buscarlo. */
 export function likeTargetName(item) {
   if (item?.type === "like_list") return item.name || "Lista sin título";
-  // TMDb llama "Dune - Colección" a las sagas: en "la colección Dune" sobra.
+  // Título completo, como lo da TMDb ("Dune - Colección"); si el nombre no
+  // lo dice, se añade "Colección" detrás para que se sepa qué es.
   if (item?.type === "like_collection") {
-    return String(item.name || "").replace(/\s*[-–—]\s*(colecci[oó]n|collection)\s*$/i, "").trim() || "Colección";
+    const name = String(item.name || "").trim();
+    if (!name) return "Colección";
+    return /(colecci[oó]n|collection)\s*$/i.test(name) ? name : `${name} - Colección`;
   }
   if (item?.type === "like_actor") return item.name || "una persona";
   if (isFollowActivity(item)) return item.targetUser?.displayName || item.targetUser?.username || "un usuario";
@@ -82,7 +85,7 @@ const LIKE_VERBS = {
   third: {
     like_review: "ha dado me gusta a una reseña de",
     like_list: "ha dado me gusta a la lista",
-    like_collection: "ha dado me gusta a la colección",
+    like_collection: "ha dado me gusta a",
     // Neutro: vale para actores, actrices, directores… («a Brad Pitt»).
     like_actor: "ha dado me gusta a",
     follow: "ha empezado a seguir a",
@@ -91,7 +94,7 @@ const LIKE_VERBS = {
   first: {
     like_review: "Has dado me gusta a una reseña de",
     like_list: "Has dado me gusta a la lista",
-    like_collection: "Has dado me gusta a la colección",
+    like_collection: "Has dado me gusta a",
     like_actor: "Has dado me gusta a",
     follow: "Has empezado a seguir a",
     follower: "Tienes un nuevo seguidor:",

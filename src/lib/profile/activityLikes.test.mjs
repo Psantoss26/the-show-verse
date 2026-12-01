@@ -30,7 +30,8 @@ test("enlaces, nombres y autores", () => {
   assert.equal(likeTargetHref({ type: "like_review", tmdbId: 603 }), null);
 
   assert.equal(likeTargetName({ type: "like_collection", name: null }), "Colección");
-  assert.equal(likeTargetName({ type: "like_collection", name: "Dune - Colección" }), "Dune");
+  assert.equal(likeTargetName({ type: "like_collection", name: "Dune - Colección" }), "Dune - Colección");
+  assert.equal(likeTargetName({ type: "like_collection", name: "Saga Crepúsculo" }), "Saga Crepúsculo - Colección");
   assert.equal(likeTargetName({ type: "like_collection", name: "The Matrix Collection" }), "The Matrix Collection");
   assert.equal(likeTargetName({ type: "like_actor", name: "Brad Pitt" }), "Brad Pitt");
   assert.equal(likeTargetName({ type: "like_actor", name: null }), "una persona");
