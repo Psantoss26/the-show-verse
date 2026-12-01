@@ -64,13 +64,10 @@ test('los seguimientos llegan a la actividad, a Hoy y a las alertas', { skip: !p
   const anaAlerts = await getUserNotifications(db, ana);
   assert.equal(anaAlerts.events.filter((e) => e.type === 'new_follower').length, 0);
 
-  // Hoy · Siguiendo de Ana: los seguimientos de Bea y Carla de hoy.
+  // Hoy · columna Seguimientos: solo los del que mira (a quién sigue y quién le
+  // sigue), igual en Siguiendo y en Comunidad; los de terceros no salen.
   const today = await getTodayActivity(db, { id: ana, timezone: 'Europe/Madrid' }, { scope: 'following', day: 'week' });
-  assert.deepEqual(today.follows.map((f) => [f.user.displayName, f.target.displayName]), [['Carla', 'Bea']]);
-  // Comunidad: todos.
+  assert.deepEqual(today.follows.map((f) => [f.user.displayName, f.target.displayName]), [['Ana', 'Carla'], ['Ana', 'Bea']]);
   const community = await getTodayActivity(db, { id: bea, timezone: 'Europe/Madrid' }, { scope: 'community', day: 'week' });
-  const pairs = community.follows
-    .filter((f) => [ana, bea, carla].includes(f.user.id))
-    .map((f) => [f.user.displayName, f.target.displayName]);
-  assert.deepEqual(pairs, [['Ana', 'Carla'], ['Carla', 'Bea'], ['Ana', 'Bea']]);
+  assert.deepEqual(community.follows.map((f) => [f.user.displayName, f.target.displayName]), [['Carla', 'Bea'], ['Ana', 'Bea']]);
 });
