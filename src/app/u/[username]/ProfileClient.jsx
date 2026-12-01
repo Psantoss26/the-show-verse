@@ -35,6 +35,7 @@ import {
   readNeuralPreferences,
   saveNeuralPreferences,
 } from "@/lib/profile/neuralPreferences";
+import { profileSectionStatCards } from "@/lib/profile/sectionStatCards";
 import { prefetchNeuralGraph } from "@/lib/profile/neuralGraphData";
 import { HEADER_MORPH_EASING, HEADER_MORPH_MS, morphProfileHeader } from "@/lib/profile/headerMorph";
 import NeuralGraphSkeleton from "@/components/profile/neural/NeuralGraphSkeleton";
@@ -64,6 +65,9 @@ import {
   Target,
   UserRoundCheck,
   Users,
+  ThumbsUp,
+  MessageSquare,
+  Tv,
 } from "lucide-react";
 
 const ChartLoading = ({ className = "h-[280px]" }) => (
@@ -188,7 +192,25 @@ function ProfileAvatar({ user, size = "h-22 w-22 @[640px]/detail-page:h-26 @[640
   );
 }
 
-function CountStat({ value, label, href, icon, iconClassName = "text-emerald-400", entranceDelay = null, dense = false, morph }) {
+// Icono y color de las tarjetas de cada sección (ver `profileSectionStatCards`).
+const SECTION_STAT_ICONS = {
+  activity: { icon: Activity, colorClass: "text-emerald-400" },
+  month: { icon: CalendarDays, colorClass: "text-teal-400" },
+  watched: { icon: Eye, colorClass: "text-emerald-400" },
+  episodes: { icon: Tv, colorClass: "text-violet-400" },
+  // Naranja de las reseñas, como su botón en la ficha.
+  reviews: { icon: MessageSquare, colorClass: "text-orange-500" },
+  likes: { icon: ThumbsUp, colorClass: "text-pink-400" },
+  favorites: { icon: Heart, colorClass: "text-red-400" },
+  watchlist: { icon: BookmarkPlus, colorClass: "text-blue-400" },
+  ratings: { icon: Star, colorClass: "text-amber-400" },
+  average: { icon: Target, colorClass: "text-yellow-300" },
+};
+
+// `swapGroup` e `iconKey` solo los pasan las dos tarjetas que cambian con la
+// sección: al cambiar, su icono, cifra y etiqueta se relevan animados (como
+// entre Historial y Continuar viendo).
+function CountStat({ value, label, shortLabel, href, icon, iconClassName = "text-emerald-400", iconKey, swapGroup, swapIndex, entranceDelay = null, dense = false, morph }) {
   // La tarjeta compartida de las cabeceras (mini tarjeta en móvil). Sin
   // cristal, como ha sido siempre en el Perfil. Crece en su turno de la entrada
   // (`entranceDelay`, ms), como las de Favoritos.
@@ -201,9 +223,16 @@ function CountStat({ value, label, href, icon, iconClassName = "text-emerald-400
     <PageStatCard
       value={value ?? 0}
       label={label}
+      shortLabel={shortLabel}
       href={href}
       icon={icon}
+      iconKey={iconKey}
       colorClass={iconClassName}
+      animateChanges={swapGroup != null}
+      // Su contenido cambia con la sección: nunca el tamaño de las tarjetas.
+      fit={swapGroup != null}
+      swapGroup={swapGroup}
+      swapIndex={swapIndex}
       glass={false}
       dense={dense}
       focusRingClass="focus-visible:ring-emerald-400/70"
@@ -1133,6 +1162,20 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
   const resolvedAnalytics = analytics || privateAnalytics;
   const monthlyActivity = resolvedAnalytics?.monthlyActivity?.at(-1) || {};
   const thisMonth = resolvedAnalytics?.thisMonth || monthlyActivity;
+  // Las dos primeras tarjetas de la cabecera: Películas y Series o, en las
+  // secciones, las suyas.
+  const sectionCards = profileSectionStatCards(tab, {
+    sections,
+    stats,
+    thisMonth,
+    highlights: profile.sectionHighlights,
+  });
+  const leadCards = sectionCards
+    ? sectionCards.map((card) => ({ ...card, ...SECTION_STAT_ICONS[card.iconKey] }))
+    : [
+        { iconKey: "films", label: "Películas", value: counts.films, icon: Film, colorClass: "text-sky-400" },
+        { iconKey: "shows", label: "Series", value: stats.completedShows, icon: CheckCircle2, colorClass: "text-violet-400" },
+      ];
 
   const handleProfileTouchStart = (event) => {
     if (window.matchMedia("(min-width: 640px)").matches || event.touches.length !== 1) return;
@@ -1273,24 +1316,24 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             ref={statsRef}
             data-dense={String(denseStats)}
             className={`order-3 grid w-full grid-cols-4 gap-2 @[640px]/detail-page:gap-3 @[1024px]/detail-page:order-none @[1024px]/detail-page:w-auto @[1024px]/detail-page:pl-4${enter("sv-section-stats-in")}`}>
-            <CountStat
-              dense={denseStats}
-              value={counts.films}
-              label="Películas"
-              icon={Film}
-              iconClassName="text-sky-400"
-              entranceDelay={isBackNav ? null : PROFILE_STAT_DELAYS_MS[0]}
-              morph="stat-0"
-            />
-            <CountStat
-              dense={denseStats}
-              value={stats.completedShows}
-              label="Series"
-              icon={CheckCircle2}
-              iconClassName="text-violet-400"
-              entranceDelay={isBackNav ? null : PROFILE_STAT_DELAYS_MS[1]}
-              morph="stat-1"
-            />
+            {leadCards.map((card, index) => (
+              // La clave es la posición: la tarjeta sigue montada y solo se
+              // releva lo que muestra.
+              <CountStat
+                key={index}
+                dense={denseStats}
+                value={card.value}
+                label={card.label}
+                shortLabel={card.shortLabel}
+                icon={card.icon}
+                iconClassName={card.colorClass}
+                iconKey={card.iconKey}
+                swapGroup={sectionCards ? tab : "resumen"}
+                swapIndex={index}
+                entranceDelay={isBackNav ? null : PROFILE_STAT_DELAYS_MS[index]}
+                morph={`stat-${index}`}
+              />
+            ))}
             <CountStat
               dense={denseStats}
               value={counts.following}

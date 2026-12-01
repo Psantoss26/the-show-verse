@@ -60,7 +60,35 @@ export default function PageStatCard({
   swapGroup = "",
   swapIndex = 0,
   dense = false,
+  // El contenido no manda en el tamaño: la tarjeta mide lo que le dé su
+  // rejilla (o su ancho mínimo) y la cifra y la etiqueta, en una línea,
+  // encogen si no caben. Para tarjetas cuyo contenido cambia (las del Perfil
+  // según la sección): sin esto una etiqueta larga las ensancha.
+  fit = false,
 }) {
+  // `1em` es el tamaño de la clase del contenedor; `cqw`, el hueco interior de
+  // la tarjeta. El divisor es el ancho medio de un carácter en `em` (medido en
+  // PT Sans: cifras 0,54; mayúsculas con su espaciado, hasta 0,62). En móvil
+  // la cifra comparte línea con el icono y su hueco (1,375 rem).
+  const fitted = (content, fitClassName) =>
+    fit ? (
+      <span
+        className={`block whitespace-nowrap ${fitClassName}`}
+        style={{ "--stat-chars": String(content).length }}
+      >
+        {content}
+      </span>
+    ) : (
+      content
+    );
+  const fittedValue = (content) =>
+    fitted(
+      content,
+      "text-[length:min(1em,calc((100cqw_-_1.375rem)/var(--stat-chars)/0.56))] md:text-[length:min(1em,calc(100cqw/var(--stat-chars)/0.56))]",
+    );
+  const fittedLabel = (content) =>
+    fitted(content, "text-[length:min(1em,calc(100cqw/var(--stat-chars)/0.63))]");
+
   // Escalonado: por tarjeta y, dentro de ella, icono → cifra → etiqueta.
   const swap = (key, content, swapClassName, piece) =>
     animateChanges ? (
@@ -79,9 +107,9 @@ export default function PageStatCard({
     ? `transition duration-300 hover:-translate-y-0.5 hover:from-white/[0.16] hover:to-white/[0.07] focus-visible:outline-none focus-visible:ring-2 ${focusRingClass}`
     : "";
   const size = dense
-    ? "rounded-2xl md:rounded-[1.5rem] px-2 py-2 md:px-3 md:py-3"
-    : "lg:min-w-[120px] rounded-2xl md:rounded-[2rem] px-2 py-2 md:px-5 md:py-4";
-  const classes = `relative overflow-hidden w-full h-full min-w-0 ${size} bg-gradient-to-br from-white/10 to-white/5 ${glass ? "backdrop-blur-lg" : ""} shadow-lg flex flex-col items-center justify-center gap-1.5 md:gap-1 text-center ${interactive} ${className}`;
+    ? `rounded-2xl md:rounded-[1.5rem] px-2 py-2 md:py-3 ${fit ? "" : "md:px-3"}`
+    : `lg:min-w-[120px] rounded-2xl md:rounded-[2rem] px-2 py-2 md:py-4 ${fit ? "" : "md:px-5"}`;
+  const classes = `relative overflow-hidden w-full h-full min-w-0 ${fit ? "[container-type:inline-size]" : ""} ${size} bg-gradient-to-br from-white/10 to-white/5 ${glass ? "backdrop-blur-lg" : ""} shadow-lg flex flex-col items-center justify-center gap-1.5 md:gap-1 text-center ${interactive} ${className}`;
 
   const body = (
     <>
@@ -105,7 +133,7 @@ export default function PageStatCard({
             loading ? (
               <span className="block h-4 w-8 md:h-8 md:w-14 lg:h-9 rounded-md md:rounded-lg bg-white/10 animate-pulse" />
             ) : (
-              value
+              fittedValue(value)
             ),
             "block",
             1,
@@ -115,13 +143,16 @@ export default function PageStatCard({
       <span className="relative z-10 block max-w-full text-[9px] md:text-[10px] uppercase font-bold text-zinc-300 tracking-wider text-center leading-tight max-md:truncate">
         {swap(
           `${shortLabel ?? ""}|${label}`,
-          shortLabel ? (
+          fit && dense && shortLabel ? (
+            // Compacta no hay sitio para la entera: la corta, como en móvil.
+            fittedLabel(shortLabel)
+          ) : shortLabel ? (
             <>
-              <span className="md:hidden">{shortLabel}</span>
-              <span className="max-md:hidden">{label}</span>
+              <span className="md:hidden">{fittedLabel(shortLabel)}</span>
+              <span className="max-md:hidden">{fittedLabel(label)}</span>
             </>
           ) : (
-            label
+            fittedLabel(label)
           ),
           "block max-w-full max-md:truncate",
           2,

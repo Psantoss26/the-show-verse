@@ -557,6 +557,7 @@ export async function buildUserProfile(db, targetUser, viewerId = null) {
     followingPreviewRows,
     followingState,
     sectionCounts,
+    sectionHighlights,
   ] = await Promise.all([
     // Películas vistas (títulos de película únicos).
     db
@@ -635,6 +636,8 @@ export async function buildUserProfile(db, targetUser, viewerId = null) {
     isFollowing(db, viewerId, targetId),
     // Conteos de las secciones (Phase 2) para la barra de pestañas.
     buildSectionCounts(db, targetId, { includePrivateLists: Boolean(viewerId && viewerId === targetId) }),
+    // Segundo dato de las tarjetas de cabecera de cada sección.
+    buildSectionHighlights(db, targetId),
   ]);
 
   const recentWatched = dedupeRecentWatched(recentRows, RECENT_WATCHED_LIMIT);
@@ -784,12 +787,66 @@ export async function buildUserProfile(db, targetUser, viewerId = null) {
     analytics,
     // Conteos por sección para las pestañas del perfil (Phase 2).
     sections: sectionCounts,
+    sectionHighlights,
   };
 }
 
 // ─────────────────────────────────────────────
 // SECCIONES (Phase 2): conteos + lectores paginados por usuario
 // ─────────────────────────────────────────────
+
+// Datos propios de cada sección para las tarjetas de la cabecera (el otro, el
+// número de elementos, sale de `buildSectionCounts`).
+export function mapSectionHighlights(raw = {}) {
+  const average = (value) => (value == null ? null : Math.round(Number(value) * 10) / 10);
+  return {
+    reviewLikes: Number(raw.reviewLikes) || 0,
+    favoritesAverage: average(raw.favoritesAverage),
+    watchlistThisMonth: Number(raw.watchlistThisMonth) || 0,
+    ratingsAverage: average(raw.ratingsAverage),
+  };
+}
+
+export async function buildSectionHighlights(db, targetId, now = new Date()) {
+  const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+  // Solo notas de título (no de temporadas ni episodios): lo que cuenta
+  // la sección Puntuaciones.
+  const titleRatings = and(
+    eq(userRatings.userId, targetId),
+    inArray(userRatings.mediaType, ['movie', 'tv']),
+    isNull(userRatings.season),
+    isNull(userRatings.episode),
+  );
+  const [likes, favoriteRatings, pending, ratings] = await Promise.all([
+    db
+      .select({ n: sql`COALESCE(SUM(${titleComments.likes}), 0)`.mapWith(Number) })
+      .from(titleComments)
+      .where(and(eq(titleComments.userId, targetId), eq(titleComments.source, 'native'))),
+    db
+      .select({ n: sql`AVG(${userRatings.rating})` })
+      .from(userRatings)
+      .innerJoin(
+        favorites,
+        and(
+          eq(favorites.userId, userRatings.userId),
+          eq(favorites.tmdbId, userRatings.tmdbId),
+          eq(favorites.mediaType, userRatings.mediaType),
+        ),
+      )
+      .where(titleRatings),
+    db
+      .select({ n: count() })
+      .from(watchlist)
+      .where(and(eq(watchlist.userId, targetId), gte(watchlist.addedAt, monthStart))),
+    db.select({ n: sql`AVG(${userRatings.rating})` }).from(userRatings).where(titleRatings),
+  ]);
+  return mapSectionHighlights({
+    reviewLikes: likes[0]?.n,
+    favoritesAverage: favoriteRatings[0]?.n,
+    watchlistThisMonth: pending[0]?.n,
+    ratingsAverage: ratings[0]?.n,
+  });
+}
 
 // Conteos de cada sección para la barra de pestañas.
 export async function buildSectionCounts(db, targetId, { includePrivateLists = false } = {}) {
