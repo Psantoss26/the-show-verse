@@ -251,8 +251,8 @@ const PROFILE_REVIEW_POSTER_CLASS =
 // `mr-1` en las tres: entre la imagen y lo que la sigue (avatar, icono o
 // texto) quedan 16 px en vez de los 12 del hueco de la fila.
 const ACTIVITY_BACKDROP_CLASS =
-  "mr-1 aspect-video w-[8.9rem] rounded-card @[1280px]/detail-page:w-[10.67rem] @[1536px]/detail-page:w-[12.45rem]";
-const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} mr-1 rounded-card`;
+  "mr-1 aspect-video w-[8.9rem] rounded-card-video @[1280px]/detail-page:w-[10.67rem] @[1536px]/detail-page:w-[12.45rem]";
+const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} mr-1 rounded-card-poster`;
 // Hueco entre la imagen y el texto y relleno de las filas de Actividad: los
 // mismos que las filas de Diario, Favoritos o Pendientes (PROFILE_LIST_ROW_CLASS),
 // que a partir de 1536 px abren el hueco a 16 px y bajan el relleno a 12.
@@ -263,7 +263,7 @@ const ACTIVITY_POSTER_CLASS = `${PROFILE_LIST_POSTER_CLASS} mr-1 rounded-card`;
 const ACTIVITY_ROW_GAP = "gap-3";
 const activityRowPad = (compact) =>
   compact ? "px-3 py-2 @[640px]/detail-page:px-4" : "px-3 py-3 @[640px]/detail-page:px-4";
-const ACTIVITY_REVIEW_POSTER_CLASS = `${PROFILE_REVIEW_POSTER_CLASS} mr-1 rounded-card`;
+const ACTIVITY_REVIEW_POSTER_CLASS = `${PROFILE_REVIEW_POSTER_CLASS} mr-1 rounded-card-poster`;
 
 // Los eventos de Perfil pueden representar un episodio sin cambiar el tipo
 // público de la serie (`tv`). Conservamos la serie como ficha padre, pero la
@@ -1146,7 +1146,7 @@ function ActivityReview({ item, actor, isSelf = false, compact = false, posterLi
         ) : (
           <>
             <ActivityAvatar actor={actor} />
-            <Link href={href} onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })} className="mr-1 hidden h-28 w-[76px] shrink-0 self-start overflow-hidden rounded-card bg-zinc-900 @[640px]/detail-page:block">
+            <Link href={href} onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })} className="mr-1 hidden h-28 w-[76px] shrink-0 self-start overflow-hidden rounded-card-poster bg-zinc-900 @[640px]/detail-page:block">
               {src ? (
                 <OptimizedImage src={src} alt={item.title || ""} className="h-full w-full object-cover" loading="lazy" />
               ) : (
@@ -1576,7 +1576,7 @@ function ProfileMediaListItem({ item, showStars, viewerState, compact = false, s
       onClick={previewClick(item, { mediaType: type })}
       className={`group flex min-w-0 items-center ${PROFILE_LIST_ROW_CLASS} ${LIST_ROW_SURFACE} ${LIST_ROW_SURFACE_HOVER}`}
     >
-      <span className={`${sizeClass} shrink-0 overflow-hidden rounded-card`}>
+      <span className={`${sizeClass} shrink-0 overflow-hidden rounded-card-poster`}>
         {src ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${src}`} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
       </span>
       <span className="min-w-0 flex-1">
@@ -1643,7 +1643,7 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
   const cardClassName = `flex w-full min-w-0 items-center gap-3 ${PROFILE_LIST_ROW_CLASS} px-3 @[640px]/detail-page:px-4 py-3 text-left transition-colors hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70`;
   const cardContent = (
     <>
-      <span className={`${PROFILE_LIST_POSTER_CLASS} shrink-0 overflow-hidden rounded-card`}>
+      <span className={`${PROFILE_LIST_POSTER_CLASS} shrink-0 overflow-hidden rounded-card-poster`}>
         {src ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${src}`} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
       </span>
       <span className="min-w-0 flex-1">
@@ -1711,7 +1711,7 @@ function DiaryGroupedEpisodeRow({ item, stillPath }) {
         onClick={previewClick(item, { mediaType: "tv", episode: getEpisodePreview(item) })}
         className="flex items-center gap-3 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70"
       >
-        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-card shadow-md sm:w-28">
+        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-card-video shadow-md sm:w-28">
           {imagePath ? (
             <OptimizedImage src={`https://image.tmdb.org/t/p/w780${imagePath}`} alt="" className="h-full w-full object-cover" loading="lazy" />
           ) : (
@@ -1778,7 +1778,7 @@ function DiaryGroupedEpisodesModal({ entry, onClose }) {
         <div className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-[radial-gradient(circle_at_12%_0%,rgba(16,185,129,0.12),transparent_34%),linear-gradient(135deg,rgba(255,255,255,0.05),transparent_42%)]" aria-hidden="true" />
         <header className="flex w-full shrink-0 items-center justify-between gap-4 bg-white/[0.025] px-5 py-4 sm:px-8 sm:pb-6 sm:pt-8">
           <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-card shadow-inner sm:w-12">
+            <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-card-poster shadow-inner sm:w-12">
               {posterPath ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${posterPath}`} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
             </div>
             <div className="min-w-0">
@@ -2090,26 +2090,32 @@ function ProfileUserPageEntrance({ view, index = 0, total = 0, animateWithin = 2
   );
 }
 
+// Entrada de Actividad, Diario, Reseñas y Listas: sube 12 px + aparece + escala
+// desde 0.98 en 320 ms. Con Web Animations (compositor), NO con framer: framer
+// anima `y` y `scale` en JS fotograma a fotograma y limita el avance a 40 ms por
+// fotograma, así que mientras se monta la lista (hilo principal ocupado) la
+// entrada iba a cámara lenta, en escritorio y sobre todo en la APK.
 function ProfileMotionEntrance({ index = 0, total = 0, animateWithin = 24, className, children }) {
   const isBackNav = useIsHistoryNavigation();
-  const animDelay = total > 30 ? Math.min(index * 0.015, 0.25) : index * 0.03;
   // Se animan todas las tarjetas que caben en pantalla en el modo de vista
   // actual (no un tope fijo): así, p. ej., en una cuadrícula de 8×4 visibles se
   // animan las 4 filas, no solo 3. `animateWithin` = estimación de llenado.
-  const shouldAnimate = !isBackNav && index < Math.max(1, animateWithin);
+  // Decidido al montar: un render posterior no cambia la entrada.
+  const [{ shouldAnimate, animDelay }] = useState(() => ({
+    shouldAnimate: !isBackNav && index < Math.max(1, animateWithin),
+    animDelay: total > 30 ? Math.min(index * 0.015, 0.25) : index * 0.03,
+  }));
+  const ref = useRef(null);
+  useCardEntrance(ref, {
+    enabled: shouldAnimate,
+    delayS: animDelay,
+    durationS: 0.32,
+    fromTransform: "translateY(12px) scale(0.98)",
+  });
   return (
-    <motion.div
-      className={className}
-      initial={shouldAnimate ? { opacity: 0, y: 12, scale: 0.98 } : false}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{
-        duration: 0.32,
-        delay: shouldAnimate ? animDelay : 0,
-        ease: [0.25, 0.1, 0.25, 1],
-      }}
-    >
+    <div ref={ref} className={className}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
