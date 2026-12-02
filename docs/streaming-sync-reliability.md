@@ -209,11 +209,17 @@ Cuando la ficha se resuelve, la extensión enseña arriba a la derecha una tarje
   (200 px en un portátil, 250 px en 1920×1080); en pantallas de menos de 480 px,
   148 px.
 - **Mismo póster que la ficha.** La ruta devuelve `cardPosterPath`
-  (`loadCardPosterPath`): pide `/images` con `tmdbImageLanguages` y elige con
+  (`loadCardArtwork`): pide `/images` con `tmdbImageLanguages` y elige con
   `pickLadderPoster`, la escalera de `DetailsClient` (inglés → español → idioma
   original → sin idioma, el primero de TMDb en cada idioma). `posterPath` sigue
   siendo el de siempre, el que se guarda en el historial; la extensión usa
   `cardPosterPath || posterPath`.
+- **Backdrop para el aviso de Android.** Con la misma consulta a `/images`, la
+  ruta devuelve también `cardBackdropPath` (`pickLadderBackdrop`, misma
+  escalera; sin galería, el `backdrop_path` de TMDb). La app lo pone como imagen
+  grande del aviso expandido (`ArteAviso`, `w780`): la franja es apaisada (~2:1)
+  y el póster vertical se recortaba. El póster queda de miniatura del aviso
+  contraído; sin `cardBackdropPath` (servidor antiguo), el póster en los dos.
 - **Radios pequeños:** 10 px la tarjeta y 6 px los botones (antes 24 px y
   píldoras).
 - **Botones mínimos:** «Ver ficha» dorado con la flecha de lucide, «¿No es

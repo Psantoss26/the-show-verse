@@ -21,6 +21,10 @@ data class SyncedInfo(
     // la ficha: la plataforma puede pintar «The Mentalist» y TMDb devolver
     // «El mentalista».
     val alternativeTitles: List<String> = emptyList(),
+    // Backdrop con la escalera de idioma de la web (inglés → español → original
+    // → sin idioma): la imagen grande del aviso al expandirse. Los servidores
+    // antiguos no lo mandan y el aviso usa el póster.
+    val cardBackdropPath: String? = null,
 )
 
 /**

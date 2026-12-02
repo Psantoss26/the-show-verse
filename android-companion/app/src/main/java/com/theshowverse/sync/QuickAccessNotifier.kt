@@ -15,8 +15,9 @@ import java.util.concurrent.Executors
  * Notificación de acceso rápido a la ficha en The Show Verse. Compartida por el
  * servicio de sesiones multimedia (reproducción → "en progreso"/"historial") y el
  * de accesibilidad (navegar por la ficha). Aparece en PRIMER PLANO (heads-up) con
- * el título y la PORTADA del contenido, e id fijo: el último título reemplaza al
- * anterior y persiste hasta tocarla/descartarla.
+ * el título, el póster de miniatura y el backdrop al expandirse (ArteAviso), e
+ * id fijo: el último título reemplaza al anterior y persiste hasta
+ * tocarla/descartarla.
  */
 object QuickAccessNotifier {
     // v2: canal de importancia ALTA (heads-up). El id cambia porque Android no
@@ -39,17 +40,16 @@ object QuickAccessNotifier {
         val title = synced?.title ?: return
         val app = ctx.applicationContext
         val contentTitle = app.getString(contentTitleRes, title)
-        val posterUrl = synced.posterPath
-            ?.takeIf { it.isNotBlank() }
-            ?.let { Portadas.MEDIANA + it }
+        val arte = ArteAviso.de(synced)
         // «No es correcto»: solo si el servidor registró la detección (los
         // servidores antiguos no devuelven su id).
         val detectionId = synced.detectionId?.takeIf { DetailsUrl.isDetectionId(it) }
 
-        // Descarga la portada (si la hay) y luego muestra UNA sola vez con imagen.
+        // Descarga las imágenes (si las hay) y luego muestra UNA sola vez con ellas.
         bg.execute {
-            val poster = posterUrl?.let { Portadas.cargar(it) }
-            notifyNow(app, contentTitle, url, poster, detectionId)
+            val poster = arte.icono?.let { Portadas.cargar(it) }
+            val grande = arte.grande?.let { if (it == arte.icono) poster else Portadas.cargar(it) }
+            notifyNow(app, contentTitle, url, poster, grande ?: poster, detectionId)
         }
     }
 
@@ -66,6 +66,7 @@ object QuickAccessNotifier {
         contentTitle: String,
         url: String,
         poster: Bitmap?,
+        grande: Bitmap?,
         detectionId: String?,
     ) {
         ensureChannel(app)
@@ -101,14 +102,16 @@ object QuickAccessNotifier {
             )
             builder.addAction(0, app.getString(R.string.notif_not_correct), fixIntent)
         }
-        if (poster != null) {
-            // Portada como icono grande (miniatura) y grande al expandir.
-            builder.setLargeIcon(poster)
-                .setStyle(
-                    NotificationCompat.BigPictureStyle()
-                        .bigPicture(poster)
-                        .bigLargeIcon(null as Bitmap?),
-                )
+        // Póster como miniatura del aviso contraído; al expandir, la imagen grande
+        // (el backdrop, que encaja en la franja apaisada sin recortarse) y sin
+        // miniatura.
+        if (poster != null) builder.setLargeIcon(poster)
+        if (grande != null) {
+            builder.setStyle(
+                NotificationCompat.BigPictureStyle()
+                    .bigPicture(grande)
+                    .bigLargeIcon(null as Bitmap?),
+            )
         }
         try {
             NotificationManagerCompat.from(app).notify(NOTIF_ID, builder.build())

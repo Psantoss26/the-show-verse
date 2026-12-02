@@ -63,6 +63,10 @@ tiene que estar en `<queries>` del manifiesto (lo comprueba
 
 Al detectar una ficha navegando, el aviso lleva de título solo el de la película
 o serie (`notif_browsing` en `src/main`), igual en Sync y en la app completa.
+El aviso contraído lleva el póster de miniatura y, al expandirse, el backdrop
+con la escalera de idioma de la web (`cardBackdropPath` del servidor,
+`ArteAviso`), que encaja en la franja apaisada sin recortarse. Sin backdrop,
+el póster.
 
 La sincronización es la misma en las dos apps: servicios, detección, avisos y
 cola de envíos viven en `src/main`. Solo cambia lo que rodea a cada una: dónde

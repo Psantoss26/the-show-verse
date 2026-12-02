@@ -107,6 +107,13 @@ const SHOWS = [
       { file_path: "/en.jpg", iso_639_1: "en" },
       { file_path: "/en-2.jpg", iso_639_1: "en" },
     ],
+    // Backdrops (/images): el aviso de la app Android usa el de la escalera
+    // (inglés primero), no el sin idioma.
+    backdrops: [
+      { file_path: "/bd-none.jpg", iso_639_1: null, width: 3840 },
+      { file_path: "/bd-es.jpg", iso_639_1: "es", width: 1920 },
+      { file_path: "/bd-en.jpg", iso_639_1: "en", width: 1920 },
+    ],
     popularity: 250,
     vote_count: 7000,
     seasons: [
@@ -328,7 +335,10 @@ function installFakeNetwork(sent, detections = null) {
       });
     }
     const images = url.match(/\/3\/tv\/(\d+)\/images\?/);
-    if (images) return json({ posters: showById(images[1])?.posters || [] });
+    if (images) {
+      const show = showById(images[1]);
+      return json({ posters: show?.posters || [], backdrops: show?.backdrops || [] });
+    }
     const detail = url.match(/\/3\/tv\/(\d+)\?/);
     if (detail) {
       const show = showById(detail[1]);
@@ -440,7 +450,7 @@ test("Netflix, episodio: serie, temporada y episodio correctos", async () => {
     durationSec: 4200,
   });
   assert.deepEqual(
-    { ...synced(result), title: undefined, posterPath: undefined, cardPosterPath: undefined, episodeName: undefined, alternativeTitles: undefined },
+    { ...synced(result), title: undefined, posterPath: undefined, cardPosterPath: undefined, cardBackdropPath: undefined, episodeName: undefined, alternativeTitles: undefined },
     {
       tmdbId: 66732,
       mediaType: "tv",
@@ -450,6 +460,7 @@ test("Netflix, episodio: serie, temporada y episodio correctos", async () => {
       title: undefined,
       posterPath: undefined,
       cardPosterPath: undefined,
+      cardBackdropPath: undefined,
       episodeName: undefined,
       alternativeTitles: undefined,
     },
@@ -476,6 +487,15 @@ test("Solo resolver: el póster de la tarjeta sigue la escalera de idioma de la 
     mediaTypeHint: "tv",
   });
   assert.equal(synced(result).cardPosterPath, "/en.jpg");
+});
+
+test("Solo resolver: el backdrop del aviso sigue la misma escalera de idioma (inglés primero)", async () => {
+  const result = await sync({
+    platform: "prime",
+    showName: "Ataque a los Titanes",
+    mediaTypeHint: "tv",
+  });
+  assert.equal(synced(result).cardBackdropPath, "/bd-en.jpg");
 });
 
 test("Ficha «Vacaciones» de 2006: es «The Holiday», no la «Vacaciones» de 2015", async () => {

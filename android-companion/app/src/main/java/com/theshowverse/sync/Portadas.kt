@@ -18,6 +18,8 @@ object Portadas {
 
     const val PEQUENA = "https://image.tmdb.org/t/p/w154"
     const val MEDIANA = "https://image.tmdb.org/t/p/w342"
+    // Backdrop del aviso expandido: la franja mide ~2:1 a lo ancho del móvil.
+    const val FONDO = "https://image.tmdb.org/t/p/w780"
 
     private val cache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.byteCount

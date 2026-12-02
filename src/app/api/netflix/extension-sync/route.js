@@ -24,7 +24,7 @@ import {
   detectionTriggerText,
 } from "@/lib/netflix/detectionFingerprint";
 import { movieYearContradicts, pickContentMatch } from "@/lib/netflix/contentIdMatch";
-import { pickLadderPoster } from "@/lib/details/tmdbImages";
+import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
 import { tmdbImageLanguages } from "@/lib/tmdb/imageLanguageLadder";
 import {
   buildRankedQueryVariants,
@@ -156,20 +156,31 @@ function tmdbJson(url) {
   });
 }
 
-// Póster de la tarjeta de la extensión con el MISMO criterio que la ficha
-// (DetailsClient): escalera de idioma inglés → español → original → sin idioma,
-// el primero de TMDb en cada idioma (pickLadderPoster). `posterPath` sigue siendo
-// el de TMDb en español (el que se guarda en el historial); este es solo para
-// mostrar. Sin galería o sin respuesta, el de siempre.
-async function loadCardPosterPath(tmdbId, mediaType, entity, fallback) {
-  if (!TMDB_API_KEY || !tmdbId || (mediaType !== "tv" && mediaType !== "movie")) return fallback || null;
+// Arte de la tarjeta de la extensión y del aviso de la app Android con el
+// MISMO criterio que la ficha (DetailsClient): escalera de idioma inglés →
+// español → original → sin idioma. Póster: el primero de TMDb en cada idioma
+// (pickLadderPoster); backdrop: el de mejor resolución (pickLadderBackdrop), que
+// el aviso de Android muestra al expandirse porque el póster vertical se
+// recortaba en su franja apaisada. Una sola consulta a /images para los dos.
+// `posterPath` sigue siendo el de TMDb en español (el que se guarda en el
+// historial); estos son solo para mostrar. Sin galería o sin respuesta, el
+// póster de siempre y ningún backdrop (el aviso vuelve al póster).
+async function loadCardArtwork(tmdbId, mediaType, entity, fallbackPoster) {
+  const fallback = { cardPosterPath: fallbackPoster || null, cardBackdropPath: null };
+  if (!TMDB_API_KEY || !tmdbId || (mediaType !== "tv" && mediaType !== "movie")) return fallback;
   const originalLanguage = entity?.original_language || null;
   const images = await tmdbJson(
     `${TMDB_API}/${mediaType}/${tmdbId}/images?api_key=${TMDB_API_KEY}` +
       `&include_image_language=${tmdbImageLanguages(originalLanguage)}`,
   );
-  const picked = pickLadderPoster(images?.posters, { originalLanguage });
-  return picked?.file_path || fallback || null;
+  return {
+    cardPosterPath:
+      pickLadderPoster(images?.posters, { originalLanguage })?.file_path || fallback.cardPosterPath,
+    cardBackdropPath:
+      pickLadderBackdrop(images?.backdrops, { originalLanguage })?.file_path ||
+      entity?.backdrop_path ||
+      null,
+  };
 }
 
 // Otros nombres del título resuelto (original e inglés) distintos de `title`. La
@@ -1171,9 +1182,9 @@ export async function POST(request) {
     // Modo "solo resolver" (indicador en la ficha, sin reproducir): devolvemos la
     // entidad resuelta SIN insertar nada en el historial.
     if (resolveOnly) {
-      const [alternativeTitles, cardPosterPath] = await Promise.all([
+      const [alternativeTitles, cardArtwork] = await Promise.all([
         loadAlternativeTitles(tmdbId, mediaType, resolution?.entity, resolvedTitle),
-        loadCardPosterPath(tmdbId, mediaType, resolution?.entity, posterPath),
+        loadCardArtwork(tmdbId, mediaType, resolution?.entity, posterPath),
       ]);
       return respond({
         success: true,
@@ -1187,7 +1198,7 @@ export async function POST(request) {
           alternativeTitles,
           episodeName: isTv ? (tmdbEpisodeName || episodeName || null) : null,
           posterPath,
-          cardPosterPath,
+          ...cardArtwork,
           // La confianza viaja también en modo "solo resolver": el cliente la
           // devuelve en los pings de progreso y es la que se guarda si el
           // contenido llega a completarse.
@@ -1277,7 +1288,7 @@ export async function POST(request) {
         title: resolvedTitle,
         episodeName: isTv ? (tmdbEpisodeName || episodeName || null) : null,
         posterPath,
-        cardPosterPath: await loadCardPosterPath(tmdbId, mediaType, resolution?.entity, posterPath),
+        ...(await loadCardArtwork(tmdbId, mediaType, resolution?.entity, posterPath)),
         confidence,
         duplicate: Boolean(historyRes.json?.duplicate),
         ...detectionFields,

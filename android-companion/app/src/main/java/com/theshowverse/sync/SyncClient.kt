@@ -225,6 +225,7 @@ object SyncClient {
                 episode = if (synced.has("episode") && !synced.isNull("episode")) synced.optInt("episode") else null,
                 title = synced.optString("title").ifBlank { null },
                 posterPath = synced.optString("posterPath").ifBlank { null },
+                cardBackdropPath = synced.optString("cardBackdropPath").ifBlank { null },
                 confidence = synced.optString("confidence").ifBlank { null },
                 detectionId = synced.optString("detectionId").ifBlank { null },
                 alternativeTitles = synced.optJSONArray("alternativeTitles")?.let { arr ->
