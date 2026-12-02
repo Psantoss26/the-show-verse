@@ -727,6 +727,11 @@ export async function POST(request) {
         .map((t) => normalizeText(t)),
     ).size;
     const skipObscure = kind === "detail" && episode == null && screenTextCount > 1;
+    // El resto de textos de la página desempata títulos EXACTOS homónimos sin
+    // año: la ficha dice «Vacaciones» y la pestaña «The Holiday (Vacaciones)».
+    const pageContext = [mainTitle, showName, movieTitle, tabTitle, notifTitle, notifText, notifSubText,
+      ...(Array.isArray(screenTitles) ? screenTitles : [])]
+      .filter((t) => typeof t === "string" && t.trim() && t.length <= 300);
     for (const variant of resolution ? [] : rankedVariants) {
       const variantIsHinted = Boolean(hintedShow) && hintedShow.includes(normalizeText(variant.query));
       const resolveAs = (expectedMediaType) => resolveStreamingEntity({
@@ -735,6 +740,7 @@ export async function POST(request) {
         preferTv: isTv,
         durationSec: safeDurationSec,
         year: releaseYear,
+        context: pageContext,
         search: (type) => searchCandidates(variant.query, type),
       });
       let candidate = await resolveAs(episode != null || variantIsHinted ? "tv" : movieHint ? "movie" : null);

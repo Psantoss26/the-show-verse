@@ -485,6 +485,19 @@ test("Ficha «Vacaciones» de 2006: es «The Holiday», no la «Vacaciones» de 
   assert.equal(synced(typed).tmdbId, 1581);
 });
 
+test("Ficha «Vacaciones» sin año: la pestaña «The Holiday (Vacaciones)» desempata entre las homónimas", async () => {
+  for (const extra of [{}, { movieTitle: "Vacaciones", mediaTypeHint: "movie" }]) {
+    const result = await sync({
+      platform: "primevideo", kind: "detail", mainTitle: "Vacaciones",
+      tabTitle: "Prime Video: The Holiday (Vacaciones)", ...extra,
+    });
+    assert.equal(synced(result).tmdbId, 1581, JSON.stringify(extra));
+  }
+  // Sin nada más en la página que lo distinga, se queda la de siempre.
+  const bare = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones" });
+  assert.equal(synced(bare).tmdbId, 296099);
+});
+
 test("Ficha «Vacaciones» de un año sin película de ese nombre: no se resuelve ninguna", async () => {
   const result = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 1990 });
   assert.equal(synced(result).tmdbId, undefined);

@@ -145,6 +145,13 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
   «Vacaciones» de 2015; si ninguna película del nombre es de ese año, no se
   resuelve nada. En series no se aplica, porque la plataforma suele dar el año
   de la última temporada.
+- **Homónimos sin año.** Si varias coincidencias son exactas y no hay año,
+  desempata el resto de la página (`context` de `pickTmdbResult`: la pestaña,
+  los otros textos de la señal y `screenTitles`). Gana la que tiene OTRO nombre
+  (el título, el original o el título sin paréntesis) escrito, con palabras
+  enteras, en esos textos: la ficha dice «Vacaciones» y la pestaña «The Holiday
+  (Vacaciones)», así que es 1581 y no 296099. Si nada la distingue, queda el
+  orden de TMDb.
 - **Temporada y episodio** del JSON-LD (también del nombre «Temporada 4» si falta
   `seasonNumber`, como en RTVE) o de la pestaña («(Temporada 1, Episodio 2)» en
   Apple TV+).

@@ -85,14 +85,38 @@ export function isExactTitle(entity, query, mediaType, { year = null } = {}) {
  * mismo título: «Incontrolable» de 2025 y no la de 2006; en películas, uno de
  * otro año ni siquiera es exacto), o el primero si no se exige exactitud.
  */
-export function pickTmdbResult(results, query, mediaType, { exactOnly = false, year = null } = {}) {
+export function pickTmdbResult(results, query, mediaType, { exactOnly = false, year = null, context = null } = {}) {
   const candidates = Array.isArray(results) ? results.filter((item) => item?.id) : [];
   if (!candidates.length) return null;
 
   const y = validYear(year);
   const exact = candidates.filter((item) => isExactTitle(item, query, mediaType, { year: y }));
   const exactOfYear = y != null ? exact.find((item) => sameYear(item, y)) : null;
-  return exactOfYear || exact[0] || (exactOnly ? null : candidates[0]);
+  const exactInContext = !exactOfYear && exact.length > 1
+    ? exact.find((item) => namedElsewhere(item, query, mediaType, context))
+    : null;
+  return exactOfYear || exactInContext || exact[0] || (exactOnly ? null : candidates[0]);
+}
+
+// ¿Otro nombre de este resultado (no el buscado) aparece en el resto de la
+// página? Desempata títulos exactos homónimos cuando la plataforma no da año:
+// la ficha dice «Vacaciones» y la pestaña «The Holiday (Vacaciones)», así que es
+// «The Holiday» (2006) y no «Vacaciones» (Vacation, 2015), aunque TMDb ponga
+// esa primero. Por palabras enteras: «Theholiday» no nombra «The Holiday».
+function namedElsewhere(entity, query, mediaType, context) {
+  const texts = (Array.isArray(context) ? context : [context])
+    .map((text) => normalizeText(text))
+    .filter(Boolean);
+  if (!texts.length) return false;
+  const q = normalizeText(query);
+  const title = titleFor(entity, mediaType);
+  const original = entity?.original_title || entity?.original_name;
+  const names = new Set(
+    [title, original, withoutTrailingParenthetical(title), withoutTrailingParenthetical(original)]
+      .map((name) => normalizeText(name))
+      .filter((name) => name.length >= 3 && name !== q),
+  );
+  return [...names].some((name) => texts.some((text) => ` ${text} `.includes(` ${name} `)));
 }
 
 // Umbrales de "plausibilidad" para no confiar ciegamente en un candidato de
@@ -283,9 +307,12 @@ export async function resolveStreamingEntity({
   // Año de estreno que da la plataforma, si lo da: desempata títulos iguales y
   // admite «Título (subtítulo)» de TMDb cuando casa.
   year = null,
+  // Otros textos de la página (la pestaña, el resto de la pantalla): desempatan
+  // títulos exactos homónimos cuando no hay año (ver `pickTmdbResult`).
+  context = null,
   search,
 }) {
-  const opts = { year };
+  const opts = { year, context };
   // Nivel serie (sin episodio conocido): confianza baja, pero SÍ se registra
   // (fallback show-level) en vez de descartarse.
   //
@@ -334,10 +361,12 @@ export async function resolveStreamingEntity({
   const exactMovie = pickTmdbResult(movieResults, query, "movie", {
     exactOnly: true,
     year,
+    context,
   });
   const exactShow = pickTmdbResult(tvResults, query, "tv", {
     exactOnly: true,
     year,
+    context,
   });
 
   if (preferTv && (exactShow || (!exactMovie && tvResults.length > 0))) {

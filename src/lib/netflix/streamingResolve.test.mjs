@@ -471,6 +471,30 @@ test("pickTmdbResult: «Vacaciones» de 2006 es «The Holiday», no la de 2015",
   assert.equal(pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, year: 1947 }).id, 913616);
 });
 
+test("pickTmdbResult: sin año, el resto de la página desempata los exactos homónimos", () => {
+  const pick = (context) => pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, context }).id;
+  assert.equal(pick(["Prime Video: The Holiday (Vacaciones)"]), 1581);
+  assert.equal(pick(["Ver Vacation en Netflix"]), 296099);
+  // El propio texto buscado no desempata nada, ni un trozo de palabra.
+  assert.equal(pick(["Vacaciones"]), 296099);
+  assert.equal(pick(["Theholiday"]), 296099);
+  assert.equal(pick([]), 296099);
+  // El año, si lo hay, manda sobre el contexto.
+  assert.equal(pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, year: 2015, context: ["The Holiday"] }).id, 296099);
+});
+
+test("resolveStreamingEntity: el contexto de la página llega al desempate, con o sin tipo", async () => {
+  for (const expectedMediaType of ["movie", null]) {
+    const resolution = await resolveStreamingEntity({
+      query: "Vacaciones",
+      expectedMediaType,
+      context: ["The Holiday (Vacaciones) | Prime Video"],
+      search: async (type) => (type === "movie" ? VACACIONES : []),
+    });
+    assert.deepEqual([resolution.entity.id, resolution.exact], [1581, true], `tipo ${expectedMediaType}`);
+  }
+});
+
 test("películas homónimas: con un año que no casa con ninguna no se elige ninguna", async () => {
   assert.equal(pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, year: 1990 }), null);
   assert.equal(isExactTitle(VACACIONES[0], "Vacaciones", "movie", { year: 2006 }), false);
