@@ -137,7 +137,14 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
   con «película» el resolutor no busca entre series.
 - **Año.** JSON-LD (`datePublished`) o «(2020)» en la pestaña: el resolutor
   prefiere el título de ese año y acepta «Título (subtítulo)» de TMDb si el año
-  casa («Incontrolable» de 2025, no «Incontrôlable» de 2006).
+  casa («Incontrolable» de 2025, no «Incontrôlable» de 2006). El nombre del
+  paréntesis final de TMDb también es exacto: TMDb titula «The Holiday
+  (Vacaciones)» y la plataforma dice «Vacaciones». En **películas** el año
+  manda: una de otro año (más de ±1) ni es exacta ni plausible
+  (`yearContradicts`), así que «Vacaciones» de 2006 es «The Holiday» y no la
+  «Vacaciones» de 2015; si ninguna película del nombre es de ese año, no se
+  resuelve nada. En series no se aplica, porque la plataforma suele dar el año
+  de la última temporada.
 - **Temporada y episodio** del JSON-LD (también del nombre «Temporada 4» si falta
   `seasonNumber`, como en RTVE) o de la pestaña («(Temporada 1, Episodio 2)» en
   Apple TV+).

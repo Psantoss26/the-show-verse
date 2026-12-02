@@ -425,8 +425,9 @@ const INCONTROLABLE = [
 test("pickTmdbResult: con año, el exacto de ese año aunque TMDb le añada un paréntesis", () => {
   assert.equal(pickTmdbResult(INCONTROLABLE, "Incontrolable", "movie", { exactOnly: true }).id, 13712);
   assert.equal(pickTmdbResult(INCONTROLABLE, "Incontrolable", "movie", { exactOnly: true, year: 2025 }).id, 1317149);
-  // Sin coincidencia de año se queda con el exacto de siempre.
-  assert.equal(pickTmdbResult(INCONTROLABLE, "Incontrolable", "movie", { exactOnly: true, year: 1990 }).id, 13712);
+  // Con un año que no casa con ninguna, ninguna es exacta: elegir la de otro
+  // año era el fallo de «Vacaciones» (2006) → «Vacaciones» (2015).
+  assert.equal(pickTmdbResult(INCONTROLABLE, "Incontrolable", "movie", { exactOnly: true, year: 1990 }), null);
   // El paréntesis solo se ignora si el año casa.
   assert.equal(isExactTitle(INCONTROLABLE[1], "Incontrolable", "movie"), false);
   assert.equal(isExactTitle(INCONTROLABLE[1], "Incontrolable", "movie", { year: 2025 }), true);
@@ -446,6 +447,60 @@ test("pickTmdbResult: con año, un trozo del título compuesto cuenta como exact
   assert.equal(isExactTitle(PUNISHER[0], "The Punisher", "tv"), false);
   assert.equal(isExactTitle(PUNISHER[0], "The Punisher", "tv", { year: 2010 }), false);
   assert.equal(isExactTitle(PUNISHER[0], "The Punisher", "tv", { year: 2017 }), true);
+});
+
+// «The Holiday» (2006): TMDb en español la titula «The Holiday (Vacaciones)» y
+// «Vacaciones» exacto es otra película (Vacation, 2015). Resultados reales de la
+// búsqueda es-ES «Vacaciones», en su orden.
+const VACACIONES = [
+  { id: 296099, title: "Vacaciones", original_title: "Vacation", release_date: "2015-07-28", popularity: 8.1, vote_count: 4128 },
+  { id: 1581, title: "The Holiday (Vacaciones)", original_title: "The Holiday", release_date: "2006-12-05", popularity: 15.4, vote_count: 5880 },
+  { id: 804, title: "Vacaciones en Roma", original_title: "Roman Holiday", release_date: "1953-08-26", popularity: 8, vote_count: 2388 },
+  { id: 913616, title: "Vacaciones", original_title: "Vacaciones", release_date: "1947-09-25", popularity: 0.3, vote_count: 2 },
+];
+
+test("isExactTitle: el título en español entre paréntesis de TMDb es un nombre exacto", () => {
+  assert.equal(isExactTitle(VACACIONES[1], "Vacaciones", "movie"), true);
+  assert.equal(isExactTitle(VACACIONES[1], "The Holiday", "movie"), true);
+  assert.equal(isExactTitle(VACACIONES[1], "The Holiday (Vacaciones)", "movie"), true);
+});
+
+test("pickTmdbResult: «Vacaciones» de 2006 es «The Holiday», no la de 2015", () => {
+  assert.equal(pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, year: 2006 }).id, 1581);
+  assert.equal(pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, year: 2015 }).id, 296099);
+  assert.equal(pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, year: 1947 }).id, 913616);
+});
+
+test("películas homónimas: con un año que no casa con ninguna no se elige ninguna", async () => {
+  assert.equal(pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, year: 1990 }), null);
+  assert.equal(isExactTitle(VACACIONES[0], "Vacaciones", "movie", { year: 2006 }), false);
+  assert.equal(isPlausibleMatch(VACACIONES[0], "Vacaciones", "movie", { year: 2006 }), false);
+  for (const expectedMediaType of ["movie", null]) {
+    const resolution = await resolveStreamingEntity({
+      query: "Vacaciones",
+      expectedMediaType,
+      year: 1990,
+      search: async (type) => (type === "movie" ? VACACIONES : []),
+    });
+    assert.equal(resolution, null, `tipo ${expectedMediaType}`);
+  }
+});
+
+test("resolveStreamingEntity: ficha «Vacaciones» de 2006 → The Holiday, con o sin tipo", async () => {
+  for (const expectedMediaType of ["movie", null]) {
+    const resolution = await resolveStreamingEntity({
+      query: "Vacaciones",
+      expectedMediaType,
+      year: 2006,
+      search: async (type) => (type === "movie" ? VACACIONES : []),
+    });
+    assert.deepEqual([resolution.entity.id, resolution.exact], [1581, true], `tipo ${expectedMediaType}`);
+  }
+});
+
+test("series: el año de la plataforma no descarta un título exacto (puede ser el de la última temporada)", () => {
+  const show = { id: 66732, name: "Stranger Things", first_air_date: "2016-07-15", popularity: 200, vote_count: 18000 };
+  assert.equal(isExactTitle(show, "Stranger Things", "tv", { year: 2025 }), true);
 });
 
 test("resolveStreamingEntity: una película segura no se busca entre series", async () => {

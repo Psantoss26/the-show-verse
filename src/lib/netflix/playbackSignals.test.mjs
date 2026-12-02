@@ -250,6 +250,10 @@ const MOVIES = [
   { id: 812002, title: "Brillo", original_title: "Brillo", popularity: 0.9, vote_count: 0 },
   { id: 372058, title: "Your Name.", original_title: "君の名は。", release_date: "2016-08-26", popularity: 35, vote_count: 13145 },
   { id: 11324, title: "Shutter Island", original_title: "Shutter Island", release_date: "2010-02-14", popularity: 30, vote_count: 25000 },
+  // «Vacaciones»: TMDb en español llama así a «Vacation» (2015) y titula «The
+  // Holiday (Vacaciones)» la de 2006.
+  { id: 296099, title: "Vacaciones", original_title: "Vacation", release_date: "2015-07-28", popularity: 8.1, vote_count: 4128 },
+  { id: 1581, title: "The Holiday (Vacaciones)", original_title: "The Holiday", release_date: "2006-12-05", popularity: 15.4, vote_count: 5880 },
   { id: 157336, title: "Interstellar", original_title: "Interstellar", release_date: "2014-11-05", popularity: 76, vote_count: 41664 },
   { id: 18172, title: "La clave del éxito", original_title: "All the Right Moves", release_date: "1983-10-21", popularity: 4, vote_count: 200 },
 ];
@@ -472,6 +476,18 @@ test("Solo resolver: el póster de la tarjeta sigue la escalera de idioma de la 
     mediaTypeHint: "tv",
   });
   assert.equal(synced(result).cardPosterPath, "/en.jpg");
+});
+
+test("Ficha «Vacaciones» de 2006: es «The Holiday», no la «Vacaciones» de 2015", async () => {
+  const result = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", releaseYear: 2006 });
+  assert.equal(synced(result).tmdbId, 1581);
+  const typed = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 2006 });
+  assert.equal(synced(typed).tmdbId, 1581);
+});
+
+test("Ficha «Vacaciones» de un año sin película de ese nombre: no se resuelve ninguna", async () => {
+  const result = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 1990 });
+  assert.equal(synced(result).tmdbId, undefined);
 });
 
 test("Netflix, episodio SIN temporada: se localiza por el nombre del episodio", async () => {

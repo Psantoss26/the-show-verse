@@ -31,6 +31,24 @@ const sameYear = (item, year) => year != null && yearOf(item) != null && Math.ab
 // Swear)» lo que la plataforma llama «Incontrolable».
 const withoutTrailingParenthetical = (title) => String(title || "").replace(/\s*\([^)]*\)\s*$/, "");
 
+// Lo que va dentro de un paréntesis final, normalizado: TMDb en español titula
+// «The Holiday (Vacaciones)» o «John Wick (Otro día para matar)» las películas
+// que en España se estrenaron con otro nombre, y la plataforma muestra a menudo
+// solo ese nombre («Vacaciones»). "" si no hay.
+const trailingParenthetical = (title) => {
+  const m = String(title || "").match(/\(([^)]*)\)\s*$/);
+  return m ? normalizeText(m[1]) : "";
+};
+
+// ¿El año de la plataforma DESMIENTE este resultado? Solo en películas: el año
+// de una ficha de película es el de su estreno, y una película homónima de otro
+// año es otra película («Vacaciones» de 2006 es «The Holiday», no «Vacaciones»
+// de 2015). En series no: la plataforma suele dar el año de la última temporada.
+const yearContradicts = (entity, mediaType, year) => {
+  const y = validYear(year);
+  return mediaType === "movie" && y != null && yearOf(entity) != null && !sameYear(entity, y);
+};
+
 // Trozos de un título compuesto («Marvel - The Punisher» → «Marvel», «The
 // Punisher»; «Suits: la clave del éxito» → «Suits», «la clave del éxito»),
 // normalizados. Vacío si el título no tiene separador.
@@ -40,14 +58,20 @@ const titleSegments = (title) => {
 };
 
 /**
- * ¿Es este resultado EXACTAMENTE el título buscado? Con `year` (el que da la
- * plataforma) cuenta también el título sin un paréntesis final si el año casa.
+ * ¿Es este resultado EXACTAMENTE el título buscado? Cuenta también el nombre
+ * del paréntesis final de TMDb («The Holiday (Vacaciones)» para «Vacaciones»).
+ * Con `year` (el que da la plataforma) cuenta además el título sin ese
+ * paréntesis si el año casa, y una PELÍCULA de otro año nunca es exacta.
  */
 export function isExactTitle(entity, query, mediaType, { year = null } = {}) {
   if (!entity) return false;
+  if (yearContradicts(entity, mediaType, year)) return false;
   const q = normalizeText(query);
   const names = [titleFor(entity, mediaType), entity?.original_title || entity?.original_name];
   if (names.some((name) => normalizeText(name) === q)) return true;
+  // El nombre español del paréntesis final («The Holiday (Vacaciones)») es un
+  // nombre del título tan exacto como el de fuera; el año, si lo hay, ya casa.
+  if (q && names.some((name) => trailingParenthetical(name) === q)) return true;
   if (!sameYear(entity, validYear(year))) return false;
   // Con el año de la plataforma casando, también un trozo del título compuesto:
   // Disney+ titula «The Punisher» lo que TMDb llama «Marvel - The Punisher»
@@ -58,8 +82,8 @@ export function isExactTitle(entity, query, mediaType, { year = null } = {}) {
 
 /**
  * El resultado exacto (y, si hay año, el exacto de ese año antes que otro del
- * mismo título: «Incontrolable» de 2025 y no la de 2006), o el primero si no
- * se exige exactitud.
+ * mismo título: «Incontrolable» de 2025 y no la de 2006; en películas, uno de
+ * otro año ni siquiera es exacto), o el primero si no se exige exactitud.
  */
 export function pickTmdbResult(results, query, mediaType, { exactOnly = false, year = null } = {}) {
   const candidates = Array.isArray(results) ? results.filter((item) => item?.id) : [];
@@ -121,6 +145,8 @@ function hasTextualOverlap(entityTitle, query) {
 // relacionado textualmente a la vez.
 export function isPlausibleMatch(entity, query, mediaType, { year = null } = {}) {
   if (!entity) return false;
+  // Una película de otro año no es «aproximadamente» la buscada: es otra.
+  if (yearContradicts(entity, mediaType, year)) return false;
   if (isExactTitle(entity, query, mediaType, { year })) return true;
   if (!hasTextualOverlap(titleFor(entity, mediaType), query)) return false;
   const popularity = Number(entity.popularity) || 0;
