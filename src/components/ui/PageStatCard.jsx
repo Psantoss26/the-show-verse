@@ -109,7 +109,7 @@ export default function PageStatCard({
   const size = dense
     ? `rounded-2xl md:rounded-[1.5rem] px-2 py-2 md:py-3 ${fit ? "" : "md:px-3"}`
     : `lg:min-w-[120px] rounded-2xl md:rounded-[2rem] px-2 py-2 md:py-4 ${fit ? "" : "md:px-5"}`;
-  const classes = `relative overflow-hidden w-full h-full min-w-0 ${fit ? "[container-type:inline-size]" : ""} ${size} bg-gradient-to-br from-white/10 to-white/5 ${glass ? "backdrop-blur-lg" : ""} shadow-lg flex flex-col items-center justify-center gap-1.5 md:gap-1 text-center ${interactive} ${className}`;
+  const classes = `relative overflow-hidden w-full h-full min-w-0 ${fit ? "[container-type:inline-size]" : ""} ${size} bg-gradient-to-br from-white/10 to-white/5 ${glass ? "backdrop-blur-lg sv-app-flat-glass" : ""} shadow-lg flex flex-col items-center justify-center gap-1.5 md:gap-1 text-center ${interactive} ${className}`;
 
   const body = (
     <>

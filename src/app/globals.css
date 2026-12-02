@@ -3154,6 +3154,59 @@ html[data-android-app] .sv-history-grouped-badge {
   background-color: rgba(6, 46, 34, 0.82);
 }
 
+/* PÍLDORAS DE HOVER DE LAS TARJETAS (app de Android): sin `backdrop-filter`.
+   Cada tarjeta de Favoritos, Pendientes, Descubrir, Historial… lleva su píldora
+   de cristal (LIQUID_GLASS_HOVER_PILL_CLIP) con opacidad 0 hasta el hover, pero
+   la WebView la desenfoca igual en cada fotograma: 15-16 visibles a la vez en
+   la tablet (vista de escritorio). Lo que pesa es el NÚMERO de desenfoques: en
+   Favoritos, 35 % de fotogramas tarde al deslizar a 120 Hz con ellas y 16 %
+   sin ellas. Al tocar una tarjeta se ve con un tinte más opaco. */
+html[data-android-app] .sv-hover-pill {
+  backdrop-filter: none;
+  background-color: rgba(0, 0, 0, 0.62);
+}
+
+/* CONTROLES SOBRE LA CABECERA DE AGRUPACIÓN (app de Android): los botones y
+   píldoras de cada cabecera de grupo (Favoritos, Pendientes, Biblioteca) van
+   sin su propio `backdrop-filter`: ya están sobre el cristal de la superficie
+   (`.sv-group-surface`), así que apenas cambiaba nada a la vista y era una
+   pasada más por pieza en cada fotograma (Favoritos: 16 % → 8 % de fotogramas
+   tarde). La superficie conserva el suyo. */
+html[data-android-app] [data-group-divider] .backdrop-blur-lg:not(.sv-group-surface) {
+  backdrop-filter: none;
+}
+
+/* CRISTAL SOBRE EL FONDO DE LA PÁGINA (app de Android): `.sv-app-flat-glass`
+   marca piezas grandes que solo tienen detrás el fondo de las páginas de
+   usuario, que en la app ya son manchas quietas y difusas (`.sv-upage-bg`):
+   las tarjetas de estadísticas (PageStatCard) y el calendario fijo del
+   Historial. Desenfocar eso no cambia nada a la vista y cuesta una pasada por
+   pieza en cada fotograma; en el Historial, 12 % → 5 % de fotogramas tarde. */
+html[data-android-app] .sv-app-flat-glass {
+  backdrop-filter: none;
+}
+
+/* PIEZAS PEQUEÑAS DE CRISTAL EN LAS SECCIONES DE LA FICHA (app de Android).
+   Bajo la cabecera, la ficha de escritorio (tablet) tiene decenas de cristales
+   chicos: el icono de cada título de sección (desenfoque de 40 px), las
+   tarjetas de tráileres y de banda sonora con su botón de reproducir, los
+   controles de 50 px y las píldoras y etiquetas que van DENTRO de los paneles.
+   En la tablet a 120 Hz, 20-22 % de fotogramas tarde al deslizar; sin ellas,
+   3,4 %. Encima tienen el fondo oscurecido de la ficha o el cristal de su
+   panel, así que a la vista apenas cambian. Los paneles grandes (Sentimientos,
+   Comentarios, Detalles: `.rounded-card` con desenfoque de 7 px) conservan el
+   suyo: ahí sí se nota la portada nítida detrás. */
+html[data-android-app] [data-details-transition-part="content"] :is(
+  .rounded-\[14px\].backdrop-blur-2xl,
+  .backdrop-blur-\[50px\],
+  .rounded-card.backdrop-blur-lg,
+  .rounded-card.backdrop-blur-lg .backdrop-blur-md,
+  .rounded-card .rounded-full.backdrop-blur-\[14px\],
+  .rounded-card .rounded-xl.backdrop-blur-\[7px\]
+) {
+  backdrop-filter: none;
+}
+
 .sv-topbar {
   transition:
     background-color 300ms,

@@ -44,8 +44,11 @@ export const LIQUID_GLASS_PANEL =
 // píldora sube una fracción de píxel, el cristal se pinta una fila de píxel de
 // dispositivo por debajo del recorte y bajo el canto inferior asoma una línea
 // clara que desaparece al acabar. Entran solo con fundido y escala.
+//
+// `sv-hover-pill` las marca para la app de Android, donde van sin
+// `backdrop-filter` (ver globals.css): ocultas seguían desenfocando.
 export const LIQUID_GLASS_HOVER_PILL_CLIP =
-  "py-0.5 -mb-0.5 [clip-path:inset(2px_0_round_9999px)] shadow-[inset_0_3px_1.5px_rgba(255,255,255,0.08)]!";
+  "sv-hover-pill py-0.5 -mb-0.5 [clip-path:inset(2px_0_round_9999px)] shadow-[inset_0_3px_1.5px_rgba(255,255,255,0.08)]!";
 
 // CABECERA (y pie) de los modales sobre LIQUID_GLASS_PANEL.
 //

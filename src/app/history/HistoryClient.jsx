@@ -1763,7 +1763,7 @@ function CalendarPanel({
 
   return (
     <div
-      className={`bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-xl rounded-3xl p-6 sm:p-8 ${
+      className={`sv-app-flat-glass bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-xl rounded-3xl p-6 sm:p-8 ${
         className || "sticky top-6"
       }`}
     >
