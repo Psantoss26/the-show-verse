@@ -88,13 +88,54 @@
       ".title-info-metadata-item--title",
       ".previewModal--section-header strong",
     ],
-    primevideo: ['h1[data-automation-id="title"]', '[data-automation-id="title"]', ".dv-node-dp-title"],
+    primevideo: [
+      '[data-testid="atf-component-next-gen"] [data-testid="title-art"]',
+      'h1[data-automation-id="title"]',
+      '[data-automation-id="title"]',
+      ".dv-node-dp-title",
+    ],
     amazon: ['h1[data-automation-id="title"]', '[data-automation-id="title"]', ".dv-node-dp-title"],
     max: ['[data-testid="dragonfly-title"]', '[data-testid="detail-page-title"]'],
     hbomax: ['[data-testid="dragonfly-title"]'],
     disneyplus: ['[data-testid="hero-title"]', ".title-field"],
     crunchyroll: ["h1.erc-series-title", "h1.title", ".hero-heading"],
   };
+
+  // Ficha ya PINTADA. Prime Video es una SPA: al pulsar un título la URL pasa a
+  // /detail/ antes de que cambie la página, y mientras tanto se leía el título
+  // destacado de la portada, que no era el pulsado. Solo vale si está la cabecera
+  // de la ficha (`scope`) y la pestaña («Prime Video: Origen») nombra el mismo
+  // título que se ha leído; si no, aún es la página anterior y se espera.
+  const DETAIL_READY = {
+    primevideo: {
+      scope: '[data-testid="atf-component-next-gen"]',
+      tab: /^Prime Video:\s*(.+)$/i,
+    },
+  };
+
+  const normTitle = (t) =>
+    clean(t)
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\p{L}\p{N}]+/gu, " ")
+      .trim();
+
+  function detailReady(platformId, doc, title) {
+    const rule = DETAIL_READY[platformId];
+    if (!rule) return true;
+    try {
+      if (rule.scope && !doc.querySelector(rule.scope)) return false;
+    } catch {
+      return false;
+    }
+    const m = clean(doc.title).match(rule.tab);
+    if (!m) return false;
+    // «Padre no hay más que uno, la serie - Temporada 1» → sin la temporada.
+    const tab = normTitle(m[1].replace(/\s-\s(?:Temporada|Season)\s+\d+\s*$/i, ""));
+    const t = normTitle(title);
+    return Boolean(tab && t) && (tab === t || tab.includes(t) || t.includes(tab));
+  }
 
   // Año de estreno que la ficha pinta aparte del título, cuando no hay JSON-LD
   // ni año en la pestaña. Prime Video: insignia «2006» («Lanzado en 2006») de la
@@ -288,6 +329,7 @@
       if (title) signal = { mainTitle: title };
     }
     if (!signal) return null;
+    if (!detailReady(platformId, doc, signal.showName || signal.mainTitle)) return null;
 
     // Tipo: lo que diga la ficha (JSON-LD) manda; si no, la plataforma o la URL.
     const ldType = signal.showName ? "tv" : signal.movieTitle ? "movie" : null;

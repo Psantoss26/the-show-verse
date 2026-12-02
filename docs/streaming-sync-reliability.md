@@ -131,6 +131,13 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
 - **Solo en rutas de ficha.** En las portadas y los listados el encabezado más
   grande era un titular o el aviso de cookies («Consentimiento de cookies», «We
   value your privacy»…) y se mandaba a resolver como un título.
+- **Solo con la ficha ya pintada (Prime Video).** Prime Video cambia la URL a
+  `/detail/` al pulsar un título antes de pintar su ficha, y en ese rato se leía
+  el destacado de la portada. Ahora la ficha vale solo si está su cabecera
+  (`[data-testid="atf-component-next-gen"]`, de donde sale el título:
+  `title-art`) y la pestaña («Prime Video: Origen», sin «- Temporada N») nombra
+  el mismo título (`DETAIL_READY` de `browse-detection.js`). Si no casan, no se
+  detecta nada y se vuelve a mirar en el siguiente ciclo.
 - **Tipo seguro.** JSON-LD (`Movie`, `TVSeries`, `TVEpisode`), pistas de la
   plataforma (lista de episodios de Prime Video) o la ruta (`/pelicula/` frente a
   `/serie/`…). Con él la señal lleva `movieTitle` o `showName` y `mediaTypeHint`;

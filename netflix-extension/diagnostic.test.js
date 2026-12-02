@@ -213,8 +213,33 @@ test("Prime Video: el año sale de la insignia de la cabecera, no de un carrusel
   const carousel = h("section", null, [h("span", { "data-automation-id": "release-year-badge" }, "2015")]);
   const sig = B.detectBrowsingSignal({ doc: primeDetail([carousel]), href: url, platformId: "primevideo", platformName: "Prime Video" });
   assert.equal(sig.releaseYear, 2006);
-  const onlyCarousel = doc("Prime Video: Vacaciones", [h("h1", null, "Vacaciones"), carousel]);
+  const onlyCarousel = doc("Prime Video: Vacaciones", [
+    h("div", { "data-testid": "atf-component-next-gen" }, [h("h1", null, "Vacaciones")]),
+    carousel,
+  ]);
   assert.equal(B.detectBrowsingSignal({ doc: onlyCarousel, href: url, platformId: "primevideo", platformName: "Prime Video" }).releaseYear, undefined);
+});
+
+test("Prime Video: mientras la ficha pulsada no se ha pintado no se detecta la portada", () => {
+  const url = "https://www.primevideo.com/-/es/detail/0O6ZAB6P2OCG8ZFBCOFPHX1HX3";
+  const detect = (document) => B.detectBrowsingSignal({ doc: document, href: url, platformId: "primevideo", platformName: "Prime Video" });
+  const titleArt = (alt) => h("h1", { "data-testid": "title-art" }, [h("img", { alt })]);
+  // La URL ya es la de la ficha, pero se ve aún la portada con su destacado.
+  assert.equal(detect(doc("Prime Video: Inicio", [h("section", null, [titleArt("Reacher")])])), null);
+  // La pestaña ya cambió y la página todavía no (o al revés): no casan.
+  assert.equal(detect(doc("Prime Video: Vacaciones", [h("section", null, [titleArt("Reacher")])])), null);
+  assert.equal(detect(doc("Prime Video: Inicio", [h("div", { "data-testid": "atf-component-next-gen" }, [titleArt("Reacher")])])), null);
+  // Ficha pintada: cabecera de la ficha y pestaña con el mismo título.
+  const ready = detect(doc("Prime Video: Vacaciones", [
+    h("section", null, [titleArt("Reacher")]),
+    h("div", { "data-testid": "atf-component-next-gen" }, [titleArt("Vacaciones")]),
+  ]));
+  assert.equal(ready.mainTitle, "Vacaciones");
+  // Serie: la pestaña añade la temporada.
+  const show = detect(doc("Prime Video: Padre no hay más que uno, la serie - Temporada 1", [
+    h("div", { "data-testid": "atf-component-next-gen" }, [titleArt("Padre no hay más que uno, la serie")]),
+  ]));
+  assert.equal(show.mainTitle, "Padre no hay más que uno, la serie");
 });
 
 test("enrichPlaybackSignal: el año de la ficha pasa a la reproducción del mismo título sin tipo", () => {
