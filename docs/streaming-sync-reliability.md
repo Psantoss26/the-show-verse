@@ -152,6 +152,14 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
   enteras, en esos textos: la ficha dice «Vacaciones» y la pestaña «The Holiday
   (Vacaciones)», así que es 1581 y no 296099. Si nada la distingue, queda el
   orden de TMDb.
+- **Lo aprendido también respeta el año.** El mapa de ids de contenido y las
+  reglas aprendidas del texto se usan sin buscar, así que una resolución
+  equivocada de antes se repetía aunque la búsqueda ya estuviera arreglada. Si
+  apuntan a una **película** cuyo año de estreno en TMDb (`fetchMovieYear`, en
+  caché) desmiente en más de ±1 el que da la ficha (`movieYearContradicts` de
+  `contentIdMatch.js`), se ignoran y se busca por texto; la nueva resolución
+  rehace la fila del mapa. La corrección del propio usuario para ese id manda
+  siempre.
 - **Temporada y episodio** del JSON-LD (también del nombre «Temporada 4» si falta
   `seasonNumber`, como en RTVE) o de la pestaña («(Temporada 1, Episodio 2)» en
   Apple TV+).

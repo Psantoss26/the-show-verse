@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { pickContentMatch } from "./contentIdMatch.js";
+import { movieYearContradicts, pickContentMatch } from "./contentIdMatch.js";
 
 const episode = { scope: "user", source: "auto", tmdbId: 66732, mediaType: "tv", season: 4, episode: 5 };
 const movie = { scope: "global", source: null, tmdbId: 324552, mediaType: "movie", season: null, episode: null };
@@ -53,4 +53,28 @@ test("un id que da el propio reproductor no se descarta por la numeración de la
   assert.equal(pickContentMatch(tmdb, { season: 6, episode: 82, trustedId: true }), tmdb);
   // El tipo sí cuenta.
   assert.equal(pickContentMatch(tmdb, { clientSaysMovie: true, trustedId: true }), null);
+});
+
+test("una película del mapa con otro año que la ficha no vale; la corrección del usuario sí", () => {
+  const vacation = { scope: "user", source: "auto", tmdbId: 296099, mediaType: "movie", season: null, episode: null };
+  // La ficha dice 2006 y el mapa guardó «Vacaciones» (2015): se busca de nuevo.
+  assert.equal(pickContentMatch(vacation, { clientSaysMovie: true, year: 2006, contentYear: 2015 }), null);
+  // Mismo año (o uno de margen), o sin uno de los dos años: se usa.
+  assert.equal(pickContentMatch(vacation, { year: 2015, contentYear: 2015 }), vacation);
+  assert.equal(pickContentMatch(vacation, { year: 2016, contentYear: 2015 }), vacation);
+  assert.equal(pickContentMatch(vacation, { year: null, contentYear: 2015 }), vacation);
+  assert.equal(pickContentMatch(vacation, { year: 2006, contentYear: null }), vacation);
+  // Lo que corrigió el propio usuario para ese id manda siempre.
+  const corrected = { ...vacation, source: "correction" };
+  assert.equal(pickContentMatch(corrected, { year: 2006, contentYear: 2015 }), corrected);
+  // En series el año de la plataforma no se compara.
+  assert.equal(pickContentMatch(episode, { year: 2006, contentYear: 2016 }), episode);
+});
+
+test("movieYearContradicts: solo películas, con un año de margen", () => {
+  assert.equal(movieYearContradicts("movie", 2006, 2015), true);
+  assert.equal(movieYearContradicts("movie", 2014, 2015), false);
+  assert.equal(movieYearContradicts("tv", 2006, 2015), false);
+  assert.equal(movieYearContradicts("movie", undefined, 2015), false);
+  assert.equal(movieYearContradicts("movie", "2006", "2015"), true);
 });

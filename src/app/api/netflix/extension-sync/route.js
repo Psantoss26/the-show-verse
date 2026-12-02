@@ -22,7 +22,7 @@ import {
   detectionFingerprint,
   detectionTriggerText,
 } from "@/lib/netflix/detectionFingerprint";
-import { pickContentMatch } from "@/lib/netflix/contentIdMatch";
+import { movieYearContradicts, pickContentMatch } from "@/lib/netflix/contentIdMatch";
 import { pickLadderPoster } from "@/lib/details/tmdbImages";
 import { tmdbImageLanguages } from "@/lib/tmdb/imageLanguageLadder";
 import {
@@ -102,6 +102,21 @@ async function searchTmdbCandidates(backendRequest, query, mediaType) {
     },
     directSearch: (type) => searchTmdbDirect(query, type),
   });
+}
+
+// Año de estreno de una película en TMDb (null si no se sabe). Solo para validar
+// lo aprendido (mapa de ids, reglas) contra el año que da la ficha.
+function fetchMovieYear(tmdbId) {
+  if (!TMDB_API_KEY || !Number.isInteger(tmdbId)) return Promise.resolve(null);
+  return metadataCache(`movie-year:${tmdbId}`, async () => {
+    const url = new URL(`${TMDB_API}/movie/${tmdbId}`);
+    url.searchParams.set("api_key", TMDB_API_KEY);
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) }).catch(() => null);
+    if (!response?.ok) return null;
+    const json = await response.json().catch(() => null);
+    const year = Number(String(json?.release_date || "").slice(0, 4));
+    return Number.isInteger(year) && year > 0 ? year : null;
+  }).catch(() => null);
 }
 
 // Título que casi nadie conoce en TMDb: pocos votos Y poca popularidad. Una
@@ -592,8 +607,28 @@ export async function POST(request) {
     const rejected = new Set(
       (Array.isArray(rules?.rejects) ? rules.rejects : []).map((r) => `${r.mediaType}:${r.tmdbId}`),
     );
-    const override = rules?.decision?.rule === "override" ? rules.decision : null;
-    const contentMatch = pickContentMatch(rules?.content, {
+    // Año de estreno que da la plataforma (JSON-LD o ruta de la ficha, metadatos
+    // de Netflix): desempata títulos iguales («Incontrolable» de 2025, no la de
+    // 2006) y desmiente lo aprendido que apunta a una película de otro año.
+    const releaseYearNum = Number(payload.releaseYear);
+    const releaseYear = Number.isInteger(releaseYearNum) && releaseYearNum >= 1880 && releaseYearNum <= 2100
+      ? releaseYearNum
+      : null;
+    let override = rules?.decision?.rule === "override" ? rules.decision : null;
+    // Una regla aprendida del TEXTO (el usuario corrigió «Vacaciones» una vez)
+    // no vale para una ficha con el mismo texto y otro año: es otra película.
+    if (override && releaseYear && override.mediaType === "movie"
+      && movieYearContradicts("movie", releaseYear, await fetchMovieYear(override.tmdbId))) {
+      console.log(`[Extension Sync] Regla movie:${override.tmdbId} descartada: la ficha es de ${releaseYear}.`);
+      override = null;
+    }
+    const storedContent = rules?.content;
+    const contentYear = releaseYear && storedContent?.mediaType === "movie" && storedContent.source !== "correction"
+      ? await fetchMovieYear(storedContent.tmdbId)
+      : null;
+    const contentMatch = pickContentMatch(storedContent, {
+      year: releaseYear,
+      contentYear,
       override,
       rejected,
       clientSaysMovie,
@@ -658,13 +693,8 @@ export async function POST(request) {
     // no traen ningún número de episodio.
     const hasEpisodeNumber =
       episodeFromEvidence != null || (Number.isInteger(episodeIn) && episodeIn > 0);
-    // Año de estreno y tipo SEGURO que da la plataforma (JSON-LD o ruta de la
-    // ficha, metadatos de Netflix). Con «película» no se busca entre series; el
-    // año desempata títulos iguales («Incontrolable» de 2025, no la de 2006).
-    const releaseYearNum = Number(payload.releaseYear);
-    const releaseYear = Number.isInteger(releaseYearNum) && releaseYearNum >= 1880 && releaseYearNum <= 2100
-      ? releaseYearNum
-      : null;
+    // Tipo SEGURO que da la plataforma (JSON-LD o ruta de la ficha, metadatos de
+    // Netflix). Con «película» no se busca entre series.
     const movieHint = payload.mediaTypeHint === "movie" && clientSaysMovie;
     // Y con «serie» segura (ficha con temporadas o episodios, app Android) no se
     // busca entre películas: «La clave del éxito» es la serie «Suits: la clave del

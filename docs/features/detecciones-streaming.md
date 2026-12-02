@@ -36,7 +36,7 @@ Antes de buscar por texto, el resolutor (`/api/netflix/extension-sync`) pregunta
 - **Se aprende solo:** cada reproducción resuelta con confianza alta guarda el id del usuario en `streaming_content_ids` (película o episodio concreto; nunca una serie sin episodio).
 - **La corrección lo fija:** corregir una detección con id deja ese id en el título y episodio elegidos; «no había ficha» o «es otro» sin elegir lo borra. Una resolución automática posterior no pisa una corrección.
 - **Para los demás** vale cuando coinciden en el mismo título y episodio los mismos usuarios que pide una regla global (`DETECTION_GLOBAL_MIN_SUPPORTERS`) y nadie empata en cabeza.
-- **El reproductor puede contradecirlo** (`src/lib/netflix/contentIdMatch.js`): otro número de temporada o episodio, película frente a serie, un título vetado o una regla del usuario hacia otro título hacen que se busque por texto como antes, y esa resolución rehace la fila automática. La corrección del propio usuario para ese id manda siempre, incluso sobre «no es un título».
+- **El reproductor puede contradecirlo** (`src/lib/netflix/contentIdMatch.js`): otro número de temporada o episodio, película frente a serie, una película cuyo año de estreno no es el de la ficha (más de ±1), un título vetado o una regla del usuario hacia otro título hacen que se busque por texto como antes, y esa resolución rehace la fila automática. La corrección del propio usuario para ese id manda siempre, incluso sobre «no es un título».
 
 Funciona aunque el texto no sirva para aprender (un «Capítulo 3» genérico no tiene huella, pero sí id). La detección se registra con `source = 'content_id'`. La app Android no envía ids, así que no lo usa.
 
