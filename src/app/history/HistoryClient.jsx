@@ -3,7 +3,7 @@
 
 import OptimizedImage from "@/components/OptimizedImage";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo, startTransition } from "react";
 import { useDrawerWidth } from "@/lib/ui/drawerWidthVar";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -111,6 +111,10 @@ import { PosterViewerIndicator } from "@/components/social/PosterTile";
 import { useTitleMetaMap } from "@/lib/tmdb/titleMetaBatch";
 import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
 import { readScoreCache } from "@/lib/userLists/listScoreCache";
+import {
+  initialHistoryRenderLimit,
+  nextHistoryRenderStep,
+} from "@/lib/userLists/historyRenderWindow";
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
 
@@ -167,6 +171,13 @@ const HISTORY_CACHE_HARD_MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 días
 // así que esta copia en memoria es la fuente de verdad para volver a una página
 // posterior a la primera; localStorage queda como respaldo entre recargas.
 let historySessionCache = null;
+// Entradas pintadas al salir de la página (ver historyRenderWindow.js): al
+// volver atrás se restauran para que la altura y el scroll coincidan.
+let historyRenderLimitMemory = null;
+// Última lectura de localStorage ya parseada. La lista puede tener miles de
+// entradas y se lee varias veces al montar (estado inicial, efecto y loadAuth):
+// si el texto no ha cambiado, no se vuelve a parsear.
+let historyCacheParseMemo = { raw: null, parsed: null };
 
 function normalizeHistoryCache(cache) {
   if (!Array.isArray(cache?.items)) return null;
@@ -193,7 +204,11 @@ function readHistoryCache() {
   try {
     const raw = window.localStorage.getItem(HISTORY_CACHE_KEY);
     if (!raw) return inMemory;
-    const parsed = JSON.parse(raw);
+    const parsed =
+      historyCacheParseMemo.raw === raw
+        ? historyCacheParseMemo.parsed
+        : JSON.parse(raw);
+    historyCacheParseMemo = { raw, parsed };
     const persisted = normalizeHistoryCache(parsed);
     if (!persisted) {
       window.localStorage.removeItem(HISTORY_CACHE_KEY);
@@ -296,9 +311,28 @@ function subtractRemovedFromTotals(totals, removed, { wholeTitle = false } = {})
   return next;
 }
 
+const HISTORY_RENDER_LIMIT_KEY = "showverse:history:renderLimit:v1";
+
+function readHistoryRenderLimit() {
+  if (historyRenderLimitMemory != null) return historyRenderLimitMemory;
+  try {
+    return Number(window.sessionStorage.getItem(HISTORY_RENDER_LIMIT_KEY)) || null;
+  } catch {
+    return null;
+  }
+}
+
+function writeHistoryRenderLimit(limit) {
+  historyRenderLimitMemory = limit;
+  try {
+    window.sessionStorage.setItem(HISTORY_RENDER_LIMIT_KEY, String(limit));
+  } catch {}
+}
+
 function clearHistoryCache() {
   if (typeof window === "undefined") return;
   historySessionCache = null;
+  historyCacheParseMemo = { raw: null, parsed: null };
   try {
     window.localStorage.removeItem(HISTORY_CACHE_KEY);
     window.localStorage.removeItem(HISTORY_TOTALS_KEY);
@@ -3192,9 +3226,20 @@ export default function HistoryClient() {
   const [backScrollRestored, setBackScrollRestored] = useState(
     () => !isBackNav || hasCompletedScrollRestoration(),
   );
-  const [backNavInit] = useState(() => {
-    if (!isBackNav || typeof window === "undefined") return null;
-    const cache = readHistoryCache();
+  // Llegando desde otra página de la app (navegación de cliente) la sesión ya
+  // está resuelta al montar: no hay SSR con el que chocar, así que la vista
+  // guardada y la caché RECIENTE se leen aquí y la página se pinta en el primer
+  // fotograma, como Favoritos o Pendientes. Antes esperaba al efecto de montaje
+  // y el primer fotograma era una pantalla negra vacía.
+  const [clientArrival] = useState(
+    () => !isBackNav && authHydrated && typeof window !== "undefined",
+  );
+  const [initSnapshot] = useState(() => {
+    if ((!isBackNav && !clientArrival) || typeof window === "undefined") return null;
+    const read = readHistoryCache();
+    // En back-nav se siembra siempre (restaurar el scroll); al entrar, solo si
+    // es reciente, igual que el efecto de montaje (sin parpadeo de lo viejo).
+    const cache = isBackNav || read?.fresh ? read : null;
     const ls = (k) => {
       try {
         return window.localStorage.getItem(k);
@@ -3206,6 +3251,7 @@ export default function HistoryClient() {
     const grp = ls("showverse:history:groupBy");
     const typ = ls("showverse:history:typeFilter");
     const srt = ls("showverse:history:sortBy");
+    const img = ls("showverse:history:gridImageMode");
     return {
       items: cache?.items?.length ? cache.items : null,
       totals: cache?.items?.length ? readHistoryTotals() : null,
@@ -3216,9 +3262,34 @@ export default function HistoryClient() {
       groupBy: grp || null,
       typeFilter: typ || null,
       sortBy: srt || null,
+      gridImageMode: img === "poster" || img === "backdrop" ? img : null,
     };
   });
-  const restoredFromHistoryCacheRef = useRef(!!backNavInit?.items);
+  const backNavInit = isBackNav ? initSnapshot : null;
+  // Al llegar con la caché reciente, las tarjetas van en un render aparte y
+  // diferido (startTransition): el fondo, la cabecera y la barra se pintan en
+  // el primer fotograma y el montaje de las tarjetas no congela la página de
+  // la que se viene. En back-nav no: la lista tiene que estar ya en el primer
+  // fotograma para restaurar el scroll.
+  const [listDeferred, setListDeferred] = useState(
+    () => clientArrival && !!initSnapshot?.items,
+  );
+  useEffect(() => {
+    if (!listDeferred) return;
+    startTransition(() => setListDeferred(false));
+  }, [listDeferred]);
+  const restoredFromHistoryCacheRef = useRef(!!initSnapshot?.items);
+  // Cuántas entradas se pintan (la caché puede tener muchas más): al entrar,
+  // siempre la primera tanda; al volver atrás, las que había pintadas.
+  const [renderLimit, setRenderLimit] = useState(() =>
+    initialHistoryRenderLimit({
+      isBackNav: !!backNavInit?.items,
+      savedLimit: backNavInit?.items ? readHistoryRenderLimit() : null,
+    }),
+  );
+  useEffect(() => {
+    writeHistoryRenderLimit(renderLimit);
+  }, [renderLimit]);
   // La caché de Historial contiene el estado visual completo que el usuario dejó
   // antes de abrir una ficha. No la ocultamos detrás de la hidratación global de
   // sesión: esa petición puede tardar varios segundos en móvil, mientras que la
@@ -3229,7 +3300,9 @@ export default function HistoryClient() {
   // que chocar). En carga fresca sigue oculto hasta el efecto de montaje.
   // Llegando desde Continuar viendo también es una navegación de cliente: se
   // pinta desde el primer render para que la barra no desaparezca un instante.
-  const [hydrated, setHydrated] = useState(() => !!backNavInit || fromSibling);
+  const [hydrated, setHydrated] = useState(
+    () => !!initSnapshot || fromSibling,
+  );
   // BACK-NAV con historial cacheado: sembramos `connected` para que las
   // estadísticas y el resto del layout dependiente de `auth` se pinten YA en el
   // primer frame, con la MISMA altura que al guardar. Sin esto, `auth.connected`
@@ -3243,36 +3316,46 @@ export default function HistoryClient() {
   // están desde el primer pintado.
   const [auth, setAuth] = useState(() =>
     backNavInit?.items ||
-    (fromSibling && (session === "showverse" || account?.provider === "showverse"))
+    ((fromSibling || clientArrival) &&
+      (session === "showverse" || account?.provider === "showverse"))
       ? { loading: false, connected: true }
       : { loading: true, connected: false },
   );
-  const [loading, setLoading] = useState(false);
+  // Sin caché reciente que pintar, la carga se ve desde el primer fotograma
+  // (lo mismo que haría el efecto de montaje un fotograma después).
+  const [loading, setLoading] = useState(
+    () => clientArrival && !initSnapshot?.items,
+  );
   const [loadingMore, setLoadingMore] = useState(false);
-  const [historyLoaded, setHistoryLoaded] = useState(() => !!backNavInit?.items);
-  const [raw, setRaw] = useState(() => backNavInit?.items || []);
+  const [historyLoaded, setHistoryLoaded] = useState(() => !!initSnapshot?.items);
+  const [raw, setRaw] = useState(() => initSnapshot?.items || []);
   const [hasMoreHistory, setHasMoreHistory] = useState(
-    () => !!backNavInit?.hasMore,
+    () => !!initSnapshot?.hasMore,
   );
   const [historyTotals, setHistoryTotals] = useState(
-    () => backNavInit?.totals || null,
+    () => initSnapshot?.totals || null,
   );
   const [historyError, setHistoryError] = useState("");
   const [mutatingId, setMutatingId] = useState("");
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
-  const loadMoreRef = useRef(null);
+  // Centinela de la carga progresiva en estado (ref de callback): la lista se
+  // monta después del primer render (espera a la sesión) y el efecto que lo
+  // observa tiene que volver a ejecutarse cuando aparece.
+  const [loadMoreSentinel, setLoadMoreSentinel] = useState(null);
   const loadingHistoryRef = useRef(false);
-  const nextHistoryPageRef = useRef(backNavInit?.nextPage || 1);
-  const hasMoreHistoryRef = useRef(!!backNavInit?.hasMore);
+  const nextHistoryPageRef = useRef(initSnapshot?.nextPage || 1);
+  const hasMoreHistoryRef = useRef(!!initSnapshot?.hasMore);
 
   // UI States
   const [viewMode, setViewModeState] = useState(
-    () => backNavInit?.viewMode || "compact",
+    () => initSnapshot?.viewMode || "compact",
   );
-  const [gridImageMode, setGridImageMode] = useState("poster");
+  const [gridImageMode, setGridImageMode] = useState(
+    () => initSnapshot?.gridImageMode || "poster",
+  );
   // Marca si el usuario (o el localStorage propio) ya fijó una vista del Historial,
   // para que la preferencia global NUNCA la sobrescriba al recargar.
-  const viewModeUserSetRef = useRef(!!backNavInit?.viewMode);
+  const viewModeUserSetRef = useRef(!!initSnapshot?.viewMode);
 
   // La preferencia global solo SIEMBRA la vista la primera vez (cuando aún no hay
   // una vista propia del Historial guardada). El valor real ya se restauró desde
@@ -3296,11 +3379,11 @@ export default function HistoryClient() {
   // Por MES por defecto: el historial de alguien que ve series a diario se
   // convierte en decenas de cabeceras de un solo título si se agrupa por día.
   // Al retroceder se respeta lo que estuvieras usando (backNavInit).
-  const [groupBy, setGroupBy] = useState(() => backNavInit?.groupBy || "month");
+  const [groupBy, setGroupBy] = useState(() => initSnapshot?.groupBy || "month");
   const [typeFilter, setTypeFilter] = useState(
-    () => backNavInit?.typeFilter || "all",
+    () => initSnapshot?.typeFilter || "all",
   );
-  const [sortBy, setSortBy] = useState(() => backNavInit?.sortBy || "date-desc");
+  const [sortBy, setSortBy] = useState(() => initSnapshot?.sortBy || "date-desc");
   const [q, setQ] = useState("");
   const [editMode, setEditMode] = useState(false);
   const [monthDate, setMonthDate] = useState(() => {
@@ -3776,49 +3859,6 @@ export default function HistoryClient() {
     loadHistory({ reset: true });
   }, [auth.loading, auth.connected, loadHistory, isBackNav]);
 
-  // Carga progresiva al acercarse al final. Al volver desde una ficha se deja
-  // INACTIVA: la lista completa sale de caché en el primer frame y no iniciamos
-  // una petición que pueda modificar su altura mientras ScrollRestoration fija
-  // la posición guardada.
-  useEffect(() => {
-    if (
-      (isBackNav && !backScrollRestored) ||
-      !auth.connected ||
-      !historyLoaded ||
-      !hasMoreHistory ||
-      loading ||
-      historyError
-    ) {
-      return undefined;
-    }
-
-    const sentinel = loadMoreRef.current;
-    if (!sentinel) return undefined;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          loadHistory({ reset: false });
-        }
-      },
-      // Solo empieza cuando el usuario se acerca de verdad al final, no al
-      // montar la página ni durante la restauración de scroll.
-      { threshold: 0.01, rootMargin: "0px 0px 320px" },
-    );
-
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-  }, [
-    auth.connected,
-    backScrollRestored,
-    hasMoreHistory,
-    historyLoaded,
-    historyError,
-    isBackNav,
-    loadHistory,
-    loading,
-  ]);
-
   const removeFromHistory = useCallback(async (_entry, { historyId }) => {
     if (!historyId) return;
     setMutatingId(`del:${historyId}`);
@@ -4144,9 +4184,74 @@ export default function HistoryClient() {
     return m;
   }, [raw]);
 
+  // Solo se pinta la ventana actual (ver historyRenderWindow.js); el resto de
+  // lo cargado espera en memoria y se revela al bajar, sin red.
+  const visibleSorted = useMemo(
+    () => (sorted.length > renderLimit ? sorted.slice(0, renderLimit) : sorted),
+    [sorted, renderLimit],
+  );
+  const canRevealMore = sorted.length > renderLimit;
+  const showLoadMoreSentinel = hasMoreHistory || canRevealMore;
+
+  // Carga progresiva al acercarse al final: primero revela lo ya cargado y,
+  // agotado eso, pide la página siguiente. Al volver desde una ficha se deja
+  // INACTIVA hasta que ScrollRestoration fija la posición guardada, para no
+  // cambiar la altura mientras tanto.
+  const availableCount = sorted.length;
+  useEffect(() => {
+    if (
+      (isBackNav && !backScrollRestored) ||
+      !auth.connected ||
+      !historyLoaded ||
+      !showLoadMoreSentinel ||
+      loading ||
+      historyError
+    ) {
+      return undefined;
+    }
+
+    const sentinel = loadMoreSentinel;
+    if (!sentinel) return undefined;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        const step = nextHistoryRenderStep({
+          renderLimit,
+          availableCount,
+          hasMoreRemote: hasMoreHistoryRef.current,
+        });
+        if (step.type === "none") return;
+        observer.disconnect();
+        setRenderLimit(step.limit);
+        if (step.type === "fetch") loadHistory({ reset: false });
+      },
+      // Solo empieza cuando el usuario se acerca de verdad al final, no al
+      // montar la página ni durante la restauración de scroll.
+      { threshold: 0.01, rootMargin: "0px 0px 320px" },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+    // renderLimit: tras revelar una tanda se vuelve a observar; si el
+    // centinela sigue a la vista, el observador nuevo avisa de nuevo.
+  }, [
+    auth.connected,
+    availableCount,
+    backScrollRestored,
+    showLoadMoreSentinel,
+    historyLoaded,
+    historyError,
+    isBackNav,
+    loadHistory,
+    loading,
+    loadMoreSentinel,
+    renderLimit,
+  ]);
+
   const grouped = useMemo(() => {
     const map = new Map();
-    for (const e of sorted) {
+    for (const e of visibleSorted) {
       const d = new Date(e?.watched_at);
       if (Number.isNaN(d.getTime())) continue;
       let key;
@@ -4166,7 +4271,7 @@ export default function HistoryClient() {
       date: new Date(k),
       items: map.get(k) || [],
     }));
-  }, [sorted, groupBy]);
+  }, [visibleSorted, groupBy]);
 
   // Agrupar episodios consecutivos de la misma serie. collapseConsecutive crea
   // un objeto nuevo por tarjeta en cada cálculo: sin reutilizar el anterior
@@ -4985,7 +5090,7 @@ export default function HistoryClient() {
                   </button>
                 </motion.div>
               </div>
-            ) : !historyLoaded && loading ? null : historyLoaded &&
+            ) : listDeferred || (!historyLoaded && loading) ? null : historyLoaded &&
               filtered.length === 0 &&
               !loading ? (
               <motion.div
@@ -5180,9 +5285,9 @@ export default function HistoryClient() {
                   );
                 })}
 
-                {hasMoreHistory && (
+                {showLoadMoreSentinel && (
                   <div
-                    ref={loadMoreRef}
+                    ref={setLoadMoreSentinel}
                     className="h-px w-full"
                     aria-hidden="true"
                   />
