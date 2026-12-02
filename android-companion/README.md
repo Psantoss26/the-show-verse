@@ -206,7 +206,11 @@ en [`docs/android-play-store.md`](../docs/android-play-store.md#3bis-login-con-g
 
 - **Con la app completa:** Perfil → Ajustes → Conexiones → The Show Verse Sync.
   Ahí se ve en una sola pantalla si el dispositivo está vinculado y qué
-  permisos faltan, con un botón para conceder cada uno.
+  permisos faltan, con un botón para conceder cada uno. El panel nativo de
+  sincronización también se abre directamente desde la cabecera del Perfil
+  propio: botón «Sincronización de streaming» (icono de pantalla) junto a
+  Configuración, con un punto verde si sincroniza o ámbar si está en pausa o
+  le falta un permiso (`openSyncPanel()` de `src/lib/android/appBridge.js`).
 - **Con la PWA y Sync:** el mismo sitio en la PWA, botón «Vincular app
   Android». Abre Sync con un enlace `intent://` dirigido a su paquete
   (`src/lib/android/syncPairLink.js`), para que no conteste la completa si

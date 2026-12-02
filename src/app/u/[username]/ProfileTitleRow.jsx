@@ -1,7 +1,9 @@
 "use client";
 
 // Fila del NOMBRE de la cabecera del perfil con sus botones de acción:
-// Configuración, Compartir, Sincronizar y Cerrar sesión en el propio; Compartir
+// Configuración, Compartir, Sincronizar y Cerrar sesión en el propio (y, dentro
+// de la app de Android, Sincronización de streaming junto a Configuración, con
+// un punto de estado: abre el panel nativo); Compartir
 // y Seguir en el de otro. En el de otro, Seguir es un botón redondo de solo
 // icono como Compartir, y los dos se quedan siempre a la vista: no se recogen
 // en el menú.
@@ -23,11 +25,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { LogOut, MoreHorizontal, RotateCcw, Settings, Share2, UserCheck, UserPlus } from "lucide-react";
+import { LogOut, MonitorPlay, MoreHorizontal, RotateCcw, Settings, Share2, UserCheck, UserPlus } from "lucide-react";
 
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 import { useShareAction } from "@/components/details/DetailHeaderBits";
 import LiquidButton from "@/components/LiquidButton";
+import { openSyncPanel, useSyncStatus } from "@/lib/android/appBridge";
 import { useFollowToggle } from "@/components/social/FollowButton";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { buildProfileShareCard } from "@/lib/profile/shareProfile";
@@ -68,7 +71,12 @@ const ACTIONS_EXPANDED = 0;
 const ACTIONS_SETTINGS = 1;
 const ACTIONS_MENU = 2;
 const ACTIONS_DENSE_STATS = 3;
+// Solo en la app de Android: tras Configuración + Sincronización + tres
+// puntos, Configuración pasa al menú y Sincronización de streaming sigue a la
+// vista (es la razón de ese botón) antes de recogerlo todo.
+const ACTIONS_SYNC_PANEL = 4;
 const SELF_LEVELS = [ACTIONS_EXPANDED, ACTIONS_SETTINGS, ACTIONS_MENU, ACTIONS_DENSE_STATS];
+const SELF_APP_LEVELS = [ACTIONS_EXPANDED, ACTIONS_SETTINGS, ACTIONS_SYNC_PANEL, ACTIONS_MENU, ACTIONS_DENSE_STATS];
 // En el perfil ajeno solo hay dos botones redondos: no se recogen, pero las
 // tarjetas sí pueden achicarse.
 const OTHER_LEVELS = [ACTIONS_EXPANDED, ACTIONS_DENSE_STATS];
@@ -82,12 +90,20 @@ const OTHER_LEVELS = [ACTIONS_EXPANDED, ACTIONS_DENSE_STATS];
  * contenedor de los botones que haya en cada momento; `statsRef`, la rejilla
  * de tarjetas, con `data-dense` según su tamaño.
  */
-function useCollapsedActions({ rowRef, nameRef, actionsRef, statsRef, levels, watch }) {
+function useCollapsedActions({ rowRef, nameRef, actionsRef, statsRef, levels, watch, pinned = 1 }) {
   const [level, setLevel] = useState(ACTIONS_EXPANDED);
   const widths = useRef({});
   const statsWidths = useRef({});
+  // Un botón más o menos a la vista (Sincronización de streaming aparece al
+  // detectar la app tras montar): los anchos guardados de cada nivel ya no
+  // valen.
+  const pinnedRef = useRef(pinned);
 
   useLayoutEffect(() => {
+    if (pinnedRef.current !== pinned) {
+      pinnedRef.current = pinned;
+      widths.current = {};
+    }
     const row = rowRef.current;
     const name = nameRef.current;
     const actions = actionsRef.current;
@@ -121,7 +137,9 @@ function useCollapsedActions({ rowRef, nameRef, actionsRef, statsRef, levels, wa
 
     // Ancho de los botones de un nivel: el guardado al verlo o, si aún no se
     // ha visto, una estimación en botones redondos (Configuración + tres
-    // puntos = dos; solo tres puntos = uno). `null` = no se sabe.
+    // puntos = dos; solo tres puntos = uno). `pinned` son los que se quedan a la
+    // vista con los tres puntos en el nivel intermedio (Configuración y, en la
+    // app de Android, Sincronización de streaming). `null` = no se sabe.
     const actionsWidthOf = (target) => {
       if (widths.current[target]) return widths.current[target];
       const button = actions.querySelector("button");
@@ -129,11 +147,12 @@ function useCollapsedActions({ rowRef, nameRef, actionsRef, statsRef, levels, wa
       const size = button.getBoundingClientRect().width;
       const gap = Number.parseFloat(getComputedStyle(actions).columnGap) || 0;
       if (target === ACTIONS_MENU) return size;
-      if (target === ACTIONS_SETTINGS) return size * 2 + gap;
+      if (target === ACTIONS_SETTINGS) return size * (pinned + 1) + gap * pinned;
+      if (target === ACTIONS_SYNC_PANEL) return size * 2 + gap;
       // Tarjetas compactas: los botones del nivel anterior.
       if (target === ACTIONS_DENSE_STATS) {
         return levels.includes(ACTIONS_SETTINGS)
-          ? widths.current[ACTIONS_SETTINGS] || size * 2 + gap
+          ? widths.current[ACTIONS_SETTINGS] || size * (pinned + 1) + gap * pinned
           : widths.current[ACTIONS_EXPANDED] || null;
       }
       return null;
@@ -159,7 +178,7 @@ function useCollapsedActions({ rowRef, nameRef, actionsRef, statsRef, levels, wa
       // tras Configuración + tres puntos se achican las tarjetas. Con ellas
       // debajo achicarlas no sirve y se recoge todo en el menú, como en móvil.
       const usable = levels.filter((value) =>
-        inline ? value !== ACTIONS_MENU : value !== ACTIONS_DENSE_STATS);
+        inline ? value !== ACTIONS_MENU && value !== ACTIONS_SYNC_PANEL : value !== ACTIONS_DENSE_STATS);
       const index = usable.indexOf(level);
       if (index >= 0) widths.current[level] = actions.getBoundingClientRect().width;
       // Con las tarjetas compactas los botones son los del nivel anterior.
@@ -231,7 +250,7 @@ function useCollapsedActions({ rowRef, nameRef, actionsRef, statsRef, levels, wa
       observer.disconnect();
     };
     // `watch`: lo que cambia el ancho del nombre o de los botones.
-  }, [rowRef, nameRef, actionsRef, statsRef, level, levels, watch]);
+  }, [rowRef, nameRef, actionsRef, statsRef, level, levels, watch, pinned]);
 
   return levels.includes(level) ? level : ACTIONS_EXPANDED;
 }
@@ -356,7 +375,11 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
   const follow = useFollowToggle({ username: user.username, following, setFollowing });
 
   const share = useProfileShare(profile);
-  const levels = isSelf ? SELF_LEVELS : OTHER_LEVELS;
+  // Dentro de la app de Android, acceso directo al panel de sincronización de
+  // streaming (antes solo desde Ajustes → Plataformas de streaming).
+  const androidSync = useSyncStatus();
+  const showSyncPanel = isSelf && androidSync.inApp;
+  const levels = isSelf ? (showSyncPanel ? SELF_APP_LEVELS : SELF_LEVELS) : OTHER_LEVELS;
   const level = useCollapsedActions({
     rowRef,
     nameRef,
@@ -364,8 +387,13 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
     statsRef,
     levels,
     watch: `${user.displayName}|${isSelf}|${following}`,
+    pinned: showSyncPanel ? 2 : 1,
   });
-  const collapsed = level === ACTIONS_SETTINGS || level === ACTIONS_MENU || (isSelf && level === ACTIONS_DENSE_STATS);
+  const collapsed =
+    level === ACTIONS_SETTINGS ||
+    level === ACTIONS_SYNC_PANEL ||
+    level === ACTIONS_MENU ||
+    (isSelf && level === ACTIONS_DENSE_STATS);
   useEffect(() => {
     if (!collapsed) setMenuOpen(false);
   }, [collapsed]);
@@ -399,6 +427,40 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
       <Settings className={HEADER_ICON_CLASS} />
     </LiquidButton>
   );
+
+  // Estado en un punto: verde si sincroniza, ámbar si está pausada o le falta
+  // vincular o el acceso a notificaciones. Con The Show Verse Sync instalada la
+  // sincronización es de ella y aquí no se sabe su estado: sin punto (el
+  // panel lleva a Sync).
+  const syncState = androidSync.status;
+  const syncTone = !syncState || syncState.delegatedToSyncApp
+    ? null
+    : syncState.paired && syncState.notificationAccess && !syncState.paused
+      ? "bg-emerald-400"
+      : "bg-amber-400";
+  const syncLabel = syncTone === "bg-amber-400"
+    ? "Sincronización de streaming (requiere atención)"
+    : "Sincronización de streaming";
+  const syncPanelButton = showSyncPanel ? (
+    <LiquidButton
+      onClick={openSyncPanel}
+      disabled={syncing}
+      activeColor="green"
+      groupId="profile-header-actions"
+      title={syncLabel}
+      aria-label={syncLabel}
+      liquidGlass
+      className={HEADER_BUTTON_CLASS}
+    >
+      <MonitorPlay className={HEADER_ICON_CLASS} />
+      {syncTone ? (
+        <span
+          aria-hidden="true"
+          className={`absolute right-[22%] top-[22%] h-2 w-2 rounded-full ring-2 ring-black/60 ${syncTone}`}
+        />
+      ) : null}
+    </LiquidButton>
+  ) : null;
 
   // Rejilla: nombre arriba y `subtitle` (@usuario y plan) debajo, en la
   // primera columna. Por debajo de 1024 los botones van en la segunda columna
@@ -440,10 +502,19 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
           <>
             {/* Configuración se queda a la vista mientras quepa (nivel
                 intermedio); el resto va al menú. */}
-            {level === ACTIONS_SETTINGS || level === ACTIONS_DENSE_STATS ? settingsButton : null}
+            {level === ACTIONS_SETTINGS || level === ACTIONS_DENSE_STATS ? (
+              <>
+                {settingsButton}
+                {syncPanelButton}
+              </>
+            ) : null}
+            {level === ACTIONS_SYNC_PANEL ? syncPanelButton : null}
             <ActionsMenu open={menuOpen} onOpenChange={setMenuOpen} buttonProps={share.warmProps}>
-              {level === ACTIONS_MENU ? (
+              {level === ACTIONS_MENU || level === ACTIONS_SYNC_PANEL ? (
                 <MenuItem icon={Settings} tone="text-teal-300" label="Configuración" onClick={fromMenu(openSettings)} disabled={syncing} />
+              ) : null}
+              {level === ACTIONS_MENU && showSyncPanel ? (
+                <MenuItem icon={MonitorPlay} tone="text-emerald-300" label={syncLabel} onClick={fromMenu(openSyncPanel)} disabled={syncing} />
               ) : null}
               <MenuItem icon={RotateCcw} tone="text-emerald-300" label="Sincronizar" onClick={fromMenu(onSync)} disabled={syncing} />
               <MenuItem icon={Share2} tone="text-sky-300" label="Compartir perfil" onClick={fromMenu(share.handleShare)} disabled={syncing} />
@@ -453,6 +524,7 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
         ) : isSelf ? (
           <>
             {settingsButton}
+            {syncPanelButton}
             <LiquidButton
               onClick={share.handleShare}
               {...share.warmProps}
