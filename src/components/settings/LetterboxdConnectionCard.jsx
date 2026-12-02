@@ -12,9 +12,13 @@
 //   - Envío a Letterboxd (opcional, apagado por defecto): las películas que
 //     marques aquí desde que lo actives salen solas a tu Letterboxd con la
 //     extensión y la sesión de letterboxd.com (backend/src/lib/letterboxdPush).
+//
+// La tarjeta enseña dos filas con su interruptor, como el resto de Ajustes:
+// «Traer de Letterboxd» (metadata.pull: apagado, ni el RSS periódico ni la
+// exportación diaria traen nada) y «Enviar a Letterboxd» (metadata.push).
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { DownloadCloud, History, Loader2, Puzzle, RefreshCw, Send, Unlink } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, DownloadCloud, Loader2, Puzzle, RefreshCw, Send, Unlink } from "lucide-react";
 import {
   detectShowVerseExtension,
   requestLetterboxdPush,
@@ -225,9 +229,28 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
   // historial con la exportación sin esperar (el RSS solo da lo último).
   useEffect(() => {
     if (autoTriedRef.current || !hasExtension || !connection?.connected || connection.extensionSync) return;
+    if (connection.pull?.enabled === false) return;
     autoTriedRef.current = true;
     void syncWithExtension();
   }, [connection, hasExtension, syncWithExtension]);
+
+  const togglePull = useCallback(
+    async (enabled) => {
+      const json = await run("pull", "/api/letterboxd/connection/pull", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      if (json) {
+        setMessage(
+          enabled
+            ? "Traer de Letterboxd activado: tu diario volverá a llegar solo."
+            : "Traer de Letterboxd desactivado. Lo ya importado se queda en tu cuenta.",
+        );
+      }
+    },
+    [run],
+  );
 
   const togglePush = useCallback(
     async (enabled) => {
@@ -274,6 +297,13 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
     if (json) setMessage("Letterboxd desconectado. Lo ya importado se queda en tu cuenta.");
   }, [run]);
 
+  // «Traer ahora»: con la extensión, el historial completo (incluye lo del
+  // RSS); sin ella, solo el RSS.
+  const pullNow = useCallback(() => {
+    if (hasExtension) return syncWithExtension({ full: true, confirm: true });
+    return syncNow();
+  }, [hasExtension, syncNow, syncWithExtension]);
+
   const connected = Boolean(connection?.connected);
   const extensionDone = connection?.extensionSync || null;
   const extRunning = Boolean(extSync);
@@ -281,6 +311,23 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
   const lastResult = connection?.lastResult || null;
   const push = connection?.push || null;
   const pushOn = Boolean(push?.enabled);
+  const pullOn = connection?.pull?.enabled !== false;
+  const pulling = extRunning || busy === "sync" || busy === "preview";
+  const noExtension = hasExtension === false;
+
+  const rssStatus = connection?.lastError
+    ? `con error: ${connection.lastError}`
+    : lastResult
+      ? describeCounts(lastResult)
+        ? `${describeCounts(lastResult)}${lastResult.edited ? ` (${plural(lastResult.edited, "entrada editada", "entradas editadas")})` : ""}`
+        : "nada nuevo"
+      : "";
+  const extDate = formatSyncDate(extensionDone?.finishedAt);
+
+  const smallBtn =
+    "inline-flex min-h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white/5 px-3 text-xs font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60";
+  const linkBtn =
+    "inline-flex min-h-8 items-center gap-1.5 text-xs font-bold text-zinc-400 underline-offset-4 transition hover:text-white hover:underline";
 
   return (
     <div className={`${className} rounded-3xl p-5 sm:p-6 flex flex-col gap-4`}>
@@ -293,239 +340,202 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
             <h3 className="text-base font-extrabold text-white tracking-wide">Letterboxd</h3>
             {connected ? (
               <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                Sincronizado
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                Conectado
               </span>
             ) : (
               <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
-                Automático
+                Sin conectar
               </span>
             )}
           </div>
           <p className="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
             {connected ? (
-              <>
-                Conectado como{" "}
-                <a
-                  href={`https://letterboxd.com/${connection.username}/`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-bold text-zinc-200 hover:text-white"
-                >
-                  @{connection.username}
-                </a>
-                . Tu diario se sincroniza por RSS cada pocas horas
-                {lastSync ? ` · última revisión ${lastSync}` : ""}.
-              </>
-            ) : (
-              "Escribe tu usuario y lo que registres en tu diario de Letterboxd llegará solo por RSS: visionados, rewatches, puntuaciones, «me gusta» (a Favoritas) y reseñas. Tu perfil tiene que ser público."
-            )}
-          </p>
-        </div>
-      </div>
-
-      {connected && !extRunning && lastResult && !connection?.lastError && (
-        <p className="text-xs text-zinc-400">
-          <span className="font-bold text-zinc-200">Última revisión del RSS:</span>{" "}
-          {describeCounts(lastResult)
-            ? `${describeCounts(lastResult)}${lastResult.edited ? ` (${plural(lastResult.edited, "entrada editada", "entradas editadas")})` : ""}.`
-            : "sin entradas nuevas."}
-        </p>
-      )}
-      {connected && extRunning && (
-        <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 text-xs" aria-live="polite">
-          <p className="flex items-center gap-2 font-bold text-zinc-200">
-            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-400" aria-hidden="true" />
-            {describeExtensionSync(extSync)}
-          </p>
-          <progress
-            {...(extSync.total ? { value: extSync.done || 0, max: extSync.total } : {})}
-            aria-label="Progreso de la sincronización completa"
-            className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full accent-emerald-400 [&::-moz-progress-bar]:bg-emerald-400 [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-emerald-400"
-          />
-          <p className="mt-1.5 text-zinc-500">Con la exportación oficial de Letterboxd. Deja esta página abierta hasta que termine.</p>
-        </div>
-      )}
-      {connected && !extRunning && extensionDone && (
-        <p className="text-xs text-zinc-400">
-          <span className="font-bold text-emerald-300">Historial completo sincronizado</span>
-          {` · ${Number(extensionDone.films || 0).toLocaleString("es-ES")} películas en tu exportación de Letterboxd`}
-          {formatSyncDate(extensionDone.finishedAt) ? ` (${formatSyncDate(extensionDone.finishedAt)})` : ""}. Se repite solo cada día al abrir The Show Verse en este navegador.
-        </p>
-      )}
-      {connected && !extRunning && !extensionDone && (
-        <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 text-xs text-zinc-300">
-          <p className="font-bold text-zinc-100">
-            El RSS solo trae tus últimas ~50 entradas del diario y no incluye la watchlist.
-          </p>
-          {hasExtension ? (
-            <p className="mt-1 leading-relaxed">
-              Pulsa <strong className="text-white">Sincronizar todo el historial</strong>: la extensión descargará tu
-              exportación oficial de Letterboxd (historial, puntuaciones, reseñas, favoritas y watchlist) con la sesión de
-              letterboxd.com de este navegador.
-            </p>
-          ) : (
-            <p className="mt-1 leading-relaxed">
-              Para traer todo tu historial y tu watchlist (Pendientes), importa el ZIP de tu exportación o instala la extensión de The Show Verse
-              (versión 3.2 o posterior) con la sesión de letterboxd.com iniciada en este navegador.
-            </p>
-          )}
-          {!hasExtension && EXTENSION_INSTALL_URL && (
-            <a
-              href={EXTENSION_INSTALL_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-2.5 inline-flex min-h-9 items-center gap-2 rounded-xl bg-white px-4 font-bold text-black transition hover:bg-zinc-200"
-            >
-              <Puzzle className="h-4 w-4" aria-hidden="true" />
-              Instalar la extensión
-            </a>
-          )}
-        </div>
-      )}
-
-      {connected && (
-        <div className="rounded-2xl bg-white/[0.03] border border-white/5 p-3.5 text-xs text-zinc-300 flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="font-bold text-zinc-100">Enviar también a Letterboxd</p>
-            <p className="mt-1 leading-relaxed text-zinc-400">
-              Las películas que veas, puntúes, marques como favoritas o añadas a Pendientes aquí, y tus reseñas,
-              se registran solas en tu Letterboxd con la extensión y la sesión de letterboxd.com de este navegador.
-              Solo películas y solo desde que lo actives.
-            </p>
-            {pushOn && (
-              <p className="mt-1.5 text-zinc-400">
-                {push.pending ? `${plural(push.pending, "envío pendiente", "envíos pendientes")}` : "Nada pendiente"}
-                {formatSyncDate(push.lastSentAt) ? ` · último envío ${formatSyncDate(push.lastSentAt)}` : ""}
-                {push.failed ? ` · ${plural(push.failed, "fallido", "fallidos")}` : ""}
-                {!hasExtension && hasExtension !== null ? " · necesita la extensión en este navegador" : ""}
-              </p>
-            )}
-            {pushOn && push.lastError && (
-              <p className="mt-1 font-bold text-amber-300/90">Último error: {push.lastError}</p>
-            )}
-            {pushOn && hasExtension && (
-              <button
-                type="button"
-                data-online-only="true"
-                onClick={pushNow}
-                disabled={Boolean(busy) || extRunning}
-                className="mt-2.5 inline-flex min-h-9 items-center gap-2 rounded-xl bg-white/5 px-4 font-bold text-white transition hover:bg-white/10 disabled:opacity-60"
+              <a
+                href={`https://letterboxd.com/${connection.username}/`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-bold text-zinc-200 hover:text-white"
               >
-                {busy === "push-now" ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Send className="h-4 w-4" aria-hidden="true" />
-                )}
-                {busy === "push-now" ? "Enviando…" : "Enviar ahora"}
-              </button>
+                @{connection.username}
+              </a>
+            ) : (
+              <>Tu usuario de Letterboxd<span className="hidden sm:inline"> para traer tu diario y, si quieres, enviar lo que marques aquí</span>. Perfil público.</>
             )}
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={pushOn}
-            aria-label="Enviar a Letterboxd"
-            data-online-only="true"
-            disabled={Boolean(busy)}
-            onClick={() => togglePush(!pushOn)}
-            className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60 ${
-              pushOn ? "bg-emerald-500/80 shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "bg-white/10"
-            }`}
-          >
-            <span
-              className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-md transition-all duration-300 ${pushOn ? "left-6" : "left-1"}`}
-            />
-          </button>
+          </p>
         </div>
-      )}
-
-      {connected ? (
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-          <button
-            type="button"
-            data-online-only="true"
-            onClick={syncNow}
-            disabled={Boolean(busy) || extRunning}
-            className="flex-1 inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/5 px-4 text-xs sm:text-sm font-bold text-white transition hover:bg-white/10 disabled:opacity-60"
-          >
-            {busy === "sync" || busy === "preview" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-4 w-4" aria-hidden="true" />}
-            Sincronizar ahora
-          </button>
-          {hasExtension && (
-            <button
-              type="button"
-              data-online-only="true"
-              onClick={() => syncWithExtension({ full: true, confirm: true })}
-              disabled={Boolean(busy) || extRunning}
-              className="flex-1 inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/5 px-4 text-xs sm:text-sm font-bold text-white transition hover:bg-white/10 disabled:opacity-60"
-            >
-              {extRunning ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <History className="h-4 w-4" aria-hidden="true" />}
-              Sincronizar todo el historial
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onOpenImport}
-            className="flex-1 inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/5 px-4 text-xs sm:text-sm font-bold text-white transition hover:bg-white/10"
-          >
-            <DownloadCloud className="h-4 w-4" aria-hidden="true" />
-            Importar ZIP
-          </button>
+        {connected && (
           <button
             type="button"
             data-online-only="true"
             onClick={disconnect}
             disabled={Boolean(busy) || extRunning}
-            className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/5 px-4 text-xs sm:text-sm font-bold text-red-300 transition hover:bg-red-500/10 disabled:opacity-60"
+            aria-label="Desconectar"
+            title="Desconectar"
+            className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center gap-2 self-start shrink-0 disabled:opacity-60"
           >
-            {busy === "disconnect" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Unlink className="h-4 w-4" aria-hidden="true" />}
-            Desconectar
+            {busy === "disconnect" ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Unlink className="h-4 w-4 sm:hidden" aria-hidden="true" />
+            )}
+            <span className="hidden sm:inline">Desconectar</span>
           </button>
+        )}
+      </div>
+
+      {connected ? (
+        <div className="overflow-hidden rounded-2xl border border-white/5 bg-white/[0.03] divide-y divide-white/5">
+          <SyncRow
+            id={`${inputId}-pull`}
+            icon={ArrowDownToLine}
+            title="Traer de Letterboxd"
+            description={<>Visionados, notas y reseñas<span className="hidden sm:inline">, «me gusta» y watchlist, sin tocar lo que ya tienes</span>.</>}
+            checked={pullOn}
+            disabled={Boolean(busy) || extRunning}
+            onChange={togglePull}
+          >
+            {extRunning ? (
+              <div aria-live="polite">
+                <p className="flex items-center gap-2 font-bold text-zinc-200">
+                  <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-400" aria-hidden="true" />
+                  {describeExtensionSync(extSync)}
+                </p>
+                <progress
+                  {...(extSync.total ? { value: extSync.done || 0, max: extSync.total } : {})}
+                  aria-label="Progreso de la sincronización completa"
+                  className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full accent-emerald-400 [&::-moz-progress-bar]:bg-emerald-400 [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-emerald-400"
+                />
+                <p className="mt-1.5 text-zinc-500">Deja esta página abierta hasta que termine.</p>
+              </div>
+            ) : pullOn ? (
+              <dl className="grid gap-1.5">
+                <div>
+                  <dt className="inline font-bold text-zinc-300">Diario reciente</dt>
+                  <dd className="inline text-zinc-500">
+                    <span className="hidden sm:inline"> · cada pocas horas</span>
+                    {lastSync ? ` · ${lastSync}` : ""}
+                    {rssStatus ? `: ` : ""}
+                    {rssStatus && (
+                      <span className={connection?.lastError ? "font-bold text-amber-300/90" : ""}>{rssStatus}</span>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="inline font-bold text-zinc-300">Historial completo</dt>
+                  <dd className="inline text-zinc-500">
+                    {extensionDone ? (
+                      <>
+                        <span className="hidden sm:inline"> · cada día</span>
+                        {` · ${Number(extensionDone.films || 0).toLocaleString("es-ES")} películas${extDate ? ` · ${extDate}` : ""}`}
+                      </>
+                    ) : noExtension ? (
+                      " · necesita la extensión"
+                    ) : (
+                      " · cada día con la extensión"
+                    )}
+                  </dd>
+                </div>
+              </dl>
+            ) : null}
+            <div className={`${pullOn || extRunning ? "mt-3 " : ""}flex flex-wrap items-center gap-x-4 gap-y-2`}>
+              {pullOn && (
+                <button
+                  type="button"
+                  data-online-only="true"
+                  onClick={pullNow}
+                  disabled={Boolean(busy) || extRunning || hasExtension === null}
+                  className={smallBtn}
+                >
+                  {pulling ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
+                  Traer ahora
+                </button>
+              )}
+              {pullOn && noExtension && EXTENSION_INSTALL_URL && (
+                <a href={EXTENSION_INSTALL_URL} target="_blank" rel="noopener noreferrer" className={smallBtn}>
+                  <Puzzle className="h-3.5 w-3.5" aria-hidden="true" />
+                  Instalar la extensión
+                </a>
+              )}
+              <button type="button" onClick={onOpenImport} className={linkBtn}>
+                <DownloadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+                Subir el ZIP de tu exportación
+              </button>
+            </div>
+          </SyncRow>
+
+          <SyncRow
+            id={`${inputId}-push`}
+            icon={ArrowUpFromLine}
+            title="Enviar a Letterboxd"
+            description={<>Lo que marques aquí<span className="hidden sm:inline">, con la extensión. Solo películas</span>.</>}
+            checked={pushOn}
+            disabled={Boolean(busy)}
+            onChange={togglePush}
+          >
+            {pushOn ? (
+              <>
+                <p className="text-zinc-500">
+                  {push.pending ? plural(push.pending, "envío pendiente", "envíos pendientes") : "Nada pendiente"}
+                  {formatSyncDate(push.lastSentAt) ? ` · último envío ${formatSyncDate(push.lastSentAt)}` : ""}
+                  {push.failed ? ` · ${plural(push.failed, "fallido", "fallidos")}` : ""}
+                  {noExtension ? " · necesita la extensión" : ""}
+                </p>
+                {push.lastError && <p className="mt-1 font-bold text-amber-300/90">Último error: {push.lastError}</p>}
+                {hasExtension && (push.pending > 0 || push.failed > 0) && (
+                  <button
+                    type="button"
+                    data-online-only="true"
+                    onClick={pushNow}
+                    disabled={Boolean(busy) || extRunning}
+                    className={`mt-3 ${smallBtn}`}
+                  >
+                    {busy === "push-now" ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />}
+                    {busy === "push-now" ? "Enviando…" : "Enviar ahora"}
+                  </button>
+                )}
+              </>
+            ) : null}
+          </SyncRow>
         </div>
       ) : (
-        <form onSubmit={connect} className="flex flex-col gap-2 sm:flex-row">
-          <label htmlFor={inputId} className="sr-only">
-            Usuario de Letterboxd
-          </label>
-          <div className="flex min-h-10 flex-1 items-center rounded-xl bg-white/5 px-3 focus-within:ring-2 focus-within:ring-emerald-400/60">
-            <span className="text-sm text-zinc-500" aria-hidden="true">@</span>
-            <input
-              id={inputId}
-              type="text"
-              value={username}
-              onChange={(event) => setUsername(event.target.value)}
-              placeholder="usuario o enlace del perfil"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              disabled={!connection || Boolean(busy)}
-              className="min-w-0 flex-1 bg-transparent px-1.5 py-2 text-sm text-white placeholder:text-zinc-500 outline-none"
-            />
-          </div>
-          <button
-            type="submit"
-            data-online-only="true"
-            disabled={!connection || Boolean(busy) || !username.trim()}
-            className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 text-xs sm:text-sm font-bold text-black transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {busy === "connect" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-            Conectar
+        <div className="flex flex-col gap-2.5">
+          <form onSubmit={connect} className="flex flex-col gap-2 sm:flex-row">
+            <label htmlFor={inputId} className="sr-only">
+              Usuario de Letterboxd
+            </label>
+            <div className="flex min-h-10 flex-1 items-center rounded-xl bg-white/5 px-3 focus-within:ring-2 focus-within:ring-emerald-400/60">
+              <span className="text-sm text-zinc-500" aria-hidden="true">@</span>
+              <input
+                id={inputId}
+                type="text"
+                value={username}
+                onChange={(event) => setUsername(event.target.value)}
+                placeholder="usuario o enlace del perfil"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                disabled={!connection || Boolean(busy)}
+                className="min-w-0 flex-1 bg-transparent px-1.5 py-2 text-sm text-white placeholder:text-zinc-500 outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              data-online-only="true"
+              disabled={!connection || Boolean(busy) || !username.trim()}
+              className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 text-xs sm:text-sm font-bold text-black transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {busy === "connect" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+              Conectar
+            </button>
+          </form>
+          <button type="button" onClick={onOpenImport} className={`self-start ${linkBtn}`}>
+            <DownloadCloud className="h-3.5 w-3.5" aria-hidden="true" />
+            ¿Prefieres no conectar? Sube el ZIP de tu exportación
           </button>
-          <button
-            type="button"
-            onClick={onOpenImport}
-            className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white/5 px-4 text-xs sm:text-sm font-bold text-white transition hover:bg-white/10"
-          >
-            <DownloadCloud className="h-4 w-4" aria-hidden="true" />
-            Importar ZIP
-          </button>
-        </form>
+        </div>
       )}
 
-      {connected && connection?.lastError && !message && !error && (
-        <p className="text-xs font-bold text-amber-300/90">Última revisión con error: {connection.lastError}</p>
-      )}
       {message && (
         <p className="text-xs font-bold text-emerald-300" aria-live="polite">
           {message}
@@ -546,5 +556,49 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
         onClose={() => answerConfirm(false)}
       />
     </div>
+  );
+}
+
+// Una fila de la tarjeta: icono, título, qué hace y su interruptor, con el
+// estado y las acciones de esa dirección debajo. Mismo interruptor que las
+// filas de Ajustes (ToggleRow).
+function SyncRow({ id, icon: Icon, title, description, checked, disabled, onChange, children }) {
+  return (
+    <section aria-labelledby={id} className="p-4 sm:p-5 text-xs text-zinc-300">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-4">
+          <div
+            className={`h-10 w-10 shrink-0 rounded-xl flex items-center justify-center transition-colors duration-300 ${
+              checked ? "bg-emerald-500/10 text-emerald-400" : "bg-white/5 text-zinc-500"
+            }`}
+          >
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h4 id={id} className="text-sm font-bold text-white tracking-wide">
+              {title}
+            </h4>
+            <p className="mt-0.5 sm:mt-1 text-[11px] sm:text-sm text-zinc-500 sm:text-zinc-400 leading-snug sm:leading-relaxed">{description}</p>
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={checked}
+          aria-labelledby={id}
+          data-online-only="true"
+          disabled={disabled}
+          onClick={() => onChange(!checked)}
+          className={`relative mt-1 h-8 w-14 shrink-0 rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60 ${
+            checked ? "bg-emerald-500/80 shadow-[0_0_12px_rgba(16,185,129,0.3)]" : "bg-white/10"
+          }`}
+        >
+          <span
+            className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow-md transition-all duration-300 ${checked ? "left-7" : "left-1"}`}
+          />
+        </button>
+      </div>
+      {children && <div className="mt-3 sm:pl-14">{children}</div>}
+    </section>
   );
 }

@@ -13,12 +13,12 @@ const n = (value) => Number(value || 0).toLocaleString("es-ES");
 
 const KINDS = {
   rss: {
-    title: "Sincronizar ahora",
+    title: "Traer de Letterboxd",
     Icon: RefreshCw,
     text: "Se leen las últimas entradas de tu diario de Letterboxd y se añade a tu cuenta solo lo que aún no tienes.",
   },
   full: {
-    title: "Sincronizar todo el historial",
+    title: "Traer de Letterboxd",
     Icon: History,
     text: "Se importa tu exportación completa de Letterboxd y se añade a tu cuenta solo lo que aún no tienes.",
   },
@@ -37,7 +37,7 @@ const COUNTS = [
  * entraría (simulado antes, sin escribir nada). Mismo diseño que la
  * confirmación de quitar de favoritos (ListToggleConfirmModal).
  *
- * `kind`: "rss" (Sincronizar ahora) | "full" (todo el historial).
+ * `kind`: "rss" («Traer ahora» sin extensión) | "full" (con extensión: todo el historial).
  * `preview`: { history, ratings, favorites, watchlist, reviews, titleCount,
  * titles: [{ tmdbId, mediaType, title }], missing }.
  */

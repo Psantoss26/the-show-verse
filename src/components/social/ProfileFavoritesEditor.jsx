@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import OptimizedImage from "@/components/OptimizedImage";
 import Link from "next/link";
-import { Search, Trash2, Plus, Loader2, ImageOff, Check, Film, Tv, Lock } from "lucide-react";
+import { Search, Plus, Loader2, ImageOff, Check, Film, Tv, Lock } from "lucide-react";
+import CardDeleteButton from "@/components/ui/CardDeleteButton";
 import useEntitlements from "@/hooks/useEntitlements";
 import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
 
@@ -151,12 +152,11 @@ function FavoriteRow({ type, items, loaded, maxAllowed, onRemove, onReorder, onA
                 onPointerUp={onPointerEnd}
                 onPointerCancel={clearDrag}
                 onDragStart={(event) => event.preventDefault()}
-                // Mismo acabado que las tarjetas de la página Favoritos (con
-                // esquinas algo más cerradas, `rounded-md`, por su menor
-                // tamaño): sin borde en reposo y un borde INTERIOR rojo de
-                // 2,5px al señalarla (capa superior, no recorta la imagen). Ese
-                // mismo borde marca el destino al arrastrar.
-                className={`group relative aspect-[2/3] touch-none overflow-hidden rounded-md bg-zinc-900 shadow-md transition-[transform,opacity] duration-150 select-none ${
+                // Mismo hover que las filas de películas y series favoritas
+                // del Perfil (PosterTile con `sheen`): sin borde, solo el
+                // brillo diagonal `.sv-card-sheen` al señalarla. El borde
+                // interior queda solo para marcar el destino al arrastrar.
+                className={`sv-card-sheen group relative aspect-[2/3] touch-none overflow-hidden rounded-md bg-zinc-900 shadow-md transition-[transform,opacity] duration-150 select-none ${
                   draggingKey === itemKey
                     ? "z-10 scale-[0.96] cursor-grabbing opacity-45"
                     : dropTargetKey === itemKey
@@ -181,23 +181,27 @@ function FavoriteRow({ type, items, loaded, maxAllowed, onRemove, onReorder, onA
                   className={`pointer-events-none absolute inset-0 z-10 rounded-[inherit] transition-shadow duration-300 ${
                     dropTargetKey === itemKey || draggingKey === itemKey
                       ? "shadow-[inset_0_0_0_2.5px_rgba(239,68,68,0.95)]"
-                      : "group-hover:shadow-[inset_0_0_0_2.5px_rgba(239,68,68,0.95)]"
+                      : ""
                   }`}
                 />
-                <button
-                  type="button"
+                {/* Indicador común de eliminar (`CardDeleteButton`, el de
+                    Continuar viendo e Historial). Aparece al señalar la
+                    tarjeta o, en táctil, al tocarla (en móvil las portadas son
+                    pequeñas y siempre visible tapaba media portada). */}
+                <CardDeleteButton
+                  size="sm"
                   onPointerDown={(event) => event.stopPropagation()}
                   onClick={(event) => {
                     event.stopPropagation();
                     onRemove(item);
                   }}
-                  aria-label={`Quitar ${item.title || label}`}
-                  className={`absolute right-1 top-1 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/75 text-white shadow-lg backdrop-blur-sm transition-all hover:bg-red-500 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/90 ${
-                    deleteArmed ? "scale-100 opacity-100" : "scale-90 opacity-0 group-hover:scale-100 group-hover:opacity-100"
+                  label={`Quitar ${item.title || label}`}
+                  className={`absolute right-1.5 top-1.5 z-20 origin-center transform-gpu focus-visible:scale-100 focus-visible:opacity-100 ${
+                    deleteArmed
+                      ? "scale-100 opacity-100"
+                      : "scale-75 opacity-0 group-hover:scale-100 group-hover:opacity-100"
                   }`}
-                >
-                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                />
               </div>
             );
           }

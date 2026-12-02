@@ -1,6 +1,7 @@
 "use client";
 
 
+import CardDeleteButton from "@/components/ui/CardDeleteButton";
 import OptimizedImage from "@/components/OptimizedImage";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo, startTransition } from "react";
@@ -805,44 +806,6 @@ function getDetailsHref(entry) {
   return `/details/${mediaType}/${tmdbId}`;
 }
 
-const HISTORY_INDICATOR_COLORS = {
-  emerald: "bg-emerald-500/15 border-emerald-500/30 text-emerald-300",
-  light: "bg-zinc-100/15 border-white/25 text-zinc-100",
-  purple: "bg-purple-500/15 border-purple-500/30 text-purple-300",
-  red: "bg-red-500/15 border-red-500/30 text-red-300",
-  sky: "bg-sky-500/15 border-sky-500/30 text-sky-300",
-};
-
-function getHistoryIndicatorClass({
-  side = "left",
-  compact = false,
-  color = "emerald",
-  visibility = "hover",
-  interactive = false,
-}) {
-  const sideClass =
-    side === "right"
-      ? "right-0 rounded-bl-2xl border-l origin-top-right"
-      : "left-0 rounded-br-2xl border-r origin-top-left";
-  const paddingClass = compact ? "p-1.5 sm:p-2" : "p-2 sm:p-2.5";
-  const visibilityClass =
-    visibility === "always"
-      ? "flex opacity-100 scale-100"
-      : visibility === "mobile-edit"
-        ? "flex opacity-100 scale-100 lg:scale-0 lg:opacity-0 lg:group-hover:scale-100 lg:group-hover:opacity-100"
-        : "hidden lg:flex lg:scale-0 lg:opacity-0 lg:group-hover:scale-100 lg:group-hover:opacity-100";
-
-  return [
-    "items-center justify-center absolute top-0 z-20 border-b backdrop-blur-md shadow-sm",
-    paddingClass,
-    sideClass,
-    "transition-all duration-300 ease-out transform-gpu",
-    visibilityClass,
-    HISTORY_INDICATOR_COLORS[color] || HISTORY_INDICATOR_COLORS.emerald,
-    interactive ? "pointer-events-auto" : "pointer-events-none",
-  ].join(" ");
-}
-
 function HistoryGroupedEpisodesIndicator({ count, compact = false, className = "" }) {
   return (
     <div
@@ -857,38 +820,28 @@ function HistoryGroupedEpisodesIndicator({ count, compact = false, className = "
   );
 }
 
+// Papelera sobre la tarjeta en modo edición: el indicador común
+// `CardDeleteButton` (el de Continuar viendo). Siempre visible en móvil; en
+// escritorio, al señalar la tarjeta.
 function HistoryCornerIndicator({
   editMode,
   confirmDel,
   onDelete,
   compact = false,
 }) {
-  if (confirmDel) return null;
+  if (confirmDel || !editMode) return null;
 
-  if (editMode) {
-    return (
-      <button data-online-only="true"
-        onClick={onDelete}
-        className={`${getHistoryIndicatorClass({
-          side: "right",
-          compact,
-          color: "red",
-          visibility: "mobile-edit",
-          interactive: true,
-        })} hover:bg-red-500/30 hover:text-red-200`}
-        title="Borrar"
-        aria-label="Borrar"
-      >
-        <Trash2
-          className={
-            compact ? "w-3.5 h-3.5 sm:w-4 sm:h-4" : "w-4 h-4 sm:w-[18px] sm:h-[18px]"
-          }
-        />
-      </button>
-    );
-  }
-
-  return null;
+  return (
+    <CardDeleteButton
+      data-online-only="true"
+      onClick={onDelete}
+      label="Borrar del historial"
+      size={compact ? "sm" : "md"}
+      className={`pointer-events-auto absolute z-20 origin-center transform-gpu scale-100 opacity-100 lg:scale-75 lg:opacity-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 focus-visible:scale-100 focus-visible:opacity-100 ${
+        compact ? "right-1.5 top-1.5" : "right-2 top-2"
+      }`}
+    />
+  );
 }
 
 function normalizeHistoryResponse(json) {

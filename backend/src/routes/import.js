@@ -33,6 +33,7 @@ import {
   deleteLetterboxdAccount,
   getLetterboxdAccount,
   letterboxdConnectionView,
+  setLetterboxdPull,
   previewLetterboxdSync,
   recordLetterboxdExtensionSync,
   saveLetterboxdAccount,
@@ -1232,6 +1233,16 @@ export default async function importRoutes(fastify) {
     const account = await getLetterboxdAccount(req.user.id);
     if (!account) return reply.status(404).send({ error: 'Letterboxd no está conectado.' });
     await setLetterboxdPush(account, req.body?.enabled === true);
+    const updated = await getLetterboxdAccount(req.user.id);
+    return reply.send({ ...letterboxdConnectionView(updated), push: await letterboxdPushView(updated) });
+  });
+
+  // PUT /import/letterboxd/connection/pull { enabled } - traer de Letterboxd
+  // solo (RSS cada pocas horas y exportación diaria con la extensión).
+  fastify.put('/letterboxd/connection/pull', async (req, reply) => {
+    const account = await getLetterboxdAccount(req.user.id);
+    if (!account) return reply.status(404).send({ error: 'Letterboxd no está conectado.' });
+    await setLetterboxdPull(account, req.body?.enabled === true);
     const updated = await getLetterboxdAccount(req.user.id);
     return reply.send({ ...letterboxdConnectionView(updated), push: await letterboxdPushView(updated) });
   });

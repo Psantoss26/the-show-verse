@@ -77,7 +77,23 @@ export function letterboxdConnectionView(account) {
     lastResult: meta.lastResult || null,
     lastError: meta.lastError || null,
     extensionSync: meta.extensionSync || null,
+    pull: { enabled: letterboxdPullEnabled(account) },
   };
+}
+
+/**
+ * «Traer de Letterboxd»: si está apagado, ni la pasada periódica del RSS ni
+ * la exportación diaria de la extensión traen nada. Sin el campo (cuentas de
+ * antes de la opción) cuenta como encendido.
+ */
+export function letterboxdPullEnabled(account) {
+  return account?.metadata?.pull?.enabled !== false;
+}
+
+export async function setLetterboxdPull(account, enabled) {
+  const pull = { enabled: enabled === true };
+  await patchMetadata(account.id, { pull });
+  return pull;
 }
 
 /**
@@ -391,7 +407,7 @@ export async function syncAllLetterboxdAccounts(log) {
   let history = 0;
   let failed = 0;
   for (const account of accounts) {
-    if (!account.metadata?.username) continue;
+    if (!account.metadata?.username || !letterboxdPullEnabled(account)) continue;
     const result = await syncLetterboxdAccount(account);
     if (result.ok) history += result.history;
     else failed += 1;

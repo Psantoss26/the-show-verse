@@ -1,4 +1,4 @@
-// POST /api/letterboxd/sync/preview - qué traería «Sincronizar ahora», sin escribir.
+// POST /api/letterboxd/sync/preview - qué traería «Traer ahora» por RSS, sin escribir.
 import { NextResponse } from "next/server";
 import {
   backendFetchJson,

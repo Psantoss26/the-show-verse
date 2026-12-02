@@ -365,8 +365,9 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | `GET` | `/v1/import/letterboxd/connection` | Cuenta de Letterboxd vinculada |
 | `POST` | `/v1/import/letterboxd/connection` | Vincula un usuario de Letterboxd (sincronizacion por RSS) |
 | `DELETE` | `/v1/import/letterboxd/connection` | Desvincula |
-| `POST` | `/v1/import/letterboxd/sync` | "Sincronizar ahora" (lee el RSS; tambien corre cada pocas horas) |
-| `POST` | `/v1/import/letterboxd/sync/preview` | Simula "Sincronizar ahora" sin escribir: recuentos y titulos que entrarian (para el aviso de confirmacion) |
+| `PUT` | `/v1/import/letterboxd/connection/pull` | `{ enabled }`: enciende o apaga «Traer de Letterboxd» (RSS periodico y exportacion diaria; apagado, la pasada periodica salta la cuenta) |
+| `POST` | `/v1/import/letterboxd/sync` | "Traer ahora" sin la extension (lee el RSS; tambien corre cada pocas horas) |
+| `POST` | `/v1/import/letterboxd/sync/preview` | Simula esa lectura del RSS sin escribir: recuentos y titulos que entrarian (para el aviso de confirmacion) |
 | `POST` | `/v1/import/letterboxd/extension-sync` | Sincronizacion enviada por la extension |
 | `PUT` | `/v1/import/letterboxd/connection/push` | `{ enabled }`: activa o apaga el envio a Letterboxd (apagarlo vacia lo pendiente) |
 | `GET` | `/v1/letterboxd/outbox` | Cola de envios a Letterboxd para la extension (Bearer = token de sincronizacion). `{ enabled, items }`; vacia con la opcion apagada |

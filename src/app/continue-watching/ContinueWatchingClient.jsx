@@ -1,5 +1,6 @@
 "use client";
 
+import CardDeleteButton from "@/components/ui/CardDeleteButton";
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
 import OptimizedImage from "@/components/OptimizedImage";
@@ -549,37 +550,8 @@ function DropdownMenuItem({ active, onClick, children }) {
 // ----------------------------
 // TARJETA (posición de reproducción)
 // ----------------------------
-// Botón rojo de papelera que aparece en "modo borrar" (mismo gesto que el
-// Historial). Se posiciona con `className` según la vista.
-function DeleteTrigger({ onClick, className = "" }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title="Quitar de Continuar viendo"
-      aria-label="Quitar de Continuar viendo"
-      className={`flex items-center justify-center rounded-full bg-black/50 text-red-400 shadow-lg backdrop-blur-md border border-white/10 hover:bg-red-500/30 hover:text-red-200 transition-colors ${className}`}
-    >
-      <Trash2 className="w-4 h-4" />
-    </button>
-  );
-}
-
-// Botón verde de "terminado" en el modo finalizar: da la entrada por vista
-// (sale de la lista y pasa al Historial).
-function CompleteTrigger({ onClick, className = "" }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title="Marcar como finalizado"
-      aria-label="Marcar como finalizado"
-      className={`flex items-center justify-center rounded-full bg-black/50 text-emerald-400 shadow-lg backdrop-blur-md border border-white/10 hover:bg-emerald-500/30 hover:text-emerald-200 transition-colors ${className}`}
-    >
-      <Check className="w-4 h-4" />
-    </button>
-  );
-}
+// Botón de papelera (modo borrar) o ✓ (modo finalizar) sobre la tarjeta: el
+// indicador común `CardDeleteButton`, el mismo de Historial y Ajustes.
 
 // Botones de modo de la barra (papelera / ✓): cada uno activa su modo y, si ya
 // está activo, lo cierra (pasa a ✕). Los dos modos son excluyentes.
@@ -774,11 +746,22 @@ const ProgressCard = memo(function ProgressCard({
   };
   const handleTrash = askConfirm("remove");
   const handleFinish = askConfirm("complete");
-  const editTrigger = (className) =>
+  const editTrigger = (className, size = "md") =>
     editMode === "complete" ? (
-      <CompleteTrigger onClick={handleFinish} className={className} />
+      <CardDeleteButton
+        tone="complete"
+        size={size}
+        onClick={handleFinish}
+        label="Marcar como finalizado"
+        className={className}
+      />
     ) : (
-      <DeleteTrigger onClick={handleTrash} className={className} />
+      <CardDeleteButton
+        size={size}
+        onClick={handleTrash}
+        label="Quitar de Continuar viendo"
+        className={className}
+      />
     );
   const handleCancel = (e) => {
     e.preventDefault();
@@ -861,7 +844,7 @@ const ProgressCard = memo(function ProgressCard({
             </div>
             {canDelete && !confirmDel && (
               <div className="absolute top-1/2 right-2 sm:right-3 -translate-y-1/2 z-30">
-                {editTrigger("h-9 w-9")}
+                {editTrigger("")}
               </div>
             )}
             <DeleteConfirm
@@ -891,7 +874,7 @@ const ProgressCard = memo(function ProgressCard({
               pct={pct}
               progressColor={colors.text}
             />
-            {canDelete && !confirmDel && editTrigger("absolute top-2 right-2 z-30 h-9 w-9")}
+            {canDelete && !confirmDel && editTrigger("absolute top-2 right-2 z-30")}
             <DeleteConfirm
               show={confirmDel}
               action={confirmAction}
@@ -942,7 +925,7 @@ const ProgressCard = memo(function ProgressCard({
             <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-black/15 to-transparent" />
             <div className="absolute top-3 right-3">
               {canDelete ? (
-                confirmDel ? null : editTrigger("h-10 w-10")
+                confirmDel ? null : editTrigger("", "lg")
               ) : (
                 <div className="flex items-center justify-center rounded-full bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-md shadow-lg border border-white/10">
                   <CircularProgress pct={pct} colors={colors} size={40} />

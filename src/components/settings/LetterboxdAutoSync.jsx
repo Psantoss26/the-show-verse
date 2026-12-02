@@ -38,6 +38,7 @@ export default function LetterboxdAutoSync() {
         const res = await fetch("/api/letterboxd/connection", { cache: "no-store", priority: "low" });
         const connection = res.ok ? await res.json() : null;
         if (cancelled || !connection?.connected || !connection.username) return;
+        if (connection.pull?.enabled === false) return;
         if (!(await detectShowVerseExtension())) return;
         await syncLetterboxdWithExtension({ username: connection.username, isCancelled: () => cancelled });
       } catch {
