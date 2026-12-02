@@ -181,37 +181,10 @@
     }
   }
 
-  function el(tag, styles, props) {
-    const node = document.createElement(tag);
-    if (styles) Object.assign(node.style, styles);
-    if (props) Object.assign(node, props);
-    return node;
-  }
-
   function hideIndicator() {
     const host = document.getElementById(INDICATOR_HOST_ID);
     if (host) host.remove();
     indicatorCurrentUrl = null;
-  }
-
-  // Logo de la app como SVG inline (a prueba de CSP; sin recursos externos).
-  function appLogo(size) {
-    const box = el("div", {
-      width: size + "px",
-      height: size + "px",
-      flex: "0 0 auto",
-      lineHeight: "0",
-    });
-    box.innerHTML =
-      '<svg width="' +
-      size +
-      '" height="' +
-      size +
-      '" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">' +
-      '<path d="M28,54 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0" fill="none" stroke="#EAB308" stroke-width="6"/>' +
-      '<path d="M48,42 L48,66 L69,54 Z" fill="#EAB308"/>' +
-      "</svg>";
-    return box;
   }
 
   // Página de The Show Verse para corregir una detección (si el servidor la
@@ -221,10 +194,25 @@
     return `${String(origin).replace(/\/+$/, "")}/detections/${encodeURIComponent(detectionId)}`;
   }
 
+  // Logo oficial de The Show Verse (recurso accesible de la extensión: las
+  // plataformas no pueden bloquearlo con su CSP).
+  function officialLogoUrl() {
+    try {
+      return chrome.runtime.getURL("icon-48.png");
+    } catch {
+      return "";
+    }
+  }
+
+  // Ficha de detección: póster de TMDb como protagonista, «Ver ficha» y, si el
+  // servidor registró la detección, «¿No es correcto?». Aspecto y marcado en
+  // indicator-card.js; aquí solo se monta en un Shadow DOM y se le da vida.
   function showIndicator({ url, title, posterPath, correctUrl }) {
     if (!indicatorEnabled || !url) return;
     if (url === indicatorDismissedUrl) return; // el usuario lo ocultó para este título
     if (url === indicatorCurrentUrl && document.getElementById(INDICATOR_HOST_ID)) return;
+    const Card = self.TSVIndicatorCard;
+    if (!Card) return;
 
     const prev = document.getElementById(INDICATOR_HOST_ID);
     if (prev) prev.remove();
@@ -241,262 +229,67 @@
     });
 
     const shadow = host.attachShadow({ mode: "open" });
-
-    // CSS para el popup "Liquid Glass" Premium (Portada completa + Auto-dismiss)
     const style = document.createElement("style");
-    style.textContent = `
-      .tsv-wrap {
-        position: relative;
-        pointer-events: auto;
-        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        opacity: 0;
-        transform: translateY(-16px);
-        transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-      }
-      .tsv-wrap.show {
-        opacity: 1;
-        transform: translateY(0);
-      }
-      .tsv-card {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-        width: 170px;
-        max-width: 80vw;
-        padding: 0 0 14px 0;
-        background: rgba(10, 10, 15, 0.65);
-        border: 1.5px solid rgba(255, 255, 255, 0.12);
-        border-radius: 24px;
-        overflow: hidden;
-        box-shadow: 
-          inset 0 1px 1.5px rgba(255, 255, 255, 0.22),
-          0 16px 40px -8px rgba(0, 0, 0, 0.8),
-          0 4px 12px rgba(0, 0, 0, 0.4);
-        backdrop-filter: blur(32px) saturate(1.2);
-        -webkit-backdrop-filter: blur(32px) saturate(1.2);
-        color: #fff;
-        cursor: pointer;
-        user-select: none;
-        transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.25s, border-color 0.25s, box-shadow 0.25s;
-      }
-      .tsv-card:hover {
-        transform: translateY(-2px) scale(1.02);
-        background-color: rgba(15, 15, 22, 0.8);
-        border-color: rgba(255, 255, 255, 0.22);
-        box-shadow: 
-          inset 0 1px 1.5px rgba(255, 255, 255, 0.28),
-          0 24px 48px -6px rgba(0, 0, 0, 0.85),
-          0 6px 16px rgba(0, 0, 0, 0.5);
-      }
-      .tsv-poster-wrapper {
-        position: relative;
-        width: 100%;
-        aspect-ratio: 2/3;
-        overflow: hidden;
-        background: rgba(255, 255, 255, 0.05);
-        border-bottom: 1.5px solid rgba(255, 255, 255, 0.08);
-      }
-      .tsv-poster {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        display: block;
-      }
-      .tsv-content {
-        width: 100%;
-        padding: 0 12px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-        text-align: center;
-        box-sizing: border-box;
-      }
-      .tsv-title {
-        font-size: 13px;
-        font-weight: 750;
-        line-height: 1.3;
-        color: #ffffff;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        word-break: break-word;
-        letter-spacing: -0.01em;
-      }
-      .tsv-link-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-        font-size: 9.5px;
-        font-weight: 800;
-        color: #eab308;
-        background: rgba(234, 179, 8, 0.06);
-        border: 1px solid rgba(234, 179, 8, 0.16);
-        padding: 4px 12px;
-        border-radius: 100px;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        transition: background-color 0.2s, border-color 0.2s;
-        margin-top: 2px;
-      }
-      .tsv-card:hover .tsv-link-pill {
-        background-color: rgba(234, 179, 8, 0.15);
-        border-color: rgba(234, 179, 8, 0.3);
-      }
-      .tsv-fix {
-        display: block;
-        width: 100%;
-        margin-top: 8px;
-        padding: 7px 10px;
-        font: inherit;
-        font-size: 11px;
-        font-weight: 700;
-        color: rgba(255, 255, 255, 0.82);
-        background: rgba(10, 10, 15, 0.65);
-        border: 1px solid rgba(255, 255, 255, 0.12);
-        border-radius: 14px;
-        backdrop-filter: blur(24px);
-        -webkit-backdrop-filter: blur(24px);
-        cursor: pointer;
-        transition: background-color 0.2s, color 0.2s, border-color 0.2s;
-      }
-      .tsv-fix:hover {
-        color: #fff;
-        background: rgba(239, 68, 68, 0.18);
-        border-color: rgba(239, 68, 68, 0.4);
-      }
-      .tsv-fix:focus-visible {
-        outline: 2px solid #eab308;
-        outline-offset: 2px;
-      }
-      @media (max-width: 480px) {
-        .tsv-card {
-          width: 140px;
-          gap: 10px;
-          padding: 0 0 10px 0;
-          border-radius: 20px;
-        }
-        .tsv-content {
-          padding: 0 10px;
-        }
-        .tsv-title {
-          font-size: 12px;
-        }
-        .tsv-link-pill {
-          font-size: 8.5px;
-          padding: 3px 10px;
-        }
-      }
-    `;
+    style.textContent = Card.CSS;
     shadow.appendChild(style);
 
     const wrap = document.createElement("div");
     wrap.className = "tsv-wrap";
+    wrap.innerHTML = Card.buildMarkup({
+      title,
+      platformName,
+      // w342: nítido a 2x en los 184 px de ancho de la ficha.
+      posterUrl: posterPath ? `https://image.tmdb.org/t/p/w342${posterPath}` : "",
+      logoUrl: officialLogoUrl(),
+      detailsUrl: url,
+      canCorrect: Boolean(correctUrl),
+    });
 
-    const posterImgHtml = posterPath 
-      ? `<div class="tsv-poster-wrapper">
-           <img class="tsv-poster" src="https://image.tmdb.org/t/p/w154${posterPath}" alt="" />
-         </div>`
-      : `<div class="tsv-poster-wrapper" style="display:flex; align-items:center; justify-content:center;">
-           <svg style="width:30px; height:30px; opacity:0.3;" viewBox="0 0 108 108" xmlns="http://www.w3.org/2000/svg">
-             <path d="M28,54 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0" fill="none" stroke="#FFF" stroke-width="6"/>
-             <path d="M48,42 L48,66 L69,54 Z" fill="#FFF"/>
-           </svg>
-         </div>`;
-
-    wrap.innerHTML = `
-      <div class="tsv-card" role="link" tabindex="0" title="Ver en The Show Verse">
-        ${posterImgHtml}
-        <div class="tsv-content">
-          <div class="tsv-title">${title || "Ver detalles"}</div>
-          <div class="tsv-link-pill">
-            <span>Ver detalles</span>
-            <span style="font-size: 9px; margin-left: 2px;">↗</span>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const cardNode = wrap.querySelector(".tsv-card");
-
-    const open = () => {
-      try {
-        window.open(url, "_blank", "noopener,noreferrer");
-      } catch (e) {
-        /* noop */
-      }
-      clearDismissTimer();
+    let closing = false;
+    const close = (dismissForPage) => {
+      if (closing) return;
+      closing = true;
+      if (dismissForPage) indicatorDismissedUrl = url;
       wrap.classList.remove("show");
-      hideIndicator();
+      setTimeout(() => {
+        if (host.isConnected) host.remove();
+        if (indicatorCurrentUrl === url) indicatorCurrentUrl = null;
+      }, 300); // espera a la animación de salida
     };
 
-    cardNode.onclick = open;
-    cardNode.onkeydown = (e) => {
-      if (e.key === "Enter") open();
-    };
+    // Los enlaces abren la ficha en otra pestaña por sí mismos; aquí solo se cierra.
+    wrap.querySelectorAll('[data-action="open"]').forEach((link) => {
+      link.addEventListener("click", () => close(false));
+    });
+    const closeBtn = wrap.querySelector('[data-action="close"]');
+    if (closeBtn) closeBtn.addEventListener("click", () => close(true));
 
     // «¿No es correcto?»: abre la corrección de ESTA detección en The Show Verse
-    // («no había ficha» o «el título es otro»). Va fuera de la tarjeta, que
-    // entera abre la ficha.
-    if (correctUrl) {
-      const fix = document.createElement("button");
-      fix.type = "button";
-      fix.className = "tsv-fix";
-      fix.textContent = "¿No es correcto?";
-      fix.title = "Corregir esta detección en The Show Verse";
-      fix.onclick = (e) => {
+    // («no había ficha» o «el título es otro») y no vuelve a mostrar este título.
+    const fix = wrap.querySelector('[data-action="correct"]');
+    if (fix && correctUrl) {
+      fix.addEventListener("click", (e) => {
         e.stopPropagation();
         try {
           window.open(correctUrl, "_blank", "noopener,noreferrer");
-        } catch (err) {
+        } catch {
           /* noop */
         }
-        clearDismissTimer();
-        wrap.classList.remove("show");
-        // No se vuelve a mostrar este título en esta página: ya se está corrigiendo.
-        indicatorDismissedUrl = url;
-        hideIndicator();
-      };
-      wrap.appendChild(fix);
+        close(true);
+      });
     }
 
-    // Temporizador de auto-cierre con pausa al hacer hover (5 segundos)
-    let autoDismissTimer = null;
-    const startDismissTimer = () => {
-      if (autoDismissTimer) clearTimeout(autoDismissTimer);
-      autoDismissTimer = setTimeout(() => {
-        wrap.classList.remove("show");
-        setTimeout(hideIndicator, 350); // espera a que termine la animación de salida
-      }, 5000); // 5 segundos
-    };
+    // Autocierre: la barra dorada es la cuenta atrás (CSS, se pausa con el ratón
+    // o el foco dentro) y su final cierra la ficha.
+    const timer = wrap.querySelector(".tsv-timer");
+    if (timer) timer.addEventListener("animationend", () => close(false));
 
-    const clearDismissTimer = () => {
-      if (autoDismissTimer) {
-        clearTimeout(autoDismissTimer);
-        autoDismissTimer = null;
-      }
-    };
-
-    // La pausa cubre la tarjeta y el botón de corregir: si no, el indicador se
-    // iba mientras el ratón bajaba hacia el botón.
-    wrap.onmouseenter = () => {
-      clearDismissTimer();
-    };
-
-    wrap.onmouseleave = () => {
-      startDismissTimer();
-    };
-    wrap.addEventListener("focusin", clearDismissTimer);
-
-    const imgNode = wrap.querySelector(".tsv-poster");
+    const imgNode = wrap.querySelector(".tsv-poster-img");
     if (imgNode) {
-      imgNode.onerror = () => {
-        const wrapNode = wrap.querySelector(".tsv-poster-wrapper");
-        if (wrapNode) wrapNode.style.display = "none";
-      };
+      imgNode.addEventListener("error", () => {
+        const posterNode = wrap.querySelector(".tsv-poster");
+        if (posterNode) posterNode.classList.add("no-image");
+      });
     }
 
     shadow.appendChild(wrap);
@@ -507,10 +300,8 @@
     requestAnimationFrame(() => {
       wrap.classList.add("show");
     });
-
-    // Iniciar temporizador inicial
-    startDismissTimer();
   }
+
 
   // ---- Reproductor en un iframe de otro origen (Crunchyroll) ----
   // En Crunchyroll web el <video> vive en un iframe (static.crunchyroll.com) que

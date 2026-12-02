@@ -150,6 +150,28 @@ el vídeo suena en la propia ficha y su Media Session solo da un título; la fic
 aporta la serie, la temporada y el episodio, o el tipo y el año de la película.
 Nunca pisa lo que dijo el reproductor, y con los metadatos de Netflix no actúa.
 
+### La tarjeta de detección
+
+Cuando la ficha se resuelve, la extensión enseña arriba a la derecha una tarjeta
+(`netflix-extension/indicator-card.js` para el aspecto, `showIndicator` de
+`content.js` para el comportamiento) con la estética de la web:
+
+- **El póster manda.** Póster de TMDb (`w342`) a sangre en 2:3 y encima, sobre
+  un degradado oscuro, la plataforma en versalitas con la línea dorada y el título
+  (hasta tres líneas). Todo el póster abre la ficha. Sin póster, el logo oficial.
+- **Radios pequeños:** 10 px la tarjeta y 6 px los botones (antes 24 px y
+  píldoras).
+- **Botones mínimos:** «Ver ficha» dorado con la flecha de lucide, «¿No es
+  correcto?» solo con la bandera (solo si el servidor registró la detección) y la
+  X para cerrar, que no vuelve a mostrar ese título en la página.
+- **Logo oficial** (`icon-48.png`, recurso accesible de la extensión con URL
+  dinámica, así no lo bloquea la CSP de la plataforma) en lugar del círculo con
+  «play» dibujado a mano.
+- **Cuenta atrás visible:** una barra dorada de 6 s abajo; se pausa con el ratón
+  o el foco dentro y al acabar cierra la tarjeta.
+- El título y la plataforma se escapan siempre: antes el título entraba sin
+  escapar en `innerHTML`.
+
 ## Fichas en la app Android
 
 La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):

@@ -19,7 +19,9 @@ tags: [area/integracion, type/referencia, plataforma/navegador]
   tener la pestaña de reproducción abierta.
 - Muestra un indicador flotante ("acceso rápido") con enlace directo a la ficha del
   título en The Show Verse en cuanto se resuelve, tanto viendo como navegando el
-  catálogo.
+  catálogo: una tarjeta con el póster de TMDb a sangre (plataforma y título encima),
+  el logo oficial, «Ver ficha», «¿No es correcto?» (icono de bandera), cerrar y una
+  barra dorada de cuenta atrás de 6 s que se pausa con el ratón encima.
 - Se vincula a la cuenta de The Show Verse mediante un token de sincronización
   (`netflixSyncToken`) que la propia web genera y entrega a la extensión.
 
@@ -29,7 +31,8 @@ tags: [area/integracion, type/referencia, plataforma/navegador]
 |---|---|
 | `manifest.json` | Manifest V3. Declara permisos (`cookies`, `storage`, `alarms`, `scripting`, `activeTab`), `host_permissions` fijos (Netflix + orígenes de The Show Verse), `optional_host_permissions` (`*://*/*`, para sitios añadidos por el usuario), `externally_connectable` (para que la web hable con la extensión) y las dos listas de `content_scripts`: una para las plataformas de streaming soportadas y otra para los orígenes de The Show Verse. |
 | `background.js` | Service worker. Orquesta todo: recibe mensajes de los content scripts (`syncWatch`, `syncNetflix`, `getNetflixDetails`, `storeSyncConfig`/`clearSyncConfig`, `setSyncPaused`, `registerSite`/`unregisterSite`...), hace fetch al backend, gestiona el registro dinámico de content scripts para sitios añadidos por el usuario y ejecuta el polling periódico de la actividad real de Netflix (`chrome.alarms`). También expone `onMessageExternal` para que la web (orígenes en `externally_connectable`) pueda vincular/desvincular la sincronización directamente. |
-| `content.js` | Content script "universal" inyectado en las plataformas soportadas. Sondea cada 2s (`POLL_MS`), construye el `PlaybackSignal` con `detection-core.js` + `platform-enhancers.js`, filtra nombres de plataforma sueltos, deduplica por clave de contenido y envía `syncWatch` al service worker. También dibuja el indicador flotante de acceso rápido (Shadow DOM, estilo "liquid glass"). |
+| `content.js` | Content script "universal" inyectado en las plataformas soportadas. Sondea cada 2s (`POLL_MS`), construye el `PlaybackSignal` con `detection-core.js` + `platform-enhancers.js`, filtra nombres de plataforma sueltos, deduplica por clave de contenido y envía `syncWatch` al service worker. También monta y da vida al indicador flotante de acceso rápido (Shadow DOM). |
+| `indicator-card.js` | Aspecto del indicador de acceso rápido: CSS y marcado (`TSVIndicatorCard.buildMarkup`), con el título y la plataforma siempre escapados. Radios de 10/6 px, dorado #eab308, iconos de lucide como en la web y logo oficial (`icon-48.png`, recurso accesible). |
 | `content-showverse.js` | Content script inyectado solo en las páginas de The Show Verse. Puente evento↔mensaje: registra el origin activo, responde al ping de "extensión instalada", y reenvía a `background.js` las peticiones de la web para detectar cuenta de Netflix, vincular/desvincular el token de sync y forzar una sincronización manual del historial. |
 | `detection-core.js` | Núcleo puro y testeable (patrón UMD, sin tocar `document`/`location`). Expone `self.TSVDetection`: parseo de temporada/episodio multi-idioma, limpieza de título de pestaña, escaneo de "badges" T/E en el DOM, elección de la carátula más grande de Media Session, composición completa de la señal (`composePlaybackSignal` + `fillMissingTitles`, el DOM y el refinador se inyectan) y construcción de la URL de detalles de The Show Verse. |
 | `detection-core.test.js` | Tests unitarios de `detection-core.js` (`node:test`), sin navegador. |
