@@ -86,13 +86,13 @@
    son FIJOS: el reparto `justify-evenly` puede agrandarlos, nunca reducirlos.
 
    Puntuaciones: relleno 2×12px + 2 huecos de 12px = 48px fijos; las tres
-   insignias piden 243px a escala 1 (logo + hueco + cifra "8.5"/votos "969K",
-   en el peor caso: TMDb 81 + Trakt 72 + IMDb 90).
+   insignias piden 259px a escala 1 (logo de 28px + hueco + cifra "8.5"/votos "969K",
+   en el peor caso: TMDb 87 + Trakt 76 + IMDb 96).
    Stats: relleno 2×8px + 3 huecos de 10px = 46px fijos; las cuatro piden 272px
    (icono 18 + 6 + cifras de cinco o seis caracteres —"323.2K", "58.2K"— a 14px). */
 @media (width < 40rem) {
   .spreadScores {
-    --sb-u: clamp(0.6px, calc((100cqi - 48px) / 243), 1px);
+    --sb-u: clamp(0.6px, calc((100cqi - 48px) / 259), 1px);
   }
 
   .spreadStats {
@@ -104,7 +104,7 @@
    marcador es el de teléfono (`data-phone-scoreboard`, ver la variante
    `phone-sb` en globals.css). Misma escala. */
 [data-phone-scoreboard] .spreadScores {
-  --sb-u: clamp(0.6px, calc((100cqi - 48px) / 243), 1px);
+  --sb-u: clamp(0.6px, calc((100cqi - 48px) / 259), 1px);
 }
 
 [data-phone-scoreboard] .spreadStats {
@@ -118,8 +118,8 @@
    IMDb no elegidas, que se retiran solo en el teléfono. `.phoneSlot`: envoltorio
    de cada elegida que, solo en el teléfono, la coloca en el orden del editor.
    Con cuatro insignias la escala se recalcula: 2×12px de relleno + 3 huecos
-   de 12px = 60px fijos; la cuarta pide ~77px más a escala 1 (logo 32 + 12 +
-   cifra "8.5" / votos "250K+"), 320px en total. */
+   de 12px = 60px fijos; la cuarta pide ~83px más a escala 1 (logo 38 + 12 +
+   cifra "8.5" / votos "250K+"), 342px en total. */
 .phoneSlot {
   display: contents;
 }
@@ -139,7 +139,7 @@
   }
 
   .spreadScores4 {
-    --sb-u: clamp(0.6px, calc((100cqi - 60px) / 320), 1px);
+    --sb-u: clamp(0.6px, calc((100cqi - 60px) / 342), 1px);
   }
 }
 
@@ -157,7 +157,7 @@
 }
 
 [data-phone-scoreboard] .spreadScores4 {
-  --sb-u: clamp(0.6px, calc((100cqi - 60px) / 320), 1px);
+  --sb-u: clamp(0.6px, calc((100cqi - 60px) / 342), 1px);
 }
 
 /* Hueco «+» del editor de Ajustes (`phoneAddSlotAt`): donde caerá la

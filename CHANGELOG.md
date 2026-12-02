@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Ficha en el móvil y en la app Android: los logos de las puntuaciones del marcador (TMDb, Trakt, IMDb y las que se elijan en Ajustes) son algo más grandes, 28 px de alto en vez de 24. En pantallas estrechas siguen encogiendo para caber en la barra. → [Componentes](docs/frontend/components.md)
 - Ficha en el móvil y en la app Android: vuelven todas las animaciones de entrada al abrir un título (la portada se funde, las secciones aparecen suavemente, la barra «Viendo» y la fila de botones secundaria entran), sin que la portada se vea borrosa. Medido en el móvil: 0 de 18 aperturas borrosas. → [Componentes](docs/frontend/components.md)
 - Ficha rápida (DetailModal) en escritorio: los bloques de Plataformas, Actividad, Enlaces y Compartir ya no pasan de la mitad del ancho de la fila del marcador, aunque a las puntuaciones les sobre sitio. Con pocas puntuaciones, el espacio que antes estiraba los bloques se queda ahora en el marcador. → [Componentes](docs/frontend/components.md)
 - Dashboards (Inicio, Películas, Series), hero destacado: cambia el listón de los títulos de más de 2 años. En películas la nota mínima baja a 6,8 (antes 7,0) y los votos mínimos suben a 6000 (antes 4000); en series la nota mínima baja a 7 (antes 7,3) y los votos suben a 4000 (antes 2500). Salen títulos más conocidos aunque su nota sea algo más baja. → [Componentes](docs/frontend/components.md)

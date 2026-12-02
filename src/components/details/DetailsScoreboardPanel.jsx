@@ -267,7 +267,7 @@ export function DetailsRatingsBadges({
         <CompactBadge
           key={scoreStateKey("tmdb", score)}
           logo="/logo-TMDb.png"
-          logoClassName={`h-5 sm:h-5 ${phone ? "" : roomy ? "lg:h-6 xl:h-7" : "lg:h-6"} ${spread ? "phone-sb:h-[calc(24*var(--sb-u,1px))]" : ""}`}
+          logoClassName={`h-5 sm:h-5 ${phone ? "" : roomy ? "lg:h-6 xl:h-7" : "lg:h-6"} ${spread ? "phone-sb:h-[calc(28*var(--sb-u,1px))]" : ""}`}
           phone={phone}
           large={spread}
           value={resolvedValue(score)}
@@ -321,8 +321,8 @@ export function DetailsRatingsBadges({
           logoWrapClassName={`min-w-[28px] ${phone ? "" : roomy ? "lg:min-w-[34px] xl:min-w-[40px]" : "lg:min-w-[34px]"}`}
           logoClassName={
             phone
-              ? `!h-5 !max-h-none !max-w-[34px] ${spread ? "phone-sb:!h-[calc(24*var(--sb-u,1px))] phone-sb:!max-w-[calc(42*var(--sb-u,1px))]" : ""}`
-              : `!h-5 sm:!h-[22px] ${roomy ? "lg:!h-[26px] lg:!max-w-[40px] xl:!h-[30px] xl:!max-w-[46px]" : "lg:!h-[26px] lg:!max-w-[40px]"} !max-h-none !max-w-[34px] ${spread ? "phone-sb:!h-[calc(24*var(--sb-u,1px))] phone-sb:!max-w-[calc(42*var(--sb-u,1px))]" : ""}`
+              ? `!h-5 !max-h-none !max-w-[34px] ${spread ? "phone-sb:!h-[calc(28*var(--sb-u,1px))] phone-sb:!max-w-[calc(48*var(--sb-u,1px))]" : ""}`
+              : `!h-5 sm:!h-[22px] ${roomy ? "lg:!h-[26px] lg:!max-w-[40px] xl:!h-[30px] xl:!max-w-[46px]" : "lg:!h-[26px] lg:!max-w-[40px]"} !max-h-none !max-w-[34px] ${spread ? "phone-sb:!h-[calc(28*var(--sb-u,1px))] phone-sb:!max-w-[calc(48*var(--sb-u,1px))]" : ""}`
           }
           phone={phone}
           large={spread}
