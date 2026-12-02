@@ -216,13 +216,27 @@ function frameAt(g, e) {
     // Escala inversa: el contenido queda quieto en pantalla mientras la
     // ventana se abre a su alrededor.
     inner: { transform: `scaleX(${1 / kx}) translateX(${-left}px)` },
-    ghost: { opacity: 1 - smooth(e / 0.55) },
+    // Copia nítida (idéntica a la tarjeta) solo al principio; debajo, la copia
+    // con bordes difuminados (pósters) se funde despacio con la imagen.
+    ghost: { opacity: 1 - smooth(e / (g.softGhost ? 0.2 : 0.55)) },
+    ghostSoft: { opacity: 1 - smooth(e / 0.6) },
     info: { opacity: info, transform: `translateY(${(1 - info) * -6}px)` },
     shadow: { opacity: smooth((e - 0.3) / 0.7) },
   };
 }
 
-const PART_KEYS = ["card", "glass", "media", "inner", "ghost", "info", "shadow"];
+const PART_KEYS = ["card", "glass", "media", "inner", "ghost", "ghostSoft", "info", "shadow"];
+const GHOST_KEYS = new Set(["ghost", "ghostSoft"]);
+
+// Por debajo de esta fracción del ancho final la ventana se ensancha de verdad
+// (póster vertical → imagen apaisada) y hace falta la copia difuminada.
+const SOFT_GHOST_MAX_REGION = 0.8;
+// Bordes difuminados de esa copia: laterales e inferior, que son los que
+// quedan sobre la imagen apaisada (arriba coincide con el borde de la ventana).
+const SOFT_GHOST_MASK = [
+  "linear-gradient(to right, transparent 0%, black 28%, black 72%, transparent 100%)",
+  "linear-gradient(to bottom, black 62%, transparent 100%)",
+].join(", ");
 
 // Animación principal (el `transform` de la carcasa) de la vista previa que
 // cuelga de `tile`, si se está abriendo o cerrando. `useNeighborPush` arranca el
@@ -402,6 +416,28 @@ function createGhost(tileArt, geometry) {
   return ghost;
 }
 
+// PÓSTERS: la copia nítida es un rectángulo de bordes duros que se funde
+// ENCIMA de la imagen apaisada, que ya asoma a los lados y lleva su propio
+// difuminado abajo: mientras se fundía se veía el corte entre las dos
+// imágenes (las aristas del póster sobre el fondo). Debajo de ella va esta
+// segunda copia con los bordes difuminados: la nítida se va enseguida (el
+// primer fotograma sigue siendo idéntico a la tarjeta) y lo que queda se
+// disuelve en la imagen sin aristas. La máscara es fija; solo se anima la
+// opacidad, así que sigue en el compositor.
+function createSoftGhost(tileArt, geometry) {
+  const soft = createGhost(tileArt, geometry);
+  delete soft.dataset.previewGhost;
+  soft.dataset.previewGhostSoft = "";
+  Object.assign(soft.style, {
+    zIndex: "5",
+    maskImage: SOFT_GHOST_MASK,
+    maskComposite: "intersect",
+    maskSize: "100% 100%",
+    maskRepeat: "no-repeat",
+  });
+  return soft;
+}
+
 export default function usePreviewMorph(
   cardRef,
   {
@@ -450,6 +486,9 @@ export default function usePreviewMorph(
     const geometry = measure(card, media, tileArt, alignment, tileRadius, finalScale);
     if (!geometry) return undefined;
 
+    geometry.softGhost = geometry.regionW < geometry.W * SOFT_GHOST_MAX_REGION;
+    const ghostSoft = geometry.softGhost ? createSoftGhost(tileArt, geometry) : null;
+    if (ghostSoft) inner.appendChild(ghostSoft);
     const ghost = createGhost(tileArt, geometry);
     inner.appendChild(ghost);
 
@@ -459,6 +498,7 @@ export default function usePreviewMorph(
       media,
       inner,
       ghost,
+      ghostSoft,
       info: card.querySelector("[data-preview-info]"),
       shadow: card.querySelector("[data-preview-shadow]"),
     };
@@ -558,7 +598,7 @@ function scheduleTeardown(stateRef, state) {
     const { parts } = state;
     for (const k of PART_KEYS) {
       const el = parts[k];
-      if (!el || k === "ghost") continue;
+      if (!el || GHOST_KEYS.has(k)) continue;
       cancelMorph(el);
       for (const prop of STYLE_PROPS) el.style.removeProperty(prop);
     }
@@ -566,6 +606,7 @@ function scheduleTeardown(stateRef, state) {
     parts.card.style.removeProperty("pointer-events");
     state.tileArt.style.removeProperty("visibility");
     parts.ghost.remove();
+    parts.ghostSoft?.remove();
     if (stateRef.current === state) stateRef.current = null;
   });
 }
@@ -580,7 +621,7 @@ function settleOpen(state, lead) {
     const el = parts[k];
     if (!el) continue;
     cancelMorph(el);
-    if (k === "ghost") {
+    if (GHOST_KEYS.has(k)) {
       el.style.opacity = "0";
       continue;
     }
