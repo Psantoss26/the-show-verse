@@ -166,6 +166,15 @@ export default function EmbeddedDetailsBridge() {
       const link = event.target.closest?.("a[href]");
       if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
       const url = new URL(link.href, window.location.origin);
+      // Enlace externo que abre en la misma pestaña (Plex: ficha web de tu
+      // servidor o intent:// de la app Android): fuera del panel. Dentro del
+      // iframe, app.plex.tv no se deja incrustar y el intent no lanza la app.
+      if (url.origin !== window.location.origin && link.getAttribute("target") === "_self") {
+        event.preventDefault();
+        event.stopPropagation();
+        window.top.location.href = link.href;
+        return;
+      }
       if (url.origin !== window.location.origin || url.hash && url.pathname === window.location.pathname) return;
       event.preventDefault();
       event.stopPropagation();

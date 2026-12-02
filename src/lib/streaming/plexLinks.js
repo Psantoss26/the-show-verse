@@ -1,17 +1,35 @@
 // Plex accepts watch.plex.tv App Links. Changing their scheme to plex://
 // launches the app but does not preserve a supported title destination.
 // https://forums.plex.tv/t/android-universal-linking-watch-plex-tv-links/932340
-export function buildPlexWatchUrl(slug, type) {
-  if (typeof slug !== "string" || !slug.trim()) return null;
-  return `https://watch.plex.tv/${type === "movie" ? "movie" : "show"}/${encodeURIComponent(slug.trim())}`;
+//
+// Series admit además la temporada y el episodio en la misma ficha:
+// /show/{slug}/season/{n} y /show/{slug}/season/{n}/episode/{m}. El
+// assetlinks.json de watch.plex.tv delega "/*" en com.plexapp.android, así que
+// la app también abre esas rutas.
+function plexIndex(value) {
+  const n = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return Number.isInteger(n) && n >= 0 ? n : null;
 }
+
+export function buildPlexWatchUrl(slug, type, { season, episode } = {}) {
+  if (typeof slug !== "string" || !slug.trim()) return null;
+  const isMovie = type === "movie";
+  let url = `https://watch.plex.tv/${isMovie ? "movie" : "show"}/${encodeURIComponent(slug.trim())}`;
+  const seasonIndex = isMovie ? null : plexIndex(season);
+  if (seasonIndex == null) return url;
+  url += `/season/${seasonIndex}`;
+  const episodeIndex = plexIndex(episode);
+  return episodeIndex == null ? url : `${url}/episode/${episodeIndex}`;
+}
+
+const WATCH_PATH = /^\/(?:movie\/[^/]+|show\/[^/]+(?:\/season\/\d+(?:\/episode\/\d+)?)?)\/?$/;
 
 function watchUrlFromLinks(links) {
   try {
     const url = new URL(links.universal);
     if (
       url.origin === "https://watch.plex.tv" &&
-      /^\/(movie|show)\/[^/]+\/?$/.test(url.pathname)
+      WATCH_PATH.test(url.pathname)
     ) return `${url.origin}${url.pathname}`;
   } catch {}
 

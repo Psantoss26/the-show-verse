@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { getPlexAccessToken, getActivePlexServer } from "@/lib/plex/auth";
 import { getUserPlexToken } from "@/lib/plex/userAuth";
+import { buildPlexWatchUrl } from "@/lib/streaming/plexLinks";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +16,18 @@ export const dynamic = "force-dynamic";
  * - year: number (optional)
  * - imdbId: string (optional, e.g. tt1234567)
  * - tmdbId: string|number (optional)
+ * - season: number (optional, solo series): enlaza a esa temporada
+ * - episode: number (optional, requiere season): enlaza a ese episodio
+ *
+ * Con season/episode solo hay `available: true` si esa temporada o ese
+ * episodio están en el servidor; los enlaces abren su ficha, no la de la serie.
  */
+function parseIndex(raw) {
+  if (raw == null || raw === "") return null;
+  const n = Number(raw);
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}
+
 export async function GET(request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -28,6 +40,8 @@ export async function GET(request) {
 
     const imdbId = searchParams.get("imdbId"); // e.g. tt1234567
     const tmdbId = searchParams.get("tmdbId"); // e.g. 550
+    const season = type === "tv" ? parseIndex(searchParams.get("season")) : null;
+    const episode = season != null ? parseIndex(searchParams.get("episode")) : null;
 
     if (!title) {
       return NextResponse.json(
@@ -242,6 +256,34 @@ export async function GET(request) {
         metadataKey = metadataKey.replace("/children", "");
       }
 
+      // Temporada / episodio concretos: se bajan los hijos de la serie y de la
+      // temporada buscando su `index`. Si no están en el servidor, no hay Plex.
+      let metadataType = type === "movie" ? 1 : 2;
+      if (season != null) {
+        const findChild = async (parentKey, index) => {
+          const res = await fetchWithTimeout(
+            `${activePlexUrl}${parentKey}/children?X-Plex-Token=${plexToken}`,
+            { headers: { Accept: "application/json" } },
+          );
+          if (!res.ok) return null;
+          const json = await res.json().catch(() => null);
+          const child = (json?.MediaContainer?.Metadata || []).find(
+            (item) => Number(item?.index) === index,
+          );
+          return child?.ratingKey ? `/library/metadata/${child.ratingKey}` : null;
+        };
+        const seasonKey = await findChild(metadataKey, season);
+        const targetKey =
+          seasonKey && episode != null
+            ? await findChild(seasonKey, episode)
+            : seasonKey;
+        if (!targetKey) {
+          return NextResponse.json({ available: false, plexUrl: null });
+        }
+        metadataKey = targetKey;
+        metadataType = episode != null ? 4 : 3;
+      }
+
       const encodedKey = encodeURIComponent(metadataKey);
       const encodedServerMachineId = serverMachineId
         ? encodeURIComponent(serverMachineId)
@@ -255,7 +297,6 @@ export async function GET(request) {
         ? `https://app.plex.tv/desktop/#!/server/${serverMachineId}/details?key=${encodedKey}`
         : `${activePlexUrl}/web/index.html#!/details?key=${encodedKey}`;
 
-      const metadataType = type === "movie" ? 1 : 2;
       // Raw (unencoded) server param — custom schemes don't always decode %2F
       const serverParamRaw = serverMachineId
         ? `&server=${serverMachineId}`
@@ -304,8 +345,9 @@ export async function GET(request) {
         if (slug) {
           const contentType = type === "movie" ? "movie" : "show";
 
-          // Universal Link — web + interceptable por la app en iOS y Android
-          plexUniversalUrl = `https://watch.plex.tv/${contentType}/${slug}`;
+          // Universal Link — web + interceptable por la app en iOS y Android.
+          // Con temporada/episodio, la ficha de ese nivel.
+          plexUniversalUrl = buildPlexWatchUrl(slug, type, { season, episode });
 
           // Deep link nativo de la app (formato más moderno y fiable)
           plexSlugUrl = `plex://${contentType}/${slug}`;

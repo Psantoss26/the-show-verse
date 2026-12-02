@@ -64,6 +64,7 @@ import {
   createPlatformItem,
   dedupeStreamingProviders,
 } from "@/lib/streaming/providers";
+import usePlexProvider from "@/lib/streaming/usePlexProvider";
 import { getLocalInProgress } from "@/lib/api/progressClient";
 import {
   formatDateEs,
@@ -458,11 +459,25 @@ export default function EpisodeDetailsClient({
     () => pickPrimaryProvider(episodeStreamingProviders),
     [episodeStreamingProviders],
   );
+  // Plex del usuario: enlaza a ESTE episodio en su servidor (y en la app de
+  // Android), solo si lo tiene. Va al final, como en DetailsClient.
+  const plexProvider = usePlexProvider({
+    title: show?.name || show?.original_name,
+    tmdbId: showId,
+    year: String(show?.first_air_date || "").slice(0, 4),
+    imdbId: show?.external_ids?.imdb_id || imdbId,
+    season: seasonNumber,
+    episode: episodeNumber,
+  });
   const episodePlatformItems = useMemo(
     () =>
       // Mismo criterio que DetailsClient: una plataforma con varias ofertas
       // (con anuncios, canal de Prime…) llega repetida con el mismo id.
-      dedupeStreamingProviders(episodeStreamingProviders)
+      dedupeStreamingProviders(
+        plexProvider
+          ? [...episodeStreamingProviders, plexProvider]
+          : episodeStreamingProviders,
+      )
         .slice(0, 6)
         .map((provider) =>
           createPlatformItem(provider, {
@@ -472,7 +487,7 @@ export default function EpisodeDetailsClient({
           }),
         )
         .filter((provider) => provider.icon && provider.hasValidLink),
-    [episodeStreamingProviders, showName],
+    [episodeStreamingProviders, plexProvider, showName],
   );
   const episodeProduction = useMemo(
     () =>

@@ -129,3 +129,31 @@ test("solo enlaces HTTPS del dominio y rutas de títulos de Plex forman intents"
   }
   assert.equal(buildPlexWatchUrl("a/b#c", "movie"), "https://watch.plex.tv/movie/a%2Fb%23c");
 });
+
+test("temporadas y episodios: la ficha HTTPS lleva la temporada o el episodio", () => {
+  assert.equal(buildPlexWatchUrl("breaking-bad", "tv", { season: 2 }), "https://watch.plex.tv/show/breaking-bad/season/2");
+  assert.equal(buildPlexWatchUrl("breaking-bad", "tv", { season: 2, episode: 5 }), "https://watch.plex.tv/show/breaking-bad/season/2/episode/5");
+  assert.equal(buildPlexWatchUrl("breaking-bad", "tv", { season: 0, episode: 1 }), "https://watch.plex.tv/show/breaking-bad/season/0/episode/1");
+  // Sin temporada válida, el episodio no se añade solo.
+  assert.equal(buildPlexWatchUrl("breaking-bad", "tv", { episode: 5 }), "https://watch.plex.tv/show/breaking-bad");
+  assert.equal(buildPlexWatchUrl("breaking-bad", "tv", { season: "x" }), "https://watch.plex.tv/show/breaking-bad");
+  assert.equal(buildPlexWatchUrl("fight-club", "movie", { season: 1 }), "https://watch.plex.tv/movie/fight-club");
+});
+
+test("PWA Android abre la app de Plex en la temporada y en el episodio", (t) => {
+  device(t);
+  for (const path of ["show/breaking-bad/season/2", "show/breaking-bad/season/2/episode/5"]) {
+    const universal = `https://watch.plex.tv/${path}`;
+    assert.equal(
+      getPlexLink({ web, universal }),
+      `intent://watch.plex.tv/${path}#Intent;scheme=https;package=com.plexapp.android;S.browser_fallback_url=${encodeURIComponent(universal)};end`,
+    );
+  }
+  device(t, { bridge: { isApp: () => true } });
+  assert.equal(getPlexLink({ web, universal: "https://watch.plex.tv/show/breaking-bad/season/2/episode/5" }), "https://watch.plex.tv/show/breaking-bad/season/2/episode/5");
+  // Rutas que no son temporada/episodio no forman intents.
+  device(t);
+  for (const bad of ["https://watch.plex.tv/show/x/season/abc", "https://watch.plex.tv/movie/x/season/1", "https://watch.plex.tv/show/x/episode/1"]) {
+    assert.equal(getPlexLink({ web, universal: bad }), web);
+  }
+});

@@ -53,6 +53,7 @@ import {
   createPlatformItem,
   dedupeStreamingProviders,
 } from "@/lib/streaming/providers";
+import usePlexProvider from "@/lib/streaming/usePlexProvider";
 import {
   formatDateEs,
   formatCountShort,
@@ -441,12 +442,24 @@ export default function SeasonDetailsClient({
     [showProviders],
   );
 
+  // Plex del usuario: enlaza a ESTA temporada en su servidor (y en la app
+  // de Android), solo si la tiene. Va al final, como en DetailsClient.
+  const plexProvider = usePlexProvider({
+    title: show?.name || show?.original_name,
+    tmdbId: showId,
+    year: String(show?.first_air_date || "").slice(0, 4),
+    imdbId: show?.external_ids?.imdb_id || showImdbId,
+    season: seasonNumber,
+  });
+
   const airDate = season?.air_date ? formatDateEs(season.air_date) : null;
   const seasonPlatformItems = useMemo(
     () =>
       // Mismo criterio que DetailsClient: una plataforma con varias ofertas
       // (con anuncios, canal de Prime…) llega repetida con el mismo id.
-      dedupeStreamingProviders(showProviders)
+      dedupeStreamingProviders(
+        plexProvider ? [...showProviders, plexProvider] : showProviders,
+      )
         .slice(0, 6)
         .map((provider) =>
           createPlatformItem(provider, {
@@ -456,7 +469,7 @@ export default function SeasonDetailsClient({
           }),
         )
         .filter((provider) => provider.icon && provider.hasValidLink),
-    [showProviders, showName],
+    [showProviders, plexProvider, showName],
   );
   const seasonProduction = useMemo(
     () =>

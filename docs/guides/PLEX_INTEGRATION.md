@@ -145,6 +145,9 @@ La integración usa el endpoint `/api/plex` que acepta:
 - `type` (requerido): `movie` o `tv`
 - `year` (opcional): Año de lanzamiento
 - `imdbId` (opcional): ID de IMDB para mayor precisión
+- `tmdbId` (opcional): ID de TMDb (para el slug de watch.plex.tv si no hay IMDb)
+- `season` (opcional, solo series): número de temporada. Solo hay `available: true` si esa temporada está en el servidor, y los enlaces apuntan a ella
+- `episode` (opcional, requiere `season`): número de episodio dentro de la temporada; igual, enlaza a ese episodio
 
 **Ejemplo para películas:**
 ```
@@ -155,6 +158,12 @@ GET /api/plex?title=Inception&type=movie&year=2010&imdbId=tt1375666
 ```
 GET /api/plex?title=Normal+People&type=tv&year=2020&imdbId=tt9059760
 ```
+
+**Ejemplo para un episodio (fichas de temporada y episodio):**
+```
+GET /api/plex?title=Breaking+Bad&type=tv&tmdbId=1396&imdbId=tt0903747&season=2&episode=5
+```
+Devuelve la ficha del episodio en tu servidor (`plexUrl`) y su página de watch.plex.tv (`plexUniversalUrl`: `https://watch.plex.tv/show/{slug}/season/{n}/episode/{m}`; sin `episode`, `/season/{n}`). La temporada y el episodio se buscan por su `index` entre los hijos de la serie y de la temporada.
 
 **Respuesta exitosa:**
 ```json
@@ -181,6 +190,7 @@ GET /api/plex?title=Normal+People&type=tv&year=2020&imdbId=tt9059760
 - **Limpieza de rutas para series**: Las series en Plex devuelven rutas con `/children`, pero para acceder a los detalles se necesita la ruta base sin este sufijo. El endpoint lo maneja automáticamente.
 - **Codificación de URLs**: Las claves de metadata se codifican correctamente con `encodeURIComponent` para asegurar que funcionen en todos los navegadores.
 - **Machine Identifier**: Se obtiene dinámicamente del servidor Plex para construir URLs correctas.
+- **Fichas de temporada y episodio**: `SeasonDetailsClient` y `EpisodeDetailsClient` usan `usePlexProvider` (`src/lib/streaming/usePlexProvider.js`), que pide `/api/plex` con `season`/`episode` y añade Plex al final de la fila de plataformas, como en la ficha de la serie. El enlace sale de `getPlexLink`: en Android (PWA o Chrome) es un `intent://watch.plex.tv/show/{slug}/season/{n}[/episode/{m}]` a `com.plexapp.android` con la web como reserva (el `assetlinks.json` de watch.plex.tv delega `/*` en la app, así que abre esa temporada o ese episodio); en la app Android de The Show Verse, el HTTPS directo; en escritorio, la ficha del elemento en tu servidor. En el panel lateral (iframe), `EmbeddedDetailsBridge` abre el enlace en la ventana principal.
 - **Caché de versión**: Usa `plex-v2:` como prefijo de caché para evitar conflictos con versiones anteriores.
 
 ## Privacidad y Seguridad

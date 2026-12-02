@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Fichas de temporada y de episodio: Plex aparece en la fila de plataformas cuando esa temporada o ese episodio están en tu servidor. En Android abre la app de Plex directamente en la temporada o el episodio (no en la serie); en el ordenador, su ficha en tu servidor. Desde el panel lateral el enlace se abre en la ventana principal. → [Integración con Plex](docs/guides/PLEX_INTEGRATION.md)
 - Dashboards, cabecera destacada (hero) en el ordenador: ya no muestra la fila de premios y nominaciones junto a las notas; quedan solo las notas de TMDb e IMDb, como en el móvil. → [Componentes](docs/frontend/components.md)
 - Dashboards (inicio, Películas, Series, Continuar viendo y el resto de secciones): la vista previa que se abre al pasar el ratón por una tarjeta ya no lleva la fila de premios y nominaciones; tras año, duración y géneros van directamente las notas de TMDb e IMDb. El hero, el modal lateral y la ficha los siguen mostrando. → [Componentes](docs/frontend/components.md)
 - Social, «Para ti» (bajo la historia destacada): los carteles van tres por fila y ocupan justo el ancho de la columna, sin que el tercero quede cortado ni se salga por el lateral; si hay más, siguen en la fila de abajo. Su título tiene ya el estilo de los de las columnas (versalitas grises con línea debajo y el número de títulos), como «Seguimientos». → [Hoy](docs/features/hoy.md)
