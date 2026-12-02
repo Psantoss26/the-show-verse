@@ -12,7 +12,6 @@ import {
 } from "react";
 import NextImage from "next/image";
 import {
-  Award,
   Volume2,
   VolumeX,
   ChevronLeft,
@@ -1961,20 +1960,11 @@ function FeaturedSlide({
               </>
             ) : (
               <>
-                {/* Premios + Puntuaciones en la misma línea en escritorio */}
+                {/* Puntuaciones en escritorio */}
                 <div
                   className="hero-reveal hero-info-meta mb-2.5 flex min-h-[1.5rem] flex-row flex-nowrap justify-start gap-x-4 items-center"
                   style={{ "--hero-delay": "140ms" }}
                 >
-                  {extras.awards && (
-                    <span
-                      key={extras.awards}
-                      className="flex min-w-0 items-center gap-2 text-sm font-bold text-emerald-300 drop-shadow-md"
-                    >
-                      <Award className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span className="line-clamp-1">{extras.awards}</span>
-                    </span>
-                  )}
                   <DetailsRatingsBadges
                     tmdb={
                       ratingOf(movie) !== "–"
