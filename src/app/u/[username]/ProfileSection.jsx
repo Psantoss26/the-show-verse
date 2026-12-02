@@ -54,6 +54,7 @@ import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import {
   initialProfileRenderLimit,
   nextProfileRenderLimit,
+  profileSectionNeedsAllItems,
   windowProfileGroups,
 } from "@/lib/profile/sectionRenderWindow";
 import { useAuth } from "@/context/AuthContext";
@@ -2632,12 +2633,18 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
     }
   }, [cacheKey, hasMore, offset, section, username]);
 
-  // Con texto en el buscador se carga todo lo que falte: la búsqueda filtra lo
-  // ya cargado y, sin esto, un título antiguo no aparecería hasta desplazarse
-  // (en Actividad, nunca: su carga exige volver a desplazarse). Páginas en
+  // Con texto en el buscador o con una agrupación se carga todo lo que falte:
+  // ambas trabajan sobre lo ya cargado y, sin esto, un título antiguo (o un
+  // grupo entero) no aparecería hasta desplazarse (en Actividad, nunca: su
+  // carga exige volver a desplazarse). Páginas en
   // paralelo por tandas y UN solo commit: página a página, cada una volvía a
   // pintar la sección y pedir estados, y Actividad tardaba minutos.
   const searching = menuEnabled && Boolean(controls.query.trim());
+  const needsAllItems = profileSectionNeedsAllItems({
+    menuEnabled,
+    query: controls.query,
+    group: effectiveGroup,
+  });
   const loadAll = useCallback(async () => {
     if (loadingMoreRef.current || !hasMore) return;
     loadingMoreRef.current = true;
@@ -2685,8 +2692,8 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
     }
   }, [cacheKey, hasMore, offset, section, username]);
   useEffect(() => {
-    if (searching && status === "ready" && hasMore && !loadingMore && !loadMoreError) loadAll();
-  }, [hasMore, loadAll, loadMoreError, loadingMore, searching, status]);
+    if (needsAllItems && status === "ready" && hasMore && !loadingMore && !loadMoreError) loadAll();
+  }, [hasMore, loadAll, loadMoreError, loadingMore, needsAllItems, status]);
 
   // El historial carga al acercarse al final; las secciones paginadas del
   // perfil usan el mismo patrón y conservan un botón solo para reintentar un
@@ -2888,7 +2895,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
                 <div className="space-y-5">
                   {group.subgroups.map((subgroup) => (
                     <div key={subgroup.key}>
-                      <ProfileSubGroupHeading count={subgroup.items.length}>{subgroup.label}</ProfileSubGroupHeading>
+                      <ProfileSubGroupHeading count={subgroup.count ?? subgroup.items.length}>{subgroup.label}</ProfileSubGroupHeading>
                       {renderGroupItems(subgroup.items, nextOffset(subgroup.items))}
                     </div>
                   ))}

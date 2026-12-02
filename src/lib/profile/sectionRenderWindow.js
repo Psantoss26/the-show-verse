@@ -27,6 +27,17 @@ export function nextProfileRenderLimit(limit, step = PROFILE_RENDER_STEP) {
  * Devuelve los grupos visibles y cuántas tarjetas quedan sin pintar. Los grupos
  * que quedan vacíos no se devuelven (su cabecera aparecería sin tarjetas).
  */
+/**
+ * Las secciones del Perfil llegan de la API por páginas. Buscar o agrupar
+ * sobre solo lo cargado deja resultados y grupos a medias hasta desplazarse,
+ * así que en esos casos la sección pide todas sus páginas de una vez.
+ */
+export function profileSectionNeedsAllItems({ menuEnabled, query, group } = {}) {
+  if (!menuEnabled) return false;
+  if (String(query || "").trim()) return true;
+  return Boolean(group) && group !== "none";
+}
+
 export function windowProfileGroups(groups, limit) {
   if (!Array.isArray(groups)) return { groups: [], hidden: 0 };
   let remaining = Number.isFinite(limit) ? Math.max(0, Math.floor(limit)) : Infinity;
@@ -50,7 +61,8 @@ export function windowProfileGroups(groups, limit) {
       for (const subgroup of group.subgroups) {
         const items = take(subgroup.items);
         if (items.length) {
-          subgroups.push(items === subgroup.items ? subgroup : { ...subgroup, items });
+          // `count`: la cabecera del subgrupo muestra su total, no las pintadas.
+          subgroups.push(items === subgroup.items ? subgroup : { ...subgroup, items, count: subgroup.items.length });
         }
       }
       if (subgroups.length) {

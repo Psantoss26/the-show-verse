@@ -4,6 +4,7 @@ import {
   PROFILE_RENDER_MIN,
   initialProfileRenderLimit,
   nextProfileRenderLimit,
+  profileSectionNeedsAllItems,
   windowProfileGroups,
 } from "./sectionRenderWindow.js";
 
@@ -50,4 +51,19 @@ test("windowProfileGroups sin límite devuelve los mismos grupos", () => {
   assert.equal(visible[0], groups[0]);
   assert.equal(hidden, 0);
   assert.deepEqual(windowProfileGroups(null, 5), { groups: [], hidden: 0 });
+});
+
+test("profileSectionNeedsAllItems carga todo al agrupar o buscar", () => {
+  assert.equal(profileSectionNeedsAllItems({ menuEnabled: true, query: "", group: "none" }), false);
+  assert.equal(profileSectionNeedsAllItems({ menuEnabled: true, query: "", group: "year" }), true);
+  assert.equal(profileSectionNeedsAllItems({ menuEnabled: true, query: " dune ", group: "none" }), true);
+  assert.equal(profileSectionNeedsAllItems({ menuEnabled: false, query: "x", group: "year" }), false);
+  assert.equal(profileSectionNeedsAllItems({ menuEnabled: true }), false);
+});
+
+test("windowProfileGroups conserva el total del subgrupo aunque lo recorte", () => {
+  const groups = [{ key: "a", subgroups: [{ key: "a1", items: items("x", 5) }] }];
+  const { groups: visible } = windowProfileGroups(groups, 2);
+  assert.equal(visible[0].subgroups[0].items.length, 2);
+  assert.equal(visible[0].subgroups[0].count, 5);
 });
