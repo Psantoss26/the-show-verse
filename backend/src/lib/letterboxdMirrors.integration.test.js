@@ -49,7 +49,7 @@ test('cuentas espejo de Letterboxd: alta, lista y baja', { skip: !process.env.LI
   assert.notEqual(first.username, lb, 'el nombre ya lo usaba un usuario real');
   const [mirror] = await db.select().from(users).where(eq(users.email, mirrorEmail(lb)));
   assert.equal(mirror.passwordHash, null);
-  assert.match(mirror.bio, new RegExp(`letterboxd\\.com/${lb}`));
+  assert.equal(mirror.bio, null);
   const links = await db.select().from(connectedAccounts).where(eq(connectedAccounts.userId, mirror.id));
   assert.equal(links.length, 1);
   assert.equal(links[0].provider, 'letterboxd');

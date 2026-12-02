@@ -4938,10 +4938,13 @@ export default function DetailsClient({
         }
       };
 
+      // Si ya la tenía con el mismo texto, el servidor devuelve esa: se sube
+      // arriba sin contarla otra vez.
+      const rest = prev.items.filter((entry) => String(entry?.id) !== String(newCommentId));
       return {
         ...prev,
-        items: [newCommentItem, ...prev.items],
-        total: (prev.total || 0) + 1,
+        items: [newCommentItem, ...rest],
+        total: (prev.total || 0) + (rest.length === prev.items.length ? 1 : 0),
       };
     });
   };

@@ -8,6 +8,8 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Reseñas: una misma persona ya no puede tener dos reseñas con el mismo texto en un título, ni las cuentas espejo de Letterboxd (la importación completa y el RSS traían la misma reseña con espacios distintos y entraba dos veces) ni al publicar dos veces desde la ficha. Varias reseñas distintas del mismo título siguen permitidas. → [Hoy](docs/features/hoy.md)
+- Perfiles de las cuentas espejo de Letterboxd: ya no llevan la descripción «Espejo automático de letterboxd.com/…»; la bio queda vacía. → [Hoy](docs/features/hoy.md)
 - Fichas de temporada y de episodio: Plex aparece en la fila de plataformas cuando esa temporada o ese episodio están en tu servidor. En Android abre la app de Plex directamente en la temporada o el episodio (no en la serie); en el ordenador, su ficha en tu servidor. Desde el panel lateral el enlace se abre en la ventana principal. → [Integración con Plex](docs/guides/PLEX_INTEGRATION.md)
 - Dashboards, cabecera destacada (hero) en el ordenador: ya no muestra la fila de premios y nominaciones junto a las notas; quedan solo las notas de TMDb e IMDb, como en el móvil. → [Componentes](docs/frontend/components.md)
 - Dashboards (inicio, Películas, Series, Continuar viendo y el resto de secciones): la vista previa que se abre al pasar el ratón por una tarjeta ya no lleva la fila de premios y nominaciones; tras año, duración y géneros van directamente las notas de TMDb e IMDb. El hero, el modal lateral y la ficha los siguen mostrando. → [Componentes](docs/frontend/components.md)

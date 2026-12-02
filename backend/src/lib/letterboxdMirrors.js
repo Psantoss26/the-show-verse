@@ -87,7 +87,6 @@ export async function addLetterboxdMirror(input, { handle, sync = true, fetchFee
         username,
         passwordHash: null,
         displayName: letterboxdUsername,
-        bio: `Espejo automático de letterboxd.com/${letterboxdUsername}`,
         emailVerified: true,
       })
       .onConflictDoNothing()

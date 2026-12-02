@@ -38,6 +38,7 @@ import {
 } from './letterboxdRss.js';
 import { pushedWatchKey, pushedWatchKeys } from './letterboxdPush.js';
 import { resolveLetterboxdItems, resolveLetterboxdTitle } from './letterboxdTmdb.js';
+import { reviewTextKey } from '../community/reviewText.js';
 
 export const LETTERBOXD_PROVIDER = 'letterboxd';
 
@@ -174,31 +175,25 @@ async function applyReviews(userId, items, previous = {}) {
   // Reseñas escritas aquí (también las enviadas a Letterboxd, que vuelven por
   // el feed con otros espacios o recortadas): se reconocen por su clave.
   const ownReviews = new Map();
+  // Y las que ya tiene con el mismo texto entero (community/reviewText).
+  const sameText = new Map();
   const nativeRows = await db
-    .select({ id: titleComments.id, tmdbId: titleComments.tmdbId, body: titleComments.body })
+    .select({ id: titleComments.id, tmdbId: titleComments.tmdbId, mediaType: titleComments.mediaType, body: titleComments.body })
     .from(titleComments)
     .where(and(eq(titleComments.userId, userId), eq(titleComments.source, 'native')));
   for (const row of nativeRows) {
     const key = letterboxdReviewKey(row.tmdbId, row.body);
     if (key && !ownReviews.has(key)) ownReviews.set(key, row.id);
+    const full = `${row.tmdbId}|${row.mediaType}|${reviewTextKey(row.body)}`;
+    if (!sameText.has(full)) sameText.set(full, row.id);
   }
   let created = 0;
   let updated = 0;
   for (const item of create) {
-    // Ya escrita aquí con el mismo texto (p. ej. a mano): se enlaza, no se duplica.
-    const [existing] = await db
-      .select({ id: titleComments.id })
-      .from(titleComments)
-      .where(
-        and(
-          eq(titleComments.userId, userId),
-          eq(titleComments.tmdbId, item.tmdbId),
-          eq(titleComments.mediaType, item.mediaType),
-          eq(titleComments.source, 'native'),
-          eq(titleComments.body, item.review.body),
-        ),
-      )
-      .limit(1);
+    // Ya escrita aquí con el mismo texto (p. ej. a mano, o llegada por la
+    // importación completa): se enlaza, no se duplica.
+    const fullKey = `${item.tmdbId}|${item.mediaType}|${reviewTextKey(item.review.body)}`;
+    const existing = sameText.has(fullKey) ? { id: sameText.get(fullKey) } : null;
     let id = existing?.id || ownReviews.get(letterboxdReviewKey(item.tmdbId, item.review.body)) || null;
     if (!id) {
       const [row] = await db
@@ -219,7 +214,10 @@ async function applyReviews(userId, items, previous = {}) {
         })
         .returning({ id: titleComments.id });
       id = row?.id || null;
-      if (id) created += 1;
+      if (id) {
+        created += 1;
+        sameText.set(fullKey, id);
+      }
     }
     state[item.guid] = { id, hash: letterboxdReviewHash(item.review) };
   }

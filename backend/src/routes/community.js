@@ -102,6 +102,11 @@ export default async function communityRoutes(fastify) {
       tmdbId: t.tmdbId, mediaType: t.type, userId: req.user.id, author: req.user,
       body: parsed.data.comment, spoiler: parsed.data.spoiler,
     });
+    // Ya tenía esta misma reseña en el título: no se guarda otra ni se reenvía.
+    if (item?.duplicate) {
+      const { duplicate, ...comment } = item;
+      return reply.status(200).send({ comment, duplicate });
+    }
     // Reseña de película → reseña en Letterboxd (lib/letterboxdPush).
     if (item?.id) {
       await enqueueLetterboxdPush(req.user.id, {

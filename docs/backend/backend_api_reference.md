@@ -261,7 +261,7 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | Metodo | Ruta | Auth | Descripcion |
 | --- | --- | --- | --- |
 | `GET` | `/v1/community/{type}/{tmdbId}/comments` | Opcional | Comentarios por pestaña (`popular`, `recent`) y orden (`sort=likes`) |
-| `POST` | `/v1/community/{type}/{tmdbId}/comments` | Si | Publica una reseña/comentario |
+| `POST` | `/v1/community/{type}/{tmdbId}/comments` | Si | Publica una reseña/comentario (201). Si el usuario ya tiene en ese título una con el mismo texto (sin contar espacios), no guarda otra: responde 200 con esa y `duplicate: true` |
 | `PATCH` | `/v1/community/{type}/{tmdbId}/comments/{id}` | Si | Edita un comentario propio |
 | `DELETE` | `/v1/community/{type}/{tmdbId}/comments/{id}` | Si | Borra un comentario propio |
 | `POST`/`DELETE` | `/v1/community/{type}/{tmdbId}/comments/{id}/like` | Si | Me gusta en un comentario (idempotente) |

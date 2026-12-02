@@ -14,6 +14,7 @@ import { RECENT_MIN_COMMENTS, RECENT_WINDOW_DAYS, resolveCommentTab } from './ta
 import { COMMENT_LANGUAGES, detectCommentLanguage } from './commentLanguage.js';
 import { commentRowToApi, listRowToApi, posterUrl } from './normalize.js';
 import { sentimentRowToApi } from './sentiment.js';
+import { reviewTextKey } from './reviewText.js';
 import { getMediaMetadataMap, metadataFor } from '../utils/mediaMetadata.js';
 import { buildRatingSummary, hydrateListRatings, isMissingVoteAverageColumn } from '../utils/listRatings.js';
 import { mergeListItemRatings } from '../utils/listRatingMerge.js';
@@ -248,7 +249,26 @@ export async function getCommentCount({ tmdbId, mediaType }) {
   return Number(count) || 0;
 }
 
+/**
+ * Guarda una reseña del usuario. Si ya tiene en ese título otra con el mismo
+ * texto (community/reviewText: sin contar espacios), devuelve esa con
+ * `duplicate: true` y no guarda nada: un doble envío o una importación que
+ * repite una reseña no la duplican. Con distinto texto sí entra otra.
+ */
 export async function insertNativeComment({ tmdbId, mediaType, userId, author, body, spoiler }) {
+  const key = reviewTextKey(body);
+  const own = await db
+    .select()
+    .from(titleComments)
+    .where(and(
+      eq(titleComments.tmdbId, Number(tmdbId)),
+      eq(titleComments.mediaType, mediaType),
+      eq(titleComments.source, 'native'),
+      eq(titleComments.userId, userId),
+    ));
+  const same = own.find((row) => reviewTextKey(row.body) === key);
+  if (same) return { ...commentRowToApi(same), duplicate: true };
+
   const [row] = await db
     .insert(titleComments)
     .values({
