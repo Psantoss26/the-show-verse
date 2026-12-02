@@ -48,3 +48,11 @@ test("the layer is never hidden with display:none (re-creating it blurs the cove
   const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
   assert.match(css, /html\[data-android-app\] \.sv-shared-glass-layer \{\s*display: block;/);
 });
+
+test("the mobile details page keeps its entrance animations", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
+  // Con la capa montada desde el inicio las entradas ya no emborronan la
+  // portada: no debe volver la regla que las apagaba en la ficha móvil.
+  assert.doesNotMatch(css, /\[data-details-root\] :is\([^)]*\.sv-mobile-poster-reveal[^}]*animation: none !important/);
+});

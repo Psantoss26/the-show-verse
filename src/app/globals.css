@@ -3071,7 +3071,9 @@ html[data-android-statusbar] {
    y caja mínima hasta que el script la mide: crearla (o mostrarla tras un
    `display: none`) al acabar las entradas del logo, los botones y el marcador
    hacía que la WebView volviera a rasterizar la portada y la enseñara borrosa
-   1-2 fotogramas (5 de 18 aperturas; 0 de 18 montada desde el inicio). */
+   1-2 fotogramas (5-7 de 18 aperturas; 0 de 18 montada desde el inicio, con
+   TODAS las entradas de la ficha: portada, logo, botones, marcador, progreso
+   y secciones). */
 .sv-shared-glass-layer {
   display: none;
   position: absolute;
@@ -3842,9 +3844,8 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
 /* Solo opacidad: el encuadre (`scale(1.02)`, MOBILE_POSTER_OVERSCAN) va fijo
    en línea. Quitar el zoom NO arreglaba las teselas borrosas de la portada al
    abrir la ficha en móvil (medido: mismo 4/12): las provocaba la capa de
-   desenfoque compartido creada al acabar las entradas, ver «Ficha móvil:
-   entradas que siguen apagadas» más abajo.
-   La animación solo corre ya fuera de la ficha (p. ej. el panel del drawer). */
+   desenfoque compartido creada al acabar las entradas, ver
+   .sv-shared-glass-layer. */
 @keyframes sv-mobile-detail-poster-reveal {
   from {
     opacity: 0;
@@ -4721,49 +4722,6 @@ html[data-details-sequence-transition] .sv-topbar {
   animation-delay: 0s !important;
 }
 
-/* Ficha móvil: entradas que siguen apagadas. Al abrir un título en el
-   teléfono (sobre todo en la APK) la portada se veía 1-2 fotogramas borrosa
-   (teselas a 1/4 de resolución) ~500-650 ms después de entrar, justo al acabar
-   las entradas. La causa era la capa de desenfoque compartido del cristal
-   (useSharedGlassBlur): se creaba al terminar de animarse las piezas de cristal
-   y su backdrop-filter nuevo hacía rasterizar otra vez la portada. Ahora la
-   capa está montada desde el principio (ver .sv-shared-glass-layer) y el logo,
-   la cascada de botones y el marcador vuelven a entrar animados (medido en el
-   móvil, 6 títulos × 3 rondas: 0 de 18 con la capa montada; 5 de 18 creándola
-   tarde). El resto de entradas (portada, FadeIn de secciones, progreso, fila
-   secundaria) siguen apagadas mientras no se midan con el arreglo. Las
-   animaciones ligadas al scroll, las revelaciones al deslizar y las
-   transiciones no están en la lista. */
-@media (max-width: 639px) {
-  [data-details-root] :is(
-    .animate-in,
-    .sv-fade-in,
-    .animate-slide-left,
-    .animate-slide-right,
-    .animate-scale-in,
-    .sv-details-entry,
-    .sv-hero-art-in,
-    .section-enter,
-    .sv-toolbar-rise,
-    .sv-section-header-in,
-    .sv-section-stats-in,
-    .sv-section-stat-in,
-    .sv-section-toolbar-in,
-    .sv-section-card-rise,
-    .sv-section-card-grow,
-    .sv-section-label-in,
-    .sv-section-aside-in,
-    .sv-phone-actions-reveal > * > *,
-    .sv-mobile-poster-reveal,
-    .sv-mobile-progress-reveal,
-    .sv-mobile-progress-reveal > *,
-    [class*="animate-sv-mobile-secondary-reveal"],
-    [class*="animate-sv-mobile-secondary-reveal"] > *
-  ) {
-    animation: none !important;
-  }
-}
-
 /* Panel lateral de temporada/episodio: la portada abre la ficha completa
    (EmbeddedDetailsBridge), como el arte del panel de títulos. */
 [data-embedded-details] [data-mobile-cover-spacer] {
@@ -5510,11 +5468,21 @@ html[data-details-sequence-transition] .sv-topbar {
    escala las puntuaciones, como antes) mientras los bloques guardan su mínimo. */
 /* Holgura tras la última puntuación (Letterboxd) antes del borde del panel:
    el reparto cambia con margen y la nota no queda pegada al canto. */
+/* TOPE: los bloques nunca pasan de la MITAD de la fila (menos medio hueco,
+   gap-3), aunque al marcador le sobre sitio. Lo que sobra por encima de esa
+   mitad vuelve al marcador: crece con factor 1 frente a los 1000 de los
+   bloques, así que solo recibe espacio cuando los bloques ya han tocado el
+   tope (el reparto flex los congela y redistribuye). Fuera del reparto medido
+   el tope también vale. `min-width` de las reglas de fila estrecha manda si
+   chocan. */
+.sv-score-row > .sv-score-tiles {
+  max-width: calc(50% - 0.375rem);
+}
 .sv-score-row[data-score-fit] > .sv-score-panel {
-  flex: 0 1 calc(var(--sv-score-panel-w) + 2rem);
+  flex: 1 1 calc(var(--sv-score-panel-w) + 2rem);
 }
 .sv-score-row[data-score-fit] > .sv-score-tiles {
-  flex: 1 1 auto;
+  flex: 1000 1 auto;
 }
 /* En fila (ancha, o sin stats): cada bloque crece por igual desde su ancho. */
 .sv-score-row[data-score-fit] .sv-score-tile {
