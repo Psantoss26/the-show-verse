@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import OptimizedImage from "@/components/OptimizedImage";
 import { BookmarkPlus, Eye, Heart, ImageOff } from "lucide-react";
-import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
+import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import { resolvePosterViewerState } from "./posterViewerState.mjs";
 import Stars from "./Stars";
@@ -127,7 +127,7 @@ export function PosterViewerIndicator({
     <div
       className={`pointer-events-none absolute ${
         useCompactSize ? "bottom-1.5 px-1 sm:px-1.5" : useProfileIndicatorSize ? "bottom-1.5 px-1.5" : "bottom-2 px-1.5"
-      } left-1/2 z-20 hidden -translate-x-1/2 translate-y-1 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white shadow-xl transition-[opacity,translate,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex ${hoverExpand ? HOVER_OVERLAY_SHOW : "lg:group-hover/card:duration-[360ms] lg:group-hover/card:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover/card:translate-y-0 lg:group-hover/card:scale-100 lg:group-hover/card:opacity-100"} lg:group-focus-visible/card:translate-y-0 lg:group-focus-visible/card:scale-100 lg:group-focus-visible/card:opacity-100 will-change-transform transform-gpu`}
+      } left-1/2 z-20 hidden -translate-x-1/2 translate-y-1 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-[opacity,translate,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex ${hoverExpand ? HOVER_OVERLAY_SHOW : "lg:group-hover/card:duration-[360ms] lg:group-hover/card:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover/card:translate-y-0 lg:group-hover/card:scale-100 lg:group-hover/card:opacity-100"} lg:group-focus-visible/card:translate-y-0 lg:group-focus-visible/card:scale-100 lg:group-focus-visible/card:opacity-100 will-change-transform transform-gpu`}
       aria-hidden="true"
     >
       {hasCollectionIndicator && (

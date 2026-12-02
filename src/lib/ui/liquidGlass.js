@@ -19,6 +19,29 @@
 export const LIQUID_GLASS_PANEL =
   "bg-black/[0.28] bg-gradient-to-br from-white/[0.08] via-transparent to-black/[0.12] backdrop-blur-[16px] saturate-[140%] shadow-[inset_0_1px_1.5px_rgba(255,255,255,0.08),0_12px_36px_-6px_rgba(0,0,0,0.6)]";
 
+// RECORTE de las píldoras indicadoras que aparecen al pasar el ratón por las
+// tarjetas (Favoritos, Pendientes, Biblioteca, Descubrir…), que llevan
+// LIQUID_GLASS_PANEL encima del póster.
+//
+// Mientras la tarjeta anima su hover, Chrome pinta el `backdrop-filter` de la
+// píldora ~1 px más arriba que su caja: por arriba sobraba una fila (línea
+// oscura sobre la imagen) y por abajo faltaba otra (la última fila mostraba el
+// póster sin desenfocar). Al acabar la animación todo volvía a su sitio de
+// golpe y el canto parpadeaba. Medido fotograma a fotograma: ni el encaje a
+// píxel entero, ni quitar el transform, la sombra o el degradado, ni una
+// máscara lo evitan.
+//
+// Arreglo: la caja del cristal crece 2 px por arriba y por abajo (`py-0.5`; el
+// `-mb-0.5` deja el contenido donde estaba, porque todas van ancladas con
+// `bottom-*`) y el `clip-path` la recorta de vuelta a la píldora. Así el
+// desfase cae fuera de lo visible en los dos cantos. El brillo interior del
+// canto superior se baja esos 2 px para que siga viéndose. Precio: la sombra
+// exterior queda recortada (era casi imperceptible sobre el póster), por eso
+// estas píldoras ya no llevan `shadow-xl`. No usar con píldoras ancladas por
+// arriba ni con `py-*` propio.
+export const LIQUID_GLASS_HOVER_PILL_CLIP =
+  "py-0.5 -mb-0.5 [clip-path:inset(2px_0_round_9999px)] shadow-[inset_0_3px_1.5px_rgba(255,255,255,0.08)]!";
+
 // CABECERA (y pie) de los modales sobre LIQUID_GLASS_PANEL.
 //
 // Antes llevaban un velo plano (`bg-white/[0.025]`) que terminaba en seco donde

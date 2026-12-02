@@ -53,7 +53,7 @@ import {
 import { useTitleNameSearch } from "@/lib/search/useTitleNameSearch";
 import { tmdbImageLangsParam } from "@/lib/tmdb/imageLanguages";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
-import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
+import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import { ControlledOptionsSheet, OptionsSheetTrigger, SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
 import { ImageModeSegmented, ImageModeSheetGroup } from "@/components/ui/ImageModeSelector";
@@ -866,7 +866,7 @@ function InProgressPosterHoverIndicator({
 }) {
   return (
     <div
-      className={`pointer-events-none absolute bottom-2 inset-x-0 z-20 mx-auto hidden w-fit items-center overflow-hidden rounded-full px-1 ${LIQUID_GLASS_PANEL} text-white shadow-xl opacity-0 transition-opacity duration-200 ease-out motion-reduce:transition-none lg:flex lg:group-hover:opacity-100`}
+      className={`pointer-events-none absolute bottom-2 inset-x-0 z-20 mx-auto hidden w-fit items-center overflow-hidden rounded-full px-1 ${LIQUID_GLASS_PANEL} text-white ${LIQUID_GLASS_HOVER_PILL_CLIP} opacity-0 transition-opacity duration-200 ease-out motion-reduce:transition-none lg:flex lg:group-hover:opacity-100`}
       aria-hidden="true"
     >
       <span className="mr-1 flex h-9 max-w-[7rem] shrink-0 items-center gap-1.5 px-2 text-emerald-400">
@@ -890,7 +890,7 @@ function CompletedHoverIndicator({ lastWatchedAt, rating }) {
 
   return (
     <div
-      className={`pointer-events-none absolute bottom-2 inset-x-0 z-20 mx-auto hidden w-fit items-center overflow-hidden rounded-full px-1 ${LIQUID_GLASS_PANEL} text-white shadow-xl opacity-0 transition-opacity duration-200 ease-out motion-reduce:transition-none lg:flex lg:group-hover:opacity-100`}
+      className={`pointer-events-none absolute bottom-2 inset-x-0 z-20 mx-auto hidden w-fit items-center overflow-hidden rounded-full px-1 ${LIQUID_GLASS_PANEL} text-white ${LIQUID_GLASS_HOVER_PILL_CLIP} opacity-0 transition-opacity duration-200 ease-out motion-reduce:transition-none lg:flex lg:group-hover:opacity-100`}
       aria-hidden="true"
     >
       <span className="flex h-9 w-10 shrink-0 items-center justify-center text-emerald-400">
