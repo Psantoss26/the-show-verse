@@ -24,6 +24,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { FreeMode } from "swiper/modules";
 import { syncRowEdgeFade } from "@/lib/ui/rowEdgeFade";
+import {
+  rowSwiperKeySuffix,
+  rowSwiperScrollProps,
+  useTouchRowScrollImmediate,
+} from "@/lib/ui/rowSwiperTouch";
 import "swiper/swiper-bundle.css";
 
 import useTmdbLists from "@/lib/hooks/useTmdbLists";
@@ -1315,6 +1320,10 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
   const [isHoveredRow, setIsHoveredRow] = useState(false);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
+  // Táctil: desplazamiento nativo, igual que los carruseles de la ficha
+  // (DetailsArrowCarousel, lib/ui/rowSwiperTouch.js): la fila sigue al dedo
+  // 1:1 y la inercia la pone el sistema. Con ratón, el arrastre de siempre.
+  const nativeTouch = useTouchRowScrollImmediate();
   const { authenticated } = useAuth();
   const viewerItems = useMemo(
     () =>
@@ -1403,6 +1412,8 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
           style={{ overflowX: "clip", overflowY: "visible" }}
         >
           <Swiper
+            // cssMode no cambia en caliente: remontar si pasa a táctil.
+            key={`list-row${rowSwiperKeySuffix(nativeTouch)}`}
             data-mobile-page-swipe-ignore
             slidesPerView={3}
             spaceBetween={12}
@@ -1420,17 +1431,19 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
             watchOverflow
             allowTouchMove
             simulateTouch
-            grabCursor={!isMobile}
-            threshold={isMobile ? 2 : 5}
-            touchRatio={isMobile ? 1.5 : 1}
+            grabCursor={!isMobile && !nativeTouch}
             preventClicks
             preventClicksPropagation
             touchStartPreventDefault={false}
-            freeMode={
-              !isMobile
-                ? { enabled: true, momentum: true, momentumRatio: 0.5 }
-                : false
-            }
+            {...(nativeTouch
+              ? rowSwiperScrollProps(true)
+              : {
+                  threshold: isMobile ? 2 : 5,
+                  touchRatio: isMobile ? 1.5 : 1,
+                  freeMode: !isMobile
+                    ? { enabled: true, momentum: true, momentumRatio: 0.5 }
+                    : false,
+                })}
             modules={[FreeMode]}
             className="relative z-0 !overflow-visible pb-8 pt-7"
           >
