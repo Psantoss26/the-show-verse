@@ -7,7 +7,6 @@ const Card = require("./indicator-card.js");
 
 const base = {
   title: "Origen",
-  platformName: "Prime Video",
   posterUrl: "https://image.tmdb.org/t/p/w342/abc.jpg",
   logoUrl: "chrome-extension://id/icon-48.png",
   detailsUrl: "https://theshowverse.test/details/movie/27205",
@@ -18,8 +17,14 @@ test("el póster es el protagonista y abre la ficha en otra pestaña", () => {
   const html = Card.buildMarkup(base);
   assert.match(html, /<a class="tsv-poster" data-action="open" href="https:\/\/theshowverse\.test\/details\/movie\/27205" target="_blank" rel="noopener noreferrer"/);
   assert.ok(html.includes('class="tsv-poster-img" src="https://image.tmdb.org/t/p/w342/abc.jpg"'));
-  assert.ok(html.includes('title="Detectado en Prime Video"><span>Prime Video</span>'));
-  assert.ok(html.includes('<div class="tsv-title">Origen</div>'));
+});
+
+test("sin texto sobre el póster: ni título ni plataforma (solo aria-label)", () => {
+  const html = Card.buildMarkup({ ...base, platformName: "Prime Video" });
+  assert.ok(!html.includes("Prime Video"));
+  assert.ok(!/>[^<]*Origen[^<]*</.test(html), "el título no se pinta");
+  assert.ok(html.includes('aria-label="Ver «Origen» en The Show Verse"'));
+  assert.ok(!html.includes("tsv-title") && !html.includes("tsv-eyebrow"));
 });
 
 test("botones: «Ver ficha», corregir solo con icono y cerrar", () => {
@@ -39,15 +44,10 @@ test("usa el logo oficial y cae a él sin póster", () => {
   assert.ok(html.includes('<div class="tsv-fallback"><img src="chrome-extension://id/icon-48.png" alt="" /></div>'));
 });
 
-test("el título y la plataforma nunca se interpretan como HTML", () => {
-  const html = Card.buildMarkup({
-    ...base,
-    title: '<img src=x onerror="alert(1)">',
-    platformName: "<b>Net</b>",
-  });
+test("el título nunca se interpreta como HTML", () => {
+  const html = Card.buildMarkup({ ...base, title: '<img src=x onerror="alert(1)">' });
   assert.ok(!html.includes("<img src=x"));
   assert.ok(html.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"));
-  assert.ok(html.includes("<span>&lt;b&gt;Net&lt;/b&gt;</span>"));
 });
 
 test("radios pequeños, como en la web", () => {

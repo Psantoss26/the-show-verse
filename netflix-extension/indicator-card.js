@@ -3,10 +3,11 @@
 //
 // Solo el marcado y el CSS: content.js lo monta en un Shadow DOM (aislado del CSS
 // de la plataforma) y le pone el comportamiento. Todo texto que llega de fuera
-// (título, plataforma) pasa por `escapeHtml`: el título sale de la página o de
-// TMDb y nunca debe interpretarse como HTML.
+// (el título, solo para lectores de pantalla) pasa por `escapeHtml`: sale de la
+// página o de TMDb y nunca debe interpretarse como HTML.
 //
-// Estética de la web: póster a sangre como protagonista, radios pequeños (10 px la
+// Estética de la web: póster a sangre como protagonista y sin texto encima (ni
+// título ni plataforma: el póster ya dice qué es), radios pequeños (10 px la
 // tarjeta, 6 px los botones), dorado #eab308 como acento, logo oficial y los
 // iconos de lucide que usa la web (trazo 2, extremos redondeados).
 (function (root, factory) {
@@ -96,58 +97,10 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding-bottom: 30%;
     }
     .tsv-fallback img { width: 64px; height: 64px; opacity: 0.9; }
     .tsv-poster.no-image .tsv-fallback { display: flex; }
     .tsv-poster.no-image .tsv-poster-img { display: none; }
-    .tsv-shade {
-      position: absolute;
-      inset: auto 0 0 0;
-      height: 62%;
-      background: linear-gradient(to top, rgba(0, 0, 0, 0.96) 0%, rgba(0, 0, 0, 0.82) 32%, rgba(0, 0, 0, 0.4) 64%, rgba(0, 0, 0, 0) 100%);
-      pointer-events: none;
-    }
-    .tsv-info {
-      position: absolute;
-      inset: auto 0 0 0;
-      padding: 0 12px 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .tsv-eyebrow {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.72);
-      min-width: 0;
-    }
-    .tsv-eyebrow span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .tsv-eyebrow::before {
-      content: "";
-      flex: 0 0 auto;
-      width: 12px;
-      height: 1.5px;
-      background: #eab308;
-    }
-    .tsv-title {
-      font-size: 15px;
-      font-weight: 700;
-      line-height: 1.22;
-      letter-spacing: -0.01em;
-      display: -webkit-box;
-      -webkit-line-clamp: 3;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      overflow-wrap: anywhere;
-      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
-    }
-
     /* ---- Marca (logo oficial) y cerrar, sobre el póster. ---- */
     .tsv-brand {
       position: absolute;
@@ -243,18 +196,16 @@
 
     @media (max-width: 480px) {
       .tsv-wrap { width: 148px; }
-      .tsv-title { font-size: 13px; }
       .tsv-btn { height: 30px; font-size: 12px; }
       .tsv-secondary { flex-basis: 30px; }
     }
   `;
 
   // Marcado de la ficha. `posterUrl`, `logoUrl` y `detailsUrl` los construye la
-  // extensión; `title` y `platformName` se escapan siempre.
-  function buildMarkup({ title, platformName, posterUrl, logoUrl, detailsUrl, canCorrect }) {
-    const safeTitle = escapeHtml(title || "Ver detalles");
+  // extensión; `title` no se pinta (solo va en aria-label) y se escapa siempre.
+  function buildMarkup({ title, posterUrl, logoUrl, detailsUrl, canCorrect }) {
+    const label = escapeHtml(title ? `Ver «${title}» en The Show Verse` : "Ver en The Show Verse");
     const logo = logoUrl ? `<img src="${escapeHtml(logoUrl)}" alt="" />` : "";
-    const eyebrow = `<span>${platformName ? escapeHtml(platformName) : "Detectado"}</span>`;
     const poster = posterUrl
       ? `<img class="tsv-poster-img" src="${escapeHtml(posterUrl)}" alt="" />`
       : "";
@@ -265,16 +216,14 @@
     return (
       '<div class="tsv-card">' +
       `<a class="tsv-poster${posterUrl ? "" : " no-image"}" data-action="open" href="${escapeHtml(detailsUrl)}" ` +
-      `target="_blank" rel="noopener noreferrer" title="Ver «${safeTitle}» en The Show Verse">` +
+      `target="_blank" rel="noopener noreferrer" aria-label="${label}">` +
       poster +
       `<div class="tsv-fallback">${logo}</div>` +
-      '<div class="tsv-shade"></div>' +
-      `<div class="tsv-info"><div class="tsv-eyebrow" title="Detectado en ${escapeHtml(platformName || "esta plataforma")}">${eyebrow}</div><div class="tsv-title">${safeTitle}</div></div>` +
       "</a>" +
       (logo ? `<div class="tsv-brand" title="The Show Verse">${logo}</div>` : "") +
       `<button type="button" class="tsv-close" data-action="close" title="Cerrar" aria-label="Cerrar">${icon("x", 15)}</button>` +
       '<div class="tsv-actions">' +
-      `<a class="tsv-btn tsv-primary" data-action="open" href="${escapeHtml(detailsUrl)}" target="_blank" rel="noopener noreferrer">` +
+      `<a class="tsv-btn tsv-primary" data-action="open" href="${escapeHtml(detailsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${label}">` +
       `<span>Ver ficha</span>${icon("arrowUpRight", 15)}</a>` +
       correct +
       "</div>" +

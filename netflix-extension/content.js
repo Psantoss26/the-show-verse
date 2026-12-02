@@ -169,7 +169,7 @@
               showIndicator({
                 url,
                 title: response.synced.title || title,
-                posterPath: response.synced.posterPath,
+                posterPath: response.synced.cardPosterPath || response.synced.posterPath,
                 correctUrl: correctionUrl(response.origin, response.synced.detectionId),
               });
             }
@@ -204,7 +204,8 @@
     }
   }
 
-  // Ficha de detección: póster de TMDb como protagonista, «Ver ficha» y, si el
+  // Ficha de detección: póster de TMDb (en inglés, como la ficha de la web:
+  // `cardPosterPath` del servidor) como protagonista, sin texto encima, «Ver ficha» y, si el
   // servidor registró la detección, «¿No es correcto?». Aspecto y marcado en
   // indicator-card.js; aquí solo se monta en un Shadow DOM y se le da vida.
   function showIndicator({ url, title, posterPath, correctUrl }) {
@@ -237,7 +238,6 @@
     wrap.className = "tsv-wrap";
     wrap.innerHTML = Card.buildMarkup({
       title,
-      platformName,
       // w342: nítido a 2x en los 184 px de ancho de la ficha.
       posterUrl: posterPath ? `https://image.tmdb.org/t/p/w342${posterPath}` : "",
       logoUrl: officialLogoUrl(),
@@ -919,7 +919,7 @@
                   showIndicator({
                     url,
                     title: synced.title || mainTitle,
-                    posterPath: synced.posterPath,
+                    posterPath: synced.cardPosterPath || synced.posterPath,
                     correctUrl: correctionUrl(response.origin, synced.detectionId),
                   });
                 }

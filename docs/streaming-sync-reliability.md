@@ -156,9 +156,15 @@ Cuando la ficha se resuelve, la extensión enseña arriba a la derecha una tarje
 (`netflix-extension/indicator-card.js` para el aspecto, `showIndicator` de
 `content.js` para el comportamiento) con la estética de la web:
 
-- **El póster manda.** Póster de TMDb (`w342`) a sangre en 2:3 y encima, sobre
-  un degradado oscuro, la plataforma en versalitas con la línea dorada y el título
-  (hasta tres líneas). Todo el póster abre la ficha. Sin póster, el logo oficial.
+- **El póster manda, sin texto encima.** Póster de TMDb (`w342`) a sangre en 2:3,
+  sin título ni plataforma (el título va solo en el `aria-label` de los enlaces).
+  Todo el póster abre la ficha. Sin póster, el logo oficial.
+- **Mismo póster que la ficha.** La ruta devuelve `cardPosterPath`
+  (`loadCardPosterPath`): pide `/images` con `tmdbImageLanguages` y elige con
+  `pickLadderPoster`, la escalera de `DetailsClient` (inglés → español → idioma
+  original → sin idioma, el primero de TMDb en cada idioma). `posterPath` sigue
+  siendo el de siempre, el que se guarda en el historial; la extensión usa
+  `cardPosterPath || posterPath`.
 - **Radios pequeños:** 10 px la tarjeta y 6 px los botones (antes 24 px y
   píldoras).
 - **Botones mínimos:** «Ver ficha» dorado con la flecha de lucide, «¿No es
@@ -169,8 +175,7 @@ Cuando la ficha se resuelve, la extensión enseña arriba a la derecha una tarje
   «play» dibujado a mano.
 - **Cuenta atrás visible:** una barra dorada de 6 s abajo; se pausa con el ratón
   o el foco dentro y al acabar cierra la tarjeta.
-- El título y la plataforma se escapan siempre: antes el título entraba sin
-  escapar en `innerHTML`.
+- El título se escapa siempre: antes entraba sin escapar en `innerHTML`.
 
 ## Fichas en la app Android
 

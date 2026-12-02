@@ -18,6 +18,8 @@ import * as variants from "./queryVariants.js";
 import * as cache from "./requestCache.js";
 import * as fingerprint from "./detectionFingerprint.js";
 import * as contentIdMatch from "./contentIdMatch.js";
+import * as tmdbImages from "../details/tmdbImages.js";
+import * as imageLanguageLadder from "../tmdb/imageLanguageLadder.js";
 
 const { normalizeText } = resolve;
 
@@ -97,6 +99,14 @@ const SHOWS = [
     name: "Ataque a los Titanes",
     original_name: "進撃の巨人",
     en_name: "Attack on Titan",
+    // Galería de pósters (/images): el primero es el español, como el poster_path
+    // de TMDb en es-ES; la tarjeta de la extensión debe elegir el inglés.
+    posters: [
+      { file_path: "/es.jpg", iso_639_1: "es" },
+      { file_path: "/ja.jpg", iso_639_1: "ja" },
+      { file_path: "/en.jpg", iso_639_1: "en" },
+      { file_path: "/en-2.jpg", iso_639_1: "en" },
+    ],
     popularity: 250,
     vote_count: 7000,
     seasons: [
@@ -313,6 +323,8 @@ function installFakeNetwork(sent, detections = null) {
         episodes: list.map((e) => ({ ...e, season_number: Number(season[2]) })),
       });
     }
+    const images = url.match(/\/3\/tv\/(\d+)\/images\?/);
+    if (images) return json({ posters: showById(images[1])?.posters || [] });
     const detail = url.match(/\/3\/tv\/(\d+)\?/);
     if (detail) {
       const show = showById(detail[1]);
@@ -375,7 +387,7 @@ function handler() {
     "@/lib/netflix/queryVariants": variants,
     "@/lib/netflix/requestCache": cache,
     "@/lib/netflix/detectionFingerprint": fingerprint,
-    "@/lib/netflix/contentIdMatch": contentIdMatch,
+    "@/lib/netflix/contentIdMatch": contentIdMatch, "@/lib/details/tmdbImages": tmdbImages, "@/lib/tmdb/imageLanguageLadder": imageLanguageLadder,
   };
   const cjs = { exports: {} };
   new Function("require", "module", "exports", compiled)(
@@ -424,7 +436,7 @@ test("Netflix, episodio: serie, temporada y episodio correctos", async () => {
     durationSec: 4200,
   });
   assert.deepEqual(
-    { ...synced(result), title: undefined, posterPath: undefined, episodeName: undefined, alternativeTitles: undefined },
+    { ...synced(result), title: undefined, posterPath: undefined, cardPosterPath: undefined, episodeName: undefined, alternativeTitles: undefined },
     {
       tmdbId: 66732,
       mediaType: "tv",
@@ -433,6 +445,7 @@ test("Netflix, episodio: serie, temporada y episodio correctos", async () => {
       confidence: "high",
       title: undefined,
       posterPath: undefined,
+      cardPosterPath: undefined,
       episodeName: undefined,
       alternativeTitles: undefined,
     },
@@ -450,6 +463,15 @@ test("Solo resolver: devuelve el título original y el inglés como alternativas
   });
   assert.equal(synced(result).title, "Ataque a los Titanes");
   assert.deepEqual(synced(result).alternativeTitles, ["進撃の巨人", "Attack on Titan"]);
+});
+
+test("Solo resolver: el póster de la tarjeta sigue la escalera de idioma de la ficha (inglés primero)", async () => {
+  const result = await sync({
+    platform: "prime",
+    showName: "Ataque a los Titanes",
+    mediaTypeHint: "tv",
+  });
+  assert.equal(synced(result).cardPosterPath, "/en.jpg");
 });
 
 test("Netflix, episodio SIN temporada: se localiza por el nombre del episodio", async () => {
