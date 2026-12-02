@@ -63,11 +63,11 @@ const YEAR_MS = 365.25 * DAY_MS;
 // una de hace un año con 300 votos, no).
 const NOTABILITY = {
   movie: {
-    established: { minVotes: 4000, minRating: 7.0 },
+    established: { minVotes: 6000, minRating: 6.8 },
     recent: { baseVotes: 200, votesPerMonth: 80, maxVotes: 1200, minRating: 6.8, minPopularity: 60 },
   },
   tv: {
-    established: { minVotes: 2500, minRating: 7.3 },
+    established: { minVotes: 4000, minRating: 7.0 },
     recent: { baseVotes: 100, votesPerMonth: 30, maxVotes: 500, minRating: 7.0, minPopularity: 60 },
   },
 };

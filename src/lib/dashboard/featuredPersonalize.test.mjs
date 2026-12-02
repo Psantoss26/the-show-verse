@@ -42,7 +42,7 @@ test("buildFeatured: la reserva va detrás de la selección y no la repite", () 
     backdrop_path: `/b${i + 1}.jpg`,
     release_date: `${year}-01-01`,
     vote_average: 8 - i * 0.01,
-    vote_count: 5000,
+    vote_count: 8000,
     popularity: 100,
     genre_ids: [i % 10],
   }));
@@ -88,6 +88,14 @@ test("notoriedad: asentados con miles de votos; fuera de ventana o sin estrenar,
   const classic = { media_type: "movie", release_date: daysAgo(3650), vote_count: 25000, vote_average: 8.2, popularity: 40 };
   assert.equal(classifyFeaturedCandidate(classic, NOW), "established");
   assert.equal(classifyFeaturedCandidate({ ...classic, vote_count: 1800 }, NOW), null);
+  // Suelo de asentados: películas 6000 votos y nota 6,8; series 4000 votos y nota 7.
+  assert.equal(classifyFeaturedCandidate({ ...classic, vote_count: 6000, vote_average: 6.8 }, NOW), "established");
+  assert.equal(classifyFeaturedCandidate({ ...classic, vote_count: 5999 }, NOW), null);
+  assert.equal(classifyFeaturedCandidate({ ...classic, vote_average: 6.7 }, NOW), null);
+  const series = { media_type: "tv", first_air_date: daysAgo(3650), vote_count: 4000, vote_average: 7.0 };
+  assert.equal(classifyFeaturedCandidate(series, NOW), "established");
+  assert.equal(classifyFeaturedCandidate({ ...series, vote_count: 3999 }, NOW), null);
+  assert.equal(classifyFeaturedCandidate({ ...series, vote_average: 6.9 }, NOW), null);
   assert.equal(classifyFeaturedCandidate({ ...classic, release_date: daysAgo(365 * 25) }, NOW), null);
   assert.equal(classifyFeaturedCandidate({ ...classic, release_date: daysAgo(-30) }, NOW), null);
   const talkShow = { media_type: "tv", first_air_date: daysAgo(3650), vote_count: 5000, vote_average: 7.8, genre_ids: [10767] };
