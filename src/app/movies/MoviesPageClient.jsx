@@ -1050,12 +1050,6 @@ function InlinePreviewCard({ movie, heightClass }) {
               </div>
             )}
 
-            {extras?.awards && (
-              <div className="mt-1 line-clamp-1 text-[10px] leading-tight text-emerald-300 sm:text-[11px]">
-                {extras.awards}
-              </div>
-            )}
-
             {error && (
               <p className="mt-1 text-[11px] text-red-400 line-clamp-1">
                 {error}

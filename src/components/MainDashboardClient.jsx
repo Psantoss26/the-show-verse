@@ -46,7 +46,6 @@ import {
   FilmIcon,
   TvIcon,
   ChevronRight,
-  Award,
   Loader2,
   Music2,
   Pause,
@@ -1377,25 +1376,10 @@ function InlinePreviewCard({
               />
             </div>
 
-            <div className="min-h-4 mb-1.5 flex items-center gap-2 text-[11px] font-bold text-emerald-300 drop-shadow-md sm:text-xs">
-              {extras?.awards && (
-                <motion.span
-                  key={extras.awards}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.35, ease: "easeOut" }}
-                  className="flex min-w-0 items-center gap-1.5"
-                >
-                  <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="line-clamp-1">{extras.awards}</span>
-                </motion.span>
-              )}
-            </div>
-
             {/* Puntuaciones TMDb · IMDb con el MISMO componente compartido que
                 usa DetailModal (mismo diseño). Orden espejo del modal:
-                acciones → meta → premios → puntuaciones. */}
-            <div className="min-h-7">
+                acciones → meta → puntuaciones. */}
+            <div className="mt-1.5 min-h-7">
               {extras?.ratingsReady && (
                 <DetailsRatingsBadges
                   // Solo la puntuación, igual que IMDb: sin el número de votos.

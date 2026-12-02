@@ -15,7 +15,6 @@ import { useRouter } from "@/lib/offline/useOfflineRouter";
 import {
   Play,
   Pause,
-  Award,
   ChevronRight,
   Music2,
   Loader2,
@@ -1456,28 +1455,8 @@ function ContinueWatchingPreviewCard({
           genres={extras?.genreObjects || EMPTY_ARRAY}
         />
 
-        {/* Premios (OMDb) — se muestran debajo de la fila meta para mantener el
-            mismo orden visual en todas las vistas previas. En Calendario NO se
-            muestra. */}
-        {!isCalendar && (
-          <div className="mt-1.5 mb-1.5 flex min-h-[1.1rem] items-center gap-2 text-[11px] font-bold text-emerald-300 drop-shadow-md sm:text-xs">
-            {extras?.awards && (
-              <motion.span
-                key={extras.awards}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.35, ease: "easeOut" }}
-                className="flex min-w-0 items-center gap-1.5"
-              >
-                <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="line-clamp-1">{extras.awards}</span>
-              </motion.span>
-            )}
-          </div>
-        )}
-
         {/* Puntuaciones TMDb · IMDb con el MISMO componente compartido. */}
-        <div className="min-h-7">
+        <div className="mt-1.5 min-h-7">
           {extras?.ratingsReady && (
             <DetailsRatingsBadges
               tmdb={tmdbRating ? { value: tmdbRating, sub: null } : null}
