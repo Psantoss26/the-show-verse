@@ -12,5 +12,13 @@
     <!-- Negro PURO: el del icono de la PWA y el de la pantalla de arranque, para
          que no haya ningún escalón de color entre splash, ventana y web. -->
     <color name="tsv_black">#000000</color>
+    <!-- Ajustes de la web: esmeralda en interruptores, iconos y botones. -->
+    <color name="tsv_emerald">#34D399</color>
+    <color name="tsv_emerald_text">#6EE7B7</color>
+    <color name="tsv_emerald_tint">#1A10B981</color>
+    <color name="tsv_danger_text">#FCA5A5</color>
+    <color name="tsv_danger_tint">#1AEF4444</color>
+    <color name="tsv_text">#FFFFFF</color>
+    <color name="tsv_text_muted">#A1A1AA</color>
     <color name="ic_launcher_background">#000000</color>
 </resources>

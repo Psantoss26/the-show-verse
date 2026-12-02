@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Panel nativo de sincronización con el aspecto de Ajustes de la web:
+     tarjetas de cristal, filas con icono + título + descripción, interruptores
+     esmeralda (Widget.TSV.Switch) y botones tonales (TSV.Button). -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -9,13 +12,19 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingStart="16dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="32dp">
 
+        <!-- Primer hijo: renderCedida lo deja siempre visible. -->
         <TextView
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:text="@string/sync_panel_title"
-            android:textSize="20sp"
+            android:textColor="@color/tsv_text"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <!-- App completa con The Show Verse Sync instalada: le cede la
@@ -23,187 +32,274 @@
              panel visible, el resto se oculta. -->
         <LinearLayout
             android:id="@+id/delegatedPanel"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            style="@style/TSV.Card"
+            android:layout_marginTop="16dp"
             android:orientation="vertical"
             android:visibility="gone">
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/delegated_title"
-                android:textSize="15sp"
-                android:textStyle="bold" />
+                style="@style/TSV.RowTitle"
+                android:text="@string/delegated_title" />
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:alpha="0.75"
-                android:text="@string/delegated_body"
-                android:textSize="13sp" />
+                style="@style/TSV.RowText"
+                android:text="@string/delegated_body" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/delegatedOpenButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                style="@style/TSV.Button"
                 android:layout_marginTop="16dp"
                 android:text="@string/delegated_open" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/statusText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:textSize="14sp" />
+        <!-- Estado: punto de color + texto. -->
+        <LinearLayout
+            android:id="@+id/statusCard"
+            style="@style/TSV.Card.Row"
+            android:layout_marginTop="16dp"
+            android:gravity="top">
+
+            <View
+                android:id="@+id/statusDot"
+                android:layout_width="10dp"
+                android:layout_height="10dp"
+                android:layout_marginTop="5dp"
+                android:layout_marginEnd="12dp" />
+
+            <TextView
+                android:id="@+id/statusText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:lineSpacingExtra="2dp"
+                android:textColor="@color/tsv_text"
+                android:textSize="14sp" />
+        </LinearLayout>
 
         <!-- Solo The Show Verse Sync sin vincular: la vinculación se hace desde
              la web (PWA o navegador), que es donde está la sesión. -->
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/openWebButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            style="@style/TSV.Button"
+            android:layout_marginTop="12dp"
             android:text="@string/open_web"
             android:visibility="gone" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/grantButton"
+            style="@style/TSV.Button"
+            android:layout_marginTop="12dp"
+            android:text="@string/grant_access" />
+
+        <TextView
+            style="@style/TSV.SectionLabel"
+            android:text="@string/section_sync" />
+
+        <LinearLayout
+            android:id="@+id/pauseRow"
+            style="@style/TSV.Card.Row">
+
+            <ImageView
+                style="@style/TSV.IconTile"
+                android:src="@drawable/ic_panel_pause" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TSV.RowTitle"
+                    android:text="@string/pause_sync" />
+
+                <TextView
+                    style="@style/TSV.RowText"
+                    android:text="@string/pause_sync_desc" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/pauseSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/pause_sync" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/indicatorRow"
+            style="@style/TSV.Card.Row"
+            android:layout_marginTop="10dp">
+
+            <ImageView
+                style="@style/TSV.IconTile"
+                android:src="@drawable/ic_panel_zap" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginEnd="12dp"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/TSV.RowTitle"
+                    android:text="@string/indicator_toggle" />
+
+                <TextView
+                    style="@style/TSV.RowText"
+                    android:text="@string/indicator_toggle_desc" />
+            </LinearLayout>
+
+            <androidx.appcompat.widget.SwitchCompat
+                android:id="@+id/indicatorSwitch"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/indicator_toggle" />
+        </LinearLayout>
+
+        <TextView
+            style="@style/TSV.SectionLabel"
+            android:text="@string/section_detections" />
+
+        <LinearLayout
+            style="@style/TSV.Card"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/a11yRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    style="@style/TSV.IconTile"
+                    android:src="@drawable/ic_panel_scan_eye" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="12dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        style="@style/TSV.RowTitle"
+                        android:text="@string/a11y_toggle" />
+
+                    <TextView
+                        android:id="@+id/a11yStatus"
+                        style="@style/TSV.RowText"
+                        android:text="@string/a11y_status_off" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/a11ySwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/a11y_toggle" />
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/a11yButton"
+                style="@style/TSV.Button"
+                android:layout_marginTop="14dp"
+                android:text="@string/a11y_open_settings" />
+        </LinearLayout>
+
         <!-- Registro de detecciones de este móvil (lista + corrección). -->
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/detectionsButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            style="@style/TSV.Button"
+            android:layout_marginTop="10dp"
             android:text="@string/detections_open"
             android:visibility="gone" />
 
-        <Button
-            android:id="@+id/grantButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/grant_access" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/pauseSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/pause_sync" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/indicatorSwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/indicator_toggle" />
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/a11ySwitch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/a11y_toggle" />
-
-        <TextView
-            android:id="@+id/a11yStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:textSize="12sp"
-            android:alpha="0.7"
-            android:text="@string/a11y_status_off" />
-
-        <Button
-            android:id="@+id/a11yButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="@string/a11y_open_settings" />
-
         <TextView
             android:id="@+id/appsHeader"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/apps_header"
-            android:textStyle="bold" />
+            style="@style/TSV.SectionLabel"
+            android:layout_marginBottom="4dp"
+            android:text="@string/apps_header" />
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="@string/apps_hint"
-            android:textSize="12sp" />
+            style="@style/TSV.RowText"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="0dp"
+            android:layout_marginBottom="10dp"
+            android:text="@string/apps_hint" />
 
+        <!-- Una fila por app instalada (icono y nombre reales); la rellena
+             MainActivity.renderApps. -->
         <LinearLayout
             android:id="@+id/appsContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical" />
-
-        <Button
-            android:id="@+id/testButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="@string/test_send" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:orientation="horizontal">
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_vertical"
-                android:text="@string/log_header"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/clearLogsButton"
-                style="?android:attr/buttonBarButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/clear_logs" />
-
-            <Button
-                android:id="@+id/refreshButton"
-                style="?android:attr/buttonBarButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/refresh" />
-        </LinearLayout>
+            android:background="@drawable/panel_card"
+            android:divider="@drawable/panel_divider"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:showDividers="middle" />
 
         <TextView
-            android:id="@+id/logText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:background="@drawable/log_box"
-            android:fontFamily="monospace"
-            android:lineSpacingExtra="3dp"
-            android:padding="12dp"
-            android:textSize="11sp" />
+            android:id="@+id/appsOtherText"
+            style="@style/TSV.RowText"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="10dp"
+            android:visibility="gone" />
 
-        <Button
+        <TextView
+            style="@style/TSV.SectionLabel"
+            android:text="@string/log_header" />
+
+        <LinearLayout
+            style="@style/TSV.Card"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/logText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:lineSpacingExtra="3dp"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:gravity="end"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/clearLogsButton"
+                    style="@style/TSV.Button.Small"
+                    android:text="@string/clear_logs" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/refreshButton"
+                    style="@style/TSV.Button.Small"
+                    android:text="@string/refresh" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/testButton"
+            style="@style/TSV.Button"
+            android:layout_marginTop="10dp"
+            android:text="@string/test_send" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/perfButton"
-            style="?android:attr/borderlessButtonStyle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            style="@style/TSV.Button"
+            android:layout_marginTop="10dp"
             android:text="@string/perf_open" />
 
-        <Button
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/unpairButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            style="@style/TSV.Button.Danger"
+            android:layout_marginTop="28dp"
             android:text="@string/unpair" />
 
     </LinearLayout>

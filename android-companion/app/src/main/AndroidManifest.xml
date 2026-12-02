@@ -14,6 +14,29 @@
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
         </intent>
+        <!-- Las apps de Platforms.KNOWN: el panel enseña su icono y su nombre
+             reales y separa las instaladas de las que no lo están. Al añadir
+             una plataforma, añádela también aquí (PlatformsManifestTest). -->
+        <package android:name="com.netflix.mediaclient" />
+        <package android:name="com.amazon.avod.thirdpartyclient" />
+        <package android:name="com.amazon.avod" />
+        <package android:name="com.amazon.amazonvideo.livingroom" />
+        <package android:name="com.wbd.stream" />
+        <package android:name="com.hbo.hbonow" />
+        <package android:name="com.disney.disneyplus" />
+        <package android:name="com.crunchyroll.crunchyroid" />
+        <package android:name="com.telefonica.gvp" />
+        <package android:name="es.plus.yomvi" />
+        <package android:name="com.apple.atve.androidtv.appletv" />
+        <package android:name="com.filmin" />
+        <package android:name="com.skyshowtime.skyshowtime" />
+        <package android:name="tv.pluto.android" />
+        <package android:name="com.rakuten.tv" />
+        <package android:name="com.atresmedia.atresplayer" />
+        <package android:name="es.rtve.rtvePlay" />
+        <package android:name="app.plex.android" />
+        <package android:name="com.plexapp.android" />
+        <package android:name="com.letterboxd.letterboxd" />
     </queries>
 
     <application

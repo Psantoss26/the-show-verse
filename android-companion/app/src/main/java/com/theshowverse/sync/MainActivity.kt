@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.graphics.Outline
+import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
@@ -11,10 +14,13 @@ import android.provider.Settings
 import androidx.activity.result.contract.ActivityResultContracts
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.view.ViewOutlineProvider
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -68,6 +74,9 @@ class MainActivity : AppCompatActivity() {
             prefs.a11yEnabled = checked
             render()
         }
+        filaConmuta(binding.pauseRow, binding.pauseSwitch)
+        filaConmuta(binding.indicatorRow, binding.indicatorSwitch)
+        filaConmuta(binding.a11yRow, binding.a11ySwitch)
         binding.a11yButton.setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
@@ -194,6 +203,13 @@ class MainActivity : AppCompatActivity() {
         val access = hasNotificationAccess()
         binding.pauseSwitch.isChecked = prefs.paused
         binding.indicatorSwitch.isChecked = prefs.indicatorEnabled
+        pintarPuntoEstado(
+            when {
+                !prefs.isPaired() -> R.color.tsv_text_muted
+                !access || prefs.paused -> R.color.tsv_amber
+                else -> R.color.tsv_success
+            },
+        )
         binding.statusText.text = when {
             !prefs.isPaired() -> getString(R.string.status_not_paired)
             !access -> getString(R.string.status_no_access)
@@ -264,56 +280,119 @@ class MainActivity : AppCompatActivity() {
         binding.logText.text = sb
     }
 
+    /** App instalada en este móvil (con su icono y su nombre reales). */
+    private data class AppInstalada(val pkg: String, val nombre: String, val icono: Drawable)
+
+    private fun appInstalada(pkg: String): AppInstalada? = try {
+        val info = packageManager.getApplicationInfo(pkg, 0)
+        // El nombre de la lista manda (une variantes como «Prime Video»); el de
+        // la app solo para las que se añaden a mano, que si no serían el paquete.
+        val nombre = Platforms.KNOWN[pkg] ?: packageManager.getApplicationLabel(info).toString()
+        AppInstalada(pkg, nombre, packageManager.getApplicationIcon(info))
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+
+    /**
+     * Una fila por app INSTALADA (conocida o vista reproduciendo) con su icono y
+     * su nombre reales. Las plataformas compatibles que no están instaladas van
+     * en una línea aparte, sin interruptor: no hay nada que activar en ellas, y
+     * los paquetes duplicados (tres de Prime Video) salían repetidos.
+     */
     private fun renderApps() {
         val container = binding.appsContainer
         container.removeAllViews()
-        val packages = (Platforms.KNOWN.keys + prefs.seenPackages())
+        val instaladas = (Platforms.KNOWN.keys + prefs.seenPackages())
             .distinct()
-            .sortedBy { Platforms.nameFor(it).lowercase() }
+            .mapNotNull { appInstalada(it) }
+            .sortedBy { it.nombre.lowercase() }
+        val nombresInstalados = instaladas.map { it.nombre }.toSet()
+        val noInstaladas = Platforms.KNOWN.values.distinct()
+            .filter { it !in nombresInstalados }
+            .sortedBy { it.lowercase() }
 
-        for (pkg in packages) {
-            val enabled = prefs.isEnabled(pkg)
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(8), 0, dp(8))
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                )
+        if (instaladas.isEmpty()) {
+            container.addView(TextView(this).apply {
+                text = getString(R.string.apps_none_installed)
+                setTextColor(ContextCompat.getColor(context, R.color.tsv_text_muted))
+                textSize = 13f
+                setPadding(0, dp(16), 0, dp(16))
+            })
+        }
+        for (app in instaladas) container.addView(filaApp(app))
+
+        binding.appsOtherText.visibility = if (noInstaladas.isEmpty()) View.GONE else View.VISIBLE
+        binding.appsOtherText.text = getString(
+            R.string.apps_also_supported,
+            noInstaladas.joinToString(", "),
+        )
+    }
+
+    private fun filaApp(app: AppInstalada): View {
+        val enabled = prefs.isEnabled(app.pkg)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = dp(64)
+            setPadding(0, dp(10), 0, dp(10))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+            )
+        }
+        // Icono de la app recortado en un cuadrado redondeado, como las baldosas
+        // de Ajustes (los adaptativos llegan sin máscara).
+        val icono = ImageView(this).apply {
+            setImageDrawable(app.icono)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(40)).apply {
+                marginEnd = dp(16)
             }
-            // Punto con el color de marca de la plataforma; atenuado si está apagada.
-            val dot = View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(12), dp(12)).apply {
-                    marginEnd = dp(12)
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, view.width, view.height, dp(12).toFloat())
                 }
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Platforms.colorFor(pkg))
-                }
-                alpha = if (enabled) 1f else 0.3f
             }
-            val label = TextView(this).apply {
-                text = Platforms.nameFor(pkg)
-                alpha = if (enabled) 1f else 0.5f
-                layoutParams = LinearLayout.LayoutParams(
-                    0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    1f,
-                )
+            clipToOutline = true
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            alpha = if (enabled) 1f else 0.45f
+        }
+        val label = TextView(this).apply {
+            text = app.nombre
+            setTextColor(ContextCompat.getColor(context, R.color.tsv_text))
+            textSize = 15f
+            setTypeface(typeface, Typeface.BOLD)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            alpha = if (enabled) 1f else 0.5f
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                .apply { marginEnd = dp(12) }
+        }
+        val toggle = SwitchCompat(this).apply {
+            isChecked = enabled
+            contentDescription = app.nombre
+            setOnCheckedChangeListener { _, checked ->
+                prefs.setEnabled(app.pkg, checked)
+                icono.alpha = if (checked) 1f else 0.45f
+                label.alpha = if (checked) 1f else 0.5f
             }
-            val toggle = SwitchCompat(this).apply {
-                isChecked = enabled
-                setOnCheckedChangeListener { _, checked ->
-                    prefs.setEnabled(pkg, checked)
-                    dot.alpha = if (checked) 1f else 0.3f
-                    label.alpha = if (checked) 1f else 0.5f
-                }
-            }
-            row.addView(dot)
-            row.addView(label)
-            row.addView(toggle)
-            container.addView(row)
+        }
+        row.setOnClickListener { toggle.toggle() }
+        row.addView(icono)
+        row.addView(label)
+        row.addView(toggle)
+        return row
+    }
+
+    /** Toda la fila (icono, textos) cambia el interruptor, como en la web. */
+    private fun filaConmuta(fila: View, interruptor: SwitchCompat) {
+        fila.setOnClickListener { interruptor.toggle() }
+    }
+
+    private fun pintarPuntoEstado(color: Int) {
+        binding.statusDot.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(ContextCompat.getColor(this@MainActivity, color))
         }
     }
 }

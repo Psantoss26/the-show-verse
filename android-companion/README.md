@@ -51,6 +51,16 @@ llaman a `BarrasDelSistema.ajustar` tras `setContentView`: con targetSdk 35,
 Android 15 dibuja de borde a borde, así que el contenido se aparta de las barras,
 la cámara y el teclado con sus huecos (sustituye a `adjustResize`).
 
+El panel imita Ajustes de la web: tarjetas de cristal (`panel_card`), filas con
+icono lucide, título y descripción, interruptores esmeralda de 56×32
+(`Widget.TSV.Switch`, el `switchStyle` del tema) y botones tonales
+(`TSV.Button`, en rojo para desvincular). Toda la fila cambia su interruptor.
+La lista de apps enseña solo las **instaladas**, con su icono y su nombre
+reales (`PackageManager`); las compatibles que no están instaladas van en una
+línea aparte, sin interruptor. Para verlas, cada paquete de `Platforms.KNOWN`
+tiene que estar en `<queries>` del manifiesto (lo comprueba
+`PlatformsManifestTest`).
+
 Al detectar una ficha navegando, el aviso lleva de título solo el de la película
 o serie (`notif_browsing` en `src/main`), igual en Sync y en la app completa.
 

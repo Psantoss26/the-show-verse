@@ -13,6 +13,105 @@
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowLightNavigationBar">false</item>
         <item name="colorPrimary">@color/tsv_amber</item>
+        <item name="switchStyle">@style/Widget.TSV.Switch</item>
+    </style>
+
+    <!-- Piezas del panel nativo con el aspecto de Ajustes de la web. -->
+    <style name="Widget.TSV.Switch" parent="Widget.AppCompat.CompoundButton.Switch">
+        <item name="android:thumb">@drawable/switch_thumb</item>
+        <item name="track">@drawable/switch_track</item>
+        <item name="thumbTint">@null</item>
+        <item name="trackTint">@null</item>
+        <item name="android:background">@null</item>
+        <item name="showText">false</item>
+    </style>
+
+    <style name="TSV.Card" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/panel_card</item>
+        <item name="android:padding">16dp</item>
+    </style>
+
+    <!-- Fila con icono, título, descripción y control a la derecha (ToggleRow). -->
+    <style name="TSV.Card.Row">
+        <item name="android:orientation">horizontal</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+
+    <style name="TSV.IconTile" parent="">
+        <item name="android:layout_width">40dp</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:background">@drawable/panel_icon_tile</item>
+        <item name="android:padding">10dp</item>
+        <item name="tint">@color/tsv_emerald</item>
+        <item name="android:importantForAccessibility">no</item>
+    </style>
+
+    <style name="TSV.RowTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/tsv_text</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="TSV.RowText" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">4dp</item>
+        <item name="android:textColor">@color/tsv_text_muted</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+
+    <!-- Antetítulo de sección: mayúsculas pequeñas y atenuadas. -->
+    <style name="TSV.SectionLabel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">28dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:layout_marginStart">4dp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.12</item>
+        <item name="android:textColor">@color/tsv_text_muted</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Botón tonal de Ajustes (bg-emerald-500/10, texto emerald-300). -->
+    <style name="TSV.Button" parent="Widget.Material3.Button.TonalButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/tsv_emerald_text</item>
+        <item name="backgroundTint">@color/tsv_emerald_tint</item>
+        <item name="rippleColor">#3310B981</item>
+        <item name="cornerRadius">12dp</item>
+    </style>
+
+    <style name="TSV.Button.Danger">
+        <item name="android:textColor">@color/tsv_danger_text</item>
+        <item name="backgroundTint">@color/tsv_danger_tint</item>
+        <item name="rippleColor">#33EF4444</item>
+    </style>
+
+    <!-- Botón pequeño en línea (Limpiar / Actualizar del registro). -->
+    <style name="TSV.Button.Small">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:minHeight">36dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:layout_marginStart">8dp</item>
+        <item name="android:textSize">12sp</item>
     </style>
 
 </resources>
