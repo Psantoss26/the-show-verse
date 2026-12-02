@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import {
   SHARED_GLASS_ATTR,
   SHARED_GLASS_BLUR,
+  SHARED_GLASS_EMPTY_MASK,
   buildMaskImage,
   piecesBounds,
 } from "@/lib/ui/sharedGlassBlur";
@@ -27,6 +28,10 @@ const CANDIDATES = `[class*="backdrop-blur-[7px]"], [${SHARED_GLASS_ATTR}]`;
 // fotograma de un backdrop-filter nuevo, y así nunca se ve la pieza sin
 // desenfocar. Al salir (empieza a animarse, desaparece), recupera el suyo en
 // el acto.
+//
+// La capa NUNCA se oculta con `display: none`: sin piezas se queda montada con
+// una máscara transparente (SHARED_GLASS_EMPTY_MASK). Crear su backdrop-filter
+// a mitad de la apertura hacía que la WebView volviera a rasterizar la portada.
 export function useSharedGlassBlur(rootRef, layerRef, deps = []) {
   useEffect(() => {
     const root = rootRef.current;
@@ -51,6 +56,12 @@ export function useSharedGlassBlur(rootRef, layerRef, deps = []) {
         if (animatedTargets.has(p)) return true;
       }
       return false;
+    };
+
+    // Sin piezas: la capa no deja ver nada pero conserva su caja y su capa.
+    const hideLayer = () => {
+      layer.style.maskImage = SHARED_GLASS_EMPTY_MASK;
+      layer.style.webkitMaskImage = SHARED_GLASS_EMPTY_MASK;
     };
 
     const measure = () => {
@@ -90,7 +101,7 @@ export function useSharedGlassBlur(rootRef, layerRef, deps = []) {
       }
 
       if (!pieces.length) {
-        layer.style.display = "none";
+        hideLayer();
         return;
       }
 
@@ -105,7 +116,6 @@ export function useSharedGlassBlur(rootRef, layerRef, deps = []) {
       const parent = layer.offsetParent ?? root;
       const parentRect = parent.getBoundingClientRect();
       const s = layer.style;
-      s.display = "block";
       s.left = `${bounds.left - parentRect.left - parent.clientLeft}px`;
       s.top = `${bounds.top - parentRect.top - parent.clientTop}px`;
       s.width = `${bounds.width}px`;
@@ -174,7 +184,7 @@ export function useSharedGlassBlur(rootRef, layerRef, deps = []) {
       for (const el of root.querySelectorAll(`[${SHARED_GLASS_ATTR}]`)) {
         el.removeAttribute(SHARED_GLASS_ATTR);
       }
-      layer.style.display = "none";
+      hideLayer();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);

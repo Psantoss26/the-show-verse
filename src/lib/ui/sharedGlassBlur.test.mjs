@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildMaskImage, pieceCornerRadius, piecesBounds } from "./sharedGlassBlur.js";
+import {
+  SHARED_GLASS_EMPTY_MASK,
+  buildMaskImage,
+  pieceCornerRadius,
+  piecesBounds,
+} from "./sharedGlassBlur.js";
 
 test("corner radius is capped at half the shorter side", () => {
   assert.equal(pieceCornerRadius("9999px", 120, 40), 20);
@@ -32,4 +37,14 @@ test("mask has one rounded rect per piece relative to the bounds", () => {
   assert.match(svg, /<rect x='0' y='20' width='50' height='20' rx='10'\/>/);
   assert.match(svg, /<rect x='19.88' y='0' width='100' height='10' rx='4'\/>/);
   assert.match(svg, /viewBox='0 0 119.88 40'/);
+});
+
+test("the layer is never hidden with display:none (re-creating it blurs the cover)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  assert.equal(SHARED_GLASS_EMPTY_MASK, "linear-gradient(transparent, transparent)");
+  const hook = await readFile(new URL("../hooks/useSharedGlassBlur.js", import.meta.url), "utf8");
+  assert.doesNotMatch(hook, /style\.display\s*=/);
+  assert.match(hook, /SHARED_GLASS_EMPTY_MASK/);
+  const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /html\[data-android-app\] \.sv-shared-glass-layer \{\s*display: block;/);
 });

@@ -3066,14 +3066,28 @@ html[data-android-statusbar] {
    desenfocada con la forma de todas (máscara SVG) y marca las piezas con
    `data-sv-glass-shared`: se quedan solo con su brillo, saturación y tinte,
    que se aplican sobre la capa ya desenfocada, así que el cristal se ve igual.
-   Sin el script (web, escritorio, pieza animándose) nada cambia. */
+   Sin el script (web, escritorio, pieza animándose) nada cambia.
+   En la app la capa está montada DESDE EL PRINCIPIO, con máscara transparente
+   y caja mínima hasta que el script la mide: crearla (o mostrarla tras un
+   `display: none`) al acabar las entradas del logo, los botones y el marcador
+   hacía que la WebView volviera a rasterizar la portada y la enseñara borrosa
+   1-2 fotogramas (5 de 18 aperturas; 0 de 18 montada desde el inicio). */
 .sv-shared-glass-layer {
   display: none;
   position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
   pointer-events: none;
   backdrop-filter: blur(7px);
+  mask-image: linear-gradient(transparent, transparent);
   mask-repeat: no-repeat;
   mask-size: 100% 100%;
+}
+
+html[data-android-app] .sv-shared-glass-layer {
+  display: block;
 }
 
 html[data-android-app] [data-sv-glass-shared] {
@@ -3827,8 +3841,9 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
 
 /* Solo opacidad: el encuadre (`scale(1.02)`, MOBILE_POSTER_OVERSCAN) va fijo
    en línea. Quitar el zoom NO arreglaba las teselas borrosas de la portada al
-   abrir la ficha en móvil (medido: mismo 4/12): las provoca el fin conjunto de
-   TODAS las entradas, ver «Ficha móvil sin animaciones de entrada» más abajo.
+   abrir la ficha en móvil (medido: mismo 4/12): las provocaba la capa de
+   desenfoque compartido creada al acabar las entradas, ver «Ficha móvil:
+   entradas que siguen apagadas» más abajo.
    La animación solo corre ya fuera de la ficha (p. ej. el panel del drawer). */
 @keyframes sv-mobile-detail-poster-reveal {
   from {
@@ -4706,20 +4721,19 @@ html[data-details-sequence-transition] .sv-topbar {
   animation-delay: 0s !important;
 }
 
-/* Ficha móvil sin animaciones de entrada. Al abrir un título en el teléfono
-   (sobre todo en la APK), la portada se veía 1-2 fotogramas borrosa o
-   deformada (teselas a 1/4 de resolución) ~500-650 ms después de entrar:
-   justo cuando terminaban a la vez la entrada de la portada, el logo, la
-   cascada de botones, el marcador y los FadeIn de las secciones. Al acabar,
-   Chrome reorganiza las capas y vuelve a rasterizar la portada desde cero.
-   Medido en el móvil (6 títulos × 3 rondas): con estas entradas 4-8 fallos de
-   18; quitando solo la de la portada, solo las genéricas o solo las de los
-   botones, siguen (4-7); dándoles capa fija (`will-change`), 8; sin ninguna,
-   0 de 18 en dos tandas. Las animaciones ligadas al scroll (fundido de la
-   portada, cristal de la barra), las revelaciones al deslizar (píldoras,
-   bloques con `data-mobile-reveal-piece`, fila de botones que espera al
-   scroll: no corren al abrir) y las transiciones se mantienen; los
-   indicadores de carga (`animate-spin`/`pulse`) no están en la lista. */
+/* Ficha móvil: entradas que siguen apagadas. Al abrir un título en el
+   teléfono (sobre todo en la APK) la portada se veía 1-2 fotogramas borrosa
+   (teselas a 1/4 de resolución) ~500-650 ms después de entrar, justo al acabar
+   las entradas. La causa era la capa de desenfoque compartido del cristal
+   (useSharedGlassBlur): se creaba al terminar de animarse las piezas de cristal
+   y su backdrop-filter nuevo hacía rasterizar otra vez la portada. Ahora la
+   capa está montada desde el principio (ver .sv-shared-glass-layer) y el logo,
+   la cascada de botones y el marcador vuelven a entrar animados (medido en el
+   móvil, 6 títulos × 3 rondas: 0 de 18 con la capa montada; 5 de 18 creándola
+   tarde). El resto de entradas (portada, FadeIn de secciones, progreso, fila
+   secundaria) siguen apagadas mientras no se midan con el arreglo. Las
+   animaciones ligadas al scroll, las revelaciones al deslizar y las
+   transiciones no están en la lista. */
 @media (max-width: 639px) {
   [data-details-root] :is(
     .animate-in,
@@ -4741,13 +4755,8 @@ html[data-details-sequence-transition] .sv-topbar {
     .sv-section-aside-in,
     .sv-phone-actions-reveal > * > *,
     .sv-mobile-poster-reveal,
-    .sv-mobile-logo-reveal,
     .sv-mobile-progress-reveal,
     .sv-mobile-progress-reveal > *,
-    .sv-mobile-actions-reveal > * > *,
-    .sv-mobile-actions-rise,
-    [class*="animate-sv-mobile-scoreboard-reveal"],
-    [class*="animate-sv-mobile-scoreboard-reveal"] > *,
     [class*="animate-sv-mobile-secondary-reveal"],
     [class*="animate-sv-mobile-secondary-reveal"] > *
   ) {
