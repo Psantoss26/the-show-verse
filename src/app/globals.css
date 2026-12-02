@@ -3825,15 +3825,18 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
   }
 }
 
+/* Solo opacidad: el encuadre (`scale(1.02)`, MOBILE_POSTER_OVERSCAN) va fijo
+   en línea. Con un zoom de 1.045 a 1.02 la capa (portada + prolongaciones
+   difuminadas, más alta que la pantalla) se rasterizaba a menos resolución
+   durante la animación y, al acabar, el WebView enseñaba 1-2 fotogramas
+   teselas borrosas mientras volvía a rasterizarla a su escala. */
 @keyframes sv-mobile-detail-poster-reveal {
   from {
     opacity: 0;
-    transform: scale(1.045);
   }
 
   to {
     opacity: 1;
-    transform: scale(1.02);
   }
 }
 
