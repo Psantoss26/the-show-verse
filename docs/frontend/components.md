@@ -19,6 +19,8 @@ Las píldoras de cristal que aparecen sobre la tarjeta al pasar el ratón (Favor
 
 La constante hace crecer la caja del cristal 2 px por arriba y por abajo (`py-0.5`, con `-mb-0.5` para que el contenido no se mueva) y la recorta de vuelta a la píldora con `clip-path: inset(2px 0 round 9999px)`, así que el desfase cae fuera de lo visible. El brillo interior del canto superior se baja esos 2 px para que siga viéndose. Por eso toda píldora que la use debe ir anclada con `bottom-*` y sin `py-*` propio. La sombra exterior quedaría recortada y se quitó (sobre el póster apenas se veía). No lo arreglan ajustar a píxel entero, quitar el transform, la sombra o el degradado, ni usar una máscara. Lo comprueba `src/lib/ui/hoverPillClip.test.mjs`.
 
+Las píldoras **no se desplazan en vertical al aparecer** (nada de `translate-y-*` en reposo ni `group-hover:translate-y-0`): entran solo con fundido y escala. Mientras una píldora sube una fracción de píxel, Chrome pinta su cristal una fila de píxel de dispositivo por debajo del recorte, y bajo el canto inferior se ve una línea de cristal sin tinte que desaparece al acabar. Ajustar el canto a píxel entero no lo evita; quitar el desplazamiento sí. Lo comprueba `src/lib/ui/hoverPillClip.test.mjs`.
+
 ## Raíz (`src/components/*.jsx`)
 
 Layout global, dashboards y páginas de detalle "grandes".

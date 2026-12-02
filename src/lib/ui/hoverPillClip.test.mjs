@@ -46,5 +46,8 @@ test("las píldoras indicadoras de hover recortan su cristal y no llevan sombra 
     // El -mb-0.5 del recorte solo compensa el crecimiento si va anclada por abajo.
     assert.match(line, /bottom-/, `${file}: la píldora debe ir anclada con bottom-*`);
     assert.doesNotMatch(line, /\b(top-|py-|pt-|pb-)/, `${file}: top-*/py-* rompen el crecimiento del cristal`);
+    // Subir la píldora al aparecer deja, mientras se mueve una fracción de
+    // píxel, una fila de cristal sin tinte bajo el canto inferior.
+    assert.doesNotMatch(line, /(^|[\s:])translate-y-/, `${file}: sin desplazamiento vertical en la entrada`);
   }
 });

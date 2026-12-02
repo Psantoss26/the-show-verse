@@ -39,6 +39,11 @@ export const LIQUID_GLASS_PANEL =
 // exterior queda recortada (era casi imperceptible sobre el póster), por eso
 // estas píldoras ya no llevan `shadow-xl`. No usar con píldoras ancladas por
 // arriba ni con `py-*` propio.
+//
+// Y SIN DESPLAZAMIENTO VERTICAL al aparecer (`translate-y-*` → 0): mientras la
+// píldora sube una fracción de píxel, el cristal se pinta una fila de píxel de
+// dispositivo por debajo del recorte y bajo el canto inferior asoma una línea
+// clara que desaparece al acabar. Entran solo con fundido y escala.
 export const LIQUID_GLASS_HOVER_PILL_CLIP =
   "py-0.5 -mb-0.5 [clip-path:inset(2px_0_round_9999px)] shadow-[inset_0_3px_1.5px_rgba(255,255,255,0.08)]!";
 
