@@ -3826,10 +3826,10 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
 }
 
 /* Solo opacidad: el encuadre (`scale(1.02)`, MOBILE_POSTER_OVERSCAN) va fijo
-   en línea. Con un zoom de 1.045 a 1.02 la capa (portada + prolongaciones
-   difuminadas, más alta que la pantalla) se rasterizaba a menos resolución
-   durante la animación y, al acabar, el WebView enseñaba 1-2 fotogramas
-   teselas borrosas mientras volvía a rasterizarla a su escala. */
+   en línea. Quitar el zoom NO arreglaba las teselas borrosas de la portada al
+   abrir la ficha en móvil (medido: mismo 4/12): las provoca el fin conjunto de
+   TODAS las entradas, ver «Ficha móvil sin animaciones de entrada» más abajo.
+   La animación solo corre ya fuera de la ficha (p. ej. el panel del drawer). */
 @keyframes sv-mobile-detail-poster-reveal {
   from {
     opacity: 0;
@@ -4704,6 +4704,55 @@ html[data-details-sequence-transition] .sv-topbar {
 ) {
   animation-duration: 0s !important;
   animation-delay: 0s !important;
+}
+
+/* Ficha móvil sin animaciones de entrada. Al abrir un título en el teléfono
+   (sobre todo en la APK), la portada se veía 1-2 fotogramas borrosa o
+   deformada (teselas a 1/4 de resolución) ~500-650 ms después de entrar:
+   justo cuando terminaban a la vez la entrada de la portada, el logo, la
+   cascada de botones, el marcador y los FadeIn de las secciones. Al acabar,
+   Chrome reorganiza las capas y vuelve a rasterizar la portada desde cero.
+   Medido en el móvil (6 títulos × 3 rondas): con estas entradas 4-8 fallos de
+   18; quitando solo la de la portada, solo las genéricas o solo las de los
+   botones, siguen (4-7); dándoles capa fija (`will-change`), 8; sin ninguna,
+   0 de 18 en dos tandas. Las animaciones ligadas al scroll (fundido de la
+   portada, cristal de la barra), las revelaciones al deslizar (píldoras,
+   bloques con `data-mobile-reveal-piece`, fila de botones que espera al
+   scroll: no corren al abrir) y las transiciones se mantienen; los
+   indicadores de carga (`animate-spin`/`pulse`) no están en la lista. */
+@media (max-width: 639px) {
+  [data-details-root] :is(
+    .animate-in,
+    .sv-fade-in,
+    .animate-slide-left,
+    .animate-slide-right,
+    .animate-scale-in,
+    .sv-details-entry,
+    .sv-hero-art-in,
+    .section-enter,
+    .sv-toolbar-rise,
+    .sv-section-header-in,
+    .sv-section-stats-in,
+    .sv-section-stat-in,
+    .sv-section-toolbar-in,
+    .sv-section-card-rise,
+    .sv-section-card-grow,
+    .sv-section-label-in,
+    .sv-section-aside-in,
+    .sv-phone-actions-reveal > * > *,
+    .sv-mobile-poster-reveal,
+    .sv-mobile-logo-reveal,
+    .sv-mobile-progress-reveal,
+    .sv-mobile-progress-reveal > *,
+    .sv-mobile-actions-reveal > * > *,
+    .sv-mobile-actions-rise,
+    [class*="animate-sv-mobile-scoreboard-reveal"],
+    [class*="animate-sv-mobile-scoreboard-reveal"] > *,
+    [class*="animate-sv-mobile-secondary-reveal"],
+    [class*="animate-sv-mobile-secondary-reveal"] > *
+  ) {
+    animation: none !important;
+  }
 }
 
 /* Panel lateral de temporada/episodio: la portada abre la ficha completa
