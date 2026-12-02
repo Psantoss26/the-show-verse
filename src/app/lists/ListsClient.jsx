@@ -23,6 +23,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { FreeMode } from "swiper/modules";
+import { syncRowEdgeFade } from "@/lib/ui/rowEdgeFade";
 import "swiper/swiper-bundle.css";
 
 import useTmdbLists from "@/lib/hooks/useTmdbLists";
@@ -42,7 +43,7 @@ import {
   titleStateKey,
   useViewerTitleStates,
 } from "@/components/social/useViewerTitleStates";
-import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
+import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { resolveListItemIndicator } from "@/lib/lists/listItemHoverIndicator";
 import { enrichListPreviewArtwork } from "@/lib/lists/previewArtwork";
 import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
@@ -970,7 +971,7 @@ function ListItemHoverIndicator({
 
   return (
     <div
-      className={`pointer-events-none absolute bottom-2 left-1/2 z-20 hidden -translate-x-1/2 translate-y-3 scale-95 items-center overflow-hidden rounded-full px-1.5 opacity-0 ${LIQUID_GLASS_PANEL} text-white shadow-xl transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:flex lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 will-change-transform transform-gpu`}
+      className={`pointer-events-none absolute bottom-2 left-1/2 z-20 hidden -translate-x-1/2 translate-y-3 scale-95 items-center overflow-hidden rounded-full px-1.5 opacity-0 ${LIQUID_GLASS_PANEL} text-white ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:flex lg:group-hover:translate-y-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:group-focus-within:translate-y-0 lg:group-focus-within:scale-100 lg:group-focus-within:opacity-100 will-change-transform transform-gpu`}
       aria-hidden="true"
     >
       <span
@@ -1310,6 +1311,7 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
   // → original → sin idioma), del lote /api/tmdb/artwork.
   const items = useEnglishPosterItems(rawItems, true, { holdOriginalPosters: true });
   const swiperRef = useRef(null);
+  const fadeRef = useRef(null);
   const [isHoveredRow, setIsHoveredRow] = useState(false);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -1356,6 +1358,7 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
     const hasOverflow = !swiper.isLocked;
     setCanPrev(hasOverflow && !swiper.isBeginning);
     setCanNext(hasOverflow && !swiper.isEnd);
+    syncRowEdgeFade(fadeRef.current, swiper);
   };
 
   const handleSwiper = (swiper) => {
@@ -1388,12 +1391,15 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
   return (
     <div className="-mx-4 sm:mx-0">
       <div
-        className="relative z-0 px-3 hover:z-[40] sm:px-0"
+        // flow-root: el margen negativo de .sv-row-edge-fade no se cuela fuera.
+        className="relative z-0 flow-root px-3 hover:z-[40] sm:px-0"
         onMouseEnter={() => setIsHoveredRow(true)}
         onMouseLeave={() => setIsHoveredRow(false)}
       >
+        {/* Borde difuminado mientras corte una tarjeta (lib/ui/rowEdgeFade.js). */}
         <div
-          className="relative z-0"
+          ref={fadeRef}
+          className="sv-row-edge-fade z-0"
           style={{ overflowX: "clip", overflowY: "visible" }}
         >
           <Swiper
@@ -1405,6 +1411,10 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
             onResize={updateNav}
             onReachBeginning={updateNav}
             onReachEnd={updateNav}
+            onFromEdge={updateNav}
+            // Cada movimiento (arrastre, inercia): ¿corta el borde alguna
+            // tarjeta? Sin estado de React, solo el atributo.
+            onSetTranslate={(swiper) => syncRowEdgeFade(fadeRef.current, swiper)}
             breakpoints={breakpointsRow}
             loop={false}
             watchOverflow

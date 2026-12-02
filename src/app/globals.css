@@ -6143,3 +6143,64 @@ html[data-android-app] .sv-upage-aurora { filter: none; }
 @media (prefers-reduced-motion: reduce) {
   .sv-upage-heading[data-animate] * { animation: none !important; }
 }
+
+/* Filas de tarjetas de las fichas (DetailsArrowCarousel, ActorRowCarousel)
+   y de la vista «filas» de Listas (ListItemsRow):
+   cuando el borde de la fila corta una tarjeta, ese lado se funde a
+   transparente en vez de mostrar el corte vertical seco. La fila sigue
+   recortándose en su borde (lo de fuera no se ve). Cada lado se enciende
+   desde JS (lib/ui/rowEdgeFade.js) solo mientras una tarjeta cruza ese
+   borde: si el borde cae en el hueco entre tarjetas, nada se difumina. Los
+   lados entran/salen con una transición de la anchura del fundido.
+   La máscara recorta todo lo que sale de la caja del elemento, también en
+   vertical (el zoom de las tarjetas en hover, sus sombras): la caja se
+   alarga 3rem arriba y abajo con margen negativo + relleno, sin mover nada,
+   y ese relleno no captura el puntero. La máscara crea contexto de apilado:
+   en hover la fila sube por encima de las secciones siguientes para que la
+   tarjeta ampliada no quede debajo (z 20: por debajo de las flechas, z-30). */
+@property --sv-row-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --sv-row-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.sv-row-edge-fade {
+  --sv-row-fade-size: clamp(14px, 2.2vw, 32px);
+  position: relative;
+  margin-block: -3rem;
+  padding-block: 3rem;
+  pointer-events: none;
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--sv-row-fade-start),
+    #000 calc(100% - var(--sv-row-fade-end)),
+    transparent 100%
+  );
+  transition:
+    --sv-row-fade-start 240ms ease,
+    --sv-row-fade-end 240ms ease;
+}
+
+.sv-row-edge-fade > * {
+  pointer-events: auto;
+}
+
+.sv-row-edge-fade:hover,
+.sv-row-edge-fade:focus-within {
+  z-index: 20;
+}
+
+.sv-row-edge-fade[data-fade-start] {
+  --sv-row-fade-start: var(--sv-row-fade-size);
+}
+
+.sv-row-edge-fade[data-fade-end] {
+  --sv-row-fade-end: var(--sv-row-fade-size);
+}

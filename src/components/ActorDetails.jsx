@@ -98,6 +98,7 @@ import {
   rowSwiperScrollProps,
   useTouchRowScrollImmediate,
 } from "@/lib/ui/rowSwiperTouch";
+import { syncRowEdgeFade } from "@/lib/ui/rowEdgeFade";
 
 /* --- CONFIG & UTILS --- */
 // Cabecera móvil (ver el ajuste en ActorDetails): hueco del pie de los
@@ -1131,6 +1132,7 @@ function CreditsMediaSection({
 
 function ActorRowCarousel({ children, variant = "poster" }) {
   const swiperRef = useRef(null);
+  const fadeRef = useRef(null);
   const [isHoveredRow, setIsHoveredRow] = useState(false);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -1180,6 +1182,7 @@ function ActorRowCarousel({ children, variant = "poster" }) {
     const hasOverflow = !swiper.isLocked;
     setCanPrev(hasOverflow && !swiper.isBeginning);
     setCanNext(hasOverflow && !swiper.isEnd);
+    syncRowEdgeFade(fadeRef.current, swiper);
   }, []);
 
   const handleSwiper = useCallback(
@@ -1250,12 +1253,15 @@ function ActorRowCarousel({ children, variant = "poster" }) {
   return (
     <div className="mt-3 -mx-4 sm:mx-0">
       <div
-        className="relative px-4 sm:px-0"
+        // flow-root: el margen negativo de .sv-row-edge-fade no se cuela fuera.
+        className="relative flow-root px-4 sm:px-0"
         onMouseEnter={() => setIsHoveredRow(true)}
         onMouseLeave={() => setIsHoveredRow(false)}
       >
+        {/* Borde difuminado mientras corte una tarjeta (lib/ui/rowEdgeFade.js). */}
         <div
-          className="relative"
+          ref={fadeRef}
+          className="sv-row-edge-fade"
           style={{ overflowX: "clip", overflowY: "visible" }}
         >
           <Swiper
@@ -1267,6 +1273,9 @@ function ActorRowCarousel({ children, variant = "poster" }) {
             onResize={updateNav}
             onReachBeginning={updateNav}
             onReachEnd={updateNav}
+            onFromEdge={updateNav}
+            // Cada movimiento: ¿corta el borde alguna tarjeta? Solo el atributo.
+            onSetTranslate={(swiper) => syncRowEdgeFade(fadeRef.current, swiper)}
             breakpoints={breakpoints}
             loop={false}
             watchOverflow

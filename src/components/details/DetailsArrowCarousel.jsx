@@ -17,6 +17,7 @@ import { FreeMode } from "swiper/modules";
 import { motion, AnimatePresence } from "framer-motion";
 import "swiper/swiper-bundle.css";
 import { onDrawerResize } from "@/lib/ui/drawerResizeEvents";
+import { syncRowEdgeFade } from "@/lib/ui/rowEdgeFade";
 import {
   rowSwiperKeySuffix,
   rowSwiperScrollProps,
@@ -43,6 +44,7 @@ export default function DetailsArrowCarousel({
   ...swiperProps
 }) {
   const swiperRef = useRef(null);
+  const fadeRef = useRef(null);
   // Táctil: desplazamiento nativo, como las filas de los dashboards
   // (lib/ui/rowSwiperTouch.js). Un carrusel con el gesto apagado
   // (`allowTouchMove={false}`, p. ej. los de carga) se queda como está.
@@ -59,6 +61,7 @@ export default function DetailsArrowCarousel({
     const hasOverflow = !swiper.isLocked;
     setCanPrev(hasOverflow && !swiper.isBeginning);
     setCanNext(hasOverflow && !swiper.isEnd);
+    syncRowEdgeFade(fadeRef.current, swiper);
   }, []);
 
   const handleSwiper = useCallback(
@@ -157,7 +160,8 @@ export default function DetailsArrowCarousel({
 
   return (
     <div
-      className="relative"
+      // flow-root: el margen negativo de .sv-row-edge-fade no se cuela fuera.
+      className="relative flow-root"
       // Sin flechas el hover no pinta nada, y cada cambio re-renderizaba el
       // carrusel ENTERO (Swiper clona todas sus tarjetas en cada render). Con
       // la rueda el puntero se queda quieto y son las filas las que pasan por
@@ -166,7 +170,12 @@ export default function DetailsArrowCarousel({
       onMouseEnter={showArrows ? () => setIsHovered(true) : undefined}
       onMouseLeave={showArrows ? () => setIsHovered(false) : undefined}
     >
-      <div style={{ overflowX: "clip", overflowY: "visible" }}>
+      {/* Borde difuminado mientras corte una tarjeta (lib/ui/rowEdgeFade.js). */}
+      <div
+        ref={fadeRef}
+        className="sv-row-edge-fade"
+        style={{ overflowX: "clip", overflowY: "visible" }}
+      >
         <Swiper
           key={`arrow-carousel${rowSwiperKeySuffix(nativeTouch)}`}
           {...swiperProps}
@@ -216,6 +225,16 @@ export default function DetailsArrowCarousel({
           onReachEnd={(swiper) => {
             updateNav(swiper);
             swiperProps.onReachEnd?.(swiper);
+          }}
+          onFromEdge={(swiper) => {
+            updateNav(swiper);
+            swiperProps.onFromEdge?.(swiper);
+          }}
+          // Cada movimiento (arrastre, inercia, scroll nativo): ¿corta el
+          // borde alguna tarjeta? Sin estado de React, solo el atributo.
+          onSetTranslate={(swiper, translate) => {
+            syncRowEdgeFade(fadeRef.current, swiper);
+            swiperProps.onSetTranslate?.(swiper, translate);
           }}
           className={className}
         >
