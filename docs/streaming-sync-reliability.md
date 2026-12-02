@@ -270,6 +270,15 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
   la lista («Selecciona esta opción para añadir X a tu lista.»,
   `ScreenHeuristics.titleFromWatchlistLabel`). Los nodos cuyo id lleva «profile»
   o «avatar» (`profileName`, `sideMenuProfile`) no se leen.
+- **Letterboxd** (`com.letterboxd.letterboxd`) entra en `Platforms.KNOWN` y en
+  el `packageNames` del servicio de accesibilidad, como al añadir letterboxd.com
+  en la extensión. Solo se detectan sus fichas (acceso rápido): no reproduce nada,
+  así que no hay sincronización ni lectura de reproductor
+  (`Platforms.readsPlayerScreen` = falso). Su ficha no tiene «Reproducir»; cuenta
+  como ficha por «TRAILER», el año suelto, «DIRECTED BY» y «167 mins» (ahora
+  `RUNTIME_RE` acepta «mins»). El título seguro es `title_view_main` y el año sale
+  de `release_year_label` (`ScreenHeuristics.releaseYearFromViewId`), así que los
+  homónimos se distinguen: «Dune» con 1984 resuelve TMDb 841, no la de 2021.
 - **El año de la ficha va con la señal** (`releaseYear`). Sale de la línea de
   metadatos que empieza por el año y un separador («2017 – 2019 • 2 temporadas»,
   `ScreenHeuristics.releaseYearFrom`). En el servidor, con el año casando, un

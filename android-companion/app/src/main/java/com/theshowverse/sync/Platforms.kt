@@ -30,6 +30,9 @@ object Platforms {
         "es.rtve.rtvePlay" to "RTVE",
         "app.plex.android" to "Plex",
         "com.plexapp.android" to "Plex",
+        // Letterboxd no reproduce nada: solo se detectan sus fichas (acceso rápido),
+        // como al añadir letterboxd.com en la extensión del navegador.
+        "com.letterboxd.letterboxd" to "Letterboxd",
     )
 
     /** Paquetes activados por defecto (todas las apps de streaming conocidas). */
@@ -65,7 +68,11 @@ object Platforms {
     // pantalla es lo único que dice que se está viendo algo (ver ScreenPlayback).
     private val SESSION_ONLY_PLATFORMS = setOf("Netflix", "Plex")
 
-    fun readsPlayerScreen(pkg: String): Boolean = KNOWN[pkg]?.let { it !in SESSION_ONLY_PLATFORMS } == true
+    // Letterboxd no tiene reproductor: no hay nada que leer en él.
+    private val NO_PLAYER_PLATFORMS = setOf("Letterboxd")
+
+    fun readsPlayerScreen(pkg: String): Boolean =
+        KNOWN[pkg]?.let { it !in SESSION_ONLY_PLATFORMS && it !in NO_PLAYER_PLATFORMS } == true
 
     /** Id de plataforma corto para logs/UI. */
     fun idFor(pkg: String): String {
@@ -89,6 +96,7 @@ object Platforms {
         "Atresplayer" to 0xFFFF6A00,
         "RTVE" to 0xFF00A0DF,
         "Plex" to 0xFFE5A00D,
+        "Letterboxd" to 0xFF00E054,
     )
 
     /** Color de marca (ARGB) o ámbar por defecto para apps añadidas por el usuario. */

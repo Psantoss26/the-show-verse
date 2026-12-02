@@ -266,6 +266,25 @@ class ScreenHeuristicsTest {
     }
 
     @Test
+    fun `la ficha de Letterboxd da su titulo, su año y cuenta como ficha`() {
+        // Textos e ids reales de la ficha de la app (uiautomator, 2026-12-02).
+        assertTrue(ScreenHeuristics.isDetailTitleViewId("com.letterboxd.letterboxd:id/title_view_main"))
+        assertFalse(ScreenHeuristics.isDetailTitleViewId("com.letterboxd.letterboxd:id/title_view"))
+        assertFalse(ScreenHeuristics.isDetailTitleViewId("com.letterboxd.letterboxd:id/director_view"))
+        assertEquals(2024, ScreenHeuristics.releaseYearFromViewId("com.letterboxd.letterboxd:id/release_year_label", "2024"))
+        assertNull(ScreenHeuristics.releaseYearFromViewId("com.letterboxd.letterboxd:id/release_year_label_separator", "\u00a0·\u00a0"))
+        assertNull(ScreenHeuristics.releaseYearFromViewId("com.letterboxd.letterboxd:id/runtime_view", "2024"))
+        assertNull(ScreenHeuristics.releaseYearFromViewId(null, "2024"))
+        assertTrue(ScreenHeuristics.isDetailSignal("167 mins"))
+        val signals = listOf("2024", "DIRECTED BY", "TRAILER", "167 mins", "RATINGS")
+            .count { ScreenHeuristics.isDetailSignal(it) }
+        assertTrue(ScreenHeuristics.looksLikeDetail(false, signals))
+        assertTrue(ScreenHeuristics.isLikelyTitle("Dune: Part Two"))
+        assertFalse(Platforms.readsPlayerScreen("com.letterboxd.letterboxd"))
+        assertEquals("Letterboxd", Platforms.nameFor("com.letterboxd.letterboxd"))
+    }
+
+    @Test
     fun `el año sale de la linea de metadatos de la ficha`() {
         assertEquals(2017, ScreenHeuristics.releaseYearFrom("2017 – 2019 • 2 temporadas • 16+"))
         assertEquals(2023, ScreenHeuristics.releaseYearFrom("2023 • 1 h 52 min • Acción"))

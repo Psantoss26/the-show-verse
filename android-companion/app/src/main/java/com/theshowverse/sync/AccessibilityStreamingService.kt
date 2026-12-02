@@ -612,7 +612,10 @@ class AccessibilityStreamingService : AccessibilityService() {
             // El nombre del perfil (Disney+) no es la ficha: resolvía una película.
             if (!raw.isNullOrBlank() && !ScreenHeuristics.isProfileViewId(node.viewIdResourceName)) {
                 if (watchlistTitle == null) watchlistTitle = ScreenHeuristics.titleFromWatchlistLabel(raw)
-                if (releaseYear == null) releaseYear = ScreenHeuristics.releaseYearFrom(raw)
+                if (releaseYear == null) {
+                    releaseYear = ScreenHeuristics.releaseYearFrom(raw)
+                        ?: ScreenHeuristics.releaseYearFromViewId(node.viewIdResourceName, raw)
+                }
                 if (!sawPlay && ScreenHeuristics.isPlayLabel(raw)) sawPlay = true
                 if (ScreenHeuristics.isDetailSignal(raw) && detailSeen.add(raw.lowercase())) {
                     detailSignals++

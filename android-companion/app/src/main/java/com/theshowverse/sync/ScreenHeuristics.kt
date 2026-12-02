@@ -16,7 +16,7 @@ package com.theshowverse.sync
 object ScreenHeuristics {
     private val WHITESPACE = Regex("\\s+")
     private val RUNTIME_RE =
-        Regex("\\b\\d{1,2}\\s*h(?:\\s*\\d{1,2}\\s*m(?:in)?)?\\b|\\b\\d{1,3}\\s*min\\b")
+        Regex("\\b\\d{1,2}\\s*h(?:\\s*\\d{1,2}\\s*m(?:in)?)?\\b|\\b\\d{1,3}\\s*mins?\\b")
     private val RATING_RE =
         Regex("^(?:\\+?\\d{1,2}\\+?|tv-?(?:ma|14|pg|g|y7?)|nr|ur|apta|todos los p[uú]blicos)$")
     // Señales adicionales típicas de la ficha de Prime Video, que las expone de
@@ -306,6 +306,8 @@ object ScreenHeuristics {
         "versiones", "versions", "más episodios", "mas episodios",
         // Pestañas de Prime Video que se leían como el título de la ficha.
         "prime", "suscripciones", "subscriptions", "mis suscripciones", "canales prime",
+        // Ficha de Letterboxd: «2024 · DIRECTED BY» sobre el director.
+        "directed by", "dirigida por", "dirigido por",
     )
     private val DETAIL_PREFIXES = setOf(
         "temporada", "season", "episodio", "episode", "capítulo", "capitulo",
@@ -377,7 +379,21 @@ object ScreenHeuristics {
         val id = viewId?.substringAfterLast('/')?.lowercase() ?: return false
         // Sin las filas de episodios («detailEpisodeTitle»): son de un episodio.
         if (id.contains("episode") || id.contains("season")) return false
+        // Letterboxd: «…:id/title_view_main» es el título de la película.
+        if (id == "title_view_main") return true
         return id.contains("detail") && (id.contains("logo") || id.contains("title"))
+    }
+
+    /**
+     * Año de estreno por el viewId de su etiqueta (Letterboxd pinta el año solo,
+     * «2024», en «…:id/release_year_label», sin la línea de metadatos que lee
+     * releaseYearFrom). Sin él, el título seguro esperaba al año en vano.
+     */
+    fun releaseYearFromViewId(viewId: String?, text: String?): Int? {
+        val id = viewId?.substringAfterLast('/')?.lowercase() ?: return null
+        if (!id.contains("release_year") || id.contains("separator")) return null
+        val t = text?.trim() ?: return null
+        return if (YEAR_RE.matches(t)) t.toIntOrNull() else null
     }
 
     /**
