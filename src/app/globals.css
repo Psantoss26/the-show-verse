@@ -6171,16 +6171,39 @@ html[data-android-app] .sv-upage-aurora { filter: none; }
 }
 
 .sv-row-edge-fade {
-  --sv-row-fade-size: clamp(14px, 2.2vw, 32px);
+  --sv-row-fade-size: clamp(20px, 3vw, 44px);
   position: relative;
   margin-block: -3rem;
   padding-block: 3rem;
   pointer-events: none;
+  /* Curva smootherstep (6t⁵ − 15t⁴ + 10t³) en vez de lineal: entra y sale de
+     la franja con pendiente y curvatura cero, así no se ve ni dónde empieza
+     ni dónde acaba el fundido (con la lineal, los dos cambios bruscos de
+     pendiente se leían como líneas sobre la tarjeta). Como la curva concentra
+     el cambio en el centro, la franja visible es más estrecha que su tamaño. */
   mask-image: linear-gradient(
     to right,
     transparent 0,
+    rgb(0 0 0 / 0.009) calc(var(--sv-row-fade-start) * 0.1),
+    rgb(0 0 0 / 0.058) calc(var(--sv-row-fade-start) * 0.2),
+    rgb(0 0 0 / 0.163) calc(var(--sv-row-fade-start) * 0.3),
+    rgb(0 0 0 / 0.317) calc(var(--sv-row-fade-start) * 0.4),
+    rgb(0 0 0 / 0.500) calc(var(--sv-row-fade-start) * 0.5),
+    rgb(0 0 0 / 0.683) calc(var(--sv-row-fade-start) * 0.6),
+    rgb(0 0 0 / 0.837) calc(var(--sv-row-fade-start) * 0.7),
+    rgb(0 0 0 / 0.942) calc(var(--sv-row-fade-start) * 0.8),
+    rgb(0 0 0 / 0.991) calc(var(--sv-row-fade-start) * 0.9),
     #000 var(--sv-row-fade-start),
     #000 calc(100% - var(--sv-row-fade-end)),
+    rgb(0 0 0 / 0.991) calc(100% - var(--sv-row-fade-end) * 0.9),
+    rgb(0 0 0 / 0.942) calc(100% - var(--sv-row-fade-end) * 0.8),
+    rgb(0 0 0 / 0.837) calc(100% - var(--sv-row-fade-end) * 0.7),
+    rgb(0 0 0 / 0.683) calc(100% - var(--sv-row-fade-end) * 0.6),
+    rgb(0 0 0 / 0.500) calc(100% - var(--sv-row-fade-end) * 0.5),
+    rgb(0 0 0 / 0.317) calc(100% - var(--sv-row-fade-end) * 0.4),
+    rgb(0 0 0 / 0.163) calc(100% - var(--sv-row-fade-end) * 0.3),
+    rgb(0 0 0 / 0.058) calc(100% - var(--sv-row-fade-end) * 0.2),
+    rgb(0 0 0 / 0.009) calc(100% - var(--sv-row-fade-end) * 0.1),
     transparent 100%
   );
   transition:
