@@ -327,7 +327,7 @@ export default function TodayClient({
                 Ver ayer
               </button>
             ) : null}
-            <TodayForYouRow items={data.forYou} />
+            <TodayForYouRow items={data.forYou} className="max-w-md text-left" />
             {follows.length ? (
               <div className="mt-6 w-full max-w-md text-left">
                 <ColumnHeading id="today-follows-empty">Seguimientos</ColumnHeading>

@@ -343,16 +343,19 @@ function forYouLabel(item) {
   return FOR_YOU_REASON[item.reason] || "";
 }
 
-export function TodayForYouRow({ items }) {
+// Rejilla de tres carteles por fila que se reparten el ancho de la columna:
+// antes era una fila de ancho fijo con scroll y en la columna de la historia
+// destacada el tercero quedaba cortado contra el borde.
+export function TodayForYouRow({ items, className = "" }) {
   if (!items?.length) return null;
   return (
-    <section aria-labelledby="today-for-you" className="mt-8">
-      <h3 id="today-for-you" className="mb-3 text-base font-bold text-white">Para ti</h3>
-      <ol className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" data-mobile-page-swipe-ignore>
+    <section aria-labelledby="today-for-you" className={`mt-8 w-full ${className}`}>
+      <ColumnHeading id="today-for-you" count={items.length}>Para ti</ColumnHeading>
+      <ol className="grid grid-cols-3 gap-3">
         {items.map((item) => {
           const label = forYouLabel(item);
           return (
-            <li key={item.key} className="w-[104px] shrink-0">
+            <li key={item.key} className="min-w-0">
               <TitleLink
                 media={item.media}
                 className="group block"
