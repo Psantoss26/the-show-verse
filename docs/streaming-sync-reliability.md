@@ -170,9 +170,13 @@ Cuando la ficha se resuelve, la extensión enseña arriba a la derecha una tarje
 (`netflix-extension/indicator-card.js` para el aspecto, `showIndicator` de
 `content.js` para el comportamiento) con la estética de la web:
 
-- **El póster manda, sin texto encima.** Póster de TMDb (`w342`) a sangre en 2:3,
-  sin título ni plataforma (el título va solo en el `aria-label` de los enlaces).
-  Todo el póster abre la ficha. Sin póster, el logo oficial.
+- **El póster manda, sin nada encima.** Póster de TMDb (`w500`) a sangre en 2:3,
+  sin título, plataforma, logo ni botón de cerrar (el título va solo en el
+  `aria-label` de los enlaces). Todo el póster abre la ficha. Sin póster, el logo
+  oficial en su lugar.
+- **Tamaño según la ventana:** `clamp(200px, min(13vw, 26vh), 260px)` de ancho
+  (200 px en un portátil, 250 px en 1920×1080); en pantallas de menos de 480 px,
+  148 px.
 - **Mismo póster que la ficha.** La ruta devuelve `cardPosterPath`
   (`loadCardPosterPath`): pide `/images` con `tmdbImageLanguages` y elige con
   `pickLadderPoster`, la escalera de `DetailsClient` (inglés → español → idioma
@@ -182,9 +186,9 @@ Cuando la ficha se resuelve, la extensión enseña arriba a la derecha una tarje
 - **Radios pequeños:** 10 px la tarjeta y 6 px los botones (antes 24 px y
   píldoras).
 - **Botones mínimos:** «Ver ficha» dorado con la flecha de lucide, «¿No es
-  correcto?» solo con la bandera (solo si el servidor registró la detección) y la
-  X para cerrar, que no vuelve a mostrar ese título en la página.
-- **Logo oficial** (`icon-48.png`, recurso accesible de la extensión con URL
+  correcto?» solo con la bandera (solo si el servidor registró la detección). No hay botón de cerrar: la tarjeta
+  se cierra sola con la cuenta atrás.
+- **Logo oficial** solo cuando no hay póster (`icon-48.png`, recurso accesible de la extensión con URL
   dinámica, así no lo bloquea la CSP de la plataforma) en lugar del círculo con
   «play» dibujado a mano.
 - **Cuenta atrás visible:** una barra dorada de 6 s abajo; se pausa con el ratón

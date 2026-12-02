@@ -7,9 +7,10 @@
 // página o de TMDb y nunca debe interpretarse como HTML.
 //
 // Estética de la web: póster a sangre como protagonista y sin texto encima (ni
-// título ni plataforma: el póster ya dice qué es), radios pequeños (10 px la
-// tarjeta, 6 px los botones), dorado #eab308 como acento, logo oficial y los
-// iconos de lucide que usa la web (trazo 2, extremos redondeados).
+// título ni plataforma: el póster ya dice qué es; tampoco logo ni cerrar encima:
+// se cierra sola), tamaño que crece con la ventana, radios pequeños (10 px la
+// tarjeta, 6 px los botones), dorado #eab308 como acento, logo oficial (solo si
+// no hay póster) y los iconos de lucide que usa la web (trazo 2, extremos redondeados).
 (function (root, factory) {
   const api = factory();
   if (typeof module !== "undefined" && module.exports) module.exports = api;
@@ -31,7 +32,6 @@
   const ICON_PATHS = {
     arrowUpRight: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
     flag: '<path d="M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528"/>',
-    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   };
 
   function icon(name, size) {
@@ -47,7 +47,9 @@
     :host { all: initial; }
     .tsv-wrap {
       position: relative;
-      width: 184px;
+      /* Crece con la ventana: 200 px en un portátil, 260 px en 1080p o más. El
+         alto también limita, para que el póster quepa en ventanas apaisadas. */
+      width: clamp(200px, min(13vw, 26vh), 260px);
       max-width: 42vw;
       pointer-events: auto;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -101,42 +103,6 @@
     .tsv-fallback img { width: 64px; height: 64px; opacity: 0.9; }
     .tsv-poster.no-image .tsv-fallback { display: flex; }
     .tsv-poster.no-image .tsv-poster-img { display: none; }
-    /* ---- Marca (logo oficial) y cerrar, sobre el póster. ---- */
-    .tsv-brand {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      width: 28px;
-      height: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-radius: 6px;
-      background: rgba(0, 0, 0, 0.62);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      pointer-events: none;
-    }
-    .tsv-brand img { width: 20px; height: 20px; display: block; }
-    .tsv-poster.no-image ~ .tsv-brand { display: none; }
-    .tsv-close {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 28px;
-      height: 28px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: rgba(0, 0, 0, 0.62);
-      color: rgba(255, 255, 255, 0.85);
-      cursor: pointer;
-      transition: background-color 0.15s, color 0.15s;
-    }
-    .tsv-close:hover { background: rgba(0, 0, 0, 0.85); color: #fff; }
-
     /* ---- Acciones: una principal y una secundaria solo con icono. ---- */
     .tsv-actions {
       display: flex;
@@ -177,7 +143,7 @@
       border-color: rgba(239, 68, 68, 0.45);
       color: #fca5a5;
     }
-    .tsv-btn:focus-visible, .tsv-close:focus-visible { outline: 2px solid #eab308; outline-offset: 2px; }
+    .tsv-btn:focus-visible { outline: 2px solid #eab308; outline-offset: 2px; }
     .tsv-icon { display: block; flex: 0 0 auto; }
 
     /* ---- Cuenta atrás del autocierre (se pausa con el ratón encima). ---- */
@@ -220,8 +186,6 @@
       poster +
       `<div class="tsv-fallback">${logo}</div>` +
       "</a>" +
-      (logo ? `<div class="tsv-brand" title="The Show Verse">${logo}</div>` : "") +
-      `<button type="button" class="tsv-close" data-action="close" title="Cerrar" aria-label="Cerrar">${icon("x", 15)}</button>` +
       '<div class="tsv-actions">' +
       `<a class="tsv-btn tsv-primary" data-action="open" href="${escapeHtml(detailsUrl)}" target="_blank" rel="noopener noreferrer" aria-label="${label}">` +
       `<span>Ver ficha</span>${icon("arrowUpRight", 15)}</a>` +

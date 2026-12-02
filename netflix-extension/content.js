@@ -238,8 +238,8 @@
     wrap.className = "tsv-wrap";
     wrap.innerHTML = Card.buildMarkup({
       title,
-      // w342: nítido a 2x en los 184 px de ancho de la ficha.
-      posterUrl: posterPath ? `https://image.tmdb.org/t/p/w342${posterPath}` : "",
+      // w500: nítido a 2x hasta los 260 px de ancho de la ficha.
+      posterUrl: posterPath ? `https://image.tmdb.org/t/p/w500${posterPath}` : "",
       logoUrl: officialLogoUrl(),
       detailsUrl: url,
       canCorrect: Boolean(correctUrl),

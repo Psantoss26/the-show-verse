@@ -27,12 +27,15 @@ test("sin texto sobre el póster: ni título ni plataforma (solo aria-label)", (
   assert.ok(!html.includes("tsv-title") && !html.includes("tsv-eyebrow"));
 });
 
-test("botones: «Ver ficha», corregir solo con icono y cerrar", () => {
+test("botones: «Ver ficha» y corregir solo con icono; nada encima del póster", () => {
   const html = Card.buildMarkup(base);
   assert.ok(html.includes("<span>Ver ficha</span>"));
   assert.ok(html.includes('data-action="correct"'));
   assert.ok(html.includes('aria-label="¿No es correcto? Corregir la detección"'));
-  assert.ok(html.includes('data-action="close"'));
+  // Ni logo de The Show Verse ni botón de cerrar sobre el póster.
+  assert.ok(!html.includes('data-action="close"'));
+  assert.ok(!html.includes("tsv-brand") && !html.includes("tsv-close"));
+  assert.equal((html.match(/icon-48\.png/g) || []).length, 1, "el logo solo en el hueco sin póster");
   // Sin detección registrada no se ofrece corregir.
   assert.ok(!Card.buildMarkup({ ...base, canCorrect: false }).includes('data-action="correct"'));
 });
@@ -48,6 +51,10 @@ test("el título nunca se interpreta como HTML", () => {
   const html = Card.buildMarkup({ ...base, title: '<img src=x onerror="alert(1)">' });
   assert.ok(!html.includes("<img src=x"));
   assert.ok(html.includes("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;"));
+});
+
+test("el ancho crece con la ventana, entre 200 y 260 px", () => {
+  assert.match(Card.CSS, /width: clamp\(200px, min\(13vw, 26vh\), 260px\)/);
 });
 
 test("radios pequeños, como en la web", () => {
