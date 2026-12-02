@@ -1142,6 +1142,12 @@ function MobileHeroLogoReveal({ path, title, showTitle, animate }) {
 
 // Fondo de escritorio progresivo: mostrar w1280 y decodificar la mejora
 // original fuera del camino crítico de la navegación.
+// Lectura del breakpoint móvil para el estado inicial de `isMobileViewport`
+// (los cambios posteriores los sigue el efecto de capacidades del dispositivo).
+const noopViewportSubscribe = () => () => {};
+const readMobileViewport = () => window.matchMedia?.("(max-width: 640px)")?.matches === true;
+const readMobileViewportOnServer = () => false;
+
 function useDesktopBackgroundSize(path, enabled) {
   const [previewReady, setPreviewReady] = useState(null);
   const [originalReady, setOriginalReady] = useState(null);
@@ -1801,7 +1807,18 @@ export default function DetailsClient({
   const [supportsHover, setSupportsHover] = useState(() => restoredValue(backSnapshot, "supportsHover", false)); // true = desktop con raton
   const [mobileClearOpen, setMobileClearOpen] = useState(false); // Boton de limpiar rating visible en movil
 
-  const [isMobileViewport, setIsMobileViewport] = useState(() => restoredValue(backSnapshot, "isMobileViewport", false)); // Viewport <= 640px
+  // En una navegación de cliente (no al hidratar) el ancho ya se sabe en el
+  // PRIMER render. Antes arrancaba siempre en `false` hasta el efecto de
+  // abajo: ese primer render de «escritorio» pintaba el fondo con el backdrop
+  // en w1280 (CSS `background-image`) y sus capas, y el móvil descargaba
+  // ~300 KB que nunca enseña mientras bajaba la portada. Al hidratar sigue
+  // siendo `false` (lo que pintó el servidor) y lo corrige el efecto.
+  const mobileViewportAtMount = useSyncExternalStore(
+    noopViewportSubscribe,
+    readMobileViewport,
+    readMobileViewportOnServer,
+  );
+  const [isMobileViewport, setIsMobileViewport] = useState(() => restoredValue(backSnapshot, "isMobileViewport", mobileViewportAtMount)); // Viewport <= 640px
   // La fila de acciones con barra de progreso lleva su propia señal (ver
   // MOBILE_ACTIONS_REVEAL_ATTR).
   const pointerCardHoverEnabled = supportsHover && !isMobileViewport;
@@ -9565,7 +9582,15 @@ export default function DetailsClient({
     if (prev === previewBackdropPath) return;
 
     if (previewBackdropPath) {
+      // Asignar `src` a un `new Image()` no solo «comprueba»: DESCARGA la
+      // imagen. En móvil la vista previa no existe (no es accesible en
+      // táctil) y estas dos (w780 + w1280, ~250 KB) se bajaban al abrir cada
+      // ficha compitiendo con la portada por el ancho de banda: con 4 Mbps la
+      // portada tardaba el doble. En escritorio ya las precarga el efecto de
+      // `preloadTmdb`, así que ahí la comprobación no añade tráfico.
+      const phone = window.matchMedia?.("(max-width: 640px)")?.matches === true;
       const checkIfLoaded = (size) => {
+        if (phone) return false;
         const testImg = new Image();
         testImg.src = `https://image.tmdb.org/t/p/${size}${previewBackdropPath}`;
         return testImg.complete && testImg.naturalWidth > 0;
