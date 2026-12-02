@@ -96,6 +96,32 @@
     crunchyroll: ["h1.erc-series-title", "h1.title", ".hero-heading"],
   };
 
+  // Año de estreno que la ficha pinta aparte del título, cuando no hay JSON-LD
+  // ni año en la pestaña. Prime Video: insignia «2006» («Lanzado en 2006») de la
+  // cabecera de la ficha o de su pestaña «Detalles», nunca la de un carrusel. Sin
+  // él, «Vacaciones» (The Holiday, 2006) no se distinguía de «Vacaciones» (2015).
+  const YEAR_SELECTORS = {
+    primevideo: [
+      '[data-testid="atf-component-next-gen"] [data-automation-id="release-year-badge"]',
+      '[data-testid="tab-content-details"] [data-automation-id="release-year-badge"]',
+    ],
+  };
+  YEAR_SELECTORS.amazon = YEAR_SELECTORS.primevideo;
+
+  function badgeYear(platformId, doc) {
+    for (const sel of YEAR_SELECTORS[platformId] || []) {
+      let node = null;
+      try {
+        node = doc.querySelector(sel);
+      } catch {
+        continue;
+      }
+      const year = Number((clean(node ? node.textContent : "").match(/\b(19\d{2}|20\d{2})\b/) || [])[1]);
+      if (year) return year;
+    }
+    return null;
+  }
+
   // Páginas genéricas del catálogo y avisos (nunca son el título de una ficha).
   const GENERIC_TITLES = new Set(
     [
@@ -292,6 +318,12 @@
       const tabYear = Number((clean(doc.title).match(/\((19\d{2}|20\d{2})\)/) || [])[1]);
       if (tabYear) signal.releaseYear = tabYear;
     }
+    // Insignia de año de la plataforma. No en series: su año es el de la primera
+    // temporada y el servidor lo usaría para desempatar series homónimas.
+    if (!signal.releaseYear && type !== "tv") {
+      const year = badgeYear(platformId, doc);
+      if (year) signal.releaseYear = year;
+    }
     return signal;
   }
 
@@ -361,7 +393,14 @@
       }
       if (lower(out.movieTitle) === lower(browse.movieTitle)) out.mediaTypeHint = out.mediaTypeHint || "movie";
     }
-    if (!out.releaseYear && browse.releaseYear && out.mediaTypeHint) out.releaseYear = browse.releaseYear;
+    // El año de la ficha vale si la ficha es de lo que suena: tipo confirmado
+    // arriba o, sin tipo (Prime Video no lo da en películas), el mismo título y
+    // ninguna pista de serie.
+    const sameTitle = Boolean(browse.mainTitle)
+      && [out.movieTitle, out.mainTitle].some((t) => t && lower(t) === lower(browse.mainTitle));
+    const yearFits = out.mediaTypeHint
+      || (!seriesEvidence && browse.mediaTypeHint !== "tv" && sameTitle);
+    if (!out.releaseYear && browse.releaseYear && yearFits) out.releaseYear = browse.releaseYear;
     return out;
   }
 

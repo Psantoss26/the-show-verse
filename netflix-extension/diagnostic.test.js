@@ -197,6 +197,33 @@ test("reproducción en una ficha de película real: título limpio, tipo y año 
   assert.deepEqual([signal.movieTitle, signal.mediaTypeHint, signal.releaseYear], ["Insidious", "movie", 2010]);
 });
 
+// ── Año de la insignia de Prime Video (sin JSON-LD ni año en la pestaña) ──────
+function primeDetail(extra = []) {
+  return doc("Prime Video: Vacaciones", [
+    h("div", { "data-testid": "atf-component-next-gen" }, [
+      h("h1", null, "Vacaciones"),
+      h("span", { "data-automation-id": "release-year-badge", "aria-label": "Lanzado en 2006" }, "2006"),
+    ]),
+    ...extra,
+  ]);
+}
+
+test("Prime Video: el año sale de la insignia de la cabecera, no de un carrusel", () => {
+  const url = "https://www.primevideo.com/-/es/detail/0O6ZAB6P2OCG8ZFBCOFPHX1HX3";
+  const carousel = h("section", null, [h("span", { "data-automation-id": "release-year-badge" }, "2015")]);
+  const sig = B.detectBrowsingSignal({ doc: primeDetail([carousel]), href: url, platformId: "primevideo", platformName: "Prime Video" });
+  assert.equal(sig.releaseYear, 2006);
+  const onlyCarousel = doc("Prime Video: Vacaciones", [h("h1", null, "Vacaciones"), carousel]);
+  assert.equal(B.detectBrowsingSignal({ doc: onlyCarousel, href: url, platformId: "primevideo", platformName: "Prime Video" }).releaseYear, undefined);
+});
+
+test("enrichPlaybackSignal: el año de la ficha pasa a la reproducción del mismo título sin tipo", () => {
+  const browse = { mainTitle: "Vacaciones", releaseYear: 2006 };
+  assert.equal(B.enrichPlaybackSignal({ movieTitle: "Vacaciones" }, browse).releaseYear, 2006);
+  assert.equal(B.enrichPlaybackSignal({ movieTitle: "Arrival" }, browse).releaseYear, undefined);
+  assert.equal(B.enrichPlaybackSignal({ showName: "Vacaciones", episode: 2 }, browse).releaseYear, undefined);
+});
+
 test("enrichPlaybackSignal no pisa al reproductor ni a los metadatos de Netflix", () => {
   const browseMovie = { mainTitle: "Dune", movieTitle: "Dune", mediaTypeHint: "movie", releaseYear: 2021 };
   // El reproductor dice serie: la ficha de película no la convierte.

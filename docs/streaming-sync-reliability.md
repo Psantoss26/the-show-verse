@@ -135,7 +135,11 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
   plataforma (lista de episodios de Prime Video) o la ruta (`/pelicula/` frente a
   `/serie/`…). Con él la señal lleva `movieTitle` o `showName` y `mediaTypeHint`;
   con «película» el resolutor no busca entre series.
-- **Año.** JSON-LD (`datePublished`) o «(2020)» en la pestaña: el resolutor
+- **Año.** JSON-LD (`datePublished`), «(2020)» en la pestaña o, en Prime Video,
+  la insignia de año de la cabecera o de la pestaña «Detalles» de la ficha
+  (`YEAR_SELECTORS` de `browse-detection.js`; nunca la de un carrusel, y no en
+  series). Durante la reproducción sin tipo pasa a la señal si el título es el
+  mismo y no hay pista de serie. El resolutor
   prefiere el título de ese año y acepta «Título (subtítulo)» de TMDb si el año
   casa («Incontrolable» de 2025, no «Incontrôlable» de 2006). El nombre del
   paréntesis final de TMDb también es exacto: TMDb titula «The Holiday
@@ -152,6 +156,18 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
   enteras, en esos textos: la ficha dice «Vacaciones» y la pestaña «The Holiday
   (Vacaciones)», así que es 1581 y no 296099. Si nada la distingue, queda el
   orden de TMDb.
+- **Título original (Netflix).** En una ficha (`?jbv=<id>` o `/title/<id>`,
+  `detailIdFromUrl`) la extensión pide los metadatos del título en inglés, como
+  en el reproductor, y los añade con `applyDetailMetadata`: año (solo
+  películas), tipo seguro y `originalTitle` si difiere del de la ficha
+  («Vacaciones» → «The Holiday»). Espera hasta 6 s; sin metadatos se resuelve
+  con la ficha. El servidor lo usa para **confirmar**: entre los exactos gana el
+  que casa con él (`matchesOriginalTitle`: original de TMDb, localizado o sin el
+  paréntesis final), también entre película y serie homónimas; y si lo resuelto
+  por el texto no casa, se busca por el original y un resultado exacto de ese
+  título (respetando el año) lo sustituye. Que no case nunca descarta nada: el
+  «original» de Netflix es el inglés, y una película española tiene otro en
+  TMDb. No se aplica a lo aprendido (id conocido o corrección del usuario).
 - **Lo aprendido también respeta el año.** El mapa de ids de contenido y las
   reglas aprendidas del texto se usan sin buscar, así que una resolución
   equivocada de antes se repetía aunque la búsqueda ya estuviera arreglada. Si

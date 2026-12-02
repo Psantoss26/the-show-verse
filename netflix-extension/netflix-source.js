@@ -64,6 +64,22 @@
     return { videoId, paused: Boolean(data.paused), buildId };
   }
 
+  /**
+   * Id del título de una FICHA de Netflix: la ventana de detalle del catálogo
+   * (`?jbv=<id>`) o la página pública (`/title/<id>`). Null fuera de una ficha.
+   */
+  function detailIdFromUrl(href) {
+    let url;
+    try {
+      url = new URL(String(href || ""));
+    } catch {
+      return null;
+    }
+    const jbv = idString(url.searchParams.get("jbv"));
+    if (jbv) return jbv;
+    return idString((url.pathname.match(/\/title\/(\d+)/) || [])[1]);
+  }
+
   /** Id del vídeo de la URL del reproductor (`/watch/<id>`), o null. */
   function watchIdFromPath(pathname) {
     return (String(pathname || "").match(WATCH_PATH_RE) || [])[1] || null;
@@ -186,12 +202,54 @@
     return out;
   }
 
+  /**
+   * Metadatos para una FICHA: como `parseMetadata`, pero una serie vale aunque
+   * no se sepa qué episodio toca (la ficha es de la serie entera).
+   */
+  function parseDetailMetadata(json, videoId) {
+    const meta = parseMetadata(json, videoId);
+    if (meta) return meta;
+    const video = json?.video;
+    const showTitle = video?.type === "show" ? cleanText(video.title) : "";
+    return showTitle ? { type: "show", videoId: idString(videoId), showTitle, year: positiveInt(video.year) } : null;
+  }
+
+  /**
+   * La señal de una FICHA completada con los metadatos de Netflix: año, tipo
+   * seguro y el título de los metadatos (se piden en inglés: suele ser el
+   * ORIGINAL, «The Holiday» donde la ficha dice «Vacaciones»). El título de la
+   * ficha se queda; el de los metadatos va aparte (`originalTitle`) para que el
+   * servidor confirme con él cuál de los títulos homónimos es.
+   */
+  function applyDetailMetadata(signal, meta) {
+    if (!signal || !meta) return signal;
+    const out = { ...signal };
+    // El año de una serie en Netflix puede ser el de su última temporada: solo
+    // se toma el de las películas.
+    if (meta.type === "movie" && meta.year) out.releaseYear = meta.year;
+    const metaTitle = meta.type === "movie" ? meta.title : meta.showTitle;
+    if (meta.type === "movie" && !out.showName) {
+      out.mediaTypeHint = "movie";
+      out.movieTitle = out.movieTitle || out.mainTitle;
+    } else if (meta.type === "show") {
+      out.mediaTypeHint = "tv";
+      delete out.movieTitle;
+      out.showName = out.showName || out.mainTitle;
+    }
+    const norm = (t) => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
+    if (metaTitle && norm(metaTitle) !== norm(out.mainTitle)) out.originalTitle = metaTitle;
+    return out;
+  }
+
   return {
     PLAYER_MESSAGE,
     HOST_RE,
     readPlayerState,
     parsePlayerMessage,
     watchIdFromPath,
+    detailIdFromUrl,
+    parseDetailMetadata,
+    applyDetailMetadata,
     metadataUrls,
     parseMetadata,
     applyMetadata,

@@ -175,3 +175,35 @@ test("los metadatos mandan sobre un DOM que dice otra cosa", () => {
 
   assert.equal(N.applyMetadata(dom, null), dom);
 });
+
+// ── Fichas de Netflix: id del título y metadatos ──────────────────────────────
+test("detailIdFromUrl: ventana de detalle (?jbv=) y página pública (/title/)", () => {
+  assert.equal(N.detailIdFromUrl("https://www.netflix.com/browse?jbv=70044687"), "70044687");
+  assert.equal(N.detailIdFromUrl("https://www.netflix.com/es/title/70044687"), "70044687");
+  assert.equal(N.detailIdFromUrl("https://www.netflix.com/watch/70044687"), null);
+  assert.equal(N.detailIdFromUrl("https://www.netflix.com/browse"), null);
+  assert.equal(N.detailIdFromUrl("no es una url"), null);
+});
+
+test("parseDetailMetadata: una serie vale sin episodio en curso", () => {
+  assert.deepEqual(N.parseDetailMetadata({ video: { type: "show", title: "Dark", year: 2020, seasons: [] } }, "80100172"),
+    { type: "show", videoId: "80100172", showTitle: "Dark", year: 2020 });
+  assert.equal(N.parseDetailMetadata({ video: { type: "movie", title: "The Holiday", year: 2006 } }, "70044687").title, "The Holiday");
+  assert.equal(N.parseDetailMetadata({}, "1"), null);
+});
+
+test("applyDetailMetadata: «Vacaciones» lleva el año y el título original «The Holiday»", () => {
+  const sig = { mainTitle: "Vacaciones" };
+  const out = N.applyDetailMetadata(sig, { type: "movie", title: "The Holiday", year: 2006 });
+  assert.deepEqual([out.mainTitle, out.movieTitle, out.mediaTypeHint, out.releaseYear, out.originalTitle],
+    ["Vacaciones", "Vacaciones", "movie", 2006, "The Holiday"]);
+  assert.equal("originalTitle" in sig, false, "no muta la señal");
+  // Mismo título (solo cambia mayúsculas/espacios): sin original aparte.
+  assert.equal(N.applyDetailMetadata({ mainTitle: "the  holiday" }, { type: "movie", title: "The Holiday", year: 2006 }).originalTitle, undefined);
+  // Serie: tipo y original, pero no el año (puede ser el de la última temporada).
+  const show = N.applyDetailMetadata({ mainTitle: "La casa de papel", movieTitle: "La casa de papel" },
+    { type: "show", showTitle: "Money Heist", year: 2021 });
+  assert.deepEqual([show.mediaTypeHint, show.showName, show.movieTitle, show.releaseYear, show.originalTitle],
+    ["tv", "La casa de papel", undefined, undefined, "Money Heist"]);
+  assert.equal(N.applyDetailMetadata(sig, null), sig);
+});

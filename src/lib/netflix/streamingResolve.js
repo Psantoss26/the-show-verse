@@ -85,17 +85,39 @@ export function isExactTitle(entity, query, mediaType, { year = null } = {}) {
  * mismo título: «Incontrolable» de 2025 y no la de 2006; en películas, uno de
  * otro año ni siquiera es exacto), o el primero si no se exige exactitud.
  */
-export function pickTmdbResult(results, query, mediaType, { exactOnly = false, year = null, context = null } = {}) {
+export function pickTmdbResult(results, query, mediaType, { exactOnly = false, year = null, context = null, originalTitle = null } = {}) {
   const candidates = Array.isArray(results) ? results.filter((item) => item?.id) : [];
   if (!candidates.length) return null;
 
   const y = validYear(year);
   const exact = candidates.filter((item) => isExactTitle(item, query, mediaType, { year: y }));
+  // El título original que da la plataforma CONFIRMA cuál de los homónimos es
+  // («Vacaciones» con original «The Holiday» es la de 2006, no Vacation).
+  const exactOriginal = originalTitle
+    ? exact.find((item) => matchesOriginalTitle(item, originalTitle, mediaType))
+    : null;
+  if (exactOriginal) return exactOriginal;
   const exactOfYear = y != null ? exact.find((item) => sameYear(item, y)) : null;
   const exactInContext = !exactOfYear && exact.length > 1
     ? exact.find((item) => namedElsewhere(item, query, mediaType, context))
     : null;
   return exactOfYear || exactInContext || exact[0] || (exactOnly ? null : candidates[0]);
+}
+
+/**
+ * ¿Coincide este resultado con el título ORIGINAL que da la plataforma (los
+ * metadatos en inglés de Netflix: «The Holiday» para la ficha «Vacaciones»)?
+ * Compara con el título original de TMDb, el localizado y este sin el paréntesis
+ * final. Que no coincida no descarta nada: el título «original» de la plataforma
+ * es el inglés, y una película española tiene otro original en TMDb.
+ */
+export function matchesOriginalTitle(entity, originalTitle, mediaType) {
+  const o = normalizeText(originalTitle);
+  if (!entity || !o) return false;
+  const title = titleFor(entity, mediaType);
+  const original = entity?.original_title || entity?.original_name;
+  return [title, original, withoutTrailingParenthetical(title), withoutTrailingParenthetical(original)]
+    .some((name) => normalizeText(name) === o);
 }
 
 // ¿Otro nombre de este resultado (no el buscado) aparece en el resto de la
@@ -310,9 +332,11 @@ export async function resolveStreamingEntity({
   // Otros textos de la página (la pestaña, el resto de la pantalla): desempatan
   // títulos exactos homónimos cuando no hay año (ver `pickTmdbResult`).
   context = null,
+  // Título original según la plataforma: confirma el homónimo correcto.
+  originalTitle = null,
   search,
 }) {
-  const opts = { year, context };
+  const opts = { year, context, originalTitle };
   // Nivel serie (sin episodio conocido): confianza baja, pero SÍ se registra
   // (fallback show-level) en vez de descartarse.
   //
@@ -362,11 +386,13 @@ export async function resolveStreamingEntity({
     exactOnly: true,
     year,
     context,
+    originalTitle,
   });
   const exactShow = pickTmdbResult(tvResults, query, "tv", {
     exactOnly: true,
     year,
     context,
+    originalTitle,
   });
 
   if (preferTv && (exactShow || (!exactMovie && tvResults.length > 0))) {
@@ -386,6 +412,14 @@ export async function resolveStreamingEntity({
   // no es concluyente (o no hay reproducción, p. ej. resolveOnly), se elige la
   // más POPULAR, que sigue siendo el mejor criterio disponible sin duración.
   if (exactShow && exactMovie) {
+    // El título original de la plataforma lo confirma si solo casa con uno.
+    const movieIsOriginal = Boolean(originalTitle) && matchesOriginalTitle(exactMovie, originalTitle, "movie");
+    const showIsOriginal = Boolean(originalTitle) && matchesOriginalTitle(exactShow, originalTitle, "tv");
+    if (movieIsOriginal !== showIsOriginal) {
+      return movieIsOriginal
+        ? { kind: "resolved", mediaType: "movie", entity: exactMovie, confidence: "high", exact: true }
+        : showLevel(exactShow);
+    }
     const byDuration = decideByDuration(durationSec);
     if (byDuration === "movie") {
       return { kind: "resolved", mediaType: "movie", entity: exactMovie, confidence: "high", exact: true };

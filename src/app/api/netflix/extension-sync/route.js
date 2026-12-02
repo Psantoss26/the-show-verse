@@ -14,6 +14,7 @@ import {
   reconcileEpisodeNumbers,
   anchorEpisodeByName,
   episodeElsewhereByName,
+  matchesOriginalTitle,
 } from "@/lib/netflix/streamingResolve";
 import { normalizeText } from "@/lib/netflix/resolve";
 import { createRequestCache } from "@/lib/netflix/requestCache";
@@ -360,6 +361,8 @@ const DETECTION_SIGNAL_FIELDS = [
   "season", "episode", "durationSec", "seriesFromHint", "screenTitles",
   // De dónde salió la identidad (p. ej. "netflix_metadata") y el año que la acompaña.
   "identitySource", "releaseYear", "absoluteEpisode", "seasonEpisodeIndex", "mediaTypeHint",
+  // Título original según la plataforma (metadatos de Netflix en inglés).
+  "originalTitle",
 ];
 function detectionSignal(body) {
   const signal = {};
@@ -762,6 +765,12 @@ export async function POST(request) {
     const pageContext = [mainTitle, showName, movieTitle, tabTitle, notifTitle, notifText, notifSubText,
       ...(Array.isArray(screenTitles) ? screenTitles : [])]
       .filter((t) => typeof t === "string" && t.trim() && t.length <= 300);
+    // Título original que da la plataforma («The Holiday» para la ficha
+    // «Vacaciones»): confirma cuál de los homónimos es. Solo da preferencia.
+    const originalTitle = typeof payload.originalTitle === "string" && payload.originalTitle.trim()
+      ? payload.originalTitle.trim().slice(0, 300)
+      : null;
+    if (originalTitle) pageContext.push(originalTitle);
     for (const variant of resolution ? [] : rankedVariants) {
       const variantIsHinted = Boolean(hintedShow) && hintedShow.includes(normalizeText(variant.query));
       const resolveAs = (expectedMediaType) => resolveStreamingEntity({
@@ -771,6 +780,7 @@ export async function POST(request) {
         durationSec: safeDurationSec,
         year: releaseYear,
         context: pageContext,
+        originalTitle,
         search: (type) => searchCandidates(variant.query, type),
       });
       let candidate = await resolveAs(episode != null || variantIsHinted ? "tv" : movieHint ? "movie" : null);
@@ -817,6 +827,34 @@ export async function POST(request) {
     if (!resolution && fallback) {
       resolution = fallback.candidate;
       query = fallback.query;
+    }
+
+    // Comprobación con el título original: si lo resuelto no casa con él, se
+    // busca por el original, y un resultado EXACTO de ese título (del año de la
+    // ficha, si es película) manda. «Vacaciones» resolvía Vacation (2015) y la
+    // ficha era «The Holiday». Que no case sin alternativa exacta no cambia nada:
+    // en las películas no inglesas el original de TMDb es otro idioma.
+    // Lo aprendido (id conocido o corrección del usuario) no se toca: ya mira el año.
+    if (originalTitle && !contentMatch && !override && resolution?.entity
+      && !matchesOriginalTitle(resolution.entity, originalTitle, resolution.mediaType)) {
+      const byOriginal = await resolveStreamingEntity({
+        query: originalTitle,
+        expectedMediaType: resolution.mediaType === "movie" && movieHint ? "movie"
+          : resolution.mediaType === "tv" && (episode != null || tvHint) ? "tv" : null,
+        preferTv: isTv,
+        durationSec: safeDurationSec,
+        year: releaseYear,
+        context: pageContext,
+        originalTitle,
+        search: (type) => searchCandidates(originalTitle, type),
+      }).catch(() => null);
+      if (byOriginal?.exact && byOriginal.entity?.id !== resolution.entity.id
+        && matchesOriginalTitle(byOriginal.entity, originalTitle, byOriginal.mediaType)
+        && !(episode != null && byOriginal.mediaType !== "tv")) {
+        console.log(`[Extension Sync] "${query}" → ${byOriginal.mediaType}:${byOriginal.entity.id} por el título original "${originalTitle}".`);
+        resolution = byOriginal;
+        query = originalTitle;
+      }
     }
 
     // ÚLTIMO RECURSO para un episodio sin serie: los textos de la pantalla del

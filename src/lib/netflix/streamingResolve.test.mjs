@@ -12,6 +12,7 @@ import {
   episodeElsewhereByName,
   pickTmdbResult,
   isExactTitle,
+  matchesOriginalTitle,
 } from "./streamingResolve.js";
 
 const peakyShow = {
@@ -610,4 +611,37 @@ test("episodeElsewhereByName: solo un nombre exacto y único en OTRO episodio ca
   assert.equal(episodeElsewhereByName("Siete años después", episodes, { season: 2, episode: 1 }), null);
   assert.equal(episodeElsewhereByName("Repetido", episodes, { season: 2, episode: 1 }), null);
   assert.equal(episodeElsewhereByName("Piloto", episodes, { season: 2, episode: 1 }), null);
+});
+
+// ── Título original de la plataforma (metadatos de Netflix en inglés) ─────────
+test("matchesOriginalTitle: original, localizado o sin el paréntesis final de TMDb", () => {
+  assert.equal(matchesOriginalTitle(VACACIONES[1], "The Holiday", "movie"), true);
+  assert.equal(matchesOriginalTitle(VACACIONES[0], "The Holiday", "movie"), false);
+  assert.equal(matchesOriginalTitle(VACACIONES[0], "Vacation", "movie"), true);
+  assert.equal(matchesOriginalTitle(VACACIONES[0], "", "movie"), false);
+  assert.equal(matchesOriginalTitle({ id: 1, name: "La casa de papel", original_name: "La casa de papel" }, "Money Heist", "tv"), false);
+});
+
+test("pickTmdbResult: el título original confirma el homónimo aunque no haya año ni contexto", () => {
+  const pick = (originalTitle) => pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, originalTitle }).id;
+  assert.equal(pick("The Holiday"), 1581);
+  assert.equal(pick("Vacation"), 296099);
+  // Un original que no casa con nadie no descarta: sigue el criterio de siempre.
+  assert.equal(pick("Something Else"), 296099);
+  // Nunca rescata una película de otro año.
+  assert.equal(pickTmdbResult(VACACIONES, "Vacaciones", "movie", { exactOnly: true, year: 2015, originalTitle: "The Holiday" }).id, 296099);
+});
+
+test("resolveStreamingEntity: el título original desempata película y serie homónimas", async () => {
+  const movie = { id: 10, title: "Vacaciones", original_title: "The Holiday", release_date: "2006-12-05", popularity: 1, vote_count: 500 };
+  const show = { id: 20, name: "Vacaciones", original_name: "Vacaciones", first_air_date: "2019-01-01", popularity: 50, vote_count: 500 };
+  const resolution = await resolveStreamingEntity({
+    query: "Vacaciones",
+    originalTitle: "The Holiday",
+    search: async (type) => (type === "movie" ? [movie] : [show]),
+  });
+  assert.deepEqual([resolution.mediaType, resolution.entity.id], ["movie", 10]);
+  // Sin original gana la más popular, como siempre.
+  const plain = await resolveStreamingEntity({ query: "Vacaciones", search: async (type) => (type === "movie" ? [movie] : [show]) });
+  assert.equal(plain.entity.id, 20);
 });

@@ -122,8 +122,17 @@
   // título contra TMDb en modo resolveOnly (NO añade nada al historial).
   function maybeShowBrowsingIndicator() {
     if (!indicatorEnabled || syncPaused) return;
-    const sig = detectBrowsingSignal();
+    let sig = detectBrowsingSignal();
     if (!sig || !sig.mainTitle) return;
+    if (isNetflix) {
+      const titleId = NX.detailIdFromUrl(location.href);
+      if (titleId) {
+        const entry = netflixDetailEntry(titleId);
+        // Unos segundos como mucho: sin metadatos se resuelve con la ficha.
+        if (entry.status === "pending" && Date.now() - entry.at < NETFLIX_META_WAIT_MS) return;
+        if (entry.meta) sig = NX.applyDetailMetadata(sig, entry.meta);
+      }
+    }
     const title = sig.mainTitle;
     // El usuario ya corrigió esto como «no había ninguna ficha»: ni se consulta.
     if (D.isLearnedNotATitle(learnedNotATitle, platformId, sig.showName || title)) return;
@@ -142,6 +151,8 @@
           movieTitle: sig.movieTitle || "",
           releaseYear: sig.releaseYear || undefined,
           mediaTypeHint: sig.mediaTypeHint || undefined,
+          // Título original (metadatos de la plataforma) para confirmar el resultado.
+          originalTitle: sig.originalTitle || undefined,
           episodeName: sig.episodeName || "",
           season: sig.season,
           episode: sig.episode,
@@ -463,12 +474,12 @@
     return fresh ? netflixPlayer.videoId : fromUrl;
   }
 
-  async function fetchNetflixMetadata(videoId, buildId) {
+  async function fetchNetflixMetadata(videoId, buildId, parse = NX.parseMetadata) {
     for (const url of NX.metadataUrls(videoId, buildId)) {
       try {
         const res = await fetch(url, { credentials: "include", cache: "no-store" });
         if (!res.ok) continue;
-        const meta = NX.parseMetadata(await res.json(), videoId);
+        const meta = parse(await res.json(), videoId);
         if (meta) return meta;
       } catch {
         /* siguiente variante de la URL */
@@ -490,6 +501,26 @@
         pending.meta = meta;
         pending.at = Date.now();
         if (!meta) console.log(`[The Show Verse] Netflix: sin metadatos para ${videoId}; se usa el reproductor.`);
+      });
+    }
+    return entry;
+  }
+
+  // Metadatos de la FICHA abierta (`?jbv=<id>` o `/title/<id>`): año, tipo y el
+  // título en inglés, que suele ser el original («The Holiday» donde la ficha
+  // dice «Vacaciones») y con el que el servidor confirma cuál de los homónimos es.
+  const netflixDetailMeta = new Map();
+  function netflixDetailEntry(titleId) {
+    const now = Date.now();
+    let entry = netflixDetailMeta.get(titleId);
+    if (!entry || (entry.status === "failed" && now - entry.at > NETFLIX_META_RETRY_MS)) {
+      entry = { status: "pending", meta: null, at: now };
+      netflixDetailMeta.set(titleId, entry);
+      const pending = entry;
+      fetchNetflixMetadata(titleId, netflixPlayer?.buildId || null, NX.parseDetailMetadata).then((meta) => {
+        pending.status = meta ? "ok" : "failed";
+        pending.meta = meta;
+        pending.at = Date.now();
       });
     }
     return entry;
