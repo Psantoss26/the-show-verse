@@ -59,11 +59,16 @@ function currentBox(el, fallback) {
   if (!el?.getAnimations?.().length) return fallback;
   const style = getComputedStyle(el);
   const matrix = new DOMMatrixReadOnly(style.transform === "none" ? undefined : style.transform);
-  const width = parseFloat(style.width);
+  // Con `compositorWidth` el ancho pintado es el del estilo por su `scaleX`.
+  const width = parseFloat(style.width) * (matrix.a || 1);
   return { left: matrix.m41, width: Number.isFinite(width) ? width : fallback.width };
 }
 
-export function useSlidingSectionIndicator({ navRef, activeKey: committedKey, groupId, className = "" }) {
+// `compositorWidth`: el cambio de ancho va como `scaleX` dentro del mismo
+// `transform` (compositor) en vez de animar `width` (hilo principal, que se
+// frena si la sección nueva se monta a la vez). Solo para pastillas sin
+// esquinas que se deformen, p. ej. un subrayado fino (pestañas del Perfil).
+export function useSlidingSectionIndicator({ navRef, activeKey: committedKey, groupId, className = "", compositorWidth = false }) {
   // { to, from, instant, id }: `from` es de dónde sale el deslizamiento.
   const [box, setBox] = useState(null);
   const pillRef = useRef(null);
@@ -191,15 +196,22 @@ export function useSlidingSectionIndicator({ navRef, activeKey: committedKey, gr
     // Reloj explícito: el del deslizamiento que se retoma, o ahora. Así el
     // selector de la ruta hermana puede seguir este mismo en el punto exacto.
     const startedAt = box.startedAt ?? document.timeline?.currentTime ?? null;
+    const widthChanges = Math.abs(from.width - to.width) >= 0.5;
+    const scaleFrom = compositorWidth && widthChanges && to.width > 0 ? from.width / to.width : 1;
     const animations = [
       el.animate(
-        [{ transform: `translate3d(${from.left}px,0,0)` }, { transform: `translate3d(${to.left}px,0,0)` }],
+        scaleFrom !== 1
+          ? [
+              { transform: `translate3d(${from.left}px,0,0) scaleX(${scaleFrom})` },
+              { transform: `translate3d(${to.left}px,0,0) scaleX(1)` },
+            ]
+          : [{ transform: `translate3d(${from.left}px,0,0)` }, { transform: `translate3d(${to.left}px,0,0)` }],
         options,
       ),
     ];
     // Animación aparte: una con `width` dejaría también el `transform` fuera
     // del compositor.
-    if (Math.abs(from.width - to.width) >= 0.5) {
+    if (widthChanges && !compositorWidth) {
       animations.push(el.animate([{ width: `${from.width}px` }, { width: `${to.width}px` }], options));
     }
     if (startedAt != null) {
@@ -208,7 +220,7 @@ export function useSlidingSectionIndicator({ navRef, activeKey: committedKey, gr
       });
     }
     recordSlide(slideFlights, groupId, { key: box.key, from, to, startedAt });
-  }, [box, groupId]);
+  }, [box, compositorWidth, groupId]);
 
   const indicator = box ? (
     <span
@@ -220,6 +232,7 @@ export function useSlidingSectionIndicator({ navRef, activeKey: committedKey, gr
         height: box.to.height,
         width: box.to.width,
         transform: `translate3d(${box.to.left}px,0,0)`,
+        ...(compositorWidth ? { transformOrigin: "0 0" } : null),
       }}
     />
   ) : null;

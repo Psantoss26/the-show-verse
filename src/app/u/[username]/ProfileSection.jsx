@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDrawerWidth } from "@/lib/ui/drawerWidthVar";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
@@ -51,6 +51,11 @@ import { formatScore } from "@/lib/details/followingActivity";
 import { mergeContiguousTitleEvents, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
 import { titleStateKey, useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
+import {
+  initialProfileRenderLimit,
+  nextProfileRenderLimit,
+  windowProfileGroups,
+} from "@/lib/profile/sectionRenderWindow";
 import { useAuth } from "@/context/AuthContext";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import useModalGuard from "@/hooks/useModalGuard";
@@ -2397,6 +2402,34 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
   // de vista actual (mismo cálculo que el llenado). Así se anima todo lo visible
   // (p. ej. 4 filas de 8 en cuadrícula), no un tope fijo de 3 filas.
   const entranceCount = estimateFillCount(config, controls, imageMode);
+  // Ventana de render (ver sectionRenderWindow.js): al entrar se montan solo
+  // las tarjetas de la entrada y el resto al bajar. Al volver atrás, todo.
+  const [renderAllAtMount] = useState(isBackNav);
+  const [revealedCount, setRevealedCount] = useState(0);
+  const renderLimit = renderAllAtMount
+    ? Infinity
+    : initialProfileRenderLimit({ isBackNav: false, entranceCount }) + revealedCount;
+  const revealSentinelRef = useRef(null);
+  const renderWindow = useMemo(() => windowProfileGroups(groups, renderLimit), [groups, renderLimit]);
+  const hasHiddenCards = renderWindow.hidden > 0;
+  useEffect(() => {
+    if (!hasHiddenCards || typeof IntersectionObserver === "undefined") return undefined;
+    const sentinel = revealSentinelRef.current;
+    if (!sentinel) return undefined;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        // Baja prioridad: montar la tanda no debe frenar el desplazamiento.
+        startTransition(() => {
+          setRevealedCount((count) => nextProfileRenderLimit(count));
+        });
+      },
+      { rootMargin: "0px 0px 800px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+    // `revealedCount`: tras cada tanda el centinela puede seguir a la vista.
+  }, [hasHiddenCards, revealedCount, status]);
   // Favoritos, Pendientes y Puntuaciones entran como las páginas de usuario
   // Favoritos y Pendientes: barra y tarjetas (ver `ProfileUserPageEntrance`).
   const userPageEntrance = PROFILE_USER_PAGE_ENTRANCE_SECTIONS.has(section);
@@ -2528,11 +2561,15 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
         offset: cachedSection && section !== "activity" ? reconciledItems.length : nextOffset,
       };
       cacheProfileSection(cacheKey, nextSection);
-      setItems(reconciledItems);
-      setHasMore(nextSection.hasMore);
-      setOffset(nextSection.offset);
-      setLoadMoreError(failed);
-      setStatus("ready");
+      // Transición: montar las tarjetas no debe bloquear un toque o la
+      // animación del menú que coincida con la llegada de los datos.
+      startTransition(() => {
+        setItems(reconciledItems);
+        setHasMore(nextSection.hasMore);
+        setOffset(nextSection.offset);
+        setLoadMoreError(failed);
+        setStatus("ready");
+      });
 
       // Datos frescos ya confirmados → poda las altas optimistas que ya vienen
       // incluidas (o las caducadas), para no duplicar ni "arrastrar" pendientes.
@@ -2840,7 +2877,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
               renderedCards += items.length;
               return offset;
             };
-            return groups.map((group) => (
+            return renderWindow.groups.map((group) => (
             <section key={group.key}>
               {group.label
                 ? effectiveGroup === "month"
@@ -2863,7 +2900,11 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
         </div>
       )}
 
-      {hasMore && (
+      {hasHiddenCards ? (
+        <div ref={revealSentinelRef} className="h-px w-full" aria-hidden="true" />
+      ) : null}
+
+      {hasMore && !hasHiddenCards && (
         <div ref={loadMoreRef} className="mt-6 flex min-h-10 w-full items-center justify-center" aria-live="polite">
           {loadingMore ? (
             <span className="inline-flex items-center gap-2 text-sm font-bold text-zinc-400">
@@ -3031,7 +3072,11 @@ function ProfileSocialSection({ username }) {
 
 // `entrance`: "page" al entrar en la página, "tab" al cambiar de pestaña, `null`
 // sin entrada (al volver atrás).
-export default function ProfileSection({ username, section, actor, entrance = null }) {
+// `memo`: el perfil se vuelve a pintar al tocar otra pestaña (menú e indicador)
+// antes de montar la nueva sección; la que sigue en pantalla no debe repetirse.
+function ProfileSection({ username, section, actor, entrance = null }) {
   if (section === "social") return <ProfileSocialSection username={username} />;
   return <ProfileContentSection username={username} section={section} actor={actor} entrance={entrance} />;
 }
+
+export default memo(ProfileSection);

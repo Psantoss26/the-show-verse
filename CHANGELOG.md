@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Perfil, Actividad y Diario: al tocar la pestaña, el menú y su subrayado se mueven en el acto y el contenido entra con fluidez, en el ordenador y en el móvil. Antes el toque se quedaba congelado mientras se montaban todas las filas de golpe; ahora se pintan primero las que caben en pantalla y el resto aparece al bajar. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Reseñas: una misma persona ya no puede tener dos reseñas con el mismo texto en un título, ni las cuentas espejo de Letterboxd (la importación completa y el RSS traían la misma reseña con espacios distintos y entraba dos veces) ni al publicar dos veces desde la ficha. Varias reseñas distintas del mismo título siguen permitidas. → [Hoy](docs/features/hoy.md)
 - Perfiles de las cuentas espejo de Letterboxd: ya no llevan la descripción «Espejo automático de letterboxd.com/…»; la bio queda vacía. → [Hoy](docs/features/hoy.md)
 - Fichas de temporada y de episodio: Plex aparece en la fila de plataformas cuando esa temporada o ese episodio están en tu servidor. En Android abre la app de Plex directamente en la temporada o el episodio (no en la serie); en el ordenador, su ficha en tu servidor. Desde el panel lateral el enlace se abre en la ventana principal. → [Integración con Plex](docs/guides/PLEX_INTEGRATION.md)

@@ -3,7 +3,7 @@
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import { loadProfileCharts } from "@/lib/profile/loadProfileCharts";
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
@@ -892,6 +892,12 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
   // clic no remonte ni vuelva a animar cabecera, métricas y navegación.
   const [pendingTab, setPendingTab] = useState(null);
   const tab = pendingTab || routeTab;
+  // El menú y su indicador cambian en el mismo toque; el contenido de la
+  // pestaña se monta en un render de baja prioridad que no bloquea esa
+  // animación. La vista neuronal va sin diferir: su cabecera compacta hace un
+  // morph con el contenido como seguidor y deben cambiar a la vez.
+  const deferredTab = useDeferredValue(tab);
+  const contentTab = tab === "neuronal" || deferredTab === "neuronal" ? tab : deferredTab;
   // Pestaña con la que se entró: la suya entra con la página; las demás, al
   // cambiar de pestaña, sin esperar.
   const [entryTab] = useState(tab);
@@ -1369,11 +1375,11 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
           />
         </div>
 
-        {tab === "level" ? (
+        {contentTab === "level" ? (
           <div className={`${entry} sv-profile-entry--content`}>
             <LevelPanel username={user.username} initialSummary={profile.level} />
           </div>
-        ) : tab === "statistics" ? (
+        ) : contentTab === "statistics" ? (
           <div className={`${entry} sv-profile-entry--content mt-8`}>
             <ProGate feature="stats">
             {isSelf ? <RecapPromoBanner className="mb-6" /> : null}
@@ -1392,7 +1398,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             )}
             </ProGate>
           </div>
-        ) : tab === "neuronal" ? (
+        ) : contentTab === "neuronal" ? (
           <div className={`${entry} sv-profile-entry--content mt-3 @[640px]/detail-page:mt-6`}>
             <ProGate feature="neural">
               <NeuralGraphView
@@ -1407,23 +1413,23 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
               />
             </ProGate>
           </div>
-        ) : tab !== "profile" ? (
+        ) : contentTab !== "profile" ? (
           <div
             className={`${
               // Favoritos, Pendientes y Puntuaciones: barra y tarjetas entran
               // como en las páginas de usuario, sin el fundido del bloque.
-              PROFILE_USER_PAGE_ENTRANCE_SECTIONS.has(tab) ? "" : `${entry} sv-profile-entry--content `
+              PROFILE_USER_PAGE_ENTRANCE_SECTIONS.has(contentTab) ? "" : `${entry} sv-profile-entry--content `
             }mt-5 @[640px]/detail-page:mt-6`}
           >
             {/* `key={tab}` remonta la sección al cambiar de pestaña: evita un
                 render intermedio con el layout nuevo pero los items del layout
                 anterior (que no comparten forma de `key`) → aviso de keys. */}
             <ProfileSection
-              key={tab}
+              key={contentTab}
               username={user.username}
-              section={tab}
+              section={contentTab}
               actor={user}
-              entrance={isBackNav ? null : tab === entryTab ? "page" : "tab"}
+              entrance={isBackNav ? null : contentTab === entryTab ? "page" : "tab"}
             />
           </div>
         ) : (
@@ -1629,6 +1635,9 @@ function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
     activeKey: menuTab,
     groupId: "profile-tabs",
     className: PROFILE_TAB_UNDERLINE,
+    // Subrayado fino: el ancho se anima con scaleX en el compositor y no se
+    // frena mientras se monta la sección nueva.
+    compositorWidth: true,
   });
 
   useEffect(() => {
