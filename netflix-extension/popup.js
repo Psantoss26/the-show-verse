@@ -4,23 +4,51 @@ document.addEventListener("DOMContentLoaded", () => {
   const statusDot = document.getElementById("status-dot");
   const statusText = document.getElementById("status-text");
   const userInfo = document.getElementById("user-info");
-  const userEmail = document.getElementById("user-email");
   const actionBtn = document.getElementById("action-btn");
-  const pauseBtn = document.getElementById("pause-btn");
+  const actionLabel = document.getElementById("action-label");
+  const pauseRow = document.getElementById("pause-row");
+  const pauseToggle = document.getElementById("pause-toggle");
   const logsList = document.getElementById("logs-list");
   const indicatorToggle = document.getElementById("indicator-toggle");
-  let syncPaused = false;
+
+  const footer = document.getElementById("footer");
+  try {
+    footer.textContent = `The Show Verse Sync · v${chrome.runtime.getManifest().version}`;
+  } catch {
+    // Sin manifest (vista previa fuera de la extensión): se queda el texto fijo.
+  }
+
+  // Texto bajo el estado. `parts`: cadenas y nodos (nunca HTML).
+  function setUserInfo(...parts) {
+    userInfo.replaceChildren(...parts);
+    userInfo.hidden = parts.length === 0;
+  }
+
+  function strong(text) {
+    const el = document.createElement("strong");
+    el.textContent = text;
+    return el;
+  }
+
+  function setAction(label, href) {
+    actionLabel.textContent = label;
+    actionBtn.href = href;
+    actionBtn.hidden = false;
+  }
+
+  function setStatus(tone, text) {
+    statusDot.className = `dot dot-${tone}`;
+    statusText.textContent = text;
+  }
 
   // Interruptor del indicador de acceso rápido (por defecto activado).
   indicatorToggle.addEventListener("change", () => {
     chrome.storage.local.set({ indicatorEnabled: indicatorToggle.checked });
   });
 
-  function renderPauseButton(paused) {
-    syncPaused = Boolean(paused);
-    pauseBtn.style.display = "block";
-    pauseBtn.textContent = syncPaused ? "Reanudar sincronización" : "Pausar sincronización";
-    pauseBtn.classList.toggle("btn-paused", syncPaused);
+  function renderPause(paused) {
+    pauseRow.hidden = false;
+    pauseToggle.checked = Boolean(paused);
   }
 
   // 1. Fetch dynamic host origin and check session
@@ -41,42 +69,40 @@ document.addEventListener("DOMContentLoaded", () => {
     // Render logs
     const logs = result.logs || [];
     if (logs.length > 0) {
-      logsList.innerHTML = "";
+      logsList.replaceChildren();
       logs.forEach((log) => {
         const logItem = document.createElement("div");
-        logItem.className = "log-item";
-        
-        let color = "#e4e4e7"; // default info
-        if (log.type === "success") color = "#34d399";
-        if (log.type === "error") color = "#f87171";
-        
+        logItem.className = `log-item ${log.type || "info"}`;
+        logItem.title = log.message || "";
+
+        const dot = document.createElement("span");
+        dot.className = "log-dot";
         const message = document.createElement("span");
-        message.className = `log-msg ${log.type || "info"}`;
+        message.className = "log-msg";
         message.textContent = log.message;
         const time = document.createElement("span");
         time.className = "log-time";
         time.textContent = log.time;
-        logItem.append(message, time);
+        logItem.append(dot, message, time);
         logsList.appendChild(logItem);
       });
     }
 
     if (result.netflixSyncToken) {
-      renderPauseButton(result.streamingSyncPaused);
-      statusDot.className = result.streamingSyncPaused ? "dot dot-orange" : "dot dot-green";
-      statusText.textContent = result.streamingSyncPaused
-        ? "Sincronización pausada"
-        : result.streamingProgressOutbox?.lastError
-          || (result.streamingProgressOutbox?.entries?.length
-            ? `Sincronización activa · ${result.streamingProgressOutbox.entries.length} envíos pendientes`
-            : "Sincronización activa");
+      renderPause(result.streamingSyncPaused);
+      const outbox = result.streamingProgressOutbox;
+      const pending = outbox?.entries?.length || 0;
+      if (result.streamingSyncPaused) setStatus("orange", "Sincronización pausada");
+      else if (outbox?.lastError) setStatus("orange", outbox.lastError);
+      else setStatus("green", pending
+        ? `Sincronización activa · ${pending} ${pending === 1 ? "envío pendiente" : "envíos pendientes"}`
+        : "Sincronización activa");
 
-      userInfo.style.display = "block";
-      userEmail.textContent = `${result.netflixAccountEmail || "Netflix"} · ${result.netflixProfileName || "Principal"}`;
-
-      actionBtn.style.display = "block";
-      actionBtn.textContent = "Ir a Configuración";
-      actionBtn.href = `${origin}/profile/settings`;
+      setUserInfo(
+        "Cuenta vinculada: ",
+        strong(`${result.netflixAccountEmail || "Netflix"} · ${result.netflixProfileName || "Principal"}`),
+      );
+      setAction("Ir a Configuración", `${origin}/profile/settings`);
       return;
     }
 
@@ -86,38 +112,20 @@ document.addEventListener("DOMContentLoaded", () => {
       .then(async (res) => {
         const json = await res.json().catch(() => ({}));
         if (res.ok && json.user) {
-          statusDot.className = "dot dot-orange";
-          statusText.textContent = "Pendiente de conectar Netflix";
-          
-          userInfo.style.display = "block";
-          userInfo.innerHTML = "Pulsa Conectar Netflix en The Show Verse para activar la sincronización automática.";
-          
-          actionBtn.style.display = "block";
-          actionBtn.textContent = "Ir a Configuración";
-          actionBtn.href = `${origin}/profile/settings`;
+          setStatus("orange", "Pendiente de conectar Netflix");
+          setUserInfo("Pulsa «Conectar Netflix» en Ajustes de The Show Verse para activar la sincronización automática.");
+          setAction("Ir a Configuración", `${origin}/profile/settings`);
         } else {
-          statusDot.className = "dot dot-red";
-          statusText.textContent = "Sesión no detectada";
-          
-          userInfo.style.display = "block";
-          userInfo.innerHTML = "Inicia sesión en The Show Verse para sincronizar tu actividad.";
-          
-          actionBtn.style.display = "block";
-          actionBtn.textContent = "Iniciar Sesión";
-          actionBtn.href = `${origin}/login`;
+          setStatus("red", "Sesión no detectada");
+          setUserInfo("Inicia sesión en The Show Verse para sincronizar tu actividad.");
+          setAction("Iniciar sesión", `${origin}/login`);
         }
       })
       .catch((err) => {
         console.error("[The Show Verse Popup] Connection error:", err);
-        statusDot.className = "dot dot-red";
-        statusText.textContent = "Sin conexión con la app";
-        
-        userInfo.style.display = "block";
-        userInfo.innerHTML = `No se pudo conectar a <a href="${origin}" target="_blank" style="color:#e50914;text-decoration:none;">${origin}</a>. Abre la web primero.`;
-        
-        actionBtn.style.display = "block";
-        actionBtn.textContent = "Abrir Aplicación";
-        actionBtn.href = origin;
+        setStatus("red", "Sin conexión con la web");
+        setUserInfo("No se pudo conectar con ", strong(origin), ". Abre la web primero.");
+        setAction("Abrir The Show Verse", origin);
       });
   });
 
@@ -129,21 +137,22 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  pauseBtn.addEventListener("click", () => {
-    const nextPaused = !syncPaused;
-    pauseBtn.disabled = true;
+  pauseToggle.addEventListener("change", () => {
+    const nextPaused = pauseToggle.checked;
+    pauseToggle.disabled = true;
 
     chrome.runtime.sendMessage(
       { action: "setSyncPaused", paused: nextPaused },
       (response) => {
-        pauseBtn.disabled = false;
-        if (!response?.success) return;
+        pauseToggle.disabled = false;
+        if (!response?.success) {
+          pauseToggle.checked = !nextPaused;
+          return;
+        }
 
-        renderPauseButton(response.paused);
-        statusDot.className = response.paused ? "dot dot-orange" : "dot dot-green";
-        statusText.textContent = response.paused
-          ? "Sincronización pausada"
-          : "Sincronización activa";
+        renderPause(response.paused);
+        setStatus(response.paused ? "orange" : "green",
+          response.paused ? "Sincronización pausada" : "Sincronización activa");
       },
     );
   });
@@ -163,22 +172,21 @@ document.addEventListener("DOMContentLoaded", () => {
   const isBuiltin = (host) => BUILTIN_HOSTS.some((h) => host.includes(h));
 
   function renderCustomSites(sites) {
-    customSitesEl.innerHTML = "";
+    customSitesEl.replaceChildren();
     (sites || []).forEach((origin) => {
-      const row = document.createElement("div");
-      row.className = "log-item";
+      const row = document.createElement("span");
+      row.className = "chip";
       const label = document.createElement("span");
-      label.className = "log-message";
       try {
-        label.textContent = new URL(origin).hostname;
+        label.textContent = new URL(origin).hostname.replace(/^www\./, "");
       } catch (e) {
         label.textContent = origin;
       }
-      const rm = document.createElement("span");
-      rm.className = "log-time";
-      rm.textContent = "✕";
-      rm.style.cursor = "pointer";
+      const rm = document.createElement("button");
+      rm.type = "button";
       rm.title = "Quitar";
+      rm.setAttribute("aria-label", `Quitar ${label.textContent}`);
+      rm.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>';
       rm.addEventListener("click", () => {
         chrome.runtime.sendMessage({ action: "unregisterSite", origin }, () =>
           refreshSites(),
@@ -225,8 +233,8 @@ document.addEventListener("DOMContentLoaded", () => {
         currentSiteEl.textContent = `${host} ya está añadido.`;
         return;
       }
-      currentSiteEl.textContent = `¿Sincronizar ${host}?`;
-      addSiteBtn.style.display = "block";
+      currentSiteEl.textContent = `${host} no viene incluido. ¿Sincronizarlo también?`;
+      addSiteBtn.hidden = false;
       addSiteBtn.addEventListener(
         "click",
         () => {
@@ -240,7 +248,7 @@ document.addEventListener("DOMContentLoaded", () => {
             chrome.runtime.sendMessage({ action: "registerSite", origin }, (resp) => {
               addSiteBtn.disabled = false;
               if (resp && resp.success) {
-                addSiteBtn.style.display = "none";
+                addSiteBtn.hidden = true;
                 currentSiteEl.textContent = `${host} añadido. Recarga la pestaña.`;
                 refreshSites();
               }

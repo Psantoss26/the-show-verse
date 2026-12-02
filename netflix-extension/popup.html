@@ -1,227 +1,345 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
 <head>
   <meta charset="utf-8">
+  <!-- Popup con el aspecto de Ajustes de la web y del panel de The Show Verse
+       Sync en Android: tarjetas de cristal, filas con icono + título +
+       descripción, interruptores esmeralda y botones tonales. -->
   <style>
-    body {
-      width: 320px;
-      margin: 0;
-      padding: 16px;
-      background-color: #0b0b0c;
-      color: #e4e4e7;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      font-size: 14px;
+    :root {
+      --bg: #000;
+      --card: rgba(255, 255, 255, 0.04);
+      --stroke: rgba(255, 255, 255, 0.08);
+      --tile: rgba(255, 255, 255, 0.05);
+      --text: #fff;
+      --muted: #a1a1aa;
+      --faint: #71717a;
+      --emerald: #34d399;
+      --emerald-text: #6ee7b7;
+      --emerald-tint: rgba(16, 185, 129, 0.12);
+      --emerald-tint-hover: rgba(16, 185, 129, 0.2);
+      --amber: #fbbf24;
+      --red: #f87171;
     }
+    * { box-sizing: border-box; }
+    /* Chrome limita el popup a 600 px de alto. El scroll lo hace el body (no
+       la ventana), así la barra cabe dentro de sus 340 px en vez de sumar
+       ancho y sacar una horizontal. Barra fina, sin flechas: se dibuja con
+       ::-webkit-scrollbar (sin scrollbar-width/color, que Chrome antepone y
+       que en Linux deja las flechas). */
+    html {
+      background: var(--bg);
+      color-scheme: dark;
+      overflow: hidden;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-button { display: none; }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      background-clip: padding-box;
+      border: 1px solid transparent;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.3); }
+    body {
+      width: 340px;
+      max-height: 600px;
+      overflow-x: hidden;
+      overflow-y: auto;
+      margin: 0;
+      padding: 16px 14px 14px;
+      background:
+        radial-gradient(120% 60% at 0% 0%, rgba(16, 185, 129, 0.10), transparent 60%),
+        radial-gradient(90% 50% at 100% 0%, rgba(234, 179, 8, 0.06), transparent 60%),
+        var(--bg);
+      background-repeat: no-repeat;
+      color: var(--text);
+      font-family: "PT Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+    [hidden] { display: none !important; }
+    svg.i {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    /* Cabecera */
     .header {
       display: flex;
       align-items: center;
       gap: 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      padding-bottom: 12px;
-      margin-bottom: 14px;
+      padding: 0 4px 14px;
     }
-    .logo {
-      height: 24px;
-      width: auto;
+    .logo { width: 32px; height: 32px; border-radius: 9px; }
+    .brand { display: flex; flex-direction: column; min-width: 0; }
+    .brand-name { font-weight: 700; font-size: 15px; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 11px; color: var(--faint); font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+
+    /* Tarjetas y filas */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 16px;
+      padding: 14px;
     }
-    .title {
-      font-weight: 800;
-      font-size: 15px;
-      color: #ffffff;
-      letter-spacing: -0.3px;
-    }
-    .status-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 12px;
-      padding: 12px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .status-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      font-weight: 600;
-    }
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      display: inline-block;
-    }
-    .dot-green {
-      background-color: #10b981;
-      box-shadow: 0 0 8px #10b981;
-    }
-    .dot-red {
-      background-color: #ef4444;
-      box-shadow: 0 0 8px #ef4444;
-    }
-    .dot-orange {
-      background-color: #f59e0b;
-      box-shadow: 0 0 8px #f59e0b;
-    }
-    .user-info {
-      font-size: 12px;
-      color: #a1a1aa;
-      line-height: 1.4;
-    }
-    .user-email {
-      font-weight: bold;
-      color: #e4e4e7;
-    }
-    .footer {
-      margin-top: 14px;
-      text-align: center;
-      font-size: 11px;
-      color: #71717a;
-    }
-    .btn {
-      display: block;
-      width: 100%;
-      box-sizing: border-box;
-      text-align: center;
-      padding: 8px 12px;
-      background: #e50914;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-weight: bold;
-      cursor: pointer;
-      text-decoration: none;
-      font-size: 12px;
-      margin-top: 8px;
-    }
-    .btn:hover {
-      background: #b20710;
-    }
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: #f4f4f5;
-    }
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.14);
-    }
-    .btn-paused {
-      background: #10b981;
-      color: #04130d;
-    }
-    .btn-paused:hover {
-      background: #34d399;
-    }
-    .logs-container {
-      margin-top: 12px;
-      background: rgba(0, 0, 0, 0.2);
-      border: 1px solid rgba(255, 255, 255, 0.04);
-      border-radius: 10px;
-      padding: 10px;
-    }
-    .logs-header {
+    .section-label {
+      margin: 18px 4px 8px;
       font-size: 11px;
       font-weight: 700;
-      color: #a1a1aa;
+      letter-spacing: 0.8px;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      padding-bottom: 6px;
-      margin-bottom: 6px;
+      color: var(--faint);
     }
-    .logs-list {
-      font-size: 11px;
-      color: #a1a1aa;
-      max-height: 110px;
-      overflow-y: auto;
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    label.row { cursor: pointer; }
+    .row + .row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .row[hidden] + .row { margin-top: 0; padding-top: 0; border-top: 0; }
+    .note { margin-top: 10px; font-size: 11px; color: var(--faint); }
+    .note:empty { display: none; }
+    .tile {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--tile);
+      color: var(--emerald);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .row-body { flex: 1; min-width: 0; }
+    .row-title { font-weight: 700; font-size: 13.5px; color: var(--text); }
+    .row-text { margin-top: 2px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+
+    /* Estado */
+    .status { display: flex; align-items: flex-start; gap: 10px; }
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-top: 4px;
+      flex-shrink: 0;
+      background: var(--faint);
+    }
+    .dot-green { background: var(--emerald); box-shadow: 0 0 10px rgba(52, 211, 153, 0.6); }
+    .dot-orange { background: var(--amber); box-shadow: 0 0 10px rgba(251, 191, 36, 0.5); }
+    .dot-red { background: var(--red); box-shadow: 0 0 10px rgba(248, 113, 113, 0.5); }
+    .status-title { font-weight: 700; font-size: 14px; }
+    .status-text { margin-top: 2px; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .status-text strong { color: var(--text); font-weight: 700; }
+    .status-text a { color: var(--emerald-text); text-decoration: none; }
+
+    /* Botones tonales */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 40px;
+      margin-top: 12px;
+      padding: 8px 14px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--emerald-tint);
+      color: var(--emerald-text);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .btn:hover { background: var(--emerald-tint-hover); }
+    .btn:disabled { opacity: 0.5; cursor: default; }
+    .btn:focus-visible, .switch input:focus-visible + .track { outline: 2px solid var(--emerald); outline-offset: 2px; }
+    .btn svg.i { width: 16px; height: 16px; }
+    .btn-small { width: auto; min-height: 32px; margin-top: 0; padding: 6px 12px; font-size: 12px; border-radius: 10px; flex-shrink: 0; }
+
+    /* Interruptor de Ajustes */
+    .switch { position: relative; flex-shrink: 0; width: 44px; height: 24px; }
+    .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      transition: background-color 0.2s ease;
+      pointer-events: none;
+    }
+    .track::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+      transition: transform 0.2s ease;
+    }
+    .switch input:checked + .track { background: rgba(16, 185, 129, 0.8); }
+    .switch input:checked + .track::after { transform: translateX(20px); }
+    .switch input:disabled + .track { opacity: 0.5; }
+
+    /* Sitios añadidos */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chips:empty { display: none; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 4px 4px 10px;
+      border-radius: 999px;
+      background: var(--tile);
+      border: 1px solid var(--stroke);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .chip button {
+      display: grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .chip button:hover { background: rgba(248, 113, 113, 0.15); color: var(--red); }
+    .chip svg.i { width: 12px; height: 12px; }
+
+    /* Actividad */
+    .logs {
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      max-height: 168px;
+      overflow-y: auto;
+      margin: -4px -6px;
+      padding: 0 6px;
     }
     .log-item {
       display: flex;
-      justify-content: space-between;
+      align-items: baseline;
       gap: 8px;
-      line-height: 1.3;
+      padding: 6px 0;
+      font-size: 12px;
     }
-    .log-message {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      flex: 1;
-    }
-    .log-time {
-      color: #52525b;
-      flex-shrink: 0;
-    }
-    /* Scrollbar styling */
-    .logs-list::-webkit-scrollbar {
-      width: 4px;
-    }
-    .logs-list::-webkit-scrollbar-track {
-      background: transparent;
-    }
-    .logs-list::-webkit-scrollbar-thumb {
-      background: rgba(255, 255, 255, 0.1);
-      border-radius: 2px;
-    }
+    .log-item + .log-item { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+    .log-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; background: var(--faint); transform: translateY(-1px); }
+    .log-item.success .log-dot { background: var(--emerald); }
+    .log-item.error .log-dot { background: var(--red); }
+    .log-item.error .log-msg { color: #fca5a5; }
+    .log-msg { flex: 1; min-width: 0; color: #d4d4d8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .log-time { flex-shrink: 0; color: var(--faint); font-variant-numeric: tabular-nums; font-size: 11px; }
+    .empty { color: var(--faint); font-size: 12px; text-align: center; padding: 6px 0; }
+
+    .footer { margin-top: 14px; text-align: center; font-size: 11px; color: #52525b; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <img src="icon.png" class="logo" alt="Logo">
-    <div class="title">The Show Verse - Streaming Sync</div>
-  </div>
+  <header class="header">
+    <img src="icon.png" class="logo" alt="">
+    <div class="brand">
+      <span class="brand-name">The Show Verse</span>
+      <span class="brand-sub">Sync · Streaming</span>
+    </div>
+  </header>
 
-  <div class="status-card">
-    <div id="status-row" class="status-row">
+  <!-- Estado: punto de color + texto, y la acción que toque. -->
+  <section class="card" aria-live="polite">
+    <div class="status">
       <span id="status-dot" class="dot dot-orange"></span>
-      <span id="status-text">Comprobando sesión...</span>
+      <div class="row-body">
+        <div id="status-text" class="status-title">Comprobando sesión…</div>
+        <div id="user-info" class="status-text" hidden></div>
+      </div>
     </div>
-    <div id="user-info" class="user-info" style="display: none;">
-      Cuenta vinculada: <span id="user-email" class="user-email">...</span>
-    </div>
-    <a href="#" id="action-btn" class="btn" style="display: none;">Configuración</a>
-    <button type="button" id="pause-btn" class="btn btn-secondary" style="display: none;">
-      Pausar sincronización
-    </button>
-    <label id="indicator-row" style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; cursor:pointer;">
-      <input type="checkbox" id="indicator-toggle" style="width:16px; height:16px; cursor:pointer;" />
-      <span>Mostrar acceso rápido a la ficha mientras ves</span>
+    <a href="#" id="action-btn" class="btn" hidden>
+      <span id="action-label">Ir a Configuración</span>
+      <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"/></svg>
+    </a>
+  </section>
+
+  <div class="section-label">Sincronización</div>
+  <section class="card">
+    <label class="row" id="pause-row" hidden>
+      <span class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></svg></span>
+      <span class="row-body">
+        <span class="row-title">Pausar sincronización</span>
+        <span class="row-text" style="display:block">Lo que veas no se registra hasta que la reanudes.</span>
+      </span>
+      <span class="switch">
+        <input type="checkbox" id="pause-toggle" role="switch" aria-label="Pausar sincronización">
+        <span class="track"></span>
+      </span>
     </label>
-  </div>
+    <label class="row">
+      <span class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg></span>
+      <span class="row-body">
+        <span class="row-title">Acceso rápido a la ficha</span>
+        <span class="row-text" style="display:block">Muestra el título detectado mientras ves, con el botón para abrir su ficha.</span>
+      </span>
+      <span class="switch">
+        <input type="checkbox" id="indicator-toggle" role="switch" aria-label="Acceso rápido a la ficha">
+        <span class="track"></span>
+      </span>
+    </label>
+  </section>
 
-  <div class="status-card" id="site-card" style="margin-top: 12px;">
-    <div class="logs-header" style="border: none; padding: 0; margin: 0;">Sitios de streaming</div>
-    <div id="current-site" class="user-info">Comprobando sitio actual…</div>
-    <button type="button" id="add-site-btn" class="btn btn-secondary" style="display: none;">
-      Añadir este sitio
-    </button>
-    <div id="custom-sites" class="logs-list" style="max-height: 80px; margin-top: 4px;"></div>
-  </div>
-
-  <div class="status-card" id="diag-card" style="margin-top: 12px;">
-    <div class="logs-header" style="border: none; padding: 0; margin: 0;">Diagnóstico</div>
-    <div class="user-info">
-      Guarda lo que lee la detección en esta pestaña (título, datos del reproductor y de la página)
-      para revisar fallos. Úsalo mientras se reproduce o en la ficha del título. No incluye cookies
-      ni datos de tu cuenta, pero sí texto de la página: revísalo antes de compartirlo.
+  <div class="section-label">Sitios de streaming</div>
+  <section class="card">
+    <div class="row">
+      <span class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span>
+      <div class="row-body">
+        <div class="row-title">Esta pestaña</div>
+        <div id="current-site" class="row-text">Comprobando sitio actual…</div>
+      </div>
+      <button type="button" id="add-site-btn" class="btn btn-small" hidden>Añadir</button>
     </div>
-    <button type="button" id="diag-btn" class="btn btn-secondary">Capturar diagnóstico</button>
-    <div id="diag-status" class="user-info" style="margin-top: 6px;" role="status"></div>
-  </div>
+    <div id="custom-sites" class="chips" aria-label="Sitios añadidos"></div>
+  </section>
 
-  <div class="logs-container">
-    <div class="logs-header">Actividad Reciente</div>
-    <div id="logs-list" class="logs-list">
-      <span style="color:#52525b; font-style:italic;">No hay actividad registrada.</span>
+  <div class="section-label">Actividad reciente</div>
+  <section class="card">
+    <div id="logs-list" class="logs">
+      <div class="empty">No hay actividad registrada.</div>
     </div>
-  </div>
+  </section>
 
-  <div class="footer">
-    The Show Verse &copy; 2026
-  </div>
+  <div class="section-label">Diagnóstico</div>
+  <section class="card">
+    <div class="row">
+      <span class="tile"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/></svg></span>
+      <div class="row-body">
+        <div class="row-title">Capturar diagnóstico</div>
+        <div class="row-text">Guarda lo que lee la detección en esta pestaña para revisar un fallo.</div>
+      </div>
+      <button type="button" id="diag-btn" class="btn btn-small">Capturar</button>
+    </div>
+    <div class="note">Sin cookies ni datos de tu cuenta, pero con texto de la página: revísalo antes de compartirlo.</div>
+    <div id="diag-status" class="note" role="status"></div>
+  </section>
+
+  <div class="footer" id="footer">The Show Verse Sync</div>
 
   <script src="popup.js"></script>
 </body>

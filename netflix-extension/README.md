@@ -45,7 +45,7 @@ tags: [area/integracion, type/referencia, plataforma/navegador]
 | `diagnostic-replay.js` | Solo pruebas y análisis: rehace la señal a partir de una captura con el código actual (`node netflix-extension/diagnostic-replay.js captura.json`). |
 | `diagnostics/` | Capturas reales reducidas (`slimCapture`) de fichas, portadas y reproducción de plataformas con páginas públicas, con su `expected`: cada una es una prueba de `diagnostic.test.js`. Ver su `README.md`. |
 | `platform-enhancers.js` | Refinadores opcionales por plataforma (`self.TSVEnhancers`). Uno por sitio (Netflix, Prime, Max, Disney+, Plex, Crunchyroll) que solo *afina* campos concretos (contentId desde la URL, selectores de título/subtítulo propios) sobre la señal base; nunca lanzan y si un selector cambia la señal genérica se mantiene intacta. |
-| `popup.html` / `popup.js` | UI del icono de la extensión: estado de la sincronización (activa/pausada/no vinculada), email y perfil de Netflix vinculado, botón de pausa/reanudación, interruptor del indicador de acceso rápido, registro de actividad reciente (`chrome.storage.local.logs`) y gestión de "sitios de streaming" añadidos manualmente (solicita permiso de host y registra el content script en caliente). |
+| `popup.html` / `popup.js` | UI del icono de la extensión, con el aspecto de Ajustes de la web y del panel de The Show Verse Sync en Android (tarjetas de cristal, filas con icono + título + descripción, interruptores esmeralda, botones tonales, etiquetas de sección en mayúsculas). Estado de la sincronización con un punto de color (verde activa, ámbar pausada/pendiente/con error de envío, rojo sin sesión o sin conexión), cuenta y perfil de Netflix vinculados y la acción que toque (Configuración, iniciar sesión, abrir la web); interruptores de pausa (solo vinculada) y del acceso rápido a la ficha; sitios de streaming: el de la pestaña actual con «Añadir» (solicita permiso de host y registra el content script en caliente) y los añadidos como píldoras con su X; actividad reciente (`chrome.storage.local.logs`) con un punto por tipo; captura de diagnóstico; versión de la extensión al pie. Los textos se ponen con nodos, nunca con `innerHTML`. |
 
 ## Detección de reproducción
 
@@ -167,7 +167,7 @@ content script puente.
    Plataformas de streaming → Conectar` para generar y guardar el token de
    sincronización en la extensión.
 6. Reproduce algo en Netflix (u otra plataforma soportada) durante al menos 15
-   segundos; revisa el registro de "Actividad Reciente" en el popup o la consola del
+   segundos; revisa el registro de "Actividad reciente" en el popup o la consola del
    content script (`[The Show Verse] ...`) para confirmar que se sincroniza.
 7. Tras editar cualquier fichero, vuelve a `chrome://extensions` y pulsa
    **Actualizar** en la tarjeta de la extensión para recargar el código.
