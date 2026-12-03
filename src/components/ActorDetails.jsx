@@ -21,6 +21,8 @@ import {
   Award,
   CheckCircle2,
   ExternalLink,
+  Eye,
+  EyeOff,
   Film,
   Link2,
   Share2,
@@ -53,6 +55,10 @@ import {
   ListDetailsActionButton,
 } from "@/components/lists/ListDetailsActionRow";
 import ExternalLinksModal from "@/components/details/ExternalLinksModal";
+import {
+  computeFilmographyProgress,
+  formatProgressPercent,
+} from "@/lib/actor/filmographyProgress";
 import { buildActorShare } from "@/lib/actor/shareActor";
 import { sendEmbeddedDetailsAction } from "@/lib/navigation/embeddedDetails";
 import DetailsSectionMenu from "./DetailsSectionMenu";
@@ -2741,6 +2747,20 @@ export default function ActorDetails({
     return Array.from(map.values());
   }, [popularItems, watchedCredits, combinedCredits]);
 
+  // «Tu progreso»: qué parte de su filmografía has visto, con el mismo badge
+  // de % que el botón de vistos de una serie (lib/actor/filmographyProgress).
+  const canTrackProgress = authenticated;
+  const filmographyProgress = useMemo(
+    () => computeFilmographyProgress(creditsAll, watchedCredits),
+    [creditsAll, watchedCredits],
+  );
+  const progressReady = !loadingExtra && creditsAll.length > 0;
+  // Sin créditos aún (carga en cliente) no hay denominador: sin porcentaje.
+  const progressBadge =
+    canTrackProgress && progressReady && filmographyProgress.watched > 0
+      ? formatProgressPercent(filmographyProgress)
+      : null;
+
   const actorViewerStates = useViewerTitleStates(
     allCardItems,
     authenticated || hasBackendSession
@@ -2816,6 +2836,8 @@ export default function ActorDetails({
     () => ({
       popular: popularItems,
       watched: watchedCredits,
+      // «Tu progreso»: el botón de acción abre su vista lateral.
+      progress: filmographyProgress,
       movies: movieCreditsAll,
       series: seriesCreditsAll,
       // Sin deduplicar, para que la vista lateral los filtre como la sección.
@@ -2845,7 +2867,7 @@ export default function ActorDetails({
       filmography: creditsAll,
       birthday: actorDetails?.birthday || null,
     }),
-    [popularItems, watchedCredits, movieCreditsAll, seriesCreditsAll, movieCredits, seriesCredits, awards, photos, taggedImages, creditsAll, actorDetails?.birthday],
+    [popularItems, watchedCredits, filmographyProgress, movieCreditsAll, seriesCreditsAll, movieCredits, seriesCredits, awards, photos, taggedImages, creditsAll, actorDetails?.birthday],
   );
 
   const sectionItems = useMemo(() => {
@@ -3271,6 +3293,37 @@ export default function ActorDetails({
                       confirmTitle={actorDetails?.name || ""}
                       liquidGlass
                     />
+
+                    {/* Tu progreso: como el botón de vistos de una serie
+                        (TraktWatchedControl), verde, con el % y relleno de
+                        batería; abre su vista lateral con lo visto y lo
+                        que te falta. */}
+                    <ActorActionButton
+                      onClick={sectionSheetOpener("progress")}
+                      activeColor="green"
+                      active={Boolean(progressBadge)}
+                      progressPercent={progressBadge}
+                      fillPercentage={
+                        progressBadge ? filmographyProgress.percent : undefined
+                      }
+                      loading={canTrackProgress && loadingExtra}
+                      disabled={!canTrackProgress}
+                      groupId="actor-details-actions"
+                      title={
+                        !canTrackProgress
+                          ? "Inicia sesión para ver tu progreso"
+                          : progressBadge
+                            ? `Tu progreso: ${progressBadge} de su filmografía`
+                            : "Tu progreso en su filmografía"
+                      }
+                      aria-haspopup="dialog"
+                    >
+                      {progressBadge ? (
+                        <Eye aria-hidden="true" />
+                      ) : (
+                        <EyeOff aria-hidden="true" />
+                      )}
+                    </ActorActionButton>
 
                     <ActorActionButton
                       onClick={handleShareActor}

@@ -10,7 +10,7 @@ import {
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { useShareAction } from "@/components/details/DetailHeaderBits";
 import { LIQUID_GLASS_ELEVATION, LIQUID_GLASS_SURFACE_CARD } from "@/lib/ui/liquidGlass";
-import { ArrowLeft, Check, Eraser, ExternalLink, Loader2, Pencil, Plus, Share2, Trash2, Users } from "lucide-react";
+import { Check, Eraser, ExternalLink, Loader2, Pencil, Plus, Share2, Trash2, Users } from "lucide-react";
 
 export const LIST_DETAILS_ACTION_ROW_CLASS = `flex w-full flex-nowrap items-center justify-center gap-1 sm:justify-start sm:gap-3
   ${DETAIL_ACTION_ITEM_SIZING_CLASS}
@@ -103,7 +103,6 @@ function ShareActionButton({ share }) {
 
 /** Fila de gestión de una lista personal, visualmente alineada con DetailsClient. */
 export default function ListDetailsActionRow({
-  onBack,
   onAdd,
   onEdit,
   editLabel = "Editar lista",
@@ -113,6 +112,9 @@ export default function ListDetailsActionRow({
   clearing = false,
   deleting = false,
   favoriteAction = null,
+  // Botón «Tu progreso» (ListProgressAction), tras el me gusta como en la
+  // ficha de una persona.
+  progressAction = null,
   externalHref = null,
   externalLabel = "Ver en fuente externa",
   onCast = null,
@@ -121,10 +123,8 @@ export default function ListDetailsActionRow({
 }) {
   return (
     <div className={LIST_DETAILS_ACTION_ROW_CLASS}>
-      <ActionButton label="Retroceder" onClick={onBack} tone="teal">
-        <ArrowLeft />
-      </ActionButton>
       {favoriteAction}
+      {progressAction}
       <ActionLink href={externalHref} label={externalLabel} />
       {onCast ? <ActionButton label={castLabel} onClick={onCast} tone="orange"><Users /></ActionButton> : null}
       {share ? <ShareActionButton share={share} /> : null}

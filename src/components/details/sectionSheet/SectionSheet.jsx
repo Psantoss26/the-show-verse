@@ -94,6 +94,9 @@ export default function SectionSheet({
   // En lugar del icono, un elemento propio a la izquierda del título (p. ej.
   // la foto de perfil de una persona).
   leading = null,
+  // Con un `leading` más alto que el título y el subtítulo (el anillo de «Tu
+  // progreso»), la fila se centra en vez de alinearse arriba.
+  centerHeading = false,
   // [{ id, label, count? }]
   tabs = null,
   activeTab = null,
@@ -102,6 +105,9 @@ export default function SectionSheet({
   search = null,
   // Acción extra en la cabecera (p. ej. «Ver colección»).
   headerAction = null,
+  // Fila fija bajo el título, antes de las pestañas (p. ej. el resumen de
+  // «Tu progreso» de una persona).
+  summary = null,
   // Control junto a las pestañas, en su misma fila (p. ej. «Más likes»).
   tabsAccessory = null,
   // Pestañas que no caben en la fila: en vez de desplazarse de lado, las del
@@ -252,9 +258,9 @@ export default function SectionSheet({
         className={`relative flex h-full w-full flex-col overflow-hidden outline-none will-change-transform sm:w-[30rem] sm:rounded-l-[2rem] lg:w-[34rem] ${LIQUID_GLASS_PANEL}`}
       >
         <header className={`shrink-0 ${LIQUID_GLASS_MODAL_HEADER} px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:pt-6`}>
-          <div className="flex items-start gap-3">
+          <div className={`flex gap-3 ${centerHeading ? "items-center" : "items-start"}`}>
             {leading ? (
-              <span className="mt-0.5 shrink-0">{leading}</span>
+              <span className={`shrink-0 ${centerHeading ? "" : "mt-0.5"}`}>{leading}</span>
             ) : Icon ? (
               <span className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone.iconBox}`}>
                 <Icon className="h-5 w-5" aria-hidden="true" />
@@ -279,6 +285,8 @@ export default function SectionSheet({
               <X className="h-5 w-5" />
             </button>
           </div>
+
+          {summary}
 
           {Array.isArray(tabs) && tabs.length > 1 ? (
             <div className="mt-4 flex items-stretch gap-2">

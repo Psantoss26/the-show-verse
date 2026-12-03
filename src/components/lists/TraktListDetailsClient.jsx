@@ -3,10 +3,10 @@
 
 import OptimizedImage from "@/components/OptimizedImage";
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
-import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { Heart, Loader2, ExternalLink, ChevronDown, UserRound, ListVideo } from 'lucide-react'
 import UnifiedListDetailsLayout from '@/components/lists/UnifiedListDetailsLayout'
 import ListDetailsActionRow from '@/components/lists/ListDetailsActionRow'
+import ListProgressAction from '@/components/lists/ListProgressAction'
 import FilterableListItems from '@/components/lists/ListDetailsTools'
 import ListLikeButton from '@/components/community/ListLikeButton'
 import { useAuth } from '@/context/AuthContext'
@@ -114,7 +114,6 @@ function computeHasMore(json, list, loadedCount) {
 const tmdbImg = (path, size = 'w500') => path ? `https://image.tmdb.org/t/p/${size}${path}` : null
 
 export default function TraktListDetailsClient({ username, listId }) {
-    const router = useRouter()
     const { authenticated = false } = useAuth()
     const isBackNav = useIsHistoryNavigation()
     const loadMoreRef = useRef(null)
@@ -187,6 +186,22 @@ export default function TraktListDetailsClient({ username, listId }) {
         },
         [baseApiUrl]
     )
+
+    // La lista entera para el % exacto de «Tu progreso» cuando la página solo
+    // tiene un tramo: páginas del máximo del backend (150), con tope.
+    const loadAllProgressItems = useCallback(async () => {
+        if (!baseApiUrl) return []
+        const all = []
+        for (let pageToLoad = 1; pageToLoad <= 40; pageToLoad += 1) {
+            const res = await fetch(`${baseApiUrl}?page=${pageToLoad}&limit=150`, { cache: 'no-store' })
+            const json = await res.json().catch(() => ({}))
+            if (!res.ok) throw new Error(json?.error || 'No se pudo cargar la lista')
+            const pageItems = Array.isArray(json?.items) ? json.items : []
+            all.push(...pageItems)
+            if (!pageItems.length || json?.hasMore === false) break
+        }
+        return all
+    }, [baseApiUrl])
 
     // Load inicial (page 1). Si se ocultó a medias, se repite al revelar.
     const initialLoadDoneRef = useRef(false)
@@ -452,7 +467,6 @@ export default function TraktListDetailsClient({ username, listId }) {
             showTopBar={false}
             heroActions={
                 <ListDetailsActionRow
-                    onBack={() => router.back()}
                     externalHref={list?.traktUrl || null}
                     externalLabel="Abrir lista en Trakt"
                     share={share}
@@ -470,6 +484,13 @@ export default function TraktListDetailsClient({ username, listId }) {
                         liquidGlass
                     />
                     ) : null}
+                    progressAction={(
+                        <ListProgressAction
+                            items={items}
+                            complete={!state.loading && !state.hasMore}
+                            loadAllItems={loadAllProgressItems}
+                        />
+                    )}
                 />
             }
         >

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, useMemo } from 'react'
 import { useRevealSkippedEffect, useRevealSkippedLayoutEffect } from '@/lib/navigation/useRevealSkippedEffect'
-import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { Banknote, Clock3, ExternalLink, Film, Heart } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
 import CollectionEditModal, { prefetchCollectionEditImages } from '@/components/lists/CollectionEditModal'
@@ -19,6 +18,7 @@ import ListPosterCard from '@/components/lists/ListPosterCard'
 import FilterableListItems from '@/components/lists/ListDetailsTools'
 import UnifiedListDetailsLayout from '@/components/lists/UnifiedListDetailsLayout'
 import ListDetailsActionRow from '@/components/lists/ListDetailsActionRow'
+import ListProgressAction from '@/components/lists/ListProgressAction'
 import ListLikeButton from '@/components/community/ListLikeButton'
 import useCollectionLike from '@/hooks/useCollectionLike'
 import { usePageTitle } from '@/lib/hooks/usePageTitle'
@@ -145,7 +145,6 @@ function MovieCard({ movie, imdbRating, disableHover = false, posterLoading = fa
 const COMMUNITY_ARTWORK_TIMEOUT_MS = 1500
 
 export default function CollectionDetailsClient({ collectionId }) {
-    const router = useRouter()
     const { preferences, authenticated = false } = useAuth()
     const like = useCollectionLike(collectionId)
     const [editing, setEditing] = useState(false)
@@ -443,7 +442,7 @@ export default function CollectionDetailsClient({ collectionId }) {
                 imdb: ratingSummaryBadge(imdbSummary),
             }}
             showTopBar={false}
-            heroActions={<ListDetailsActionRow onBack={() => router.back()} onEdit={() => setEditing(true)} editLabel="Editar colección" externalHref={tmdbUrl} externalLabel="Ver colección en TMDb" favoriteAction={(
+            heroActions={<ListDetailsActionRow onEdit={() => setEditing(true)} editLabel="Editar colección" externalHref={tmdbUrl} externalLabel="Ver colección en TMDb" favoriteAction={(
                 <ListLikeButton
                     // Se monta de nuevo con el estado del servidor al llegar.
                     key={like.ready ? 'ready' : 'pending'}
@@ -456,7 +455,7 @@ export default function CollectionDetailsClient({ collectionId }) {
                     confirmTitle={collection?.name || ''}
                     liquidGlass
                 />
-            )} onCast={castMembers.length ? () => setCastOpen(true) : null} share={share} />}
+            )} progressAction={<ListProgressAction items={parts} noun="colección" />} onCast={castMembers.length ? () => setCastOpen(true) : null} share={share} />}
         >
             {parts.length > 0 ? (
                 <FilterableListItems

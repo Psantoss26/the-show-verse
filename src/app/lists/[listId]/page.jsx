@@ -9,6 +9,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 
 import UnifiedListDetailsLayout from '@/components/lists/UnifiedListDetailsLayout'
 import ListDetailsActionRow from '@/components/lists/ListDetailsActionRow'
+import ListProgressAction from '@/components/lists/ListProgressAction'
 import ListPosterCard, { listPosterGridClass } from '@/components/lists/ListPosterCard'
 import FilterableListItems from '@/components/lists/ListDetailsTools'
 import ListItemRemoveControl from '@/components/lists/ListItemRemoveControl'
@@ -581,13 +582,13 @@ export default function ListDetailsPage() {
             showTopBar={false}
             heroActions={(
                 <ListDetailsActionRow
-                    onBack={() => router.back()}
                     share={share}
                     onAdd={canManage ? () => setActionDialog('add') : null}
                     onEdit={canManage ? () => setActionDialog('edit') : null}
                     onClear={canManage ? () => setActionDialog('clear') : null}
                     onDelete={canManage ? () => setActionDialog('delete') : null}
                     clearDisabled={items.length === 0}
+                    progressAction={<ListProgressAction items={items} />}
                     clearing={clearing}
                     deleting={deleting}
                 />
