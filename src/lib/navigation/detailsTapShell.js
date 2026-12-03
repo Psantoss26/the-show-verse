@@ -47,6 +47,9 @@ const AFTER_COMMIT_MAX_MS = 6000;
 // Sin portada de ficha en la página ya cargada: fuera enseguida.
 const NO_COVER_GRACE_MS = 400;
 const FADE_MS = 220;
+// Atrás con la ficha ya pintada: lo que se espera como mucho a la página de
+// origen antes de quitar la capa igualmente.
+const LEAVE_MAX_MS = 1500;
 // Fundido de entrada de la portada de la capa (navigation/DetailsTapShellCover).
 export const DETAILS_TAP_SHELL_POSTER_IN_MS = 160;
 const COVER_TARGET_SELECTOR = "[data-peek-handoff-target]";
@@ -97,9 +100,14 @@ export function isRecentTouch(lastTouchAt, now, maxAge = TOUCH_MAX_AGE_MS) {
 }
 
 let lastTouchAt = null;
-// { id, node, poster, target, origin, startedAt, respondedAt, committedAt, loadedAt, fading, timer }
+// { id, fetchId, node, poster, target, origin, startedAt, respondedAt, committedAt, loadedAt, routeShown, leavingAt, fading, timer }
 let shell = null;
 let nextShellId = 1;
+// Cada petición RSC que la capa cubre: Next puede repetir la de la misma ficha
+// (p. ej. con un `router.refresh` de la página de origen) y abortar la anterior.
+let nextFetchId = 1;
+// Capas ya soltadas que aún se están fundiendo sobre la ficha.
+const fadingNodes = new Set();
 
 // La portada que pinta la capa, para navigation/DetailsTapShellCover:
 // `{ id, node, src, top, height }` o null.
@@ -174,10 +182,15 @@ function removeShell() {
   const { node, timer } = shell;
   shell = null;
   window.clearTimeout(timer);
-  setShellCover(null);
-  // Un fotograma más: la ficha (o su loading) ya está pintada debajo.
-  window.requestAnimationFrame(() => node.remove());
-  window.setTimeout(() => node.remove(), 100);
+  // Un fotograma más: la ficha (o su loading) ya está pintada debajo. La
+  // portada se va con la capa, no antes: soltarla primero pintaba un
+  // fotograma de capa oscura.
+  const done = () => {
+    node.remove();
+    if (shellCover?.node === node) setShellCover(null);
+  };
+  window.requestAnimationFrame(done);
+  window.setTimeout(done, 100);
 }
 
 // Portada de la ficha a la vista y ya pintada (imagen cargada y su entrada
@@ -207,7 +220,9 @@ function fadeShell(cover) {
   // fundirla encima. Se recuerda dónde ha quedado para la próxima.
   if (cover) rememberCoverGeometry(cover);
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  fadingNodes.add(node);
   const done = () => {
+    fadingNodes.delete(node);
     node.remove();
     if (shellCover?.node === node) setShellCover(null);
   };
@@ -239,6 +254,9 @@ function watchShell() {
     shell.timer = window.setTimeout(watchShell, 32);
     return;
   }
+  // Atrás con la ficha ya en pantalla: se quita al volver la página de origen
+  // (`detailsTapShellRouteCommitted`); esto es solo por si no llega a volver.
+  if (shell.leavingAt != null && now - shell.leavingAt > LEAVE_MAX_MS) return removeShell();
   // En otra página (la navegación se sustituyó por otra).
   if (path !== shell.origin) return removeShell();
   if (now - shell.startedAt > SHELL_MAX_AGE_MS) return removeShell();
@@ -262,6 +280,13 @@ function predictShellPoster(id, target) {
 }
 
 function showShell(target) {
+  // La MISMA ficha pedida otra vez (Next repite la petición): la capa sigue
+  // tal cual. Empezar de nuevo quitaba su portada y la volvía a fundir desde
+  // negro: un parpadeo del póster.
+  if (shell && shell.target === target) {
+    shell.respondedAt = null;
+    return shell;
+  }
   if (shell) {
     shell.id = nextShellId++;
     shell.target = target;
@@ -272,17 +297,58 @@ function showShell(target) {
     // La portada de la ficha anterior (la pinta React: nada de quitar nodos a mano).
     setShellCover(null);
     shell.poster = null;
+    shell.routeShown = false;
+    shell.leavingAt = null;
     predictShellPoster(shell.id, target);
-    return shell.id;
+    return shell;
   }
   const node = document.createElement("div");
   node.setAttribute(SHELL_ATTR, "");
   node.setAttribute("aria-hidden", "true");
   document.body.appendChild(node);
-  shell = { id: nextShellId++, node, poster: null, target, origin: window.location.pathname, startedAt: performance.now(), respondedAt: null, committedAt: null, loadedAt: null, fading: false, timer: 0 };
+  shell = { id: nextShellId++, fetchId: 0, node, poster: null, target, origin: window.location.pathname, startedAt: performance.now(), respondedAt: null, committedAt: null, loadedAt: null, routeShown: false, leavingAt: null, fading: false, timer: 0 };
   predictShellPoster(shell.id, target);
   watchShell();
-  return shell.id;
+  return shell;
+}
+
+// Quita la capa ya, en el mismo fotograma.
+function removeShellNow() {
+  if (!shell) return;
+  const { node, timer } = shell;
+  shell = null;
+  window.clearTimeout(timer);
+  node.remove();
+  setShellCover(null);
+}
+
+// ATRÁS mientras la capa está encima.
+function leaveOnBack() {
+  // Una capa que se está fundiendo tiene debajo la ficha ya pintada con la
+  // misma portada: fuera ya, o seguiría fundiéndose sobre la página de origen.
+  for (const node of fadingNodes) {
+    node.remove();
+    if (shellCover?.node === node) setShellCover(null);
+  }
+  fadingNodes.clear();
+  if (!shell) return;
+  // La ficha aún no está en pantalla: debajo sigue la página de origen,
+  // ya pintada. Fuera en este fotograma.
+  if (!shell.routeShown) return removeShellNow();
+  // Con la ficha (a medio pintar) debajo, la capa sigue hasta que React pinta
+  // la página de origen: quitarla ahora enseñaría la ficha un instante.
+  if (shell.leavingAt == null) shell.leavingAt = performance.now();
+}
+
+// OverlayRouteHost avisa en cada commit de ruta (layout effect, antes de
+// pintar): la ficha de la capa ya está en pantalla, o se ha dejado tras ella.
+export function detailsTapShellRouteCommitted(pathname) {
+  if (!shell) return;
+  if (pathname === shell.target) {
+    shell.routeShown = true;
+    return;
+  }
+  if (shell.routeShown) removeShellNow();
 }
 
 function shouldCoverNavigation() {
@@ -308,7 +374,7 @@ export function installDetailsTapShell() {
     }
   }, { capture: true, passive: true });
   // Atrás mientras carga: la navegación pendiente se abandona.
-  window.addEventListener("popstate", () => removeShell());
+  window.addEventListener("popstate", leaveOnBack);
 
   const nativeFetch = window.fetch;
   window.fetch = function detailsTapShellFetch(input, init) {
@@ -316,13 +382,15 @@ export function installDetailsTapShell() {
     // Otra navegación (p. ej. la barra inferior) sustituye a la de la ficha.
     if (target && shell && !isDetailsPath(target)) removeShell();
     if (target && isDetailsPath(target) && shouldCoverNavigation()) {
-      const id = showShell(target);
+      const current = showShell(target);
+      const fetchId = nextFetchId++;
+      current.fetchId = fetchId;
       const pending = nativeFetch.call(this, input, init);
       // Si falla o se aborta (navegación sustituida): fuera, salvo que otra
-      // ficha ya la haya retomado (otro id).
+      // petición (de esta ficha o de otra) ya la haya retomado.
       pending.then(
-        () => { if (shell && shell.id === id) shell.respondedAt = performance.now(); },
-        () => { if (shell && shell.id === id) removeShell(); },
+        () => { if (shell && shell.fetchId === fetchId) shell.respondedAt = performance.now(); },
+        () => { if (shell && shell.fetchId === fetchId) removeShell(); },
       );
       return pending;
     }

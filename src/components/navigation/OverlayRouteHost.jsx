@@ -11,7 +11,7 @@ import {
 } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { MotionGlobalConfig } from "framer-motion";
 import { isHistoryNavigation } from "@/lib/navigation/historyNavigation";
-import { installDetailsTapShell } from "@/lib/navigation/detailsTapShell";
+import { detailsTapShellRouteCommitted, installDetailsTapShell } from "@/lib/navigation/detailsTapShell";
 import DetailsTapShellCoverHost from "./DetailsTapShellCoverHost";
 import {
   createScreenStack,
@@ -78,6 +78,9 @@ export default function OverlayRouteHost({ children, overlay }) {
 
   // Ficha al instante al tocar una tarjeta: ver lib/navigation/detailsTapShell.
   useEffect(() => { installDetailsTapShell(); }, []);
+  // Antes de pintar: la capa sabe si su ficha ya está en pantalla o se ha
+  // vuelto atrás desde ella (y se quita en este mismo fotograma).
+  useLayoutEffect(() => { detailsTapShellRouteCommitted(pathname); }, [pathname]);
 
   const [stack, setStack] = useState(() => createScreenStack(screenKey, kind));
   let state = stack;

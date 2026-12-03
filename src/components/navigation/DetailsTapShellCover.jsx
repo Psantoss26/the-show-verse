@@ -19,10 +19,16 @@ export default function DetailsTapShellCover({ cover }) {
   useLayoutEffect(() => {
     const node = ref.current;
     if (!node || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    node.animate([{ opacity: 0 }, { opacity: 1 }], {
+    // Opacidad 0 de base y el fundido con `fill: both`: un fotograma en el que
+    // la animación aún no se aplica pinta la capa oscura, no la portada entera
+    // (medido en la app: 0 → 1 → 0,09, un destello del póster).
+    node.style.opacity = "0";
+    const fadeIn = node.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: DETAILS_TAP_SHELL_POSTER_IN_MS,
       easing: "ease-out",
+      fill: "both",
     });
+    return () => fadeIn.cancel();
   }, []);
 
   return createPortal(
