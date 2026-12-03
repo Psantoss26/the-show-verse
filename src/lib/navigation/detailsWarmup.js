@@ -13,6 +13,10 @@
 //   espera a ella entera en vez de enseñar `details/loading.jsx`, y con el
 //   servidor lento la página de antes se quedaba congelada segundos sin
 //   respuesta al toque (medido: 3 s con 1,5 s de retardo en la respuesta).
+//   Lo que sí sale al apoyar el dedo son las consultas y la descarga de la
+//   portada de la cabecera móvil (`prefetchDetailsMobileHero`).
+
+import { prefetchDetailsMobileHero } from "../details/mobileHeroPrediction.js";
 
 const IDLE_TIMEOUT_MS = 4000;
 let chunksWarmed = false;
@@ -52,7 +56,11 @@ function isDetailsHref(href) {
 }
 
 export function warmDetailsChunksOnPress(href) {
-  if (chunksWarmed || !href || !isDetailsHref(href)) return;
+  if (!href || !isDetailsHref(href)) return;
+  // La portada de la cabecera móvil: sus consultas y su descarga salen ya,
+  // antes del clic (ver details/mobileHeroPrediction).
+  prefetchDetailsMobileHero(href);
+  if (chunksWarmed) return;
   chunksWarmed = true;
   loadDetailsPage().catch(() => {
     chunksWarmed = false;

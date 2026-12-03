@@ -15,17 +15,21 @@
 // quita cuando la portada de la ficha ya está pintada debajo (o si la
 // navegación no llega a hacerse).
 //
-// PÓSTER OPTIMISTA: si el toque fue sobre una tarjeta con póster vertical, la
-// capa lo pinta donde irá la portada de la ficha (MobileHeroCover: pegada
-// arriba, a todo el ancho, 2:3). Es la imagen ya decodificada de la tarjeta,
-// así que sale en el mismo fotograma, y a la vez se pide la w500 que usará la
-// ficha (`lowSrc`), que la sustituye en cuanto llega y deja la caché caliente.
+// PORTADA DE LA FICHA ANTES DE LA FICHA: en vista móvil la capa pinta la
+// portada que va a poner la cabecera (MobileHeroCover: pegada arriba, a todo
+// el ancho, 2:3) en cuanto se sabe cuál es y está decodificada. NO es el
+// póster de la tarjeta tocada (la cabecera elige otro: arte sin texto, la
+// selección propia o la más votada): `details/mobileHeroPrediction` la calcula
+// con las mismas fuentes y la misma política que la ficha, con peticiones que
+// salen al apoyar el dedo. Si no se puede saber, la capa se queda oscura.
 // Al llegar la ficha, la capa se ajusta a la caja de su portada y se funde
 // encima; la portada de la ficha entra sin su animación desde negro
 // (`isDetailsTapShellTarget`), así que no hay pantalla negra entre medias.
 //
 // Solo tras un toque táctil reciente: en escritorio la ficha llega desde el
 // panel con su View Transition y precarga, y no hay que taparla.
+
+import { prefetchDetailsMobileHero } from "../details/mobileHeroPrediction.js";
 
 const TOUCH_MAX_AGE_MS = 1200;
 const SHELL_MAX_AGE_MS = 12000;
@@ -38,6 +42,7 @@ const AFTER_COMMIT_MAX_MS = 6000;
 // Sin portada de ficha en la página ya cargada: fuera enseguida.
 const NO_COVER_GRACE_MS = 400;
 const FADE_MS = 220;
+const POSTER_IN_MS = 160;
 const COVER_TARGET_SELECTOR = "[data-peek-handoff-target]";
 const INSTALLED_KEY = "__svDetailsTapShell";
 const SHELL_ATTR = "data-details-tap-shell";
@@ -94,30 +99,8 @@ export function tmdbImagePath(src) {
   return match ? match[1] : null;
 }
 
-export function isPortraitImage(width, height) {
-  return width > 0 && height > 0 && height / width >= 1.3;
-}
-
-// Póster vertical de la tarjeta bajo el dedo: la imagen ya cargada cuya caja
-// contiene el punto del toque, subiendo desde el elemento tocado.
-function posterUnderTouch(event) {
-  const { clientX: x, clientY: y } = event;
-  let node = event.target instanceof Element ? event.target : null;
-  for (let depth = 0; node && depth < 8; depth += 1, node = node.parentElement) {
-    const imgs = node.tagName === "IMG" ? [node] : node.querySelectorAll("img");
-    for (const img of imgs) {
-      if (!img.complete || !isPortraitImage(img.naturalWidth, img.naturalHeight)) continue;
-      const r = img.getBoundingClientRect();
-      if (x < r.left || x > r.right || y < r.top || y > r.bottom) continue;
-      return img.currentSrc || img.src;
-    }
-  }
-  return null;
-}
-
 let lastTouchAt = null;
-let lastTouchPoster = null;
-// { id, node, poster, target, origin, startedAt, respondedAt, committedAt, loadedAt, fading, timer }
+// { id, node, poster, posterPath, target, origin, startedAt, respondedAt, committedAt, loadedAt, fading, timer }
 let shell = null;
 let nextShellId = 1;
 
@@ -161,7 +144,10 @@ function fadeShell(cover) {
   const { node, poster } = current;
   node.style.pointerEvents = "none";
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  if (poster && cover && !reduce) {
+  // Solo se ajusta a la portada si es la misma imagen (lo normal); si la
+  // ficha acabó eligiendo otra, la capa se funde sin más.
+  const coverPath = cover ? tmdbImagePath(cover.querySelector("img")?.currentSrc || cover.querySelector("img")?.src) : null;
+  if (poster && cover && !reduce && coverPath === current.posterPath) {
     const from = poster.getBoundingClientRect();
     const to = cover.getBoundingClientRect();
     if (from.width > 0 && to.width > 0) {
@@ -213,32 +199,29 @@ function watchShell() {
   shell.timer = window.setTimeout(watchShell, 50);
 }
 
-// El póster de la tarjeta donde irá la portada de la ficha; la w500 de la
-// ficha lo sustituye en cuanto llega.
-function setShellPoster(node, src) {
-  node.replaceChildren();
-  if (!src) return null;
-  const img = document.createElement("img");
-  img.alt = "";
-  img.decoding = "sync";
-  img.src = src;
-  img.setAttribute("data-details-tap-shell-poster", "");
-  node.appendChild(img);
-  const path = tmdbImagePath(src);
-  const heroSrc = path ? `https://image.tmdb.org/t/p/w500${path}` : null;
-  if (heroSrc && heroSrc !== src) {
-    const high = new Image();
-    high.fetchPriority = "high";
-    high.src = heroSrc;
-    const swap = () => { if (img.isConnected) img.src = heroSrc; };
-    if (typeof high.decode === "function") high.decode().then(swap, () => {});
-    else high.onload = swap;
-  }
-  return img;
+// La portada que pondrá la ficha, donde la pondrá, en cuanto se sabe y está
+// decodificada (si la capa sigue ahí y la ficha aún no la ha pintado).
+function predictShellPoster(id, target) {
+  const pending = prefetchDetailsMobileHero(target);
+  if (!pending) return;
+  pending.then((result) => {
+    if (!result || !shell || shell.id !== id || shell.fading || shell.poster) return;
+    if (readyCover()) return;
+    const img = document.createElement("img");
+    img.alt = "";
+    img.decoding = "sync";
+    img.src = result.src;
+    img.setAttribute("data-details-tap-shell-poster", "");
+    shell.node.appendChild(img);
+    shell.poster = img;
+    shell.posterPath = result.path;
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: POSTER_IN_MS, easing: "ease-out" });
+    }
+  });
 }
 
 function showShell(target) {
-  const posterSrc = lastTouchPoster;
   if (shell) {
     shell.id = nextShellId++;
     shell.target = target;
@@ -246,15 +229,18 @@ function showShell(target) {
     shell.respondedAt = null;
     shell.committedAt = null;
     shell.loadedAt = null;
-    shell.poster = setShellPoster(shell.node, posterSrc);
+    shell.node.replaceChildren();
+    shell.poster = null;
+    shell.posterPath = null;
+    predictShellPoster(shell.id, target);
     return shell.id;
   }
   const node = document.createElement("div");
   node.setAttribute(SHELL_ATTR, "");
   node.setAttribute("aria-hidden", "true");
-  const poster = setShellPoster(node, posterSrc);
   document.body.appendChild(node);
-  shell = { id: nextShellId++, node, poster, target, origin: window.location.pathname, startedAt: performance.now(), respondedAt: null, committedAt: null, loadedAt: null, fading: false, timer: 0 };
+  shell = { id: nextShellId++, node, poster: null, posterPath: null, target, origin: window.location.pathname, startedAt: performance.now(), respondedAt: null, committedAt: null, loadedAt: null, fading: false, timer: 0 };
+  predictShellPoster(shell.id, target);
   watchShell();
   return shell.id;
 }
@@ -274,9 +260,7 @@ export function installDetailsTapShell() {
   window[INSTALLED_KEY] = true;
 
   window.addEventListener("pointerdown", (event) => {
-    const touch = event.pointerType === "touch";
-    lastTouchAt = touch ? performance.now() : null;
-    lastTouchPoster = touch ? posterUnderTouch(event) : null;
+    lastTouchAt = event.pointerType === "touch" ? performance.now() : null;
   }, { capture: true, passive: true });
   // Atrás mientras carga: la navegación pendiente se abandona.
   window.addEventListener("popstate", () => removeShell());

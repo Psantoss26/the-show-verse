@@ -279,7 +279,24 @@ export function writeArtworkPreference(key, value, storage) {
     return persisted
 }
 
-async function fetchRemoteArtworkPreferences() {
+// Respuesta pedida al tocar un título (mobileHeroPrediction) y aún sin usar:
+// la ficha la toma en vez de volver a preguntar si llega a tiempo. Solo una
+// vez y solo un rato; guardar una selección la descarta.
+const PREFETCHED_PREFERENCES_MAX_AGE_MS = 15000
+let prefetchedArtworkPreferences = null
+
+function takePrefetchedArtworkPreferences() {
+    const prefetched = prefetchedArtworkPreferences
+    prefetchedArtworkPreferences = null
+    if (!prefetched || Date.now() - prefetched.at > PREFETCHED_PREFERENCES_MAX_AGE_MS) return null
+    return prefetched.promise
+}
+
+async function fetchRemoteArtworkPreferences({ prefetch = false } = {}) {
+    if (!prefetch) {
+        const prefetched = takePrefetchedArtworkPreferences()
+        if (prefetched) return prefetched
+    }
     if (artworkPreferencesRequest) return artworkPreferencesRequest
 
     artworkPreferencesRequest = (async () => {
@@ -301,6 +318,9 @@ async function fetchRemoteArtworkPreferences() {
         }
     })()
 
+    if (prefetch) {
+        prefetchedArtworkPreferences = { at: Date.now(), promise: artworkPreferencesRequest }
+    }
     return artworkPreferencesRequest
 }
 
@@ -308,6 +328,7 @@ async function fetchRemoteArtworkPreferences() {
 // La cola conserva el orden local y el backend bloquea la fila del usuario para
 // que los cambios hechos desde distintos dispositivos no se pisen entre sí.
 export function saveArtworkOverrides({ type, id, changes }) {
+    prefetchedArtworkPreferences = null
     const normalizedChanges = (changes || []).map((change) => ({
         type: type === 'show' ? 'tv' : type || 'movie',
         id: Number(id),
@@ -365,10 +386,12 @@ export function saveArtworkOverride({ type, id, kind, filePath }) {
 
 // Leer todos los overrides de una obra concreta. `null` representa un fallo de
 // red/autenticación y se diferencia de `{}`, que es un restablecimiento remoto.
-export async function fetchArtworkOverride({ type, id }) {
+// `prefetch`: petición adelantada al tocar el título; la ficha que se monta
+// justo después reutiliza la respuesta.
+export async function fetchArtworkOverride({ type, id, prefetch = false }) {
     if (id == null || id === '') return {}
 
-    const overrides = await fetchRemoteArtworkPreferences()
+    const overrides = await fetchRemoteArtworkPreferences({ prefetch })
     if (overrides == null) return null
     const normalizedType = type === 'show' ? 'tv' : type || 'movie'
     return overrides[`${normalizedType}:${Number(id)}`] || {}

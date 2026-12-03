@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDetailsPath, isPortraitImage, isRecentTouch, rscNavigationTarget, tmdbImagePath } from "./detailsTapShell.js";
+import { isDetailsPath, isRecentTouch, rscNavigationTarget, tmdbImagePath } from "./detailsTapShell.js";
 
 const HERE = "https://tsv.test/movies?sort=popular";
 const nav = { headers: { RSC: "1", "Next-Router-State-Tree": "%5B%5D" } };
@@ -34,16 +34,10 @@ test("solo tras un toque reciente", () => {
   assert.equal(isRecentTouch(1000, 3000), false);
 });
 
-test("ruta TMDb del póster de la tarjeta, directa o a través de next/image", () => {
+test("ruta TMDb de una imagen, directa o a través de next/image", () => {
   assert.equal(tmdbImagePath("https://image.tmdb.org/t/p/w342/abc.jpg"), "/abc.jpg");
   assert.equal(tmdbImagePath("/_next/image?url=https%3A%2F%2Fimage.tmdb.org%2Ft%2Fp%2Fw185%2Fxyz.webp&w=384&q=75"), "/xyz.webp");
   assert.equal(tmdbImagePath("https://image.tmdb.org/t/p/original/o.png"), "/o.png");
   assert.equal(tmdbImagePath("https://otro.test/poster.jpg"), null);
   assert.equal(tmdbImagePath(""), null);
-});
-
-test("solo cuenta como póster una imagen vertical", () => {
-  assert.equal(isPortraitImage(342, 513), true);
-  assert.equal(isPortraitImage(500, 281), false);
-  assert.equal(isPortraitImage(0, 0), false);
 });
