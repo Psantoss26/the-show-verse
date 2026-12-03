@@ -41,6 +41,7 @@ import { usePathname } from 'next/navigation'
 
 import { PEEK_HANDOFF_TARGET_ATTR, isPeekHandoffTarget } from '@/lib/navigation/peekHandoff'
 import { isDetailsTapShellTarget } from '@/lib/navigation/detailsTapShell'
+import { knownCoverContrastScrim, readCoverContrastScrim } from '@/lib/details/coverContrast'
 
 // Modo 'compact': la barra de stats del marcador se oculta hasta el scroll
 // (con el mismo disparador que lo secundario). No con `display: none`: se
@@ -1058,109 +1059,22 @@ const MOBILE_STATUS_STRIP_LAYERS = [
     { blur: 1.5, saturate: 1, wide: false, mask: buildStatusStripMask(0.7, 1) },
 ]
 
-// CONTRASTE ADAPTATIVO (`adaptiveContrast`, la ficha): el logo y los botones
-// son blancos sobre cristal, y con pósters claros (cielo, nieve, fondos
-// blancos) se perdían. Oscurecer siempre apagaba los pósters oscuros, que no
-// lo necesitan. Así que se MIDE cada portada: se lee una copia diminuta (w92,
-// ~5 KB; TMDb sirve CORS) y se calcula la luminancia relativa (WCAG) de la
-// franja del logo (el 30% inferior del póster) y de lo que queda bajo los
-// botones (la última franja, que se prolonga, y el centro, que va de fondo
-// difuminado al 70% de brillo). De la peor de las dos sale cuánto hay que
-// oscurecer para que el blanco tenga contraste ≥ ~5:1
-// (`MOBILE_COVER_TARGET_LUMINANCE`): 0 en pósters oscuros, más cuanto más
-// claro. Se usa el percentil 80 y no la media: lo que estorba son las zonas
-// claras que quedan detrás del texto.
-const MOBILE_COVER_TARGET_LUMINANCE = 0.16
-const MOBILE_COVER_MAX_SCRIM = 0.82
-// Si la medida falla (sin CORS, error de red): un oscurecido intermedio.
-const MOBILE_COVER_FALLBACK_SCRIM = 0.4
-// Brillo del fondo difuminado (`blurredUnderlay`) en luminancia lineal
-// (0.7 en sRGB ≈ 0.46 lineal).
-const MOBILE_COVER_UNDERLAY_LINEAR = 0.46
-const coverLuminanceCache = new Map()
-
-function srgbToLinear(value) {
-    const c = value / 255
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
-}
-
-function regionLuminance(data, width, height, fromY, toY, fromX = 0, toX = 1) {
-    const values = []
-    const y0 = Math.floor(height * fromY)
-    const y1 = Math.max(y0 + 1, Math.ceil(height * toY))
-    const x0 = Math.floor(width * fromX)
-    const x1 = Math.max(x0 + 1, Math.ceil(width * toX))
-    for (let y = y0; y < y1; y += 1) {
-        for (let x = x0; x < x1; x += 1) {
-            const i = (y * width + x) * 4
-            values.push(
-                0.2126 * srgbToLinear(data[i]) + 0.7152 * srgbToLinear(data[i + 1]) + 0.0722 * srgbToLinear(data[i + 2]),
-            )
-        }
-    }
-    values.sort((a, b) => a - b)
-    return values[Math.min(values.length - 1, Math.floor(values.length * 0.8))] || 0
-}
-
-function readCoverLuminance(src) {
-    const key = src.replace(/\/t\/p\/[^/]+\//, '/t/p/w92/')
-    if (coverLuminanceCache.has(key)) return coverLuminanceCache.get(key)
-    const request = new Promise((resolve) => {
-        const image = new Image()
-        image.crossOrigin = 'anonymous'
-        image.decoding = 'async'
-        image.onload = () => {
-            try {
-                const width = image.naturalWidth
-                const height = image.naturalHeight
-                const canvas = document.createElement('canvas')
-                canvas.width = width
-                canvas.height = height
-                const context = canvas.getContext('2d', { willReadFrequently: true })
-                context.drawImage(image, 0, 0)
-                const { data } = context.getImageData(0, 0, width, height)
-                resolve({
-                    logo: regionLuminance(data, width, height, 0.7, 1),
-                    edge: regionLuminance(data, width, height, 0.92, 1),
-                    center: regionLuminance(data, width, height, 0.3, 0.7, 0.2, 0.8),
-                })
-            } catch {
-                resolve(null)
-            }
-        }
-        image.onerror = () => resolve(null)
-        image.src = key
-    })
-    coverLuminanceCache.set(key, request)
-    return request
-}
-
-function scrimForLuminance(luminance) {
-    if (luminance <= MOBILE_COVER_TARGET_LUMINANCE) return 0
-    return Math.min(MOBILE_COVER_MAX_SCRIM, 1 - MOBILE_COVER_TARGET_LUMINANCE / luminance)
-}
-
-// Cuánto oscurecer bajo el logo y los botones (0…MOBILE_COVER_MAX_SCRIM), o
-// null mientras se mide.
+// Cuánto oscurecer bajo el logo y los botones (0…1), o null mientras se mide.
+// Si la portada ya se midió (la capa instantánea al tocar la tarjeta, ver
+// lib/details/coverContrast), sale en el primer render: sin fundido del velo.
 function useCoverContrastScrim(src, enabled) {
-    const [state, setState] = useState({ src: null, scrim: null })
+    const [state, setState] = useState(() => ({ src, scrim: enabled && src ? knownCoverContrastScrim(src) : null }))
     useEffect(() => {
         if (!enabled || !src) return undefined
+        if (state.src === src && state.scrim != null) return undefined
         let cancelled = false
-        readCoverLuminance(src).then((luminance) => {
-            if (cancelled) return
-            const scrim = luminance
-                ? Math.max(
-                    scrimForLuminance(luminance.logo),
-                    scrimForLuminance(Math.max(luminance.edge, luminance.center * MOBILE_COVER_UNDERLAY_LINEAR)),
-                )
-                : MOBILE_COVER_FALLBACK_SCRIM
-            setState({ src, scrim: Math.round(scrim * 100) / 100 })
+        readCoverContrastScrim(src).then((scrim) => {
+            if (!cancelled) setState({ src, scrim })
         })
         return () => {
             cancelled = true
         }
-    }, [src, enabled])
+    }, [src, enabled, state])
     return enabled && state.src === src ? state.scrim : null
 }
 
@@ -1195,6 +1109,10 @@ export const DETAILS_MOBILE_COVER_PROPS = Object.freeze({
 // Llena su contenedor (una capa fija del panel, detrás del contenido con
 // scroll) en vez de colgar de la ventana, y no lleva nada atado al viewport ni
 // al scroll del documento: el relevo con el fondo lo anima el panel.
+// `detached`: la copia que pinta la capa instantánea al tocar una tarjeta
+// (navigation/DetailsTapShellCover), encima de la página de origen: el mismo
+// sitio y las mismas capas que la de la ficha, pero sin atarse al scroll de
+// esa página, sin entrada y sin la marca de destino de los relevos.
 // `edgeBandPx`: alto de la entrada de la capa difuminada sobre el pie del
 // póster (por defecto MOBILE_COVER_BLUR_BAND_PX). `shadeLeadPx`: cuánto sube el
 // velo de los botones por encima del borde (por defecto
@@ -1310,7 +1228,7 @@ function StatusStripExtension({ src, imgHeight, objectPosition }) {
     )
 }
 
-export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError, failed, collage, collageUnderlay, blurredUnderlay = false, edgeFill = false, adaptiveContrast = false, contrastScale = 1, edgeBandPx = MOBILE_COVER_BLUR_BAND_PX, shadeLeadPx = MOBILE_COVER_SHADE_LEAD_PX, ready, animate, inPanel = false, objectPosition = 'center bottom' }) {
+export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError, failed, collage, collageUnderlay, blurredUnderlay = false, edgeFill = false, adaptiveContrast = false, contrastScale = 1, edgeBandPx = MOBILE_COVER_BLUR_BAND_PX, shadeLeadPx = MOBILE_COVER_SHADE_LEAD_PX, ready, animate, inPanel = false, detached = false, objectPosition = 'center bottom' }) {
     const highRef = useRef(null)
     const [highSrc, setHighSrc] = useState(null)
     const firstSrc = lowSrc || src
@@ -1325,7 +1243,7 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
     // al llegar tocando una tarjeta: la capa instantánea (detailsTapShell)
     // enseña el póster de la tarjeta encima y se funde sobre esta portada.
     const pathname = usePathname()
-    const [peekHandoff] = useState(() => !inPanel && (isPeekHandoffTarget(pathname) || isDetailsTapShellTarget(pathname)))
+    const [peekHandoff] = useState(() => !inPanel && !detached && (isPeekHandoffTarget(pathname) || isDetailsTapShellTarget(pathname)))
 
     useLayoutEffect(() => {
         const img = highRef.current
@@ -1360,7 +1278,9 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
             className={
                 inPanel
                     ? 'absolute inset-0'
-                    : 'sv-hero-scroll-out absolute inset-x-0 sm:hidden max-sm:[opacity:calc(1_-_var(--sv-hero-scroll,0))]'
+                    : detached
+                        ? 'absolute inset-x-0'
+                        : 'sv-hero-scroll-out absolute inset-x-0 sm:hidden max-sm:[opacity:calc(1_-_var(--sv-hero-scroll,0))]'
             }
             style={inPanel ? undefined : { top: 'var(--mobile-cover-top, 0px)' }}
         >
@@ -1371,7 +1291,9 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
                     // solo existe en la media query de teléfono: aquí, un
                     // fundido (o nada si ya estaba en caché, `animate`).
                     ? `${animate ? 'transition-opacity duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none' : ''} ${ready ? 'opacity-100' : 'opacity-0'}`
-                    : `sv-mobile-poster-entry ${ready ? (animate && !peekHandoff ? 'sv-mobile-poster-reveal' : '') : 'opacity-0'}`
+                    : detached
+                        ? ''
+                        : `sv-mobile-poster-entry ${ready ? (animate && !peekHandoff ? 'sv-mobile-poster-reveal' : '') : 'opacity-0'}`
             }`}
             // Sobrebarrido escalando DESDE ARRIBA: el borde superior se queda
             // en su sitio y no se pierde la franja de arriba del póster (en la
@@ -1415,7 +1337,7 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
             <div
                 className="relative overflow-hidden"
                 style={{ height: 'var(--mobile-cover-h)', WebkitMaskImage: mask, maskImage: mask }}
-                {...(inPanel ? null : { [PEEK_HANDOFF_TARGET_ATTR]: '' })}
+                {...(inPanel || detached ? null : { [PEEK_HANDOFF_TARGET_ATTR]: '' })}
             >
                 {hasImage ? (
                     <>

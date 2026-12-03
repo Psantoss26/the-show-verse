@@ -313,7 +313,7 @@ const statusBarMode = () => {
   if (root.hasAttribute("data-android-immersive")) return "immersive";
   return "web";
 };
-const viewportKey = () =>
+export const viewportKey = () =>
   `${window.innerWidth}x${Math.round(window.visualViewport?.height || window.innerHeight)}:${statusBarMode()}`;
 
 function readPartTargets() {

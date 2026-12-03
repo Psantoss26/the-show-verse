@@ -30,6 +30,7 @@ import {
   readPersistedArtworkOverride,
   shouldSkipRemoteArtwork,
 } from "../artworkApi.js";
+import { readCoverContrastScrim } from "./coverContrast.js";
 import { pickMobileHeroPosterPath } from "./tmdbImages.js";
 
 // Ancho con el que la ficha pide la portada móvil visible (`posterLowUrl`) y
@@ -136,7 +137,8 @@ export function prefetchDetailsMobileHero(href) {
     const path = resolveMobileHeroPoster({ selected, community, details });
     if (!path) return null;
     entry.path = path;
-    const src = await loadImage(entry, path);
+    // Con su velo de contraste ya medido: la capa la pinta igual que la ficha.
+    const [src] = await Promise.all([loadImage(entry, path), readCoverContrastScrim(mobileHeroImageUrl(path))]);
     return { path, src };
   })().catch(() => null);
   entry.promise.then((result) => { if (!result) predictions.delete(key); });

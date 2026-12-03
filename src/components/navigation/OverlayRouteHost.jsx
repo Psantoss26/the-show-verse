@@ -12,6 +12,7 @@ import {
 import { MotionGlobalConfig } from "framer-motion";
 import { isHistoryNavigation } from "@/lib/navigation/historyNavigation";
 import { installDetailsTapShell } from "@/lib/navigation/detailsTapShell";
+import DetailsTapShellCoverHost from "./DetailsTapShellCoverHost";
 import {
   createScreenStack,
   navigateScreens,
@@ -117,7 +118,7 @@ export default function OverlayRouteHost({ children, overlay }) {
     if (revealed) finishRevealAnimations({ last: false });
   }, [activeId, revealed]);
 
-  return state.screens.map((screen, index) => {
+  const screens = state.screens.map((screen, index) => {
     const active = index === state.active;
     return (
       <Activity key={screen.id} mode={active ? "visible" : "hidden"}>
@@ -129,6 +130,13 @@ export default function OverlayRouteHost({ children, overlay }) {
       </Activity>
     );
   });
+  return (
+    <>
+      {screens}
+      {/* La portada de la capa instantánea al tocar una tarjeta. */}
+      <DetailsTapShellCoverHost />
+    </>
+  );
 }
 
 // CADA PANTALLA PINTA SU URL, NO LA VIVA.
