@@ -1129,7 +1129,16 @@ export const DETAILS_MOBILE_COVER_PROPS = Object.freeze({
 // el ANCHO DE LA PORTADA y se ensancha después con `scaleX`: si llenase la
 // capa ancha, `object-cover` la recortaría por otro sitio (unos 70 px más
 // abajo) y la franja pintaría otra zona del póster.
-const statusStripImg = ({ src, imgHeight, objectPosition, insetX, style }) => (
+// Con `node` (mosaico de las listas) en vez de `src`, se refleja ese nodo con
+// el mismo marco que tendría la imagen.
+const statusStripImg = ({ src, node, imgHeight, objectPosition, insetX, style }) => node ? (
+    <div
+        className="absolute overflow-hidden"
+        style={{ left: insetX, width: `calc(100% - ${insetX * 2}px)`, height: imgHeight, ...style }}
+    >
+        {node}
+    </div>
+) : (
     // eslint-disable-next-line @next/next/no-img-element
     <img
         src={src}
@@ -1140,9 +1149,9 @@ const statusStripImg = ({ src, imgHeight, objectPosition, insetX, style }) => (
     />
 )
 
-function StatusStripMirror({ src, imgHeight, objectPosition, above, scaleX = 1, insetX = 0 }) {
+function StatusStripMirror({ src, node, imgHeight, objectPosition, above, scaleX = 1, insetX = 0 }) {
     const strip = 'var(--sv-cover-strip, 0px)'
-    const img = (style) => statusStripImg({ src, imgHeight, objectPosition, insetX, style })
+    const img = (style) => statusStripImg({ src, node, imgHeight, objectPosition, insetX, style })
     return (
         <div className="absolute inset-x-0 top-0 overflow-hidden" style={{ height: above }}>
             {/* El borde de arriba reflejado, así la prolongación sigue el
@@ -1167,13 +1176,13 @@ function StatusStripMirror({ src, imgHeight, objectPosition, above, scaleX = 1, 
     )
 }
 
-function StatusStripImages({ src, imgHeight, objectPosition, above, scaleX = 1, insetX = 0 }) {
+function StatusStripImages({ src, node, imgHeight, objectPosition, above, scaleX = 1, insetX = 0 }) {
     return (
         <div className="absolute inset-0 overflow-hidden">
-            <StatusStripMirror src={src} imgHeight={imgHeight} objectPosition={objectPosition} above={above} scaleX={scaleX} insetX={insetX} />
+            <StatusStripMirror src={src} node={node} imgHeight={imgHeight} objectPosition={objectPosition} above={above} scaleX={scaleX} insetX={insetX} />
             {/* La banda de arriba de la portada, en su sitio. */}
             <div className="absolute inset-x-0 bottom-0 overflow-hidden" style={{ top: above }}>
-                {statusStripImg({ src, imgHeight, objectPosition, insetX, style: { top: 0, transform: scaleX === 1 ? undefined : `scaleX(${scaleX})` } })}
+                {statusStripImg({ src, node, imgHeight, objectPosition, insetX, style: { top: 0, transform: scaleX === 1 ? undefined : `scaleX(${scaleX})` } })}
             </div>
         </div>
     )
@@ -1187,10 +1196,10 @@ function StatusStripImages({ src, imgHeight, objectPosition, above, scaleX = 1, 
 // capas finas y la copia nítida van alineadas con la portada (`inset-x-6`
 // dentro de ese margen) para que el reflejo case con ella. Solo existe en ese
 // modo.
-function StatusStripExtension({ src, imgHeight, objectPosition }) {
+function StatusStripExtension({ src, node, imgHeight, objectPosition }) {
     const strip = 'var(--sv-cover-strip, 0px)'
     const above = `calc(${strip} + ${MOBILE_STATUS_STRIP_PAD_PX}px)`
-    const images = { src, imgHeight, objectPosition, above }
+    const images = { src, node, imgHeight, objectPosition, above }
     return (
         <div
             aria-hidden="true"
@@ -1425,11 +1434,12 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
             ) : null}
             {/* App de Android con la barra de estado VISIBLE: la franja de
                 la barra con la imagen de arriba prolongada y difuminada (ver
-                StatusStripExtension). Con mosaico (episodios), su primera
-                imagen (`topEdge`). */}
-            {!inPanel && (hasImage || topEdge?.src) ? (
+                StatusStripExtension). Con mosaico, `topEdge`: su primera
+                imagen (episodios) o el mosaico entero como nodo (listas). */}
+            {!inPanel && (hasImage || topEdge?.src || topEdge?.node) ? (
                 <StatusStripExtension
                     src={hasImage ? firstSrc : topEdge.src}
+                    node={hasImage ? null : topEdge.node}
                     imgHeight={hasImage ? 'var(--mobile-cover-h)' : topEdge.height}
                     objectPosition={hasImage ? objectPosition : 'center'}
                 />

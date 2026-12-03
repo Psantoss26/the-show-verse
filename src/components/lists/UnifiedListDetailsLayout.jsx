@@ -543,6 +543,26 @@ function PosterCollage({ images, pending }) {
     )
 }
 
+// Mosaico para la FRANJA DE LA BARRA DE ESTADO de la app de Android con la
+// barra visible (`topEdge` de MobileHeroCover): la misma rejilla que
+// PosterCollage con <img> directos (decorativo, se refleja y difumina). Sin
+// ella la franja quedaba negra en las listas, que no tienen póster único.
+function StatusStripCollage({ tiles }) {
+    const layout = getPosterCollageLayout(tiles.length)
+    return (
+        <div className={`grid h-full w-full overflow-hidden bg-neutral-950 ${layout.gridClassName}`}>
+            {tiles.map((src, index) => (
+                <div key={src} className={`relative min-h-0 ${layout.tileClassNames[index]}`}>
+                    <div className="absolute" style={COLLAGE_TILE_STYLE}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
+}
+
 /**
  * Layout único para detalles de listas (Trakt / TMDb / Colecciones / Mis listas)
  *
@@ -833,6 +853,11 @@ export default function UnifiedListDetailsLayout({
                                 pending={coverArtPending}
                             />
                         )}
+                        topEdge={coverArtPending || !coverTiles.length
+                            ? null
+                            : coverTiles.length > 1
+                                ? { node: <StatusStripCollage tiles={coverTiles} />, height: 'var(--mobile-cover-h)' }
+                                : { src: coverTiles[0], height: 'var(--mobile-cover-h)' }}
                         collageUnderlay={backgroundTiles.length ? (
                             <MobileCollageExtension
                                 tiles={backgroundTiles}
