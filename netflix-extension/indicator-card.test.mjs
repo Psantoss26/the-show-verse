@@ -27,14 +27,13 @@ test("sin texto sobre el póster: ni título ni plataforma (solo aria-label)", (
   assert.ok(!html.includes("tsv-title") && !html.includes("tsv-eyebrow"));
 });
 
-test("botones: «Ver ficha» y corregir solo con icono; nada encima del póster", () => {
+test("botones: «Ver ficha» y corregir solo con icono; sin logo encima del póster", () => {
   const html = Card.buildMarkup(base);
   assert.ok(html.includes("<span>Ver ficha</span>"));
   assert.ok(html.includes('data-action="correct"'));
   assert.ok(html.includes('aria-label="¿No es correcto? Corregir la detección"'));
-  // Ni logo de The Show Verse ni botón de cerrar sobre el póster.
-  assert.ok(!html.includes('data-action="close"'));
-  assert.ok(!html.includes("tsv-brand") && !html.includes("tsv-close"));
+  // Ni logo de The Show Verse sobre el póster.
+  assert.ok(!html.includes("tsv-brand"));
   assert.equal((html.match(/icon-48\.png/g) || []).length, 1, "el logo solo en el hueco sin póster");
   // Sin detección registrada no se ofrece corregir.
   assert.ok(!Card.buildMarkup({ ...base, canCorrect: false }).includes('data-action="correct"'));
@@ -61,4 +60,16 @@ test("radios pequeños, como en la web", () => {
   const radii = [...Card.CSS.matchAll(/border-radius:\s*(\d+)px/g)].map((m) => Number(m[1]));
   assert.ok(radii.length > 0);
   assert.ok(radii.every((r) => r <= 10), `radios: ${radii.join(", ")}`);
+});
+
+test("cerrar: botón en la esquina superior derecha, fuera del enlace y solo con el ratón encima", () => {
+  const html = Card.buildMarkup(base);
+  assert.match(html, /<button type="button" class="tsv-close" data-action="close" title="Cerrar" aria-label="Cerrar">/);
+  // No va dentro del enlace del póster: un botón no se anida en un <a>.
+  const posterLink = html.slice(html.indexOf('<a class="tsv-poster'), html.indexOf("</a>") + 4);
+  assert.ok(!posterLink.includes("tsv-close"));
+  assert.match(Card.CSS, /\.tsv-close \{[^}]*position: absolute;[^}]*top: 6px;[^}]*right: 6px;/);
+  assert.match(Card.CSS, /\.tsv-close \{[^}]*opacity: 0;/);
+  assert.match(Card.CSS, /\.tsv-wrap:hover \.tsv-close, \.tsv-close:focus-visible \{ opacity: 1;/);
+  assert.match(Card.CSS, /@media \(hover: none\) \{ \.tsv-close \{ opacity: 1;/);
 });

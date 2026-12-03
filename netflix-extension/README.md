@@ -20,7 +20,8 @@ tags: [area/integracion, type/referencia, plataforma/navegador]
 - Muestra un indicador flotante ("acceso rápido") con enlace directo a la ficha del
   título en The Show Verse en cuanto se resuelve, tanto viendo como navegando el
   catálogo: una tarjeta con el póster de TMDb a sangre (el de inglés primero, como en la ficha, y sin texto encima),
-  el logo oficial, «Ver ficha», «¿No es correcto?» (icono de bandera), cerrar y una
+  el logo oficial, «Ver ficha», «¿No es correcto?» (icono de bandera), cerrar (una X en la esquina superior
+  derecha que aparece al pasar el ratón) y una
   barra dorada de cuenta atrás de 6 s que se pausa con el ratón encima.
 - Se vincula a la cuenta de The Show Verse mediante un token de sincronización
   (`netflixSyncToken`) que la propia web genera y entrega a la extensión.

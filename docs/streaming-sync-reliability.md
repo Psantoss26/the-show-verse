@@ -235,8 +235,12 @@ Cuando la ficha se resuelve, la extensión enseña arriba a la derecha una tarje
 - **Radios pequeños:** 10 px la tarjeta y 6 px los botones (antes 24 px y
   píldoras).
 - **Botones mínimos:** «Ver ficha» dorado con la flecha de lucide, «¿No es
-  correcto?» solo con la bandera (solo si el servidor registró la detección). No hay botón de cerrar: la tarjeta
-  se cierra sola con la cuenta atrás.
+  correcto?» solo con la bandera (solo si el servidor registró la detección).
+- **Cerrar** (`.tsv-close`, la X de lucide): esquina superior derecha, sobre
+  el póster pero fuera de su enlace. Solo aparece con el ratón encima o con el
+  foco del teclado (en pantallas sin ratón, `hover: none`, siempre). Cierra la
+  tarjeta y no vuelve a salir para ese título en la página
+  (`indicatorDismissedUrl`). Sin tocarla, se cierra sola con la cuenta atrás.
 - **Logo oficial** solo cuando no hay póster (`icon-48.png`, recurso accesible de la extensión con URL
   dinámica, así no lo bloquea la CSP de la plataforma) en lugar del círculo con
   «play» dibujado a mano.
