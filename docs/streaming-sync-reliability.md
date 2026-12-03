@@ -311,11 +311,20 @@ reprodujera después desde «Seguir viendo»: se registraba *One Piece* en vez d
   portada y menos de dos de ficha, la pantalla es la portada y no se resuelve como
   ficha. El registro lo anota como «Portada, no es ficha». «Más información» ya no
   cuenta como señal de ficha.
-- **Listas.** Sin botón de reproducir y con tres o más años sueltos distintos
-  (`ScreenHeuristics.isListScreen`, `MIN_LIST_YEARS`), la pantalla es una lista
-  (diario, actividad, filmografía) y no una ficha, salvo que traiga el título por
-  el id de su vista. Cada fila sumaba su año y su duración como señales de ficha.
-  El registro lo anota como «Lista, no es ficha».
+- **Listas.** Año suelto, edad o número suelto y duración
+  (`ScreenHeuristics.repeatableKind`) cuentan como una sola señal por tipo: una
+  ficha los trae una vez y una lista los repite en cada fila. Con un mismo tipo
+  repetido con tres valores distintos o más (`MIN_LIST_REPEATS`), sin botón de
+  reproducir, sin temporadas y con menos de dos señales que solo tiene una ficha
+  abierta (`isListScreen`), la pantalla es una lista (diario, actividad,
+  filmografía), salvo que traiga el título por el id de su vista. El Diario de
+  Letterboxd pasaba por ficha porque el día de cada fila («30», «29») casaba con
+  la edad. El registro lo anota como «Lista, no es ficha».
+- **La barra de navegación de la app no da títulos.** Los nodos con id de barra
+  o pestaña (`isNavigationViewId`: `nav_popular`, `bottom_navigation…`) no se
+  leen: su «Popular» era el título que se notificaba.
+- **Registro en logcat.** En las compilaciones de depuración cada línea del
+  registro sale también en logcat (`adb logcat -s TsvSync`).
 - **Apps ancladas a su título.** La primera ficha de una app que trae el título
   por el id de su vista (`isDetailTitleViewId`: Letterboxd `title_view_main`,
   Disney+ `detailLogoImage`) ancla esa app (`Prefs.anchoredApps`; el registro dice

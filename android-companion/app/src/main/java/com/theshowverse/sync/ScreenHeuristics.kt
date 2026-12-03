@@ -479,23 +479,47 @@ object ScreenHeuristics {
         return sawPlay || detailSignals >= MIN_DETAIL_SIGNALS
     }
 
-    /** Año suelto («2024») de una etiqueta, o null. */
-    fun standaloneYear(text: String?): Int? {
-        val t = text?.trim() ?: return null
-        return if (YEAR_RE.matches(t)) t.toIntOrNull() else null
+    // Señales que una ficha trae UNA vez y una lista repite en cada fila: el año
+    // suelto, la clasificación o un número suelto (el día del Diario de
+    // Letterboxd, «30», casaba con la edad «+30») y la duración.
+    enum class RepeatableKind { YEAR, RATING, RUNTIME }
+
+    /** Tipo de señal repetible de [text], o null (ver [RepeatableKind]). */
+    fun repeatableKind(text: String?): RepeatableKind? {
+        val l = text?.trim()?.lowercase() ?: return null
+        if (l.isEmpty()) return null
+        return when {
+            YEAR_RE.matches(l) -> RepeatableKind.YEAR
+            RATING_RE.matches(l) -> RepeatableKind.RATING
+            RUNTIME_RE.containsMatchIn(l) -> RepeatableKind.RUNTIME
+            else -> null
+        }
     }
 
-    // Años sueltos DISTINTOS a partir de los cuales la pantalla es una lista
-    // (diario, actividad, filmografía…) y no una ficha: cada fila trae el suyo.
-    const val MIN_LIST_YEARS = 3
+    // Valores DISTINTOS de un mismo tipo repetible a partir de los cuales la
+    // pantalla es una lista (diario, actividad, filmografía…) y no una ficha.
+    const val MIN_LIST_REPEATS = 3
 
     /**
-     * Una LISTA de títulos: sin botón de reproducir y con varios años sueltos
-     * distintos. Sus años y duraciones sumaban señales de ficha y la pantalla
-     * pasaba por una (Letterboxd: «Popular» en Diario y Actividad).
+     * Una LISTA de títulos: sin botón de reproducir, sin lo que solo tiene una
+     * ficha abierta (tráiler, reparto, temporadas…) y con un mismo tipo de señal
+     * repetida con valores distintos ([maxRepeats]). Sus años, días y duraciones
+     * sumaban señales de ficha y la pantalla pasaba por una (Letterboxd:
+     * «Popular» en Diario y Actividad).
      */
-    fun isListScreen(sawPlay: Boolean, distinctYears: Int): Boolean =
-        !sawPlay && distinctYears >= MIN_LIST_YEARS
+    fun isListScreen(sawPlay: Boolean, maxRepeats: Int, strongDetailSignals: Int, seriesSignals: Int): Boolean =
+        !sawPlay && strongDetailSignals < 2 && seriesSignals == 0 && maxRepeats >= MIN_LIST_REPEATS
+
+    /**
+     * Botón de la barra de navegación de la app («…:id/nav_popular», pestañas):
+     * su etiqueta («Popular») no es nunca el título de una ficha.
+     */
+    fun isNavigationViewId(viewId: String?): Boolean {
+        val id = viewId?.substringAfterLast('/')?.lowercase() ?: return false
+        return id.startsWith("nav_") || id.startsWith("navigation") ||
+            id.contains("bottom_nav") || id.contains("bottomnav") ||
+            id.contains("navigation_bar") || id.contains("tab_bar") || id.contains("tabbar")
+    }
 
     /**
      * Si la pantalla cuenta como ficha. Una app que ya ha dado un título SEGURO

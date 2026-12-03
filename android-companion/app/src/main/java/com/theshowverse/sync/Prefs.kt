@@ -205,6 +205,8 @@ class Prefs(context: Context) {
 
     /** Registro de eventos visible en la app (para diagnosticar sin adb). */
     fun addLog(line: String) {
+        // En depuración, también a logcat («adb logcat -s TsvSync»).
+        if (BuildConfig.DEBUG) android.util.Log.i("TsvSync", line)
         val ts = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
         val prev = prefs.getString(KEY_LOGS, "") ?: ""
         val lines = ("$ts  $line\n$prev")

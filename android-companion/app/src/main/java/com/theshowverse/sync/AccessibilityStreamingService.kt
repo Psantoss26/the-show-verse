@@ -628,7 +628,8 @@ class AccessibilityStreamingService : AccessibilityService() {
         var strongDetailSignals = 0
         val detailSeen = HashSet<String>()
         val browseSeen = HashSet<String>()
-        val years = HashSet<Int>()
+        // Valores distintos de cada señal repetible (ver ScreenHeuristics.RepeatableKind).
+        val repeats = HashMap<ScreenHeuristics.RepeatableKind, HashSet<String>>()
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
         var visited = 0
@@ -643,15 +644,22 @@ class AccessibilityStreamingService : AccessibilityService() {
             }
             val raw = (node.text ?: node.contentDescription)?.toString()?.trim()
             // El nombre del perfil (Disney+) no es la ficha: resolvía una película.
-            if (!raw.isNullOrBlank() && !ScreenHeuristics.isProfileViewId(node.viewIdResourceName)) {
+            // La barra de navegación de la app tampoco («Popular» en Letterboxd).
+            if (!raw.isNullOrBlank() && !ScreenHeuristics.isProfileViewId(node.viewIdResourceName) &&
+                !ScreenHeuristics.isNavigationViewId(node.viewIdResourceName)
+            ) {
                 if (watchlistTitle == null) watchlistTitle = ScreenHeuristics.titleFromWatchlistLabel(raw)
                 if (releaseYear == null) {
                     releaseYear = ScreenHeuristics.releaseYearFrom(raw)
                         ?: ScreenHeuristics.releaseYearFromViewId(node.viewIdResourceName, raw)
                 }
                 if (!sawPlay && ScreenHeuristics.isPlayLabel(raw)) sawPlay = true
-                ScreenHeuristics.standaloneYear(raw)?.let { years.add(it) }
-                if (ScreenHeuristics.isDetailSignal(raw) && detailSeen.add(raw.lowercase())) {
+                // Año, edad y duración cuentan una vez por tipo: una lista los
+                // repite en cada fila y sumaba señales de ficha.
+                val kind = ScreenHeuristics.repeatableKind(raw)
+                if (kind != null) {
+                    repeats.getOrPut(kind) { HashSet() }.add(raw.lowercase())
+                } else if (ScreenHeuristics.isDetailSignal(raw) && detailSeen.add(raw.lowercase())) {
                     detailSignals++
                 }
                 if (ScreenHeuristics.isSeriesSignal(raw)) seriesSignals++
@@ -695,8 +703,11 @@ class AccessibilityStreamingService : AccessibilityService() {
         // El destacado de la portada trae «Reproducir» y sus señales de ficha: si
         // la pantalla es la portada, no es una ficha aunque lo parezca.
         val browse = ScreenHeuristics.isBrowseScreen(browseSignals, strongDetailSignals)
+        detailSignals += repeats.size
         // Con su título por id es una ficha aunque liste años (sus recomendaciones).
-        val list = titled.isEmpty() && ScreenHeuristics.isListScreen(sawPlay, years.size)
+        val list = titled.isEmpty() && ScreenHeuristics.isListScreen(
+            sawPlay, repeats.values.maxOfOrNull { it.size } ?: 0, strongDetailSignals, seriesSignals,
+        )
         return ScreenAnalysis(
             candidates = ordered,
             looksLikeDetail = !browse && !list && ScreenHeuristics.looksLikeDetail(sawPlay, detailSignals),

@@ -466,18 +466,33 @@ class ScreenHeuristicsTest {
     }
 
     @Test
-    fun `una lista con varios años sueltos no es una ficha`() {
-        // Letterboxd, Diario/Actividad: cada fila trae su año y su duración, y
-        // con eso pasaba por ficha («Popular» salía como título).
-        assertTrue(ScreenHeuristics.isListScreen(sawPlay = false, distinctYears = 3))
-        assertTrue(ScreenHeuristics.isListScreen(sawPlay = false, distinctYears = 7))
-        // La ficha trae su año (y alguno más, como el de una temporada).
-        assertFalse(ScreenHeuristics.isListScreen(sawPlay = false, distinctYears = 1))
-        assertFalse(ScreenHeuristics.isListScreen(sawPlay = false, distinctYears = 2))
-        // Con botón de reproducir es una ficha aunque liste años (episodios).
-        assertFalse(ScreenHeuristics.isListScreen(sawPlay = true, distinctYears = 5))
-        assertEquals(2024, ScreenHeuristics.standaloneYear(" 2024 "))
-        assertNull(ScreenHeuristics.standaloneYear("2024 · 2 h"))
+    fun `una lista que repite años, días o duraciones no es una ficha`() {
+        // Letterboxd, Diario: cada fila trae su día («2», «30», «29»), que casaba
+        // con la edad, y con eso pasaba por ficha («Popular» salía como título).
+        val diary = listOf("2", "30", "30", "29", "31", "16", "17", "10")
+        val kinds = diary.mapNotNull { ScreenHeuristics.repeatableKind(it) }
+        assertTrue(kinds.all { it == ScreenHeuristics.RepeatableKind.RATING })
+        assertTrue(ScreenHeuristics.isListScreen(false, diary.toSet().size, strongDetailSignals = 0, seriesSignals = 0))
+        assertEquals(ScreenHeuristics.RepeatableKind.YEAR, ScreenHeuristics.repeatableKind(" 2024 "))
+        assertEquals(ScreenHeuristics.RepeatableKind.RUNTIME, ScreenHeuristics.repeatableKind("167 mins"))
+        assertNull(ScreenHeuristics.repeatableKind("Skyfall 2012"))
+        // La ficha trae su año y su edad una vez.
+        assertFalse(ScreenHeuristics.isListScreen(false, 1, strongDetailSignals = 0, seriesSignals = 0))
+        assertFalse(ScreenHeuristics.isListScreen(false, 2, strongDetailSignals = 0, seriesSignals = 0))
+        // Con reproducir, con lo propio de una ficha o con temporadas, la lista de
+        // episodios (una duración por fila) no la convierte en lista.
+        assertFalse(ScreenHeuristics.isListScreen(true, 5, strongDetailSignals = 0, seriesSignals = 0))
+        assertFalse(ScreenHeuristics.isListScreen(false, 5, strongDetailSignals = 2, seriesSignals = 0))
+        assertFalse(ScreenHeuristics.isListScreen(false, 5, strongDetailSignals = 0, seriesSignals = 1))
+    }
+
+    @Test
+    fun `la barra de navegación de la app no da títulos`() {
+        assertTrue(ScreenHeuristics.isNavigationViewId("com.letterboxd.letterboxd:id/nav_popular"))
+        assertTrue(ScreenHeuristics.isNavigationViewId("com.x:id/bottom_navigation_item"))
+        assertFalse(ScreenHeuristics.isNavigationViewId("com.letterboxd.letterboxd:id/title_view_main"))
+        assertFalse(ScreenHeuristics.isNavigationViewId("com.disney.disneyplus:id/detailLogoImage"))
+        assertFalse(ScreenHeuristics.isNavigationViewId(null))
     }
 
     @Test
