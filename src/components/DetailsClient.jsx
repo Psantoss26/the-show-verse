@@ -4069,7 +4069,13 @@ export default function DetailsClient({
           (remoteArtworkChecked ? data.poster_path : null) ||
           selectedBackgroundPath ||
           (remoteArtworkChecked ? data.profile_path : null) ||
-          desktop ||
+          // El fondo de escritorio es HORIZONTAL: solo como último recurso
+          // (título sin póster), y también tras la misma puerta. Antes, en el
+          // hueco entre `artworkInitialized` y `remoteArtworkChecked` la
+          // portada móvil montaba ese backdrop (oculta, pero descargando su
+          // w500) y luego lo cambiaba por el póster: una descarga tirada en
+          // cada visita y la portada buena empezando más tarde.
+          (remoteArtworkChecked ? desktop : null) ||
           null;
 
     return isMobileViewport ? mobile : desktop;

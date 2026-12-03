@@ -11,13 +11,15 @@
 // (discover) y persona (profile).
 //
 // Solo se anima `transform` y `opacity` (compositor, sin repintar). Se pausa
-// con un modal o una vista lateral abiertos y desaparece el movimiento con
-// `prefers-reduced-motion`. En el móvil y en la app solo quedan las manchas,
-// quietas (bloque «FONDO SENCILLO» de globals.css).
+// con un modal, una vista lateral o el panel lateral de la ficha abiertos y
+// desaparece el movimiento con `prefers-reduced-motion`. En el móvil y en la
+// app solo quedan las manchas, quietas (bloque «FONDO SENCILLO» de globals.css).
 
 "use client";
 
 import { useEffect } from "react";
+
+import { useDrawerWidth } from "@/lib/ui/drawerWidthVar";
 
 const EMBERS = Array.from({ length: 22 }, (_, i) => ({
   x: (i * 37 + 11) % 100,
@@ -88,10 +90,23 @@ export default function UserPageBackdrop({ variant = "favorites" }) {
     return () => root.removeAttribute("data-sv-upage-bg");
   }, [variant]);
 
+  // PAUSADO CON EL PANEL LATERAL ABIERTO (DetailModal en lateral, acoplado o
+  // no, también en vista de teléfono, y el panel de temporada/episodio). El
+  // fondo es fijo y ocupa la ventana: cada fotograma suyo ensucia la pantalla
+  // entera y obliga a recomponer TODO el cristal visible, y el panel suma ~35
+  // piezas al de la página. Medido 2026-12-03 (Favoritos, 1920×1080, GPU sin
+  // tope de fps): sin panel 0,8 ms por fotograma; con panel 2,1 ms, sin hover
+  // siquiera. A 144-240 Hz el zoom de las tarjetas iba a tirones solo con el
+  // panel abierto. Parado, en reposo no se pinta nada y el hover solo repinta
+  // su tarjeta. La marca va en el propio fondo (lo leen sus clases), no en
+  // <html>: ahí recalcularía el estilo de todo el documento.
+  const drawerOpen = useDrawerWidth() > 0;
+
   return (
     <div
       aria-hidden="true"
       data-variant={variant}
+      data-paused={drawerOpen ? "" : undefined}
       className="sv-upage-bg fixed inset-0 pointer-events-none overflow-hidden z-0"
     >
       <div className="sv-upage-blob sv-upage-blob--a" />

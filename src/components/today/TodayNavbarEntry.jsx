@@ -117,13 +117,19 @@ function HoverSheen() {
 
 // Contador de historias sin ver: el rosa de la sección Social, con un aro fino
 // para que se despegue del cristal sin dibujar un contorno.
+//
+// La cifra baja 0,2 px. Chrome coloca el texto en píxel de dispositivo y, con
+// PT Sans a 12 px, a 3× (móvil, APK) o en la barra móvil encogida al hacer
+// scroll la dejaba ~0,3 px por encima del centro (medido sobre los píxeles
+// pintados). 0,2 px se redondea a 0 a 1× y 2×, donde ya salía centrada, y a un
+// píxel de dispositivo a partir de ~2,5×, donde hacía falta.
 function Badge({ count, className = "" }) {
   if (!count) return null;
   return (
     <span
       className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-pink-500 px-1.5 text-xs font-bold leading-none tabular-nums text-white shadow-[0_2px_8px_-2px_rgba(236,72,153,0.7)] ${className}`}
     >
-      {count}
+      <span className="block translate-y-[0.2px]">{count}</span>
     </span>
   );
 }

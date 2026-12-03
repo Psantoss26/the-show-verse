@@ -50,6 +50,7 @@ Los valores por defecto (`following`, `today`, `title`) no se escriben en la URL
 - **Destino:** `/social?story=<primera sin ver>`. `TodayClient` abre el visor UNA vez por clave (`storyHandledRef`, se rearma cuando la clave sale de la URL) y la quita con `history.replaceState(null, …)`. El estado va a `null` a propósito: con `window.history.state` (que lleva la marca interna `__NA`), Next da la llamada por suya y no actualiza `useSearchParams`; la clave seguía viva para React, el visor se reabría al revalidar los datos (la X «no cerraba» hasta que acababan las historias) y volver a pulsar la píldora, misma URL para el router, no abría nada.
 - **Datos:** usa la misma petición que la vista (`src/lib/today/todayFeedClient.js`: petición en curso compartida y copia de 60 s). Se actualiza al navegar.
 - **Contador:** baja al momento al ver historias, porque `writeSeenStories` emite `today-seen-stories-change`.
+- **Centrado de la cifra:** la cifra va en un `<span>` propio con `translate-y-[0.2px]`. Chrome coloca el texto en píxel de dispositivo y, con PT Sans a 12 px, a 3× (móvil, APK) y en la barra móvil encogida al hacer scroll la dejaba ~0,3 px por encima del centro de la esfera; a 1× y 2× ya salía centrada. Los 0,2 px se redondean a 0 a 1× y 2× y a un píxel de dispositivo desde ~2,5×. Medido sobre los píxeles pintados (capturas a 1×–3,5×), no con métricas de fuente: `text-box: trim` no cambiaba nada.
 
 ## Qué se ve
 
