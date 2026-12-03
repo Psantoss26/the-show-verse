@@ -116,6 +116,9 @@ export default function useActionModalMotion(open, { anchor = "center", exitOrig
     // Se mide el panel en su sitio, sin el arrastre: la salida ya parte de
     // `inlineTransform` en su primer fotograma, así que no se ve el salto.
     if (inlineTransform) panel.style.transform = "";
+    // Igual con el fondo: si se reabre a mitad de la salida, su entrada no
+    // debe acabar en la opacidad que dejó el arrastre.
+    if (inlineOpacity) backdrop.style.opacity = "";
 
     if (!canAnimate(panel)) {
       if (!open) setPresent(false);

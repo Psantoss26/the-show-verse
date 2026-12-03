@@ -26,22 +26,25 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, LayoutGrid, Pause, Play, Sparkles, Star, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, LayoutGrid, Pause, Play, Sparkles, X } from "lucide-react";
 
 import OptimizedImage from "@/components/OptimizedImage";
+import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useModalGuard from "@/hooks/useModalGuard";
 import { relativeTime } from "@/lib/notifications/alerts";
 import { firstUnseenIndex } from "@/lib/today/seenStories";
 import { storySummaryLines } from "@/lib/today/stories";
+import { LIST_ROW_SURFACE } from "@/lib/ui/listRowSurface";
 import {
   dragDismissFrame,
   dragGestureKind,
   pickStoryExitOrigin,
   shouldDismissDrag,
 } from "@/lib/today/storyViewerMotion";
+import { feedMarks } from "./TodayMarks";
 import { AvatarStack, Poster, TitleLink, UserAvatar } from "./TodayParts";
-import { actionPhrase, displayName, episodeLabel, milestoneLabel, ratingTen, tmdbImage } from "./todayUi";
+import { displayName, episodeLabel, milestoneLabel, ratingTen, tmdbImage } from "./todayUi";
 
 // Pieza del visor que entra al pasar de historia. El sentido se fija AL
 // MONTAR: la pieza que ya estaba (el cartel cuando solo cambia el fotograma)
@@ -130,27 +133,36 @@ const FOR_YOU_REASON = {
   watchlist_release: "Se estrena algo de tu lista",
 };
 
-// Pie de cada fotograma: quién, qué hizo y cuándo, en una fila compacta (como
-// Trakt). Tiene ALTO FIJO y todo va recortado a sus líneas, así que el texto,
-// sea corto o una reseña larga, nunca cambia el tamaño del cartel de arriba.
-function FrameBody({ frame }) {
+// Pie de cada fotograma: el MISMO recuadro que las filas de actividad de
+// Social y de la Actividad del perfil (`FilaTitulo` / `TitleActivityRow`):
+// fondo `LIST_ROW_SURFACE`, cara de 32 px, el título en negrita y debajo la
+// línea de nota e iconos (`ActivityMarksLine`) con cuándo, quién y el
+// episodio; la reseña, como cita con filete naranja. El hueco tiene ALTO FIJO
+// y todo va recortado a sus líneas, así que el texto, sea corto o una reseña
+// larga, nunca cambia el tamaño del cartel de arriba.
+const FRAME_BOX = `px-3 py-3 ${LIST_ROW_SURFACE}`;
+const FRAME_TITLE = "min-w-0 truncate text-sm font-bold leading-5 text-white sm:text-[15px]";
+const FRAME_QUIET = "text-xs font-semibold text-zinc-400";
+
+function FrameBody({ frame, media }) {
   const [revealed, setRevealed] = useState(false);
   useEffect(() => setRevealed(false), [frame.key]);
 
   if (frame.type === "for-you") {
     const { item } = frame;
+    const detail = [
+      item.milestone ? milestoneLabel(item.milestone) : FOR_YOU_REASON[item.reason] || "",
+      item.season != null ? episodeLabel(item) : null,
+      item.episodeName || null,
+    ].filter(Boolean);
     return (
-      <div className="flex items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-pink-500/90 text-white">
-          <Sparkles className="h-5 w-5" aria-hidden="true" />
+      <div className={`flex items-center gap-3 ${FRAME_BOX}`}>
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-pink-500/90 text-white">
+          <Sparkles className="h-4 w-4" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-white">Para ti</p>
-          <p className="truncate text-sm text-zinc-300">
-            {item.milestone ? milestoneLabel(item.milestone) : FOR_YOU_REASON[item.reason] || ""}
-            {item.season != null ? ` · ${episodeLabel(item)}` : ""}
-          </p>
-          {item.episodeName ? <p className="truncate text-xs text-zinc-400">{item.episodeName}</p> : null}
+          <p className={FRAME_TITLE}>Para ti</p>
+          <p className={`mt-1.5 truncate leading-6 ${FRAME_QUIET}`}>{detail.join(" · ")}</p>
         </div>
       </div>
     );
@@ -166,14 +178,14 @@ function FrameBody({ frame }) {
       story.averageRating != null ? `Media ${ratingTen(story.averageRating)}/10` : null,
     ].filter(Boolean);
     return (
-      <div className="flex items-center gap-3">
+      <div className={`flex items-center gap-3 ${FRAME_BOX}`}>
         <span className="shrink-0">
-          <AvatarStack users={story.users} max={3} size="h-11 w-11" />
+          <AvatarStack users={story.users} max={3} size="h-8 w-8" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-white">{headline}</p>
-          <p className="truncate text-sm text-zinc-300">
-            {story.milestone ? <span className="font-bold text-pink-300">{milestoneLabel(story.milestone)}</span> : null}
+          <p className={FRAME_TITLE}>{headline}</p>
+          <p className={`mt-1.5 truncate leading-6 ${FRAME_QUIET}`}>
+            {story.milestone ? <span className="text-pink-300">{milestoneLabel(story.milestone)}</span> : null}
             {story.milestone && extra.length ? " · " : ""}
             {extra.join(" · ")}
           </p>
@@ -184,40 +196,47 @@ function FrameBody({ frame }) {
 
   const { action } = frame;
   const isComment = action.kind === "comment";
+  const episode =
+    action.target === "episode"
+      ? action.episodeCount > 1
+        ? `${action.episodeCount} ep.`
+        : `T${action.season}·E${action.episode}`
+      : action.target === "season"
+        ? `T${action.season}`
+        : null;
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-3">
-        <UserAvatar user={action.user} className="h-11 w-11" />
+    <div className={FRAME_BOX}>
+      <div className="flex min-w-0 items-center gap-3">
+        <UserAvatar user={action.user} className="h-8 w-8 border border-white/10 bg-zinc-900" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold text-white">{displayName(action.user)}</p>
-          <p className="truncate text-sm text-zinc-300">
-            {actionPhrase(action).replace(/^ha /, "Ha ")}
-            {action.milestone ? <span className="font-bold text-pink-300"> · {milestoneLabel(action.milestone)}</span> : null}
-          </p>
-          <p className="truncate text-xs text-zinc-400">{relativeTime(action.activityAt)}</p>
+          <p className={FRAME_TITLE}>{media?.title || displayName(action.user)}</p>
+          <ActivityMarksLine marks={feedMarks([action])} className="mt-1.5">
+            <span className="tabular-nums">{relativeTime(action.activityAt)}</span>
+            {" · "}
+            <span>{displayName(action.user)}</span>
+            {episode ? <span className="tabular-nums"> · {episode}</span> : null}
+            {action.milestone ? <span className="text-pink-300"> · {milestoneLabel(action.milestone)}</span> : null}
+          </ActivityMarksLine>
         </div>
-        {action.rating != null ? (
-          <span className="flex shrink-0 items-center gap-1 text-base font-bold tabular-nums text-white">
-            <Star className="h-4 w-4 fill-current text-amber-400" aria-hidden="true" />
-            {ratingTen(action.rating)}
-          </span>
-        ) : null}
       </div>
       {isComment ? (
-        action.comment.spoiler && !revealed ? (
-          <button
-            type="button"
-            data-story-control
-            onClick={() => setRevealed(true)}
-            className="rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/15"
-          >
-            Contiene spoilers · mostrar
-          </button>
-        ) : (
-          <blockquote className="line-clamp-2 text-sm leading-snug text-zinc-100" title={action.comment.body}>
-            “{action.comment.body}”
-          </blockquote>
-        )
+        <figure className="mt-2 border-l-2 border-orange-400/60 pl-3.5">
+          <figcaption className="sr-only">Reseña</figcaption>
+          {action.comment.spoiler && !revealed ? (
+            <button
+              type="button"
+              data-story-control
+              onClick={() => setRevealed(true)}
+              className="inline-flex items-center gap-1 rounded text-xs font-bold text-zinc-200 transition-colors hover:text-white"
+            >
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Contiene spoilers · Mostrar
+            </button>
+          ) : (
+            <blockquote className="line-clamp-2 text-sm leading-5 text-zinc-200" title={action.comment.body}>
+              {action.comment.body}
+            </blockquote>
+          )}
+        </figure>
       ) : null}
     </div>
   );
@@ -411,6 +430,9 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
   const onPointerDown = (event) => {
     if (closing || event.target.closest("[data-story-control]")) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    // Un segundo dedo no abre otro gesto: dejaría huérfano el temporizador
+    // de pausa del primero (y la pausa pegada).
+    if (pointerRef.current) return;
     pointerRef.current = {
       id: event.pointerId,
       x: event.clientX,
@@ -464,8 +486,8 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
 
   const onPointerUp = (event) => {
     const start = pointerRef.current;
+    if (!start || start.id !== event.pointerId) return;
     pointerRef.current = null;
-    if (!start) return;
     clearTimeout(start.timer);
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
@@ -493,8 +515,9 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     goFrame(event.clientX - rect.left < rect.width / 3 ? -1 : 1);
   };
 
-  const onPointerCancel = () => {
+  const onPointerCancel = (event) => {
     const start = pointerRef.current;
+    if (start && start.id !== event.pointerId) return;
     clearTimeout(start?.timer);
     pointerRef.current = null;
     if (start?.kind === "dismiss") snapBack();
@@ -652,9 +675,9 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
             <Poster media={media} size="w500" className="absolute inset-0 h-full w-full" />
           </StoryEnter>
           </div>
-          <div className="h-[116px] shrink-0 overflow-hidden">
+          <div className="h-[126px] shrink-0 overflow-hidden">
             <StoryEnter key={frame.key} dir={dir} enterClass="sv-story-body">
-              <FrameBody frame={frame} />
+              <FrameBody frame={frame} media={media} />
             </StoryEnter>
           </div>
         </div>

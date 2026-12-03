@@ -2,7 +2,8 @@
 
 // src/components/today/TodayMarks.jsx
 // La línea de nota e iconos de Hoy: la usan las tarjetas y la lista del feed
-// (TodayFeed) y los destacados (TodayParts).
+// (TodayFeed), los destacados (TodayParts) y el pie de las historias
+// (TodayStoryViewer).
 
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import { formatScore } from "@/lib/details/followingActivity";
@@ -22,7 +23,7 @@ function averageOf(actions) {
  * corazón o marcador si tiene el título en favoritos o pendientes y bocadillo
  * si escribió reseña.
  */
-function feedMarks(actions) {
+export function feedMarks(actions) {
   const badges = actionBadges(actions);
   const rating = averageOf(actions);
   const marks = [];
