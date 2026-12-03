@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { recordSlide, resumableSlide } from "@/lib/ui/slidingIndicatorFlight";
 import { SLIDE_EASING, SLIDE_MS } from "@/lib/ui/siblingToolbarShift";
+import { markTitleSwapIntent } from "@/lib/ui/headingTitleSwap";
 
 // Pastilla de la sección activa de un selector de secciones (Listas, En
 // progreso · Completadas) que SE DESLIZA de un botón a otro en vez de saltar.
@@ -92,11 +93,16 @@ export function useSlidingSectionIndicator({ navRef, activeKey: committedKey, gr
       if (event.defaultPrevented || event.button > 0) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const key = event.target.closest?.("[data-section-key]")?.getAttribute("data-section-key");
-      if (key && key !== committedKey) setPressed({ key, base: committedKey });
+      if (key && key !== committedKey) {
+        setPressed({ key, base: committedKey });
+        // El título de la página (UserPageHeading con el mismo grupo) se
+        // releva solo por este clic, no por cambios de sección automáticos.
+        markTitleSwapIntent(groupId);
+      }
     };
     nav.addEventListener("click", onClick, true);
     return () => nav.removeEventListener("click", onClick, true);
-  }, [navRef, committedKey]);
+  }, [navRef, committedKey, groupId]);
 
   // Llegó la sección (o cambió por otra vía): el toque ya no cuenta.
   useEffect(() => {
