@@ -17,7 +17,14 @@ const DETAILS_HREF_RE = /^\/details\/(movie|tv)\/(\d+)(?:[/?#]|$)/;
 // navegador —p. ej. precargada desde el índice de /lists al pasar el ratón por
 // la lista— se pinta tal cual en el primer fotograma, sin pulso ni fundido; si
 // no, aparece con su fundido cuando está descargada y decodificada.
-function TmdbPoster({ posterPath, alt, loading = false, onError }) {
+// Al pasar el ratón la portada hace lo mismo que en las filas de /lists
+// (ListItemCard): pierde el leve gris de reposo, se acerca sin desenfocarse
+// (`sv-crisp-zoom`, maquetada ya ampliada) y sube un poco dentro de su caja.
+// El gris solo con ratón: en táctil no hay hover que lo quite.
+const HOVER_ZOOM_CLASS =
+  "pointer-fine:grayscale-[18%] sv-crisp-zoom [--sv-zoom:1.08] group-hover/card:scale-100 group-hover/card:-translate-y-1 group-hover/card:grayscale-0";
+
+function TmdbPoster({ posterPath, alt, loading = false, onError, hoverZoom = false }) {
   const [failed, setFailed] = useState(false);
   const src = posterPath ? `https://image.tmdb.org/t/p/w500${posterPath}` : null;
   const { imgRef, onLoad, ready: loaded, instant } = useImageLoadReady(loading ? null : src);
@@ -41,7 +48,15 @@ function TmdbPoster({ posterPath, alt, loading = false, onError }) {
         ref={imgRef}
         src={src}
         alt={alt}
-        className={`h-full w-full object-cover ${instant ? "" : "transition-opacity duration-300"} ${loaded ? "opacity-100" : "opacity-0"}`}
+        className={`h-full w-full object-cover ${hoverZoom ? HOVER_ZOOM_CLASS : ""} ${loaded ? "opacity-100" : "opacity-0"}`}
+        style={{
+          transition: [
+            instant ? null : "opacity 300ms ease",
+            hoverZoom ? "scale 500ms cubic-bezier(0.4, 0, 0.2, 1), translate 500ms cubic-bezier(0.4, 0, 0.2, 1)" : null,
+          ]
+            .filter(Boolean)
+            .join(", ") || undefined,
+        }}
         loading="lazy"
         draggable={false}
         onLoad={onLoad}
@@ -82,6 +97,21 @@ function ListDetailsHoverIndicator({ mediaType, voteAverage, imdbRating }) {
     </div>
   );
 }
+
+// Levantamiento de la tarjeta al pasar el ratón, el de las filas de /lists:
+// allí es un muelle de framer (rigidez 360, amortiguación 26) que sube 6 px con
+// sombra morada. Aquí la misma curva en CSS (`linear()` muestreado del muelle,
+// ~5 % de rebote y asentada en 0,5 s) para no montar un motion.div por cada
+// tarjeta de una parrilla que puede tener cientos.
+const LIFT_SPRING_EASE =
+  "linear(0,0.056,0.188,0.352,0.519,0.67,0.795,0.893,0.963,1.01,1.037,1.049,1.052,1.048,1.041,1.032,1.024,1.016,1.01,1.005,1.001,0.999,0.998,0.997,0.997,0.998,1)";
+const LIFT_TRANSITION_STYLE = {
+  transitionProperty: "translate, box-shadow",
+  transitionDuration: "500ms",
+  transitionTimingFunction: LIFT_SPRING_EASE,
+};
+const LIFT_CLASS =
+  "sv-card-sheen transform-gpu group-hover/card:-translate-y-1.5 group-active/card:-translate-y-0.5 group-hover/card:shadow-[0_18px_48px_-24px_rgba(168,85,247,0.72),0_10px_24px_-18px_rgba(168,85,247,0.58),0_16px_30px_-24px_rgba(0,0,0,0.75)] group-focus-visible/card:-translate-y-1.5 motion-reduce:!translate-none";
 
 export const listPosterGridClass =
   "relative z-0 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-6 lg:gap-4";
@@ -132,24 +162,23 @@ export default function ListPosterCard({
 
   const content = (
     <div
-      className={`relative aspect-[2/3] w-full overflow-hidden rounded-card-poster bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/35 shadow-lg backdrop-blur-[28px] ${className}`}
+      className={`relative aspect-[2/3] w-full overflow-hidden rounded-card-poster bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/35 shadow-lg backdrop-blur-[28px] ${disableHover ? "" : LIFT_CLASS} ${className}`}
+      style={disableHover ? undefined : LIFT_TRANSITION_STYLE}
     >
       <TmdbPoster
         posterPath={shownPosterPath}
         alt={title}
         loading={(posterLoading || ownPosterPending) && !ownPoster}
         onError={onPosterError}
+        hoverZoom={!disableHover}
       />
 
       {!disableHover ? (
-        <>
-          <div className="pointer-events-none absolute inset-0 z-30 rounded-[inherit] transition-shadow duration-300 lg:group-hover/card:shadow-[inset_0_0_0_2px_rgba(168,85,247,0.92)] lg:group-focus-visible/card:shadow-[inset_0_0_0_2px_rgba(168,85,247,0.92)]" />
-          <ListDetailsHoverIndicator
-            mediaType={mediaType}
-            voteAverage={voteAverage}
-            imdbRating={imdbRating}
-          />
-        </>
+        <ListDetailsHoverIndicator
+          mediaType={mediaType}
+          voteAverage={voteAverage}
+          imdbRating={imdbRating}
+        />
       ) : null}
 
       {children}
@@ -163,13 +192,13 @@ export default function ListPosterCard({
   };
 
   if (!href) {
-    return <div className="group/card relative block w-full select-none">{content}</div>;
+    return <div className="group/card relative z-0 block w-full select-none hover:z-[50]">{content}</div>;
   }
 
   return (
     <Link
       href={href}
-      className="group/card relative block w-full select-none focus:outline-none focus-visible:rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+      className="group/card relative z-0 block w-full select-none hover:z-[50] focus:z-[50] focus:outline-none focus-visible:rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
       draggable={false}
       onClick={handleClick}
       onMouseEnter={handlePrefetch}
