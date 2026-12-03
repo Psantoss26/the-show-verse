@@ -13,7 +13,7 @@
 // Mientras se vincula no se puede cerrar (a medias quedaría la extensión con un
 // token y la cuenta sin él).
 
-import { AlertTriangle, CheckCircle2, Circle, ExternalLink, Loader2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Circle, ExternalLink, Loader2, RotateCw } from "lucide-react";
 
 import SettingsGlassModal from "@/components/settings/SettingsGlassModal";
 
@@ -102,7 +102,7 @@ export default function ExtensionConnectModal({
           <p className="text-sm leading-relaxed text-zinc-300">
             {installUrl
               ? "Te hemos abierto la Chrome Web Store en una pestaña nueva. Pulsa «Añadir a Chrome» y, en cuanto se instale, la conexión seguirá sola."
-              : "La extensión todavía no está publicada en la Chrome Web Store. Configura NEXT_PUBLIC_NETFLIX_EXTENSION_ID (o NEXT_PUBLIC_NETFLIX_EXTENSION_URL) para habilitar la instalación de un clic."}
+              : "Añade The Show Verse Sync a este navegador y la conexión seguirá sola. Si ya la has añadido y no avanza, recarga esta página."}
           </p>
           <div className={`${ROW} items-center`} role="status">
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-400" aria-hidden="true" />
@@ -117,7 +117,12 @@ export default function ExtensionConnectModal({
                 Abrir Chrome Web Store
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </button>
-            ) : null}
+            ) : (
+              <button type="button" onClick={() => window.location.reload()} className={PRIMARY_BUTTON}>
+                Recargar página
+                <RotateCw className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       ) : busy ? (

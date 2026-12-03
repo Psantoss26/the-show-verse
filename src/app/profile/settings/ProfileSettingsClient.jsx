@@ -2054,7 +2054,7 @@ function ProfileSettingsClient() {
   const openNetflixExtensionInstall = useCallback(() => {
     if (!NETFLIX_EXTENSION_INSTALL_URL) {
       setConnectError(
-        "La URL pública de la extensión no está configurada. Define NEXT_PUBLIC_NETFLIX_EXTENSION_URL o NEXT_PUBLIC_NETFLIX_EXTENSION_ID.",
+        "La extensión todavía no está en la Chrome Web Store. Añádela a este navegador y recarga esta página.",
       );
       return;
     }

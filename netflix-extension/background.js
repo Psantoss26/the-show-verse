@@ -500,6 +500,29 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 });
 ensureLetterboxdPushAlarm();
 
+// Al instalar o actualizar la extensión, Chrome no inyecta los content scripts
+// del manifiesto en las pestañas que ya estaban abiertas. Una pestaña de
+// The Show Verse abierta en Ajustes → Conexiones no la detectaría hasta
+// recargarla (y en un navegador sin el ID de la Store configurado no hay otra
+// vía), así que metemos el puente en esas pestañas a mano.
+const SHOWVERSE_TAB_PATTERNS = (chrome.runtime.getManifest().content_scripts || [])
+  .find((entry) => (entry.js || []).includes("content-showverse.js"))?.matches || [];
+async function injectBridgeIntoOpenTabs() {
+  if (!SHOWVERSE_TAB_PATTERNS.length) return;
+  try {
+    const tabs = await chrome.tabs.query({ url: SHOWVERSE_TAB_PATTERNS });
+    for (const tab of tabs) {
+      if (!tab.id || tab.discarded) continue;
+      chrome.scripting
+        .executeScript({ target: { tabId: tab.id }, files: ["content-showverse.js"] })
+        .catch(() => {});
+    }
+  } catch (e) {
+    console.warn("[The Show Verse SW] No se pudo preparar las pestañas abiertas:", e);
+  }
+}
+chrome.runtime.onInstalled.addListener(injectBridgeIntoOpenTabs);
+
 chrome.runtime.onInstalled.addListener(ensureActivityAlarm);
 chrome.runtime.onStartup.addListener(ensureActivityAlarm);
 chrome.runtime.onInstalled.addListener(reregisterCustomSites);

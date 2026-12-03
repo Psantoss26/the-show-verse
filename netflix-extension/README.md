@@ -158,7 +158,7 @@ content script puente.
 1. Abre `chrome://extensions` (o el equivalente en un navegador basado en Chromium).
 2. Activa el **Modo de desarrollador** (interruptor arriba a la derecha).
 3. Pulsa **Cargar descomprimida** y selecciona la carpeta `netflix-extension/` de
-   este repo (contiene el `manifest.json`, Manifest V3, versión declarada `2.5`).
+   este repo (contiene el `manifest.json`, Manifest V3, versión declarada `3.6`).
 4. Verifica que el icono de "The Show Verse - Streaming Sync" aparece en la barra de
    extensiones. Abre el popup para comprobar el estado ("Sesión no detectada" hasta
    vincular la cuenta).
@@ -171,6 +171,14 @@ content script puente.
    content script (`[The Show Verse] ...`) para confirmar que se sincroniza.
 7. Tras editar cualquier fichero, vuelve a `chrome://extensions` y pulsa
    **Actualizar** en la tarjeta de la extensión para recargar el código.
+
+Desde la versión 3.6, al instalarse o actualizarse la extensión inyecta
+`content-showverse.js` en las pestañas de The Show Verse que ya estaban abiertas
+(`injectBridgeIntoOpenTabs` en `background.js`). Chrome solo mete los content
+scripts del manifiesto en las páginas que se cargan después, y sin el ID de la
+Store configurado en la web (`NEXT_PUBLIC_NETFLIX_EXTENSION_ID`) el puente es la
+única forma de detectarla: antes había que recargar Ajustes para que «Conectar»
+la viera.
 
 ## Relacionado
 
