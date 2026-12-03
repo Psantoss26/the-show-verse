@@ -1926,36 +1926,77 @@ function Poster({ entry, className = "" }) {
 // SIN FONDO EN LA CAJA. El fondo gris iba antes en la propia caja que recorta
 // con esquinas redondeadas: el antialias del recorte lo dejaba asomar bajo la
 // imagen y se veía un filo gris claro en los cantos de cada tarjeta. Ahora el
-// gris es un marcador aparte que se apaga en cuanto la imagen carga (también
-// si ya venía de caché: `complete` al montar), así que no queda nada debajo.
+// gris es un marcador aparte que se funde a 0 cuando la imagen está lista, así
+// que no queda nada visible debajo.
+//
+// Entrada fundida (como EpisodeStillThumb): al cargar más tarjetas bajando,
+// cada imagen entra con un fundido de 450 ms cuando YA está decodificada, en
+// vez de aparecer de golpe. Al volver atrás, si ya estaba en caché al montar
+// (imagen retenida), se pinta directamente, sin fundido. Solo opacidad: nada de
+// escala en la imagen (se vería borrosa en el zoom del hover, ver
+// .sv-crisp-zoom). El icono de «sin imagen» espera un poco antes de salir para
+// no parpadear mientras se resuelve la ruta del póster.
+const HISTORY_ART_FADE =
+  "transition-opacity duration-[450ms] ease-out motion-reduce:transition-none";
+const HISTORY_ART_ICON_DELAYED = { animation: "sv-fade-in 300ms ease-out 700ms both" };
+
 function HistoryArtImage({ src, alt }) {
   const imgRef = useRef(null);
-  const [loadedSrc, setLoadedSrc] = useState(null);
-  const loaded = loadedSrc === src;
+  const historyNavigation = useIsHistoryNavigation();
+  const [status, setStatus] = useState({ src: null, value: "loading" });
+  const current = status.src === src ? status.value : "loading";
 
+  // Solo al volver atrás: ahí la página se pinta estática. Al bajar, aunque la
+  // imagen ya esté en caché, entra fundida (el evento load llega igual).
   useLayoutEffect(() => {
+    if (!historyNavigation) return;
     const img = imgRef.current;
-    if (src && img?.complete && img.naturalWidth > 0) setLoadedSrc(src);
-  }, [src]);
+    if (src && img?.complete && img.naturalWidth > 0) {
+      setStatus({ src, value: "instant" });
+    }
+  }, [historyNavigation, src]);
+
+  const handleLoad = (e) => {
+    const img = e.currentTarget;
+    const loadedSrc = src;
+    const done = () =>
+      setStatus((prev) =>
+        prev.src === loadedSrc && prev.value === "instant" ? prev : { src: loadedSrc, value: "loaded" },
+      );
+    if (typeof img.decode === "function") img.decode().then(done, done);
+    else done();
+  };
 
   if (!src) {
     return (
       <div className="w-full h-full flex items-center justify-center bg-neutral-900 text-zinc-600">
-        <Film className="w-6 h-6" />
+        <Film className="w-6 h-6" style={HISTORY_ART_ICON_DELAYED} />
       </div>
     );
   }
 
+  const instant = current === "instant";
+  const shown = instant || current === "loaded";
+
   return (
     <>
-      {!loaded && <span aria-hidden="true" className="absolute inset-0 bg-neutral-900" />}
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 bg-neutral-900 ${instant ? "" : HISTORY_ART_FADE} ${
+          shown ? "opacity-0" : "opacity-100"
+        }`}
+      />
       <OptimizedImage
         ref={imgRef}
         src={src}
         alt={alt}
-        className="relative w-full h-full object-cover"
+        className={`relative w-full h-full object-cover ${instant ? "" : HISTORY_ART_FADE} ${
+          shown ? "opacity-100" : "opacity-0"
+        }`}
         loading="lazy"
-        onLoad={() => setLoadedSrc(src)}
+        decoding="async"
+        onLoad={handleLoad}
+        onError={() => setStatus({ src, value: "loaded" })}
       />
     </>
   );
@@ -2101,6 +2142,11 @@ const HistoryItemCard = memo(function HistoryItemCard({
   const [confirmDel, setConfirmDel] = useState(false);
   const [posterSrc, setPosterSrc] = useState(null);
   const [backdropReady, setBackdropReady] = useState(false);
+  // La imagen entra fundida cuando el <img> ya está decodificado. Antes se
+  // montaba ya con opacidad 1 (backdropReady llegaba a la vez que la ruta), la
+  // transición no corría y la imagen aparecía de golpe.
+  const [rowArtShownSrc, setRowArtShownSrc] = useState(null);
+  const rowArtShown = backdropReady && !!posterSrc && rowArtShownSrc === posterSrc;
   const { ref, hasBeenInView } = useInView({
     threshold: 0.01,
     rootMargin: "300px",
@@ -2174,8 +2220,8 @@ const HistoryItemCard = memo(function HistoryItemCard({
         <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
           <div className="absolute inset-0 w-full h-full">
             <div
-              className={`absolute inset-0 flex items-center justify-center bg-zinc-900 transition-opacity duration-300 ${
-                backdropReady && posterSrc ? "opacity-0" : "opacity-100"
+              className={`absolute inset-0 flex items-center justify-center bg-zinc-900 transition-opacity duration-[450ms] ease-out motion-reduce:transition-none ${
+                rowArtShown ? "opacity-0" : "opacity-100"
               }`}
             >
               <Film className="w-8 h-8 text-zinc-700" />
@@ -2187,8 +2233,15 @@ const HistoryItemCard = memo(function HistoryItemCard({
                 alt={title}
                 loading="lazy"
                 decoding="async"
-                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
-                  backdropReady ? "opacity-100" : "opacity-0"
+                onLoad={(e) => {
+                  const img = e.currentTarget;
+                  const loadedSrc = posterSrc;
+                  const done = () => setRowArtShownSrc(loadedSrc);
+                  if (typeof img.decode === "function") img.decode().then(done, done);
+                  else done();
+                }}
+                className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-[450ms] ease-out motion-reduce:transition-none ${
+                  rowArtShown ? "opacity-100" : "opacity-0"
                 }`}
               />
             )}
