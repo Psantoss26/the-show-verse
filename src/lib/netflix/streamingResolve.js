@@ -49,6 +49,50 @@ const yearContradicts = (entity, mediaType, year) => {
   return mediaType === "movie" && y != null && yearOf(entity) != null && !sameYear(entity, y);
 };
 
+/**
+ * ¿El año de la plataforma DESMIENTE esta SERIE? En series la plataforma da el
+ * año del estreno o el de la última temporada, así que vale cualquier año entre
+ * su primera y su última emisión (con un año de margen por lado). Una serie que
+ * empezó después del año de la ficha, o que terminó mucho antes, es otra:
+ * «Orgullo y prejuicio» de 2026 no es la miniserie de 1995.
+ *
+ * @param {number|null} year el que da la plataforma
+ * @param {{first?:number|null, last?:number|null, ongoing?:boolean}|null} span
+ *   años de emisión en TMDb; `ongoing` (sigue en producción) deja abierto el final
+ */
+export function tvYearContradicts(year, span) {
+  const y = validYear(year);
+  if (y == null || !span) return false;
+  const first = validYear(span.first);
+  const last = validYear(span.last);
+  if (first != null && y < first - 1) return true;
+  if (!span.ongoing && last != null && y > last + 1) return true;
+  return false;
+}
+
+/**
+ * Quita de unos resultados de búsqueda de SERIES las que el año de la
+ * plataforma desmiente. Sin pedir nada, las que empezaron después de ese año;
+ * con `tvSpan` (id → {first, last, ongoing}, de los detalles de TMDb), además las
+ * que terminaron antes. Solo se consulta el detalle de las primeras que
+ * empezaron antes, que son las que pueden colarse como homónimas.
+ */
+export async function dropTvYearMismatches(results, year, tvSpan = null) {
+  const y = validYear(year);
+  const list = Array.isArray(results) ? results : [];
+  if (y == null) return list;
+  const kept = list.filter((item) => !tvYearContradicts(y, { first: yearOf(item), ongoing: true }));
+  if (typeof tvSpan !== "function") return kept;
+  const toCheck = kept
+    .filter((item) => item?.id && yearOf(item) != null && yearOf(item) < y - 1)
+    .slice(0, 6);
+  const spans = await Promise.all(toCheck.map((item) => Promise.resolve(tvSpan(item.id)).catch(() => null)));
+  const contradicted = new Set(
+    toCheck.filter((item, i) => tvYearContradicts(y, spans[i])).map((item) => item.id),
+  );
+  return contradicted.size ? kept.filter((item) => !contradicted.has(item.id)) : kept;
+}
+
 // Trozos de un título compuesto («Marvel - The Punisher» → «Marvel», «The
 // Punisher»; «Suits: la clave del éxito» → «Suits», «la clave del éxito»),
 // normalizados. Vacío si el título no tiene separador.
@@ -334,9 +378,18 @@ export async function resolveStreamingEntity({
   context = null,
   // Título original según la plataforma: confirma el homónimo correcto.
   originalTitle = null,
-  search,
+  // Años de emisión de una serie (id → {first, last, ongoing}), opcional: con
+  // `year`, descarta las series homónimas que terminaron antes de ese año.
+  tvSpan = null,
+  search: rawSearch,
 }) {
   const opts = { year, context, originalTitle };
+  // Una serie que el año de la plataforma desmiente no es candidata en ningún
+  // camino (exacta, aproximada ni desempate con películas).
+  const search = async (type) => {
+    const results = await rawSearch(type);
+    return type === "tv" ? dropTvYearMismatches(results, year, tvSpan) : results;
+  };
   // Nivel serie (sin episodio conocido): confianza baja, pero SÍ se registra
   // (fallback show-level) en vez de descartarse.
   //

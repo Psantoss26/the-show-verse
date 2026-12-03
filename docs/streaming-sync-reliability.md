@@ -154,8 +154,14 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
   manda: una de otro año (más de ±1) ni es exacta ni plausible
   (`yearContradicts`), así que «Vacaciones» de 2006 es «The Holiday» y no la
   «Vacaciones» de 2015; si ninguna película del nombre es de ese año, no se
-  resuelve nada. En series no se aplica, porque la plataforma suele dar el año
-  de la última temporada.
+  resuelve nada. En **series** la plataforma puede dar el año del estreno o el de
+  la última temporada, así que vale cualquier año de su emisión (±1):
+  `dropTvYearMismatches` quita de la búsqueda las series que empezaron después
+  de ese año y, con los años de emisión de TMDb (`fetchTvYears`, en caché; solo
+  se piden para las seis primeras que empezaron antes), las que terminaron
+  antes y ya no están en producción (`tvYearContradicts`). Así «Orgullo y
+  prejuicio» de 2026 nunca es la miniserie de 1995: si TMDb aún no tiene la
+  nueva, no se resuelve nada. Una serie larga en emisión sigue valiendo.
 - **Homónimos sin año.** Si varias coincidencias son exactas y no hay año,
   desempata el resto de la página (`context` de `pickTmdbResult`: la pestaña,
   los otros textos de la señal y `screenTitles`). Gana la que tiene OTRO nombre
@@ -165,8 +171,9 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
   orden de TMDb.
 - **Título original (Netflix).** En una ficha (`?jbv=<id>` o `/title/<id>`,
   `detailIdFromUrl`) la extensión pide los metadatos del título en inglés, como
-  en el reproductor, y los añade con `applyDetailMetadata`: año (solo
-  películas), tipo seguro y `originalTitle` si difiere del de la ficha
+  en el reproductor, y los añade con `applyDetailMetadata`: año (también en
+  series, que el servidor solo usa para descartar las que no se emitían ese
+  año), tipo seguro y `originalTitle` si difiere del de la ficha
   («Vacaciones» → «The Holiday»). Espera hasta 6 s; sin metadatos se resuelve
   con la ficha. El servidor lo usa para **confirmar**: entre los exactos gana el
   que casa con él (`matchesOriginalTitle`: original de TMDb, localizado o sin el
@@ -179,8 +186,9 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
   reglas aprendidas del texto se usan sin buscar, así que una resolución
   equivocada de antes se repetía aunque la búsqueda ya estuviera arreglada. Si
   apuntan a una **película** cuyo año de estreno en TMDb (`fetchMovieYear`, en
-  caché) desmiente en más de ±1 el que da la ficha (`movieYearContradicts` de
-  `contentIdMatch.js`), se ignoran y se busca por texto; la nueva resolución
+  caché) desmiente en más de ±1 el que da la ficha, o a una **serie** que no se
+  emitía ese año (`fetchTvYears`), según `yearContradicts` de
+  `contentIdMatch.js`, se ignoran y se busca por texto; la nueva resolución
   rehace la fila del mapa. La corrección del propio usuario para ese id manda
   siempre.
 - **Temporada y episodio** del JSON-LD (también del nombre «Temporada 4» si falta

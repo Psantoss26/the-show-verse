@@ -78,3 +78,16 @@ test("movieYearContradicts: solo películas, con un año de margen", () => {
   assert.equal(movieYearContradicts("movie", undefined, 2015), false);
   assert.equal(movieYearContradicts("movie", "2006", "2015"), true);
 });
+
+test("pickContentMatch: una serie que no se emitía el año de la ficha no vale", () => {
+  const miniseries1995 = { tmdbId: 164, mediaType: "tv", season: 1, episode: 1, scope: "user", source: "auto" };
+  const span1995 = { first: 1995, last: 1995, ongoing: false };
+  assert.equal(pickContentMatch(miniseries1995, { year: 2026, contentYear: span1995, trustedId: true }), null);
+  assert.equal(pickContentMatch(miniseries1995, { year: 1995, contentYear: span1995, trustedId: true }), miniseries1995);
+  // Serie larga en emisión: el año de la última temporada vale.
+  const long = { first: 2005, last: 2026, ongoing: true };
+  assert.equal(pickContentMatch(miniseries1995, { year: 2026, contentYear: long, trustedId: true }), miniseries1995);
+  // Corregida a mano: manda igual.
+  const corrected = { ...miniseries1995, source: "correction" };
+  assert.equal(pickContentMatch(corrected, { year: 2026, contentYear: span1995 }), corrected);
+});

@@ -1,3 +1,5 @@
+import { tvYearContradicts } from "./streamingResolve.js";
+
 // contentIdMatch.js — Cuándo se usa el título que el backend conoce para el id de
 // contenido de la plataforma (Netflix /watch/<id>…) en vez de buscar por texto.
 // Ver backend/src/lib/contentIdMap.js.
@@ -14,6 +16,10 @@
 // resolución equivocada de antes («The Holiday», 2006, guardada como
 // «Vacaciones», 2015) y, como el mapa se usa sin buscar, ningún arreglo de la
 // búsqueda llegaba a corregirla. Al buscar de nuevo, la fila se rehace.
+//
+// Lo mismo con una SERIE cuyos años de emisión desmienten el de la ficha
+// (`contentYear` es entonces {first, last, ongoing}): «Orgullo y prejuicio» de
+// 2026 no es la miniserie de 1995 aunque el mapa la tenga guardada.
 //
 // Con `trustedId` el id lo dio el propio reproductor (Netflix con metadatos) y
 // sus números van en la numeración de la plataforma, que no tiene por qué ser
@@ -40,6 +46,15 @@ export function movieYearContradicts(mediaType, year, targetYear) {
   return mediaType === "movie" && a != null && b != null && Math.abs(a - b) > 1;
 }
 
+// ¿El año de la plataforma desmiente este título? Película: `target` es su año
+// de estreno. Serie: `target` es {first, last, ongoing} (ver tvYearContradicts).
+export function yearContradicts(mediaType, year, target) {
+  if (mediaType === "tv") {
+    return target != null && typeof target === "object" && tvYearContradicts(year, target);
+  }
+  return movieYearContradicts(mediaType, year, target);
+}
+
 export function pickContentMatch(content, evidence = {}) {
   if (!content || !Number.isInteger(content.tmdbId) || !content.mediaType) return null;
   if (content.mediaType === "tv" && !(content.season > 0 && content.episode > 0)) return null;
@@ -53,7 +68,7 @@ export function pickContentMatch(content, evidence = {}) {
   } else if (seriesEvidence || episode != null || season != null) {
     return null;
   }
-  if (movieYearContradicts(content.mediaType, year, contentYear)) return null;
+  if (yearContradicts(content.mediaType, year, contentYear)) return null;
   if (rejected?.has(`${content.mediaType}:${content.tmdbId}`)) return null;
   if (override && (override.tmdbId !== content.tmdbId || override.mediaType !== content.mediaType)) {
     return null;

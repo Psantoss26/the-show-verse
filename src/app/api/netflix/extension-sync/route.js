@@ -23,7 +23,7 @@ import {
   detectionFingerprint,
   detectionTriggerText,
 } from "@/lib/netflix/detectionFingerprint";
-import { movieYearContradicts, pickContentMatch } from "@/lib/netflix/contentIdMatch";
+import { pickContentMatch, yearContradicts } from "@/lib/netflix/contentIdMatch";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
 import { tmdbImageLanguages } from "@/lib/tmdb/imageLanguageLadder";
 import {
@@ -119,6 +119,32 @@ function fetchMovieYear(tmdbId) {
     return Number.isInteger(year) && year > 0 ? year : null;
   }).catch(() => null);
 }
+
+// Años de emisión de una serie en TMDb: {first, last, ongoing}, o null si no se
+// saben. Validan contra el año de la ficha lo aprendido y los homónimos de la
+// búsqueda (la miniserie de 1995 no es la de 2026).
+function fetchTvYears(tmdbId) {
+  if (!TMDB_API_KEY || !Number.isInteger(tmdbId)) return Promise.resolve(null);
+  return metadataCache(`tv-years:${tmdbId}`, async () => {
+    const url = new URL(`${TMDB_API}/tv/${tmdbId}`);
+    url.searchParams.set("api_key", TMDB_API_KEY);
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) }).catch(() => null);
+    if (!response?.ok) return null;
+    const json = await response.json().catch(() => null);
+    const yearOf = (date) => {
+      const year = Number(String(date || "").slice(0, 4));
+      return Number.isInteger(year) && year > 0 ? year : null;
+    };
+    const first = yearOf(json?.first_air_date);
+    const last = yearOf(json?.last_air_date);
+    if (first == null && last == null) return null;
+    return { first, last, ongoing: Boolean(json?.in_production) };
+  }).catch(() => null);
+}
+
+// Año (película) o años de emisión (serie) de un título de TMDb.
+const fetchTitleYears = (mediaType, tmdbId) =>
+  mediaType === "tv" ? fetchTvYears(tmdbId) : fetchMovieYear(tmdbId);
 
 // Título que casi nadie conoce en TMDb: pocos votos Y poca popularidad. Una
 // novedad recién estrenada tiene pocos votos pero mucha popularidad, así que no
@@ -630,15 +656,16 @@ export async function POST(request) {
       : null;
     let override = rules?.decision?.rule === "override" ? rules.decision : null;
     // Una regla aprendida del TEXTO (el usuario corrigió «Vacaciones» una vez)
-    // no vale para una ficha con el mismo texto y otro año: es otra película.
-    if (override && releaseYear && override.mediaType === "movie"
-      && movieYearContradicts("movie", releaseYear, await fetchMovieYear(override.tmdbId))) {
-      console.log(`[Extension Sync] Regla movie:${override.tmdbId} descartada: la ficha es de ${releaseYear}.`);
+    // no vale para una ficha con el mismo texto y otro año: es otro título
+    // (película de otro año, serie que no se emitía ese año).
+    if (override && releaseYear
+      && yearContradicts(override.mediaType, releaseYear, await fetchTitleYears(override.mediaType, override.tmdbId))) {
+      console.log(`[Extension Sync] Regla ${override.mediaType}:${override.tmdbId} descartada: la ficha es de ${releaseYear}.`);
       override = null;
     }
     const storedContent = rules?.content;
-    const contentYear = releaseYear && storedContent?.mediaType === "movie" && storedContent.source !== "correction"
-      ? await fetchMovieYear(storedContent.tmdbId)
+    const contentYear = releaseYear && storedContent?.mediaType && storedContent.source !== "correction"
+      ? await fetchTitleYears(storedContent.mediaType, storedContent.tmdbId)
       : null;
     const contentMatch = pickContentMatch(storedContent, {
       year: releaseYear,
@@ -790,6 +817,7 @@ export async function POST(request) {
         preferTv: isTv,
         durationSec: safeDurationSec,
         year: releaseYear,
+        tvSpan: fetchTvYears,
         context: pageContext,
         originalTitle,
         search: (type) => searchCandidates(variant.query, type),
@@ -855,6 +883,7 @@ export async function POST(request) {
         preferTv: isTv,
         durationSec: safeDurationSec,
         year: releaseYear,
+        tvSpan: fetchTvYears,
         context: pageContext,
         originalTitle,
         search: (type) => searchCandidates(originalTitle, type),
@@ -890,6 +919,7 @@ export async function POST(request) {
           preferTv: true,
           durationSec: safeDurationSec,
           year: releaseYear,
+          tvSpan: fetchTvYears,
           search: (type) => searchCandidates(screenQuery, type),
         });
         if (!candidate?.exact || candidate.mediaType !== "tv") continue;

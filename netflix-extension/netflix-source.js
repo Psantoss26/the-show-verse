@@ -224,9 +224,10 @@
   function applyDetailMetadata(signal, meta) {
     if (!signal || !meta) return signal;
     const out = { ...signal };
-    // El año de una serie en Netflix puede ser el de su última temporada: solo
-    // se toma el de las películas.
-    if (meta.type === "movie" && meta.year) out.releaseYear = meta.year;
+    // Año también en series: puede ser el de la última temporada, pero el
+    // servidor solo lo usa para descartar series que no se emitían ese año
+    // («Orgullo y prejuicio» de 2026 no es la miniserie de 1995).
+    if (meta.year) out.releaseYear = meta.year;
     const metaTitle = meta.type === "movie" ? meta.title : meta.showTitle;
     if (meta.type === "movie" && !out.showName) {
       out.mediaTypeHint = "movie";

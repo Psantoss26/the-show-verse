@@ -200,10 +200,10 @@ test("applyDetailMetadata: «Vacaciones» lleva el año y el título original «
   assert.equal("originalTitle" in sig, false, "no muta la señal");
   // Mismo título (solo cambia mayúsculas/espacios): sin original aparte.
   assert.equal(N.applyDetailMetadata({ mainTitle: "the  holiday" }, { type: "movie", title: "The Holiday", year: 2006 }).originalTitle, undefined);
-  // Serie: tipo y original, pero no el año (puede ser el de la última temporada).
+  // Serie: tipo, original y año (el servidor lo usa para descartar series de otros años).
   const show = N.applyDetailMetadata({ mainTitle: "La casa de papel", movieTitle: "La casa de papel" },
     { type: "show", showTitle: "Money Heist", year: 2021 });
   assert.deepEqual([show.mediaTypeHint, show.showName, show.movieTitle, show.releaseYear, show.originalTitle],
-    ["tv", "La casa de papel", undefined, undefined, "Money Heist"]);
+    ["tv", "La casa de papel", undefined, 2021, "Money Heist"]);
   assert.equal(N.applyDetailMetadata(sig, null), sig);
 });

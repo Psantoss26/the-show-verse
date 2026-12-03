@@ -13,6 +13,8 @@ import {
   pickTmdbResult,
   isExactTitle,
   matchesOriginalTitle,
+  tvYearContradicts,
+  dropTvYearMismatches,
 } from "./streamingResolve.js";
 
 const peakyShow = {
@@ -644,4 +646,61 @@ test("resolveStreamingEntity: el título original desempata película y serie ho
   // Sin original gana la más popular, como siempre.
   const plain = await resolveStreamingEntity({ query: "Vacaciones", search: async (type) => (type === "movie" ? [movie] : [show]) });
   assert.equal(plain.entity.id, 20);
+});
+
+// «Orgullo y prejuicio» (2026) en Netflix: la miniserie de 1995 tiene el mismo
+// título exacto pero se emitió 31 años antes. Nunca debe ganar.
+const prideAndPrejudice1995 = {
+  id: 164, name: "Orgullo y prejuicio", original_name: "Pride and Prejudice",
+  first_air_date: "1995-09-24", popularity: 40, vote_count: 900,
+};
+const prideAndPrejudice2026 = {
+  id: 999001, name: "Orgullo y prejuicio", original_name: "Pride and Prejudice",
+  first_air_date: "2026-11-20", popularity: 30, vote_count: 12,
+};
+const prideSpans = {
+  164: { first: 1995, last: 1995, ongoing: false },
+  999001: { first: 2026, last: 2026, ongoing: false },
+};
+
+test("tvYearContradicts: vale cualquier año de emisión, no uno fuera de ella", () => {
+  const span = { first: 2005, last: 2013, ongoing: false };
+  assert.equal(tvYearContradicts(2005, span), false);
+  assert.equal(tvYearContradicts(2013, span), false, "año de la última temporada");
+  assert.equal(tvYearContradicts(2014, span), false, "margen de un año");
+  assert.equal(tvYearContradicts(2026, prideSpans[164]), true);
+  assert.equal(tvYearContradicts(1990, span), true, "antes del estreno");
+  assert.equal(tvYearContradicts(2026, { first: 1989, last: 2025, ongoing: true }), false, "sigue en emisión");
+  assert.equal(tvYearContradicts(null, span), false);
+  assert.equal(tvYearContradicts(2026, null), false);
+});
+
+test("Orgullo y prejuicio de 2026: la miniserie de 1995 no gana aunque sea exacta y más popular", async () => {
+  const search = async (type) => (type === "tv" ? [prideAndPrejudice1995, prideAndPrejudice2026] : []);
+  const tvSpan = async (id) => prideSpans[id] || null;
+  const result = await resolveStreamingEntity({ query: "Orgullo y prejuicio", preferTv: true, year: 2026, tvSpan, search });
+  assert.equal(result?.entity?.id, 999001);
+  // Sin la de 2026 en TMDb (aún no catalogada) no se apunta la de 1995.
+  const onlyOld = await resolveStreamingEntity({
+    query: "Orgullo y prejuicio", preferTv: true, year: 2026, tvSpan,
+    search: async (type) => (type === "tv" ? [prideAndPrejudice1995] : []),
+  });
+  assert.equal(onlyOld, null);
+  // Con tipo serie seguro, igual.
+  const asTv = await resolveStreamingEntity({ query: "Orgullo y prejuicio", expectedMediaType: "tv", year: 2026, tvSpan, search });
+  assert.equal(asTv?.entity?.id, 999001);
+});
+
+test("dropTvYearMismatches: sin detalles quita solo las series que empezaron después", async () => {
+  const later = { id: 1, name: "X", first_air_date: "2030-01-01" };
+  const older = { id: 2, name: "X", first_air_date: "1995-01-01" };
+  const undated = { id: 3, name: "X" };
+  assert.deepEqual((await dropTvYearMismatches([later, older, undated], 2026)).map((r) => r.id), [2, 3]);
+  assert.deepEqual((await dropTvYearMismatches([later, older], null)).map((r) => r.id), [1, 2]);
+  // Una serie larga que sigue en emisión se queda.
+  const kept = await dropTvYearMismatches([older], 2026, async () => ({ first: 1995, last: 2026, ongoing: true }));
+  assert.deepEqual(kept.map((r) => r.id), [2]);
+  // Si los detalles fallan, no se descarta nada por ello.
+  const failing = await dropTvYearMismatches([older], 2026, async () => { throw new Error("x"); });
+  assert.deepEqual(failing.map((r) => r.id), [2]);
 });
