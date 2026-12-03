@@ -17,17 +17,29 @@
 //     automático) lo nuevo entra desde el lado hacia el que se va: el cartel y
 //     los fondos si cambia el título, el pie si solo cambia el fotograma
 //     (`.sv-story-*` en globals.css). Al abrir no se anima.
+//   - ENTRADA Y SALIDA del visor: las de los modales de acción
+//     (useActionModalMotion). Nace de lo pulsado (aro, tarjeta, píldora «Hoy»)
+//     mientras el fondo negro se funde, y al cerrar vuelve a lo pulsado o al
+//     aro de la historia que se ve (storyViewerMotion.js). Deslizar hacia
+//     abajo sigue al dedo y, al soltar, cierra desde ahí o vuelve a su sitio.
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, LayoutGrid, Pause, Play, Sparkles, Star, X } from "lucide-react";
 
 import OptimizedImage from "@/components/OptimizedImage";
+import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useModalGuard from "@/hooks/useModalGuard";
 import { relativeTime } from "@/lib/notifications/alerts";
 import { firstUnseenIndex } from "@/lib/today/seenStories";
 import { storySummaryLines } from "@/lib/today/stories";
+import {
+  dragDismissFrame,
+  dragGestureKind,
+  pickStoryExitOrigin,
+  shouldDismissDrag,
+} from "@/lib/today/storyViewerMotion";
 import { AvatarStack, Poster, TitleLink, UserAvatar } from "./TodayParts";
 import { actionPhrase, displayName, episodeLabel, milestoneLabel, ratingTen, tmdbImage } from "./todayUi";
 
@@ -95,6 +107,23 @@ function closeTapHandlers(onClose) {
 export const STORY_MS = 5000;
 const HOLD_MS = 220;
 const SWIPE_PX = 60;
+const SNAP_BACK_MS = 280;
+const SNAP_BACK_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+const REST_TRANSFORM = "translate3d(0px, 0px, 0) scale(1)";
+
+// Lo que abre cada historia lleva `data-story-ring` con su clave: los aros
+// del carril (móvil) y las tarjetas del feed. Vale el primero que se vea.
+function findStoryRing(key) {
+  if (typeof document === "undefined") return null;
+  const escaped = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(key) : String(key).replace(/"/g, '\\"');
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  for (const el of document.querySelectorAll(`[data-story-ring="${escaped}"]`)) {
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh) return el;
+  }
+  return null;
+}
 
 const FOR_YOU_REASON = {
   new_episode: "Nuevo episodio",
@@ -212,12 +241,28 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
   const barRef = useRef(null);
   const elapsedRef = useRef(0);
   const pointerRef = useRef(null);
+  // Historia que se abrió y la que se ve: deciden a qué vuelve la salida.
+  const openedKeyRef = useRef(null);
+  const currentKeyRef = useRef(null);
+
+  const exitOrigin = useCallback(
+    (openedEl) =>
+      pickStoryExitOrigin({
+        openedKey: openedKeyRef.current,
+        currentKey: currentKeyRef.current,
+        openedEl,
+        findRing: findStoryRing,
+      }),
+    [],
+  );
+  const { present, closing, panelRef, backdropRef } = useActionModalMotion(open, { exitOrigin });
 
   useModalGuard({ open, onClose });
 
   // Al abrir, se empieza por el primer fotograma sin ver del grupo elegido.
   useEffect(() => {
     if (startIndex == null) return;
+    openedKeyRef.current = groups[startIndex]?.key ?? null;
     setGroupIndex(startIndex);
     setFrameIndex(firstUnseenIndex(groups[startIndex], seen));
     setPaused(false);
@@ -225,8 +270,12 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startIndex]);
 
-  const group = open ? groups[groupIndex] : null;
+  // Durante la salida se sigue pintando la última historia vista.
+  const group = present ? groups[groupIndex] : null;
   const frame = group?.frames[frameIndex] || null;
+  useLayoutEffect(() => {
+    currentKeyRef.current = group?.key ?? null;
+  }, [group]);
 
   const goGroup = useCallback(
     (delta) => {
@@ -296,7 +345,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
   }, [frame]);
 
   useEffect(() => {
-    if (!frame || paused) return undefined;
+    if (!frame || paused || closing) return undefined;
     let raf = 0;
     let last = performance.now();
     const tick = (now) => {
@@ -312,7 +361,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [frame, paused, goFrame]);
+  }, [frame, paused, closing, goFrame]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -328,14 +377,89 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     return () => window.removeEventListener("keydown", onKey);
   }, [open, goFrame]);
 
+  // ---- Arrastre para cerrar ----------------------------------------------
+  // El visor sigue al dedo hacia abajo (transform en línea sobre el panel y
+  // opacidad sobre el fondo). Al soltar: o cierra (la salida del hook parte de
+  // ahí) o vuelve a su sitio con un muelle corto.
+  const applyDrag = (dy) => {
+    const f = dragDismissFrame(dy, window.innerHeight);
+    if (panelRef.current) panelRef.current.style.transform = f.transform;
+    if (backdropRef.current) backdropRef.current.style.opacity = String(f.backdropOpacity);
+  };
+
+  const snapBack = () => {
+    const panel = panelRef.current;
+    const backdrop = backdropRef.current;
+    const fromTransform = panel?.style.transform;
+    const fromOpacity = backdrop?.style.opacity;
+    if (panel) panel.style.transform = "";
+    if (backdrop) backdrop.style.opacity = "";
+    if (fromTransform && typeof panel.animate === "function") {
+      panel.animate([{ transform: fromTransform }, { transform: REST_TRANSFORM }], {
+        duration: SNAP_BACK_MS,
+        easing: SNAP_BACK_EASING,
+      });
+    }
+    if (fromOpacity && typeof backdrop.animate === "function") {
+      backdrop.animate([{ opacity: Number(fromOpacity) }, { opacity: 1 }], {
+        duration: SNAP_BACK_MS,
+        easing: SNAP_BACK_EASING,
+      });
+    }
+  };
+
   const onPointerDown = (event) => {
-    if (event.target.closest("[data-story-control]")) return;
-    pointerRef.current = { x: event.clientX, y: event.clientY, at: performance.now(), held: false };
+    if (closing || event.target.closest("[data-story-control]")) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointerRef.current = {
+      id: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      at: performance.now(),
+      held: false,
+      kind: null,
+      lastY: event.clientY,
+      lastAt: performance.now(),
+      velocity: 0,
+    };
     const start = pointerRef.current;
     start.timer = setTimeout(() => {
       start.held = true;
       setPaused(true);
     }, HOLD_MS);
+  };
+
+  const onPointerMove = (event) => {
+    const start = pointerRef.current;
+    if (!start || start.id !== event.pointerId) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    const now = performance.now();
+    if (now > start.lastAt) {
+      start.velocity = (event.clientY - start.lastY) / (now - start.lastAt);
+      start.lastY = event.clientY;
+      start.lastAt = now;
+    }
+    if (!start.kind) {
+      start.kind = dragGestureKind(dx, dy);
+      if (!start.kind) return;
+      // Un gesto (deslizar) no es «mantener para pausar»: antes un
+      // deslizamiento lento contaba como pausa y no hacía nada al soltar.
+      clearTimeout(start.timer);
+      if (start.held) {
+        start.held = false;
+        setPaused(false);
+      }
+      if (start.kind === "dismiss") {
+        setPaused(true);
+        try {
+          event.currentTarget.setPointerCapture(event.pointerId);
+        } catch {
+          // Sin captura (puntero ya liberado): el arrastre sigue igual.
+        }
+      }
+    }
+    if (start.kind === "dismiss") applyDrag(dy);
   };
 
   const onPointerUp = (event) => {
@@ -345,23 +469,39 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     clearTimeout(start.timer);
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
-    if (start.held) {
-      setPaused(false);
+    if (start.kind === "dismiss") {
+      const recent = performance.now() - start.lastAt < 80;
+      if (shouldDismissDrag({ dy, velocity: recent ? start.velocity : 0, viewportHeight: window.innerHeight })) {
+        onClose();
+      } else {
+        snapBack();
+        setPaused(false);
+      }
       return;
     }
-    if (dy > SWIPE_PX * 1.5 && Math.abs(dy) > Math.abs(dx)) {
-      onClose();
+    if (start.held) {
+      setPaused(false);
       return;
     }
     if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
       goGroup(dx < 0 ? 1 : -1);
       return;
     }
+    // Un gesto vertical u horizontal corto no es un toque.
+    if (start.kind) return;
     const rect = event.currentTarget.getBoundingClientRect();
     goFrame(event.clientX - rect.left < rect.width / 3 ? -1 : 1);
   };
 
-  if (!open || !group || !frame || typeof document === "undefined") return null;
+  const onPointerCancel = () => {
+    const start = pointerRef.current;
+    clearTimeout(start?.timer);
+    pointerRef.current = null;
+    if (start?.kind === "dismiss") snapBack();
+    setPaused(false);
+  };
+
+  if (!present || !group || !frame || typeof document === "undefined") return null;
   const media = frame.media || group.media;
   const backdrop = tmdbImage(media?.backdropPath, "w1280") || tmdbImage(media?.posterPath, "w780");
   // Clave del título que se ve: cambia con el grupo y, en «Para ti», con cada
@@ -369,24 +509,33 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
   const mediaKey = `${group.key}|${media?.type || ""}:${media?.id ?? media?.title ?? ""}`;
 
   return createPortal(
-    <div className="fixed inset-0 z-[220] flex items-center justify-center bg-black" role="dialog" aria-modal="true" aria-label={`Historias: ${media?.title || ""}`}>
-      {backdrop ? (
-        <StoryEnter
-          as={OptimizedImage}
-          key={mediaKey}
-          dir={dir}
-          enterClass="sv-story-fade"
-          src={backdrop}
-          alt=""
-          className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-[0.35]"
-        />
-      ) : null}
+    <div
+      className={`fixed inset-0 z-[220] flex items-center justify-center ${closing ? "pointer-events-none" : ""}`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Historias: ${media?.title || ""}`}
+    >
+      {/* Fondo: negro y la imagen desenfocada; se funde al entrar y salir. */}
+      <div ref={backdropRef} className="absolute inset-0 overflow-hidden bg-black">
+        {backdrop ? (
+          <StoryEnter
+            as={OptimizedImage}
+            key={mediaKey}
+            dir={dir}
+            enterClass="sv-story-fade"
+            src={backdrop}
+            alt=""
+            className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-[0.35]"
+          />
+        ) : null}
+      </div>
 
       {/* Las flechas van pegadas a la tarjeta, no en los bordes de la pantalla. */}
       {/* Tamaño según la pantalla: en ordenador, todo el alto que haya (hasta
           1100 px) y el ancho justo para que el cartel 2:3 lo llene (alto menos
           ~244 px de barras, cabecera y pie, por 2/3, más el margen lateral). */}
-      <div className="relative h-full w-full md:h-[min(96vh,1100px)] md:w-[calc((min(96vh,1100px)-244px)*2/3+32px)] md:max-w-[calc(100vw-180px)]">
+      {/* Panel: nace de lo pulsado y vuelve ahí (useActionModalMotion). */}
+      <div ref={panelRef} className="relative h-full w-full md:h-[min(96vh,1100px)] md:w-[calc((min(96vh,1100px)-244px)*2/3+32px)] md:max-w-[calc(100vw-180px)]">
       {/* Flechas laterales: una historia cada vez, también dentro del mismo
           título (antes saltaban de título). */}
       <button
@@ -408,12 +557,12 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
       <div
         className="relative flex h-full w-full touch-none select-none flex-col overflow-hidden bg-zinc-950 md:rounded-3xl md:shadow-2xl"
         onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          clearTimeout(pointerRef.current?.timer);
-          pointerRef.current = null;
-          setPaused(false);
-        }}
+        onPointerCancel={onPointerCancel}
+        // Con ratón, arrastrar el cartel iniciaba el arrastre nativo de la
+        // imagen y el navegador cancelaba el puntero (pointercancel).
+        onDragStart={(event) => event.preventDefault()}
       >
         {backdrop ? (
           <StoryEnter

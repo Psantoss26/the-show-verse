@@ -19,7 +19,11 @@
 //     Visionados y reseñas son entradas: una por acción.
 //   - La extensión pide los pendientes (GET /letterboxd/outbox con su token) y
 //     confirma cada uno (POST /letterboxd/outbox/ack). Un fallo se reintenta
-//     hasta MAX_ATTEMPTS y luego queda como 'failed' con su error.
+//     con espera creciente (payload.retryAt, letterboxdRetryDelayMs) hasta
+//     MAX_ATTEMPTS y luego queda como 'failed' con su error.
+//   - «Enviar ahora» libera la cola antes de pedir el envío a la extensión
+//     (releaseLetterboxdPush): lo fallido vuelve a pendiente y nada espera ni
+//     al margen de los visionados ni al reintento.
 //   - Para que el RSS no lo traiga de vuelta duplicado, letterboxdSync se salta
 //     los visionados del diario que salieron de aquí (pushedWatchKeys).
 
@@ -31,7 +35,21 @@ import { connectedAccounts, favorites, letterboxdOutbox, userRatings, users, wat
 export const LETTERBOXD_PUSH_ACTIONS = ['watch', 'rate', 'like', 'watchlist', 'review'];
 /** Acciones que guardan un estado: el último pendiente sustituye a los anteriores. */
 const STATE_ACTIONS = new Set(['rate', 'like', 'watchlist']);
-export const MAX_ATTEMPTS = 6;
+export const MAX_ATTEMPTS = 12;
+/** Espera tras el n-ésimo fallo: 2, 4, 8… minutos, como mucho 6 horas (12 intentos ≈ 1,5 días). */
+const RETRY_BASE_MS = 2 * 60 * 1000;
+const RETRY_MAX_MS = 6 * 60 * 60 * 1000;
+export function letterboxdRetryDelayMs(attempts) {
+  const n = Math.max(1, Number(attempts) || 1);
+  return Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** (n - 1));
+}
+/** Marcas internas del payload que no viajan a la extensión. */
+const INTERNAL_PAYLOAD_KEYS = ['retryAt', 'releasedAt'];
+const publicPayload = (payload) => {
+  const out = { ...(payload || {}) };
+  for (const key of INTERNAL_PAYLOAD_KEYS) delete out[key];
+  return out;
+};
 const BATCH_LIMIT = 20;
 const ERROR_MAX = 300;
 
@@ -197,15 +215,23 @@ export const LETTERBOXD_ENTRY_SETTLE_MS = 10 * 60 * 1000;
  *   - Una reseña cuya película tiene un visionado pendiente espera a ir con él.
  *     Sin visionado, sale sola con la nota y el me gusta actuales.
  */
-export function composeLetterboxdPushItems(rows, {
+export function composeLetterboxdPushItems(allRows, {
   ratings = new Map(),
   liked = new Set(),
   now = Date.now(),
   settleMs = LETTERBOXD_ENTRY_SETTLE_MS,
 } = {}) {
-  const settled = (row) => now - new Date(row.createdAt).getTime() >= settleMs;
+  // Liberada con «Enviar ahora» (payload.releasedAt): no espera el margen.
+  const settled = (row) => Boolean(row.payload?.releasedAt) || now - new Date(row.createdAt).getTime() >= settleMs;
+  // Falló hace poco: espera a su reintento (payload.retryAt).
+  const waiting = (row) => {
+    const at = new Date(row.payload?.retryAt || 0).getTime();
+    return Number.isFinite(at) && at > now;
+  };
+  const rows = allRows.filter((row) => !waiting(row));
   const state = (tmdbId) => ({ rating: ratings.get(tmdbId) ?? null, liked: liked.has(tmdbId) });
-  const watchFilms = new Set(rows.filter((row) => row.action === 'watch').map((row) => row.tmdbId));
+  // Con todas las filas: una reseña espera también al visionado que aguarda su reintento.
+  const watchFilms = new Set(allRows.filter((row) => row.action === 'watch').map((row) => row.tmdbId));
 
   // Reseña que acompaña a cada visionado listo (la más antigua de su película).
   const reviewFor = new Map();
@@ -221,7 +247,7 @@ export function composeLetterboxdPushItems(rows, {
 
   const items = [];
   for (const row of rows) {
-    const base = { id: row.id, action: row.action, tmdbId: row.tmdbId, attempts: row.attempts, ...row.payload };
+    const base = { id: row.id, action: row.action, tmdbId: row.tmdbId, attempts: row.attempts, ...publicPayload(row.payload) };
     if (row.action === 'watch') {
       if (!settled(row)) continue;
       const review = reviewFor.get(row.id);
@@ -252,7 +278,12 @@ export async function pendingLetterboxdPush(userId, { limit = BATCH_LIMIT, now =
   const rows = await db
     .select()
     .from(letterboxdOutbox)
-    .where(and(eq(letterboxdOutbox.userId, userId), eq(letterboxdOutbox.status, 'pending')))
+    .where(and(
+      eq(letterboxdOutbox.userId, userId),
+      eq(letterboxdOutbox.status, 'pending'),
+      // Las que esperan su reintento no ocupan el lote: no frenan a las demás.
+      sql`(${letterboxdOutbox.payload}->>'retryAt' IS NULL OR (${letterboxdOutbox.payload}->>'retryAt')::timestamptz <= ${new Date(now).toISOString()}::timestamptz)`,
+    ))
     .orderBy(asc(letterboxdOutbox.createdAt))
     .limit(limit);
 
@@ -296,7 +327,13 @@ export async function ackLetterboxdPush(userId, results) {
     if (result.ok) {
       const rows = await db
         .update(letterboxdOutbox)
-        .set({ status: 'sent', sentAt: new Date(), lastError: null, attempts: sql`${letterboxdOutbox.attempts} + 1` })
+        .set({
+          status: 'sent',
+          sentAt: new Date(),
+          lastError: null,
+          attempts: sql`${letterboxdOutbox.attempts} + 1`,
+          payload: sql`${letterboxdOutbox.payload} - 'retryAt' - 'releasedAt'`,
+        })
         .where(where)
         .returning({ id: letterboxdOutbox.id });
       sent += rows.length;
@@ -312,12 +349,41 @@ export async function ackLetterboxdPush(userId, results) {
         status: giveUp
           ? 'failed'
           : sql`CASE WHEN ${letterboxdOutbox.attempts} + 1 >= ${MAX_ATTEMPTS} THEN 'failed' ELSE 'pending' END`,
+        // Siguiente intento con espera creciente: un fallo pasajero (Letterboxd
+        // caído, el CSRF caducado, un reto de Cloudflare) ya no agota los
+        // intentos en unos minutos. Sin releasedAt: vuelve a su ritmo normal.
+        payload: sql`(${letterboxdOutbox.payload} - 'releasedAt') || jsonb_build_object('retryAt', to_char((now() + least(${RETRY_BASE_MS}::bigint * power(2, ${letterboxdOutbox.attempts})::bigint, ${RETRY_MAX_MS}::bigint) * interval '1 millisecond') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`,
       })
       .where(where)
       .returning({ id: letterboxdOutbox.id });
     failed += rows.length;
   }
   return { sent, failed };
+}
+
+/**
+ * «Enviar ahora»: todo lo de la cola sale en la próxima pasada de la
+ * extensión. Lo fallido vuelve a pendiente con los intentos a cero, y lo
+ * pendiente deja de esperar el margen de los visionados y su reintento.
+ */
+export async function releaseLetterboxdPush(userId, { now = new Date() } = {}) {
+  const releasedAt = JSON.stringify({ releasedAt: new Date(now).toISOString() });
+  const retried = await db
+    .update(letterboxdOutbox)
+    .set({
+      status: 'pending',
+      attempts: 0,
+      lastError: null,
+      payload: sql`(${letterboxdOutbox.payload} - 'retryAt') || ${releasedAt}::jsonb`,
+    })
+    .where(and(eq(letterboxdOutbox.userId, userId), eq(letterboxdOutbox.status, 'failed')))
+    .returning({ id: letterboxdOutbox.id });
+  const released = await db
+    .update(letterboxdOutbox)
+    .set({ payload: sql`(${letterboxdOutbox.payload} - 'retryAt') || ${releasedAt}::jsonb` })
+    .where(and(eq(letterboxdOutbox.userId, userId), eq(letterboxdOutbox.status, 'pending')))
+    .returning({ id: letterboxdOutbox.id });
+  return { retried: retried.length, released: released.length };
 }
 
 /** Claves "tmdbId:YYYY-MM-DD" de los visionados ya enviados (para el RSS). */

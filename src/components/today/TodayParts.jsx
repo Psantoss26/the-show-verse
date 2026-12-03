@@ -145,6 +145,8 @@ export function StoryRail({ groups, seen, onOpen }) {
               <button
                 type="button"
                 onClick={() => onOpen(index)}
+                // El visor vuelve a este aro al cerrar si se está en su historia.
+                data-story-ring={group.key}
                 className="group block w-full focus-visible:outline-none"
                 aria-label={`Ver historia de ${group.kind === "for-you" ? "Para ti" : group.media?.title}`}
               >

@@ -62,12 +62,23 @@ function canAnimate(el) {
 // `anchor: "below"`: para desplegables que cuelgan de un botón de la barra
 // superior. El panel nace y vuelve bajo el botón (su borde superior no se
 // mueve) en vez de encogerse hasta el centro del botón, encima de la barra.
-export default function useActionModalMotion(open, { anchor = "center" } = {}) {
+//
+// `exitOrigin(openedEl)`: elige al cerrar a qué elemento vuelve el panel (null:
+// a ninguno). Para visores que cambian de contenido mientras están abiertos
+// (historias: vuelven al aro de la historia que se ve, no al que se pulsó).
+//
+// Si al cerrar el panel o el fondo llevan `transform`/`opacity` en línea (un
+// arrastre que sigue al dedo), la salida parte de ahí y no salta al reposo.
+export default function useActionModalMotion(open, { anchor = "center", exitOrigin = null } = {}) {
   const [present, setPresent] = useState(!!open);
   const panelRef = useRef(null);
   const backdropRef = useRef(null);
   const originElRef = useRef(null);
   const runningRef = useRef([]);
+  const exitOriginRef = useRef(exitOrigin);
+  useLayoutEffect(() => {
+    exitOriginRef.current = exitOrigin;
+  });
 
   // Estado derivado: al abrir se monta en el mismo render (sin esperar a un
   // efecto), para que el efecto de abajo ya encuentre el panel en el DOM.
@@ -97,6 +108,14 @@ export default function useActionModalMotion(open, { anchor = "center" } = {}) {
     runningRef.current = [];
 
     if (open) originElRef.current = recentOriginElement() ?? originElRef.current;
+    else if (exitOriginRef.current) originElRef.current = exitOriginRef.current(originElRef.current) ?? null;
+
+    // Posición dejada en línea por un arrastre (p. ej. deslizar para cerrar).
+    const inlineTransform = !open ? panel?.style.transform || null : null;
+    const inlineOpacity = !open ? backdrop?.style.opacity || null : null;
+    // Se mide el panel en su sitio, sin el arrastre: la salida ya parte de
+    // `inlineTransform` en su primer fotograma, así que no se ve el salto.
+    if (inlineTransform) panel.style.transform = "";
 
     if (!canAnimate(panel)) {
       if (!open) setPresent(false);
@@ -117,11 +136,14 @@ export default function useActionModalMotion(open, { anchor = "center" } = {}) {
       const keyframes = plan.panel.keyframes.map((k) => ({ ...k }));
       if (currentTransform && currentTransform !== "none") keyframes[0].transform = currentTransform;
       else if (gestureTransform) keyframes[0].transform = gestureTransform;
+      else if (inlineTransform) keyframes[0].transform = inlineTransform;
       anims.push(panel.animate(keyframes, plan.panel.options));
     }
     if (plan.panelFade) anims.push(panel.animate(plan.panelFade.keyframes, plan.panelFade.options));
     if (plan.backdrop && canAnimate(backdrop)) {
-      anims.push(backdrop.animate(plan.backdrop.keyframes, plan.backdrop.options));
+      const keyframes = plan.backdrop.keyframes.map((k) => ({ ...k }));
+      if (inlineOpacity !== null && inlineOpacity !== "") keyframes[0].opacity = Number(inlineOpacity);
+      anims.push(backdrop.animate(keyframes, plan.backdrop.options));
     }
     runningRef.current = anims;
 

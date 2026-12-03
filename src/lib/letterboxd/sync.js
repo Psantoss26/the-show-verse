@@ -157,7 +157,18 @@ export async function relinkShowVerseExtension({ email, userId } = {}) {
   return Boolean(bound?.success);
 }
 
+/**
+ * Libera la cola en el servidor: lo fallido vuelve a pendiente y lo recién
+ * marcado no espera sus 10 minutos. Sin esto, «Enviar ahora» no mandaba nada
+ * con solo envíos fallidos o recién hechos y decía «nada pendiente».
+ */
+async function releaseLetterboxdOutbox() {
+  const res = await fetch("/api/letterboxd/connection/push", { method: "POST" }).catch(() => null);
+  return Boolean(res?.ok);
+}
+
 export async function requestLetterboxdPush({ email, userId } = {}) {
+  await releaseLetterboxdOutbox();
   let response = await askExtensionPush();
   // Token de la extensión rechazado: se vuelve a vincular sola y se reintenta.
   if (response && !response.success && response.code === "unauthorized") {

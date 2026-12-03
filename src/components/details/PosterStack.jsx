@@ -1,7 +1,7 @@
 // src/components/details/PosterStack.jsx
 'use client'
 
-import OptimizedImage from "@/components/OptimizedImage";
+import PosterFadeIn from "@/components/details/PosterFadeIn";
 import { useState } from 'react'
 
 export default function PosterStack({
@@ -56,7 +56,12 @@ export default function PosterStack({
                             setHovered(h => (h === idx ? null : idx))
                         }}
                     >
-                        <div
+                        {/* Cada póster entra con fundido al tener su imagen lista
+                            (PosterFadeIn), no de golpe sobre un marco vacío. */}
+                        <PosterFadeIn
+                            src={src}
+                            alt={`${alt}: título ${idx + 1}`}
+                            imgClassName="h-full w-full object-cover"
                             className={`
                 relative h-40 w-28 overflow-hidden rounded-card bg-zinc-900 shadow-2xl transition-all duration-300
                 ${isHover
@@ -66,14 +71,8 @@ export default function PosterStack({
                 ${isAnyoneHovered && !isHover ? 'brightness-[0.4] blur-[0.5px]' : 'brightness-100'}
               `}
                         >
-                            <OptimizedImage
-                                src={src}
-                                alt={`${alt}: título ${idx + 1}`}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                            />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60" />
-                        </div>
+                        </PosterFadeIn>
                     </div>
                 )
             })}

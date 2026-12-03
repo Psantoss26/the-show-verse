@@ -40,7 +40,7 @@ import {
   syncLetterboxdAccount,
 } from '../lib/letterboxdSync.js';
 import { fetchLetterboxdFeed, normalizeLetterboxdUsername } from '../lib/letterboxdRss.js';
-import { letterboxdPushView, setLetterboxdPush } from '../lib/letterboxdPush.js';
+import { letterboxdPushView, releaseLetterboxdPush, setLetterboxdPush } from '../lib/letterboxdPush.js';
 
 const TRAKT_BASE = 'https://api.trakt.tv';
 const CLIENT_ID = process.env.TRAKT_CLIENT_ID;
@@ -1235,6 +1235,16 @@ export default async function importRoutes(fastify) {
     await setLetterboxdPush(account, req.body?.enabled === true);
     const updated = await getLetterboxdAccount(req.user.id);
     return reply.send({ ...letterboxdConnectionView(updated), push: await letterboxdPushView(updated) });
+  });
+
+  // POST /import/letterboxd/connection/push/release - «Enviar ahora»: lo
+  // fallido vuelve a la cola y nada espera su margen ni su reintento; luego la
+  // web pide a la extensión que envíe (lib/letterboxdPush).
+  fastify.post('/letterboxd/connection/push/release', async (req, reply) => {
+    const account = await getLetterboxdAccount(req.user.id);
+    if (!account) return reply.status(404).send({ error: 'Letterboxd no está conectado.' });
+    const result = await releaseLetterboxdPush(req.user.id);
+    return reply.send({ ok: true, ...result });
   });
 
   // PUT /import/letterboxd/connection/pull { enabled } - traer de Letterboxd

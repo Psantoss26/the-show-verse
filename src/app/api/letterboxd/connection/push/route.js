@@ -22,3 +22,17 @@ export async function PUT(request) {
   setBackendAuthCookies(res, backend, { secure: getCookieSecure(request) });
   return res;
 }
+
+// «Enviar ahora»: libera la cola (lo fallido vuelve a pendiente y nada espera)
+// antes de que la web pida el envío a la extensión.
+export async function POST(request) {
+  const backend = await backendFetchJson(request, "/v1/import/letterboxd/connection/push/release", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
+  const res = NextResponse.json(backend.json || { error: backend.error }, {
+    status: backend.ok ? 200 : backend.status || 500,
+  });
+  setBackendAuthCookies(res, backend, { secure: getCookieSecure(request) });
+  return res;
+}

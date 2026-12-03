@@ -370,8 +370,9 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | `POST` | `/v1/import/letterboxd/sync/preview` | Simula esa lectura del RSS sin escribir: recuentos y titulos que entrarian (para el aviso de confirmacion) |
 | `POST` | `/v1/import/letterboxd/extension-sync` | Sincronizacion enviada por la extension |
 | `PUT` | `/v1/import/letterboxd/connection/push` | `{ enabled }`: activa o apaga el envio a Letterboxd (apagarlo vacia lo pendiente) |
+| `POST` | `/v1/import/letterboxd/connection/push/release` | «Enviar ahora»: lo fallido vuelve a pendiente con los intentos a cero y nada de la cola espera el margen de 10 minutos de los visionados ni su reintento. Devuelve `{ retried, released }` |
 | `GET` | `/v1/letterboxd/outbox` | Cola de envios a Letterboxd para la extension (Bearer = token de sincronizacion). `{ enabled, items }`; vacia con la opcion apagada |
-| `POST` | `/v1/letterboxd/outbox/ack` | `{ results: [{ id, ok, error?, retry? }] }`: resultado de cada envio. Un fallo se reintenta hasta 6 veces; `retry: false` lo da por fallido |
+| `POST` | `/v1/letterboxd/outbox/ack` | `{ results: [{ id, ok, error?, retry? }] }`: resultado de cada envio. Un fallo se reintenta hasta 12 veces con espera creciente (2, 4, 8… minutos, como mucho 6 horas; `payload.retryAt`), sin frenar al resto de la cola; `retry: false` lo da por fallido |
 | `POST` | `/v1/import/netflix/data/chunk` | Importa un lote del historial de Netflix |
 | `GET` | `/v1/import/netflix/status` | Estado de importacion Netflix |
 | `GET` | `/v1/import/netflix/poll` | Sondeo de visionados nuevos sincronizados: solo filas de `watch_history` con `source` (plataforma que las sincronizó por el token del dispositivo); lo marcado a mano no sale |

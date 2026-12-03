@@ -91,11 +91,18 @@ test('envío a Letterboxd: cola, confirmación y sin duplicados al volver por el
     { id: watchlistItem.id, ok: false, error: 'No existe en Letterboxd', retry: false },
     { id: randomUUID(), ok: true },
   ]);
+  // El fallo espera su reintento (2 min) sin frenar al resto.
   ({ items } = await push.pendingLetterboxdPush(userId, { settleMs: 0 }));
+  assert.deepEqual(items.map((item) => item.action), ['like', 'review']);
+  const later = Date.now() + 3 * 60 * 1000;
+  ({ items } = await push.pendingLetterboxdPush(userId, { settleMs: 0, now: later }));
   assert.deepEqual(items.map((item) => item.action), ['rate', 'like', 'review']);
   assert.equal(items[0].attempts, 1);
+  assert.equal('retryAt' in items[0], false);
+  const [rateRow] = (await outbox()).filter((row) => row.id === rate.id);
+  assert.ok(Date.parse(rateRow.payload.retryAt) > Date.now() + 60 * 1000);
   for (let i = 1; i < push.MAX_ATTEMPTS; i += 1) await push.ackLetterboxdPush(userId, [{ id: rate.id, ok: false, error: 'csrf' }]);
-  ({ items } = await push.pendingLetterboxdPush(userId, { settleMs: 0 }));
+  ({ items } = await push.pendingLetterboxdPush(userId, { settleMs: 0, now: Date.now() + 7 * 60 * 60 * 1000 }));
   assert.deepEqual(items.map((item) => item.action), ['like', 'review']);
   const view = await push.letterboxdPushView(account);
   assert.equal(view.failed, 2);
@@ -104,6 +111,15 @@ test('envío a Letterboxd: cola, confirmación y sin duplicados al volver por el
 
   // Reseña borrada antes de salir: se quita de la cola.
   assert.equal(await push.cancelLetterboxdPush(userId, 'review', 'commentId', comment.id), 1);
+
+  // «Enviar ahora»: lo fallido vuelve a pendiente y nada espera margen ni reintento.
+  await push.enqueueLetterboxdPush(userId, { action: 'like', tmdbId: 872585, mediaType: 'movie', payload: { liked: true } });
+  // released = todo lo que queda en cola, incluido lo recién devuelto a pendiente.
+  assert.deepEqual(await push.releaseLetterboxdPush(userId), { retried: 2, released: 4 });
+  ({ items } = await push.pendingLetterboxdPush(userId));
+  assert.deepEqual(items.map((item) => item.action).sort(), ['like', 'like', 'rate', 'watchlist']);
+  assert.ok(items.every((item) => item.attempts === 0 && !('releasedAt' in item)));
+  assert.equal((await push.letterboxdPushView(account)).failed, 0);
 
   // Vuelta por el RSS: el visionado enviado (2026-11-29) no se duplica aunque
   // en UTC sea del 28, y la reseña escrita aquí no se crea otra vez.

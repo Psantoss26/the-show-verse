@@ -48,7 +48,7 @@ function leadActivity(users, actions, latestAt) {
  * sino el @usuario de la persona más reciente («+N» si hay más) y `FeedMarks`
  * con lo que hizo ella, no la suma de todas.
  */
-function PosterTile({ media, users, actions, latestAt, tz, onOpen, entrance }) {
+function PosterTile({ storyKey, media, users, actions, latestAt, tz, onOpen, entrance }) {
   const line = summarizeActions(actions, { people: users.length });
   const { lead, ownActions, ownLatest } = leadActivity(users, actions, latestAt);
   return (
@@ -56,6 +56,7 @@ function PosterTile({ media, users, actions, latestAt, tz, onOpen, entrance }) {
       <button
         type="button"
         onClick={onOpen}
+        data-story-ring={storyKey}
         aria-label={`${media.title}: ${line}${line ? ", " : ""}${whenLabel(latestAt, tz)}${listMarksLabel(ownActions)}`}
         title={media.title}
         className="group group/link block w-full text-left focus-visible:outline-none"
@@ -86,7 +87,7 @@ function PosterTile({ media, users, actions, latestAt, tz, onOpen, entrance }) {
  * En pantallas grandes (xl, y más en 2xl: monitores 2K) crece el cartel, el
  * texto y las caras, para que la fila no se quede pequeña en tanto ancho.
  */
-function ListRow({ media, users, actions, milestone, latestAt, tz, onOpen, entrance }) {
+function ListRow({ storyKey, media, users, actions, milestone, latestAt, tz, onOpen, entrance }) {
   const line = summarizeActions(actions, { people: users.length });
   const { lead, ownActions, ownLatest } = leadActivity(users, actions, latestAt);
   return (
@@ -94,6 +95,7 @@ function ListRow({ media, users, actions, milestone, latestAt, tz, onOpen, entra
       <button
         type="button"
         onClick={onOpen}
+        data-story-ring={storyKey}
         aria-label={`${media.title}: ${line}${line ? ", " : ""}${whenLabel(latestAt, tz)}${listMarksLabel(ownActions)}`}
         className="group/link flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors xl:gap-4 xl:px-4 xl:py-3 2xl:py-3.5 hover:bg-white/[0.04] focus-visible:bg-white/[0.06] focus-visible:outline-none"
       >
@@ -133,6 +135,7 @@ function TitleGrid({ stories, tz, onOpenStory, layout }) {
           milestone={story.milestone}
           latestAt={story.latestAt}
           tz={tz}
+          storyKey={story.key}
           onOpen={() => onOpenStory(story.key)}
         />
       ))}
@@ -180,6 +183,7 @@ function PersonSections({ people, tz, onOpenStory, onOpenPerson, layout }) {
                   milestone={actions.find((a) => a.milestone)?.milestone || null}
                   latestAt={actions[0].activityAt}
                   tz={tz}
+                  storyKey={key}
                   onOpen={() => onOpenStory(key)}
                 />
               ))}
@@ -217,6 +221,7 @@ function TimeSections({ sections, tz, onOpenStory, layout }) {
                 milestone={action.milestone}
                 latestAt={action.activityAt}
                 tz={tz}
+                storyKey={mediaKey(action.media)}
                 onOpen={() => onOpenStory(mediaKey(action.media))}
               />
             ))}

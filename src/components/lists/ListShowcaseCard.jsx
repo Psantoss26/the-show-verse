@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ListVideo } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import PosterFadeIn from "@/components/details/PosterFadeIn";
 import Avatar from "@/components/ui/Avatar";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import PosterStack from "@/components/details/PosterStack";
@@ -78,12 +78,13 @@ function PosterRow({ posters, loading, pulse, alt }) {
           key={`${src}-${index}`}
           className="relative aspect-[2/3] w-[calc((100%-4*0.375rem)/5)] overflow-hidden rounded-card"
         >
-          {/* Solo la imagen: sin marco, fondo ni sombra que dibujen un borde. */}
-          <OptimizedImage
+          {/* Solo la imagen: sin marco, fondo ni sombra que dibujen un borde.
+              Entra con fundido al tenerla descargada (PosterFadeIn). */}
+          <PosterFadeIn
             src={src}
             alt={`${alt}: título ${index + 1}`}
-            loading="lazy"
-            className="block h-full w-full object-cover"
+            className="h-full w-full"
+            imgClassName="block h-full w-full object-cover"
           />
         </div>
       ))}
