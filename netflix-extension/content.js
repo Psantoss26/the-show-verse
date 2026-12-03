@@ -136,7 +136,12 @@
     const title = sig.mainTitle;
     // El usuario ya corrigió esto como «no había ninguna ficha»: ni se consulta.
     if (D.isLearnedNotATitle(learnedNotATitle, platformId, sig.showName || title)) return;
-    const key = `${platformId}:browse:${sig.showName || title}:${sig.season ?? ""}:${sig.episode ?? ""}`;
+    // El año, el tipo y el título original van en la clave: si los metadatos de
+    // Netflix llegan después de resolver sin ellos (tardan más de la espera), la
+    // ficha se resuelve otra vez con ellos. Sin el año, «Orgullo y prejuicio» de
+    // 2026 se quedaba como la miniserie de 1995.
+    const key = `${platformId}:browse:${sig.showName || title}:${sig.season ?? ""}:${sig.episode ?? ""}`
+      + `:${sig.releaseYear || ""}:${sig.mediaTypeHint || ""}:${sig.originalTitle || ""}`;
     if (key === lastBrowseKey) return; // ya resuelto para esta ficha
     lastBrowseKey = key;
     try {

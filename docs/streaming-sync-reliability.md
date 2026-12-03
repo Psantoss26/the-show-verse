@@ -174,8 +174,12 @@ Rakuten TV, Atresplayer, RTVE Play, Pluto TV y Apple TV+
   en el reproductor, y los añade con `applyDetailMetadata`: año (también en
   series, que el servidor solo usa para descartar las que no se emitían ese
   año), tipo seguro y `originalTitle` si difiere del de la ficha
-  («Vacaciones» → «The Holiday»). Espera hasta 6 s; sin metadatos se resuelve
-  con la ficha. El servidor lo usa para **confirmar**: entre los exactos gana el
+  («Vacaciones» → «The Holiday»). En las series Netflix no pone `video.year`:
+  el año va en cada temporada (`seasons[].year`) y vale el de la primera
+  (`videoYear`, también en el reproductor). Espera hasta 6 s; sin metadatos se
+  resuelve con la ficha, y si llegan después se resuelve otra vez con ellos (el
+  año, el tipo y el original van en la clave que evita repetir la consulta).
+  El servidor lo usa para **confirmar**: entre los exactos gana el
   que casa con él (`matchesOriginalTitle`: original de TMDb, localizado o sin el
   paréntesis final), también entre película y serie homónimas; y si lo resuelto
   por el texto no casa, se busca por el original y un resultado exacto de ese

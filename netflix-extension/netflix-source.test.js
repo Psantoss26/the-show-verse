@@ -192,6 +192,19 @@ test("parseDetailMetadata: una serie vale sin episodio en curso", () => {
   assert.equal(N.parseDetailMetadata({}, "1"), null);
 });
 
+test("una serie sin `video.year` lleva el año de su primera temporada", () => {
+  // Así responde Netflix para «Orgullo y prejuicio» (2026): el año solo va en la temporada.
+  const pride = { video: { type: "show", title: "Orgullo y prejuicio", seasons: [{ title: "Miniserie", year: 2026, episodes: [] }] } };
+  const meta = N.parseDetailMetadata(pride, "81737965");
+  assert.equal(meta.year, 2026);
+  assert.equal(N.applyDetailMetadata({ mainTitle: "Orgullo y prejuicio" }, meta).releaseYear, 2026);
+  const long = { video: { type: "show", title: "Dark", seasons: [{ year: 2019 }, { year: 2017 }, { year: 2020 }] } };
+  assert.equal(N.parseDetailMetadata(long, "80100172").year, 2017);
+  const playing = { video: { ...SHOW.video, year: undefined, seasons: SHOW.video.seasons.map((s, i) => ({ ...s, year: 2016 + i })) } };
+  assert.equal(N.parseMetadata(playing, SHOW.video.currentEpisode).year, 2016);
+  assert.equal(N.parseDetailMetadata({ video: { type: "show", title: "X", seasons: [{ year: 0 }] } }, "1").year, null);
+});
+
 test("applyDetailMetadata: «Vacaciones» lleva el año y el título original «The Holiday»", () => {
   const sig = { mainTitle: "Vacaciones" };
   const out = N.applyDetailMetadata(sig, { type: "movie", title: "The Holiday", year: 2006 });

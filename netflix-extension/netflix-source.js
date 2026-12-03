@@ -126,10 +126,22 @@
    * de más antes (especiales: el «93» de «My Hero Academia» es el T5·E1), es la
    * única que acierta.
    */
+  // Año del vídeo. En las series Netflix no lo pone en `video.year` sino en cada
+  // temporada (`seasons[].year`): vale el de la primera, que es el que se
+  // compara con el estreno en TMDb («Orgullo y prejuicio» de 2026 → 2026).
+  function videoYear(video) {
+    const own = positiveInt(video?.year);
+    if (own) return own;
+    const years = (Array.isArray(video?.seasons) ? video.seasons : [])
+      .map((season) => positiveInt(season?.year))
+      .filter(Boolean);
+    return years.length ? Math.min(...years) : null;
+  }
+
   function parseMetadata(json, videoId) {
     const video = json?.video;
     if (!video || typeof video !== "object") return null;
-    const year = positiveInt(video.year);
+    const year = videoYear(video);
     if (video.type === "movie") {
       const title = cleanText(video.title);
       return title ? { type: "movie", videoId: idString(videoId) || idString(video.id), title, year } : null;
@@ -211,7 +223,7 @@
     if (meta) return meta;
     const video = json?.video;
     const showTitle = video?.type === "show" ? cleanText(video.title) : "";
-    return showTitle ? { type: "show", videoId: idString(videoId), showTitle, year: positiveInt(video.year) } : null;
+    return showTitle ? { type: "show", videoId: idString(videoId), showTitle, year: videoYear(video) } : null;
   }
 
   /**
