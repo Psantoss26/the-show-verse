@@ -4581,6 +4581,21 @@ html:has([data-embedded-details])::-webkit-scrollbar {
   background: #0a0a0a;
   touch-action: none;
 }
+/* El póster de la tarjeta tocada donde irá la portada de la ficha
+   (MobileHeroCover): pegado arriba, a todo el ancho, 2:3, con el mismo
+   sobrebarrido (1.02) desde arriba y fundido abajo con la superficie. */
+[data-details-tap-shell-poster] {
+  position: absolute;
+  top: 0;
+  left: -1vw;
+  width: 102vw;
+  height: 153vw;
+  object-fit: cover;
+  object-position: center bottom;
+  transform-origin: top center;
+  -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+}
 
 /* Recorrido de una lista en escritorio: conservar la ficha saliente durante
    la carga, luego intercambiar sus superficies sin una cortina oscura. */

@@ -40,6 +40,7 @@ import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef
 import { usePathname } from 'next/navigation'
 
 import { PEEK_HANDOFF_TARGET_ATTR, isPeekHandoffTarget } from '@/lib/navigation/peekHandoff'
+import { isDetailsTapShellTarget } from '@/lib/navigation/detailsTapShell'
 
 // Modo 'compact': la barra de stats del marcador se oculta hasta el scroll
 // (con el mismo disparador que lo secundario). No con `display: none`: se
@@ -1320,9 +1321,11 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
     // Llegada desde la vista previa de pulsación larga (MobileTitlePeek): la
     // tarjeta flotante ya está enseñando esta portada encima, en este mismo
     // sitio, y se desvanece sobre ella. Sin entrada ni fundido propios: si
-    // no, durante el relevo se vería la portada a medio entrar debajo.
+    // no, durante el relevo se vería la portada a medio entrar debajo. Igual
+    // al llegar tocando una tarjeta: la capa instantánea (detailsTapShell)
+    // enseña el póster de la tarjeta encima y se funde sobre esta portada.
     const pathname = usePathname()
-    const [peekHandoff] = useState(() => !inPanel && isPeekHandoffTarget(pathname))
+    const [peekHandoff] = useState(() => !inPanel && (isPeekHandoffTarget(pathname) || isDetailsTapShellTarget(pathname)))
 
     useLayoutEffect(() => {
         const img = highRef.current
