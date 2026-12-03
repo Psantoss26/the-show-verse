@@ -2979,6 +2979,13 @@ html[data-android-app] {
   --sv-safe-bottom: var(--sv-android-bottom, env(safe-area-inset-bottom, 0px));
 }
 
+/* Piezas que solo existen en la web (p. ej. la extensión del navegador en
+   Ajustes → Conexiones): ocultas en la app desde el primer pintado, antes de
+   que React sepa que está dentro de ella. */
+html[data-android-app] .sv-web-only {
+  display: none;
+}
+
 /* ALTO MÁXIMO DE LOS MODALES CENTRADOS (botones de acción de las fichas,
    episodios agrupados del Historial…): nunca rozan los bordes de la pantalla.
    Dejan arriba y abajo un margen que crece con el alto disponible (7 % del

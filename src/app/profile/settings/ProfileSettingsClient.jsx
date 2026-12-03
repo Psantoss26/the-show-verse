@@ -34,13 +34,11 @@ import {
   Gauge,
   User,
   Bell,
-  Layers,
   Plus,
   ChevronRight,
   Radar,
   Database,
   Link2,
-  Chrome,
   Unlink,
   AtSign,
   ImageIcon,
@@ -72,7 +70,6 @@ import useEntitlements from "@/hooks/useEntitlements";
 import { planName } from "@/lib/billing/plans";
 import LetterboxdConnectionCard from "@/components/settings/LetterboxdConnectionCard";
 import { pairDevice, pairSyncApp, readSyncStatus, useAndroidStatusBarMode, useSyncStatus } from "@/lib/android/appBridge";
-import { buildSyncPairLinks } from "@/lib/android/syncPairLink";
 import { useTranslation } from "@/lib/i18n";
 import {
   getPlexConnection,
@@ -89,6 +86,7 @@ import {
 } from "@/lib/ui/phoneScoreboardScores";
 import PhoneScoresEditor from "@/components/settings/PhoneScoresEditor";
 import SettingsGlassModal from "@/components/settings/SettingsGlassModal";
+import ExtensionConnectModal from "@/components/settings/ExtensionConnectModal";
 
 const GLASS_SURFACE =
   "relative overflow-hidden border border-white/[0.08] bg-black/40 shadow-2xl shadow-black/40 backdrop-blur-xl before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-br before:from-white/[0.08] before:via-white/[0.02] before:to-transparent";
@@ -224,28 +222,6 @@ async function detectNetflixExtension() {
   const bridge = await pingExtensionBridge(700);
   if (!bridge) return { installed: false, version: "" };
   return { installed: true, version: String(bridge.version || "") };
-}
-
-function TSVSyncAndroidIcon({ className = "h-10 w-10" }) {
-  return (
-    <svg
-      viewBox="0 0 48 48"
-      className={`drop-shadow-[0_2px_10px_rgba(234,179,8,0.35)] transition-transform duration-300 group-hover:scale-110 ${className}`}
-    >
-      {/* Órbita "verse" oficial en ámbar (#EAB308) */}
-      <circle
-        cx="24"
-        cy="24"
-        r="19"
-        stroke="#EAB308"
-        strokeWidth="3.8"
-        fill="none"
-        strokeLinecap="round"
-      />
-      {/* Triángulo de reproducción (Play) nítido y audaz */}
-      <path d="M19.5 15 L19.5 33 L33.5 24 Z" fill="#EAB308" />
-    </svg>
-  );
 }
 
 function SettingsBackground() {
@@ -1900,16 +1876,10 @@ function ProfileSettingsClient() {
   const [connectedEmail, setConnectedEmail] = useState("");
   // Esperando a que el usuario instale la extensión desde la Chrome Web Store.
   const [awaitingInstall, setAwaitingInstall] = useState(false);
-  // Emparejamiento de la sincronización de streaming. Dos caminos:
-  //  - Dentro de la app de Android: se pasa el token al nativo por el puente.
-  //  - En el navegador o la PWA: enlace a The Show Verse Sync (ver
-  //    lib/android/syncPairLink). `link` abre la app; `copyLink` es el que se copia.
-  const [androidPair, setAndroidPair] = useState({
-    loading: false,
-    link: "",
-    copyLink: "",
-    error: "",
-  });
+  // Vinculación de The Show Verse Sync integrada en la app de Android: el token
+  // se pasa al nativo por el puente. Fuera de la app no hay nada que vincular
+  // aquí: The Show Verse Sync es la extensión del navegador.
+  const [androidPair, setAndroidPair] = useState({ loading: false, error: "" });
   const {
     inApp: inAndroidApp,
     status: androidSyncStatus,
@@ -1936,7 +1906,8 @@ function ProfileSettingsClient() {
   }, [activeTab, inAndroidApp]);
 
   const handlePairAndroid = useCallback(async () => {
-    setAndroidPair({ loading: true, link: "", copyLink: "", error: "" });
+    if (!inAndroidApp) return;
+    setAndroidPair({ loading: true, error: "" });
     try {
       const res = await fetch("/api/netflix/pair-mobile", {
         method: "POST",
@@ -1951,35 +1922,19 @@ function ProfileSettingsClient() {
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
 
-      // Dentro de la app no hay deep link que valga: el token se guarda en el
-      // nativo directamente, sin salir de la pantalla. Si la app le cedió la
-      // sincronización a The Show Verse Sync, el token es para Sync.
-      if (inAndroidApp) {
-        const ok = androidSyncStatus?.delegatedToSyncApp
-          ? pairSyncApp(json.syncToken, origin)
-          : pairDevice(json.syncToken, origin);
-        setAndroidPair({
-          loading: false,
-          link: "",
-          copyLink: "",
-          error: ok ? "" : "No se pudo guardar el emparejamiento en la app.",
-        });
-        refreshAndroidSync();
-        return;
-      }
-
-      const links = buildSyncPairLinks(json.syncToken, origin);
-      setAndroidPair({ loading: false, link: links.open, copyLink: links.copy, error: "" });
-      // Abre The Show Verse Sync (mismo dispositivo). Si no está instalada, el
-      // enlace no hará nada y el usuario puede copiarlo tras instalarla.
-      if (typeof window !== "undefined") window.location.href = links.open;
-    } catch (err) {
+      // El token se guarda en el nativo directamente, sin salir de la
+      // pantalla. Si la app le cedió la sincronización a la app aparte de
+      // The Show Verse Sync, el token es para ella.
+      const ok = androidSyncStatus?.delegatedToSyncApp
+        ? pairSyncApp(json.syncToken, origin)
+        : pairDevice(json.syncToken, origin);
       setAndroidPair({
         loading: false,
-        link: "",
-        copyLink: "",
-        error: err?.message || "Error al emparejar.",
+        error: ok ? "" : "No se pudo guardar el emparejamiento en la app.",
       });
+      refreshAndroidSync();
+    } catch (err) {
+      setAndroidPair({ loading: false, error: err?.message || "Error al emparejar." });
     }
   }, [inAndroidApp, androidSyncStatus?.delegatedToSyncApp, refreshAndroidSync]);
 
@@ -2829,110 +2784,24 @@ function ProfileSettingsClient() {
                   transition={{ duration: 0.25 }}
                   className="space-y-6"
                 >
-                  {/* Streaming sync Connection (principal) */}
-                  <div className={`${GLASS_PANEL} rounded-3xl p-5 sm:p-6 flex flex-col gap-5`}>
-                    <div className="flex flex-row items-start justify-between gap-4 sm:items-center sm:gap-5">
+                  {/* The Show Verse Sync: UNA sola integración, presentada según
+                      la plataforma. En la web es la extensión del navegador; en
+                      la app de Android es la sincronización integrada en la app
+                      (sin extensión posible ahí). `sv-web-only` la oculta en la
+                      app antes de hidratar, para que no asome la de la web. */}
+                  {inAndroidApp ? (
+                    <div className={`${GLASS_PANEL} rounded-3xl p-5 sm:p-6 flex flex-col gap-4`}>
                       <div className="flex items-start gap-4 min-w-0">
-                        <div className="shrink-0 h-12 w-12 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-all duration-300">
-                          <Layers className="h-8 w-8" aria-hidden="true" />
+                        <div className="shrink-0 h-12 w-12 flex items-center justify-center">
+                          <img src="/logo-tsv-sync.png" alt="" className="h-10 w-10 object-contain" />
                         </div>
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-base font-extrabold text-white tracking-wide">Plataformas de streaming</h3>
-                            {isNetflixConnected ? (
-                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center gap-1">
-                                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                Sincronizado
-                              </span>
-                            ) : (
-                              <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
-                                Automático
-                              </span>
-                            )}
-                            {extensionVersion && (
-                              <span
-                                className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-300 font-mono tracking-normal"
-                                title="Versión de la extensión instalada en este navegador"
-                              >
-                                Extensión {extensionVersion}
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-1 hidden sm:block text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                            {isNetflixConnected
-                              ? `Vinculado como ${netflixAccountInfo.email}. Sincroniza la reproducción de servicios compatibles y recupera los envíos pendientes al volver la conexión.`
-                              : "Vincula la extensión para sincronizar lo que reproduces en servicios compatibles de este navegador. No necesitas tener Netflix."}
-                          </p>
-                        </div>
-                      </div>
-                      {isNetflixConnected ? (
-                        <button data-online-only="true"
-                          type="button"
-                          onClick={handleDisconnectNetflix}
-                          aria-label="Desconectar"
-                          title="Desconectar"
-                          className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center self-start sm:self-auto shrink-0"
-                        >
-                          <Unlink className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                          <span className="hidden sm:inline">Desconectar</span>
-                        </button>
-                      ) : (
-                        <button data-online-only="true"
-                          type="button"
-                          onClick={handleConnectNetflix}
-                          aria-label="Conectar"
-                          title="Conectar"
-                          className="min-h-10 px-3 sm:px-5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-xs sm:text-sm font-bold text-emerald-300 transition flex items-center justify-center self-start sm:self-auto shrink-0"
-                        >
-                          <Link2 className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                          <span className="hidden sm:inline">Conectar</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <PlatformBadges
-                      activeId={isNetflixConnected ? netflixAccountInfo?.metadata?.lastPlatform || null : null}
-                      className="pl-16"
-                    />
-
-                    {/* Corrección de detecciones de la EXTENSIÓN: para las que ya
-                        no tienen notificación a la vista. Las del móvil tienen
-                        su registro en la app (The Show Verse Sync). */}
-                    <Link
-                      href="/detections"
-                      className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3 transition hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
-                    >
-                      <Radar className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold text-white">Detecciones del navegador</span>
-                        <span className="block text-xs leading-relaxed text-zinc-400">
-                          Revisa los títulos que detectó la extensión y corrige los que no eran correctos.
-                        </span>
-                      </span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
-                    </Link>
-                  </div>
-
-                  {/* App companion de Android: Tarjeta independiente */}
-                  <div className={`${GLASS_PANEL} rounded-3xl p-5 sm:p-6 flex flex-col gap-4`}>
-                    <div className="flex flex-row items-start justify-between gap-4 sm:items-center sm:gap-5">
-                      <div className="flex items-start gap-4 min-w-0">
-                        <div className="shrink-0 h-12 w-12 flex items-center justify-center group-hover:scale-105 transition-all duration-300">
-                          <TSVSyncAndroidIcon className="h-8 w-8 sm:h-9 sm:w-9" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <h3 className="text-base font-extrabold text-white tracking-wide">
-                              The Show Verse Sync
-                            </h3>
-                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400">
-                              Android App
+                            <h3 className="text-base font-extrabold text-white tracking-wide">The Show Verse Sync</h3>
+                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
+                              Integrada en la app
                             </span>
-                            {/* Versión de la app: solo se puede saber desde dentro
-                                de ella (la pregunta el puente nativo). En el
-                                navegador no hay forma de conocer el APK instalado,
-                                así que ahí no se enseña nada en vez de inventarlo. */}
-                            {inAndroidApp && androidSyncStatus?.version && (
+                            {androidSyncStatus?.version && (
                               <span
                                 className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-300 font-mono tracking-normal"
                                 title="Versión de la app instalada en este dispositivo"
@@ -2942,36 +2811,11 @@ function ProfileSettingsClient() {
                             )}
                           </div>
                           <p className="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                            {inAndroidApp
-                              ? "Sincroniza automáticamente lo que ves en las apps oficiales de streaming de este dispositivo. Ya viene incluido en la app: solo hay que vincularlo y conceder los permisos."
-                              : "Sincroniza automáticamente lo que ves en las apps oficiales de streaming del móvil, y en ella revisas y corriges lo que detecta. Instala The Show Verse Sync y pulsa Vincular."}
+                            Sincroniza automáticamente lo que ves en las apps oficiales de streaming de este dispositivo. Ya viene incluida en la app: solo hay que vincularla y conceder los permisos.
                           </p>
                         </div>
                       </div>
-                      {/* Dentro de la app el botón vive en el panel nativo de
-                          abajo, junto al resto del estado. */}
-                      {!inAndroidApp && (
-                        <button
-                          type="button"
-                          onClick={handlePairAndroid}
-                          disabled={androidPair.loading}
-                          aria-label="Vincular app Android"
-                          title="Vincular app Android"
-                          className="min-h-10 px-3 sm:px-5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-xs sm:text-sm font-bold text-emerald-300 transition flex items-center justify-center shrink-0 disabled:opacity-60 self-start sm:self-auto"
-                        >
-                          {androidPair.loading ? (
-                            <Loader2 className="h-4 w-4 animate-spin text-emerald-400" />
-                          ) : (
-                            <>
-                              <Link2 className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                              <span className="hidden sm:inline">Vincular app Android</span>
-                            </>
-                          )}
-                        </button>
-                      )}
-                    </div>
 
-                    {inAndroidApp && (
                       <AndroidSyncPanel
                         status={androidSyncStatus}
                         onRefresh={refreshAndroidSync}
@@ -2979,44 +2823,88 @@ function ProfileSettingsClient() {
                         pairing={androidPair.loading}
                         error={androidPair.error}
                       />
-                    )}
-
-                    {!inAndroidApp && androidPair.error && (
-                      <p className="text-xs text-red-400 bg-red-500/5 border border-red-500/20 p-2.5 rounded-xl">
-                        {androidPair.error}
-                      </p>
-                    )}
-
-                    {!inAndroidApp && androidPair.link && (
-                      <div className="space-y-2 pt-2 border-t border-white/5">
-                        <p className="text-xs text-emerald-300 font-semibold">
-                          Emparejamiento generado. Si la app no se abrió sola, usa el enlace:
-                        </p>
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <a
-                            href={androidPair.link}
-                            className="min-h-9 px-3.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-xs font-bold text-emerald-200 transition flex items-center"
-                          >
-                            Abrir app
-                          </a>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (navigator?.clipboard) {
-                                navigator.clipboard.writeText(androidPair.copyLink || androidPair.link);
-                              }
-                            }}
-                            className="min-h-9 px-3.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-bold text-zinc-300 transition"
-                          >
-                            Copiar enlace
-                          </button>
+                    </div>
+                  ) : (
+                    <div className={`sv-web-only ${GLASS_PANEL} rounded-3xl p-5 sm:p-6 flex flex-col gap-5`}>
+                      <div className="flex flex-row items-start justify-between gap-4 sm:items-center sm:gap-5">
+                        <div className="flex items-start gap-4 min-w-0">
+                          <div className="shrink-0 h-12 w-12 flex items-center justify-center">
+                            <img src="/logo-tsv-sync.png" alt="" className="h-10 w-10 object-contain" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <h3 className="text-base font-extrabold text-white tracking-wide">The Show Verse Sync</h3>
+                              {isNetflixConnected ? (
+                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center gap-1">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                  Conectada
+                                </span>
+                              ) : (
+                                <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
+                                  Sin conectar
+                                </span>
+                              )}
+                              <span
+                                className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-300 tracking-normal"
+                                title={extensionVersion ? "Versión de la extensión instalada en este navegador" : undefined}
+                              >
+                                Extensión{extensionVersion ? <span className="font-mono"> {extensionVersion}</span> : null}
+                              </span>
+                            </div>
+                            <p className="mt-1 hidden sm:block text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                              {isNetflixConnected
+                                ? `Vinculada como ${netflixAccountInfo.email}. Sincroniza lo que reproduces en servicios compatibles de este navegador y recupera los envíos pendientes al volver la conexión.`
+                                : "Extensión del navegador que sincroniza lo que reproduces en servicios compatibles. Instálala y vincúlala con tu cuenta; no necesitas tener Netflix."}
+                            </p>
+                          </div>
                         </div>
-                        <p className="text-[10px] text-zinc-500 leading-relaxed">
-                          El enlace contiene un token de sincronización propio del móvil; no afecta a la extensión del navegador.
-                        </p>
+                        {isNetflixConnected ? (
+                          <button data-online-only="true"
+                            type="button"
+                            onClick={handleDisconnectNetflix}
+                            aria-label="Desconectar"
+                            title="Desconectar"
+                            className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center self-start sm:self-auto shrink-0"
+                          >
+                            <Unlink className="h-4 w-4 sm:hidden" aria-hidden="true" />
+                            <span className="hidden sm:inline">Desconectar</span>
+                          </button>
+                        ) : (
+                          <button data-online-only="true"
+                            type="button"
+                            onClick={handleConnectNetflix}
+                            aria-label="Conectar"
+                            title="Conectar"
+                            className="min-h-10 px-3 sm:px-5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-xs sm:text-sm font-bold text-emerald-300 transition flex items-center justify-center self-start sm:self-auto shrink-0"
+                          >
+                            <Link2 className="h-4 w-4 sm:hidden" aria-hidden="true" />
+                            <span className="hidden sm:inline">Conectar</span>
+                          </button>
+                        )}
                       </div>
-                    )}
-                  </div>
+
+                      <PlatformBadges
+                        activeId={isNetflixConnected ? netflixAccountInfo?.metadata?.lastPlatform || null : null}
+                        className="pl-16"
+                      />
+
+                      {/* Corrección de detecciones de la extensión: para las que
+                          ya no tienen notificación a la vista. */}
+                      <Link
+                        href="/detections"
+                        className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3 transition hover:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+                      >
+                        <Radar className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden="true" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-bold text-white">Detecciones del navegador</span>
+                          <span className="block text-xs leading-relaxed text-zinc-400">
+                            Revisa los títulos que detectó la extensión y corrige los que no eran correctos.
+                          </span>
+                        </span>
+                        <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  )}
 
                   {/* Plex Connection */}
                   <div className={`${GLASS_PANEL} rounded-3xl p-5 sm:p-6 flex flex-row items-start justify-between gap-4 sm:items-center sm:gap-5`}>
@@ -3246,158 +3134,20 @@ function ProfileSettingsClient() {
         </div>
       </div>
 
-      {/* Modal de Conexión a Netflix */}
-      <AnimatePresence>
-        {showNetflixModal && (
-          <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => !connectLoading && setShowNetflixModal(false)}
-              className="absolute inset-0 bg-black/85 backdrop-blur-md"
-            />
-
-            {/* Modal Content */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative overflow-hidden border border-red-500/20 bg-zinc-950/95 text-white max-w-md w-full rounded-[2rem] p-6 sm:p-8 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.8)] z-10"
-            >
-              {/* Decorative side bar */}
-              <div className="absolute top-0 left-0 w-full h-1 bg-[#E50914]" />
-
-              {awaitingInstall ? (
-                <div className="py-6 flex flex-col items-center text-center font-sans">
-                  <div className="rounded-2xl h-12 w-12 flex items-center justify-center bg-red-500/10 text-red-400 mb-5">
-                    <Chrome className="h-6 w-6" />
-                  </div>
-                  <h3 className="text-lg font-black text-white leading-tight">
-                    Instala la extensión oficial
-                  </h3>
-                  <p className="mt-3 text-xs leading-relaxed text-zinc-400">
-                    {NETFLIX_EXTENSION_INSTALL_URL
-                      ? "Te hemos abierto la Chrome Web Store en una pestaña nueva. Pulsa «Añadir a Chrome» y, en cuanto se instale, continuaremos la conexión automáticamente — no tienes que hacer nada más aquí."
-                      : "La extensión oficial todavía no está publicada en la Chrome Web Store. Configura NEXT_PUBLIC_NETFLIX_EXTENSION_ID (o NEXT_PUBLIC_NETFLIX_EXTENSION_URL) para habilitar la instalación de un clic."}
-                  </p>
-                  <div className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-zinc-300">
-                    <Loader2 className="h-4 w-4 animate-spin text-red-500" />
-                    Esperando la instalación…
-                  </div>
-                  <div className="mt-6 flex w-full flex-col gap-3 sm:flex-row">
-                    <button
-                      type="button"
-                      onClick={() => setShowNetflixModal(false)}
-                      className="flex-1 min-h-11 items-center justify-center rounded-xl bg-white/5 text-xs sm:text-sm font-bold text-white transition hover:bg-white/10"
-                    >
-                      Cancelar
-                    </button>
-                    {NETFLIX_EXTENSION_INSTALL_URL && (
-                      <button
-                        type="button"
-                        onClick={openNetflixExtensionInstall}
-                        className="inline-flex flex-1 min-h-11 items-center justify-center rounded-xl bg-red-600 text-xs sm:text-sm font-bold text-white transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
-                      >
-                        Abrir Chrome Web Store
-                      </button>
-                    )}
-                  </div>
-                </div>
-              ) : connectLoading ? (
-                <div className="py-8 flex flex-col items-center text-center">
-                  <div className="relative flex items-center justify-center mb-6">
-                    <Loader2 className="h-12 w-12 animate-spin text-red-500" />
-                    <img src="/netflix.png" alt="" className="absolute h-5 w-5 object-contain" />
-                  </div>
-                  <h3 className="text-lg font-bold text-white tracking-wide font-sans">
-                    Estableciendo integración
-                  </h3>
-                  
-                  <div className="mt-6 w-full space-y-4 text-left bg-white/[0.02] border border-white/5 rounded-2xl p-4 font-sans">
-                    <div className="flex items-center gap-3 text-xs">
-                      <div className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border ${
-                        connectStep > 0 ? "bg-emerald-500 border-emerald-500 text-black font-bold" : "border-red-500 text-red-500"
-                      }`}>
-                        {connectStep > 0 ? "✓" : "●"}
-                      </div>
-                      <span className={connectStep === 0 ? "text-white font-bold" : "text-zinc-400"}>
-                        Comprobando la extensión de The Show Verse...
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs">
-                      <div className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border ${
-                        connectStep > 1 ? "bg-emerald-500 border-emerald-500 text-black font-bold" : connectStep === 1 ? "border-red-500 text-red-500" : "border-white/10 text-zinc-600"
-                      }`}>
-                        {connectStep > 1 ? "✓" : "●"}
-                      </div>
-                      <span className={connectStep === 1 ? "text-white font-bold" : connectStep < 1 ? "text-zinc-600" : "text-zinc-400"}>
-                        Cuenta vinculada: {connectedEmail || "tu cuenta"}. Autorizando sincronización...
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs">
-                      <div className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border ${
-                        connectStep > 2 ? "bg-emerald-500 border-emerald-500 text-black font-bold" : connectStep === 2 ? "border-red-500 text-red-500" : "border-white/10 text-zinc-600"
-                      }`}>
-                        {connectStep > 2 ? "✓" : "●"}
-                      </div>
-                      <span className={connectStep === 2 ? "text-white font-bold" : connectStep < 2 ? "text-zinc-600" : "text-zinc-400"}>
-                        Activando sincronización automática en la extensión...
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-xs">
-                      <div className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border ${
-                        connectStep > 3 ? "bg-emerald-500 border-emerald-500 text-black font-bold" : connectStep === 3 ? "border-red-500 text-red-500" : "border-white/10 text-zinc-600"
-                      }`}>
-                        {connectStep > 3 ? "✓" : "●"}
-                      </div>
-                      <span className={connectStep === 3 ? "text-white font-bold" : connectStep < 3 ? "text-zinc-600" : "text-zinc-400"}>
-                        ¡Sincronización configurada con éxito!
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-5">
-                  {connectError && (
-                    <div className="space-y-4 text-center font-sans">
-                      <div className="rounded-2xl shrink-0 h-12 w-12 flex items-center justify-center bg-red-500/10 text-red-400 ring-red-500/20 mx-auto">
-                        <img src="/netflix.png" alt="Netflix" className="h-6 w-6 object-contain" />
-                      </div>
-                      <h3 className="text-lg font-black text-white leading-tight">
-                        Error al conectar Netflix
-                      </h3>
-                      <p className="text-xs text-red-400 bg-red-500/5 border border-red-500/20 p-3 rounded-xl leading-relaxed">
-                        {connectError}
-                      </p>
-                      <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-                        <button
-                          type="button"
-                          onClick={() => setShowNetflixModal(false)}
-                          className="flex-1 min-h-11 items-center justify-center rounded-xl bg-white/5 text-xs sm:text-sm font-bold text-white transition hover:bg-white/10"
-                        >
-                          Cancelar
-                        </button>
-                        <button data-online-only="true"
-                          type="button"
-                          onClick={handleConnectNetflix}
-                          className="flex-1 min-h-11 items-center justify-center rounded-xl bg-red-600 text-xs sm:text-sm font-bold text-white transition hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-500"
-                        >
-                          Reintentar
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+      {/* Conexión de la extensión del navegador (The Show Verse Sync). Montado
+          siempre: SettingsGlassModal anima la salida con `open`. */}
+      <ExtensionConnectModal
+        open={showNetflixModal}
+        onClose={() => setShowNetflixModal(false)}
+        awaitingInstall={awaitingInstall}
+        loading={connectLoading}
+        step={connectStep}
+        email={connectedEmail}
+        error={connectError}
+        installUrl={NETFLIX_EXTENSION_INSTALL_URL}
+        onOpenInstall={openNetflixExtensionInstall}
+        onRetry={handleConnectNetflix}
+      />
 
       <AnimatePresence>
         {showProfileNamesModal && (

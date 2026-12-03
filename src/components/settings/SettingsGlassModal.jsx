@@ -49,6 +49,8 @@ export default function SettingsGlassModal({
   closeLabel = "Cerrar",
   // Botones extra de la cabecera, antes del de cerrar (p. ej. Restablecer).
   headerActions = null,
+  // Sin botón de cerrar (p. ej. mientras una operación no se puede cortar).
+  hideClose = false,
   panelClassName = "max-w-lg",
   headerClassName = "p-6 sm:px-8 sm:pt-8",
   bodyClassName = "sv-modal-scroll-fade flex-1 overflow-y-auto p-6",
@@ -115,9 +117,11 @@ export default function SettingsGlassModal({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {headerActions}
-            <button type="button" onClick={onClose} className={SETTINGS_MODAL_ICON_BUTTON} aria-label={closeLabel}>
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            {hideClose ? null : (
+              <button type="button" onClick={onClose} className={SETTINGS_MODAL_ICON_BUTTON} aria-label={closeLabel}>
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
         <div className={bodyClassName}>{children}</div>
