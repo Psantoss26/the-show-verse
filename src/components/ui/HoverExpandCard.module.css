@@ -18,9 +18,18 @@
    reposo, los dos estados se pintan igual.
    No vuelve el borroso de la escala: al ampliarse cambia su tamaño REAL, así
    que la capa se vuelve a pintar a su tamaño nuevo, no se estira.
-   Solo donde hay hover (ratón): en táctil no hace falta y ahorra memoria. */
+   Solo donde hay hover (ratón): en táctil no hace falta y ahorra memoria.
+
+   Y SOLO CERCA DE LA PANTALLA (celda con `data-sv-near`, ver nearViewport.js) o
+   mientras está ampliada. Con todas las tarjetas de la página en capa
+   (Favoritos: ~1 200 capas entre tarjetas, sombras e indicadores) cada hover
+   obligaba a recolocarlas todas (`Layerize` de hasta 25 ms con el panel
+   lateral abierto, medido 2026-12-03) y el compositor las recorría en cada
+   fotograma: a 144-240 Hz la animación daba tirones. La marca se pone una
+   pantalla antes de que la tarjeta aparezca, así que nunca se ve el cambio. */
 @media (hover: hover) and (pointer: fine) {
-  .expand {
+  [data-sv-near] > .expand,
+  .expanded {
     will-change: transform;
   }
 }
@@ -50,7 +59,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .shadow {
+  [data-sv-near] > .shadow,
+  .shadow[data-expanded] {
     will-change: transform, opacity;
   }
 }
@@ -70,11 +80,27 @@
   z-index: var(--sv-hover-expand-z, 100);
 }
 
-/* Siempre en su capa, como la tarjeta: sin cambio de nitidez al acabar. */
+/* En su capa, como la tarjeta: sin cambio de nitidez al acabar. */
 @media (hover: hover) and (pointer: fine) {
-  .fixedOverlay {
+  [data-sv-near] > .fixedOverlay,
+  .fixedOverlay[data-expanded] {
     will-change: translate;
   }
+}
+
+/* INDICADORES DE CRISTAL OCULTOS, SIN CRISTAL NI CAPA. Las píldoras que
+   aparecen al pasar el ratón (`.sv-hover-pill`, LIQUID_GLASS_HOVER_PILL_CLIP)
+   llevan `backdrop-filter` y `will-change-transform transform-gpu`: invisibles
+   (opacidad 0) seguían siendo una capa por tarjeta y un desenfoque que Chrome
+   recalcula cada vez que cambia lo que tienen debajo (el fondo animado de las
+   páginas de usuario cambia en cada fotograma). Solo lo necesitan desde que
+   la tarjeta se amplía hasta que acaba de cerrarse (`data-expanded` del
+   overlay, que se pone al entrar y se quita al terminar el cierre), y en ese
+   tramo la píldora parte de opacidad 0: el cambio no se ve. */
+.fixedOverlay:not([data-expanded]) :global(.sv-hover-pill) {
+  backdrop-filter: none;
+  will-change: auto;
+  transform: none;
 }
 
 /* ZOOM DE LA IMAGEN (`HoverExpandZoom`): además de ampliarse la tarjeta, la

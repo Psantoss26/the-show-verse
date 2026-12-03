@@ -6005,31 +6005,24 @@ html[data-details-sequence-transition] .sv-topbar {
   position: absolute;
   aspect-ratio: 1;
   border-radius: 9999px;
-  filter: blur(120px);
   will-change: transform;
   animation-timing-function: ease-in-out, ease-out;
   animation-direction: alternate, normal;
   animation-iteration-count: infinite;
 }
-@media (min-width: 640px) {
-  .sv-upage-blob { filter: blur(150px); }
-}
 .sv-upage-blob--a {
   top: -10%; left: -5%; width: 60vw; max-width: 800px;
-  background: rgb(var(--c1) / 20%);
   animation-name: sv-upage-drift-a, sv-upage-beat;
   animation-duration: 38s, 4.8s;
 }
 .sv-upage-blob--b {
   top: 15%; right: -5%; width: 55vw; max-width: 700px;
-  background: rgb(var(--a2) / 18%);
   animation-name: sv-upage-drift-b, sv-upage-beat;
   animation-duration: 44s, 4.8s;
   animation-delay: 0s, -0.3s;
 }
 .sv-upage-blob--c {
   bottom: -10%; left: 15%; width: 65vw; max-width: 800px;
-  background: rgb(var(--c3) / 25%);
   animation-name: sv-upage-drift-c, sv-upage-beat;
   animation-duration: 52s, 4.8s;
   animation-delay: 0s, -0.6s;
@@ -6056,7 +6049,6 @@ html[data-details-sequence-transition] .sv-topbar {
     radial-gradient(40% 60% at 25% 50%, rgb(var(--a1) / 22%), transparent 70%),
     radial-gradient(35% 55% at 60% 40%, rgb(var(--a2) / 16%), transparent 70%),
     radial-gradient(30% 50% at 85% 60%, rgb(var(--a3) / 10%), transparent 70%);
-  filter: blur(40px);
   transform-origin: 50% 0;
   animation: sv-upage-aurora 24s ease-in-out infinite alternate;
   will-change: transform;
@@ -6066,7 +6058,8 @@ html[data-details-sequence-transition] .sv-topbar {
   100% { transform: translate3d(5vw, 3vh, 0) scaleY(1.12) skewX(6deg); }
 }
 
-/* APP DE ANDROID: el mismo fondo, en movimiento, sin `filter`.
+/* EL MISMO FONDO, EN MOVIMIENTO, SIN `filter` (app de Android desde
+   2026-11-28; escritorio y móvil desde 2026-12-03).
    Medido 2026-11-28 (carga de Favoritos, perfil de la app, CPU ×4): un
    elemento con `filter: blur()` que se mueve obliga a repetir el desenfoque
    EN CADA FOTOGRAMA, y el fondo, al moverse, ensucia la pantalla entera, de
@@ -6076,28 +6069,44 @@ html[data-details-sequence-transition] .sv-topbar {
    ~57 fps y 3. Con esto: ~57 fps y ~5, y la diferencia de imagen con el
    desenfoque real es ≤ 8/255 por píxel (media 0,6).
    Cómo: el desenfoque de cada mancha (un círculo de radio R con blur σ) se pinta
-   ya hecho como degradado radial en un `::before` más grande (`--blob-spread`)
-   cuyas paradas (`--bp0…7`) son el perfil del círculo convolucionado con la
-   gaussiana: R ≈ σ en el móvil (60vw y 120px) y R ≈ 1,6σ en la tableta (60vw
-   de ~800px y 150px). Siguen moviéndose `transform` y `opacity` del
-   elemento, que el compositor mueve sin repintar. La aurora ya son degradados
-   radiales suaves: basta con quitarle el `filter`. Los iconos (bokeh) conservan
-   su desenfoque: son tres pequeños en el móvil y no cambiaban la medida. */
-html[data-android-app] .sv-upage-bg {
+   ya hecho como degradado radial en un `::before` más grande (`--blob-spread`,
+   2,5σ por cada lado) cuyas paradas (`--bp0…7`) son el perfil del círculo
+   convolucionado con la gaussiana: R ≈ σ en el móvil (60vw y 120px),
+   R ≈ 1,6σ en la tableta (60vw de ~800px y 150px), R ≈ 2σ hacia 1100 px y
+   R ≈ 2,5σ desde 1280 px (manchas de 700-800 px y 150px). Siguen moviéndose
+   `transform` y `opacity` del elemento, que el compositor mueve sin repintar.
+   La aurora ya son degradados radiales suaves: basta con quitarle el
+   `filter`. Los iconos (bokeh) conservan su desenfoque: son pequeños. */
+.sv-upage-bg {
   --bp0: 0.409; --bp1: 0.38; --bp2: 0.304; --bp3: 0.209; --bp4: 0.123; --bp5: 0.062; --bp6: 0.026; --bp7: 0.009;
   --blob-spread: -122%;
+   En escritorio (2026-12-03) pasaba lo mismo a otra escala: tres manchas de
+   800 px desenfocadas 150 px en cada fotograma, y a 144-240 Hz eso no cabía
+   junto al hover de las tarjetas (el zoom se veía a tirones, sobre todo con
+   el panel lateral abierto).
 }
 @media (min-width: 640px) {
-  html[data-android-app] .sv-upage-bg {
+  .sv-upage-bg {
     --bp0: 0.722; --bp1: 0.676; --bp2: 0.553; --bp3: 0.387; --bp4: 0.229; --bp5: 0.111; --bp6: 0.044; --bp7: 0.014;
     --blob-spread: -78%;
   }
 }
-html[data-android-app] .sv-upage-blob { filter: none; background: none; }
-html[data-android-app] .sv-upage-blob--a { --blob: var(--c1); --blob-a: 0.2; }
-html[data-android-app] .sv-upage-blob--b { --blob: var(--a2); --blob-a: 0.18; }
-html[data-android-app] .sv-upage-blob--c { --blob: var(--c3); --blob-a: 0.25; }
-html[data-android-app] .sv-upage-blob::before {
+@media (min-width: 1024px) {
+  .sv-upage-bg {
+    --bp0: 0.865; --bp1: 0.822; --bp2: 0.697; --bp3: 0.51; --bp4: 0.31; --bp5: 0.152; --bp6: 0.058; --bp7: 0.017;
+    --blob-spread: -62.5%;
+  }
+}
+@media (min-width: 1280px) {
+  .sv-upage-bg {
+    --bp0: 0.956; --bp1: 0.928; --bp2: 0.83; --bp3: 0.65; --bp4: 0.418; --bp5: 0.21; --bp6: 0.078; --bp7: 0.021;
+    --blob-spread: -50%;
+  }
+}
+.sv-upage-blob--a { --blob: var(--c1); --blob-a: 0.2; }
+.sv-upage-blob--b { --blob: var(--a2); --blob-a: 0.18; }
+.sv-upage-blob--c { --blob: var(--c3); --blob-a: 0.25; }
+.sv-upage-blob::before {
   content: "";
   position: absolute;
   inset: var(--blob-spread);
@@ -6112,7 +6121,6 @@ html[data-android-app] .sv-upage-blob::before {
     rgb(var(--blob) / calc(var(--blob-a) * var(--bp7))) 87.5%,
     transparent 100%);
 }
-html[data-android-app] .sv-upage-aurora { filter: none; }
 
 /* Iconos de la página desenfocados (bokeh) que suben muy despacio */
 .sv-upage-icon {

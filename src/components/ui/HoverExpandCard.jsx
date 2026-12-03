@@ -7,6 +7,7 @@ import {
   isDrawerResizeActive,
   onDrawerResize,
 } from "@/lib/ui/drawerResizeEvents";
+import { observeNearViewport } from "@/lib/ui/nearViewport";
 
 // Tarjeta de póster que se AMPLÍA al pasar el ratón: nítida y sin vibrar.
 //
@@ -296,6 +297,7 @@ export default function HoverExpandCard({
   children,
   ...props
 }) {
+  const cellRef = useRef(null);
   const cardRef = useRef(null);
   const overlayRef = useRef(null);
   const bottomOverlayRef = useRef(null);
@@ -596,6 +598,17 @@ export default function HoverExpandCard({
     };
   }, [enabled]);
 
+  // CAPA SOLO CERCA DE LA PANTALLA. La tarjeta, su sombra y su overlay van en
+  // capa propia (`will-change`) para pintarse igual en reposo y ampliados,
+  // pero solo las celdas marcadas por `observeNearViewport` (ver el CSS
+  // module): con todas las de la página en capa, cada hover recolocaba cientos
+  // de capas y la animación daba tirones, sobre todo a alta frecuencia de
+  // refresco y con el panel lateral abierto.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    return observeNearViewport(cellRef.current);
+  }, [enabled]);
+
   // Si se desactiva con la tarjeta ampliada, vuelve a su tamaño sin animar.
   useEffect(() => {
     if (enabled) return;
@@ -620,7 +633,7 @@ export default function HoverExpandCard({
       : COLLAPSE_VARS;
 
   return (
-    <div className={`relative ${cellClassName}`} style={layerStyle}>
+    <div ref={cellRef} className={`relative ${cellClassName}`} style={layerStyle}>
       {enabled ? (
         <div ref={shadowRef} className={styles.shadow} aria-hidden="true" />
       ) : null}
