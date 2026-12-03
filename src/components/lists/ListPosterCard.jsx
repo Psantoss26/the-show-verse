@@ -162,7 +162,7 @@ export default function ListPosterCard({
 
   const content = (
     <div
-      className={`relative aspect-[2/3] w-full overflow-hidden rounded-card-poster bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/35 shadow-lg backdrop-blur-[28px] ${disableHover ? "" : LIFT_CLASS} ${className}`}
+      className={`sv-list-poster-card relative aspect-[2/3] w-full overflow-hidden rounded-card-poster bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/35 shadow-lg backdrop-blur-[28px] ${disableHover ? "" : LIFT_CLASS} ${className}`}
       style={disableHover ? undefined : LIFT_TRANSITION_STYLE}
     >
       <TmdbPoster
@@ -185,10 +185,14 @@ export default function ListPosterCard({
     </div>
   );
 
+  // Precarga del HTML de la ficha al acercarse con el ratón o el teclado. En
+  // táctil no: un toque disparaba touchstart, el mouseenter emulado y el foco
+  // (tres descargas del HTML completo) justo cuando la navegación pide su RSC,
+  // y competían con ella en la red y en el hilo principal de la WebView.
   const handlePrefetch = () => {
-    if (href && typeof window !== "undefined") {
-      fetch(href, { priority: "low" }).catch(() => {});
-    }
+    if (!href || typeof window === "undefined") return;
+    if (!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) return;
+    fetch(href, { priority: "low" }).catch(() => {});
   };
 
   if (!href) {
@@ -203,7 +207,6 @@ export default function ListPosterCard({
       onClick={handleClick}
       onMouseEnter={handlePrefetch}
       onFocus={handlePrefetch}
-      onTouchStart={handlePrefetch}
     >
       {content}
     </Link>

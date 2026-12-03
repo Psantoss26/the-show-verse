@@ -10,6 +10,9 @@
 // En el móvil el título va SIEMPRE en una fila: se mide lo que ocupa a su
 // tamaño base y, si no cabe junto a los botones, se reduce lo justo
 // (`--fit`, nunca por encima del tamaño base). En escritorio no se toca.
+// Con `fitTitle` se mide ese texto en vez del título: las páginas con pestañas
+// (Listas) pasan el más largo y así el tamaño es el mismo en todas, se entre
+// por la que se entre.
 
 "use client";
 
@@ -38,16 +41,18 @@ export default function UserPageHeading({
   accent = "red",
   actions = null,
   animate = true,
+  fitTitle = null,
 }) {
   const a = ACCENTS[accent] ?? ACCENTS.red;
   const rowRef = useRef(null);
   const titleRef = useRef(null);
   const textRef = useRef(null);
+  const measureRef = useRef(null);
 
   useLayoutEffect(() => {
     const row = rowRef.current;
     const h1 = titleRef.current;
-    const text = textRef.current;
+    const text = measureRef.current ?? textRef.current;
     if (!row || !h1 || !text) return undefined;
     const mq = window.matchMedia(MOBILE_QUERY);
     let frame = 0;
@@ -61,10 +66,12 @@ export default function UserPageHeading({
       const current = parseFloat(h1.style.getPropertyValue("--fit")) || 1;
       const natural = text.getBoundingClientRect().width / current;
       // Lo que deja la fila: su ancho menos los hermanos (botones) y el hueco.
+      // `offsetWidth` y no el rectángulo: los botones entran con escala y, a
+      // mitad de la entrada, medían menos (el título salía más grande).
       const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
       let others = 0;
       for (const child of row.children) {
-        if (child !== h1) others += child.getBoundingClientRect().width + gap;
+        if (child !== h1) others += child.offsetWidth + gap;
       }
       const available = row.clientWidth - others;
       if (natural <= 0 || available <= 0) return;
@@ -89,7 +96,7 @@ export default function UserPageHeading({
       ro.disconnect();
       mq.removeEventListener("change", fit);
     };
-  }, [title]);
+  }, [title, fitTitle]);
 
   return (
     <div className="sv-upage-heading" data-animate={animate ? "" : undefined}>
@@ -100,12 +107,22 @@ export default function UserPageHeading({
       <div ref={rowRef} className="flex items-center gap-4 md:gap-6">
         <h1
           ref={titleRef}
-          className={`min-w-0 whitespace-nowrap md:whitespace-normal text-[calc(2.75rem*var(--fit,1))] leading-[1.05] md:text-6xl md:leading-none font-black tracking-tighter pb-1 -mb-1 bg-gradient-to-r from-white from-5% ${a.grad} bg-clip-text text-transparent ${a.glow}`}
+          className={`relative min-w-0 whitespace-nowrap md:whitespace-normal text-[calc(2.75rem*var(--fit,1))] leading-[1.05] md:text-6xl md:leading-none font-black tracking-tighter pb-1 -mb-1 bg-gradient-to-r from-white from-5% ${a.grad} bg-clip-text text-transparent ${a.glow}`}
         >
           <span ref={textRef} className="inline-block">
             {title}
             <span className={a.dot}>.</span>
           </span>
+          {fitTitle ? (
+            // Medida del título más largo: fuera del flujo e invisible.
+            <span
+              ref={measureRef}
+              aria-hidden="true"
+              className="pointer-events-none invisible absolute left-0 top-0 inline-block whitespace-nowrap"
+            >
+              {fitTitle}.
+            </span>
+          ) : null}
         </h1>
         {actions}
       </div>

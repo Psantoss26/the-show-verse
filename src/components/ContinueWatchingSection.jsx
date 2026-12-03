@@ -351,76 +351,100 @@ function formatEpisodeAirDate(airDate) {
   }
 }
 
+// Ruta ya decidida para este título (de esta sección o de la caché compartida).
+function getKnownShowBackdrop(show) {
+  if (!show?.id) return null;
+  const type = mediaTypeOf(show);
+  const remembered = continueWatchingBackdropPathMemory.get(`${type}:${show.id}`);
+  if (remembered) return remembered;
+  const cacheKey = `${getBackdropCacheKey({ id: show.id, media_type: type }, type)}:continue-next`;
+  return movieBackdropCache.get(cacheKey) || null;
+}
+
 // Carga el backdrop con el mismo criterio visual de En progreso/Completadas.
+//
+// La ruta conocida se lee AL MONTAR (inicializador de `useState`), como hace
+// `useItemBackdrop` en las demás filas de backdrops. Antes el estado nacía en
+// `null` y la caché se leía en un efecto: la vista previa, que se monta en cada
+// hover, pintaba uno o dos fotogramas de shimmer antes de su imagen —ya
+// descargada— y la imagen entraba con fundido. En equipos más lentos ese hueco
+// se veía como un parpadeo del backdrop en cada hover.
 function useShowBackdrop(show) {
-  const [backdropPath, setBackdropPath] = useState(null);
-  const [ready, setReady] = useState(false);
+  const [backdropPath, setBackdropPath] = useState(() => getKnownShowBackdrop(show));
+  const [ready, setReady] = useState(() => !!getKnownShowBackdrop(show));
+  const pathRef = useRef(backdropPath);
+
+  // Dependen del título (tipo + id), no del objeto: la lista se vuelve a crear
+  // al refrescar el progreso y el efecto no debe repetirse por eso.
+  const showId = show?.id ?? null;
+  const type = show?.id ? mediaTypeOf(show) : null;
+  const showRef = useRef(show);
+  useEffect(() => {
+    showRef.current = show;
+  });
 
   useEffect(() => {
-    if (!show?.id) {
-      setBackdropPath(null);
-      setReady(false);
+    const current = showRef.current;
+    let canceled = false;
+    // Solo actualiza si la ruta CAMBIA: nunca vuelve a montar la imagen.
+    const reveal = (path) => {
+      if (canceled) return;
+      if (pathRef.current !== path) {
+        pathRef.current = path;
+        setBackdropPath(path);
+      }
+      setReady(!!path);
+    };
+
+    if (!showId || !current) {
+      reveal(null);
       return undefined;
     }
 
-    const type = mediaTypeOf(show);
     const movie = {
-      id: show.id,
+      id: showId,
       media_type: type,
-      backdrop_path: show.backdrop_path,
-      poster_path: show.poster_path,
+      backdrop_path: current.backdrop_path,
+      poster_path: current.poster_path,
     };
     const cacheKey = `${getBackdropCacheKey(movie, type)}:continue-next`;
-    const memoryKey = `${type}:${show.id}`;
+    const memoryKey = `${type}:${showId}`;
 
-    let canceled = false;
+    // Ya decidida para este título: se usa tal cual, sin volver a pedirla.
+    const known = getKnownShowBackdrop(current);
+    if (known) {
+      reveal(known);
+      return () => {
+        canceled = true;
+      };
+    }
 
-    // Resolución inmediata solo con rutas ya decididas de esta tarjeta o caché.
-    // La vista previa personalizada se usa exclusivamente en DetailModal.
-    const cached = movieBackdropCache.get(cacheKey);
-    const remembered = continueWatchingBackdropPathMemory.get(memoryKey);
-    const initial = remembered || (cached != null ? cached : null) || null;
-
-    setBackdropPath(initial);
-    setReady(!!initial);
-
-    const resolveBackdrop = async () => {
-      try {
-        const fallback =
-          (await fetchBestWatchingBackdrop(show.id, type, show.original_language)) ||
-          cached ||
-          getPreviewBackdropFallback(movie) ||
-          null;
-
-        if (fallback) {
-          movieBackdropCache.set(cacheKey, fallback);
-          continueWatchingBackdropPathMemory.set(memoryKey, fallback);
-          await preloadImage(buildImg(fallback, CONTINUE_WATCHING_BACKDROP_SIZE));
-        }
-
-        if (!canceled) {
-          setBackdropPath(fallback);
-          setReady(!!fallback);
-        }
-      } catch {
-        const fallback = cached || getPreviewBackdropFallback(movie) || null;
-        if (fallback) {
-          movieBackdropCache.set(cacheKey, fallback);
-          continueWatchingBackdropPathMemory.set(memoryKey, fallback);
-        }
-        if (!canceled) {
-          setBackdropPath(fallback);
-          setReady(!!fallback);
-        }
-      }
+    const remember = (path) => {
+      if (!path) return;
+      movieBackdropCache.set(cacheKey, path);
+      continueWatchingBackdropPathMemory.set(memoryKey, path);
     };
 
-    resolveBackdrop();
+    (async () => {
+      try {
+        const chosen =
+          (await fetchBestWatchingBackdrop(showId, type, current.original_language)) ||
+          getPreviewBackdropFallback(movie) ||
+          null;
+        remember(chosen);
+        if (chosen) await preloadImage(buildImg(chosen, CONTINUE_WATCHING_BACKDROP_SIZE));
+        reveal(chosen);
+      } catch {
+        const fallback = getPreviewBackdropFallback(movie) || null;
+        remember(fallback);
+        reveal(fallback);
+      }
+    })();
 
     return () => {
       canceled = true;
     };
-  }, [show]);
+  }, [showId, type]);
 
   return { backdropPath, ready };
 }

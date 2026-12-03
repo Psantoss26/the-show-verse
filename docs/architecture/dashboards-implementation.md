@@ -521,6 +521,14 @@ En `MainDashboardClient.jsx`, las filas del motor se pintan con el componente
   Calendario). Estas vistas previas no llevan sombra
   (`<DashboardPreviewGlass surface shadow={false} />`): con tarjetas tan bajas,
   la sombra caía ~40 px sobre la fila de abajo como una franja borrosa.
+  Ambas leen el backdrop ya decidido **al montarse** (inicializador de
+  `useState` en `useItemBackdrop` y `useShowBackdrop`), así que la imagen de la
+  vista previa aparece en el primer fotograma, sin shimmer ni fundido. Si el
+  estado naciera vacío y la caché se leyera en un efecto, cada hover pintaría
+  uno o dos fotogramas de shimmer antes de la imagen: en Continuar viendo y
+  Calendario se veía como un parpadeo en equipos más lentos (arreglado el
+  2026-12-03). `useShowBackdrop` depende del título (tipo + id), no del objeto,
+  y no vuelve a pedir una ruta ya conocida.
 - **Flechas de desplazamiento** (`showPrev`/`showNext`): aparecen al hacer hover
   sobre la fila cuando hay más contenido (`canPrev`/`canNext`).
 - Swiper con 20 tarjetas por fila, lazy de imágenes y overrides de póster/backdrop.

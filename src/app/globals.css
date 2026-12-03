@@ -3193,6 +3193,17 @@ html[data-android-app] .sv-app-flat-glass {
   backdrop-filter: none;
 }
 
+/* TARJETAS DE PÓSTER DE LISTAS Y COLECCIONES (app de Android): sin
+   `backdrop-filter`. Cada tarjeta de `ListPosterCard` (detalles de listas,
+   colecciones y listas de comunidad) lleva un desenfoque de 28 px que no se ve:
+   encima va el póster opaco o su pulso de carga. Con ~64 tarjetas montadas, la
+   WebView las desenfocaba todas en cada fotograma: al deslizar, 27-32 % de
+   fotogramas tarde en una lista de comunidad (1 % sin él) y 12-15 % en una
+   colección (5 %). */
+html[data-android-app] .sv-list-poster-card {
+  backdrop-filter: none;
+}
+
 /* PIEZAS PEQUEÑAS DE CRISTAL EN LAS SECCIONES DE LA FICHA (app de Android).
    Bajo la cabecera, la ficha de escritorio (tablet) tiene decenas de cristales
    chicos: el icono de cada título de sección (desenfoque de 40 px), las
@@ -6068,6 +6079,10 @@ html[data-details-sequence-transition] .sv-topbar {
    el contenido iba a ~34-40 fps con ~100 fotogramas tarde en 6 s; sin fondo,
    ~57 fps y 3. Con esto: ~57 fps y ~5, y la diferencia de imagen con el
    desenfoque real es ≤ 8/255 por píxel (media 0,6).
+   En escritorio (2026-12-03) pasaba lo mismo a otra escala: tres manchas de
+   800 px desenfocadas 150 px en cada fotograma, y a 144-240 Hz eso no cabía
+   junto al hover de las tarjetas (el zoom se veía a tirones, sobre todo con
+   el panel lateral abierto).
    Cómo: el desenfoque de cada mancha (un círculo de radio R con blur σ) se pinta
    ya hecho como degradado radial en un `::before` más grande (`--blob-spread`,
    2,5σ por cada lado) cuyas paradas (`--bp0…7`) son el perfil del círculo
@@ -6080,10 +6095,6 @@ html[data-details-sequence-transition] .sv-topbar {
 .sv-upage-bg {
   --bp0: 0.409; --bp1: 0.38; --bp2: 0.304; --bp3: 0.209; --bp4: 0.123; --bp5: 0.062; --bp6: 0.026; --bp7: 0.009;
   --blob-spread: -122%;
-   En escritorio (2026-12-03) pasaba lo mismo a otra escala: tres manchas de
-   800 px desenfocadas 150 px en cada fotograma, y a 144-240 Hz eso no cabía
-   junto al hover de las tarjetas (el zoom se veía a tirones, sobre todo con
-   el panel lateral abierto).
 }
 @media (min-width: 640px) {
   .sv-upage-bg {

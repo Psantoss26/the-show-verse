@@ -2770,6 +2770,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                     : source === "trakt"
                       ? "Listas de la comunidad"
                       : "Mis Listas"}
+              fitTitle="Listas de la comunidad"
               accent="purple"
               animate={statsEntry}
               description={source === "collections"
@@ -2779,7 +2780,11 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                     : "Gestiona y organiza tus listas personales."}
               actions={
 
-                personalLocked ? null : (
+                // Sin sesión en Mis listas no hay botón, pero se reserva su
+                // hueco: el título mide lo mismo en las tres pestañas.
+                personalLocked ? (
+                  <div aria-hidden="true" className="shrink-0 h-11 w-11 sm:h-12 sm:w-12" />
+                ) : (
                 <div
                   className={`shrink-0${statsEntry ? " sv-progress-pop" : ""}`}
                   style={statsEntry ? { "--sv-enter-delay": "300ms" } : undefined}
