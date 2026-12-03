@@ -44,7 +44,16 @@ export function letterboxdRetryDelayMs(attempts) {
   return Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** (n - 1));
 }
 /** Marcas internas del payload que no viajan a la extensión. */
-const INTERNAL_PAYLOAD_KEYS = ['retryAt', 'releasedAt'];
+const INTERNAL_PAYLOAD_KEYS = ['retryAt', 'releasedAt', 'leaseUntil', 'leaseBy'];
+/**
+ * Reserva de lo entregado (payload.leaseUntil / leaseBy): mientras dure, otro
+ * dispositivo (la extensión del ordenador y la app Android envían los dos) no
+ * recibe esas filas. Sin reserva, dos pasadas a la vez duplicarían entradas
+ * del diario. Si quien la tiene no confirma, caduca y vuelven a salir.
+ */
+export const LETTERBOXD_LEASE_MS = 10 * 60 * 1000;
+/** Pidió la cola hace menos de esto: cuenta como «hay quien envía». */
+const SENDER_RECENT_MS = 2 * 60 * 60 * 1000;
 const publicPayload = (payload) => {
   const out = { ...(payload || {}) };
   for (const key of INTERNAL_PAYLOAD_KEYS) delete out[key];
@@ -271,9 +280,12 @@ export function composeLetterboxdPushItems(allRows, {
 }
 
 /** Lo que la extensión tiene que enviar, en orden (ver composeLetterboxdPushItems). */
-export async function pendingLetterboxdPush(userId, { limit = BATCH_LIMIT, now = Date.now(), settleMs } = {}) {
+export async function pendingLetterboxdPush(userId, { limit = BATCH_LIMIT, now = Date.now(), settleMs, senderId = null } = {}) {
+  if (senderId) await markLetterboxdSender(senderId, now);
   const settings = letterboxdPushSettings(await getAccount(userId));
   if (!settings.enabled) return { enabled: false, items: [] };
+  const nowIso = new Date(now).toISOString();
+  const lessor = senderId || 'anon';
 
   const rows = await db
     .select()
@@ -282,7 +294,9 @@ export async function pendingLetterboxdPush(userId, { limit = BATCH_LIMIT, now =
       eq(letterboxdOutbox.userId, userId),
       eq(letterboxdOutbox.status, 'pending'),
       // Las que esperan su reintento no ocupan el lote: no frenan a las demás.
-      sql`(${letterboxdOutbox.payload}->>'retryAt' IS NULL OR (${letterboxdOutbox.payload}->>'retryAt')::timestamptz <= ${new Date(now).toISOString()}::timestamptz)`,
+      sql`(${letterboxdOutbox.payload}->>'retryAt' IS NULL OR (${letterboxdOutbox.payload}->>'retryAt')::timestamptz <= ${nowIso}::timestamptz)`,
+      // Reservadas por otro dispositivo que aún las está enviando: fuera.
+      notLeasedByOther(lessor, nowIso),
     ))
     .orderBy(asc(letterboxdOutbox.createdAt))
     .limit(limit);
@@ -308,17 +322,56 @@ export async function pendingLetterboxdPush(userId, { limit = BATCH_LIMIT, now =
     for (const row of favoriteRows) liked.add(row.tmdbId);
   }
 
+  const composed = composeLetterboxdPushItems(rows, { ratings, liked, now, ...(settleMs != null ? { settleMs } : {}) });
+  if (!composed.length) return { enabled: true, items: [] };
+
+  // Reserva atómica: si otro dispositivo se adelantó con alguna fila, esa
+  // entrada no sale en esta pasada.
+  const ids = composed.flatMap((item) => [item.id, ...(item.mergedIds || [])]);
+  const lease = JSON.stringify({ leaseUntil: new Date(now + LETTERBOXD_LEASE_MS).toISOString(), leaseBy: lessor });
+  const leasedRows = await db
+    .update(letterboxdOutbox)
+    .set({ payload: sql`${letterboxdOutbox.payload} || ${lease}::jsonb` })
+    .where(and(
+      eq(letterboxdOutbox.userId, userId),
+      eq(letterboxdOutbox.status, 'pending'),
+      inArray(letterboxdOutbox.id, ids),
+      notLeasedByOther(lessor, nowIso),
+    ))
+    .returning({ id: letterboxdOutbox.id });
+  const leased = new Set(leasedRows.map((row) => row.id));
   return {
     enabled: true,
-    items: composeLetterboxdPushItems(rows, { ratings, liked, now, ...(settleMs != null ? { settleMs } : {}) }),
+    items: composed.filter((item) => [item.id, ...(item.mergedIds || [])].every((id) => leased.has(id))),
   };
+}
+
+function notLeasedByOther(lessor, nowIso) {
+  return sql`(${letterboxdOutbox.payload}->>'leaseUntil' IS NULL OR (${letterboxdOutbox.payload}->>'leaseUntil')::timestamptz <= ${nowIso}::timestamptz OR ${letterboxdOutbox.payload}->>'leaseBy' = ${lessor})`;
+}
+
+/** Apunta en la fila del dispositivo (connected_accounts netflix) que pidió la cola. */
+async function markLetterboxdSender(accountId, now) {
+  await db
+    .update(connectedAccounts)
+    .set({ metadata: sql`coalesce(${connectedAccounts.metadata}, '{}'::jsonb) || ${JSON.stringify({ letterboxdPushPolledAt: new Date(now).toISOString() })}::jsonb` })
+    .where(eq(connectedAccounts.id, accountId));
 }
 
 /**
  * Resultado de la extensión: [{ id, ok, error?, retry? }]. retry=false (p. ej.
  * la película no existe en Letterboxd) lo da por fallido sin más intentos.
  */
-export async function ackLetterboxdPush(userId, results) {
+export async function ackLetterboxdPush(userId, results, { skipped = [] } = {}) {
+  // Lo que no llegó a intentarse (p. ej. sin sesión en Letterboxd) suelta su
+  // reserva: otro dispositivo puede enviarlo ya.
+  const skippedIds = (Array.isArray(skipped) ? skipped : []).filter((id) => typeof id === 'string');
+  if (skippedIds.length) {
+    await db
+      .update(letterboxdOutbox)
+      .set({ payload: sql`${letterboxdOutbox.payload} - 'leaseUntil' - 'leaseBy'` })
+      .where(and(eq(letterboxdOutbox.userId, userId), eq(letterboxdOutbox.status, 'pending'), inArray(letterboxdOutbox.id, skippedIds)));
+  }
   let sent = 0;
   let failed = 0;
   for (const result of Array.isArray(results) ? results : []) {
@@ -332,7 +385,7 @@ export async function ackLetterboxdPush(userId, results) {
           sentAt: new Date(),
           lastError: null,
           attempts: sql`${letterboxdOutbox.attempts} + 1`,
-          payload: sql`${letterboxdOutbox.payload} - 'retryAt' - 'releasedAt'`,
+          payload: sql`${letterboxdOutbox.payload} - 'retryAt' - 'releasedAt' - 'leaseUntil' - 'leaseBy'`,
         })
         .where(where)
         .returning({ id: letterboxdOutbox.id });
@@ -352,7 +405,7 @@ export async function ackLetterboxdPush(userId, results) {
         // Siguiente intento con espera creciente: un fallo pasajero (Letterboxd
         // caído, el CSRF caducado, un reto de Cloudflare) ya no agota los
         // intentos en unos minutos. Sin releasedAt: vuelve a su ritmo normal.
-        payload: sql`(${letterboxdOutbox.payload} - 'releasedAt') || jsonb_build_object('retryAt', to_char((now() + least(${RETRY_BASE_MS}::bigint * power(2, ${letterboxdOutbox.attempts})::bigint, ${RETRY_MAX_MS}::bigint) * interval '1 millisecond') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`,
+        payload: sql`(${letterboxdOutbox.payload} - 'releasedAt' - 'leaseUntil' - 'leaseBy') || jsonb_build_object('retryAt', to_char((now() + least(${RETRY_BASE_MS}::bigint * power(2, ${letterboxdOutbox.attempts})::bigint, ${RETRY_MAX_MS}::bigint) * interval '1 millisecond') AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))`,
       })
       .where(where)
       .returning({ id: letterboxdOutbox.id });
@@ -417,8 +470,22 @@ export async function letterboxdPushView(account) {
     .where(and(eq(letterboxdOutbox.userId, account.userId), sql`${letterboxdOutbox.lastError} IS NOT NULL`, inArray(letterboxdOutbox.status, ['pending', 'failed'])))
     .orderBy(desc(letterboxdOutbox.createdAt))
     .limit(1);
+  // Envían la extensión del navegador y la app Android. Sin extensión
+  // vinculada ni ningún dispositivo que haya pedido la cola hace poco (p. ej.
+  // tras «Desvincular» en todos y volver a vincular solo una app Android sin
+  // sesión de Letterboxd) la cola no sale, y la tarjeta lo avisa.
+  const [sender] = await db
+    .select({ id: connectedAccounts.id })
+    .from(connectedAccounts)
+    .where(and(
+      eq(connectedAccounts.userId, account.userId),
+      eq(connectedAccounts.provider, 'netflix'),
+      sql`(${connectedAccounts.metadata}->>'syncMode' = 'browser-extension' OR (${connectedAccounts.metadata}->>'letterboxdPushPolledAt')::timestamptz > ${new Date(Date.now() - SENDER_RECENT_MS).toISOString()}::timestamptz)`,
+    ))
+    .limit(1);
   return {
     ...settings,
+    extensionLinked: Boolean(sender),
     pending: byStatus.pending || 0,
     failed: byStatus.failed || 0,
     sent: byStatus.sent || 0,

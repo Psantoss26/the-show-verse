@@ -11,6 +11,10 @@
 //      ficha, que trae su identificador, el CSRF y si hay sesión).
 //   3. Registra cada acción y confirma el resultado (POST …/outbox/ack).
 //
+// La app Android usa este mismo archivo (copiado a sus assets por
+// android-companion/app/build.gradle.kts) en un WebView sobre letterboxd.com:
+// allí Kotlin pide la cola y confirma, y llama a sendLetterboxdPushItems.
+//
 // Un visionado o una reseña son entradas nuevas: enviarlas dos veces las
 // duplica. Antes de enviarlas se apuntan en storage y, si la confirmación a
 // The Show Verse se pierde, la siguiente pasada la da por hecha sin repetir.
@@ -191,29 +195,15 @@ async function writeSentIds(storage, ids) {
 }
 
 /**
- * Una pasada: pide la cola, envía y confirma. Devuelve
- *   { success: true, enabled, sent, failed, skipped }
- *   { success: false, code: "not_logged_in" | "unauthorized" | "network", error }
+ * Envía a Letterboxd una tanda de la cola (lo que devuelve /api/letterboxd/outbox)
+ * desde un contexto con la sesión de letterboxd.com: la extensión o el WebView
+ * de la app Android (que carga este mismo archivo). Devuelve
+ *   { results: [{ id, ok, error?, retry? }], skipped: [id], stopped: null | { code, error } }
  *
- * `storage` es chrome.storage.local (o un doble en los tests).
+ * `storage` guarda los visionados y reseñas ya enviados (get/set al estilo de
+ * chrome.storage.local).
  */
-async function pushLetterboxdOutbox({ origin, syncToken, storage }) {
-  const auth = { Authorization: `Bearer ${syncToken}` };
-  let outbox;
-  try {
-    const res = await fetch(`${origin}/api/letterboxd/outbox`, {
-      credentials: "omit", cache: "no-store", headers: auth, signal: AbortSignal.timeout(LETTERBOXD_PUSH_TIMEOUT_MS),
-    });
-    if (res.status === 401) return { success: false, code: "unauthorized", error: "Token de sincronización no válido" };
-    if (!res.ok) return { success: false, code: "network", error: `The Show Verse respondió HTTP ${res.status}` };
-    outbox = await res.json();
-  } catch (err) {
-    return { success: false, code: "network", error: err.message };
-  }
-
-  const items = Array.isArray(outbox?.items) ? outbox.items : [];
-  if (!outbox?.enabled || !items.length) return { success: true, enabled: Boolean(outbox?.enabled), sent: 0, failed: 0, skipped: 0 };
-
+async function sendLetterboxdPushItems(items, storage) {
   const sentIds = await readSentIds(storage);
   const films = new Map();
   const results = [];
@@ -261,19 +251,57 @@ async function pushLetterboxdOutbox({ origin, syncToken, storage }) {
     }
   }
 
-  if (results.length) {
+  // Lo que no llegó a intentarse suelta su reserva en The Show Verse: otro
+  // dispositivo (el ordenador o el móvil) puede enviarlo ya.
+  const handled = new Set(results.map((result) => result.id));
+  const skipped = items
+    .filter((item) => !handled.has(item.id))
+    .flatMap((item) => [item.id, ...(Array.isArray(item.mergedIds) ? item.mergedIds : [])]);
+  return { results, skipped, stopped };
+}
+
+/** Tras confirmar a The Show Verse, olvida lo apuntado de esas filas. */
+async function forgetLetterboxdSentIds(storage, ids) {
+  const acked = new Set(ids);
+  await writeSentIds(storage, (await readSentIds(storage)).filter((id) => !acked.has(id)));
+}
+
+/**
+ * Una pasada: pide la cola, envía y confirma. Devuelve
+ *   { success: true, enabled, sent, failed, skipped }
+ *   { success: false, code: "not_logged_in" | "unauthorized" | "network", error }
+ *
+ * `storage` es chrome.storage.local (o un doble en los tests).
+ */
+async function pushLetterboxdOutbox({ origin, syncToken, storage }) {
+  const auth = { Authorization: `Bearer ${syncToken}` };
+  let outbox;
+  try {
+    const res = await fetch(`${origin}/api/letterboxd/outbox`, {
+      credentials: "omit", cache: "no-store", headers: auth, signal: AbortSignal.timeout(LETTERBOXD_PUSH_TIMEOUT_MS),
+    });
+    if (res.status === 401) return { success: false, code: "unauthorized", error: "Token de sincronización no válido" };
+    if (!res.ok) return { success: false, code: "network", error: `The Show Verse respondió HTTP ${res.status}` };
+    outbox = await res.json();
+  } catch (err) {
+    return { success: false, code: "network", error: err.message };
+  }
+
+  const items = Array.isArray(outbox?.items) ? outbox.items : [];
+  if (!outbox?.enabled || !items.length) return { success: true, enabled: Boolean(outbox?.enabled), sent: 0, failed: 0, skipped: 0 };
+
+  const { results, skipped, stopped } = await sendLetterboxdPushItems(items, storage);
+
+  if (results.length || skipped.length) {
     try {
       const res = await fetch(`${origin}/api/letterboxd/outbox/ack`, {
         method: "POST",
         credentials: "omit",
         headers: { ...auth, "Content-Type": "application/json" },
-        body: JSON.stringify({ results }),
+        body: JSON.stringify({ results, skipped }),
         signal: AbortSignal.timeout(LETTERBOXD_PUSH_TIMEOUT_MS),
       });
-      if (res.ok) {
-        const acked = new Set(results.map((result) => result.id));
-        await writeSentIds(storage, sentIds.filter((id) => !acked.has(id)));
-      }
+      if (res.ok) await forgetLetterboxdSentIds(storage, results.map((result) => result.id));
     } catch (_) {
       // Lo enviado sigue apuntado: la próxima pasada lo confirma sin repetirlo.
     }

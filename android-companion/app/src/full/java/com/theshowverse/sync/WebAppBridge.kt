@@ -606,6 +606,51 @@ class WebAppBridge(
         return true
     }
 
+    // ------------------------------------------------------ envío a Letterboxd
+    // La web lo usa en Ajustes → Conexiones (src/lib/android/appBridge.js). El
+    // resultado de cada pasada llega como evento `tsv-letterboxd-push`.
+
+    /** Estado en JSON: `{ available, linked, loggedIn, running, deviceId, last }`. */
+    @JavascriptInterface
+    fun letterboxdPushStatus(): String =
+        if (propio()) LetterboxdPusher.status(activity).toString() else "{}"
+
+    /** Pasada ahora (comprueba la sesión de Letterboxd aunque la última no la viera). */
+    @JavascriptInterface
+    fun letterboxdPushNow(): Boolean {
+        if (!propio()) return false
+        activity.runOnUiThread {
+            LetterboxdPusher.run(activity.applicationContext, manual = true)
+            LetterboxdPusher.schedule(activity.applicationContext)
+        }
+        return true
+    }
+
+    /** Abre letterboxd.com para iniciar sesión dentro de la app. */
+    @JavascriptInterface
+    fun openLetterboxdLogin(): Boolean {
+        if (!propio()) return false
+        activity.runOnUiThread {
+            activity.startActivity(Intent(activity, LetterboxdLoginActivity::class.java))
+        }
+        return true
+    }
+
+    /**
+     * Guarda el token con el que se pide la cola, vinculado por la web con
+     * `letterboxdDeviceId` (solo si la sincronización no tiene uno que valga).
+     * Solo para el origen que tiene cargado la app.
+     */
+    @JavascriptInterface
+    fun pairLetterboxd(token: String?, origin: String?): Boolean {
+        if (!propio() || token.isNullOrBlank()) return false
+        val actual = currentOrigin()
+        val pedido = WebOrigin.normalize(origin ?: actual) ?: return false
+        if (pedido != WebOrigin.normalize(actual)) return false
+        prefs.setLetterboxdPairing(token, pedido)
+        return true
+    }
+
     // ---------------------------------------------------------------- privados
 
     private fun abrirAjustes(accion: String) {

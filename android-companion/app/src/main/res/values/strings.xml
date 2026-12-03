@@ -66,6 +66,10 @@
     <string name="server_reset">Restablecer el servidor oficial</string>
     <string name="server_invalid">Dirección no válida. Usa algo como https://theshowverse.com</string>
 
+    <!-- Envío a Letterboxd (LetterboxdLoginActivity) -->
+    <string name="letterboxd_login_title">Letterboxd</string>
+    <string name="letterboxd_login_done">Sesión de Letterboxd iniciada. Enviando lo pendiente…</string>
+
     <!-- Diagnóstico de rendimiento (RendimientoActivity, MedidorFotogramas) -->
     <string name="perf_open">Rendimiento (diagnóstico)</string>
     <string name="perf_title">Rendimiento</string>

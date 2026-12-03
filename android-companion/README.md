@@ -94,6 +94,7 @@ WebAppActivity  ── carcasa: WebView a pantalla completa con theshowverse.com
       │
       ├── MainActivity  ── panel nativo de sincronización (permisos, apps, log)
       ├── ServerActivity ─ servidor propio y clave de acceso privado
+      ├── LetterboxdLoginActivity ─ sesión de letterboxd.com para el envío
       │
       └── servicios que ya existían, intactos:
           MediaListenerService          (sesiones multimedia → historial)
@@ -130,6 +131,18 @@ Lo que la carcasa resuelve y un WebView "pelado" no:
 
 La decisión de qué es "de casa" y qué es externo está en `WebOrigin`, que es
 código puro y con tests: de ahí depende quién puede usar el puente.
+
+## Envío a Letterboxd
+
+Solo la app completa. Con «Enviar a Letterboxd» activado en la web, la app
+envía la cola ella misma, sin el ordenador (`LetterboxdPusher`): pide la cola a
+The Show Verse, carga letterboxd.com en un WebView oculto con la sesión que se
+abre en `LetterboxdLoginActivity`, le inyecta el `letterboxd-push.js` de la
+extensión (lo copia a los assets la tarea Gradle `copyLetterboxdPushScript`) y
+confirma lo enviado. Corre con «Enviar ahora», al volver a la app y cada 15
+minutos (`LetterboxdPushWorker`), y solo si la última pasada vio la sesión de
+Letterboxd. Detalle en
+[docs/features/paginas-de-usuario.md](../docs/features/paginas-de-usuario.md).
 
 ## Notificaciones push
 

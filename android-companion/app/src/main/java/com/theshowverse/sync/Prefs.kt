@@ -200,8 +200,44 @@ class Prefs(context: Context) {
     }
 
     fun clearPairing() {
-        prefs.edit().remove(KEY_TOKEN).remove(KEY_ORIGIN).remove(KEY_PENDING_PROGRESS).apply()
+        prefs.edit().remove(KEY_TOKEN).remove(KEY_ORIGIN).remove(KEY_PENDING_PROGRESS)
+            .remove(KEY_LB_TOKEN).remove(KEY_LB_ORIGIN).remove(KEY_LB_RESULT).apply()
     }
+
+    // ------------------------------------------- envío a Letterboxd (app completa)
+
+    /**
+     * Identificador propio del envío a Letterboxd: si hace falta vincular solo
+     * para eso (sin token de sincronización, o rechazado), se vincula con este y
+     * no con [deviceId], para no invalidar el token de la sincronización.
+     */
+    val letterboxdDeviceId: String
+        get() {
+            prefs.getString(KEY_LB_DEVICE_ID, null)?.let { return it }
+            val id = java.util.UUID.randomUUID().toString()
+            prefs.edit().putString(KEY_LB_DEVICE_ID, id).commit()
+            return id
+        }
+
+    /** Token y origen vinculados solo para el envío a Letterboxd (ver [letterboxdDeviceId]). */
+    fun setLetterboxdPairing(token: String, origin: String) {
+        prefs.edit().putString(KEY_LB_TOKEN, token).putString(KEY_LB_ORIGIN, origin).apply()
+    }
+
+    /** Con qué token y origen pide la cola: el propio del envío o, si no hay, el de la sincronización. */
+    fun letterboxdCredentials(): Pair<String, String>? {
+        val lbToken = prefs.getString(KEY_LB_TOKEN, null)
+        val lbOrigin = prefs.getString(KEY_LB_ORIGIN, null)
+        if (!lbToken.isNullOrBlank() && !lbOrigin.isNullOrBlank()) return lbToken to lbOrigin
+        val t = token
+        val o = origin
+        return if (!t.isNullOrBlank() && !o.isNullOrBlank()) t to o else null
+    }
+
+    /** Resultado JSON de la última pasada de envío a Letterboxd (o null). */
+    var letterboxdLastResult: String?
+        get() = prefs.getString(KEY_LB_RESULT, null)
+        set(value) = prefs.edit().putString(KEY_LB_RESULT, value).apply()
 
     /** Registro de eventos visible en la app (para diagnosticar sin adb). */
     fun addLog(line: String) {
@@ -238,6 +274,10 @@ class Prefs(context: Context) {
     companion object {
         private const val KEY_PENDING_PROGRESS = "streaming_pending_progress"
         private const val KEY_TOKEN = "token"
+        private const val KEY_LB_TOKEN = "letterboxd_push_token"
+        private const val KEY_LB_ORIGIN = "letterboxd_push_origin"
+        private const val KEY_LB_DEVICE_ID = "letterboxd_push_device_id"
+        private const val KEY_LB_RESULT = "letterboxd_push_result"
         private const val KEY_ORIGIN = "origin"
         private const val KEY_PAUSED = "paused"
         private const val KEY_INDICATOR = "indicator_enabled"

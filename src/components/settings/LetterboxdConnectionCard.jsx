@@ -18,7 +18,12 @@
 // exportación diaria traen nada) y «Enviar a Letterboxd» (metadata.push).
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ArrowDownToLine, ArrowUpFromLine, DownloadCloud, Loader2, Puzzle, RefreshCw, Send, Unlink } from "lucide-react";
+import { ArrowDownToLine, ArrowUpFromLine, DownloadCloud, Loader2, LogIn, Puzzle, RefreshCw, Send, Unlink } from "lucide-react";
+import {
+  LETTERBOXD_APP_PUSH_EVENT,
+  openLetterboxdAppLogin,
+  readLetterboxdAppPush,
+} from "@/lib/android/appBridge";
 import {
   detectShowVerseExtension,
   requestLetterboxdPush,
@@ -89,6 +94,8 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [hasExtension, setHasExtension] = useState(null);
+  // Dentro de la app de Android, que envía ella misma con su sesión de Letterboxd.
+  const [appPush, setAppPush] = useState(null);
   const [extSync, setExtSync] = useState(null);
   const autoTriedRef = useRef(false);
   // Aviso antes de sincronizar: { kind, preview } y quién espera la respuesta.
@@ -127,6 +134,18 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
     const json = res?.ok ? await res.json().catch(() => null) : null;
     if (json && typeof json.connected === "boolean") setConnection(json);
   }, []);
+
+  // Estado del envío desde la app, al día con cada pasada (también las de
+  // segundo plano y el inicio de sesión en Letterboxd).
+  useEffect(() => {
+    setAppPush(readLetterboxdAppPush());
+    const onAppPush = (event) => {
+      setAppPush(readLetterboxdAppPush());
+      if (Number(event?.detail?.sent) > 0 || Number(event?.detail?.failed) > 0) refreshConnection();
+    };
+    window.addEventListener(LETTERBOXD_APP_PUSH_EVENT, onAppPush);
+    return () => window.removeEventListener(LETTERBOXD_APP_PUSH_EVENT, onAppPush);
+  }, [refreshConnection]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -262,7 +281,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
       if (json) {
         setMessage(
           enabled
-            ? "Envío a Letterboxd activado: lo que marques desde ahora saldrá solo con la extensión."
+            ? "Envío a Letterboxd activado: lo que marques desde ahora saldrá solo con la extensión del navegador o la app de Android."
             : "Envío a Letterboxd desactivado. Lo pendiente se ha descartado.",
         );
       }
@@ -314,6 +333,9 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
   const pullOn = connection?.pull?.enabled !== false;
   const pulling = extRunning || busy === "sync" || busy === "preview";
   const noExtension = hasExtension === false;
+  // Quién puede enviar desde aquí: la extensión de este navegador o la app.
+  const canPush = Boolean(hasExtension || appPush);
+  const appNeedsLogin = Boolean(appPush) && appPush.loggedIn !== true;
 
   const rssStatus = connection?.lastError
     ? `con error: ${connection.lastError}`
@@ -468,7 +490,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
             id={`${inputId}-push`}
             icon={ArrowUpFromLine}
             title="Enviar a Letterboxd"
-            description={<>Lo que marques aquí<span className="hidden sm:inline">, con la extensión. Solo películas</span>.</>}
+            description={<>Lo que marques aquí<span className="hidden sm:inline">{appPush ? ", desde esta app" : ", con la extensión"}. Solo películas</span>.</>}
             checked={pushOn}
             disabled={Boolean(busy)}
             onChange={togglePush}
@@ -479,10 +501,33 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
                   {push.pending ? plural(push.pending, "envío pendiente", "envíos pendientes") : "Nada pendiente"}
                   {formatSyncDate(push.lastSentAt) ? ` · último envío ${formatSyncDate(push.lastSentAt)}` : ""}
                   {push.failed ? ` · ${plural(push.failed, "fallido", "fallidos")}` : ""}
-                  {noExtension ? " · necesita la extensión" : ""}
+                  {noExtension && !appPush ? " · necesita la extensión" : ""}
                 </p>
                 {push.lastError && <p className="mt-1 font-bold text-amber-300/90">Último error: {push.lastError}</p>}
-                {hasExtension && (push.pending > 0 || push.failed > 0) && (
+                {appNeedsLogin ? (
+                  <p className="mt-1 font-bold text-amber-300/90">
+                    Para enviar desde esta app, inicia sesión en Letterboxd dentro de ella. Después enviará sola lo pendiente, también con la app cerrada.
+                  </p>
+                ) : push.extensionLinked === false && (
+                  <p className="mt-1 font-bold text-amber-300/90">
+                    {canPush
+                      ? `${appPush ? "Esta app" : "La extensión de este navegador"} no está enviando a Letterboxd. Pulsa «Enviar ahora» para vincularla y enviar lo pendiente.`
+                      : "Nada está enviando a Letterboxd: ni la extensión del navegador ni la app de Android. Abre The Show Verse en el ordenador con la extensión, o en la app, y pulsa «Enviar ahora»."}
+                  </p>
+                )}
+                {appNeedsLogin && (
+                  <button
+                    type="button"
+                    data-online-only="true"
+                    onClick={() => openLetterboxdAppLogin()}
+                    disabled={Boolean(busy)}
+                    className={`mt-3 ${smallBtn}`}
+                  >
+                    <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                    Iniciar sesión en Letterboxd
+                  </button>
+                )}
+                {canPush && !appNeedsLogin && (push.pending > 0 || push.failed > 0 || push.extensionLinked === false) && (
                   <button
                     type="button"
                     data-online-only="true"

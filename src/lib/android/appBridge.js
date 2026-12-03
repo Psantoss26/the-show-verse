@@ -127,6 +127,43 @@ export function openDeviceDetections() {
   return call("openDetections", "missing") !== "missing";
 }
 
+// ─────────────────────────────────────────────── envío a Letterboxd
+// La app completa envía la cola de Letterboxd con una sesión de letterboxd.com
+// abierta dentro de ella (android-companion: LetterboxdPusher), sin ordenador.
+// Cada pasada acaba con el evento `tsv-letterboxd-push` en window.
+
+export const LETTERBOXD_APP_PUSH_EVENT = "tsv-letterboxd-push";
+
+/**
+ * Estado del envío desde la app: `{ available, linked, loggedIn, running,
+ * deviceId, last }`, o null fuera de la app o en una versión que no lo tiene.
+ */
+export function readLetterboxdAppPush() {
+  const raw = call("letterboxdPushStatus", null);
+  if (!raw) return null;
+  try {
+    const json = JSON.parse(raw);
+    return json?.available ? json : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Pide una pasada ya. El resultado llega con el evento LETTERBOXD_APP_PUSH_EVENT. */
+export function startLetterboxdAppPush() {
+  return call("letterboxdPushNow", false) === true;
+}
+
+/** Abre letterboxd.com dentro de la app para iniciar sesión. */
+export function openLetterboxdAppLogin() {
+  return call("openLetterboxdLogin", false) === true;
+}
+
+/** Guarda en la app el token con el que pide la cola (de /api/netflix/pair-mobile). */
+export function pairLetterboxdApp(token, origin) {
+  return call("pairLetterboxd", false, token, origin) === true;
+}
+
 /**
  * Abre The Show Verse Sync. Con ella instalada la app completa le deja la
  * sincronización y el registro (`syncStatus().delegatedToSyncApp`).

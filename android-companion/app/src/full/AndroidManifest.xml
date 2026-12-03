@@ -79,6 +79,16 @@
             android:label="@string/perf_title"
             android:parentActivityName=".WebAppActivity" />
 
+        <!-- Inicio de sesión en letterboxd.com para el envío desde la app
+             (LetterboxdPusher). Se abre desde Ajustes → Conexiones de la web. -->
+        <activity
+            android:name=".LetterboxdLoginActivity"
+            android:exported="false"
+            android:label="@string/letterboxd_login_title"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".WebAppActivity" />
+
         <!-- Imágenes y vídeos que la web comparte con el selector del sistema
              (WebAppBridge.shareFile / shareImage). Sin exportar: el acceso lo da el
              permiso temporal del Intent. -->

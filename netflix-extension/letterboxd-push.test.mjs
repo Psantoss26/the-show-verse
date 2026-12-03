@@ -38,6 +38,7 @@ function load({ outbox, routes = {}, sent = [] }) {
     calls,
     store,
     ack: () => calls.find((call) => call.key === `POST ${ORIGIN}/api/letterboxd/outbox/ack`)?.body?.results,
+    ackBody: () => calls.find((call) => call.key === `POST ${ORIGIN}/api/letterboxd/outbox/ack`)?.body,
   };
 }
 
@@ -97,13 +98,14 @@ test("nota, watchlist y me gusta van a sus rutas", async () => {
   assert.equal(calls.filter((call) => call.key.includes("/tmdb/")).length, 1);
 });
 
-test("sin sesión en Letterboxd: no confirma nada", async () => {
-  const { run, ack } = load({
-    outbox: { enabled: true, items: [{ id: "a", action: "rate", tmdbId: 27205, rating: 8 }] },
+test("sin sesión en Letterboxd: no gasta intentos y suelta la reserva", async () => {
+  const { run, ackBody } = load({
+    outbox: { enabled: true, items: [{ id: "a", action: "watch", tmdbId: 27205, date: "2026-12-03", mergedIds: ["r"] }] },
     routes: { "GET https://letterboxd.com/tmdb/27205/": { body: filmPage({ loggedIn: false }) } },
   });
   assert.equal((await run()).code, "not_logged_in");
-  assert.equal(ack(), undefined);
+  // Ningún resultado (ni fallo): solo se sueltan las filas para otro dispositivo.
+  assert.deepEqual(ackBody(), { results: [], skipped: ["a", "r"] });
 });
 
 test("película que no existe en Letterboxd: fallo sin reintento", async () => {

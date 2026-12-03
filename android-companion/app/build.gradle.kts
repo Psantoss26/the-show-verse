@@ -141,6 +141,40 @@ android {
     }
 }
 
+// Envío a Letterboxd desde la app completa: el mismo script que la extensión
+// del navegador (netflix-extension/letterboxd-push.js), copiado a los assets en
+// cada build para que las dos no se separen. Lo carga LetterboxdPusher en un
+// WebView sobre letterboxd.com.
+abstract class CopyLetterboxdPushScript : DefaultTask() {
+    @get:InputFile
+    abstract val script: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val destino = outputDir.get().asFile.resolve("letterboxd")
+        destino.deleteRecursively()
+        destino.mkdirs()
+        script.get().asFile.copyTo(destino.resolve("letterboxd-push.js"), overwrite = true)
+    }
+}
+
+val copyLetterboxdPushScript = tasks.register<CopyLetterboxdPushScript>("copyLetterboxdPushScript") {
+    script.set(rootProject.layout.projectDirectory.file("../netflix-extension/letterboxd-push.js"))
+    outputDir.set(layout.buildDirectory.dir("generated/letterboxdPush"))
+}
+
+androidComponents {
+    onVariants(selector().withFlavor("app" to "full")) { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(
+            copyLetterboxdPushScript,
+            CopyLetterboxdPushScript::outputDir,
+        )
+    }
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")

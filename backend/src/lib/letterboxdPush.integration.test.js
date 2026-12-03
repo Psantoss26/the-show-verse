@@ -121,6 +121,32 @@ test('envío a Letterboxd: cola, confirmación y sin duplicados al volver por el
   assert.ok(items.every((item) => item.attempts === 0 && !('releasedAt' in item)));
   assert.equal((await push.letterboxdPushView(account)).failed, 0);
 
+  // Ordenador y móvil a la vez: lo entregado a uno queda reservado para él
+  // (ni el otro lo duplica) hasta que confirma, lo suelta o caduca la reserva.
+  const pc = randomUUID();
+  const phone = randomUUID();
+  const afterLease = Date.now() + push.LETTERBOXD_LEASE_MS + 60 * 1000;
+  ({ items } = await push.pendingLetterboxdPush(userId, { senderId: pc, now: afterLease }));
+  assert.equal(items.length, 4);
+  assert.ok(items.every((item) => !('leaseBy' in item) && !('leaseUntil' in item)));
+  assert.deepEqual((await push.pendingLetterboxdPush(userId, { senderId: phone, now: afterLease })).items, []);
+  assert.equal((await push.pendingLetterboxdPush(userId, { senderId: pc, now: afterLease })).items.length, 4);
+  await push.ackLetterboxdPush(userId, [], { skipped: [items[0].id] });
+  assert.deepEqual((await push.pendingLetterboxdPush(userId, { senderId: phone, now: afterLease })).items.map((item) => item.id), [items[0].id]);
+
+  // Sin extensión del navegador vinculada (la app Android no cuenta), la tarjeta lo avisa.
+  const { connectedAccounts } = await import('../db/schema.js');
+  assert.equal((await push.letterboxdPushView(account)).extensionLinked, false);
+  const [mobile] = await db.insert(connectedAccounts).values({ userId, provider: 'netflix', providerUid: `mobile:${userId}:a`, accessToken: 'x1', metadata: { syncMode: 'android-app' } }).returning();
+  assert.equal((await push.letterboxdPushView(account)).extensionLinked, false);
+  // La app Android que pide la cola también envía: deja de avisar.
+  await push.pendingLetterboxdPush(userId, { senderId: mobile.id });
+  assert.equal((await push.letterboxdPushView(account)).extensionLinked, true);
+  await db.update(connectedAccounts).set({ metadata: { syncMode: 'android-app' } }).where(eq(connectedAccounts.id, mobile.id));
+  assert.equal((await push.letterboxdPushView(account)).extensionLinked, false);
+  await db.insert(connectedAccounts).values({ userId, provider: 'netflix', providerUid: `browser:${userId}:b`, accessToken: 'x2', metadata: { syncMode: 'browser-extension' } });
+  assert.equal((await push.letterboxdPushView(account)).extensionLinked, true);
+
   // Vuelta por el RSS: el visionado enviado (2026-11-29) no se duplica aunque
   // en UTC sea del 28, y la reseña escrita aquí no se crea otra vez.
   const feed = [{

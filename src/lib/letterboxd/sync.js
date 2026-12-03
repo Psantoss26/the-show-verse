@@ -11,6 +11,12 @@
 //   3. Se avisa al backend para que dé el historial por sincronizado.
 
 import {
+  LETTERBOXD_APP_PUSH_EVENT,
+  pairLetterboxdApp,
+  readLetterboxdAppPush,
+  startLetterboxdAppPush,
+} from "../android/appBridge.js";
+import {
   buildLetterboxdImport,
   chunkLetterboxdImport,
   letterboxdChunkKeys,
@@ -167,8 +173,71 @@ async function releaseLetterboxdOutbox() {
   return Boolean(res?.ok);
 }
 
+const APP_PUSH_TIMEOUT_MS = 5 * 60 * 1000;
+
+/** Vincula la app (solo para el envío a Letterboxd) con un token nuevo. */
+async function pairAppForLetterboxd(deviceId) {
+  const res = await fetch("/api/netflix/pair-mobile", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(deviceId ? { deviceId } : {}),
+  }).catch(() => null);
+  const json = res ? await res.json().catch(() => ({})) : {};
+  if (!res?.ok || !json.syncToken) return false;
+  return pairLetterboxdApp(json.syncToken, window.location.origin);
+}
+
+/** Una pasada de la app y su resultado (el evento con `success`), o null si no llega. */
+function askAppPush() {
+  return new Promise((resolve) => {
+    const timer = window.setTimeout(() => done(null), APP_PUSH_TIMEOUT_MS);
+    function onResult(event) {
+      // El aviso de «sesión iniciada» no trae `success`: no es el final de una pasada.
+      if (typeof event?.detail?.success === "boolean") done(event.detail);
+    }
+    function done(value) {
+      window.clearTimeout(timer);
+      window.removeEventListener(LETTERBOXD_APP_PUSH_EVENT, onResult);
+      resolve(value);
+    }
+    window.addEventListener(LETTERBOXD_APP_PUSH_EVENT, onResult);
+    if (!startLetterboxdAppPush()) done(null);
+  });
+}
+
+/** «Enviar ahora» dentro de la app de Android: lo envía la propia app. */
+async function requestAppLetterboxdPush(status) {
+  if (!status.linked) await pairAppForLetterboxd(status.deviceId);
+  let response = await askAppPush();
+  // Token de la app rechazado (se borró su vinculación): uno nuevo y otra vez.
+  if (response && !response.success && response.code === "unauthorized") {
+    if (await pairAppForLetterboxd(status.deviceId)) response = await askAppPush();
+  }
+  return response;
+}
+
 export async function requestLetterboxdPush({ email, userId } = {}) {
   await releaseLetterboxdOutbox();
+  const appPush = readLetterboxdAppPush();
+  if (appPush) {
+    const response = await requestAppLetterboxdPush(appPush);
+    if (!response) throw new LetterboxdSyncError("push", "La app no terminó de enviar a Letterboxd. Vuelve a intentarlo.");
+    if (!response.success) {
+      const message =
+        response.code === "not_logged_in"
+          ? "Inicia sesión en Letterboxd dentro de la app para enviar tus cambios."
+          : response.code === "unauthorized"
+            ? "No se pudo vincular la app con tu cuenta. Vuelve a intentarlo."
+            : response.error || "No se pudo enviar a Letterboxd.";
+      throw new LetterboxdSyncError(response.code || "push", message);
+    }
+    return {
+      sent: Number(response.sent || 0),
+      failed: Number(response.failed || 0),
+      skipped: Number(response.skipped || 0),
+    };
+  }
   let response = await askExtensionPush();
   // Token de la extensión rechazado: se vuelve a vincular sola y se reintenta.
   if (response && !response.success && response.code === "unauthorized") {

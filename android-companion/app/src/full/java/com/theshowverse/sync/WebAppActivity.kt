@@ -174,6 +174,9 @@ class WebAppActivity : AppCompatActivity() {
 
         // Token de notificaciones push al día (si la build lleva Firebase).
         PushNotifications.refreshToken(this, prefs)
+        // Envío a Letterboxd en segundo plano: solo corre si hay sesión de
+        // letterboxd.com en la app (ver LetterboxdPusher).
+        LetterboxdPusher.schedule(applicationContext)
 
         aplicarOrigen(recargar = false)
         // Prioridad: el enlace con el que han abierto la app > la última página
@@ -1018,6 +1021,8 @@ class WebAppActivity : AppCompatActivity() {
         // Estando delante, la vigilancia del login sobra: la web reclama la
         // sesión al recuperar el foco.
         LoginWatcher.cancelar()
+        // Lo pendiente de enviar a Letterboxd, al volver (como mucho cada 2 min).
+        LetterboxdPusher.runIfDue(applicationContext)
         // Volver de los ajustes nativos (permisos, servidor) puede haber cambiado
         // el origen: se comprueba sin recargar si no ha cambiado nada.
         val configurado = WebOrigin.normalize(prefs.webOrigin) ?: BuildConfig.DEFAULT_ORIGIN
