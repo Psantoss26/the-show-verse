@@ -115,6 +115,7 @@ import { readScoreCache } from "@/lib/userLists/listScoreCache";
 import {
   initialHistoryRenderLimit,
   nextHistoryRenderStep,
+  shouldPrefetchHistory,
 } from "@/lib/userLists/historyRenderWindow";
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
@@ -3289,6 +3290,9 @@ export default function HistoryClient() {
     () => initSnapshot?.totals || null,
   );
   const [historyError, setHistoryError] = useState("");
+  // Fallo al pedir la página siguiente: lo ya cargado se queda y el pie
+  // ofrece reintentar (no se reintenta solo, para no entrar en bucle).
+  const [loadMoreError, setLoadMoreError] = useState(false);
   const [mutatingId, setMutatingId] = useState("");
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
   // Centinela de la carga progresiva en estado (ref de callback): la lista se
@@ -3609,9 +3613,16 @@ export default function HistoryClient() {
 
       loadingHistoryRef.current = true;
       if (!refreshTop) {
-        setHistoryError("");
-        setLoading(true);
-        setLoadingMore(!reset);
+        setLoadMoreError(false);
+        if (reset) {
+          setHistoryError("");
+          setLoading(true);
+        } else {
+          // Página siguiente: en segundo plano, sin el giro global del botón
+          // de refrescar ni el estado de carga de la lista; solo el pie dice
+          // «Cargando más...». Lo normal es que llegue antes de hacer falta.
+          setLoadingMore(true);
+        }
       }
 
       try {
@@ -3699,6 +3710,18 @@ export default function HistoryClient() {
         // Refresco en segundo plano (refreshTop): si falla, conservamos lo cacheado
         // sin tocar nada (no vaciar, no error visible).
         if (refreshTop) return;
+        if (!reset) {
+          // Página siguiente: lo ya cargado se queda; el pie ofrece reintentar.
+          if (
+            isTraktAuthError(error) &&
+            !isServerUnavailable(error) &&
+            !isTraktUnavailableError(error)
+          ) {
+            setAuth({ loading: false, connected: false });
+          }
+          setLoadMoreError(true);
+          return;
+        }
         // SERVIDOR CAÍDO (5xx/429/red, túnel con el NAS apagado): NO desconectar ni
         // borrar la caché. Conservamos lo cacheado (sembrado al montar) para seguir
         // usando el historial offline.
@@ -4146,10 +4169,15 @@ export default function HistoryClient() {
   const canRevealMore = sorted.length > renderLimit;
   const showLoadMoreSentinel = hasMoreHistory || canRevealMore;
 
-  // Carga progresiva al acercarse al final: primero revela lo ya cargado y,
-  // agotado eso, pide la página siguiente. Al volver desde una ficha se deja
-  // INACTIVA hasta que ScrollRestoration fija la posición guardada, para no
-  // cambiar la altura mientras tanto.
+  // Carga progresiva (mismo patrón que las secciones del Perfil):
+  // - Con el centinela a 800 px del final se monta la siguiente tanda pequeña
+  //   de lo ya cargado, en baja prioridad (startTransition) para no frenar el
+  //   desplazamiento.
+  // - La página siguiente se pide en segundo plano mucho antes: cuando el
+  //   centinela está a 4000 px y queda menos de una página cargada sin pintar. Así, al llegar
+  //   al final, ya está ahí: sin parón ni salto.
+  // Al volver desde una ficha se deja INACTIVA hasta que ScrollRestoration
+  // fija la posición guardada, para no cambiar la altura mientras tanto.
   const availableCount = sorted.length;
   useEffect(() => {
     if (
@@ -4165,8 +4193,9 @@ export default function HistoryClient() {
 
     const sentinel = loadMoreSentinel;
     if (!sentinel) return undefined;
+    const canFetch = () => !loadMoreError && !loadingHistoryRef.current;
 
-    const observer = new IntersectionObserver(
+    const revealObserver = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
         const step = nextHistoryRenderStep({
@@ -4174,20 +4203,42 @@ export default function HistoryClient() {
           availableCount,
           hasMoreRemote: hasMoreHistoryRef.current,
         });
-        if (step.type === "none") return;
-        observer.disconnect();
-        setRenderLimit(step.limit);
-        if (step.type === "fetch") loadHistory({ reset: false });
+        if (step.type === "reveal") {
+          revealObserver.disconnect();
+          startTransition(() => setRenderLimit(step.limit));
+        }
+        if (step.prefetch && canFetch()) loadHistory({ reset: false });
       },
-      // Solo empieza cuando el usuario se acerca de verdad al final, no al
-      // montar la página ni durante la restauración de scroll.
-      { threshold: 0.01, rootMargin: "0px 0px 320px" },
+      { threshold: 0.01, rootMargin: "0px 0px 800px" },
+    );
+    const prefetchObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        if (
+          !shouldPrefetchHistory({
+            renderLimit,
+            availableCount,
+            hasMoreRemote: hasMoreHistoryRef.current,
+          }) ||
+          !canFetch()
+        ) {
+          return;
+        }
+        prefetchObserver.disconnect();
+        loadHistory({ reset: false });
+      },
+      { threshold: 0, rootMargin: "0px 0px 4000px" },
     );
 
-    observer.observe(sentinel);
-    return () => observer.disconnect();
-    // renderLimit: tras revelar una tanda se vuelve a observar; si el
-    // centinela sigue a la vista, el observador nuevo avisa de nuevo.
+    revealObserver.observe(sentinel);
+    prefetchObserver.observe(sentinel);
+    return () => {
+      revealObserver.disconnect();
+      prefetchObserver.disconnect();
+    };
+    // renderLimit / availableCount / loadingMore: tras revelar una tanda o
+    // llegar una página se vuelve a observar; si el centinela sigue dentro
+    // del margen, el observador nuevo avisa de nuevo.
   }, [
     auth.connected,
     availableCount,
@@ -4198,9 +4249,23 @@ export default function HistoryClient() {
     isBackNav,
     loadHistory,
     loading,
+    loadingMore,
+    loadMoreError,
     loadMoreSentinel,
     renderLimit,
   ]);
+
+  // Botón «Cargar más» / «Reintentar cargar más» del pie: lo mismo que el
+  // centinela, pero inmediato.
+  const loadMoreNow = useCallback(() => {
+    const step = nextHistoryRenderStep({
+      renderLimit,
+      availableCount,
+      hasMoreRemote: hasMoreHistoryRef.current,
+    });
+    if (step.type === "reveal") setRenderLimit(step.limit);
+    if (step.prefetch && !loadingHistoryRef.current) loadHistory({ reset: false });
+  }, [availableCount, loadHistory, renderLimit]);
 
   const grouped = useMemo(() => {
     const map = new Map();
@@ -5238,36 +5303,44 @@ export default function HistoryClient() {
                   );
                 })}
 
+                {/* Pie de altura fija (como el del Perfil): cambiar de estado no
+                    mueve la lista. Es también el centinela de la carga. */}
                 {showLoadMoreSentinel && (
                   <div
                     ref={setLoadMoreSentinel}
-                    className="h-px w-full"
-                    aria-hidden="true"
-                  />
+                    className="flex min-h-14 w-full items-center justify-center py-3"
+                    aria-live="polite"
+                  >
+                    {loadingMore ? (
+                      <span className="inline-flex items-center gap-2 text-sm font-bold text-zinc-300">
+                        <Loader2 className="w-4 h-4 animate-spin text-emerald-400" aria-hidden="true" />
+                        Cargando más...
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={loadMoreNow}
+                        disabled={loading}
+                        className="rounded-full px-4 py-2 text-sm font-bold text-emerald-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 disabled:opacity-50"
+                      >
+                        {loadMoreError ? "Reintentar cargar más" : "Cargar más"}
+                      </button>
+                    )}
+                  </div>
                 )}
 
-                {(loadingMore || historyError) && (
+                {historyError && (
                   <div className="flex flex-col items-center justify-center gap-3 py-8">
-                    {historyError && (
-                      <>
-                        <p className="text-sm text-red-300">{historyError}</p>
-                        {hasMoreHistory && (
-                          <button
-                            type="button"
-                            onClick={() => loadHistory({ reset: false })}
-                            disabled={loadingMore || loading}
-                            className="text-sm font-bold text-emerald-300 transition hover:text-white disabled:opacity-50"
-                          >
-                            Reintentar
-                          </button>
-                        )}
-                      </>
-                    )}
-                    {loadingMore && (
-                      <div className="inline-flex items-center gap-2 text-sm font-bold text-zinc-300">
-                        <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
-                        Cargando más...
-                      </div>
+                    <p className="text-sm text-red-300">{historyError}</p>
+                    {hasMoreHistory && (
+                      <button
+                        type="button"
+                        onClick={() => loadHistory({ reset: false })}
+                        disabled={loadingMore || loading}
+                        className="text-sm font-bold text-emerald-300 transition hover:text-white disabled:opacity-50"
+                      >
+                        Reintentar
+                      </button>
                     )}
                   </div>
                 )}
