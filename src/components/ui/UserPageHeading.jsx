@@ -13,11 +13,21 @@
 // Con `fitTitle` se mide ese texto en vez del título: las páginas con pestañas
 // (Listas) pasan el más largo y así el tamaño es el mismo en todas, se entre
 // por la que se entre.
+//
+// Con `swapGroup` (y `swapIndex`, el orden de la sección en su selector), al
+// cambiar de sección el título viejo sale y el nuevo entra deslizándose en el
+// sentido de la pastilla, también entre rutas hermanas que se vuelven a
+// montar (lib/ui/headingTitleSwap.js).
+//
+// El degradado va en el texto y no en el <h1>: el título viejo es otro nodo
+// encima, con su propio degradado, y un hijo animado con `transform` u
+// `opacity` dentro de un `bg-clip-text` del padre se queda sin pintar.
 
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
 import SectionEyebrow from "./SectionEyebrow";
+import { runHeadingTitleSwap, trackHeadingTitle } from "@/lib/ui/headingTitleSwap";
 
 const MOBILE_QUERY = "(max-width: 767px)";
 
@@ -42,8 +52,11 @@ export default function UserPageHeading({
   actions = null,
   animate = true,
   fitTitle = null,
+  swapGroup = null,
+  swapIndex = 0,
 }) {
   const a = ACCENTS[accent] ?? ACCENTS.red;
+  const textClass = `inline-block pb-1 -mb-1 bg-gradient-to-r from-white from-5% ${a.grad} bg-clip-text text-transparent`;
   const rowRef = useRef(null);
   const titleRef = useRef(null);
   const textRef = useRef(null);
@@ -98,6 +111,37 @@ export default function UserPageHeading({
     };
   }, [title, fitTitle]);
 
+  // Relevo del título al cambiar de sección. Solo con un título de texto.
+  const swapTitle = typeof title === "string" ? title : null;
+  useLayoutEffect(() => {
+    if (!swapGroup || !swapTitle) return undefined;
+    const { source, leave } = trackHeadingTitle(swapGroup, swapTitle, swapIndex);
+    // Aunque la cabecera llegue quieta (`animate` a false al venir de la
+    // página hermana): justo entonces es cuando cambia el título.
+    if (source) {
+      runHeadingTitleSwap({
+        h1: titleRef.current,
+        textEl: textRef.current,
+        source,
+        index: swapIndex,
+        makeGhost: (text) => {
+          const ghost = document.createElement("span");
+          ghost.className = `${textClass} pointer-events-none absolute left-0 top-0 whitespace-nowrap`;
+          ghost.textContent = text;
+          const dot = document.createElement("span");
+          dot.className = a.dot;
+          dot.textContent = ".";
+          ghost.appendChild(dot);
+          return ghost;
+        },
+      });
+    }
+    // Sin cancelar el relevo al limpiar: en desarrollo (StrictMode) el efecto
+    // se desmonta y se vuelve a montar sobre el mismo DOM y lo cortaría.
+    return leave;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [swapGroup, swapTitle, swapIndex]);
+
   return (
     <div className="sv-upage-heading" data-animate={animate ? "" : undefined}>
       {/* En el móvil el antetítulo se estrecha (línea más corta, menos
@@ -107,9 +151,9 @@ export default function UserPageHeading({
       <div ref={rowRef} className="flex items-center gap-4 md:gap-6">
         <h1
           ref={titleRef}
-          className={`relative min-w-0 whitespace-nowrap md:whitespace-normal text-[calc(2.75rem*var(--fit,1))] leading-[1.05] md:text-6xl md:leading-none font-black tracking-tighter pb-1 -mb-1 bg-gradient-to-r from-white from-5% ${a.grad} bg-clip-text text-transparent ${a.glow}`}
+          className={`relative min-w-0 whitespace-nowrap md:whitespace-normal text-[calc(2.75rem*var(--fit,1))] leading-[1.05] md:text-6xl md:leading-none font-black tracking-tighter pb-1 -mb-1 ${a.glow}`}
         >
-          <span ref={textRef} className="inline-block">
+          <span ref={textRef} className={textClass}>
             {title}
             <span className={a.dot}>.</span>
           </span>

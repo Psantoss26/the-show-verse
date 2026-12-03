@@ -60,6 +60,9 @@ const SECCION_DE_VISTA = { activity: "following", mine: "me" };
 //  - Yo: lo que has hecho en la semana, en cuántos títulos y cuántos días.
 // Siguiendo y Yo salen de /api/users/feed/summary (`sections`), no del feed
 // cargado, que va paginado.
+// Orden de las secciones en el selector (SelectorAlcance de SocialClient).
+const SECCIONES = ["today", "following", "me"];
+
 function tarjetasDeSeccion(seccion, { todaySummary, summary }) {
   const dias = summary?.windowDays || 7;
   const activos = {
@@ -219,7 +222,13 @@ export default function SocialHub({ initialView, initialToday, initialFeedPrefs 
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <UserPageHeading
               eyebrow="COMUNIDAD"
-              title="Social"
+              // En «Yo» la página es tu propia actividad. El título se releva
+              // al cambiar de sección (mismo grupo que la pastilla del
+              // selector, `swapIndex` en su orden: Actividad · Siguiendo · Yo).
+              title={seccion === "me" ? "Mi actividad" : "Social"}
+              fitTitle="Mi actividad"
+              swapGroup="social-scope"
+              swapIndex={SECCIONES.indexOf(seccion)}
               accent="pink"
               animate={statsEntry}
               description="Lo destacado de hoy y la actividad de la gente a la que sigues, y la tuya."

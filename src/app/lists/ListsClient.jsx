@@ -2770,6 +2770,8 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                       ? "Listas de la comunidad"
                       : "Mis Listas"}
               fitTitle="Listas de la comunidad"
+              swapGroup="lists-source"
+              swapIndex={LIST_SOURCE_OPTIONS.findIndex((option) => option.value === source)}
               accent="purple"
               animate={statsEntry}
               description={source === "collections"

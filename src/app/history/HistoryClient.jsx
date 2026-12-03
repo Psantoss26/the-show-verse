@@ -4452,6 +4452,8 @@ export default function HistoryClient() {
             <UserPageHeading
               eyebrow="REGISTRO"
               title="Historial"
+              swapGroup="history-sections"
+              swapIndex={0}
               accent="emerald"
               description="Registro cronológico de todo lo que has visto."
             />
@@ -4507,6 +4509,8 @@ export default function HistoryClient() {
             <UserPageHeading
               eyebrow="REGISTRO"
               title="Historial"
+              swapGroup="history-sections"
+              swapIndex={0}
               accent="emerald"
               animate={!staticChrome}
               description="Registro cronológico de todo lo que has visto."

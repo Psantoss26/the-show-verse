@@ -2149,6 +2149,8 @@ export default function InProgressClient({
             <UserPageHeading
               eyebrow="SEGUIMIENTO"
               title={activeTab === "completed" ? "Completadas" : "En Progreso"}
+              swapGroup="watching-sections"
+              swapIndex={activeTab === "completed" ? 1 : 0}
               accent="emerald"
               description={activeTab === "completed"
                 ? "Series que ya has terminado de ver."
@@ -2210,6 +2212,8 @@ export default function InProgressClient({
             <UserPageHeading
               eyebrow="SEGUIMIENTO"
               title={activeTab === "completed" ? "Completadas" : "En Progreso"}
+              swapGroup="watching-sections"
+              swapIndex={activeTab === "completed" ? 1 : 0}
               accent="emerald"
               animate={!staticHeader}
               description={activeTab === "completed"

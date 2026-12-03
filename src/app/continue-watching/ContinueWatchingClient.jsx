@@ -2345,6 +2345,8 @@ function Header({ cards, staticEntry = false, onRefresh, refreshing }) {
           <UserPageHeading
             eyebrow="SEGUIMIENTO"
             title="Continuar viendo"
+            swapGroup="history-sections"
+            swapIndex={1}
             accent="emerald"
             animate={!staticEntry}
             description="Películas y episodios que estás viendo."
