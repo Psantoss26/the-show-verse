@@ -139,10 +139,15 @@ object WebOrigin {
     /** Paquete de la app de Plex para Android (móvil y tablet). */
     const val PLEX_PACKAGE = "com.plexapp.android"
 
-    private val RUTA_FICHA_PLEX = Regex("^/(movie|show)/[^/]+/?$")
+    // Película o serie, y en series también una temporada o un episodio
+    // (/show/<slug>/season/<n>[/episode/<m>]): las fichas de temporada y
+    // episodio enlazan ahí, y la app de Plex las abre igual.
+    private val RUTA_FICHA_PLEX =
+        Regex("^/(?:movie/[^/]+|show/[^/]+(?:/season/\\d+(?:/episode/\\d+)?)?)/?$")
 
     /**
-     * ¿Es la ficha pública de un título en Plex (https://watch.plex.tv/movie|show/<slug>)?
+     * ¿Es la ficha pública de un título en Plex (https://watch.plex.tv/movie|show/<slug>,
+     * o una temporada o un episodio de la serie)?
      *
      * La app de Plex declara esas URLs, pero no las tiene verificadas como App
      * Links: un ACTION_VIEW implícito (o la pestaña personalizada) se queda en
