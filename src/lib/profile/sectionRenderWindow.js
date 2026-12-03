@@ -77,3 +77,18 @@ export function windowProfileGroups(groups, limit) {
   }
   return { groups: visible, hidden };
 }
+
+/**
+ * Tamaño de la siguiente página de una cuadrícula del Perfil para que lo
+ * cargado termine en fila completa. Con páginas fijas de 60 y 8 columnas cada
+ * página dejaba 4 tarjetas sueltas y se encadenaba una segunda petición solo
+ * para rellenar la fila (60 + 4 por bajada, el doble de esperas). Pidiendo ya
+ * el múltiplo justo, cada bajada es una sola petición.
+ */
+export function alignedProfilePageLimit({ loaded, columns, pageSize }) {
+  const size = Math.max(1, Math.floor(Number(pageSize) || 1));
+  const cols = Math.floor(Number(columns) || 0);
+  if (cols <= 0 || cols > size) return size;
+  const count = Math.max(0, Math.floor(Number(loaded) || 0));
+  return size - ((count + size) % cols);
+}

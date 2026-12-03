@@ -52,6 +52,7 @@ import { mergeContiguousTitleEvents, titleActivityMarks, titleActivityTargetLabe
 import { titleStateKey, useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import {
+  alignedProfilePageLimit,
   initialProfileRenderLimit,
   nextProfileRenderLimit,
   profileSectionNeedsAllItems,
@@ -2184,7 +2185,12 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
   const [hasMore, setHasMore] = useState(() => initialSection?.hasMore || false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState(false);
-  const loadMoreRef = useRef(null);
+  // Nodo en estado (ref de callback), no useRef: el centinela solo se monta
+  // cuando la ventana de render ya ha revelado todas las tarjetas cargadas, y
+  // en móvil eso pasa DESPUÉS de que el efecto del observer haya corrido. Con
+  // un useRef el efecto veía `null` y no volvía a ejecutarse al aparecer el
+  // centinela: la sección se quedaba en la primera tanda.
+  const [loadMoreNode, setLoadMoreNode] = useState(null);
   const loadingMoreRef = useRef(false);
   // Un sentinel puede seguir dentro del rootMargin después de añadir una página.
   // Como el observer se vuelve a conectar al terminar cada petición, eso podía
@@ -2192,6 +2198,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
   // avanzase por el feed. Para Actividad esperamos a que el sentinel salga y
   // vuelva a entrar en la zona de precarga antes de iniciar otra página.
   const activityLoadArmedRef = useRef(true);
+  const activityObservedNodeRef = useRef(null);
   const viewerTitleStates = useViewerTitleStates(items, Boolean(viewer?.username));
   const menuEnabled = PROFILE_MENU_SECTIONS.has(section);
   const [controls, setControls] = useState(() => getSectionPreference(cacheKey, section, profileKey));
@@ -2695,6 +2702,24 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
     if (needsAllItems && status === "ready" && hasMore && !loadingMore && !loadMoreError) loadAll();
   }, [hasMore, loadAll, loadMoreError, loadingMore, needsAllItems, status]);
 
+  // Columnas de la cuadrícula cuando la página debe acabar en fila completa
+  // (0 en lista, agrupada, Diario o con filtros avanzados).
+  const gridPagingColumns =
+    config?.layout === "posters" &&
+    section !== "watched" &&
+    effectiveGroup === "none" &&
+    // Con filtros avanzados el nº de tarjetas no sigue a las páginas: completar
+    // la fila encadenaría cargas sin fin.
+    !hasAdvancedFilters &&
+    (controls.view === "grid" || controls.view === "compact")
+      ? profileGridColumnCount(controls.view, imageMode)
+      : 0;
+  const nextPageLimit = alignedProfilePageLimit({
+    loaded: visibleItems.length,
+    columns: gridPagingColumns,
+    pageSize: PROFILE_SECTION_PAGE_SIZE,
+  });
+
   // El historial carga al acercarse al final; las secciones paginadas del
   // perfil usan el mismo patrón y conservan un botón solo para reintentar un
   // fallo de red.
@@ -2704,12 +2729,19 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
       !hasMore ||
       loadingMore ||
       loadMoreError ||
+      !loadMoreNode ||
       typeof IntersectionObserver === "undefined"
     ) {
       return undefined;
     }
-    const sentinel = loadMoreRef.current;
-    if (!sentinel) return undefined;
+    const sentinel = loadMoreNode;
+    // Un centinela nuevo significa que la ventana de render ha revelado más
+    // tarjetas desde la última carga: el usuario sí ha avanzado, así que
+    // Actividad vuelve a quedar armada aunque el centinela nazca ya a la vista.
+    if (activityObservedNodeRef.current !== sentinel) {
+      activityObservedNodeRef.current = sentinel;
+      activityLoadArmedRef.current = true;
+    }
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -2721,37 +2753,29 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
           if (!activityLoadArmedRef.current) return;
           activityLoadArmedRef.current = false;
         }
-        if (entry.isIntersecting) loadMore();
+        if (entry.isIntersecting) loadMore({ limit: nextPageLimit });
       },
       { threshold: 0.01, rootMargin: section === "activity" ? "0px 0px 160px" : "0px 0px 360px" },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasMore, loadMore, loadMoreError, loadingMore, section, status]);
+  }, [hasMore, loadMore, loadMoreError, loadMoreNode, loadingMore, nextPageLimit, section, status]);
 
   // En grid, una vista con más columnas puede dejar la última fila incompleta
   // aunque ya hubiese una página cargada. Pedimos exactamente las tarjetas que
   // faltan para completar esa fila cuando haya más resultados disponibles.
   // Diario colapsa episodios (el nº de filas crudas no equivale al de tarjetas),
   // así que su última fila se completa vía sobrellenado + carga al desplazarse.
+  // Las páginas siguientes ya llegan alineadas (`nextPageLimit`); esto cubre la
+  // carga inicial y los cambios de vista o de tamaño de tarjeta.
   useEffect(() => {
-    const canCompleteGrid =
-      config?.layout === "posters" &&
-      section !== "watched" &&
-      effectiveGroup === "none" &&
-      // Con filtros avanzados el nº de tarjetas no sigue a las páginas: completar
-      // la fila encadenaría cargas sin fin.
-      !hasAdvancedFilters &&
-      (controls.view === "grid" || controls.view === "compact") &&
-      hasMore &&
-      !loadingMore &&
-      !loadMoreError;
-    const columns = canCompleteGrid ? profileGridColumnCount(controls.view, imageMode) : 0;
+    const canCompleteGrid = gridPagingColumns > 0 && hasMore && !loadingMore && !loadMoreError;
+    const columns = canCompleteGrid ? gridPagingColumns : 0;
     const remainder = columns > 0 ? visibleItems.length % columns : 0;
     if (columns > 0 && remainder > 0) {
       loadMore({ limit: columns - remainder });
     }
-  }, [config?.layout, controls.view, effectiveGroup, hasAdvancedFilters, hasMore, imageMode, loadMore, loadMoreError, loadingMore, section, visibleItems.length]);
+  }, [gridPagingColumns, hasMore, loadMore, loadMoreError, loadingMore, visibleItems.length]);
 
   // La lista agrupada empieza en píxel entero: la cabecera del perfil deja su
   // inicio en medio píxel (152,5 px en escritorio, ~,05 en el móvil) y, como las
@@ -2912,7 +2936,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
       ) : null}
 
       {hasMore && !hasHiddenCards && (
-        <div ref={loadMoreRef} className="mt-6 flex min-h-10 w-full items-center justify-center" aria-live="polite">
+        <div ref={setLoadMoreNode} className="mt-6 flex min-h-10 w-full items-center justify-center" aria-live="polite">
           {loadingMore ? (
             <span className="inline-flex items-center gap-2 text-sm font-bold text-zinc-400">
               <Loader2 className="h-4 w-4 animate-spin text-emerald-400" aria-hidden="true" />
