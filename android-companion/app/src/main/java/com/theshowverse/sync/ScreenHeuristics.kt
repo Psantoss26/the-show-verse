@@ -479,6 +479,34 @@ object ScreenHeuristics {
         return sawPlay || detailSignals >= MIN_DETAIL_SIGNALS
     }
 
+    /** Año suelto («2024») de una etiqueta, o null. */
+    fun standaloneYear(text: String?): Int? {
+        val t = text?.trim() ?: return null
+        return if (YEAR_RE.matches(t)) t.toIntOrNull() else null
+    }
+
+    // Años sueltos DISTINTOS a partir de los cuales la pantalla es una lista
+    // (diario, actividad, filmografía…) y no una ficha: cada fila trae el suyo.
+    const val MIN_LIST_YEARS = 3
+
+    /**
+     * Una LISTA de títulos: sin botón de reproducir y con varios años sueltos
+     * distintos. Sus años y duraciones sumaban señales de ficha y la pantalla
+     * pasaba por una (Letterboxd: «Popular» en Diario y Actividad).
+     */
+    fun isListScreen(sawPlay: Boolean, distinctYears: Int): Boolean =
+        !sawPlay && distinctYears >= MIN_LIST_YEARS
+
+    /**
+     * Si la pantalla cuenta como ficha. Una app que ya ha dado un título SEGURO
+     * (por el id de su vista, ver isDetailTitleViewId) queda anclada: desde
+     * entonces sus fichas se reconocen por ese título y una pantalla sin él no es
+     * una ficha aunque lo parezca. Si el título aún no ha cargado, la siguiente
+     * lectura de la pantalla ya lo trae.
+     */
+    fun acceptsDetail(looksLikeDetail: Boolean, sureTitle: Boolean, anchoredApp: Boolean): Boolean =
+        looksLikeDetail && (sureTitle || !anchoredApp)
+
     // PORTADA (inicio, Series, Películas…). Su destacado lleva «Reproducir», «Mi
     // lista», «7 temporadas», el año y la edad: pasaba por la ficha de ese título
     // sin haberla abierto, y esa serie se prestaba después al episodio que se

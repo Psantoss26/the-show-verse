@@ -311,6 +311,22 @@ reprodujera después desde «Seguir viendo»: se registraba *One Piece* en vez d
   portada y menos de dos de ficha, la pantalla es la portada y no se resuelve como
   ficha. El registro lo anota como «Portada, no es ficha». «Más información» ya no
   cuenta como señal de ficha.
+- **Listas.** Sin botón de reproducir y con tres o más años sueltos distintos
+  (`ScreenHeuristics.isListScreen`, `MIN_LIST_YEARS`), la pantalla es una lista
+  (diario, actividad, filmografía) y no una ficha, salvo que traiga el título por
+  el id de su vista. Cada fila sumaba su año y su duración como señales de ficha.
+  El registro lo anota como «Lista, no es ficha».
+- **Apps ancladas a su título.** La primera ficha de una app que trae el título
+  por el id de su vista (`isDetailTitleViewId`: Letterboxd `title_view_main`,
+  Disney+ `detailLogoImage`) ancla esa app (`Prefs.anchoredApps`; el registro dice
+  «sus fichas se reconocen ya por su título»). Desde entonces, en esa app una
+  pantalla sin título seguro no cuenta como ficha aunque lo parezca
+  (`ScreenHeuristics.acceptsDetail`); el registro la anota como «Ficha sin título
+  anclado». Así, Diario y Actividad del perfil de Letterboxd dejan de notificar
+  «Popular». Si el logotipo de Disney+ aún no ha cargado vale el título del botón
+  de la lista, y si tampoco está, la siguiente lectura de la pantalla lo trae. Lo
+  aprendido se queda al desvincular; para olvidarlo hay que borrar los datos de la
+  app.
 - **Lo pulsado en la portada.** Una tarjeta de «Seguir viendo» reproduce sin
   pasar por ninguna ficha. Al pulsarla se guarda su título (y el episodio, si su
   descripción lo trae) con `RecentDetail.rememberBrowseClick`, y la última ficha

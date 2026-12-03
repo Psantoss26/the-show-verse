@@ -464,4 +464,31 @@ class ScreenHeuristicsTest {
         assertTrue(billboard.reachedList)
         assertFalse(billboard.insideRow)
     }
+
+    @Test
+    fun `una lista con varios años sueltos no es una ficha`() {
+        // Letterboxd, Diario/Actividad: cada fila trae su año y su duración, y
+        // con eso pasaba por ficha («Popular» salía como título).
+        assertTrue(ScreenHeuristics.isListScreen(sawPlay = false, distinctYears = 3))
+        assertTrue(ScreenHeuristics.isListScreen(sawPlay = false, distinctYears = 7))
+        // La ficha trae su año (y alguno más, como el de una temporada).
+        assertFalse(ScreenHeuristics.isListScreen(sawPlay = false, distinctYears = 1))
+        assertFalse(ScreenHeuristics.isListScreen(sawPlay = false, distinctYears = 2))
+        // Con botón de reproducir es una ficha aunque liste años (episodios).
+        assertFalse(ScreenHeuristics.isListScreen(sawPlay = true, distinctYears = 5))
+        assertEquals(2024, ScreenHeuristics.standaloneYear(" 2024 "))
+        assertNull(ScreenHeuristics.standaloneYear("2024 · 2 h"))
+    }
+
+    @Test
+    fun `una app con título anclado solo da fichas con ese título`() {
+        // Sin ancla aprendida: manda la heurística de siempre.
+        assertTrue(ScreenHeuristics.acceptsDetail(looksLikeDetail = true, sureTitle = false, anchoredApp = false))
+        // Con ancla (Letterboxd «title_view_main», Disney+ «detailLogoImage»): una
+        // pantalla sin ella no es una ficha aunque lo parezca.
+        assertFalse(ScreenHeuristics.acceptsDetail(looksLikeDetail = true, sureTitle = false, anchoredApp = true))
+        assertTrue(ScreenHeuristics.acceptsDetail(looksLikeDetail = true, sureTitle = true, anchoredApp = true))
+        // Lo que no parece ficha sigue sin serlo.
+        assertFalse(ScreenHeuristics.acceptsDetail(looksLikeDetail = false, sureTitle = true, anchoredApp = true))
+    }
 }

@@ -186,6 +186,19 @@ class Prefs(context: Context) {
         if (next.add(pkg)) prefs.edit().putStringSet(KEY_SEEN, next).apply()
     }
 
+    /**
+     * Apps cuyas fichas traen un título SEGURO por el id de su vista (ver
+     * ScreenHeuristics.acceptsDetail): en ellas una pantalla sin ese título no es
+     * una ficha.
+     */
+    fun anchoredApps(): Set<String> =
+        prefs.getStringSet(KEY_ANCHORED, emptySet())?.toSet() ?: emptySet()
+
+    fun addAnchoredApp(pkg: String) {
+        val next = anchoredApps().toMutableSet()
+        if (next.add(pkg)) prefs.edit().putStringSet(KEY_ANCHORED, next).apply()
+    }
+
     fun clearPairing() {
         prefs.edit().remove(KEY_TOKEN).remove(KEY_ORIGIN).remove(KEY_PENDING_PROGRESS).apply()
     }
@@ -230,6 +243,7 @@ class Prefs(context: Context) {
         private const val KEY_ENABLED = "enabled_packages"
         private const val KEY_KNOWN_AT_SAVE = "known_packages_at_save"
         private const val KEY_SEEN = "seen_packages"
+        private const val KEY_ANCHORED = "anchored_title_apps"
         private const val KEY_LOGS = "event_logs"
         private const val KEY_WEB_ORIGIN = "web_origin"
         private const val KEY_ACCESS_KEY = "private_access_key"

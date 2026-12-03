@@ -305,6 +305,26 @@ class AccessibilityStreamingService : AccessibilityService() {
         return r.height() in 1 until screenHeight / 2
     }
 
+    // Copia en memoria de Prefs.anchoredApps (las preferencias van cifradas).
+    private var anchoredApps: MutableSet<String>? = null
+
+    /**
+     * Aplica a [a] el ancla de [pkg] (ver ScreenHeuristics.acceptsDetail): una
+     * ficha con título por id ancla la app, y en una app anclada lo que parece
+     * una ficha sin ese título no lo es (Letterboxd: Diario y Actividad daban
+     * «Popular»).
+     */
+    private fun withAnchor(pkg: String, a: ScreenAnalysis): ScreenAnalysis {
+        val p = prefs ?: return a
+        val set = anchoredApps ?: p.anchoredApps().toMutableSet().also { anchoredApps = it }
+        if (a.looksLikeDetail && a.titledById && set.add(pkg)) {
+            p.addAnchoredApp(pkg)
+            p.addLog("${Platforms.nameFor(pkg)}: sus fichas se reconocen ya por su título")
+        }
+        if (ScreenHeuristics.acceptsDetail(a.looksLikeDetail, a.sureTitle, pkg in set)) return a
+        return if (a.looksLikeDetail) a.copy(looksLikeDetail = false, unanchored = true) else a
+    }
+
     /** Qué pantalla de [pkg] hay ahora mismo (null si no se puede leer). */
     private fun classifyNow(pkg: String): ScreenKind? {
         return try {
@@ -322,7 +342,7 @@ class AccessibilityStreamingService : AccessibilityService() {
                     )
                 ) best = a
             }
-            val a = best ?: return null
+            val a = withAnchor(pkg, best ?: return null)
             when {
                 a.playerControls >= ScreenHeuristics.MIN_PLAYER_CONTROLS -> ScreenKind.PLAYER
                 a.browse -> {
@@ -378,7 +398,7 @@ class AccessibilityStreamingService : AccessibilityService() {
                 best = a
             }
         }
-        val analysis = best ?: return
+        val analysis = withAnchor(pkg, best ?: return)
         val winScan = scan?.toString().orEmpty()
 
         // Textos de ESTA pantalla, sea o no una ficha: durante la reproducción es
@@ -429,7 +449,12 @@ class AccessibilityStreamingService : AccessibilityService() {
                     " · ui=[" + analysis.uiLabels.joinToString(", ") + "]" else ""
                 val scanTxt = if (winScan.isNotEmpty()) " · win=$winScan" else ""
                 p.addLog(
-                    (if (analysis.browse) "Portada, no es ficha" else "Ficha no reconocida") +
+                    when {
+                        analysis.browse -> "Portada, no es ficha"
+                        analysis.list -> "Lista, no es ficha"
+                        analysis.unanchored -> "Ficha sin título anclado"
+                        else -> "Ficha no reconocida"
+                    } +
                         " (${Platforms.nameFor(pkg)}): play=${analysis.sawPlay} " +
                         "señales=${analysis.detailSignals} · $titles$labels$scanTxt",
                 )
@@ -572,6 +597,13 @@ class AccessibilityStreamingService : AccessibilityService() {
         val releaseYear: Int? = null,
         // El título salió del id de la ficha o del botón de la lista (Disney+).
         val sureTitle: Boolean = false,
+        // El título salió del id de su vista (no del botón de la lista): ancla la
+        // app (ver ScreenHeuristics.acceptsDetail).
+        val titledById: Boolean = false,
+        // Una lista de títulos y no una ficha (ver ScreenHeuristics.isListScreen).
+        val list: Boolean = false,
+        // Parecía una ficha, pero la app está anclada y faltaba su título seguro.
+        val unanchored: Boolean = false,
     )
 
     // Recorre el árbol (acotado): recoge candidatos de título (encabezados primero,
@@ -596,6 +628,7 @@ class AccessibilityStreamingService : AccessibilityService() {
         var strongDetailSignals = 0
         val detailSeen = HashSet<String>()
         val browseSeen = HashSet<String>()
+        val years = HashSet<Int>()
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
         var visited = 0
@@ -617,6 +650,7 @@ class AccessibilityStreamingService : AccessibilityService() {
                         ?: ScreenHeuristics.releaseYearFromViewId(node.viewIdResourceName, raw)
                 }
                 if (!sawPlay && ScreenHeuristics.isPlayLabel(raw)) sawPlay = true
+                ScreenHeuristics.standaloneYear(raw)?.let { years.add(it) }
                 if (ScreenHeuristics.isDetailSignal(raw) && detailSeen.add(raw.lowercase())) {
                     detailSignals++
                 }
@@ -661,9 +695,11 @@ class AccessibilityStreamingService : AccessibilityService() {
         // El destacado de la portada trae «Reproducir» y sus señales de ficha: si
         // la pantalla es la portada, no es una ficha aunque lo parezca.
         val browse = ScreenHeuristics.isBrowseScreen(browseSignals, strongDetailSignals)
+        // Con su título por id es una ficha aunque liste años (sus recomendaciones).
+        val list = titled.isEmpty() && ScreenHeuristics.isListScreen(sawPlay, years.size)
         return ScreenAnalysis(
             candidates = ordered,
-            looksLikeDetail = !browse && ScreenHeuristics.looksLikeDetail(sawPlay, detailSignals),
+            looksLikeDetail = !browse && !list && ScreenHeuristics.looksLikeDetail(sawPlay, detailSignals),
             sawPlay = sawPlay,
             detailSignals = detailSignals,
             headingCount = headings.size,
@@ -674,6 +710,8 @@ class AccessibilityStreamingService : AccessibilityService() {
             browse = browse,
             releaseYear = releaseYear,
             sureTitle = sure.isNotEmpty(),
+            titledById = titled.isNotEmpty(),
+            list = list,
         )
     }
 
