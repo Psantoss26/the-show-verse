@@ -77,3 +77,20 @@ test("en móvil y en la app el fondo no lleva aurora, iconos, brasas ni grano", 
   assert.ok(rule, "regla que oculta la capa de efectos y el grano");
   assert.match(rule[1], /display:\s*none/);
 });
+
+// Con el panel lateral abierto el fondo se detiene (medido 2026-12-03,
+// Favoritos 1920×1080, GPU sin tope: con el fondo moviéndose cada fotograma
+// recomponía todo el cristal visible, página + panel, y el dibujo pasaba de
+// 0,8 a 2,1 ms; parado, en reposo no se pinta nada). La marca va en el propio
+// fondo, nunca en <html>: ahí recalcularía el estilo de todo el documento.
+test("con el panel lateral abierto se pausan todas las animaciones del fondo", () => {
+  const rule = ruleOf(".sv-upage-bg[data-paused] :is(.sv-upage-blob, .sv-upage-aurora, .sv-upage-icon, .sv-upage-ember)");
+  assert.match(rule, /animation-play-state:\s*paused/);
+});
+
+test("UserPageBackdrop marca la pausa en el propio fondo según el ancho del panel lateral", () => {
+  const src = readFileSync(new URL("../../components/ui/UserPageBackdrop.jsx", import.meta.url), "utf8");
+  assert.match(src, /useDrawerWidth\(\)\s*>\s*0/);
+  assert.match(src, /data-paused=\{drawerOpen \? "" : undefined\}/);
+  assert.doesNotMatch(src, /documentElement\.setAttribute\([^)]*paused/);
+});
