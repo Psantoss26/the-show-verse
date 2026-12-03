@@ -11,6 +11,7 @@ import {
 } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
 import { MotionGlobalConfig } from "framer-motion";
 import { isHistoryNavigation } from "@/lib/navigation/historyNavigation";
+import { installDetailsTapShell } from "@/lib/navigation/detailsTapShell";
 import {
   createScreenStack,
   navigateScreens,
@@ -73,6 +74,9 @@ export default function OverlayRouteHost({ children, overlay }) {
   const kind = overlaySegments?.includes("(.)details") ? "overlay" : "page";
 
   const screenKey = screenKeyForPathname(pathname);
+
+  // Ficha al instante al tocar una tarjeta: ver lib/navigation/detailsTapShell.
+  useEffect(() => { installDetailsTapShell(); }, []);
 
   const [stack, setStack] = useState(() => createScreenStack(screenKey, kind));
   let state = stack;

@@ -4570,6 +4570,18 @@ html:has([data-embedded-details])::-webkit-scrollbar {
   }
 }
 
+/* Ficha al instante al tocar una tarjeta (lib/navigation/detailsTapShell.js):
+   la superficie de details/loading.jsx mientras responde el servidor. Bajo
+   las barras de navegación (la inferior es z-30). Recoge los toques: la
+   página de debajo ya se está yendo. */
+[data-details-tap-shell] {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background: #0a0a0a;
+  touch-action: none;
+}
+
 /* Recorrido de una lista en escritorio: conservar la ficha saliente durante
    la carga, luego intercambiar sus superficies sin una cortina oscura. */
 .sv-sequence-snapshot {
