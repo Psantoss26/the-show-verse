@@ -12,7 +12,17 @@
 // Este componente solo se monta si `useAndroidApp()` es cierto; fuera de la app
 // la tarjeta de Ajustes sigue funcionando exactamente igual que siempre.
 
-import { CheckCircle2, AlertTriangle, ExternalLink, Loader2, Radar } from "lucide-react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  ExternalLink,
+  Loader2,
+  Pause,
+  Play,
+  Radar,
+  SlidersHorizontal,
+} from "lucide-react";
 
 import {
   openAccessibilitySettings,
@@ -93,6 +103,31 @@ function Fila({ ok, titulo, detalle, accion, onAccion }) {
         </button>
       ) : null}
     </div>
+  );
+}
+
+// Fila de acción a todo el ancho: la misma forma que el enlace «Detecciones del
+// navegador» de la tarjeta web, para que las dos versiones se lean igual. Sin
+// flecha cuando no lleva a otra pantalla (pausar/reanudar se hace aquí mismo).
+function Accion({ icono: Icono, titulo, detalle, onClick, tono = "normal", flecha = true }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-2xl bg-white/[0.04] p-3 text-left transition hover:bg-white/[0.08] active:bg-white/[0.08] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
+    >
+      <Icono
+        className={`h-5 w-5 shrink-0 ${tono === "aviso" ? "text-amber-400" : "text-emerald-400"}`}
+        aria-hidden="true"
+      />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-white">{titulo}</span>
+        <span className="block text-xs leading-relaxed text-zinc-400">{detalle}</span>
+      </span>
+      {flecha ? (
+        <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+      ) : null}
+    </button>
   );
 }
 
@@ -179,38 +214,41 @@ export default function AndroidSyncPanel({
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        {/* Registro de detecciones del móvil: nativo, ya no está en la web. */}
+      {/* ACCIONES. Las tres con la misma forma que «Detecciones del navegador»
+          de la web (icono, título con su explicación y flecha), a todo el ancho:
+          en una fila con wrap salían de tres estilos distintos y partidas 2+1 en
+          el móvil. */}
+      <div className="space-y-2 pt-1">
         {emparejado ? (
-          <button
-            type="button"
+          <Accion
+            icono={Radar}
+            titulo="Detecciones de este móvil"
+            detalle="Revisa lo que ha detectado este móvil y corrige lo que no era."
             onClick={openDeviceDetections}
-            className="flex min-h-9 items-center gap-1.5 rounded-lg bg-emerald-500/10 px-3.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20"
-          >
-            <Radar className="h-3.5 w-3.5" aria-hidden="true" />
-            Detecciones de este móvil
-          </button>
+          />
         ) : null}
-        <button
-          type="button"
+        <Accion
+          icono={SlidersHorizontal}
+          titulo="Panel de sincronización"
+          detalle="Qué apps se sincronizan, acceso rápido y detección de fichas."
           onClick={openSyncPanel}
-          className="flex min-h-9 items-center gap-1.5 rounded-lg bg-white/5 px-3.5 text-xs font-bold text-zinc-300 transition hover:bg-white/10"
-        >
-          Panel de sincronización
-          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-
+        />
         {emparejado ? (
-          <button
-            type="button"
+          <Accion
+            icono={pausada ? Play : Pause}
+            tono={pausada ? "aviso" : "normal"}
+            flecha={false}
+            titulo={pausada ? "Reanudar sincronización" : "Pausar sincronización"}
+            detalle={
+              pausada
+                ? "Pausada: lo que veas no se envía a tu historial."
+                : "Deja de enviar lo que veas hasta que la reanudes."
+            }
             onClick={() => {
               setSyncPaused(!pausada);
               onRefresh?.();
             }}
-            className="min-h-9 rounded-lg bg-white/5 px-3.5 text-xs font-bold text-zinc-300 transition hover:bg-white/10"
-          >
-            {pausada ? "Reanudar sincronización" : "Pausar sincronización"}
-          </button>
+          />
         ) : null}
       </div>
 
