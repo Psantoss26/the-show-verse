@@ -2511,6 +2511,31 @@ function NavbarContent() {
   // Se distingue de la ficha porque allí hay además un velo oscuro de
   // legibilidad; aquí la barra va limpia, sin ningún fondo.
   const isImmersiveRoute = isDetailsRoute;
+  // DE UNA PÁGINA CON LA BARRA COMPACTADA A UNA FICHA, LA BARRA NO SE MUEVE.
+  // Las dos acaban en el mismo sitio, pero de formas distintas: la página
+  // compacta con `transform` (fila de 64px subida 16 y bajada 8) y la ficha
+  // nace con la fila de 48px. El alto cambiaba al instante y los `transform`
+  // se deshacían con su transición, así que la barra saltaba 8px hacia arriba
+  // y volvía a bajar en 300 ms (medido en el móvil). Se calcula en el render
+  // para que el cambio y la ausencia de transición lleguen en el mismo commit.
+  const [immersiveShown, setImmersiveShown] = useState(isImmersiveRoute);
+  const [instantTopbar, setInstantTopbar] = useState(false);
+  if (immersiveShown !== isImmersiveRoute) {
+    setImmersiveShown(isImmersiveRoute);
+    if (isImmersiveRoute && isScrolled) setInstantTopbar(true);
+  }
+  // Las transiciones vuelven tras pintar el estado final.
+  useEffect(() => {
+    if (!instantTopbar) return undefined;
+    let second = 0;
+    const first = window.requestAnimationFrame(() => {
+      second = window.requestAnimationFrame(() => setInstantTopbar(false));
+    });
+    return () => {
+      window.cancelAnimationFrame(first);
+      window.cancelAnimationFrame(second);
+    };
+  }, [instantTopbar]);
   // En escritorio, las fichas comparten la entrada transparente de los
   // dashboards: el glass se reserva para cuando el usuario ya ha empezado a
   // desplazarse. En móvil se mantiene la composición específica de la ficha.
@@ -3047,8 +3072,9 @@ function NavbarContent() {
         // Compactado por scroll en móvil/tablet: solo con `transform`, igual que
         // la barra inferior. Ver `.sv-topbar` en globals.css.
         data-compact={isScrolled && !isImmersiveRoute ? "" : undefined}
-        // Vuelta atrás: el estado final sin transición (ver `instantBars`).
-        data-bars-instant={instantBars || peekHandoffPathname ? "" : undefined}
+        // Vuelta atrás o paso de una página compactada a una ficha: el estado
+        // final sin transición (ver `instantBars` e `instantTopbar`).
+        data-bars-instant={instantBars || instantTopbar || peekHandoffPathname ? "" : undefined}
         // Relevo de la vista previa: ya con el estilo de la ficha, sube por
         // encima de la vista previa (globals.css). En el mismo render que el
         // estilo, para que nunca se vea la barra de la página de detrás.
