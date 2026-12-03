@@ -799,19 +799,25 @@ export default function FilterableListItems({
       onPointerOver={onTitleHover ? handleTitlePointerOver : undefined}
       onFocusCapture={onTitleHover ? handleTitleFocus : undefined}
     >
-      <motion.div
+      <div
         ref={filtersRef}
         data-menu-pinned={filtersPinned}
         // Con la cabecera inmersiva móvil (UnifiedListDetailsLayout) aparece
         // al pasar el navbar inferior, como la sinopsis, y entra y sale
         // animada como el marcador (en sus piezas de cristal: `revealPiece`).
         {...(heroReveal ? { ...heroReveal, ...MOBILE_REVEAL_ANIMATED_PROPS } : {})}
-        className={`relative sticky top-[var(--sv-page-sticky-top)] z-[70] mb-4 space-y-1 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))] ${
-          heroReveal ? `${MOBILE_REVEAL_BASE} ${MOBILE_REVEAL_ANIMATED}` : ""
-        }`}
-        initial={isBackNav ? false : { opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
+        // ENTRADA: la de la cabecera (`sv-details-entry`, solo `transform`
+        // en CSS y detrás del marcador, como las pestañas de la ficha). Antes
+        // era Framer con `opacity` + `y` y además `transition-all`: el
+        // fundido dejaba plano el cristal de la barra y la transición CSS
+        // retrasaba cada `transform` que ponía Framer, así que la barra se
+        // fundía casi quieta y se deslizaba después, ya opaca. Con la cabecera
+        // inmersiva móvil no hay entrada: la barra se revela con el scroll.
+        className={`relative sticky top-[var(--sv-page-sticky-top)] z-[70] mb-4 space-y-1 sm:top-[calc(5rem+var(--sv-safe-top,0px))] ${
+          heroReveal
+            ? `${MOBILE_REVEAL_BASE} ${MOBILE_REVEAL_ANIMATED} max-sm:![animation:none]`
+            : ""
+        } ${isBackNav ? "" : "sv-details-entry sv-details-entry--tabs"}`}
       >
         <div className="flex gap-2 lg:hidden">
           <div {...revealPiece} className={`flex-1 ${LIST_TOOL_GLASS} ${LIST_SEARCH_FOCUS}`}>
@@ -899,7 +905,7 @@ export default function FilterableListItems({
             <DeleteModeToggle editMode={editMode} setEditMode={setEditMode} />
           ) : null}
         </div>
-      </motion.div>
+      </div>
 
       {entries.length === 0 && loading ? (
         <div className={listPosterGridClass} aria-busy="true">

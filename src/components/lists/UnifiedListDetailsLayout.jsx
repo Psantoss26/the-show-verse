@@ -4,7 +4,7 @@
 import OptimizedImage from "@/components/OptimizedImage";
 import Link from 'next/link'
 import { useRouter } from "@/lib/offline/useOfflineRouter";
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowLeft, ChevronLeft, ChevronRight, Film, ListVideo } from 'lucide-react'
 import { useIsHistoryNavigation } from '@/lib/hooks/useIsHistoryNavigation'
 import DetailsScoreboardPanel from '@/components/details/DetailsScoreboardPanel'
@@ -622,7 +622,6 @@ export default function UnifiedListDetailsLayout({
     // preferencia global, solo escritorio). Disponible con un backdrop con
     // idioma (colecciones) o, en listas, con pósters para la estantería.
     const coverMode = usePosterViewMode()
-    const reduceMotion = useReducedMotion()
     const posterTargetCount = useMemo(() => buildPosterCollageTargets(artItems).length, [artItems])
     // Listas: disponible en cuanto hay títulos (la estantería enseña huecos
     // mientras llegan sus pósters). Colecciones: con su backdrop con idioma.
@@ -902,10 +901,15 @@ export default function UnifiedListDetailsLayout({
                 </div> : null}
 
                 {/* --- HERO, misma base visual que ActorDetails --- */}
-                <motion.div
-                    initial={isBackNav || reduceMotion ? false : { opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+                <div
+                    // ENTRADA (escritorio): la de la ficha, `sv-details-entry`,
+                    // solo `transform` en CSS (compositor) y relleno
+                    // `backwards`. Antes era un `motion.div` con `opacity` e
+                    // `y`: el fundido en el ancestro dejaba planos el marcador,
+                    // la sinopsis y las pestañas (su cristal «encendía» de
+                    // golpe al acabar) y la `y` iba en JS, a tirones con la
+                    // carga de la página. En móvil no hay entrada de bloque:
+                    // portada, título y botones traen las suyas.
                     // Backdrop con sinopsis debajo: 24 px hasta ella, la misma
                     // separación que entre los botones y el marcador.
                     // MÓVIL inmersivo: sube hasta el borde superior (los 2rem
@@ -924,9 +928,9 @@ export default function UnifiedListDetailsLayout({
                     // El bloque empieza en la zona segura superior (barra de
                     // estado), así que esta se descuenta: su borde inferior cae
                     // justo en el de la pantalla.
-                    className={`${isBackdropCover && hasInfoTabs ? 'mb-6' : 'mb-12'} flex flex-col items-start lg:flex-row lg:gap-12 ${
+                    className={`${isBackNav ? '' : 'sv-details-entry'} ${isBackdropCover && hasInfoTabs ? 'mb-6' : 'mb-12'} flex flex-col items-start lg:flex-row lg:gap-12 ${
                         mobileHero
-                            ? `-mt-[calc(5rem+var(--sv-cover-raise,0px))] max-sm:min-h-[calc(100svh-var(--sv-safe-top,0px)+var(--sv-cover-raise,0px))] gap-5 sm:mt-0 sm:gap-8 max-sm:![transform:none] max-sm:!opacity-100 ${infoTabs && !isBackdropCover ? 'max-sm:mb-8' : 'max-sm:mb-2'}`
+                            ? `-mt-[calc(5rem+var(--sv-cover-raise,0px))] max-sm:min-h-[calc(100svh-var(--sv-safe-top,0px)+var(--sv-cover-raise,0px))] gap-5 sm:mt-0 sm:gap-8 max-sm:![animation:none] ${infoTabs && !isBackdropCover ? 'max-sm:mb-8' : 'max-sm:mb-2'}`
                             : 'gap-8'
                     }`}
                 >
@@ -943,14 +947,16 @@ export default function UnifiedListDetailsLayout({
                             style={{ height: 'var(--mobile-cover-flow-h, var(--mobile-cover-h))' }}
                         >
                             {showMobileTitle && mobileCoverReady ? (
-                                <motion.div
-                                    initial={animateMobileEntry ? { opacity: 0, y: 18, scale: 0.94 } : false}
-                                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                                    transition={{ duration: 0.48, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+                                <div
                                     // Al pie de la portada (4px de relleno abajo):
                                     // con el `p-4` y `bottom-2` de antes quedaban
                                     // 36px hasta los botones; así, ~16px.
-                                    className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-1 pt-4 text-center motion-reduce:!transform-none motion-reduce:!opacity-100"
+                                    // Entra como el logo de la ficha
+                                    // (`sv-mobile-logo-reveal`, CSS en el
+                                    // compositor, con el primer botón). Con
+                                    // Framer la `y`/`scale` iban en JS y en la
+                                    // app Android se arrastraban con la carga.
+                                    className={`pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-1 pt-4 text-center ${animateMobileEntry ? 'sv-mobile-logo-reveal' : ''}`}
                                 >
                                     <div className="mb-2 inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.18em] text-yellow-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
                                         <Film className="h-4 w-4" />
@@ -959,7 +965,7 @@ export default function UnifiedListDetailsLayout({
                                     <h1 className="max-w-[90%] text-4xl font-black leading-[1] tracking-tight text-white text-balance drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
                                         {title || 'Lista'}
                                     </h1>
-                                </motion.div>
+                                </div>
                             ) : null}
                         </div>
                     ) : null}
@@ -1172,7 +1178,7 @@ export default function UnifiedListDetailsLayout({
                             </div>
                         )}
                     </div>
-                </motion.div>
+                </div>
 
                 {isBackdropCover && infoTabs ? <div className="mb-12">{infoTabs}</div> : null}
 

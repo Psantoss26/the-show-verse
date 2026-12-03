@@ -10487,9 +10487,21 @@ export default function DetailsClient({
                 ternario muerto (siempre 1). */}
             <div
               data-details-background-preview
-              className="hero-bg-base sv-hero-scroll-in absolute inset-0 bg-cover bg-center max-sm:[opacity:var(--sv-hero-scroll,0)] sm:opacity-100 sm:transition-opacity sm:duration-500"
+              className="hero-bg-base sv-hero-scroll-in absolute inset-0 bg-cover bg-center sm:[background-image:var(--sv-hero-bg)] max-sm:[background-image:var(--sv-hero-bg-mobile,none)] max-sm:[opacity:var(--sv-hero-scroll,0)] sm:opacity-100 sm:transition-opacity sm:duration-500"
               style={{
-                backgroundImage: `url(https://image.tmdb.org/t/p/${heroBackgroundSize}${heroBackgroundPath})`,
+                // La imagen va por variables y media query, no en
+                // `background-image` directo. El HTML de la ficha es ISR, el
+                // mismo para móvil y escritorio, y el servidor lo pinta como
+                // escritorio (`readMobileViewportOnServer`): con la imagen en
+                // línea, un móvil que abría la ficha directamente descargaba el
+                // backdrop horizontal provisional, que ahí nunca se ve (la capa
+                // es transparente, no `display: none`). En móvil solo se aplica
+                // la ruta cuando ya se sabe que es móvil (`isMobileViewport`),
+                // y entonces es el póster de la cabecera.
+                "--sv-hero-bg": `url(https://image.tmdb.org/t/p/${heroBackgroundSize}${heroBackgroundPath})`,
+                ...(isMobileViewport
+                  ? { "--sv-hero-bg-mobile": `url(https://image.tmdb.org/t/p/${heroBackgroundSize}${heroBackgroundPath})` }
+                  : null),
                 // MÓVIL: desenfoque + un punto de escala.
                 //
                 // En móvil este fondo es el MISMO póster (atenuado y con otro
@@ -10559,6 +10571,13 @@ export default function DetailsClient({
                 scroll. La ligera es la URL w500 que ya pide la caja de
                 portada; la original solo entra cuando ya está descargada
                 (`posterHighLoaded`), así que no hay peticiones de más. */}
+            {/* Solo con viewport móvil ya conocido. La portada se oculta en
+                escritorio con `sm:hidden`, pero un <img> oculto se descarga
+                igual (y React le añade un `preload` en el HTML): el servidor
+                pinta la ficha como escritorio, así que el móvil que la abría
+                directamente bajaba el backdrop provisional en w500, y el
+                escritorio, una copia w500 del fondo que nunca enseña. */}
+            {isMobileViewport && (
             <MobileHeroCover
               lowSrc={`https://image.tmdb.org/t/p/w500${heroBackgroundPath}`}
               src={
@@ -10574,6 +10593,7 @@ export default function DetailsClient({
               // el hero destacado del dashboard en móvil.
               {...DETAILS_MOBILE_COVER_PROPS}
             />
+            )}
           </>
         ) : (
           <div className="absolute inset-0 bg-[#0a0a0a]" />
