@@ -917,9 +917,16 @@ export default function UnifiedListDetailsLayout({
                     // MÓVIL inmersivo: 32 px hasta la barra de búsqueda y menú
                     // (48 px parecían despegarla). Sin sinopsis, el marcador
                     // ya trae su `mb-6`: solo faltan 8 px.
+                    // Y como mínimo el alto de la pantalla: sin sinopsis la
+                    // cabecera es más corta y la parrilla empezaba antes del
+                    // borde inferior, con la fila de arriba asomando bajo el
+                    // navbar inferior. Así el contenido entra con el scroll.
+                    // El bloque empieza en la zona segura superior (barra de
+                    // estado), así que esta se descuenta: su borde inferior cae
+                    // justo en el de la pantalla.
                     className={`${isBackdropCover && hasInfoTabs ? 'mb-6' : 'mb-12'} flex flex-col items-start lg:flex-row lg:gap-12 ${
                         mobileHero
-                            ? `-mt-[calc(5rem+var(--sv-cover-raise,0px))] gap-5 sm:mt-0 sm:gap-8 max-sm:![transform:none] max-sm:!opacity-100 ${infoTabs && !isBackdropCover ? 'max-sm:mb-8' : 'max-sm:mb-2'}`
+                            ? `-mt-[calc(5rem+var(--sv-cover-raise,0px))] max-sm:min-h-[calc(100svh-var(--sv-safe-top,0px)+var(--sv-cover-raise,0px))] gap-5 sm:mt-0 sm:gap-8 max-sm:![transform:none] max-sm:!opacity-100 ${infoTabs && !isBackdropCover ? 'max-sm:mb-8' : 'max-sm:mb-2'}`
                             : 'gap-8'
                     }`}
                 >
