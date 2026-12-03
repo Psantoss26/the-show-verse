@@ -15,6 +15,8 @@ import {
   getLocalInProgress,
 } from "@/lib/api/progressClient";
 import { detectionPlatformLabel } from "@/lib/api/detectionsClient";
+import { platformIcon } from "@/lib/notifications/alerts";
+import OptimizedImage from "@/components/OptimizedImage";
 import { cacheAddHistory, clearWatchDerivedCaches } from "@/lib/userLists/optimisticListCache";
 import {
   X,
@@ -108,8 +110,12 @@ const remainingLabel = (runtimeSeconds, positionSeconds) => {
 // o quitar, sin ir a la página "Continuar viendo".
 function ProgressEntry({ progress, busy, disabled, error, onComplete, onRemove }) {
   const pct = Math.round(Math.min(1, Math.max(0, Number(progress.percent) || 0)) * 100);
+  // Con logo de la plataforma, el logo ocupa el hueco del icono y el nombre
+  // sobra en el texto; sin logo, icono propio y nombre en el texto.
+  const platformName = progress.platform ? detectionPlatformLabel({ platform: progress.platform }) : null;
+  const platformSrc = progress.platform ? platformIcon(progress.platform) : null;
   const details = [
-    progress.platform ? detectionPlatformLabel({ platform: progress.platform }) : null,
+    platformSrc ? null : platformName,
     remainingLabel(progress.runtimeSeconds, progress.positionSeconds),
     progress.updatedAt ? relativeTime(progress.updatedAt) : null,
   ].filter(Boolean);
@@ -117,9 +123,20 @@ function ProgressEntry({ progress, busy, disabled, error, onComplete, onRemove }
     <div className="rounded-3xl bg-emerald-500/10 p-4 shadow-md backdrop-blur-xl">
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-200 backdrop-blur-md">
-            <Hourglass className="h-5 w-5" aria-hidden="true" />
-          </div>
+          {platformSrc ? (
+            <OptimizedImage
+              src={platformSrc}
+              alt={platformName || ""}
+              title={platformName || undefined}
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-2xl object-contain shadow-[0_2px_8px_rgba(0,0,0,0.45)]"
+            />
+          ) : (
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-200 backdrop-blur-md">
+              <Hourglass className="h-5 w-5" aria-hidden="true" />
+            </div>
+          )}
           <div className="min-w-0">
             <div className="text-base font-extrabold leading-tight tracking-tight text-white sm:text-lg">
               En curso · {pct} %
