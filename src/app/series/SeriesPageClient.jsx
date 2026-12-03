@@ -10,6 +10,7 @@ import OptimizedImage from "@/components/OptimizedImage";
 import FeaturedHero from "@/components/FeaturedHero";
 import { useRef, useEffect, useMemo, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
+import RowEdgeFade from "@/components/ui/RowEdgeFade";
 import { Navigation, FreeMode } from "swiper/modules";
 import {
   AnimatePresence,
@@ -1262,6 +1263,7 @@ function Row({
             {title}<span className="text-fuchsia-400">.</span>
           </h3>
         </div>
+        <RowEdgeFade enabled={true}>
         <Swiper
           key={`top10-m${rowSwiperKeySuffix(nativeTouch)}`}
           slidesPerView={1}
@@ -1283,6 +1285,7 @@ function Row({
             </SwiperSlide>
           ))}
         </Swiper>
+        </RowEdgeFade>
       </motion.div>
     );
   }
@@ -1400,6 +1403,7 @@ function Row({
           }, DASHBOARD_PREVIEW_CLOSE_DELAY_MS);
         }}
       >
+        <RowEdgeFade enabled={isMobile}>
         <Swiper
           key={`row-${rowKey || title}-${isMobile ? "m" : "d"}-${mobileCardsPerRow}${rowSwiperKeySuffix(nativeTouch)}`}
           slidesPerView={mobileCardsPerRow}
@@ -1681,6 +1685,7 @@ function Row({
             );
           })}
         </Swiper>
+        </RowEdgeFade>
 
         {showPrev && !isMobile && (
           <button

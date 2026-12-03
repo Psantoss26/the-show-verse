@@ -7,6 +7,7 @@ import RowNavGlass, { ROW_NAV_FADE } from "@/components/dashboard/RowNavGlass";
 import { useHoverCapable } from "@/lib/hooks/useMediaQuery";
 import { useCallback, useMemo, useRef, useEffect, useState, memo } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
+import RowEdgeFade from "@/components/ui/RowEdgeFade";
 import { Navigation, FreeMode } from "swiper/modules";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import NextImage from "next/image";
@@ -2080,7 +2081,7 @@ function ContinueWatchingSection({
           }
         }}
       >
-        <div className={!hydrated ? "pointer-events-none touch-none" : ""}>
+        <RowEdgeFade enabled={isMobile} className={!hydrated ? "pointer-events-none touch-none" : ""}>
           <Swiper
             key={swiperKey}
             slidesPerView={isMobile ? mobileCardsPerRow : "auto"}
@@ -2220,7 +2221,7 @@ function ContinueWatchingSection({
               );
             })}
           </Swiper>
-        </div>
+        </RowEdgeFade>
 
         <AnimatePresence>
           {showPrev && !isMobile && (

@@ -8,6 +8,7 @@ import DashboardPreviewGlass from "@/components/dashboard/DashboardPreviewGlass"
 import RowNavGlass, { ROW_NAV_FADE } from "@/components/dashboard/RowNavGlass";
 import usePreviewAutoTrailer from "@/hooks/usePreviewAutoTrailer";
 import { Swiper, SwiperSlide } from "swiper/react";
+import RowEdgeFade from "@/components/ui/RowEdgeFade";
 import { Navigation, Autoplay, FreeMode } from "swiper/modules";
 import {
   AnimatePresence,
@@ -2137,7 +2138,7 @@ export function Row({
           clearHoverBackdrop();
         }}
       >
-        <div>
+        <RowEdgeFade enabled={isMobile}>
           <Swiper
             key={swiperKey}
             slidesPerView={mobileCardsPerRow}
@@ -2297,7 +2298,7 @@ export function Row({
               );
             })}
           </Swiper>
-        </div>
+        </RowEdgeFade>
 
         <AnimatePresence>
           {showPrev && !isMobile && (
@@ -2407,7 +2408,7 @@ function TraktMixedRow({ title, items, isMobile, hydrated }) {
         </h3>
       </motion.div>
 
-      <div className={!hydrated ? "pointer-events-none touch-none" : ""}>
+      <RowEdgeFade enabled={isMobile} className={!hydrated ? "pointer-events-none touch-none" : ""}>
         <Swiper
           key={swiperKey}
           slidesPerView={mobileCardsPerRow}
@@ -2469,7 +2470,7 @@ function TraktMixedRow({ title, items, isMobile, hydrated }) {
             );
           })}
         </Swiper>
-      </div>
+      </RowEdgeFade>
     </motion.div>
   );
 }
@@ -2887,7 +2888,7 @@ function TopRatedHero({
         }}
       >
         <>
-          <div>
+          <RowEdgeFade enabled={isMobile}>
             <Swiper
               key={heroKey}
               slidesPerView={isMobile ? 1 : 3}
@@ -3036,7 +3037,7 @@ function TopRatedHero({
                   );
               })}
             </Swiper>
-          </div>
+          </RowEdgeFade>
 
           <AnimatePresence>
             {showPrev && !isMobile && (

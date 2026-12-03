@@ -20,6 +20,7 @@ import DashboardPreviewGlass from "@/components/dashboard/DashboardPreviewGlass"
 import RowNavGlass, { ROW_NAV_FADE } from "@/components/dashboard/RowNavGlass";
 import usePreviewAutoTrailer from "@/hooks/usePreviewAutoTrailer";
 import { Swiper, SwiperSlide } from "swiper/react";
+import RowEdgeFade from "@/components/ui/RowEdgeFade";
 import { Navigation, FreeMode } from "swiper/modules";
 import {
   AnimatePresence,
@@ -1599,7 +1600,7 @@ export default function DashboardBackdropRow({
           if (currentHoveredId) handleMouseLeaveItem(currentHoveredId);
         }}
       >
-        <div className={!hydrated ? "pointer-events-none touch-none" : ""}>
+        <RowEdgeFade enabled={isMobile} className={!hydrated ? "pointer-events-none touch-none" : ""}>
           <Swiper
             key={swiperKey}
             slidesPerView={isMobile ? 2 : "auto"}
@@ -1716,7 +1717,7 @@ export default function DashboardBackdropRow({
               );
             })}
           </Swiper>
-        </div>
+        </RowEdgeFade>
 
         <AnimatePresence>
           {showPrev && !isMobile && (
