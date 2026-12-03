@@ -219,8 +219,9 @@ function readListsMenuPrefs() {
     const raw = window.localStorage.getItem(LISTS_MENU_PREFS_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
+    // La búsqueda no se guarda ni se restaura: al volver a /lists la barra
+    // empieza vacía (antes quedaba el texto anterior hasta borrarlo a mano).
     return {
-      query: typeof parsed?.query === "string" ? parsed.query : "",
       sortMode: VALID_SORT_MODES.has(parsed?.sortMode)
         ? parsed.sortMode
         : "items_desc",
@@ -2039,7 +2040,6 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
   useClientLayoutEffect(() => {
     const prefs = readListsMenuPrefs();
     if (prefs) {
-      setQuery(prefs.query);
       setSortMode(prefs.sortMode);
       setViewMode(prefs.viewMode);
       setSource(prefs.source);
@@ -2068,13 +2068,12 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
   useEffect(() => {
     if (!prefsHydrated) return;
     writeListsMenuPrefs({
-      query,
       sortMode,
       viewMode,
       source,
     });
     writeListsSourceCookie(source);
-  }, [prefsHydrated, query, sortMode, viewMode, source]);
+  }, [prefsHydrated, sortMode, viewMode, source]);
 
   // ✅ Auth. «Sin sesión» solo cuando AuthContext ha terminado de comprobarla
   // (`hydrated`): al arrancar su sesión es `null` hasta recuperar el perfil
