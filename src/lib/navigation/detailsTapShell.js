@@ -80,6 +80,12 @@ export function rscNavigationTarget(input, init, currentHref) {
     if (String(headerValue(headers, "rsc") ?? "") !== "1") return null;
     if (headerValue(headers, "next-router-prefetch") != null) return null;
     if (headerValue(headers, "next-router-segment-prefetch") != null) return null;
+    // La precarga COMPLETA de un `<Link prefetch>` (segment-cache de Next 16,
+    // FetchStrategy.Full) lleva las mismas cabeceras que una navegación; solo
+    // la delata su prioridad baja (las navegaciones van con "auto"). Tomarla
+    // por navegación pintaba la capa al deslizar por una cuadrícula de
+    // tarjetas con precarga (Historial): pantalla negra o portada de otra ficha.
+    if (String(init?.priority ?? "") === "low") return null;
     const rawUrl = request ? request.url : String(input?.href ?? input);
     const url = new URL(rawUrl, currentHref);
     const current = new URL(currentHref);
@@ -99,7 +105,18 @@ export function isRecentTouch(lastTouchAt, now, maxAge = TOUCH_MAX_AGE_MS) {
   return lastTouchAt != null && now - lastTouchAt >= 0 && now - lastTouchAt <= maxAge;
 }
 
+// El último gesto táctil fue un TOQUE (reciente y sin desplazar): deslizar con
+// el dedo sobre una tarjeta nunca abre la capa, aunque algo pida una ficha
+// mientras tanto.
+export function isTapGesture({ lastTouchAt, scrolled }, now) {
+  return !scrolled && isRecentTouch(lastTouchAt, now);
+}
+
+// Lo que se mueve el dedo antes de contar como deslizar (px CSS).
+const TAP_SLOP_PX = 12;
 let lastTouchAt = null;
+let touchStart = null;
+let touchScrolled = false;
 // { id, fetchId, node, poster, target, origin, startedAt, respondedAt, committedAt, loadedAt, routeShown, leavingAt, fading, timer }
 let shell = null;
 let nextShellId = 1;
@@ -352,7 +369,7 @@ export function detailsTapShellRouteCommitted(pathname) {
 }
 
 function shouldCoverNavigation() {
-  if (!isRecentTouch(lastTouchAt, performance.now())) return false;
+  if (!isTapGesture({ lastTouchAt, scrolled: touchScrolled }, performance.now())) return false;
   // Relevos propios que ya enseñan algo encima mientras carga: la vista previa
   // que crece hasta la cabecera y las copias congeladas de anterior/siguiente.
   if (document.querySelector(".sv-sequence-snapshot, [data-peek-handoff-pending], [data-peek-handoff-active]")) return false;
@@ -367,11 +384,23 @@ export function installDetailsTapShell() {
 
   window.addEventListener("pointerdown", (event) => {
     lastTouchAt = event.pointerType === "touch" ? performance.now() : null;
+    touchStart = lastTouchAt != null ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+    touchScrolled = false;
     if (lastTouchAt != null && coverPreload) {
       const load = coverPreload;
       coverPreload = null;
       load().catch(() => { coverPreload = load; });
     }
+  }, { capture: true, passive: true });
+  // Deslizar: el navegador se queda el gesto para desplazar (pointercancel) o,
+  // si la página lo gestiona (touch-action: none), el dedo se aleja del punto
+  // de apoyo. Ese gesto ya no es un toque.
+  window.addEventListener("pointercancel", (event) => {
+    if (event.pointerType === "touch") touchScrolled = true;
+  }, { capture: true, passive: true });
+  window.addEventListener("pointermove", (event) => {
+    if (touchScrolled || !touchStart || event.pointerId !== touchStart.id) return;
+    if (Math.hypot(event.clientX - touchStart.x, event.clientY - touchStart.y) > TAP_SLOP_PX) touchScrolled = true;
   }, { capture: true, passive: true });
   // Atrás mientras carga: la navegación pendiente se abandona.
   window.addEventListener("popstate", leaveOnBack);

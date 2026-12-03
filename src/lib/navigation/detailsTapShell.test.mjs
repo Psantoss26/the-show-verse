@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDetailsPath, isRecentTouch, rscNavigationTarget } from "./detailsTapShell.js";
+import { isDetailsPath, isRecentTouch, isTapGesture, rscNavigationTarget } from "./detailsTapShell.js";
 
 const HERE = "https://tsv.test/movies?sort=popular";
 const nav = { headers: { RSC: "1", "Next-Router-State-Tree": "%5B%5D" } };
@@ -32,4 +32,22 @@ test("solo tras un toque reciente", () => {
   assert.equal(isRecentTouch(null, 1000), false);
   assert.equal(isRecentTouch(1000, 1100), true);
   assert.equal(isRecentTouch(1000, 3000), false);
+});
+
+test("la precarga completa de un <Link prefetch> (sin cabecera de precarga, prioridad baja) no es una navegación", () => {
+  // Next 16 (segment-cache, FetchStrategy.Full) pide la ficha entera con las
+  // mismas cabeceras que una navegación; solo la delata `priority: "low"`.
+  const fullPrefetch = { headers: { RSC: "1", "Next-Router-State-Tree": "%5B%5D", "Next-Url": "/history" }, priority: "low" };
+  assert.equal(rscNavigationTarget("/details/movie/862?_rsc=a", fullPrefetch, HERE), null);
+  assert.equal(rscNavigationTarget("/favorites?_rsc=a", fullPrefetch, HERE), null);
+  assert.equal(rscNavigationTarget("/details/movie/862?_rsc=a", { ...nav, priority: "auto" }, HERE), "/details/movie/862");
+});
+
+test("solo un toque sin desplazar cuenta: deslizar sobre una tarjeta no abre la capa", () => {
+  assert.equal(isTapGesture({ lastTouchAt: 1000, scrolled: false }, 1100), true);
+  // El navegador se quedó el gesto para desplazar (pointercancel) o el dedo se movió.
+  assert.equal(isTapGesture({ lastTouchAt: 1000, scrolled: true }, 1100), false);
+  // Toque antiguo o ratón.
+  assert.equal(isTapGesture({ lastTouchAt: 1000, scrolled: false }, 3000), false);
+  assert.equal(isTapGesture({ lastTouchAt: null, scrolled: false }, 1100), false);
 });
