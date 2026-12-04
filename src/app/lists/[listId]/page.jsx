@@ -611,9 +611,13 @@ export default function ListDetailsPage() {
                         {canManage ? <>Usa la acción <b>Añadir títulos</b> para agregar contenido.</> : "Esta lista todavía no tiene títulos."}
                     </p>
                 </div>
-            ) : items.length > 0 ? (
+            ) : items.length > 0 || loading ? (
                 <FilterableListItems
                     items={filterableItems}
+                    // Mientras llegan los títulos, tarjetas en carga (como las
+                    // colecciones y las listas de la comunidad), no un hueco.
+                    loading={loading}
+                    loadingCount={data?.item_count}
                     editable={canManage}
                     onTitleHover={requestImdbRating}
                     renderCard={(it, meta, viewMode, editMode) => {

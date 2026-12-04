@@ -502,6 +502,7 @@ export default function TraktListDetailsClient({ username, listId }) {
                 getMeta={getTraktMeta}
                 hideMissingPosters
                 loading={itemsPending}
+                loadingCount={list?.item_count}
                 onTitleHover={requestImdbRating}
                 emptyTitle="Lista vacía"
                 emptyText="No hay títulos disponibles en esta lista."

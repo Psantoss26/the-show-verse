@@ -20,8 +20,10 @@ import {
   X,
 } from "lucide-react";
 import ListPosterCard, {
+  PosterRevealGroupContext,
   listPosterGridClass,
 } from "@/components/lists/ListPosterCard";
+import { createPosterRevealGroup } from "@/lib/ui/posterRevealGroup";
 import { TitleRow } from "@/components/details/sectionSheet/SectionSheetRows";
 import { getOwnCardPoster } from "@/lib/artworkApi";
 import { useOwnCardPostersVersion } from "@/lib/hooks/useOwnCardPoster";
@@ -87,6 +89,9 @@ function ListCardEntrance({ as: Tag = "div", index, animateWithin, totalItems, v
   const rowLike = ROW_LIKE_VIEWS.has(viewMode);
   useCardEntrance(ref, {
     enabled: shouldAnimate,
+    // En móvil la parrilla empieza bajo la cabecera, fuera de pantalla: esas
+    // tarjetas no se animan (nadie lo vería y se cruzaba con el scroll).
+    skipOffscreen: true,
     delayS,
     durationS: rowLike ? 0.25 : 0.2,
     fromTransform: rowLike ? "translateY(10px) scale(0.95)" : "scale(0.95)",
@@ -506,6 +511,8 @@ export default function FilterableListItems({
   hideMissingPosters = false,
   // Los títulos aún no han llegado: tarjetas en carga, no el aviso de vacía.
   loading = false,
+  // Cuántos títulos se esperan (recuento del índice): tarjetas en carga justas.
+  loadingCount,
   // (mediaType, tmdbId) al pasar el ratón (o el foco) por un título: la
   // página pide ahí su nota de IMDb si no la tiene (useListImdbRatings).
   onTitleHover,
@@ -534,6 +541,12 @@ export default function FilterableListItems({
   // se ejecute en el PRIMER render tras volver: mantendría el render completo.
   const skipInitialResetRef = useRef(isBackNav);
   const loadMoreRef = useRef(null);
+  // Pósters de la primera pantalla: se revelan juntos (lib/ui/posterRevealGroup).
+  // Al volver atrás no: la página ya estaba pintada.
+  const [revealGroup] = useState(() => (isBackNav ? null : createPosterRevealGroup()));
+  // ¿Se enseñaron tarjetas en carga? Las reales las relevan en su sitio y no
+  // vuelven a entrar (fundido desde 0 tras el pulso = parpadeo).
+  const [placeholdersShown, setPlaceholdersShown] = useState(false);
 
   // La búsqueda mira también el nombre en inglés y en español: se piden con el
   // tipo y el id de TMDb normalizados de cada elemento (su meta).
@@ -755,22 +768,27 @@ export default function FilterableListItems({
     (sum, group) => sum + group.entries.length,
     0,
   );
+  if (entries.length === 0 && loading && !placeholdersShown) setPlaceholdersShown(true);
+  const cardEntranceCount = placeholdersShown || (entries.length === 0 && loading) ? 0 : entranceCount;
   let entranceIndex = 0;
   const entranceProps = () => ({
     index: entranceIndex++,
-    animateWithin: entranceCount,
+    animateWithin: cardEntranceCount,
     totalItems: entranceTotal,
     viewMode,
   });
 
-  const renderEntry = (entry) => (
-    <ListCardEntrance
-      key={`${entry.meta.mediaType}-${entry.meta.id}-${entry.index}`}
-      {...entranceProps()}
-    >
-      {renderEntryCard(entry)}
-    </ListCardEntrance>
-  );
+  const renderEntry = (entry) => {
+    const props = entranceProps();
+    return (
+      <PosterRevealGroupContext.Provider
+        key={`${entry.meta.mediaType}-${entry.meta.id}-${entry.index}`}
+        value={props.index < entranceCount ? revealGroup : null}
+      >
+        <ListCardEntrance {...props}>{renderEntryCard(entry)}</ListCardEntrance>
+      </PosterRevealGroupContext.Provider>
+    );
+  };
 
   const renderEntryCard = (entry) => {
     if (renderCard) return renderCard(entry.item, entry.meta, viewMode, editMode);
@@ -909,9 +927,25 @@ export default function FilterableListItems({
 
       {entries.length === 0 && loading ? (
         <div className={listPosterGridClass} aria-busy="true">
-          {Array.from({ length: LOADING_PLACEHOLDER_CARDS }, (_, index) => (
-            <ListPosterCard key={index} posterLoading disableHover />
-          ))}
+          {Array.from(
+            {
+              length: Math.max(
+                1,
+                Math.min(LOADING_PLACEHOLDER_CARDS, Number(loadingCount) || LOADING_PLACEHOLDER_CARDS),
+              ),
+            },
+            (_, index) => (
+              <ListCardEntrance
+                key={index}
+                index={index}
+                animateWithin={entranceCount}
+                totalItems={LOADING_PLACEHOLDER_CARDS}
+                viewMode="grid"
+              >
+                <ListPosterCard posterLoading disableHover />
+              </ListCardEntrance>
+            ),
+          )}
         </div>
       ) : entries.length === 0 ? (
         <div className="rounded-3xl bg-black/[0.08] bg-gradient-to-br from-white/10 via-transparent to-black/15 py-20 text-center shadow-none backdrop-blur-[28px]">

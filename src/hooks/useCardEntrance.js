@@ -13,7 +13,7 @@ import { registerCardEntrance } from "@/lib/ui/cardEntranceRegistry";
 // `fill: "backwards"` mantiene la tarjeta oculta durante el retardo escalonado.
 export default function useCardEntrance(
   ref,
-  { enabled, delayS, durationS, fromTransform },
+  { enabled, delayS, durationS, fromTransform, skipOffscreen = false },
 ) {
   const playedRef = useRef(false);
   useLayoutEffect(() => {
@@ -22,6 +22,12 @@ export default function useCardEntrance(
     const el = ref.current;
     if (!enabled || !el) return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    // `skipOffscreen`: la tarjeta que monta fuera de la pantalla no se anima
+    // (la estimación de cuántas caben no sabe dónde empieza la parrilla).
+    if (skipOffscreen) {
+      const rect = el.getBoundingClientRect();
+      if (rect.top >= window.innerHeight || rect.bottom <= 0) return;
+    }
     const animation = el.animate(
       [
         { opacity: 0, transform: fromTransform },

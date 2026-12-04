@@ -121,6 +121,17 @@ async function prefetchPersonal(id) {
   warmArtwork(json.items, toRef);
 }
 
+/**
+ * La precarga en curso de `href`, o null. Al tocar una tarjeta de /lists la
+ * descarga empieza en el toque; la ficha la espera en vez de pedir lo mismo
+ * otra vez (con datos móviles, la segunda petición tardaba otro tanto).
+ */
+export function waitListDetailsPrefetch(href) {
+  const target = listDetailsTargetFromHref(href);
+  if (!target?.id) return null;
+  return inFlight.get(`${target.source}:${target.id}`) || null;
+}
+
 /** Precarga la ficha de `href` (una sola vez a la vez por ficha). */
 export function prefetchListDetails(href) {
   if (typeof window === "undefined") return;

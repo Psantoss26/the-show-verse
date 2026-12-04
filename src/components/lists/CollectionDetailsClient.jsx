@@ -35,6 +35,7 @@ import { fetchTmdbImages } from '@/lib/tmdb/imageRequests'
 import { pickLadderPoster, pickBestNeutralPosterByResVotes, pickHeroBackdropPath } from '@/lib/details/tmdbImages'
 import { pickCollectionCoverBackdrop } from '@/lib/lists/coverBackdrop'
 import { buildListShareCard, buildListShareStory, listYearSpan, normalizeListShareItem } from '@/lib/lists/shareList'
+import { waitListDetailsPrefetch } from '@/lib/lists/detailsPrefetch'
 
 const COLLECTION_DETAILS_CACHE_TTL_MS = 30 * 60 * 1000
 
@@ -258,6 +259,18 @@ export default function CollectionDetailsClient({ collectionId }) {
 
         ; (async () => {
             try {
+                // Si el toque en /lists ya la está descargando, se usa esa.
+                const prefetch = cached ? null : waitListDetailsPrefetch(`/lists/collection/${collectionId}`)
+                if (prefetch) {
+                    await prefetch
+                    if (cancelled) return
+                    const fresh = readCollectionDetailsCache(collectionId)
+                    if (fresh && !fresh.loading && fresh.collection) {
+                        loadDoneRef.current = true
+                        setState(resolveCollectionDetailsInitialState(fresh))
+                        return
+                    }
+                }
                 const res = await fetch(`/api/tmdb/collection?id=${collectionId}`, { cache: 'no-store' })
                 const json = await res.json().catch(() => ({}))
                 
@@ -457,9 +470,13 @@ export default function CollectionDetailsClient({ collectionId }) {
                 />
             )} progressAction={<ListProgressAction items={parts} noun="colección" />} onCast={castMembers.length ? () => setCastOpen(true) : null} share={share} />}
         >
-            {parts.length > 0 ? (
+            {parts.length > 0 || state.loading ? (
                 <FilterableListItems
                     items={filterableParts}
+                    // Mientras llegan las películas, tarjetas en carga (antes la
+                    // parrilla quedaba vacía y luego aparecía de golpe).
+                    loading={state.loading}
+                    loadingCount={collection?.item_count}
                     // Ajustes propios: solo películas, el filtro de tipo de
                     // una lista («Series») las dejaría vacías.
                     prefsKey="collection"

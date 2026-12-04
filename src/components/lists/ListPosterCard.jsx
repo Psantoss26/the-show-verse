@@ -3,12 +3,17 @@
 
 import OptimizedImage from "@/components/OptimizedImage";
 import Link from "next/link";
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { Film, ImageOff, MonitorPlay } from "lucide-react";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import { useCardArtworkState } from "@/lib/hooks/useOwnCardPoster";
+import { usePosterRevealGate } from "@/lib/ui/posterRevealGroup";
+
+// Grupo de revelado conjunto de la primera pantalla (lib/ui/posterRevealGroup):
+// lo da FilterableListItems solo a las tarjetas que caben al entrar.
+export const PosterRevealGroupContext = createContext(null);
 
 // Enlace a la ficha de un título: "/details/movie/123" o "/details/tv/456".
 const DETAILS_HREF_RE = /^\/details\/(movie|tv)\/(\d+)(?:[/?#]|$)/;
@@ -27,7 +32,13 @@ const HOVER_ZOOM_CLASS =
 function TmdbPoster({ posterPath, alt, loading = false, onError, hoverZoom = false }) {
   const [failed, setFailed] = useState(false);
   const src = posterPath ? `https://image.tmdb.org/t/p/w500${posterPath}` : null;
-  const { imgRef, onLoad, ready: loaded, instant } = useImageLoadReady(loading ? null : src);
+  const { imgRef, onLoad, ready, instant: cachedInstant } = useImageLoadReady(loading ? null : src);
+  const revealGroup = useContext(PosterRevealGroupContext);
+  // Solo esperan entre sí los pósters con imagen que pedir.
+  const gate = usePosterRevealGate(!loading && src ? revealGroup : null, ready);
+  const loaded = ready && gate.released;
+  // Si esperó al grupo ya no está en pantalla desde el primer fotograma.
+  const instant = cachedInstant && !gate.held;
 
   if (loading) {
     return <div className="h-full w-full animate-pulse bg-zinc-900" aria-hidden="true" />;
