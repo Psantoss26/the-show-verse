@@ -120,6 +120,8 @@ Prefijo `/v1/auth` (`backend/src/routes/auth.js`).
 | `POST` | `/v1/auth/account/email/change-request` | Si | Pide el cambio de email y envia un enlace de confirmacion al nuevo correo |
 | `POST` | `/v1/auth/account/email/confirm` | No | Confirma el cambio con el token de un solo uso del enlace (pagina `/auth/verify-email`) |
 | `PUT` | `/v1/auth/account/password` | Si | Cambia la contraseña |
+| `POST` | `/v1/auth/account/data/clear` | Si | Borra datos de la cuenta por categorías (`categories`: history, streaming, ratings, favorites, watchlist, lists, social, achievements) sin eliminarla. Exige `confirm` = nombre de usuario (400 `CONFIRMATION_MISMATCH`; sin categorías válidas, 400 `NO_CATEGORIES`). Una transacción; quita también lo pendiente de esas categorías en la cola de Letterboxd y recalcula nivel y recomendaciones (`backend/src/lib/accountDeletion.js`) |
+| `POST` | `/v1/auth/account/delete` | Si | Elimina la cuenta y todo lo suyo (cascada desde `users`). Exige `confirm` = nombre de usuario. Antes cancela en Stripe las suscripciones que aún cobran; si no puede, 502 `SUBSCRIPTION_CANCEL_FAILED` y no borra nada. Descuenta los me gusta que dio en comentarios y listas ajenos |
 
 ### Sincronizacion de streaming (extension y app Android)
 

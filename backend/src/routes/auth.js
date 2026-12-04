@@ -24,6 +24,14 @@ import {
   refreshTokenExpiresAt,
 } from '../lib/jwt.js';
 import { sendEmailChangeVerification } from '../lib/email.js';
+import {
+  cancelBillableSubscriptions,
+  clearUserData,
+  confirmationMatches,
+  deleteUserAccount,
+  normalizeCategories,
+} from '../lib/accountDeletion.js';
+import { getStripe } from '../lib/billing/stripe.js';
 import { REFRESH_ROTATION_GRACE_MS } from '../lib/refreshRotation.js';
 import { syncDedupKey } from './netflixSyncDedup.js';
 import { applyDetectionRedirect } from './streamingDetections.js';
@@ -875,6 +883,56 @@ export default async function authRoutes(fastify) {
       .where(eq(refreshTokens.userId, req.user.id));
     return reply.send({ ok: true, message: 'All sessions revoked' });
   });
+
+  // ──────────────────────────────────────────────
+  // POST /auth/account/data/clear — Borrar datos por categorías (Ajustes)
+  // POST /auth/account/delete     — Eliminar la cuenta
+  // Las dos exigen `confirm` = nombre de usuario: la confirmación no se puede
+  // saltar llamando a la API directamente. Ver lib/accountDeletion.js.
+  // ──────────────────────────────────────────────
+  fastify.post(
+    '/account/data/clear',
+    {
+      preHandler: fastify.requireAuth,
+      config: { rateLimit: { max: 10, timeWindow: '1 hour' } },
+    },
+    async (req, reply) => {
+      const { categories, confirm } = req.body || {};
+      if (!confirmationMatches(req.user.username, confirm)) {
+        return reply.status(400).send({ error: 'Confirmation does not match username', code: 'CONFIRMATION_MISMATCH' });
+      }
+      const selected = normalizeCategories(categories);
+      if (selected.length === 0) {
+        return reply.status(400).send({ error: 'No valid categories', code: 'NO_CATEGORIES' });
+      }
+      const result = await clearUserData(req.user.id, selected);
+      req.log.info({ userId: req.user.id, categories: result.cleared }, 'account data cleared');
+      return reply.send({ ok: true, cleared: result.cleared });
+    },
+  );
+
+  fastify.post(
+    '/account/delete',
+    {
+      preHandler: fastify.requireAuth,
+      config: { rateLimit: { max: 5, timeWindow: '1 hour' } },
+    },
+    async (req, reply) => {
+      const { confirm } = req.body || {};
+      if (!confirmationMatches(req.user.username, confirm)) {
+        return reply.status(400).send({ error: 'Confirmation does not match username', code: 'CONFIRMATION_MISMATCH' });
+      }
+      try {
+        await cancelBillableSubscriptions(req.user.id, { stripe: getStripe() });
+      } catch (err) {
+        req.log.error({ err, userId: req.user.id }, 'account delete: subscription cancel failed');
+        return reply.status(502).send({ error: 'Could not cancel subscription', code: 'SUBSCRIPTION_CANCEL_FAILED' });
+      }
+      const { deleted } = await deleteUserAccount(req.user.id);
+      req.log.info({ userId: req.user.id, deleted }, 'account deleted');
+      return reply.send({ ok: true, deleted });
+    },
+  );
 
   // ──────────────────────────────────────────────
   // POST /auth/account/email/change-request

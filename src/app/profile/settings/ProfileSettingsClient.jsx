@@ -5,6 +5,7 @@ import OnlineOnlyForm from "@/components/OnlineOnlyForm";
 import Link from "next/link";
 import { useServerOnline } from "@/context/ServerStatusContext";
 import OfflineStorageStatus from "@/components/OfflineStorageStatus";
+import AccountDangerZone from "@/components/settings/AccountDangerZone";
 import useFitViewportPage from "@/hooks/useFitViewportPage";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -2495,6 +2496,7 @@ function ProfileSettingsClient() {
                       onClick={() => setShowAccountSecurityModal(true)}
                     />
                     <OfflineStorageStatus panelClassName={GLASS_PANEL} />
+                    <AccountDangerZone className={GLASS_PANEL} />
                   </div>
                 </motion.div>
               )}

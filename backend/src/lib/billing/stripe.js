@@ -131,6 +131,11 @@ async function userIdForSubscription(sub) {
 export async function syncSubscription(sub, { userId: hintedUserId = null } = {}) {
   const userId = hintedUserId || (await userIdForSubscription(sub));
   if (!userId) return null;
+  // Cuenta eliminada (lib/accountDeletion.js cancela la suscripción y borra al
+  // usuario): el webhook de la cancelación llega después con su id en
+  // metadata. Insertar fallaría por la clave foránea y Stripe reintentaría.
+  const [owner] = await db.select({ id: users.id }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!owner) return null;
 
   const item = sub.items?.data?.[0];
   const priceId = item?.price?.id;
