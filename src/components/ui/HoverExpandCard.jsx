@@ -252,7 +252,40 @@ function expandOverlays(overlays, geometry, transition) {
 // anotan los ancestros cercanos con z-index y su valor con el cursor encima;
 // al cerrarse, los que han bajado se fijan en línea un punto por debajo de
 // ese valor (otra tarjeta que se abra a la vez queda delante) hasta acabar.
+//
+// VARIAS CERRÁNDOSE A LA VEZ. Al barrer con el ratón hacia la izquierda (o
+// hacia arriba) la tarjeta recién dejada y la anterior se cerraban a la vez
+// con la MISMA capa fijada (49 y 49, medido fotograma a fotograma): empatadas,
+// ganaba la que va después en el DOM, la anterior, y sus bordes tapaban los de
+// la tarjeta principal durante casi todo el cierre. Los cierres en curso se
+// apuntan en orden (`closingStacks`): el más reciente lleva el valor de antes
+// y cada uno anterior un punto menos, nunca por debajo de reposo + 1.
 const STACK_DEPTH = 5;
+
+// Cierres en curso, del más antiguo al más reciente: cada uno, la lista de
+// ancestros fijados con su z-index en reposo (`rest`) y con el cursor (`z`).
+const closingStacks = [];
+
+function pinnedItem(node) {
+  for (let i = closingStacks.length - 1; i >= 0; i -= 1) {
+    const item = closingStacks[i].find((entry) => entry.node === node);
+    if (item) return item;
+  }
+  return null;
+}
+
+// Capa de cada ancestro fijado según la antigüedad del cierre más reciente que
+// lo usa (0 = el último en empezar a cerrarse).
+function relayerClosing() {
+  const ages = new Map();
+  closingStacks.forEach((stack, index) => {
+    const age = closingStacks.length - 1 - index;
+    for (const item of stack) ages.set(item.node, { item, age });
+  });
+  for (const [node, { item, age }] of ages) {
+    node.style.zIndex = String(Math.max(item.rest + 1, item.z - 1 - age));
+  }
+}
 
 function stackAncestors(el) {
   const found = [];
@@ -268,18 +301,32 @@ function stackAncestors(el) {
 function pinStack(hovered) {
   const pinned = [];
   for (const { node, z } of hovered || []) {
-    if (!node.isConnected || node.style.zIndex) continue;
-    const rest = Number.parseInt(window.getComputedStyle(node).zIndex, 10);
+    if (!node.isConnected) continue;
+    // Un z-index en línea que no es de otro cierre es de la página: se respeta.
+    const known = pinnedItem(node);
+    if (!known && node.style.zIndex) continue;
+    const rest = known
+      ? known.rest
+      : Number.parseInt(window.getComputedStyle(node).zIndex, 10);
     if (!Number.isFinite(rest) || rest >= z) continue;
-    node.style.zIndex = String(Math.max(rest + 1, z - 1));
-    pinned.push(node);
+    pinned.push({ node, rest, z });
+  }
+  if (pinned.length) {
+    closingStacks.push(pinned);
+    relayerClosing();
   }
   return pinned;
 }
 
 function unpinStack(pinned) {
-  for (const node of pinned) node.style.zIndex = "";
+  if (!pinned.length) return;
+  const index = closingStacks.indexOf(pinned);
+  if (index !== -1) closingStacks.splice(index, 1);
+  for (const { node } of pinned) {
+    if (!pinnedItem(node)) node.style.zIndex = "";
+  }
   pinned.length = 0;
+  relayerClosing();
 }
 
 export default function HoverExpandCard({
@@ -376,13 +423,21 @@ export default function HoverExpandCard({
     gestureRef.current += 1;
     clearLeaveTimer();
     releaseStack();
-    // El `:hover` de las celdas ya está aplicado al fotograma siguiente.
-    stackFrameRef.current = window.requestAnimationFrame(() => {
-      stackFrameRef.current = 0;
-      if (el.classList.contains(styles.expanded)) {
-        hoverStackRef.current = stackAncestors(el.parentElement || el);
-      }
-    });
+    // Con ratón, Chrome ya aplica el `:hover` de las celdas al entrar: se mide
+    // ahora. Antes se medía al fotograma siguiente y, en un paso rápido, el
+    // cursor salía antes; ese cierre no se fijaba delante (o usaba la medida
+    // de otro gesto). Si aún no está aplicado, al fotograma siguiente.
+    const cell = el.parentElement || el;
+    if (cell.matches(":hover")) {
+      hoverStackRef.current = stackAncestors(cell);
+    } else {
+      stackFrameRef.current = window.requestAnimationFrame(() => {
+        stackFrameRef.current = 0;
+        if (el.classList.contains(styles.expanded)) {
+          hoverStackRef.current = stackAncestors(cell);
+        }
+      });
+    }
 
     const reduced = prefersReducedMotion();
     if (!el.classList.contains(styles.expanded)) {
