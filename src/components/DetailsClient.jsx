@@ -205,6 +205,7 @@ import TraktWatchedModal from "@/components/trakt/TraktWatchedModal"; // Modal d
 import TraktEpisodesWatchedModal from "@/components/trakt/TraktEpisodesWatchedModal"; // Modal de episodios vistos
 import { useTraktEpisodesWatched } from "@/lib/hooks/useTraktEpisodesWatched";
 import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
+import { SHARED_CHIP_GLASS_BLUR, SHARED_GLASS_FULL_FILTER } from "@/lib/ui/sharedGlassBlur";
 import { statusRetryDelay } from "@/lib/trakt/statusRetry";
 // -- API client de Trakt: estado, visionados, ratings, comentarios, listas, temporadas --
 import {
@@ -402,6 +403,19 @@ import ListCountPills from "@/components/lists/ListCountPills";
 
 // Tarjetas de la fila Recomendaciones (la vista lateral muestra todas).
 const RECOMMENDATIONS_ROW_LIMIT = 30;
+// Capas del cristal compartido de la columna de info (app de Android): ver
+// useSharedGlassBlur y SHARED_GLASS_FULL_FILTER.
+const SHARED_GLASS_LAYER_OPTIONS = {
+  filter: SHARED_GLASS_FULL_FILTER,
+  exact: true,
+  group: "full",
+};
+const SHARED_CHIP_GLASS_LAYER_OPTIONS = {
+  selector: '[class*="backdrop-blur-[6px]"]',
+  blur: SHARED_CHIP_GLASS_BLUR,
+  exact: true,
+  group: "chip",
+};
 
 // Clave de API de TMDb inyectada como variable de entorno publica
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -1377,11 +1391,15 @@ export default function DetailsClient({
   // dependencias de los callbacks (cambiarían de identidad y re-dispararían la
   // carga inicial).
   const hasBackendSessionRef = useRef(false);
-  // Columna de info y capa del desenfoque compartido de sus piezas de cristal
-  // (solo app de Android): ver useSharedGlassBlur.
+  // Columna de info y capas del desenfoque compartido de sus piezas de cristal
+  // (solo app de Android): ver useSharedGlassBlur. Una para el cristal de 7 px
+  // (con su brillo y su saturación: las piezas se quedan sin backdrop-filter)
+  // y otra para las etiquetas y botones de 6 px, que solo desenfocan.
   const infoColumnRef = useRef(null);
   const sharedGlassLayerRef = useRef(null);
-  useSharedGlassBlur(infoColumnRef, sharedGlassLayerRef, [type, id]);
+  const sharedChipGlassLayerRef = useRef(null);
+  useSharedGlassBlur(infoColumnRef, sharedGlassLayerRef, [type, id], SHARED_GLASS_LAYER_OPTIONS);
+  useSharedGlassBlur(infoColumnRef, sharedChipGlassLayerRef, [type, id], SHARED_CHIP_GLASS_LAYER_OPTIONS);
   useEffect(() => {
     hasBackendSessionRef.current = !!session || hasBackendSession;
   }, [session, hasBackendSession]);
@@ -11348,6 +11366,13 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
               ref={sharedGlassLayerRef}
               aria-hidden="true"
               className="sv-shared-glass-layer"
+              style={{ backdropFilter: SHARED_GLASS_FULL_FILTER }}
+            />
+            <div
+              ref={sharedChipGlassLayerRef}
+              aria-hidden="true"
+              className="sv-shared-glass-layer"
+              style={{ backdropFilter: SHARED_CHIP_GLASS_BLUR }}
             />
             <FadeIn delay={0.06} className="hidden sm:order-none sm:mb-6 sm:flex sm:flex-col sm:items-center sm:gap-0 sm:px-1 sm:text-center md:items-start md:text-left">
               {/* En MÓVIL (&lt;640) el título va como LOGO sobre la portada (ver poster

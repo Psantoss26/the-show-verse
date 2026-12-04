@@ -3122,6 +3122,16 @@ html[data-android-app] [data-sv-glass-shared] {
   --tw-backdrop-blur: initial;
 }
 
+/* La ficha engancha sus capas con el filtro ENTERO (useSharedGlassBlur con
+   `exact`): la de 7 px lleva también el brillo y la saturación del cristal, y
+   la de 6 px el desenfoque de las etiquetas. Sus piezas se quedan SIN
+   backdrop-filter, que con solo el color seguía siendo una pasada cada una
+   (cambio de pestaña en la tablet: fotograma mediano 34 → 21 ms). */
+html[data-android-app] [data-sv-glass-shared="full"],
+html[data-android-app] [data-sv-glass-shared="chip"] {
+  backdrop-filter: none;
+}
+
 /* CANTO DEL CRISTAL EN LA APP DE ANDROID: sin su segundo desenfoque.
    `.sv-glass-rim` (LiquidGlassOpticalLayers y la barra inferior del Navbar) es
    un `backdrop-filter` con máscara DENTRO de otro: como el cristal padre es su

@@ -12,7 +12,7 @@ import {
 
 // Las piezas de cristal salen de liquidGlass.js con `backdrop-blur-[7px]`; se
 // preseleccionan por clase para no leer el estilo de cada nodo de la columna.
-const CANDIDATES = `[class*="backdrop-blur-[7px]"], [${SHARED_GLASS_ATTR}]`;
+const CANDIDATES = `[class*="backdrop-blur-[7px]"]`;
 
 // Un solo desenfoque para todas las piezas de cristal de `rootRef` (solo en la
 // app de Android, `html[data-android-app]`): ver src/lib/ui/sharedGlassBlur.js.
@@ -32,13 +32,13 @@ const CANDIDATES = `[class*="backdrop-blur-[7px]"], [${SHARED_GLASS_ATTR}]`;
 // La capa NUNCA se oculta con `display: none`: sin piezas se queda montada con
 // una máscara transparente (SHARED_GLASS_EMPTY_MASK). Crear su backdrop-filter
 // a mitad de la apertura hacía que la WebView volviera a rasterizar la portada.
-export function useSharedGlassBlur(rootRef, layerRef, deps = []) {
+export function useSharedGlassBlur(rootRef, layerRef, deps = [], options) {
   useEffect(() => {
     const root = rootRef.current;
     const layer = layerRef.current;
     if (!root || !layer) return undefined;
     if (!document.documentElement.hasAttribute("data-android-app")) return undefined;
-    return attachSharedGlassBlur(root, layer);
+    return attachSharedGlassBlur(root, layer, options);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
 }
@@ -54,6 +54,12 @@ export function useSharedGlassBlur(rootRef, layerRef, deps = []) {
 //     CSS de las piezas compartidas les quita el suyo entero: cada pieza con
 //     CUALQUIER backdrop-filter es otra pasada que lee el fondo, y en la
 //     WebView pesa el número de pasadas (medido en la barra del Historial).
+//   - `exact`: una pieza entra solo si su `backdrop-filter` es EXACTAMENTE
+//     `filter` (la capa le pone su brillo y su saturación: una pieza con otros
+//     se vería distinta, así que sigue sola).
+//   - `group`: valor del atributo de las piezas compartidas, para enganchar
+//     varias capas a la misma raíz (la ficha: cristal de 7 px y etiquetas de
+//     6 px) sin que una se lleve las piezas de la otra.
 // Lo usan la columna de info de la ficha (arriba) y las barras de filtros
 // fijas de las páginas de usuario (useStickyToolbarGlassBlur).
 // Al compartir, la pieza suelta su `backdrop-filter`; si lleva
@@ -67,11 +73,12 @@ function isOwnBlurTransition(property) {
 export function attachSharedGlassBlur(
   root,
   layer,
-  { selector = CANDIDATES, blur = SHARED_GLASS_BLUR, filter = blur } = {},
+  { selector = CANDIDATES, blur = SHARED_GLASS_BLUR, filter = blur, exact = false, group = "" } = {},
 ) {
-  const candidates = selector === CANDIDATES ? CANDIDATES : `${selector}, [${SHARED_GLASS_ATTR}]`;
-  const usesTailwindBlur = blur === SHARED_GLASS_BLUR && selector === CANDIDATES;
-  layer.style.backdropFilter = usesTailwindBlur ? "" : filter;
+  const sharedSelector = `[${SHARED_GLASS_ATTR}="${group}"]`;
+  const candidates = `${selector}, ${sharedSelector}`;
+  const usesTailwindBlur = blur === SHARED_GLASS_BLUR && selector === CANDIDATES && !exact;
+  layer.style.backdropFilter = usesTailwindBlur && filter === blur ? "" : filter;
 
   let frame = 0;
   let armFrame = 0;
@@ -124,14 +131,17 @@ export function attachSharedGlassBlur(
     const pieces = [];
     for (const el of root.querySelectorAll(candidates)) {
       if (el === layer) continue;
-      const shared = el.hasAttribute(SHARED_GLASS_ATTR);
-      if (
-        !shared &&
-        !(usesTailwindBlur
-          ? getComputedStyle(el).getPropertyValue("--tw-backdrop-blur").trim() === blur
-          : getComputedStyle(el).backdropFilter.startsWith(blur))
-      ) {
-        continue;
+      const pieceGroup = el.getAttribute(SHARED_GLASS_ATTR);
+      // De otra capa enganchada a la misma raíz.
+      if (pieceGroup !== null && pieceGroup !== group) continue;
+      const shared = pieceGroup === group;
+      if (!shared) {
+        const own = usesTailwindBlur
+          ? getComputedStyle(el).getPropertyValue("--tw-backdrop-blur").trim()
+          : getComputedStyle(el).backdropFilter;
+        if (exact ? own !== filter : usesTailwindBlur ? own !== blur : !own.startsWith(blur)) {
+          continue;
+        }
       }
       const rect = el.getBoundingClientRect();
       const ok =
@@ -178,7 +188,7 @@ export function attachSharedGlassBlur(
           armFrame = 0;
           if (disposed) return;
           for (const el of pending) {
-            if (el.isConnected) el.setAttribute(SHARED_GLASS_ATTR, "");
+            if (el.isConnected) el.setAttribute(SHARED_GLASS_ATTR, group);
           }
         });
       });
@@ -228,7 +238,7 @@ export function attachSharedGlassBlur(
     for (const type of ["animationend", "animationcancel", "transitionend", "transitioncancel"]) {
       root.removeEventListener(type, schedule, true);
     }
-    for (const el of root.querySelectorAll(`[${SHARED_GLASS_ATTR}]`)) {
+    for (const el of root.querySelectorAll(sharedSelector)) {
       el.removeAttribute(SHARED_GLASS_ATTR);
     }
     hideLayer();

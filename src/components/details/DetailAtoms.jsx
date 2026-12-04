@@ -1,12 +1,14 @@
 "use client";
 
 import OptimizedImage from "@/components/OptimizedImage";
+import { useId, useRef } from "react";
 import { motion } from "framer-motion";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import {
   LIQUID_GLASS_BAR,
   LIQUID_GLASS_SURFACE_CARD,
 } from "@/lib/ui/liquidGlass";
+import { useSlidingSectionIndicator } from "@/components/ui/useSlidingSectionIndicator";
 
 // TARJETA DE METADATO (Título original, Estreno, Duración, Género…). Es la
 // pieza más repetida de la ficha: las filas de Detalles y Producción, las de
@@ -280,13 +282,26 @@ export function StatChip({ icon: Icon, label, value }) {
 //      abierta para el halo— dibujan un borde oscuro alrededor del texto, y eso
 //      es lo que hace legible el blanco sobre un cartel claro. En móvil es
 //      además lo que compensa que este cristal tiña menos que un panel opaco.
-//   3) SUBRAYADO ÁMBAR, intacto: sigue siendo el indicador principal y conserva
-//      su animación compartida (`layoutId`).
+//   3) SUBRAYADO ÁMBAR: sigue siendo el indicador principal y se desliza de
+//      una pestaña a otra.
+//
+// EL DESLIZAMIENTO DEL SUBRAYADO ES WAAPI SOBRE `transform`
+// (useSlidingSectionIndicator con `compositorWidth`), no el `layoutId` de
+// framer que llevaba antes. Framer calcula la posición en JS en cada fotograma,
+// y justo al cambiar de pestaña el hilo principal está montando la pestaña
+// nueva (tarjetas de cristal, alto del panel). Como framer limita el avance a
+// 40 ms por fotograma, con el hilo cargado el subrayado no saltaba: iba a
+// cámara lenta, y en la app de Android se notaba en cada cambio. En el
+// compositor corre a su ritmo aunque React esté ocupado.
+const DETAILS_TAB_UNDERLINE =
+  "z-20 after:absolute after:inset-x-0 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-gradient-to-r after:content-['']";
+
 export function DetailsTabsMenu({
   tabs,
   activeTab,
   onChangeTab,
-  layoutId = "activeTabIndicator",
+  // (`layoutId`, el del subrayado de framer, ya no se usa: las llamadas que lo
+  // pasan no hacen nada.)
   swipeHandlers = {},
   // Fuerza la disposición de teléfono aunque la ventana sea ancha (ficha de
   // teléfono del drawer en tablet). Los `sm:`/`max-sm:` de abajo miran el
@@ -305,9 +320,25 @@ export function DetailsTabsMenu({
       ? "grid-cols-3"
       : null;
 
+  const navRef = useRef(null);
+  const groupId = `details-tabs-${useId()}`;
+  const underlineTone =
+    accentColor === "emerald"
+      ? "after:from-emerald-400 after:to-green-500 after:shadow-[0_1.5px_6px_rgba(16,185,129,0.5)]"
+      : "after:from-yellow-500 after:to-amber-500 after:shadow-[0_1.5px_6px_rgba(245,158,11,0.5)]";
+  const { ready: indicatorReady, indicator } = useSlidingSectionIndicator({
+    navRef,
+    activeKey: activeTab,
+    groupId,
+    className: `${DETAILS_TAB_UNDERLINE} ${underlineTone} ${phone ? "" : "sm:after:bottom-0"}`,
+    // Subrayado fino: el cambio de ancho va como `scaleX` en el compositor.
+    compositorWidth: true,
+  });
+
   return (
     <div
       {...swipeHandlers}
+      ref={navRef}
       className={
         phone
           ? `relative isolate mb-4 w-full touch-pan-y items-center gap-y-0 overflow-hidden rounded-2xl px-4 py-1 transform-gpu ${mobileGridCols === "grid-cols-4" ? "grid grid-cols-4 gap-x-0" : mobileGridCols === "grid-cols-3" ? "grid grid-cols-3 gap-x-0" : "flex flex-wrap gap-x-6"} ${LIQUID_GLASS_BAR}`
@@ -323,10 +354,13 @@ export function DetailsTabsMenu({
         <LiquidGlassOpticalLayers />
       </div>
 
+      {indicator}
+
       {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"
+          data-section-key={tab.id}
           onClick={() => onChangeTab(tab.id)}
           className={`relative z-10 rounded-md px-0.5 pb-2 pt-2 font-bold uppercase transition-colors duration-300 [text-shadow:0_1px_2px_rgba(0,0,0,0.9),0_0_10px_rgba(0,0,0,0.6)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${accentColor === "emerald" ? "focus-visible:outline-emerald-400" : "focus-visible:outline-yellow-400"} ${
             phone
@@ -344,11 +378,12 @@ export function DetailsTabsMenu({
         >
           <span className="relative z-10">{tab.label}</span>
 
-          {activeTab === tab.id && (
-            <motion.div
-              layoutId={layoutId}
+          {/* Hasta medir (HTML del servidor, primer render) la pestaña
+              activa pinta su propio subrayado. */}
+          {activeTab === tab.id && !indicatorReady && (
+            <span
+              aria-hidden="true"
               className={`absolute bottom-0.5 left-0 right-0 h-0.5 bg-gradient-to-r ${accentColor === "emerald" ? "from-emerald-400 to-green-500 shadow-[0_1.5px_6px_rgba(16,185,129,0.5)]" : "from-yellow-500 to-amber-500 shadow-[0_1.5px_6px_rgba(245,158,11,0.5)]"} rounded-full z-20 ${phone ? "" : "sm:bottom-0"}`}
-              transition={{ type: "spring", stiffness: 380, damping: 30 }}
             />
           )}
         </button>

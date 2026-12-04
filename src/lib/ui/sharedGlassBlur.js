@@ -16,6 +16,24 @@
 /** Valor de `--tw-backdrop-blur` de las piezas que comparten el desenfoque. */
 export const SHARED_GLASS_BLUR = "blur(7px)";
 
+/**
+ * Filtro ENTERO del cristal de la ficha (liquidGlass.js: `backdrop-blur-[7px]
+ * backdrop-saturate-[190%] backdrop-brightness-[1.06]`), tal como lo devuelve
+ * getComputedStyle. La capa de la columna de info lo lleva entero y las piezas
+ * que lo tienen igual se quedan SIN backdrop-filter: con solo su brillo y su
+ * saturación seguían siendo una pasada cada una sobre el fondo. Medido en la
+ * tablet (app, 120 Hz) al cambiar de pestaña Detalles/Producción/Sinopsis:
+ * fotograma mediano 34 → 27 ms.
+ */
+export const SHARED_GLASS_FULL_FILTER = "blur(7px) brightness(1.06) saturate(1.9)";
+
+/**
+ * Desenfoque de las etiquetas de cristal (géneros, estado) y de los botones
+ * redondos de plataformas de la ficha (`backdrop-blur-[6px]`, sin color): van
+ * en su propia capa compartida. Con ellas compartidas, 27 → 21 ms.
+ */
+export const SHARED_CHIP_GLASS_BLUR = "blur(6px)";
+
 /** Atributo de las piezas cuyo desenfoque lo pone la capa compartida. */
 export const SHARED_GLASS_ATTR = "data-sv-glass-shared";
 
