@@ -54,6 +54,8 @@ export default function UserPageHeading({
   fitTitle = null,
   swapGroup = null,
   swapIndex = 0,
+  // Ancho de la descripción (las secciones del dashboard la llevan más ancha).
+  descriptionClassName = "max-w-xl",
 }) {
   const a = ACCENTS[accent] ?? ACCENTS.red;
   const textClass = `inline-block pb-1 -mb-1 bg-gradient-to-r from-white from-5% ${a.grad} bg-clip-text text-transparent`;
@@ -171,7 +173,7 @@ export default function UserPageHeading({
         {actions}
       </div>
       {description ? (
-        <p className="mt-2 hidden max-w-xl text-pretty text-lg leading-relaxed text-zinc-300/80 md:block">
+        <p className={`mt-2 hidden ${descriptionClassName} text-pretty text-lg leading-relaxed text-zinc-300/80 md:block`}>
           {description}
         </p>
       ) : null}

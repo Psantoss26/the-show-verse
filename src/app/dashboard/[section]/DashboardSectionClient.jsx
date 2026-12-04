@@ -1,7 +1,8 @@
 "use client";
 
 
-import SectionEyebrow from "@/components/ui/SectionEyebrow";
+import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
+import UserPageHeading from "@/components/ui/UserPageHeading";
 import OptimizedImage from "@/components/OptimizedImage";
 import {
   useCallback,
@@ -13,9 +14,8 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
-  ArrowLeft,
   ArrowUpDown,
   Bookmark,
   CheckCircle2,
@@ -46,7 +46,6 @@ import { pickLadderPoster } from "@/lib/details/tmdbImages";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import LiquidButton from "@/components/LiquidButton";
-import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import HoverExpandCard, { HOVER_OVERLAY_SHOW } from "@/components/ui/HoverExpandCard";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
@@ -119,6 +118,15 @@ const TV_GENRES = {
 
 // `short`: el valor en el botón del panel móvil, como en Favoritos ("Reciente",
 // "Sin agr."), para que quepa entero junto a su rótulo.
+// Variante del fondo animado (UserPageBackdrop) de cada sección: el mismo
+// ámbar en todas y el icono de la sección (globals.css, `.sv-upage-bg`).
+const SECTION_BACKDROP_VARIANT = {
+  tendencias: "trending",
+  populares: "popular",
+  recomendados: "recommended",
+  "mas-esperadas": "upcoming",
+};
+
 const SORT_OPTIONS = [
   { key: "rank", label: "Ranking original", short: "Ranking" },
   { key: "title-asc", label: "Título A-Z", short: "A-Z" },
@@ -491,28 +499,22 @@ function DropdownMenu({
 
       {typeof document !== "undefined" &&
         createPortal(
-          <AnimatePresence>
-            {open && menuStyle && (
-              <motion.div
-                ref={menuRef}
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-                className="flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
-                style={{
-                  ...menuStyle,
-                }}
+          // Entrada en CSS (`.sv-inline-menu`) y cierre al instante, como los
+          // de Favoritos; `.sv-upage-menu` le da el tinte de la página.
+          open && menuStyle ? (
+            <div
+              ref={menuRef}
+              className="sv-inline-menu sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
+              style={menuStyle}
+            >
+              <div
+                className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:#3f3f46_transparent]"
+                style={{ scrollbarWidth: "thin" }}
               >
-                <div
-                  className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:#3f3f46_transparent]"
-                  style={{ scrollbarWidth: "thin" }}
-                >
-                  {children({ close: () => setOpen(false) })}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+                {children({ close: () => setOpen(false) })}
+              </div>
+            </div>
+          ) : null,
           document.body,
         )}
     </div>
@@ -930,7 +932,6 @@ export default function DashboardSectionClient({
   // Al volver atrás la página se ve tal cual estaba, sin entrada.
   const isBackNav = useIsHistoryNavigation();
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const router = useRouter();
   const toolbarSearchFitRef = usePageToolbarSearchFit();
   const filtersRef = useRef(null);
   const { isPinned: filtersPinned } = useStickyToolbarState(filtersRef);
@@ -1214,11 +1215,9 @@ export default function DashboardSectionClient({
 
   return (
     <main className="min-h-screen bg-black text-zinc-100 font-sans selection:bg-amber-500/30">
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-[10%] -left-[5%] w-[60vw] max-w-[800px] aspect-square rounded-full bg-amber-500/15 blur-[120px] sm:blur-[150px]" />
-        <div className="absolute top-[15%] -right-[5%] w-[55vw] max-w-[700px] aspect-square rounded-full bg-yellow-600/20 blur-[120px] sm:blur-[150px]" />
-        <div className="absolute -bottom-[10%] left-[15%] w-[65vw] max-w-[800px] aspect-square rounded-full bg-amber-700/25 blur-[120px] sm:blur-[150px]" />
-      </div>
+      {/* Fondo animado de las páginas de usuario, en ámbar y con el icono
+          de la sección (ver `.sv-upage-bg` en globals.css). */}
+      <UserPageBackdrop variant={SECTION_BACKDROP_VARIANT[section] || "trending"} />
 
       <div className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-8 lg:py-12">
         {/* Entrada de Favoritos, en CSS (ver `.sv-section-*` en globals.css). */}
@@ -1226,50 +1225,47 @@ export default function DashboardSectionClient({
             (aquí, volver al dashboard), descripción y estadísticas. */}
         <header className={`mb-6 sm:mb-10${isBackNav ? "" : " sv-section-header-in"}`}>
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div>
-              {/* La misma etiqueta que lleva la sección en el dashboard
-                  (TENDENCIAS, POPULARES, PARA TI, ANTICIPADAS…). */}
-              <SectionEyebrow accent="amber">{sectionLabel || "Dashboard"}</SectionEyebrow>
-              <div className="flex items-center gap-6">
-                <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white">
-                  {data?.title || initialTitle || "Sección"}
-                  <span className="text-amber-500">.</span>
-                </h1>
-                {/* Acciones junto al título, como las de Favoritos: volver al
-                    dashboard y recargar la sección. */}
+            {/* Título de las páginas de usuario (antetítulo con línea, título
+                con degradado y ajuste a una fila en el móvil). El antetítulo es
+                la misma etiqueta que lleva la sección en el dashboard
+                (TENDENCIAS, POPULARES, PARA TI, ANTICIPADAS…). */}
+            <UserPageHeading
+              eyebrow={sectionLabel || "Dashboard"}
+              title={data?.title || initialTitle || "Sección"}
+              accent="amber"
+              animate={!isBackNav}
+              // Más ancha que en Favoritos: estas descripciones son más largas
+              // y, en dos líneas, la cabecera crecía y descolocaba las cifras.
+              descriptionClassName="max-w-3xl"
+              description={
+                data?.description ||
+                initialDescription ||
+                "Explora todos los títulos de esta sección."
+              }
+              actions={
+                // Acción junto al título, como las de Favoritos (y con su
+                // entrada): recargar la sección.
                 <div className="flex items-center gap-2">
-                  <LiquidButton
-                    onClick={() => router.push("/")}
-                    activeColor="amber"
-                    groupId="dashboard-section-header-actions"
-                    title="Volver al dashboard"
-                    aria-label="Volver al dashboard"
-                    className="!bg-white/5 !bg-gradient-to-br !from-white/20 !via-white/5 !to-transparent !border-0 shadow-lg backdrop-blur-md hover:!bg-white/15"
+                  <div
+                    className={isBackNav ? undefined : "sv-section-action-in"}
+                    style={isBackNav ? undefined : { "--sv-enter-delay": "300ms" }}
                   >
-                    <ArrowLeft className="w-5 h-5" />
-                  </LiquidButton>
-                  <LiquidButton
-                    onClick={() => window.location.reload()}
-                    disabled={loading}
-                    loading={loading}
-                    activeColor="amber"
-                    groupId="dashboard-section-header-actions"
-                    title="Recargar sección"
-                    aria-label="Recargar sección"
-                    className="!bg-white/5 !bg-gradient-to-br !from-white/20 !via-white/5 !to-transparent !border-0 shadow-lg backdrop-blur-md hover:!bg-white/15"
-                  >
-                    <RotateCcw className={`w-5 h-5 ${loading ? "animate-spin" : ""}`} />
-                  </LiquidButton>
+                    <LiquidButton
+                      onClick={() => window.location.reload()}
+                      disabled={loading}
+                      loading={loading}
+                      activeColor="amber"
+                      groupId="dashboard-section-header-actions"
+                      title="Recargar sección"
+                      aria-label="Recargar sección"
+                      liquidGlass
+                    >
+                      <RotateCcw className={`w-5 h-5 ${loading ? "animate-spin" : ""}`} />
+                    </LiquidButton>
+                  </div>
                 </div>
-              </div>
-              {/* Más ancha que en Favoritos: estas descripciones son más largas
-                  y, en dos líneas, la cabecera crecía y descolocaba las cifras. */}
-              <p className="mt-2 text-zinc-400 max-w-3xl text-lg hidden md:block">
-                {data?.description ||
-                  initialDescription ||
-                  "Explora todos los títulos de esta sección."}
-              </p>
-            </div>
+              }
+            />
 
             {!loading && (
               <div
