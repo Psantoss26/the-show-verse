@@ -101,6 +101,39 @@ export function isDetailsPath(pathname) {
   return typeof pathname === "string" && pathname.startsWith("/details/");
 }
 
+// La ficha REAL ya está a la vista (no `details/loading.jsx`). DetailsClient
+// pone `aria-busy="false"` al estar lista (no quita el atributo): el antiguo
+// `:not([aria-busy])` no la encontraba nunca y, sin portada móvil (la ficha de
+// tablet/escritorio, una persona sin foto), la capa negra tapaba la ficha ya
+// pintada hasta su tope de 6 s. Medido en la APK en tablet (2026-12-04): ficha
+// lista a 1,6 s del toque y pantalla negra hasta 7,4 s. Las fichas ocultas de
+// la pila de pantallas (OverlayRouteHost, `display:none`) no cuentan.
+export function detailsPageLoaded(doc) {
+  let shown = false;
+  for (const root of doc.querySelectorAll("[data-details-root]")) {
+    if (root.getClientRects().length === 0) continue;
+    if (root.getAttribute("aria-busy") === "true") return false;
+    shown = true;
+  }
+  return shown;
+}
+
+// Una portada de ficha A LA VISTA (las de fichas ocultas en la pila no son de
+// esta ficha y no deben retener la capa).
+export function visibleCoverTarget(doc, selector = COVER_TARGET_SELECTOR) {
+  for (const box of doc.querySelectorAll(selector)) {
+    if (box.getClientRects().length > 0) return box;
+  }
+  return null;
+}
+
+// Relevos propios que ya enseñan algo encima mientras carga la ficha: la
+// vista previa que crece hasta la cabecera, las copias congeladas de
+// anterior/siguiente y el velo con el arte del título del panel lateral
+// (DetailModal → «Ver ficha completa», `[data-details-route-transition]`).
+// Taparlos con la capa negra solo añade negro cuando el velo se retira.
+export const OWN_RELAY_SELECTOR = ".sv-sequence-snapshot, [data-peek-handoff-pending], [data-peek-handoff-active], [data-details-route-transition]";
+
 export function isRecentTouch(lastTouchAt, now, maxAge = TOUCH_MAX_AGE_MS) {
   return lastTouchAt != null && now - lastTouchAt >= 0 && now - lastTouchAt <= maxAge;
 }
@@ -213,8 +246,8 @@ function removeShell() {
 // Portada de la ficha a la vista y ya pintada (imagen cargada y su entrada
 // sin `opacity-0`, que MobileHeroCover quita al estar lista).
 function readyCover() {
-  for (const box of document.querySelectorAll(COVER_TARGET_SELECTOR)) {
-    if (box.getClientRects().length === 0) continue;
+  const box = visibleCoverTarget(document);
+  if (box) {
     const img = box.querySelector("img");
     if (!img || !img.complete || !img.naturalWidth) return null;
     const entry = box.closest(".sv-mobile-poster-entry");
@@ -262,8 +295,7 @@ function watchShell() {
     const cover = readyCover();
     if (cover) return fadeShell(cover);
     // Página ya cargada (no el loading) y sin portada a la vista.
-    const loaded = document.querySelector("[data-details-root]:not([aria-busy])");
-    if (loaded && !document.querySelector(COVER_TARGET_SELECTOR)) {
+    if (detailsPageLoaded(document) && !visibleCoverTarget(document)) {
       if (shell.loadedAt == null) shell.loadedAt = now;
       if (now - shell.loadedAt > NO_COVER_GRACE_MS) return fadeShell(null);
     }
@@ -370,9 +402,7 @@ export function detailsTapShellRouteCommitted(pathname) {
 
 function shouldCoverNavigation() {
   if (!isTapGesture({ lastTouchAt, scrolled: touchScrolled }, performance.now())) return false;
-  // Relevos propios que ya enseñan algo encima mientras carga: la vista previa
-  // que crece hasta la cabecera y las copias congeladas de anterior/siguiente.
-  if (document.querySelector(".sv-sequence-snapshot, [data-peek-handoff-pending], [data-peek-handoff-active]")) return false;
+  if (document.querySelector(OWN_RELAY_SELECTOR)) return false;
   return true;
 }
 

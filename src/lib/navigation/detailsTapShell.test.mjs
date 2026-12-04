@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDetailsPath, isRecentTouch, isTapGesture, rscNavigationTarget } from "./detailsTapShell.js";
+import { OWN_RELAY_SELECTOR, detailsPageLoaded, isDetailsPath, isRecentTouch, isTapGesture, rscNavigationTarget, visibleCoverTarget } from "./detailsTapShell.js";
 
 const HERE = "https://tsv.test/movies?sort=popular";
 const nav = { headers: { RSC: "1", "Next-Router-State-Tree": "%5B%5D" } };
@@ -50,4 +50,32 @@ test("solo un toque sin desplazar cuenta: deslizar sobre una tarjeta no abre la 
   // Toque antiguo o ratón.
   assert.equal(isTapGesture({ lastTouchAt: 1000, scrolled: false }, 3000), false);
   assert.equal(isTapGesture({ lastTouchAt: null, scrolled: false }, 1100), false);
+});
+
+// Documento mínimo: cada nodo con sus atributos y si tiene cajas (oculto = display:none).
+const node = (attrs = {}, visible = true) => ({ getAttribute: (name) => attrs[name] ?? null, getClientRects: () => (visible ? [{}] : []) });
+const docWith = (bySelector) => ({ querySelectorAll: (selector) => bySelector[selector] || [] });
+
+test("la ficha lista (aria-busy=\"false\") cuenta como cargada: sin portada móvil la capa se va", () => {
+  const roots = (...nodes) => docWith({ "[data-details-root]": nodes });
+  // DetailsClient en tablet/escritorio: aria-busy="false" y sin portada móvil.
+  assert.equal(detailsPageLoaded(roots(node({ "aria-busy": "false" }))), true);
+  assert.equal(detailsPageLoaded(roots(node({}))), true);
+  // details/loading.jsx a la vista: aún no.
+  assert.equal(detailsPageLoaded(roots(node({ "aria-busy": "true" }))), false);
+  // Una ficha anterior oculta en la pila no cuenta por la que está cargando.
+  assert.equal(detailsPageLoaded(roots(node({ "aria-busy": "false" }, false), node({ "aria-busy": "true" }))), false);
+  assert.equal(detailsPageLoaded(roots(node({ "aria-busy": "false" }, false))), false);
+  assert.equal(detailsPageLoaded(roots()), false);
+});
+
+test("solo retiene la capa una portada a la vista, no la de una ficha oculta en la pila", () => {
+  const hidden = node({}, false);
+  const shown = node({});
+  assert.equal(visibleCoverTarget(docWith({ "[data-peek-handoff-target]": [hidden] })), null);
+  assert.equal(visibleCoverTarget(docWith({ "[data-peek-handoff-target]": [hidden, shown] })), shown);
+});
+
+test("el velo del panel lateral hacia la ficha completa es un relevo propio: la capa no lo tapa", () => {
+  assert.ok(OWN_RELAY_SELECTOR.split(",").map((part) => part.trim()).includes("[data-details-route-transition]"));
 });
