@@ -4969,27 +4969,23 @@ html[data-details-sequence-transition] .sv-topbar {
    Sinopsis…). El panel entra desde el lado en que está la pestaña en el menú,
    SOLO con `transform`: las tarjetas son cristal y una opacidad sobre el panel
    (o sobre la propia tarjeta, que es la que contiene las capas ópticas) las
-   dejaría planas mientras dura (ver `.sv-details-entry`). Lo que se funde es
-   el contenido de cada pieza (`.sv-meta-icon`, `.sv-glass-content`), que no
-   lleva cristal. `backwards` y no `both`, por lo mismo que en
-   `.sv-details-entry`. El alto del área lo interpola `useTabPanelHeight`. */
+   dejaría planas mientras dura (ver `.sv-details-entry`). El contenido entra
+   ya visible, sin fundido: el panel saliente se retira al instante, y fundir
+   el texto del entrante dejaba un fotograma con las tarjetas vacías que se
+   veía como un parpadeo (grabado en la app, 2026-12-04). `backwards` y no
+   `both`, por lo mismo que en `.sv-details-entry`. El cambio de alto lo anima
+   un FLIP (src/lib/ui/tabPanelFlip.js). */
 .sv-tab-panel {
   animation: sv-tab-panel-in 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .sv-tab-panel[data-tab-dir="back"] {
   animation-name: sv-tab-panel-in-back;
 }
-.sv-tab-panel :is(.sv-meta-icon, .sv-glass-content) {
-  animation: sv-tab-content-in 260ms ease-out 40ms backwards;
-}
 @keyframes sv-tab-panel-in {
   from { transform: translateX(1.5rem); }
 }
 @keyframes sv-tab-panel-in-back {
   from { transform: translateX(-1.5rem); }
-}
-@keyframes sv-tab-content-in {
-  from { opacity: 0; }
 }
 
 /* Cambio de sección en Social (Actividad · Siguiendo · Yo, SocialClient). La
@@ -5075,8 +5071,7 @@ html[data-details-sequence-transition] .sv-topbar {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sv-tab-panel,
-  .sv-tab-panel :is(.sv-meta-icon, .sv-glass-content) {
+  .sv-tab-panel {
     animation: none;
   }
 }

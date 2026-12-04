@@ -44,10 +44,10 @@ import { getStatusLabel } from "@/components/details/DetailsMetaGenresRow";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { LIQUID_GLASS_SURFACE_CARD } from "@/lib/ui/liquidGlass";
 import useHorizontalSwipe from "@/hooks/useHorizontalSwipe";
+import { flipCandidates, flipShifts, playFlip, readTops } from "@/lib/ui/tabPanelFlip";
 
-// Mismo cristal sin sombra que las tarjetas de Detalles y Producción: la
-// sombra exterior solo la llevaba la sinopsis, y al cambiar de pestaña el
-// `overflow: clip` de useTabPanelHeight la cortaba a mitad de la transición.
+// Mismo cristal sin sombra que las tarjetas de Detalles y Producción (antes
+// la sinopsis llevaba sombra exterior y se veía distinta al cambiar).
 function InfoGlassPanel({ children, className = "" }) {
   return (
     <div
@@ -59,66 +59,47 @@ function InfoGlassPanel({ children, className = "" }) {
   );
 }
 
-const TAB_HEIGHT_DURATION_MS = 340;
-
-// Alto del área de contenido al cambiar de pestaña.
+// Cambio de alto del área de contenido al cambiar de pestaña.
 //
 // Cada pestaña mide distinto (la sinopsis suele doblar a Detalles), y sin esto
-// todo lo que hay debajo saltaba de golpe al cambiar. Se interpola el alto del
-// contenedor desde el que tenía JUSTO ANTES del cambio —leído en el clic, no en
-// un render anterior: la pestaña pudo crecer entre medias al llegar datos—
-// hasta el de la nueva pestaña.
+// todo lo que hay debajo saltaba de golpe. Antes se interpolaba el `height` del
+// contenedor; ahora es un FLIP con `transform` (src/lib/ui/tabPanelFlip.js,
+// allí el porqué y lo medido en la app de Android): el contenedor toma su alto
+// nuevo de una vez y lo que queda debajo arranca donde estaba y se desliza.
 //
-// WAAPI y no un `style.height` por fotograma: una sola escritura, y el
-// navegador interpola solo. `overflow: clip` (y no `hidden`) mientras dura,
-// para que la pestaña que entra no se monte encima de la sección siguiente: no
-// crea backdrop root, así que el cristal de las tarjetas sigue vivo (ver
-// `.sv-tab-panel` en globals.css).
+// Las posiciones de partida se leen en el clic (`captureHeight`), no en un
+// render anterior: la pestaña pudo crecer entre medias al llegar datos, y un
+// cambio encadenado arranca de donde se VE lo de debajo a mitad del anterior.
+// El contenedor va siempre por encima de lo que sigue (`z-[1]` en su clase):
+// si la pestaña nueva es más alta, lo de debajo sale de detrás de ella en vez
+// de taparla. Fijo y no solo mientras dura: poner y quitar el `z-index` cambia
+// el apilado del cristal de las tarjetas y en la WebView de Android parpadeaban
+// al entrar (repinta su desenfoque sin fondo un fotograma).
 function useTabPanelHeight(activeTab) {
   const containerRef = useRef(null);
-  const heightBeforeRef = useRef(null);
-  const animationRef = useRef(null);
+  const topsBeforeRef = useRef(null);
+  const animationsRef = useRef([]);
 
   const captureHeight = () => {
     const el = containerRef.current;
-    if (el) heightBeforeRef.current = el.getBoundingClientRect().height;
+    if (el) topsBeforeRef.current = readTops(flipCandidates(el));
   };
 
   useLayoutEffect(() => {
     const el = containerRef.current;
-    const from = heightBeforeRef.current;
-    heightBeforeRef.current = null;
-    // Un cambio encadenado parte del alto a mitad de la animación anterior
-    // (ya leído en `captureHeight`), así que la anterior se puede cortar.
-    animationRef.current?.cancel();
-    animationRef.current = null;
-    if (!el || from == null || typeof el.animate !== "function") return;
+    const before = topsBeforeRef.current;
+    topsBeforeRef.current = null;
+    for (const animation of animationsRef.current) animation.cancel();
+    animationsRef.current = [];
+    if (!el || !before || typeof el.animate !== "function") return;
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 
-    const to = el.getBoundingClientRect().height;
-    if (Math.abs(to - from) < 1) return;
+    const shifts = flipShifts(before, readTops(before.keys()), window.innerHeight);
+    if (!shifts.size) return;
 
-    el.style.overflow = "clip";
-    el.style.overflowClipMargin = "0.75rem";
-    const animation = el.animate(
-      [{ height: `${from}px` }, { height: `${to}px` }],
-      {
-        duration: TAB_HEIGHT_DURATION_MS,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-      },
-    );
-    animationRef.current = animation;
-    const release = () => {
-      if (animationRef.current !== animation) return;
-      animationRef.current = null;
-      el.style.overflow = "";
-      el.style.overflowClipMargin = "";
-    };
-    animation.onfinish = release;
-    animation.oncancel = () => {
-      el.style.overflow = "";
-      el.style.overflowClipMargin = "";
-    };
+    const animations = playFlip(shifts);
+    if (!animations.length) return;
+    animationsRef.current = animations;
   }, [activeTab]);
 
   return { containerRef, captureHeight };
@@ -465,7 +446,7 @@ export default function DetailsInfoTabs({
       <div
         {...swipeHandlers}
         ref={containerRef}
-        className={`relative ${synopsisBelowTabs ? "" : "min-h-[100px]"} touch-pan-y sm:touch-auto`}
+        className={`relative z-[1] ${synopsisBelowTabs ? "" : "min-h-[100px]"} touch-pan-y sm:touch-auto`}
       >
         {/* La `key` remonta el panel en cada cambio y la entrada CSS vuelve a
             correr. La saliente se retira al instante: con las dos montadas a

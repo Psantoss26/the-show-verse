@@ -74,8 +74,9 @@ test("las pestañas móviles usan la misma captura táctil fiable que Perfil", a
   assert.match(
     infoTabs,
     // min-h-[100px] pasó a ser condicional (sin él con la sinopsis bajo las
-    // pestañas) y el contenedor lleva ref; lo protegido es el gesto y touch-pan-y.
-    /ÁREA DE CONTENIDO DE TABS[\s\S]*?<div\s+\{\.\.\.swipeHandlers\}\s+ref=\{containerRef\}\s+className=\{`relative \$\{synopsisBelowTabs \? "" : "min-h-\[100px\]"\} touch-pan-y sm:touch-auto`\}/,
+    // pestañas) y el contenedor lleva ref y z-[1] fijo (el FLIP de las pestañas
+    // no lo conmuta); lo protegido es el gesto y touch-pan-y.
+    /ÁREA DE CONTENIDO DE TABS[\s\S]*?<div\s+\{\.\.\.swipeHandlers\}\s+ref=\{containerRef\}\s+className=\{`relative z-\[1\] \$\{synopsisBelowTabs \? "" : "min-h-\[100px\]"\} touch-pan-y sm:touch-auto`\}/,
   );
 
   assert.match(detailsClient, /<DetailsInfoTabs[\s\S]*?mobileLayout[\s\S]*?enableMobileTabSwipe/);
