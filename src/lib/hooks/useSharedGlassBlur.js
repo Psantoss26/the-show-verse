@@ -22,7 +22,15 @@ const CANDIDATES = `[class*="backdrop-blur-[7px]"]`;
 //   - su `--tw-backdrop-blur` es `blur(7px)` (las de otro radio siguen solas);
 //   - no está dentro de algo sticky/fixed (se movería respecto a la máscara);
 //   - ni ella ni sus antepasados se están animando (entradas, pulsación): la
-//     máscara se mide quieta y no se actualiza por fotograma.
+//     máscara se mide quieta y no se actualiza por fotograma;
+//   - se ve: ni `visibility: hidden` ni opacidad 0 en ella o un antepasado.
+//     Las piezas que el scroll revela (marcador, pestañas, píldoras de la
+//     ficha móvil) esperan ocultas: contadas, la capa pintaba su hueco
+//     desenfocado sin pieza encima (rectángulos fantasma bajo el navbar) y, al
+//     revelarse, la entrada las sacaba de la capa y recuperaban su propio
+//     desenfoque, cuyo primer fotograma la WebView pinta sin fondo: el
+//     parpadeo del cristal al hacer scroll. Ocultas conservan el suyo y entran
+//     en la capa cuando acaba la entrada.
 // Al entrar, primero aparece su hueco en la máscara y DOS fotogramas después
 // la pieza suelta su propio desenfoque: la WebView pinta sin fondo el primer
 // fotograma de un backdrop-filter nuevo, y así nunca se ve la pieza sin
@@ -68,6 +76,23 @@ export function useSharedGlassBlur(rootRef, layerRef, deps = [], options) {
 // salir recuperaba su desenfoque (otra transición)… y así en bucle.
 function isOwnBlurTransition(property) {
   return property === "backdrop-filter" || property === "-webkit-backdrop-filter";
+}
+
+// Atributos con los que la ficha móvil revela bloques al hacer scroll
+// (details/MobileDetailsHero, DetailsClient). Cambian la visibilidad de piezas
+// sin tocar el DOM ni el tamaño: sin vigilarlos, con movimiento reducido (sin
+// animaciones que avisen) una pieza revelada no entraba nunca en la capa.
+const REVEAL_ATTRIBUTES = [
+  "data-mobile-reveal",
+  "data-mobile-reveal-stats",
+  "data-mobile-actions-reveal",
+];
+
+function isShown(el) {
+  if (typeof el.checkVisibility === "function") {
+    return el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  }
+  return getComputedStyle(el).visibility !== "hidden";
 }
 
 export function attachSharedGlassBlur(
@@ -147,6 +172,7 @@ export function attachSharedGlassBlur(
       const ok =
         rect.width > 0 &&
         rect.height > 0 &&
+        isShown(el) &&
         !isPinned(el) &&
         !isMoving(el, animatedTargets);
       if (!ok) {
@@ -217,6 +243,8 @@ export function attachSharedGlassBlur(
   resize.observe(root);
   const mutations = new MutationObserver(schedule);
   mutations.observe(root, { childList: true, subtree: true });
+  const reveals = new MutationObserver(schedule);
+  reveals.observe(root, { subtree: true, attributeFilter: REVEAL_ATTRIBUTES });
   root.addEventListener("animationstart", onMotionStart, true);
   root.addEventListener("transitionrun", onMotionStart, true);
   for (const type of ["animationend", "animationcancel", "transitionend", "transitioncancel"]) {
@@ -233,6 +261,7 @@ export function attachSharedGlassBlur(
     window.clearTimeout(settle);
     resize.disconnect();
     mutations.disconnect();
+    reveals.disconnect();
     root.removeEventListener("animationstart", onMotionStart, true);
     root.removeEventListener("transitionrun", onMotionStart, true);
     for (const type of ["animationend", "animationcancel", "transitionend", "transitioncancel"]) {

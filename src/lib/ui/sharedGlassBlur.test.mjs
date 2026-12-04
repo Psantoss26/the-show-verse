@@ -74,3 +74,16 @@ test("sticky toolbars share one blur in the app and the pieces keep no backdrop 
   );
   assert.match(css, /html\[data-android-app\] \.sv-list-card-pills > \* \{\s*backdrop-filter: none;/);
 });
+
+test("hidden pieces stay out of the layer (ghost holes, blink when revealed)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hook = await readFile(new URL("../hooks/useSharedGlassBlur.js", import.meta.url), "utf8");
+  // Contadas ocultas, la capa pintaba su hueco sin pieza (bajo el navbar) y
+  // al revelarse salían de la capa: primer fotograma sin fondo = parpadeo.
+  assert.match(hook, /checkVisibility\(\{ visibilityProperty: true, opacityProperty: true \}\)/);
+  assert.match(hook, /isShown\(el\) &&/);
+  // Revelar no toca el DOM ni el tamaño: sin vigilar el atributo, con
+  // movimiento reducido la pieza no entraba nunca en la capa.
+  assert.match(hook, /attributeFilter: REVEAL_ATTRIBUTES/);
+  assert.match(hook, /"data-mobile-reveal"/);
+});
