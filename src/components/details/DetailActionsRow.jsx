@@ -30,11 +30,18 @@ import {
 // Limita el nuevo acabado a las acciones de ficha. Así todas sus variantes
 // (DetailsClient, DetailModal, héroes y filas responsive) comparten el mismo
 // cristal sin reestilizar otros LiquidButton de navegación o configuración.
-// El triángulo de lucide (x 6→20 en una caja de 24) ya cae 1/24 a la derecha
-// del centro; antes encima llevaba un margen «óptico» y quedaba ~3 px más
-// cerca del borde derecho. Se centra su caja pintada con un desplazamiento
-// relativo a su ancho, que vale para todos los tamaños del botón.
-const PLAY_ICON_CENTER_CLASS = "-translate-x-[4.1667%]";
+// Centrado ÓPTICO de los iconos de tráiler, soundtrack y valoración de
+// episodios: se centra el punto medio entre su caja pintada y su centro de
+// masa (medido a 4× en px CSS con icono de 24 px, disco tomado del DOM).
+//   Play     caja +1 (dibujo de lucide)  masa −1,3  → tal cual, sin margen
+//   Music2   caja −0,5  masa −1,2 / +0,9 abajo       → 1 px a la derecha
+//   Chart    caja 0     masa −1,6 / +2,6 abajo       → 1 px dcha., 1 px arriba
+// Centrar solo la caja deja el triángulo y la corchea a la izquierda y la
+// gráfica baja; centrar la masa (el antiguo margen del Play) se pasa. Va en %
+// del propio icono (1/24) para valer en todos los tamaños y caer en píxel
+// entero con el icono de 24 px.
+const MUSIC_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
+const CHART_ICON_OPTICAL_CLASS = "translate-x-[4.1667%] -translate-y-[4.1667%]";
 
 function LiquidButton(props) {
   return <BaseLiquidButton {...props} liquidGlass />;
@@ -275,7 +282,7 @@ export default function DetailActionsRow({
   // botón de soundtrack enseña el altavoz animado. Pulsarlo abre el
   // reproductor, donde se activa o desactiva la reproducción automática.
   const ambient = soundtrackAmbient?.available ? soundtrackAmbient : null;
-  const soundtrackIcon = ambient?.playing ? <SoundWaves playing /> : <Music2 />;
+  const soundtrackIcon = ambient?.playing ? <SoundWaves playing /> : <Music2 className={MUSIC_ICON_OPTICAL_CLASS} />;
   const soundtrackTitle = !soundtrackAvailable
     ? "Sin soundtrack"
     : ambient?.playing
@@ -375,7 +382,7 @@ export default function DetailActionsRow({
       className="!bg-white !text-black !w-full !h-auto aspect-square"
       title="Valoración de episodios"
     >
-      <BarChart3 />
+      <BarChart3 className={CHART_ICON_OPTICAL_CLASS} />
     </LiquidButton>
   ) : null;
 
@@ -541,7 +548,7 @@ export default function DetailActionsRow({
                       // este: el altavoz animado lo dice aquí.
                       <SoundWaves playing />
                     ) : (
-                      <Play className={trailerAvailable ? PLAY_ICON_CENTER_CLASS : ""} />
+                      <Play />
                     )}
                   </motion.span>
                 </AnimatePresence>
@@ -579,7 +586,7 @@ export default function DetailActionsRow({
                 {trailerPlaying ? (
                   <X />
                 ) : (
-                  <Play className={trailerAvailable ? PLAY_ICON_CENTER_CLASS : ""} />
+                  <Play />
                 )}
               </LiquidButton>
             }
@@ -692,7 +699,7 @@ export default function DetailActionsRow({
                     : size === "sm"
                       ? "mr-2 h-4 w-4"
                       : "mr-2 h-[19px] w-[19px]"
-                  : PLAY_ICON_CENTER_CLASS
+                  : ""
               }`}
             />
             {showLabel && (
@@ -787,7 +794,7 @@ export default function DetailActionsRow({
                         ? "mr-2 h-4 w-4"
                         : "mr-2 h-[19px] w-[19px]"
                     : trailerAvailable
-                      ? PLAY_ICON_CENTER_CLASS
+                      ? ""
                       : ""
                 }`}
               />
@@ -849,7 +856,7 @@ export default function DetailActionsRow({
             aria-haspopup="dialog"
             aria-expanded={episodeRatingsOpen}
           >
-            <BarChart3 />
+            <BarChart3 className={CHART_ICON_OPTICAL_CLASS} />
           </LiquidButton>
         )}
 
