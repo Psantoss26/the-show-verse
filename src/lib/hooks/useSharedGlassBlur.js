@@ -38,154 +38,199 @@ export function useSharedGlassBlur(rootRef, layerRef, deps = []) {
     const layer = layerRef.current;
     if (!root || !layer) return undefined;
     if (!document.documentElement.hasAttribute("data-android-app")) return undefined;
-
-    let frame = 0;
-    let armFrame = 0;
-    let disposed = false;
-
-    const isPinned = (el) => {
-      for (let p = el; p && p !== root; p = p.parentElement) {
-        const pos = getComputedStyle(p).position;
-        if (pos === "sticky" || pos === "fixed") return true;
-      }
-      return false;
-    };
-
-    const isMoving = (el, animatedTargets) => {
-      for (let p = el; p && p !== root; p = p.parentElement) {
-        if (animatedTargets.has(p)) return true;
-      }
-      return false;
-    };
-
-    // Sin piezas: la capa no deja ver nada pero conserva su caja y su capa.
-    const hideLayer = () => {
-      layer.style.maskImage = SHARED_GLASS_EMPTY_MASK;
-      layer.style.webkitMaskImage = SHARED_GLASS_EMPTY_MASK;
-    };
-
-    const measure = () => {
-      frame = 0;
-      if (disposed) return;
-
-      const animatedTargets = new Set();
-      for (const a of root.getAnimations({ subtree: true })) {
-        if (a.playState === "running" || a.pending) {
-          const t = a.effect?.target;
-          if (t) animatedTargets.add(t);
-        }
-      }
-
-      const pieces = [];
-      for (const el of root.querySelectorAll(CANDIDATES)) {
-        if (el === layer) continue;
-        const shared = el.hasAttribute(SHARED_GLASS_ATTR);
-        if (
-          !shared &&
-          getComputedStyle(el).getPropertyValue("--tw-backdrop-blur").trim() !==
-            SHARED_GLASS_BLUR
-        ) {
-          continue;
-        }
-        const rect = el.getBoundingClientRect();
-        const ok =
-          rect.width > 0 &&
-          rect.height > 0 &&
-          !isPinned(el) &&
-          !isMoving(el, animatedTargets);
-        if (!ok) {
-          if (shared) el.removeAttribute(SHARED_GLASS_ATTR);
-          continue;
-        }
-        pieces.push({ el, shared, rect, radius: getComputedStyle(el).borderTopLeftRadius });
-      }
-
-      if (!pieces.length) {
-        hideLayer();
-        return;
-      }
-
-      const rects = pieces.map(({ rect, radius }) => ({
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        height: rect.height,
-        radius,
-      }));
-      const bounds = piecesBounds(rects);
-      const parent = layer.offsetParent ?? root;
-      const parentRect = parent.getBoundingClientRect();
-      const s = layer.style;
-      s.left = `${bounds.left - parentRect.left - parent.clientLeft}px`;
-      s.top = `${bounds.top - parentRect.top - parent.clientTop}px`;
-      s.width = `${bounds.width}px`;
-      s.height = `${bounds.height}px`;
-      const mask = buildMaskImage(rects, bounds);
-      s.maskImage = mask;
-      s.webkitMaskImage = mask;
-
-      const pending = pieces.filter((p) => !p.shared).map((p) => p.el);
-      if (pending.length) {
-        cancelAnimationFrame(armFrame);
-        armFrame = requestAnimationFrame(() => {
-          armFrame = requestAnimationFrame(() => {
-            armFrame = 0;
-            if (disposed) return;
-            for (const el of pending) {
-              if (el.isConnected) el.setAttribute(SHARED_GLASS_ATTR, "");
-            }
-          });
-        });
-      }
-    };
-
-    const schedule = () => {
-      if (!frame && !disposed) frame = requestAnimationFrame(measure);
-    };
-
-    // Una pieza que empieza a moverse recupera su desenfoque YA, sin esperar
-    // al siguiente fotograma: si no, durante uno se vería fuera de su hueco.
-    const onMotionStart = (event) => {
-      const target = event.target;
-      if (target instanceof Element) {
-        if (target.hasAttribute(SHARED_GLASS_ATTR)) target.removeAttribute(SHARED_GLASS_ATTR);
-        for (const el of target.querySelectorAll(`[${SHARED_GLASS_ATTR}]`)) {
-          el.removeAttribute(SHARED_GLASS_ATTR);
-        }
-      }
-      schedule();
-    };
-
-    const resize = new ResizeObserver(schedule);
-    resize.observe(root);
-    const mutations = new MutationObserver(schedule);
-    mutations.observe(root, { childList: true, subtree: true });
-    root.addEventListener("animationstart", onMotionStart, true);
-    root.addEventListener("transitionrun", onMotionStart, true);
-    for (const type of ["animationend", "animationcancel", "transitionend", "transitioncancel"]) {
-      root.addEventListener(type, schedule, true);
-    }
-    // Las entradas hechas con WAAPI no emiten eventos: un repaso al final.
-    const settle = window.setTimeout(schedule, 1500);
-    schedule();
-
-    return () => {
-      disposed = true;
-      cancelAnimationFrame(frame);
-      cancelAnimationFrame(armFrame);
-      window.clearTimeout(settle);
-      resize.disconnect();
-      mutations.disconnect();
-      root.removeEventListener("animationstart", onMotionStart, true);
-      root.removeEventListener("transitionrun", onMotionStart, true);
-      for (const type of ["animationend", "animationcancel", "transitionend", "transitioncancel"]) {
-        root.removeEventListener(type, schedule, true);
-      }
-      for (const el of root.querySelectorAll(`[${SHARED_GLASS_ATTR}]`)) {
-        el.removeAttribute(SHARED_GLASS_ATTR);
-      }
-      hideLayer();
-    };
+    return attachSharedGlassBlur(root, layer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+}
+
+// Lo mismo sin React: engancha la capa `layer` a las piezas de `root` y
+// devuelve la función que lo deshace. Opciones:
+//   - `selector`: piezas candidatas (por defecto, las de `backdrop-blur-[7px]`).
+//   - `blur`: desenfoque que comparten (por defecto SHARED_GLASS_BLUR). Una
+//     pieza que aún no comparte entra solo si su `backdrop-filter` EMPIEZA por
+//     él (las de otro radio siguen solas).
+//   - `filter`: `backdrop-filter` de la capa (por defecto, `blur`). Si las
+//     piezas llevan más que el desenfoque (saturación, brillo), va aquí y el
+//     CSS de las piezas compartidas les quita el suyo entero: cada pieza con
+//     CUALQUIER backdrop-filter es otra pasada que lee el fondo, y en la
+//     WebView pesa el número de pasadas (medido en la barra del Historial).
+// Lo usan la columna de info de la ficha (arriba) y las barras de filtros
+// fijas de las páginas de usuario (useStickyToolbarGlassBlur).
+// Al compartir, la pieza suelta su `backdrop-filter`; si lleva
+// `transition-all` (los controles de las barras de filtros), ese cambio es una
+// transición. No es movimiento: contarla como tal la sacaba de la capa, al
+// salir recuperaba su desenfoque (otra transición)… y así en bucle.
+function isOwnBlurTransition(property) {
+  return property === "backdrop-filter" || property === "-webkit-backdrop-filter";
+}
+
+export function attachSharedGlassBlur(
+  root,
+  layer,
+  { selector = CANDIDATES, blur = SHARED_GLASS_BLUR, filter = blur } = {},
+) {
+  const candidates = selector === CANDIDATES ? CANDIDATES : `${selector}, [${SHARED_GLASS_ATTR}]`;
+  const usesTailwindBlur = blur === SHARED_GLASS_BLUR && selector === CANDIDATES;
+  layer.style.backdropFilter = usesTailwindBlur ? "" : filter;
+
+  let frame = 0;
+  let armFrame = 0;
+  let disposed = false;
+  const watched = new WeakSet();
+
+  const isPinned = (el) => {
+    for (let p = el; p && p !== root; p = p.parentElement) {
+      const pos = getComputedStyle(p).position;
+      if (pos === "sticky" || pos === "fixed") return true;
+    }
+    return false;
+  };
+
+  const isMoving = (el, animatedTargets) => {
+    for (let p = el; p && p !== root; p = p.parentElement) {
+      if (animatedTargets.has(p)) return true;
+    }
+    return false;
+  };
+
+  // Sin piezas: la capa no deja ver nada pero conserva su caja y su capa.
+  const hideLayer = () => {
+    layer.style.maskImage = SHARED_GLASS_EMPTY_MASK;
+    layer.style.webkitMaskImage = SHARED_GLASS_EMPTY_MASK;
+  };
+
+  const measure = () => {
+    frame = 0;
+    if (disposed) return;
+
+    const animatedTargets = new Set();
+    for (const a of root.getAnimations({ subtree: true })) {
+      if (isOwnBlurTransition(a.transitionProperty)) continue;
+      if (a.playState === "running" || a.pending) {
+        const t = a.effect?.target;
+        if (t) animatedTargets.add(t);
+        // Las animaciones WAAPI (el FLIP del panel acoplado, entradas de
+        // framer) no emiten eventos al acabar: sin esto, las piezas que
+        // soltó se quedaban con su desenfoque hasta el siguiente cambio de
+        // tamaño. Con el panel lateral de Favoritos, 6 de 8 controles de la
+        // barra, y abrirlo seguía con un 30 % de fotogramas tarde.
+        if (!watched.has(a)) {
+          watched.add(a);
+          a.finished.then(schedule, schedule);
+        }
+      }
+    }
+
+    const pieces = [];
+    for (const el of root.querySelectorAll(candidates)) {
+      if (el === layer) continue;
+      const shared = el.hasAttribute(SHARED_GLASS_ATTR);
+      if (
+        !shared &&
+        !(usesTailwindBlur
+          ? getComputedStyle(el).getPropertyValue("--tw-backdrop-blur").trim() === blur
+          : getComputedStyle(el).backdropFilter.startsWith(blur))
+      ) {
+        continue;
+      }
+      const rect = el.getBoundingClientRect();
+      const ok =
+        rect.width > 0 &&
+        rect.height > 0 &&
+        !isPinned(el) &&
+        !isMoving(el, animatedTargets);
+      if (!ok) {
+        if (shared) el.removeAttribute(SHARED_GLASS_ATTR);
+        continue;
+      }
+      pieces.push({ el, shared, rect, radius: getComputedStyle(el).borderTopLeftRadius });
+    }
+
+    if (!pieces.length) {
+      hideLayer();
+      return;
+    }
+
+    const rects = pieces.map(({ rect, radius }) => ({
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      radius,
+    }));
+    const bounds = piecesBounds(rects);
+    const parent = layer.offsetParent ?? root;
+    const parentRect = parent.getBoundingClientRect();
+    const s = layer.style;
+    s.left = `${bounds.left - parentRect.left - parent.clientLeft}px`;
+    s.top = `${bounds.top - parentRect.top - parent.clientTop}px`;
+    s.width = `${bounds.width}px`;
+    s.height = `${bounds.height}px`;
+    const mask = buildMaskImage(rects, bounds);
+    s.maskImage = mask;
+    s.webkitMaskImage = mask;
+
+    const pending = pieces.filter((p) => !p.shared).map((p) => p.el);
+    if (pending.length) {
+      cancelAnimationFrame(armFrame);
+      armFrame = requestAnimationFrame(() => {
+        armFrame = requestAnimationFrame(() => {
+          armFrame = 0;
+          if (disposed) return;
+          for (const el of pending) {
+            if (el.isConnected) el.setAttribute(SHARED_GLASS_ATTR, "");
+          }
+        });
+      });
+    }
+  };
+
+  const schedule = () => {
+    if (!frame && !disposed) frame = requestAnimationFrame(measure);
+  };
+
+  // Una pieza que empieza a moverse recupera su desenfoque YA, sin esperar
+  // al siguiente fotograma: si no, durante uno se vería fuera de su hueco.
+  const onMotionStart = (event) => {
+    if (isOwnBlurTransition(event.propertyName)) return;
+    const target = event.target;
+    if (target instanceof Element) {
+      if (target.hasAttribute(SHARED_GLASS_ATTR)) target.removeAttribute(SHARED_GLASS_ATTR);
+      for (const el of target.querySelectorAll(`[${SHARED_GLASS_ATTR}]`)) {
+        el.removeAttribute(SHARED_GLASS_ATTR);
+      }
+    }
+    schedule();
+  };
+
+  const resize = new ResizeObserver(schedule);
+  resize.observe(root);
+  const mutations = new MutationObserver(schedule);
+  mutations.observe(root, { childList: true, subtree: true });
+  root.addEventListener("animationstart", onMotionStart, true);
+  root.addEventListener("transitionrun", onMotionStart, true);
+  for (const type of ["animationend", "animationcancel", "transitionend", "transitioncancel"]) {
+    root.addEventListener(type, schedule, true);
+  }
+  // Las entradas hechas con WAAPI no emiten eventos: un repaso al final.
+  const settle = window.setTimeout(schedule, 1500);
+  schedule();
+
+  return () => {
+    disposed = true;
+    cancelAnimationFrame(frame);
+    cancelAnimationFrame(armFrame);
+    window.clearTimeout(settle);
+    resize.disconnect();
+    mutations.disconnect();
+    root.removeEventListener("animationstart", onMotionStart, true);
+    root.removeEventListener("transitionrun", onMotionStart, true);
+    for (const type of ["animationend", "animationcancel", "transitionend", "transitioncancel"]) {
+      root.removeEventListener(type, schedule, true);
+    }
+    for (const el of root.querySelectorAll(`[${SHARED_GLASS_ATTR}]`)) {
+      el.removeAttribute(SHARED_GLASS_ATTR);
+    }
+    hideLayer();
+  };
 }

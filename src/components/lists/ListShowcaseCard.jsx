@@ -148,7 +148,7 @@ export default function ListShowcaseCard({
       >
         <article
           data-list-showcase-card={source}
-          className={`relative isolate flex h-full flex-col overflow-hidden rounded-card transform-gpu transition-all duration-500 ${LIQUID_GLASS_CARD} ${hoverEffects ? CARD_HOVER_CLASS : ""}`}
+          className={`sv-app-flat-glass relative isolate flex h-full flex-col overflow-hidden rounded-card transform-gpu transition-all duration-500 ${LIQUID_GLASS_CARD} ${hoverEffects ? CARD_HOVER_CLASS : ""}`}
         >
           <LiquidGlassOpticalLayers />
 
@@ -202,7 +202,9 @@ export default function ListShowcaseCard({
                 </span>
               </div>
 
-              <div className="flex shrink-0 items-center gap-2">
+              {/* En la app, las píldoras sin su desenfoque: ver
+                  `.sv-list-card-pills` en globals.css. */}
+              <div className="sv-list-card-pills flex shrink-0 items-center gap-2">
                 <ListCountPills itemCount={itemCount} likes={likes} />
               </div>
             </footer>

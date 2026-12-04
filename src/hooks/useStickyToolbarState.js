@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 
+import useStickyToolbarGlassBlur from "@/hooks/useStickyToolbarGlassBlur";
+
 const NOT_STUCK = { isSticky: false, isPinned: false };
 
 /**
@@ -85,6 +87,9 @@ export default function useStickyToolbarState(toolbarRef, panelOpen = false) {
       mobileQuery.removeEventListener("change", scheduleMeasure);
     };
   }, [toolbarRef]);
+
+  // App de Android: un solo desenfoque para todos los controles de la barra.
+  useStickyToolbarGlassBlur(toolbarRef, state.isPinned);
 
   return { ...state, panelOverlay };
 }

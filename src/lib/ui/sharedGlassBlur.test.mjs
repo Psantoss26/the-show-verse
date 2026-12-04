@@ -56,3 +56,21 @@ test("the mobile details page keeps its entrance animations", async () => {
   // portada: no debe volver la regla que las apagaba en la ficha móvil.
   assert.doesNotMatch(css, /\[data-details-root\] :is\([^)]*\.sv-mobile-poster-reveal[^}]*animation: none !important/);
 });
+
+test("sticky toolbars share one blur in the app and the pieces keep no backdrop pass", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hook = await readFile(new URL("../../hooks/useStickyToolbarGlassBlur.js", import.meta.url), "utf8");
+  assert.match(hook, /data-android-app/);
+  assert.match(hook, /attachSharedGlassBlur/);
+  const state = await readFile(new URL("../../hooks/useStickyToolbarState.js", import.meta.url), "utf8");
+  assert.match(state, /useStickyToolbarGlassBlur\(toolbarRef, state\.isPinned\)/);
+  const shared = await readFile(new URL("../hooks/useSharedGlassBlur.js", import.meta.url), "utf8");
+  // Su propia transición de backdrop-filter no es movimiento (bucle si no).
+  assert.match(shared, /isOwnBlurTransition/);
+  const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
+  assert.match(
+    css,
+    /html\[data-android-app\] \[data-menu-pinned="true"\] \[data-sv-glass-shared\] \{\s*backdrop-filter: none;/,
+  );
+  assert.match(css, /html\[data-android-app\] \.sv-list-card-pills > \* \{\s*backdrop-filter: none;/);
+});

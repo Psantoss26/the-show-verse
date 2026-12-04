@@ -3210,6 +3210,17 @@ html[data-android-app] .sv-app-flat-glass {
   backdrop-filter: none;
 }
 
+/* TARJETAS DE LISTAS (ListShowcaseCard: /lists, Perfil) en la app de Android:
+   la tarjeta lleva `.sv-app-flat-glass` (detrás solo está el fondo quieto de
+   la página) y sus píldoras de elementos y me gusta, ninguno: están sobre el
+   cristal de la propia tarjeta. Con 2 pasadas de desenfoque por tarjeta (7 px
+   + 14 px anidado), /lists en rejilla iba con 86-89 % de fotogramas tarde al
+   deslizar en la tablet a 120 Hz; sin ellas, 0,7 %. Quitando solo una de las
+   dos se quedaba en ~50 %. */
+html[data-android-app] .sv-list-card-pills > * {
+  backdrop-filter: none;
+}
+
 /* TARJETAS DE PÓSTER DE LISTAS Y COLECCIONES (app de Android): sin
    `backdrop-filter`. Cada tarjeta de `ListPosterCard` (detalles de listas,
    colecciones y listas de comunidad) lleva un desenfoque de 28 px que no se ve:
@@ -4292,6 +4303,22 @@ svg.recharts-surface *:focus {
    de la pastilla activa corrido hacia arriba. Fijada, la regla de arriba les
    da el cristal del navbar como en /lists. */
 [data-social-toolbar][data-menu-pinned="false"] .backdrop-blur-lg {
+  backdrop-filter: none;
+}
+
+/* APP DE ANDROID: un solo desenfoque para los controles de la barra.
+   useStickyToolbarGlassBlur pone UNA capa `.sv-toolbar-glass-layer` dentro de
+   la barra, debajo de los controles, con la forma de todos (máscara) y el
+   filtro del estado (16 px en reposo; fijada, 7 px + saturación y brillo); los
+   controles marcados con `data-sv-glass-shared` se quedan con su tinte y SIN
+   backdrop-filter: cada uno, aunque solo saturara, era otra pasada sobre el
+   fondo en cada fotograma. Historial a 120 Hz en la tablet: 10-13 % de
+   fotogramas tarde → ~3 %. */
+.sv-toolbar-glass-layer {
+  z-index: -1;
+}
+
+html[data-android-app] [data-menu-pinned="true"] [data-sv-glass-shared] {
   backdrop-filter: none;
 }
 
