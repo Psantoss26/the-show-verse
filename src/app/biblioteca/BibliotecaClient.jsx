@@ -60,6 +60,7 @@ import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { estimateUserPageEntranceCount } from "@/lib/ui/entranceFill";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { GROUP_STICKY_TOP_CLASS } from "@/lib/ui/groupStickyTop";
 
 
 // ================== CONSTANTS ==================
@@ -520,7 +521,6 @@ function GroupDivider({
   total,
   stats,
   onDemand = null,
-  mobileFiltersOpen,
   isFirstGroup = false,
 }) {
   const pct = total > 0 ? Math.round((count / total) * 100) : 0;
@@ -543,17 +543,13 @@ function GroupDivider({
     window.addEventListener("scroll", handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [mobileFiltersOpen]);
+  }, []);
 
   return (
     <motion.div
       ref={ref}
       data-group-still={skipMotion || undefined}
-      className={`sticky z-[60] ${isFirstGroup ? mobileFiltersOpen ? "mt-0 mb-4 sm:mb-6" : "mt-2 mb-4 sm:mt-0 sm:mb-6" : "my-4 sm:my-6"} -mx-2 px-2 sm:mx-0 sm:px-0 transition-[top] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] lg:top-[136px] ${
-        mobileFiltersOpen
-          ? "top-[calc(var(--sv-page-sticky-top)+176px)] sm:top-[232px]"
-          : "top-[calc(var(--sv-page-sticky-top)+52px)] sm:top-[108px]"
-      }`}
+      className={`sticky z-[60] ${isFirstGroup ? "mt-2 mb-4 sm:mt-0 sm:mb-6" : "my-4 sm:my-6"} -mx-2 px-2 sm:mx-0 sm:px-0 transition-[top] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${GROUP_STICKY_TOP_CLASS}`}
       // Solo opacidad al entrar, como Favoritos: trasladar el divisor sticky
       // alteraría la medición del punto de acople. Al retroceder no se anima.
       initial={skipMotion ? false : { opacity: 0 }}
@@ -1877,7 +1873,6 @@ export default function BibliotecaClient() {
                   trakt: group.stats.trakt.missing,
                   tmdb: group.stats.tmdb.missing,
                 })}
-                mobileFiltersOpen={mobileFiltersOpen}
                 isFirstGroup={groupIndex === 0}
               />
               <div

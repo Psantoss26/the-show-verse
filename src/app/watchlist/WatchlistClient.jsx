@@ -132,6 +132,7 @@ import {
 } from "@/lib/hooks/useUserTitleStates";
 import useUserDetailsSequenceSource from "@/lib/navigation/useUserDetailsSequenceSource";
 import { useOwnCardImage } from "@/lib/hooks/useOwnCardPoster";
+import { GROUP_STICKY_TOP_CLASS } from "@/lib/ui/groupStickyTop";
 
 // Tamaño de TMDb de los pósteres de las tarjetas: el mayor estándar (`w780`),
 // el mismo escalón que `w1280` en los backdrops. Antes era `w500` y en
@@ -1138,7 +1139,7 @@ function GroupDivider({
       // Fijada bajo el navbar: sus superficies pasan al cristal del
       // navbar (regla `[data-menu-pinned]` en globals.css).
       data-menu-pinned={renderSticky}
-      className={`sticky z-[60] ${hasPreviousGroup ? "my-4 sm:my-6" : "mt-2 mb-4 sm:mt-0 sm:mb-6"} -mx-2 px-2 sm:mx-0 sm:px-0 ${skipMotion ? "transition-none" : "transition-[top] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"} top-[calc(var(--sv-page-sticky-top)+52px)] sm:top-[108px] lg:top-[136px]`}
+      className={`sticky z-[60] ${hasPreviousGroup ? "my-4 sm:my-6" : "mt-2 mb-4 sm:mt-0 sm:mb-6"} -mx-2 px-2 sm:mx-0 sm:px-0 ${skipMotion ? "transition-none" : "transition-[top] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"} ${GROUP_STICKY_TOP_CLASS}`}
       // Solo opacidad al entrar: trasladar este nodo alteraría la medición
       // del punto de acople. Al retroceder no se anima.
       initial={skipMotion ? false : { opacity: 0 }}
