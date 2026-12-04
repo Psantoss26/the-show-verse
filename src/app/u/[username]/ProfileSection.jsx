@@ -63,6 +63,9 @@ import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import useModalGuard from "@/hooks/useModalGuard";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import useCardEntrance from "@/hooks/useCardEntrance";
+import useLayoutThrottledValue from "@/hooks/useLayoutThrottledValue";
+import FlipReorder from "@/components/ui/FlipReorder";
+import { profileFlipOrderKey, settledFlipOrderKey, uniqueCardKeys } from "@/lib/profile/profileCardOrder";
 import usePixelSnappedTop from "@/hooks/usePixelSnappedTop";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { profileSectionCacheKey } from "@/lib/profile/sectionCache";
@@ -219,14 +222,19 @@ function getItemRating(item) {
   return Number.isFinite(rating) ? rating : 0;
 }
 
-// Las secciones pueden contener registros históricos del mismo título e
-// incluso duplicados procedentes de cargas consecutivas. Conservamos el id de
-// la fila como base, pero añadimos su posición para que dos ocurrencias del
-// mismo registro nunca compartan identidad visual en React.
-function profileItemKey(item, index = 0) {
+// Identidad de una tarjeta: el id de la fila (o título + fecha). SIN su
+// posición: con ella cada reordenación remontaba las tarjetas y su entrada se
+// repetía en vez de recolocarse. Los duplicados de cargas consecutivas se
+// distinguen con `uniqueCardKeys`; <FlipReorder> empareja repeticiones por orden.
+function profileItemKey(item) {
   const date = getItemDate(item)?.getTime() || "undated";
-  if (item?.id) return `record:${item.id}:${date}:${index}`;
-  return `${getItemMediaType(item)}:${item?.tmdbId || "unknown"}:${date}:${index}`;
+  if (item?.id) return `record:${item.id}:${date}`;
+  return `${getItemMediaType(item)}:${item?.tmdbId || "unknown"}:${date}`;
+}
+
+// Clave de una entrada del Diario (los episodios contiguos van colapsados).
+function diaryItemKey(item) {
+  return String(item.episodeGroup?.[0]?.id || item.id || `${item.tmdbId}:${item.watchedAt}`);
 }
 
 // Los seguimientos cuentan como con cartel: `ActivityPoster` pinta la foto de
@@ -1417,7 +1425,7 @@ function ActivityFeed({ items, actor, isSelf = false, compact = false, posterLis
     <ol className={compact ? "space-y-2" : "space-y-3"} role="list">
       {entries.map((item, index) => (
         <li key={item.id}>
-          <ProfileEntrance index={index} total={entries.length} animateWithin={animateWithin}>
+          <ProfileEntrance flipKey={item.id} index={index} total={entries.length} animateWithin={animateWithin}>
             {item.titleActivity || targetActivitySummary(item) ? (
               <TitleActivityRow item={item} actor={actor} compact={compact} posterList={posterList} backdropList={backdropList} />
             ) : item.type === "review" ? (
@@ -1863,19 +1871,25 @@ function profilePosterGridClass(view, imageMode = "poster") {
   return view === "compact" ? classes.compact : classes.grid;
 }
 
-function DiaryPosterItems({ items, view, viewerTitleStates, isSelfProfile = false, animateWithin }) {
+function DiaryPosterItems({ items, view, viewerTitleStates, isSelfProfile = false, animateWithin, indexOffset = 0, entranceTotal }) {
   const [selectedGroup, setSelectedGroup] = useState(null);
   const collapsedItems = useMemo(() => collapseDiaryEpisodes(items), [items]);
+  const keys = useMemo(() => uniqueCardKeys(collapsedItems, diaryItemKey), [collapsedItems]);
+  const entrance = (index) => ({
+    flipKey: diaryItemKey(collapsedItems[index]),
+    index: indexOffset + index,
+    total: entranceTotal ?? collapsedItems.length,
+    animateWithin,
+    view,
+  });
 
   if (view === "list") {
     return (
       <>
         <div className="space-y-2">
           {collapsedItems.map((item, index) => {
-            const group = item.episodeGroup;
-            const groupId = String(group?.[0]?.id || item.id || `${item.tmdbId}:${item.watchedAt}`);
             return (
-              <ProfileEntrance key={groupId} index={index} total={collapsedItems.length} animateWithin={animateWithin}>
+              <ProfileEntrance key={keys[index]} {...entrance(index)}>
                 <DiaryListItem
                   item={item}
                   viewerState={diaryTitleState(item, viewerTitleStates[titleStateKey(item)], isSelfProfile)}
@@ -1898,13 +1912,10 @@ function DiaryPosterItems({ items, view, viewerTitleStates, isSelfProfile = fals
         const group = item.episodeGroup;
         const grouped = group?.length > 1;
         const compactCard = view === "compact";
-        const key = String(group?.[0]?.id || item.id || `${item.tmdbId}:${item.watchedAt}`);
         return (
           <ProfileEntrance
-            key={key}
-            index={index}
-            total={collapsedItems.length}
-            animateWithin={animateWithin}
+            key={keys[index]}
+            {...entrance(index)}
             className={`relative ${compactCard ? "z-0 overflow-visible focus-within:z-[40] hover:z-[50]" : ""}`}
           >
             <PosterTile
@@ -1976,20 +1987,22 @@ function ProfileMonthHeading({ children }) {
   );
 }
 
-// `userPageEntrance`: entrada de las páginas de usuario, con el índice contado
-// en toda la sección (`indexOffset`) y su total (`entranceTotal`).
-function ProfilePosterItems({ items, view, imageMode = "poster", showStars, viewerTitleStates, animateWithin, fixedIndicator = false, userPageEntrance = false, indexOffset = 0, entranceTotal }) {
+// Entrada de las páginas de usuario, con el índice contado en toda la sección
+// (`indexOffset`) y su total (`entranceTotal`).
+function ProfilePosterItems({ items, view, imageMode = "poster", showStars, viewerTitleStates, animateWithin, fixedIndicator = false, indexOffset = 0, entranceTotal }) {
+  const keys = useMemo(() => uniqueCardKeys(items, profileItemKey), [items]);
   const entrance = (index) => ({
+    flipKey: profileItemKey(items[index]),
     index: indexOffset + index,
     total: entranceTotal ?? items.length,
     animateWithin,
-    userPage: userPageEntrance ? view : null,
+    view,
   });
   if (view === "list") {
     return (
       <div className="space-y-2">
         {items.map((item, index) => (
-          <ProfileEntrance key={profileItemKey(item, index)} {...entrance(index)}>
+          <ProfileEntrance key={keys[index]} {...entrance(index)}>
             <ProfileMediaListItem
               item={item}
               showStars={showStars}
@@ -2006,7 +2019,7 @@ function ProfilePosterItems({ items, view, imageMode = "poster", showStars, view
     <div className={profilePosterGridClass(view, imageMode)}>
       {items.map((item, index) => (
         <ProfileEntrance
-          key={profileItemKey(item, index)}
+          key={keys[index]}
           {...entrance(index)}
           className={view === "compact" ? "relative z-0 overflow-visible focus-within:z-[40] hover:z-[50]" : undefined}
         >
@@ -2094,29 +2107,30 @@ function estimateFillCount(config, controls, imageMode = "poster") {
   return Math.min(240, Math.max(floor, aligned));
 }
 
-// Animación de entrada de cada tarjeta de sección. Mismo criterio que las
-// páginas de usuario (favoritos/watchlist): sube + aparece + escala, escalonada
-// por índice (con tope para listas largas) y DESACTIVADA al volver atrás
-// (la página se restaura estática). Las tarjetas ya montadas no re-animan; solo
-// las nuevas (primer pintado / cargas al desplazarse) entran con animación.
-function ProfileEntrance({ userPage = null, ...props }) {
-  return userPage ? <ProfileUserPageEntrance view={userPage} {...props} /> : <ProfileMotionEntrance {...props} />;
-}
+// Animación de entrada de cada tarjeta de sección: la MISMA que la de las
+// páginas de usuario Favoritos y Pendientes (`FavoriteCard`) en todas las
+// secciones. Web Animations una sola vez al montar, desde `scale(0.95)`
+// (cuadrícula, 200 ms) o `translateY(10px) scale(0.95)` (lista, compacta y
+// filas de Actividad o Reseñas, 250 ms), con la cascada de 30 ms por tarjeta
+// (15 ms y tope de 250 ms con más de 30) que sigue de un grupo al siguiente
+// (`index` es el índice en toda la sección). DESACTIVADA al volver atrás. Las
+// tarjetas ya montadas no re-animan: la recolocación al ordenar o agrupar la
+// anima <FlipReorder> por `data-flip-key`, y al cambiar de vista la cuadrícula
+// se monta de nuevo y vuelve a entrar (como en Favoritos).
+// Lo más que una sección espera, con la agrupación anterior y las tarjetas
+// quietas, a los datos de la agrupación nueva (ver `appliedGrouping`).
+const PROFILE_GROUPING_MAX_WAIT_MS = 4000;
 
-// Entrada de las tarjetas de Favoritos, Pendientes y Puntuaciones: la MISMA que
-// la de las páginas de usuario Favoritos y Pendientes (`FavoriteCard`): Web
-// Animations una sola vez al montar, desde `scale(0.95)` (cuadrícula, 200 ms) o
-// `translateY(10px) scale(0.95)` (lista y compacta, 250 ms), con la cascada de
-// 30 ms por tarjeta (15 ms y tope de 250 ms con más de 30) que sigue de un
-// grupo al siguiente (`index` es el índice en toda la sección).
-function ProfileUserPageEntrance({ view, index = 0, total = 0, animateWithin = 24, className, children }) {
+function ProfileEntrance({ view = "list", flipKey, index = 0, total = 0, animateWithin = 24, className, children }) {
   const isBackNav = useIsHistoryNavigation();
+  // Se animan todas las tarjetas que caben en pantalla en el modo de vista
+  // actual (`animateWithin` = estimación de llenado). Decidido al montar.
   const [{ shouldAnimate, animDelay }] = useState(() => ({
     shouldAnimate: !isBackNav && index < Math.max(1, animateWithin),
     animDelay: total > 30 ? Math.min(index * 0.015, 0.25) : index * 0.03,
   }));
   const ref = useRef(null);
-  const rows = view === "list" || view === "compact";
+  const rows = view !== "grid";
   useCardEntrance(ref, {
     enabled: shouldAnimate,
     delayS: animDelay,
@@ -2124,36 +2138,7 @@ function ProfileUserPageEntrance({ view, index = 0, total = 0, animateWithin = 2
     fromTransform: rows ? "translateY(10px) scale(0.95)" : "scale(0.95)",
   });
   return (
-    <div ref={ref} className={className}>
-      {children}
-    </div>
-  );
-}
-
-// Entrada de Actividad, Diario, Reseñas y Listas: sube 12 px + aparece + escala
-// desde 0.98 en 320 ms. Con Web Animations (compositor), NO con framer: framer
-// anima `y` y `scale` en JS fotograma a fotograma y limita el avance a 40 ms por
-// fotograma, así que mientras se monta la lista (hilo principal ocupado) la
-// entrada iba a cámara lenta, en escritorio y sobre todo en la APK.
-function ProfileMotionEntrance({ index = 0, total = 0, animateWithin = 24, className, children }) {
-  const isBackNav = useIsHistoryNavigation();
-  // Se animan todas las tarjetas que caben en pantalla en el modo de vista
-  // actual (no un tope fijo): así, p. ej., en una cuadrícula de 8×4 visibles se
-  // animan las 4 filas, no solo 3. `animateWithin` = estimación de llenado.
-  // Decidido al montar: un render posterior no cambia la entrada.
-  const [{ shouldAnimate, animDelay }] = useState(() => ({
-    shouldAnimate: !isBackNav && index < Math.max(1, animateWithin),
-    animDelay: total > 30 ? Math.min(index * 0.015, 0.25) : index * 0.03,
-  }));
-  const ref = useRef(null);
-  useCardEntrance(ref, {
-    enabled: shouldAnimate,
-    delayS: animDelay,
-    durationS: 0.32,
-    fromTransform: "translateY(12px) scale(0.98)",
-  });
-  return (
-    <div ref={ref} className={className}>
+    <div ref={ref} className={className} data-flip-key={flipKey} data-profile-card="">
       {children}
     </div>
   );
@@ -2324,7 +2309,10 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
     grouping: titleList ? menuControls : null,
   });
   const filterAdvanced = advanced.filterItems;
-  const titleData = advanced.titleData;
+  // Lo que llega en segundo plano (notas de IMDb, fechas de visionado) recoloca
+  // las tarjetas: como en Favoritos, como mucho un cambio cada LAYOUT_SETTLE_MS
+  // para que <FlipReorder> no corte cada movimiento a mitad.
+  const titleData = useLayoutThrottledValue(advanced.titleData);
   // «Mis notas» en Puntuaciones: la nota de la propia entrada (la del dueño).
   const titleGroupData = useMemo(
     () => (section === "ratings" ? { ...titleData, userRating: (item) => getItemRating(item) || null } : titleData),
@@ -2386,16 +2374,44 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
   );
   const displayItems = activityArtworkView ? activityArtworkItems : visibleItems;
 
-  const effectiveGroup = menuControls.group;
+  // Agrupación aplicada: al cambiarla se mantiene la anterior hasta que llegan
+  // los datos que pide la nueva (p. ej. el año de cada título), para que las
+  // tarjetas entren una sola vez ya en su grupo, como en Favoritos.
+  const [appliedGrouping, setAppliedGrouping] = useState(() => ({
+    group: menuControls.group,
+    subGroup: menuControls.subGroup,
+  }));
+  // Lo mismo con los títulos: agrupar carga todos los que faltan, y aplicarla
+  // con una parte reordenaba la ventana de render al llegar el resto (tarjetas
+  // que entraban y se desmontaban en el acto). Y la copia con retardo de los
+  // datos tiene que llevarlos ya: `titleData` va detrás de `advanced.titleData`.
+  const groupingItemsReady = menuControls.group === "none" || !hasMore || loadMoreError;
+  const groupingDataReady =
+    groupingItemsReady && advanced.groupingReady !== false && titleData === advanced.titleData;
+  const requestedGroupingKey = `${menuControls.group}/${menuControls.subGroup}`;
+  const groupingChanged =
+    appliedGrouping.group !== menuControls.group || appliedGrouping.subGroup !== menuControls.subGroup;
+  // Tope de espera: si un dato no llega (falla la carga de lo visto, notas que
+  // siguen goteando), se agrupa con lo que haya en vez de quedarse en la vieja.
+  const [groupingWaitExpired, setGroupingWaitExpired] = useState(null);
+  useEffect(() => {
+    if (!groupingChanged) return undefined;
+    const timer = setTimeout(() => setGroupingWaitExpired(requestedGroupingKey), PROFILE_GROUPING_MAX_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [groupingChanged, requestedGroupingKey]);
+  if (groupingChanged && (groupingDataReady || groupingWaitExpired === requestedGroupingKey)) {
+    setAppliedGrouping({ group: menuControls.group, subGroup: menuControls.subGroup });
+  }
+  const effectiveGroup = appliedGrouping.group;
   // Subagrupación: dentro de cada grupo, la misma agrupación por otro criterio.
   const effectiveSubGroup =
     effectiveGroup !== "none" &&
-    menuControls.subGroup &&
-    menuControls.subGroup !== effectiveGroup &&
-    menuOptions.groups.some(([value]) => value === menuControls.subGroup)
-      ? menuControls.subGroup
+    appliedGrouping.subGroup &&
+    appliedGrouping.subGroup !== effectiveGroup &&
+    menuOptions.groups.some(([value]) => value === appliedGrouping.subGroup)
+      ? appliedGrouping.subGroup
       : "none";
-  const groups = useMemo(() => {
+  const liveGroups = useMemo(() => {
     if (!menuEnabled) return [{ key: "all", label: null, items: displayItems }];
     if (titleList) return buildTitleGroups(displayItems, effectiveGroup, effectiveSubGroup, titleGroupData);
     const list = groupProfileItems(displayItems, effectiveGroup, section);
@@ -2405,6 +2421,14 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
       subgroups: groupProfileItems(group.items, effectiveSubGroup, section),
     }));
   }, [displayItems, effectiveGroup, effectiveSubGroup, menuEnabled, section, titleList, titleGroupData]);
+  // Mientras se espera a la agrupación nueva, las tarjetas se quedan como
+  // estaban: cargar el resto de títulos cambiaba cuáles caben en la ventana de
+  // render y las que salían entraban de nuevo antes de agrupar.
+  const groupingPending = groupingChanged;
+  const [heldGroups, setHeldGroups] = useState(null);
+  if (groupingPending && !heldGroups) setHeldGroups(liveGroups);
+  if (!groupingPending && heldGroups) setHeldGroups(null);
+  const groups = (groupingPending && heldGroups) || liveGroups;
 
   // Nº de tarjetas a animar a la entrada = las que caben en pantalla en el modo
   // de vista actual (mismo cálculo que el llenado). Así se anima todo lo visible
@@ -2419,6 +2443,16 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
     : initialProfileRenderLimit({ isBackNav: false, entranceCount }) + revealedCount;
   const revealSentinelRef = useRef(null);
   const renderWindow = useMemo(() => windowProfileGroups(groups, renderLimit), [groups, renderLimit]);
+  // Firma del orden para <FlipReorder> (de todas las tarjetas, no solo de las
+  // montadas: revelar tandas no recoloca nada; cargar más tampoco).
+  const contentView = menuEnabled ? controls.view : "grid";
+  const nextFlipOrderKey = useMemo(
+    () => profileFlipOrderKey(groups, section === "watched" ? diaryItemKey : config?.layout === "posters" ? profileItemKey : (item) => item.id),
+    [config?.layout, groups, section],
+  );
+  const [flipOrderKey, setFlipOrderKey] = useState(nextFlipOrderKey);
+  const settledOrderKey = settledFlipOrderKey(flipOrderKey, nextFlipOrderKey);
+  if (settledOrderKey !== flipOrderKey) setFlipOrderKey(settledOrderKey);
   const hasHiddenCards = renderWindow.hidden > 0;
   useEffect(() => {
     if (!hasHiddenCards || typeof IntersectionObserver === "undefined") return undefined;
@@ -2650,7 +2684,8 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
   const needsAllItems = profileSectionNeedsAllItems({
     menuEnabled,
     query: controls.query,
-    group: effectiveGroup,
+    // La pedida, no la aplicada: cargar todo no espera a los datos del grupo.
+    group: menuControls.group,
   });
   const loadAll = useCallback(async () => {
     if (loadingMoreRef.current || !hasMore) return;
@@ -2823,6 +2858,8 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
             viewerTitleStates={viewerTitleStates}
             isSelfProfile={isSelfProfile}
             animateWithin={entranceCount}
+            indexOffset={offset}
+            entranceTotal={displayItems.length}
           />
         ) : (
           <ProfilePosterItems
@@ -2833,7 +2870,6 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
             viewerTitleStates={viewerTitleStates}
             animateWithin={entranceCount}
             fixedIndicator={section === "favorites" ? "favorite" : section === "watchlist" ? "watchlist" : false}
-            userPageEntrance={userPageEntrance}
             indexOffset={offset}
             entranceTotal={displayItems.length}
           />
@@ -2842,7 +2878,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
       {config.layout === "reviews" ? (
         <div className="space-y-3">
           {items.map((item, index) => (
-            <ProfileEntrance key={item.id} index={index} total={items.length} animateWithin={entranceCount}>
+            <ProfileEntrance key={item.id} flipKey={item.id} index={offset + index} total={displayItems.length} animateWithin={entranceCount}>
               <ReviewCard item={item} />
             </ProfileEntrance>
           ))}
@@ -2856,7 +2892,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
       {config.layout === "lists" ? (
         <div className="grid grid-cols-1 gap-4 @[640px]/detail-page:grid-cols-2 @[640px]/detail-page:gap-6 @[1024px]/detail-page:grid-cols-3 @[1280px]/detail-page:grid-cols-4">
           {items.map((item, index) => (
-            <ProfileEntrance key={item.id} index={index} total={items.length} animateWithin={entranceCount}>
+            <ProfileEntrance key={item.id} view="grid" flipKey={item.id} index={offset + index} total={displayItems.length} animateWithin={entranceCount}>
               <ProfileListCard item={item} actor={actor} />
             </ProfileEntrance>
           ))}
@@ -2900,7 +2936,16 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
           </p>
         </div>
       ) : (
-        <div ref={groupedListSnapRef} className="space-y-7" data-user-details-sequence>
+        <div ref={groupedListSnapRef} data-user-details-sequence>
+          {/* Como en Favoritos: <FlipReorder> anima la recolocación al ordenar o
+              agrupar, y la clave por vista (y por agrupada o no) vuelve a montar
+              las tarjetas al cambiar de vista para que entren de nuevo. */}
+          <FlipReorder
+            key={`${contentView}-${imageMode}-${effectiveGroup === "none" ? "flat" : "grouped"}`}
+            className="space-y-7"
+            orderKey={flipOrderKey}
+            itemSelector="[data-profile-card]"
+          >
           {(() => {
             let renderedCards = 0;
             const nextOffset = (items) => {
@@ -2928,6 +2973,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
             </section>
             ));
           })()}
+          </FlipReorder>
         </div>
       )}
 

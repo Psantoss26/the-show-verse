@@ -192,6 +192,14 @@ export default function useProfileAdvancedFilters({ section, items, enabled, vie
     loadingTitleMeta: titleMetaPending,
   };
 
+  // La agrupación pedida ya tiene sus datos (año, década, género, plataformas,
+  // lo visto): hasta entonces la sección mantiene la anterior, para que las
+  // tarjetas no entren en «Sin año» y vuelvan a entrar al llegar el dato.
+  const groupingReady =
+    !(groupingNeeds.titleMeta && !titleMetaComplete) &&
+    !(groupingNeeds.providers && loadingProviders) &&
+    !((groupingNeeds.userRatings || groupingNeeds.watch) && viewerSignedIn && !watchReady);
+
   // Datos por título para ordenar y agrupar (accesores de titleGrouping.js).
   const titleData = useMemo(() => {
     const key = profileTitleKey;
@@ -209,5 +217,5 @@ export default function useProfileAdvancedFilters({ section, items, enabled, vie
     };
   }, [getYear, metaByKey, providersByKey, imdbScores, traktScores, userRatings, watchCounts, watchDates]);
 
-  return { enabled, filters, setFilters, sheet, pageSheet, activeFilters, groupProps, filterItems, titleData };
+  return { enabled, filters, setFilters, sheet, pageSheet, activeFilters, groupProps, filterItems, titleData, groupingReady };
 }
