@@ -67,14 +67,14 @@ export function useDetailModal() {
 }
 
 // ANCHO QUE EL DRAWER DERECHO OCUPA EN PANTALLA, publicado como variable CSS
-// en <html>.
+// en una regla propia para las piezas del navbar que la leen.
 //
 // Es la única forma de que lo sepa el NAVBAR. La barra vive en el layout raíz,
 // por ENCIMA de este provider —que monta cada página por su cuenta—, así que no
 // hay contexto que pueda llegar hasta ella. Y aunque lo hubiera, no interesa:
 // durante el arrastre del tirador esto cambia en cada fotograma, y una variable
-// en <html> se escribe en el mismo frame que el panel, sin re-renderizar la
-// barra ni una sola vez.
+// CSS se escribe en el mismo frame que el panel, sin re-renderizar la barra ni
+// una sola vez.
 //
 // Ausente (no 0) cuando no hay drawer: así cada consumidor decide su propio
 // valor por defecto con `var(--x, 0px)` y nadie tiene que limpiar nada.
@@ -87,17 +87,34 @@ const DRAWER_INSET_VAR = "--sv-detail-drawer-inset";
 // que dependa de la variable.
 let publishedDrawerInset = null;
 
-// ARRASTRANDO, la variable NO se escribe en <html>.
+// NUNCA EN <html>.
 //
-// Cambiar una propiedad personalizada en la raíz invalida el estilo de TODO el
-// documento, porque la heredan todos sus elementos. Hacerlo en cada fotograma
-// del arrastre recalculaba la página entera sesenta (o ciento veinte) veces
-// por segundo, aunque la variable solo la leen tres piezas del navbar. Durante
-// el gesto se escribe directamente en esas piezas —el mismo valor, en el propio
-// elemento que la consume—, y en <html> una sola vez al soltar.
+// Cambiar CUALQUIER cosa del `style` de la raíz —aunque sea una variable que
+// nadie lee— recalcula el estilo de TODO el documento, porque las propiedades
+// personalizadas se heredan. Medido en la APK de la tablet (SM-X920) con
+// Favoritos abierto (~14.000 elementos): ~115 ms por escritura, y al abrir y al
+// cerrar el panel caía en el fotograma del toque. La variable solo la leen tres
+// piezas del navbar, así que vive en una regla CSS propia con su selector
+// (`drawerInsetRule`): cambiarla recalcula esas tres piezas, ~5 ms. La regla
+// alcanza también a las piezas que se monten después.
+//
+// ARRASTRANDO se escribe directamente en esas piezas —el mismo valor, en el
+// propio elemento que la consume, ~1 ms por fotograma—, y en la regla una sola
+// vez al soltar.
 const DRAWER_INSET_CONSUMERS =
   ".sv-navbar-right-shift, .sv-navbar-bottom-shift, .sv-navbar-touch-shift";
 let dragInsetTargets = null;
+let insetRule = null;
+
+function drawerInsetRule() {
+  if (insetRule?.parentStyleSheet?.ownerNode?.isConnected) return insetRule;
+  const style = document.createElement("style");
+  style.setAttribute("data-sv-drawer-inset", "");
+  style.textContent = `${DRAWER_INSET_CONSUMERS} {}`;
+  document.head.append(style);
+  insetRule = style.sheet.cssRules[0];
+  return insetRule;
+}
 
 // Propiedades con las que esas tres piezas siguen el hueco (ver globals.css).
 const DRAWER_INSET_TRANSITIONS = ["transform", "translate", "margin-right"];
@@ -125,12 +142,11 @@ function releaseDragInsetTargets() {
 
 function publishDrawerInset(width) {
   if (typeof document === "undefined") return;
-  const root = document.documentElement;
   if (width == null) {
     releaseDragInsetTargets();
     if (publishedDrawerInset === null) return;
     publishedDrawerInset = null;
-    root.style.removeProperty(DRAWER_INSET_VAR);
+    drawerInsetRule().style.removeProperty(DRAWER_INSET_VAR);
     syncDrawerInsetWithPanel(false);
     return;
   }
@@ -148,22 +164,33 @@ function publishDrawerInset(width) {
     return;
   }
 
-  // Fin del gesto (o cambio fuera de él): el valor vuelve a vivir en <html> y
+  // Fin del gesto (o cambio fuera de él): el valor vuelve a vivir en la regla y
   // las copias locales se retiran para que no se queden desfasadas.
   releaseDragInsetTargets();
   if (next === publishedDrawerInset) return;
   const opening = publishedDrawerInset === null;
   publishedDrawerInset = next;
-  root.style.setProperty(DRAWER_INSET_VAR, value);
+  drawerInsetRule().style.setProperty(DRAWER_INSET_VAR, value);
   if (opening) syncDrawerInsetWithPanel(true);
 }
 
-// REORGANIZACIÓN DE LA PÁGINA AL ABRIR, CERRAR O CAMBIAR DE VISTA.
+// REORGANIZACIÓN DE LA PÁGINA AL CAMBIAR EL MARGEN SIN MOVIMIENTO (cambio de
+// vista o de ancho con el panel ya abierto).
 //
 // Mientras el margen cambia, las transiciones CSS de cada tarjeta se apagan
 // (ver `[data-sv-drawer-reflow]` en globals.css): con ellas, cada tarjeta
 // animaba por su cuenta su salto de tamaño y posición y la rejilla "daba
 // tumbos" hasta asentarse. La marca dura lo que dure el movimiento.
+//
+// AL ABRIR Y AL CERRAR NO SE PONE. Es un atributo en <html> con una regla para
+// todos los descendientes de la página: ponerlo y quitarlo recalculaba el
+// documento entero dos veces (~115 ms cada una en la APK de la tablet), una en
+// el toque y otra justo al acabar de entrar el panel. Medido en Favoritos,
+// Pendientes e Historial, en ese tramo solo se disparaban dos transiciones, y
+// las dos las cambia JS después de que el panel cambie el tamaño de la página:
+// el zoom en reposo de las tarjetas (HoverExpandCard) y el relleno del
+// buscador de la barra (usePageToolbarSearchFit). Ahora cada una salta a su
+// valor nuevo sin transición (`skipTransitionOnce`).
 const DRAWER_REFLOW_ATTR = "data-sv-drawer-reflow";
 const DRAWER_REFLOW_MS = 360;
 let drawerReflowTimer = 0;
@@ -191,11 +218,9 @@ function markDrawerReflow(ms = DRAWER_REFLOW_MS) {
 // tarjetas cambiaban de tamaño a saltos y el contenido parpadeaba.
 //
 // `alongside`: otra escritura que debe caer en el MISMO recálculo que el margen
-// (el hueco del navbar en <html>). Todo lo que se escribe en <html> —esa
-// variable, `data-sv-drawer-reflow`— obliga a recalcular el estilo del
-// documento entero (~20.000 elementos en una página de usuario, 60-90 ms). Si
-// se escribe antes de que el FLIP tome sus primeras medidas, esa medición paga
-// un recálculo completo y la segunda otro; escrito dentro de `mutate`, uno.
+// (el hueco del navbar). Lo que se escriba antes de que el FLIP tome sus
+// primeras medidas lo paga esa medición, y lo que se escriba después, la
+// segunda; escrito dentro de `mutate`, una sola.
 function applyContentMargin(el, value, motion = null, alongside = null) {
   if (!el) {
     alongside?.();
@@ -217,7 +242,6 @@ function applyContentMargin(el, value, motion = null, alongside = null) {
   }
   flipDrawerContent(el, () => {
     alongside?.();
-    markDrawerReflow(motion.duration + 120);
     el.style.marginRight = value;
   }, motion);
 }

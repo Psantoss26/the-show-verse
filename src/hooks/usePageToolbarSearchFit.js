@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
+import { skipTransitionOnce } from "@/lib/ui/skipTransitionOnce";
 
 // BUSCADOR DE LA BARRA DE FILTROS: O CON TEXTO, O SOLO ICONO.
 //
@@ -117,6 +118,13 @@ export default function usePageToolbarSearchFit() {
     const setSearchIconMode = (search, iconMode) => {
       const input = search.querySelector("input");
       if (input) {
+        // El relleno cambia porque la barra ha cambiado de ancho, no por un
+        // gesto: sin la transición del campo (`transition-all`), que si no lo
+        // deslizaba por su cuenta, p. ej. al acoplar el panel lateral. Cuando
+        // hay que animarlo, lo anima `animateFrom` con WAAPI.
+        if (iconMode !== (input.dataset.fitPlaceholder != null)) {
+          skipTransitionOnce(input);
+        }
         if (iconMode) {
           if (input.dataset.fitPlaceholder == null) {
             input.dataset.fitPlaceholder = input.getAttribute("placeholder") || "";

@@ -8,6 +8,7 @@ import {
   onDrawerResize,
 } from "@/lib/ui/drawerResizeEvents";
 import { observeNearViewport } from "@/lib/ui/nearViewport";
+import { skipTransitionOnce } from "@/lib/ui/skipTransitionOnce";
 
 // Tarjeta de póster que se AMPLÍA al pasar el ratón: nítida y sin vibrar.
 //
@@ -235,8 +236,8 @@ function syncShadow(el, shadow, opacity) {
 }
 
 // EN MOVIMIENTO AUNQUE LA PÁGINA SE REORGANICE. Mientras el panel lateral
-// acoplado entra o sale, globals.css apaga TODAS las transiciones de la página
-// (`[data-sv-drawer-reflow]`, `!important`, que gana a las que el componente
+// acoplado cambia de vista o de ancho, globals.css apaga TODAS las transiciones
+// de la página (`[data-sv-drawer-reflow]`, `!important`, que gana a las que el componente
 // escribe en línea): la tarjeta que se ampliaba o cerraba en ese tramo
 // (~540 ms) saltaba a su tamaño final en un fotograma. Sus piezas llevan esta
 // marca desde que se amplía hasta que acaba de cerrarse, y la regla las salta.
@@ -626,12 +627,23 @@ export default function HoverExpandCard({
       deferred = false;
       // Márgenes enteros del zoom YA en reposo (ver `zoomBox`): si solo se
       // fijaran al pasar el ratón, la imagen saltaría 0,5 px al empezar.
-      if (enabled && !grownRef.current && card.querySelector(`.${styles.zoom}`)) {
+      const zoom = enabled && !grownRef.current && card.querySelector(`.${styles.zoom}`);
+      if (zoom) {
         const rect = cellWidth ? null : cell.getBoundingClientRect();
         const w = cellWidth || rect.width;
         const h = cellHeight || rect.height;
         if (w && h) {
           const rest = zoomBox(w, h / w);
+          // La tarjeta ha cambiado de tamaño (el panel lateral se acopla o se
+          // retira, la ventana cambia): su zoom en reposo salta al valor nuevo.
+          // Con la transición de `.zoom`, cientos de tarjetas arrancaban a la
+          // vez una animación de su escala que nadie había pedido.
+          if (
+            card.style.getPropertyValue("--sv-zoom-rest-scale") !== String(rest.scale) ||
+            card.style.getPropertyValue("--sv-zoom-inset") !== rest.inset
+          ) {
+            skipTransitionOnce(zoom);
+          }
           setZoomBox(card, rest, rest.scale);
         }
       }

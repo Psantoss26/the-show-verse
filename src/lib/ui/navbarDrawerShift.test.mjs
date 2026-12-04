@@ -4,7 +4,7 @@ import test from 'node:test'
 
 // El bloque derecho del navbar se aparta del drawer con una variable CSS que
 // viaja por TRES archivos sin ninguna importación entre ellos: el provider la
-// publica en <html>, el navbar publica su tope y globals.css las combina. Un
+// publica en una regla CSS propia, el navbar publica su tope y globals.css las combina. Un
 // renombrado en cualquiera de ellos desactivaría el desplazamiento en silencio
 // -- sin error de compilación, sin test rojo y sin nada visible hasta abrir una
 // ficha--, así que el contrato se comprueba aquí.
@@ -14,11 +14,17 @@ const MAX_VAR = '--sv-navbar-right-shift-max'
 const read = (relative) =>
   readFile(new URL(relative, import.meta.url), 'utf8')
 
-test('el provider publica el ancho del drawer en <html>', async () => {
+test('el provider publica el ancho del drawer en una regla para el navbar', async () => {
   const provider = await read('../../components/dashboard/DetailModalProvider.jsx')
 
   assert.match(provider, new RegExp(`DRAWER_INSET_VAR = "${INSET_VAR}"`))
-  assert.match(provider, /document\.documentElement/)
+  // En una regla con el selector de las piezas que la leen, NUNCA en <html>:
+  // cualquier escritura en el `style` de la raíz recalcula el documento entero
+  // (~115 ms en la APK de la tablet con Favoritos abierto).
+  assert.match(provider, /drawerInsetRule\(\)\.style\.setProperty\(DRAWER_INSET_VAR/)
+  assert.match(provider, /drawerInsetRule\(\)\.style\.removeProperty\(DRAWER_INSET_VAR/)
+  assert.doesNotMatch(provider, /documentElement\.style\.(set|remove)Property\(DRAWER_INSET_VAR/)
+  assert.doesNotMatch(provider, /root\.style\.(set|remove)Property\(DRAWER_INSET_VAR/)
   // Se publica en los DOS modos: el panel tapa el borde derecho esté acoplado
   // o superpuesto. Superpuesto, directamente; acoplado, dentro de la mutación
   // del FLIP (`alongside` de applyContentMargin), en el mismo recálculo de
