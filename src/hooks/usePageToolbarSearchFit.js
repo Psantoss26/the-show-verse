@@ -24,6 +24,11 @@ import { useCallback, useEffect, useRef } from "react";
 // el contenedor `.sv-page-toolbar`.
 
 const ICON_SIZE_REM = 2.75;
+// Propiedades cuya transición cambia el tamaño de las piezas de la barra
+// (anchos, flex, márgenes, rellenos, letra): solo al acabar una de estas se
+// vuelve a medir.
+const SIZE_TRANSITION =
+  /width|height|flex|margin|padding|inset|left|right|gap|font|letter|word|transform|scale|translate|max-|min-/;
 // Compactar o ampliar la barra al abrir o cerrar el buscador.
 const FIT_ANIMATION_MS = 260;
 const FIT_ANIMATION_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
@@ -477,8 +482,17 @@ export default function usePageToolbarSearchFit() {
       attributes: true,
       attributeFilter: ["data-toolbar-collapse"],
     });
-    // Al acabar cualquier transición de la barra, cálculo con el tamaño final.
-    toolbar.addEventListener("transitionend", onResize);
+    // Al acabar una transición de la barra que cambia medidas, cálculo con el
+    // tamaño final. Solo las de medidas: los botones llevan `transition-all`, y
+    // Chrome les anima también `scrollbar-color` (heredado) cada vez que se
+    // recalcula su estilo, por ejemplo al pasar el ratón por las tarjetas de
+    // la página. Cada uno de esos avisos rehacía la medida entera (~25 ms con
+    // Favoritos, más con el procesador lento) y el hover de las tarjetas iba
+    // a tirones (medido 2026-12-04).
+    const onTransitionEnd = (event) => {
+      if (SIZE_TRANSITION.test(event.propertyName)) onResize();
+    };
+    toolbar.addEventListener("transitionend", onTransitionEnd);
     toolbar.addEventListener("focusin", onFocusIn);
     toolbar.addEventListener("focusout", onFocusOut);
 
@@ -487,7 +501,7 @@ export default function usePageToolbarSearchFit() {
       cancelAnimations();
       observer?.disconnect();
       mutations.disconnect();
-      toolbar.removeEventListener("transitionend", onResize);
+      toolbar.removeEventListener("transitionend", onTransitionEnd);
       toolbar.removeEventListener("focusin", onFocusIn);
       toolbar.removeEventListener("focusout", onFocusOut);
     };

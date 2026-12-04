@@ -147,10 +147,18 @@ function zoomBox(width, ratio) {
 // Tamaño ampliado, escalas entre los dos tamaños y esquina de la tarjeta
 // ampliada. Con decimales (`getBoundingClientRect`): `offsetWidth` redondea
 // (167 en vez de 166,75) y la escala inversa no cuadraba con la celda.
+//
+// Si la celda viaja escalada (la página se recoloca con FLIP mientras el panel
+// lateral acoplado entra o sale, ver drawerContentFlip.js), su rectángulo es el
+// tamaño VISIBLE, no el maquetado, y la ampliación salía calculada para otra
+// celda: la tarjeta saltaba al empezar. Entonces vale el de layout, redondeado.
 function measureExpansion(el) {
-  const box = (el.parentElement || el).getBoundingClientRect();
-  const width = box.width || el.offsetWidth;
-  const height = box.height || el.offsetHeight;
+  const cell = el.parentElement || el;
+  const box = cell.getBoundingClientRect();
+  const scaled =
+    Math.abs(box.width - cell.offsetWidth) > 1 || Math.abs(box.height - cell.offsetHeight) > 1;
+  const width = (!scaled && box.width) || cell.offsetWidth || el.offsetWidth;
+  const height = (!scaled && box.height) || cell.offsetHeight || el.offsetHeight;
   const ratio = height / width;
   const { dx, dy } = uniformGrowth(width, ratio, EXPAND - 1);
   const scale = (width + 2 * dx) / width;
@@ -224,6 +232,28 @@ function syncShadow(el, shadow, opacity) {
   if (opacity !== undefined) shadow.style.opacity = opacity;
   if (el.classList.contains(styles.expanded)) shadow.dataset.expanded = "";
   else delete shadow.dataset.expanded;
+}
+
+// EN MOVIMIENTO AUNQUE LA PÁGINA SE REORGANICE. Mientras el panel lateral
+// acoplado entra o sale, globals.css apaga TODAS las transiciones de la página
+// (`[data-sv-drawer-reflow]`, `!important`, que gana a las que el componente
+// escribe en línea): la tarjeta que se ampliaba o cerraba en ese tramo
+// (~540 ms) saltaba a su tamaño final en un fotograma. Sus piezas llevan esta
+// marca desde que se amplía hasta que acaba de cerrarse, y la regla las salta.
+// El zoom de la imagen la lleva SIEMPRE (`data-sv-hover-zoom` en
+// `HoverExpandZoom`): su transición la arranca el `:hover` del CSS, que Chrome
+// aplica antes de que llegue `pointerenter` a ponerle esta marca.
+const LIVE_ATTR = "data-sv-hover-live";
+
+function setHoverLive(el, shadow, overlayList, live) {
+  if (!el) return;
+  const pieces = [el, shadow];
+  for (const [overlay] of overlayList) pieces.push(overlay);
+  for (const piece of pieces) {
+    if (!piece) continue;
+    if (live) piece.setAttribute(LIVE_ATTR, "");
+    else piece.removeAttribute(LIVE_ATTR);
+  }
 }
 
 function restOverlay(overlay) {
@@ -413,6 +443,7 @@ export default function HoverExpandCard({
     if (geometryRef.current) setZoomBox(el, geometryRef.current.zoomRest);
     grownRef.current = false;
     el.classList.remove(styles.expanded);
+    setHoverLive(el, shadowRef.current, overlays(), false);
     overlays().forEach(([overlay]) => restOverlay(overlay));
     syncShadow(el, shadowRef.current, "");
   }, []);
@@ -443,6 +474,7 @@ export default function HoverExpandCard({
     if (!el.classList.contains(styles.expanded)) {
       geometryRef.current = measureExpansion(el);
       el.classList.add(styles.expanded);
+      setHoverLive(el, shadowRef.current, overlays(), true);
       overlays().forEach(([overlay]) => { overlay.dataset.expanded = ""; });
     }
     // Estado «señalada» del overlay (`group-data-[sv-hover]/hover-overlay:`):
@@ -494,6 +526,7 @@ export default function HoverExpandCard({
       releaseStack();
       el.style.transition = "none";
       el.classList.remove(styles.expanded);
+      setHoverLive(el, shadowRef.current, overlays(), false);
       el.style.inset = "";
       el.style.transform = "";
       setZoomBox(el, geometry.zoomRest);
@@ -678,6 +711,7 @@ export default function HoverExpandCard({
     if (geometryRef.current) setZoomBox(el, geometryRef.current.zoomRest);
     grownRef.current = false;
     el.classList.remove(styles.expanded);
+    setHoverLive(el, shadowRef.current, overlays(), false);
     overlays().forEach(([overlay]) => restOverlay(overlay));
     syncShadow(el, shadowRef.current, "");
   }, [enabled]);
@@ -725,5 +759,9 @@ export default function HoverExpandCard({
 // las páginas de las secciones de los dashboards). Los indicadores van fuera
 // de él para no ampliarse. Ver `.zoom` en el CSS module.
 export function HoverExpandZoom({ className = "", children }) {
-  return <div className={`${styles.zoom} ${className}`}>{children}</div>;
+  return (
+    <div className={`${styles.zoom} ${className}`} data-sv-hover-zoom="">
+      {children}
+    </div>
+  );
 }

@@ -2405,8 +2405,12 @@ body {
    en su sitio. Con las transiciones activas, cada tarjeta animaba su salto de
    tamaño y posición por separado y el contenido "daba tumbos" hasta asentarse.
    La marca la pone y la quita `applyContentMargin` en DetailModalProvider. */
+/* Salvo las piezas de una tarjeta que se está ampliando o cerrando con el
+   ratón (`data-sv-hover-live`) y su zoom de la imagen (`data-sv-hover-zoom`),
+   ver HoverExpandCard: sin su transición saltaban a su tamaño final en un
+   fotograma si el hover caía en este tramo. */
 :root[data-sv-drawer-reflow] [data-detail-page-content],
-:root[data-sv-drawer-reflow] [data-detail-page-content] * {
+:root[data-sv-drawer-reflow] [data-detail-page-content] *:not([data-sv-hover-live], [data-sv-hover-zoom]) {
   transition: none !important;
 }
 
