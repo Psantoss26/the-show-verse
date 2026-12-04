@@ -1,4 +1,5 @@
 import FollowListClient from "../FollowListClient";
+import { loadInitialFollowList } from "../loadFollowList.server";
 
 export async function generateMetadata({ params }) {
   const { username } = await params;
@@ -7,5 +8,13 @@ export async function generateMetadata({ params }) {
 
 export default async function FollowersPage({ params }) {
   const { username } = await params;
-  return <FollowListClient username={username} relation="followers" />;
+  // Lista ya en el RSC: la página abre completa, sin icono de carga.
+  const initialData = await loadInitialFollowList(username, "followers");
+  return (
+    <FollowListClient
+      username={username}
+      relation="followers"
+      initialData={initialData}
+    />
+  );
 }

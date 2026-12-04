@@ -6,20 +6,29 @@ import { ArrowLeft, Loader2, Users } from "lucide-react";
 import MemberRow from "@/components/social/MemberRow";
 
 // Lista de seguidores o "siguiendo" de un usuario. `relation` = 'followers' | 'following'.
-export default function FollowListClient({ username, relation }) {
-  const [members, setMembers] = useState([]);
-  const [status, setStatus] = useState("loading");
-  const [offset, setOffset] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
+// `initialData` llega del RSC (loadFollowList.server.js) y la lista sale ya
+// completa, sin icono de carga. Solo si el servidor no la pudo dar (sin token de
+// acceso o backend lento) la pide el cliente; mientras tanto el hueco queda
+// vacío, sin spinner.
+export default function FollowListClient({ username, relation, initialData = null }) {
+  const [members, setMembers] = useState(() =>
+    initialData?.status === "ready" ? initialData.users : [],
+  );
+  const [status, setStatus] = useState(() => initialData?.status || "pending");
+  const [offset, setOffset] = useState(() =>
+    initialData?.status === "ready" ? initialData.offset : 0,
+  );
+  const [hasMore, setHasMore] = useState(() =>
+    initialData?.status === "ready" ? initialData.hasMore : false,
+  );
   const [loadingMore, setLoadingMore] = useState(false);
+  const hasInitialData = Boolean(initialData);
 
   const title = relation === "followers" ? "Seguidores" : "Siguiendo";
 
   useEffect(() => {
+    if (hasInitialData) return undefined;
     let cancelled = false;
-    setStatus("loading");
-    setMembers([]);
-    setOffset(0);
     (async () => {
       try {
         const res = await fetch(
@@ -44,7 +53,7 @@ export default function FollowListClient({ username, relation }) {
     return () => {
       cancelled = true;
     };
-  }, [username, relation]);
+  }, [username, relation, hasInitialData]);
 
   const loadMore = async () => {
     if (loadingMore || !hasMore) return;
@@ -81,12 +90,6 @@ export default function FollowListClient({ username, relation }) {
             <p className="text-sm text-zinc-500">@{username}</p>
           </div>
         </div>
-
-        {status === "loading" && (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-7 w-7 animate-spin text-emerald-400" />
-          </div>
-        )}
 
         {status === "notfound" && (
           <p className="py-16 text-center text-sm text-zinc-500">Usuario no encontrado.</p>

@@ -12,7 +12,7 @@ Capa social de The Show Verse: perfiles públicos de cada miembro, seguir y deja
 |---|---|
 | `/u/[username]` | Perfil público de un miembro (layout persistente `layout.jsx` + `ProfileRouteShell`). |
 | `/u/[username]/[section]` | Pestañas del perfil (ver abajo). |
-| `/u/[username]/followers`, `/following` | Seguidores y seguidos (`FollowListClient`). |
+| `/u/[username]/followers`, `/following` | Seguidores y seguidos (`FollowListClient`). La primera página (30) llega en el RSC (`loadFollowList.server.js`) y la lista sale completa, sin icono de carga; solo con el token de acceso de la cookie, nunca el de refresco, y con 2,5 s de presupuesto. Sin token de acceso o si el backend tarda, la pide el cliente y el hueco queda vacío mientras llega. «Cargar más» sigue en el cliente. |
 | `/profile` y `/profile/[section]` | El mismo perfil, para el usuario con sesión. El layout persistente cambia solo la sección activa. |
 | `/social` | Sección Social. Su barra elige entre **Actividad / Siguiendo / Yo**. Actividad (por defecto; antes «Hoy») es lo destacado de hoy, ayer o la semana, con historias y más activos, y sus filtros Quién, Día y Agrupar van en la misma barra (ver [[hoy]]). Siguiendo (`?view=activity`) y Yo (`?view=mine`) son el feed de las cuentas que sigo o el mío. En Yo el título de la página pasa de «Social» a «Mi actividad», con el relevo animado de `UserPageHeading` (`swapGroup="social-scope"`, ver [[paginas-de-usuario]]). Las cifras de la cabecera son Actividades y Personas de Actividad y Activos de la semana. Color propio: rosa/fucsia. |
 | `/today` | Redirige a la vista Hoy de `/social`. |

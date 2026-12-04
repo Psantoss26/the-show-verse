@@ -75,7 +75,7 @@ Final de la ficha, la temporada y el episodio: el contenedor de las secciones ll
 | Ruta | Fichero(s) | Propósito |
 |---|---|---|
 | `/u/[username]`, `/u/[username]/[section]` | `layout.jsx` + `ProfileClient.jsx`, `profileRoutes.js` | Perfil público de un miembro y sus pestañas. |
-| `/u/[username]/followers`, `/following` | `FollowListClient.jsx` | Seguidores y seguidos. |
+| `/u/[username]/followers`, `/following` | `FollowListClient.jsx` | Seguidores y seguidos. La primera página llega en el RSC (`loadFollowList.server.js`, solo token de acceso, presupuesto 2,5 s); sin ella la pide el cliente, sin spinner. |
 | `/social` | `page.jsx` (RSC) + `SocialHub.jsx`, `SocialClient.jsx` (barra Actividad / Siguiendo / Yo y feed; `?view=activity\|mine`), `TodayClient.jsx` (contenido de Hoy) | Sección Social: lo destacado de hoy (historias, destacada, más activos; siguiendo / comunidad) y el feed de actividad (siguiendo / yo). El título entra como en las demás páginas de usuario (sube 20 px y aparece en 0,5 s) solo al llegar; al volver atrás, quieto. Ver [[hoy]]. |
 | `/today` | `page.jsx` | Redirige a `/social` conservando los parámetros. |
 | `/members` | `MembersClient.jsx` | Directorio y buscador de miembros. |
