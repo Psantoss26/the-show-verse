@@ -1,4 +1,4 @@
-// Eliminar la cuenta (Ajustes → Cuenta → Zona de peligro). El backend exige
+// Eliminar la cuenta (Ajustes → Usuario → Eliminar cuenta). El backend exige
 // `confirm` = nombre de usuario, cancela la suscripción de Stripe y borra todo.
 // Si sale bien, se tiran las cookies de sesión aquí mismo.
 import { NextResponse } from "next/server";

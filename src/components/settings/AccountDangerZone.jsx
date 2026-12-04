@@ -1,7 +1,7 @@
 "use client";
 
 // /src/components/settings/AccountDangerZone.jsx
-// Ajustes → Cuenta → «Zona de peligro»: borrar datos por categorías (la cuenta
+// Ajustes → Usuario, últimas filas: borrar datos por categorías (la cuenta
 // sigue) y eliminar la cuenta. Las dos acciones piden escribir el nombre de
 // usuario; el backend lo vuelve a comprobar (lib/accountDeletion.js), así que
 // la confirmación no se salta llamando a la API.
@@ -53,15 +53,17 @@ function errorMessage(json, fallback) {
   }
 }
 
-function DangerRow({ icon: Icon, title, description, buttonLabel, disabled, onClick }) {
+// Misma forma que SettingActionRow de Ajustes (una tarjeta por fila); solo
+// el icono y el botón van en rojo.
+function DangerRow({ panelClassName, icon: Icon, title, description, buttonLabel, disabled, onClick }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl bg-white/[0.03] p-4">
+    <div className={`${panelClassName} rounded-2xl p-4 sm:p-5 flex items-center justify-between gap-4 group`}>
       <div className="flex min-w-0 items-center gap-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/10 p-2.5 text-red-300">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 p-2.5 text-red-300 transition-all duration-300 group-hover:scale-105 group-hover:bg-white/10">
           <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <h4 className="text-sm font-bold tracking-wide text-white">{title}</h4>
+          <h3 className="text-sm font-bold tracking-wide text-white">{title}</h3>
           <p className="mt-1 text-pretty text-xs leading-relaxed text-zinc-400 sm:text-sm">{description}</p>
         </div>
       </div>
@@ -329,7 +331,8 @@ function DeleteAccountModal({ open, onClose, username, onDeleted }) {
   );
 }
 
-export default function AccountDangerZone({ className = "" }) {
+// Dos filas más de Ajustes → Usuario, a continuación de las demás.
+export default function AccountDangerZone({ panelClassName = "" }) {
   const { user, logout } = useAuth();
   const online = useServerOnline();
   const [openModal, setOpenModal] = useState(null);
@@ -337,29 +340,25 @@ export default function AccountDangerZone({ className = "" }) {
   const disabled = !online || !username;
 
   return (
-    <section className={`${className} rounded-2xl p-4 sm:p-5`} aria-labelledby="account-danger-zone-title">
-      <h3 id="account-danger-zone-title" className="text-sm font-bold tracking-wide text-red-300">
-        Zona de peligro
-      </h3>
-      <p className="mt-1 text-xs text-zinc-400 sm:text-sm">Acciones que no se pueden deshacer.</p>
-      <div className="mt-4 space-y-3">
-        <DangerRow
-          icon={Eraser}
-          title="Borrar datos"
-          description="Elige qué borrar (historial, puntuaciones, listas…) y conserva la cuenta."
-          buttonLabel="Borrar"
-          disabled={disabled}
-          onClick={() => setOpenModal("clear")}
-        />
-        <DangerRow
-          icon={UserX}
-          title="Eliminar cuenta"
-          description="Borra la cuenta y todos sus datos, y cierra la sesión en todos tus dispositivos."
-          buttonLabel="Eliminar"
-          disabled={disabled}
-          onClick={() => setOpenModal("delete")}
-        />
-      </div>
+    <>
+      <DangerRow
+        panelClassName={panelClassName}
+        icon={Eraser}
+        title="Borrar datos"
+        description="Elige qué borrar (historial, puntuaciones, listas…) y conserva la cuenta"
+        buttonLabel="Borrar"
+        disabled={disabled}
+        onClick={() => setOpenModal("clear")}
+      />
+      <DangerRow
+        panelClassName={panelClassName}
+        icon={UserX}
+        title="Eliminar cuenta"
+        description="Borra la cuenta y todos sus datos, y cierra la sesión en todos tus dispositivos"
+        buttonLabel="Eliminar"
+        disabled={disabled}
+        onClick={() => setOpenModal("delete")}
+      />
 
       {/* Montados siempre: SettingsGlassModal anima la salida con `open`. */}
       <ClearDataModal open={openModal === "clear"} onClose={() => setOpenModal(null)} username={username} />
@@ -369,6 +368,6 @@ export default function AccountDangerZone({ className = "" }) {
         username={username}
         onDeleted={() => logout({ redirectTo: "/" })}
       />
-    </section>
+    </>
   );
 }

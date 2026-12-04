@@ -2496,7 +2496,7 @@ function ProfileSettingsClient() {
                       onClick={() => setShowAccountSecurityModal(true)}
                     />
                     <OfflineStorageStatus panelClassName={GLASS_PANEL} />
-                    <AccountDangerZone className={GLASS_PANEL} />
+                    <AccountDangerZone panelClassName={GLASS_PANEL} />
                   </div>
                 </motion.div>
               )}
