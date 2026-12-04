@@ -30,6 +30,12 @@ import {
 // Limita el nuevo acabado a las acciones de ficha. Así todas sus variantes
 // (DetailsClient, DetailModal, héroes y filas responsive) comparten el mismo
 // cristal sin reestilizar otros LiquidButton de navegación o configuración.
+// El triángulo de lucide (x 6→20 en una caja de 24) ya cae 1/24 a la derecha
+// del centro; antes encima llevaba un margen «óptico» y quedaba ~3 px más
+// cerca del borde derecho. Se centra su caja pintada con un desplazamiento
+// relativo a su ancho, que vale para todos los tamaños del botón.
+const PLAY_ICON_CENTER_CLASS = "-translate-x-[4.1667%]";
+
 function LiquidButton(props) {
   return <BaseLiquidButton {...props} liquidGlass />;
 }
@@ -535,7 +541,7 @@ export default function DetailActionsRow({
                       // este: el altavoz animado lo dice aquí.
                       <SoundWaves playing />
                     ) : (
-                      <Play className={trailerAvailable ? "ml-0.5" : ""} />
+                      <Play className={trailerAvailable ? PLAY_ICON_CENTER_CLASS : ""} />
                     )}
                   </motion.span>
                 </AnimatePresence>
@@ -573,7 +579,7 @@ export default function DetailActionsRow({
                 {trailerPlaying ? (
                   <X />
                 ) : (
-                  <Play className={trailerAvailable ? "ml-0.5" : ""} />
+                  <Play className={trailerAvailable ? PLAY_ICON_CENTER_CLASS : ""} />
                 )}
               </LiquidButton>
             }
@@ -686,7 +692,7 @@ export default function DetailActionsRow({
                     : size === "sm"
                       ? "mr-2 h-4 w-4"
                       : "mr-2 h-[19px] w-[19px]"
-                  : "ml-0.5 sm:ml-1"
+                  : PLAY_ICON_CENTER_CLASS
               }`}
             />
             {showLabel && (
@@ -781,7 +787,7 @@ export default function DetailActionsRow({
                         ? "mr-2 h-4 w-4"
                         : "mr-2 h-[19px] w-[19px]"
                     : trailerAvailable
-                      ? "ml-0.5 sm:ml-1"
+                      ? PLAY_ICON_CENTER_CLASS
                       : ""
                 }`}
               />
