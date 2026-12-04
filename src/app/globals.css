@@ -3186,10 +3186,31 @@ html[data-android-app] .sv-history-grouped-badge {
    la WebView la desenfoca igual en cada fotograma: 15-16 visibles a la vez en
    la tablet (vista de escritorio). Lo que pesa es el NÚMERO de desenfoques: en
    Favoritos, 35 % de fotogramas tarde al deslizar a 120 Hz con ellas y 16 %
-   sin ellas. Al tocar una tarjeta se ve con un tinte más opaco. */
+   sin ellas. Al tocar una tarjeta se ve con un tinte más opaco.
+   Tampoco llevan su `filter: saturate()` ni `will-change: transform`: sin
+   desenfoque el filtro no satura nada visible, pero cada píldora seguía siendo
+   una capa propia con su pasada de filtro (Historial: 432 → 171 capas que
+   pintan; 22 % → 11 % de fotogramas tarde al deslizar). */
 html[data-android-app] .sv-hover-pill {
   backdrop-filter: none;
   background-color: rgba(0, 0, 0, 0.62);
+  filter: none;
+  will-change: auto;
+  /* `transform-gpu` solo añade `translateZ(0)`: el centrado y la escala van en
+     `translate`/`scale`, que se conservan. */
+  transform: none;
+}
+
+/* SIN CAPA PROPIA EN REPOSO (app de Android): `.sv-app-no-layer` marca piezas
+   que llevan `transform-gpu will-change-transform` para un hover de framer que
+   en táctil no existe. Cada una era una capa compuesta: en /lists, 107 tarjetas
+   de las filas. Al tocar, framer escribe su `transform` en línea, que gana a
+   esta regla. Junto con las píldoras de arriba y las de recuento de las listas
+   sin desenfoque, /lists pasó de 13-18 % a 2 % de fotogramas tarde al deslizar
+   a 120 Hz. */
+html[data-android-app] .sv-app-no-layer {
+  transform: none;
+  will-change: auto;
 }
 
 /* CONTROLES SOBRE LA CABECERA DE AGRUPACIÓN (app de Android): los botones y
@@ -3205,8 +3226,9 @@ html[data-android-app] [data-group-divider] .backdrop-blur-lg:not(.sv-group-surf
 /* CRISTAL SOBRE EL FONDO DE LA PÁGINA (app de Android): `.sv-app-flat-glass`
    marca piezas grandes que solo tienen detrás el fondo de las páginas de
    usuario, que en la app ya son manchas quietas y difusas (`.sv-upage-bg`):
-   las tarjetas de estadísticas (PageStatCard) y el calendario fijo del
-   Historial. Desenfocar eso no cambia nada a la vista y cuesta una pasada por
+   las tarjetas de estadísticas (PageStatCard), el calendario fijo del
+   Historial y las píldoras de recuento de las listas (ListCountPills: en
+   /lists, ~10 visibles por pantalla en las cabeceras de las filas). Desenfocar eso no cambia nada a la vista y cuesta una pasada por
    pieza en cada fotograma; en el Historial, 12 % → 5 % de fotogramas tarde. */
 html[data-android-app] .sv-app-flat-glass {
   backdrop-filter: none;

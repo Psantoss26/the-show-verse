@@ -47,7 +47,7 @@ function GlassCountPill({ tone = "purple", title, children }) {
   return (
     <span
       title={title}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-br from-white/[0.12] via-transparent px-3 py-1 text-xs font-bold backdrop-blur-[14px] backdrop-saturate-[160%] ${GLASS_COUNT_PILL_TONES[tone]}`}
+      className={`sv-app-flat-glass inline-flex shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-br from-white/[0.12] via-transparent px-3 py-1 text-xs font-bold backdrop-blur-[14px] backdrop-saturate-[160%] ${GLASS_COUNT_PILL_TONES[tone]}`}
     >
       {children}
     </span>

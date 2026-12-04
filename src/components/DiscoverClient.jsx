@@ -12,7 +12,7 @@ import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
 import OptimizedImage from "@/components/OptimizedImage";
 import { TitleRow } from "@/components/details/sectionSheet/SectionSheetRows";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -1147,7 +1147,7 @@ export default function DiscoverClient() {
   const nextPageRef = useRef(1);
   const moreAbortRef = useRef(null);
   const itemsRef = useRef(items);
-  const sentinelRef = useRef(null);
+  const [sentinelEl, setSentinelEl] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
@@ -1833,9 +1833,6 @@ export default function DiscoverClient() {
   const loadMore = useCallback(async () => {
     if (!filtersReady || !filtersSettled || !seenReady) return;
     if (loading || !hasMore || moreAbortRef.current) return;
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-    if (sentinel.getBoundingClientRect().top > window.innerHeight + FILL_AHEAD_PX) return;
 
     const ac = new AbortController();
     moreAbortRef.current = ac;
@@ -1850,28 +1847,44 @@ export default function DiscoverClient() {
       );
       if (ac.signal.aborted) return;
       nextPageRef.current = batch.nextPage;
-      setItems([...existing, ...batch.added]);
-      setHasMore(batch.hasMore);
+      const merged = [...existing, ...batch.added];
+      // La lista ya cuenta para la tanda siguiente aunque aún no se haya
+      // pintado (la transición puede tardar unos fotogramas).
+      itemsRef.current = merged;
+      // Una tanda son 50-64 tarjetas: pintadas de golpe eran una tarea de
+      // 25-45 ms en mitad del deslizamiento (tablet, 120 Hz). En transición
+      // React reparte el render en trozos y el scroll sigue fluido.
+      startTransition(() => {
+        setItems(merged);
+        setHasMore(batch.hasMore);
+      });
     } catch (e) {
       if (!isAbortError(e) && !ac.signal.aborted) console.error(e);
     } finally {
       if (moreAbortRef.current === ac) {
         moreAbortRef.current = null;
-        setLoadingMore(false);
+        startTransition(() => setLoadingMore(false));
       }
     }
   }, [filtersReady, filtersSettled, seenReady, loading, hasMore, collectBatch]);
 
-  // Tras cada tanda (o cambio de vista) y al desplazarse o cambiar el tamaño.
+  // Cuándo pedir otra tanda: un IntersectionObserver sobre la marca del final,
+  // con `FILL_AHEAD_PX` de margen. Antes era `getBoundingClientRect` en cada
+  // evento de scroll, que forzaba el layout pendiente de la tanda recién
+  // pintada (9 ms por evento). Se vuelve a observar tras cada tanda (o cambio
+  // de vista): la primera notificación de `observe` dice si la marca sigue
+  // cerca, ya con el layout nuevo, sin forzarlo.
   useEffect(() => {
-    loadMore();
-    window.addEventListener("scroll", loadMore, { passive: true });
-    window.addEventListener("resize", loadMore);
-    return () => {
-      window.removeEventListener("scroll", loadMore);
-      window.removeEventListener("resize", loadMore);
-    };
-  }, [loadMore, loadingMore, visibleItems.length]);
+    if (!sentinelEl) return undefined;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[entries.length - 1]?.isIntersecting) loadMore();
+      },
+      { rootMargin: `0px 0px ${FILL_AHEAD_PX}px 0px` },
+    );
+    io.observe(sentinelEl);
+    return () => io.disconnect();
+  }, [sentinelEl, loadMore, loadingMore, visibleItems.length]);
 
   const entranceVisibleCount = estimateUserPageEntranceCount({ viewMode, imageMode });
 
@@ -2203,7 +2216,7 @@ export default function DiscoverClient() {
               haya encontrado nada (búsqueda por título dentro de los filtros,
               «Vistas», IMDb): antes salía «No se encontraron resultados» y no
               se pedía más. */}
-          {hasMore ? <div ref={sentinelRef} aria-hidden="true" className="h-px" /> : null}
+          {hasMore ? <div ref={setSentinelEl} aria-hidden="true" className="h-px" /> : null}
         </main>
       </div>
 
