@@ -167,12 +167,18 @@ test("nada se recorta contra los bordes del panel", async () => {
 });
 
 test("el marcador del teléfono deja fuera Rotten Tomatoes y Metacritic", async () => {
-  const modal = await read("../../components/dashboard/DetailModal.jsx");
+  const [panel, scores] = await Promise.all([
+    read("../../components/details/DetailsScoreboardPanel.jsx"),
+    read("../ui/phoneScoreboardScores.js"),
+  ]);
 
   // Cinco insignias no caben en ese ancho; se conservan las tres que llevan
-  // votos (TMDb, Trakt, IMDb).
-  assert.match(modal, /data\.rtScore != null && !mobileDetails/);
-  assert.match(modal, /data\.mcScore != null && !mobileDetails/);
+  // votos (TMDb, Trakt, IMDb). Desde que el marcador del teléfono se elige en
+  // Ajustes, eso es el valor POR DEFECTO, y el panel retira en el teléfono las
+  // insignias opcionales (RT, Metacritic) que no estén elegidas.
+  assert.match(scores, /const DEFAULT_LIST = \["tmdb", "trakt", "imdb"\];/);
+  assert.match(panel, /phoneScores \?\? DEFAULT_PHONE_SCORES\.movie/);
+  assert.match(panel, /\(phone && !onPhone\(name\)\) \|\| deskOff \? "hidden" : "hidden sm:block"/);
 });
 
 test("las filas de portadas muestran TRES tarjetas completas", async () => {
@@ -222,11 +228,26 @@ test("la galería del panel de teléfono no tiene efectos de hover", async () =>
     "bg-zinc-400 shadow-[0_0_6px_rgba(255,255,255,0.4)]",
     "group-hover/link:delay-[2000ms]",
     "group-hover:scale-[1.08]",
+    // El zoom de la ficha pasó a `.sv-crisp-zoom` (maquetada ampliada, en
+    // reposo 1/zoom): es el mismo efecto de hover con otro nombre.
+    "sv-crisp-zoom [--sv-zoom:1.08] group-hover:scale-100",
     "hover:-translate-y-1",
   ];
 
+  // El botón de copiar URL que aparecía al pasar por encima se retiró también
+  // de la ficha (2026-10: el hover solo enseña la resolución); para el panel de
+  // teléfono sigue sin poder volver.
+  const retiradoTambienDeLaFicha = new Set([
+    "scale-0 opacity-0 group-hover:scale-100 group-hover:opacity-100",
+    // El aviso con retardo de ese mismo botón (group/link).
+    "group-hover/link:delay-[2000ms]",
+    // Sustituido en la ficha por su versión `.sv-crisp-zoom` (arriba).
+    "group-hover:scale-[1.08]",
+  ]);
+
   for (const fragment of soloConPuntero) {
     assert.ok(!phone.includes(fragment), `el panel de teléfono conserva: ${fragment}`);
+    if (retiradoTambienDeLaFicha.has(fragment)) continue;
     assert.ok(details.includes(fragment), `la ficha perdió: ${fragment}`);
   }
 });
@@ -291,7 +312,8 @@ test("acoplado, la página se reorganiza en directo durante el arrastre", async 
   );
   assert.match(
     provider,
-    /if \(!docked \|\| !contentRef\.current\) return;[\s\S]*?applyContentMargin\(contentRef\.current, `\$\{width\}px`/,
+    // Sin acoplar solo se publica el hueco del navbar y se sale.
+    /if \(!docked \|\| !contentRef\.current\) \{\s*publishDrawerInset\(width\);\s*return;\s*\}[\s\S]*?applyContentMargin\(\s*contentRef\.current,\s*`\$\{width\}px`/,
   );
 
   // Mientras dura el gesto, el contenido no anima sus cambios: con las
@@ -320,7 +342,9 @@ test("el teléfono lleva los enlaces a su botón de la fila y los quita de la ba
   // en la ficha móvil. Los enlaces ya no son pestaña y la franja de amigos
   // deja paso al botón Actividad.
   for (const source of [modal, details]) {
-    assert.match(source, /<ScoreboardPillRow[\s\S]*?label="Plataformas"[\s\S]*?label="Actividad"[\s\S]*?label="Enlaces"[\s\S]*?<ActionShareButton\s+variant="pill"\s+iconOnly[\s\S]*?<\/ScoreboardPillRow>/);
+    // La fila ya no es <ScoreboardPillRow>: va en <TilesLayoutFlip>, que anima
+    // el paso de 3 a 4 botones cuando aparece Actividad.
+    assert.match(source, /<TilesLayoutFlip(?:(?!<\/TilesLayoutFlip>)[\s\S])*?label="Plataformas"(?:(?!<\/TilesLayoutFlip>)[\s\S])*?label="Actividad"(?:(?!<\/TilesLayoutFlip>)[\s\S])*?label="Enlaces"(?:(?!<\/TilesLayoutFlip>)[\s\S])*?<ActionShareButton\s+variant="pill"\s+iconOnly/);
     assert.doesNotMatch(source, /FollowingActivityStrip/);
     assert.match(source, /<FollowingActivityModal/);
   }
@@ -433,7 +457,10 @@ test("con reducir movimiento el hero no se anima al hacer scroll", async () => {
   // tolera. Los valores se siguen creando siempre —son hooks— y solo cambia su
   // rango.
   assert.match(modal, /const heroRange = \(value\) =>\s*\n?\s*\(?prefersReducedMotion \? \[0, 0\] : \[0, value\]\)?/);
-  assert.match(modal, /prefersReducedMotion \? \[1, 1\] : \[1, 1\.08\]/);
+  // El zoom del hero usa `pinnedHero` (reducir movimiento O tablet, donde la
+  // imagen tampoco se mueve con el scroll).
+  assert.match(modal, /const pinnedHero = prefersReducedMotion \|\| tabletViewport;/);
+  assert.match(modal, /pinnedHero \? \[1, 1\] : \[1, 1\.08\]/);
   assert.match(modal, /prefersReducedMotion \? \[1, 1\] : \[1, 0\]/);
 });
 
@@ -544,5 +571,5 @@ test("los títulos relacionados conservan la navegación dentro del drawer", asy
   assert.equal((sheets.match(/onOpenTitle=\{data.onOpenTitle\}/g) || []).length, 2);
   assert.match(rows, /event.preventDefault\(\)/);
   assert.match(rows, /onOpenTitle\(\{ \.\.\.item, media_type: type \}\)/);
-  assert.match(rows, /!event.metaKey && !event.ctrlKey/);
+  assert.match(rows, /!event\.metaKey &&\s*!event\.ctrlKey/);
 });

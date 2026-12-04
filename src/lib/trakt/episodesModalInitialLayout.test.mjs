@@ -20,12 +20,13 @@ const ratingsSource = await readFile(
 test("los modales de episodios conservan un margen proporcional", () => {
   assert.match(
     modalSource,
-    /\$\{isMovie \? "max-h-\[85dvh\] sm:max-h-\[85vh\]" : "h-\[90dvh\] max-h-\[90dvh\]"\}/,
+    // El margen sale de la variable compartida `--sv-modal-max-h` (globals.css).
+    /\$\{isMovie \? "sv-modal-max-h" : "sv-modal-h"\}/,
     "la vista de series debe conservar altura estable sin tocar los bordes del viewport",
   );
   assert.match(
     ratingsSource,
-    /h-fit max-h-\[90dvh\]/,
+    /h-fit sv-modal-max-h/,
     "el modal de valoraciones debe compartir el mismo límite proporcional",
   );
 });

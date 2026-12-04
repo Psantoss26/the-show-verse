@@ -63,9 +63,20 @@ const CONTROLLED_PAGES = new Set([
   "app/watchlist/WatchlistClient.jsx",
 ]);
 
+// El Perfil usa la hoja controlada con el controlador de sus filtros
+// avanzados (`pageSheet`) y la abre con su propio botón (`pageSheet.open`).
+const PROFILE_SECTION = "app/u/[username]/ProfileSection.jsx";
+
 test("las páginas abren su menú móvil en la hoja común, que se puede cerrar", () => {
   for (const page of PAGES) {
     const source = read(page);
+    if (page === PROFILE_SECTION) {
+      assert.match(source, /<ControlledOptionsSheet\s+controller=\{pageSheet\}/, page);
+      assert.match(source, /onClick=\{pageSheet\.open\}/, page);
+      assert.doesNotMatch(source, /mobileFiltersOpen/, page);
+      assert.doesNotMatch(source, /<MobileFiltersPanel\b/, page);
+      continue;
+    }
     if (CONTROLLED_PAGES.has(page)) {
       assert.match(source, /<ControlledOptionsSheet\s+controller=\{filtersSheet\}/, page);
       assert.match(source, /<OptionsSheetTrigger\s+controller=\{filtersSheet\}/, page);
@@ -115,8 +126,10 @@ test("la hoja anima entera al abrir y al cerrar aunque la página esté ocupada"
 test("los desplegables de las páginas se pintan como opciones a la vista dentro de la hoja", () => {
   for (const page of LOCAL_DROPDOWNS) {
     const source = read(page);
-    assert.match(source, /if \(useInOptionsSheet\(\)\) \{\s*return \(?\s*<SheetOptionGroup/, page);
-    assert.match(source, /if \(useInOptionsSheet\(\)\) \{\s*return <SheetOption active=/, page);
+    // El grupo puede ir en una constante (Favoritos lo pliega con
+    // SheetOptionCollapse) y la opción en varias líneas.
+    assert.match(source, /if \(useInOptionsSheet\(\)\) \{\s*(?:return \(?|const \w+ = \()\s*<SheetOptionGroup/, page);
+    assert.match(source, /if \(useInOptionsSheet\(\)\) \{\s*return \(?\s*<SheetOption\s+active=/, page);
   }
 });
 

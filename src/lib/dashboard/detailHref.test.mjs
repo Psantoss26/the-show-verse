@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { dashboardDetailHref } from "./detailHref.js";
+import "../testing/registerPathAlias.mjs";
+
+// detailHref.js → media.js importa con el alias "@/…": se carga tras registrar
+// el resolutor del alias.
+const { dashboardDetailHref } = await import("./detailHref.js");
 
 test("routes dashboard calendar episode previews to the episode details page", () => {
   assert.equal(

@@ -9,15 +9,18 @@ const detailModalPath = new URL(
 
 test("los controles superiores de DetailModal reutilizan el liquid glass del navbar", async () => {
   const source = await readFile(detailModalPath, "utf8");
+  // La constante se trasladó a la receta compartida (liquidGlass.js) para
+  // reutilizarla fuera del modal; DetailModal la importa de ahí.
+  const glass = await readFile(new URL("../ui/liquidGlass.js", import.meta.url), "utf8");
   const uses = source.match(/\$\{DETAIL_MODAL_GLASS_CONTROL\}/g) || [];
 
   assert.match(
     source,
-    /import \{ LIQUID_GLASS_PANEL \} from "@\/lib\/ui\/liquidGlass"/,
+    /import \{[^}]*\bDETAIL_MODAL_GLASS_CONTROL\b[^}]*\} from "@\/lib\/ui\/liquidGlass"/,
   );
   assert.match(
-    source,
-    /const DETAIL_MODAL_GLASS_CONTROL = `\$\{LIQUID_GLASS_PANEL\}/,
+    glass,
+    /export const DETAIL_MODAL_GLASS_CONTROL = `\$\{LIQUID_GLASS_PANEL\}/,
   );
   // Se comprueba que la constante SE USA, no cuántos controles hay. Un número
   // exacto no protegía de nada: añadir un control sin la constante lo deja
@@ -28,6 +31,6 @@ test("los controles superiores de DetailModal reutilizan el liquid glass del nav
     `los controles superiores deberían usar la constante (usos: ${uses.length})`,
   );
   assert.doesNotMatch(source, /bg-black\/\[0\.48\]/);
-  assert.match(source, /DETAIL_MODAL_GLASS_CONTROL = `[^`]*border-0/);
-  assert.doesNotMatch(source, /DETAIL_MODAL_GLASS_CONTROL = `[^`]*border-white/);
+  assert.match(glass, /DETAIL_MODAL_GLASS_CONTROL = `[^`]*border-0/);
+  assert.doesNotMatch(glass, /DETAIL_MODAL_GLASS_CONTROL = `[^`]*border-white/);
 });

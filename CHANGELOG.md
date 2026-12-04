@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Sin publicar
 
+- Fichas de películas y series, modales de Enlaces externos (y Plataformas), Añadir a una lista y Actividad de amigos, y los modales de acciones de los detalles de una lista (Listas): el contenido empieza más cerca del título, con el mismo hueco que Compartir y Valoraciones de episodios. Antes quedaban 48 px entre la cabecera y la primera tarjeta; ahora 32. → [Componentes](docs/frontend/components.md)
 - App de Android en tablet: al abrir la ficha completa de un título desde la vista lateral (Favoritos, Pendientes y demás páginas de usuario), la ficha aparece en cuanto está lista. Antes la pantalla se quedaba en negro unos 5 segundos más aunque la ficha ya hubiera cargado. → [Páginas del App Router](docs/frontend/app-router-pages.md)
 - App de Android en tablet, ficha de un título: cambiar entre Detalles, Producción y Sinopsis va más fluido. Antes cada cambio se veía a tirones; medido en la tablet, se pintan un 40 % más de fotogramas y el fotograma mediano baja de 34 a 22 ms. El cristal se ve igual. → [Botones de cristal](docs/guides/LIQUID_BUTTONS.md)
 - Favoritos, Pendientes y Biblioteca en tablet (app de Android y navegador): al hacer scroll, la cabecera de cada grupo (por década, por tipo…) se fija justo debajo de la barra de búsqueda, con el mismo ancho y el mismo hueco que en el ordenador. Antes se metía unos 16 px por detrás de la barra y parecía más estrecha. → [Páginas de usuario](docs/features/paginas-de-usuario.md)

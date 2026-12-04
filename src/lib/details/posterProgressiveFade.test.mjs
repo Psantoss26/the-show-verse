@@ -73,7 +73,12 @@ test("el hero móvil reutiliza la original solo después de quedar en caché", (
     detailsClient,
     /mobilePosterOriginalRequestReady && posterHighLoaded/,
   );
-  assert.match(detailsClient, /\? "w500"[\s\S]*?: "original"/);
+  // En móvil, w500 hasta que la original ya está en caché; en escritorio el
+  // tamaño lo decide useDesktopBackgroundSize.
+  assert.match(
+    detailsClient,
+    /heroBackgroundSize = isMobileViewport\s*\?\s*\(mobilePosterOriginalRequestReady && posterHighLoaded \? "original" : "w500"\)\s*:\s*desktopBackgroundSize/,
+  );
 });
 
 test("el logo carga y decodifica la original con prioridad baja", () => {

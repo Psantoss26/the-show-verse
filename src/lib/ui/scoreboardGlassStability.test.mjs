@@ -48,12 +48,17 @@ test("la entrada no atenúa los ancestros del marcador", async () => {
     const source = await readFile(url, "utf8");
     const heroStart = source.indexOf("{/* Hero */}");
     const posterStart = source.indexOf("{/* Left", heroStart);
-    const hero = source.slice(heroStart, posterStart);
+    // Solo la etiqueta del hero, ancestro del marcador: el título móvil sobre
+    // la portada (dentro del hueco hermano, sm:hidden) sí puede fundirse.
+    const heroBlock = source.slice(heroStart, posterStart);
+    const hero = heroBlock.slice(0, heroBlock.search(/\n\s*>\n/));
     const columnStart = source.indexOf("{/* Right info", heroStart);
     const scoreboardStart = source.indexOf("<DetailsScoreboardPanel", columnStart);
     const column = source.slice(columnStart, scoreboardStart);
 
-    assert.match(hero, /initial=\{\{ y: 16 \}\}/);
+    // Ahora ni siquiera se desplaza al montar: se pinta completo desde el
+    // primer fotograma, como DetailsClient.
+    assert.match(hero, /initial=\{false\}/);
     assert.match(hero, /animate=\{\{ y: 0 \}\}/);
     assert.doesNotMatch(hero, /opacity:/);
     assert.match(column, /<div/);

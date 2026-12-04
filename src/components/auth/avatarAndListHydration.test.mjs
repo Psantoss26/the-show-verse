@@ -54,7 +54,9 @@ test("las fichas de listas no leen sessionStorage durante el primer render", asy
   assert.match(personal, /const \[loading, setLoading\] = useState\(true\)/);
 
   for (const source of [community, collection, personal]) {
-    assert.match(source, /useClientLayoutEffect/);
+    // useRevealSkippedLayoutEffect sustituyó a useClientLayoutEffect: sigue siendo
+    // un layout effect solo de cliente (y además no se repite al revelar la pantalla).
+    assert.match(source, /useRevealSkippedLayoutEffect\(\(\) => \{\s*if \(!isBackNav\) return/);
     assert.match(source, /if \(!isBackNav\) return/);
   }
 });

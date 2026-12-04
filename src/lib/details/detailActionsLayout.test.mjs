@@ -117,8 +117,10 @@ test("dashboard hover preview cards use size='md' with proportional intermediate
   // DashboardBackdropRow uses size="md"
   assert.match(backdropRow, /<DetailActionsRow[\s\S]*?compactLabelWhenTight[\s\S]*?size="md"/);
 
-  // MainDashboardClient preview cards use size="md"
+  // MainDashboardClient preview cards use size="md". Since the Top 10 row
+  // switched to the backdrop-row preview (DashboardBackdropRow, checked above),
+  // only one own preview card is left here.
   const matches = mainDashboard.match(/<DetailActionsRow[\s\S]*?compactLabelWhenTight[\s\S]*?size="md"/g) || [];
-  assert.ok(matches.length >= 2, "MainDashboardClient preview cards must use size='md'");
+  assert.ok(matches.length >= 1, "MainDashboardClient preview cards must use size='md'");
 });
 

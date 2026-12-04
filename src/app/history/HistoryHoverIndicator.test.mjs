@@ -50,10 +50,12 @@ test("restaura el contenido principal y filtros sin animacion al volver atras", 
   const source = await readFile(componentPath, "utf8");
 
   // `staticChrome` = volver atrás o llegar desde Continuar viendo.
+  // Las entradas animan `transform` en cadena (va por WAAPI, no por JS como
+  // x/y de framer); lo que se protege es que con staticChrome no haya entrada.
   assert.match(source, /const staticChrome = isBackNav \|\| fromSibling;/);
   assert.match(
     source,
-    /className="space-y-6 min-w-0"\s+initial=\{staticChrome \? false : \{ opacity: 0, x: -20 \}\}/,
+    /className="space-y-6 min-w-0"\s+initial=\{staticChrome \? false : \{ opacity: 0, transform: "translateX\(-20px\)" \}\}/,
   );
   assert.match(
     source,
@@ -65,7 +67,7 @@ test("restaura el contenido principal y filtros sin animacion al volver atras", 
   );
   assert.match(
     source,
-    /initial=\{staticChrome \? false : \{ opacity: 0, y: 10 \}\}/,
+    /initial=\{staticChrome \? false : \{ opacity: 0, transform: "translateY\(10px\)" \}\}/,
   );
   assert.match(
     source,

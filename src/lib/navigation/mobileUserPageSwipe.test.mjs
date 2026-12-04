@@ -67,7 +67,7 @@ test("la captura global replica el gesto de Perfil, también en fichas de usuari
   assert.match(navigation, /detailsSequence\?\.previous/);
   assert.match(navigation, /router\.push\(destination\)/);
   assert.match(layout, /<MobileUserPageSwipeNavigation>/);
-  assert.match(lists, /<Swiper\s+data-mobile-page-swipe-ignore/);
+  assert.match(lists, /<Swiper\b[^>]*?\sdata-mobile-page-swipe-ignore/);
   assert.match(detailsTabs, /"data-mobile-page-swipe-ignore": ""/);
   assert.equal(
     (traktEpisodesModal.match(/data-mobile-page-swipe-ignore/g) || []).length,

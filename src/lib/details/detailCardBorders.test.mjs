@@ -34,12 +34,16 @@ test("premios conserva su elevación y vídeos limita el hover a la imagen", () 
   const awardCard = awardCardSource.slice(
     awardCardSource.indexOf("function AwardCard"),
   );
+  // Las tarjetas de la banda sonora van con `key={track.id}` (antes
+  // `${id}-soundtrack-…`); sin el marcador el corte se iba hasta el final.
+  const soundtrackStart = detailsClient.indexOf("key={track.id}");
+  assert.ok(soundtrackStart > 0, "no se localizan las tarjetas de la banda sonora");
   const videoCards = detailsClient.slice(
     detailsClient.indexOf("SECCIÓN: TRÁILER Y VÍDEOS"),
-    detailsClient.indexOf("key={`${id}-soundtrack-"),
+    soundtrackStart,
   );
   const soundtrackCards = detailsClient.slice(
-    detailsClient.indexOf("key={`${id}-soundtrack-"),
+    soundtrackStart,
     detailsClient.indexOf('id="section-sentiment"'),
   );
 
@@ -51,9 +55,11 @@ test("premios conserva su elevación y vídeos limita el hover a la imagen", () 
   assert.match(awardCard, /group-hover:scale-110/);
   assert.doesNotMatch(videoCards, /hover:-translate-y-1/);
   assert.doesNotMatch(videoCards, /hover:brightness-110/);
-  assert.match(videoCards, /group-hover:scale-\[1\.05\]/);
+  // El zoom de la imagen es `.sv-crisp-zoom` (1.05 por defecto): maquetada
+  // ampliada y en reposo a 1/zoom, para que no se vea borrosa al crecer.
+  assert.match(videoCards, /sv-crisp-zoom group-hover:scale-100/);
   assert.match(videoCards, /group-hover:scale-105/);
-  assert.match(soundtrackCards, /group-hover:scale-\[1\.05\]/);
+  assert.match(soundtrackCards, /sv-crisp-zoom group-hover:scale-100/);
   assert.match(soundtrackCards, /group-hover:scale-105/);
   assert.doesNotMatch(videoCards, /hover:after:shadow-\[inset/);
 });

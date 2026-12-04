@@ -23,12 +23,16 @@ test("las filas tardías reservan su hueco en vez de aparecer de golpe", async (
   // Un `&&` monta la fila solo cuando hay dato: no hay hueco reservado y el
   // contenido de debajo salta. Tiene que ser un ternario con rama de reserva.
   assert.doesNotMatch(modal, /\{hasProviders && \(/);
-  assert.equal((modal.match(/\{hasProviders \? \(/g) || []).length, 2);
-  assert.equal(
-    (modal.match(/!data\.providersResolved \? \(/g) || []).length,
-    2,
-    "las dos filas de plataformas (episodio y película/serie) deben reservar hueco",
+  // Las plataformas ya no son una fila que aparece al llegar el dato: son una
+  // tesela/píldora fija «Plataformas» del marcador (siempre montada, misma
+  // huella) que abre ExternalLinksModal, el cual muestra la carga con
+  // `loading={!data.providersResolved}`. Así no hay nada que empuje lo de debajo.
+  assert.doesNotMatch(modal, /\{hasProviders \? \(/);
+  assert.ok(
+    (modal.match(/label="Plataformas"/g) || []).length >= 2,
+    "las plataformas deben seguir en la tesela del marcador y en la fila de píldoras del teléfono",
   );
+  assert.match(modal, /mode="platforms"\s+loading=\{!data\.providersResolved\}/);
 
   assert.doesNotMatch(modal, /\{data\.awards && \(/);
   assert.match(modal, /\{data\.awards \? \(/);
@@ -56,10 +60,22 @@ test("`providersResolved` se marca SIEMPRE, no solo si hay plataformas", async (
   // En un `finally`: si se marcara solo en el camino feliz, los títulos sin
   // plataformas (o con la consulta caída) se quedarían con el hueco para
   // siempre -- que es peor que el salto original.
+  //
+  // Rama de episodio: `finally`. Rama de película/serie: espera a las dos
+  // consultas (JustWatch y Plex) con Promise.all; cada tarea atrapa sus propios
+  // errores, así que el Promise.all no puede rechazar y la marca llega siempre.
   assert.match(
     hook,
-    /\} finally \{\s*if \(!cancelled\) \{\s*setData\(\(prev\) => \(\{ \.\.\.prev, providersResolved: true \}\)\);/,
+    /\} finally \{\s*if \(!cancelledEp\) \{\s*setData\(\(prev\) => \(\{ \.\.\.prev, providersResolved: true \}\)\);/,
   );
+  assert.match(
+    hook,
+    /Promise\.all\(\[streamingTask, plexTask\]\)\.then\(\(\) => \{\s*if \(!cancelled\) \{\s*setData\(\(prev\) => \(\{ \.\.\.prev, providersResolved: true \}\)\);/,
+  );
+  for (const task of ["streamingTask", "plexTask"]) {
+    const body = hook.match(new RegExp(`const ${task} = \\(async \\(\\) => \\{\\s*try \\{[\\s\\S]*?\\} catch \\{[\\s\\S]*?\\}\\s*\\}\\)\\(\\);`))?.[0];
+    assert.ok(body, `${task} debe atrapar sus errores para no romper el Promise.all`);
+  }
 });
 
 test("la señal de premios cubre las dos salidas del efecto de OMDb", async () => {
@@ -96,11 +112,13 @@ test("el marcador nace con su alto final, sin esperar a las stats de Trakt", asy
   // El pie de estadísticas se montaba solo al llegar los números: el panel
   // crecía y empujaba hacia abajo las pestañas.
   assert.match(panel, /pending = false,/);
-  assert.match(panel, /if \(!hasStats && !pending\) return null;/);
+  // Las condiciones de salida ganaron casos (stats propias y contenido a la
+  // derecha), pero `pending` sigue impidiendo que el pie se desmonte.
+  assert.match(panel, /if \(!hasCustomStats && !hasStats && !pending && !showTrailing\) return null;/);
   // Y el panel entero debe montarse aunque aún no haya nada más que el hueco.
   assert.match(
     panel,
-    /if \(!hasToolbar && !hasStats && !statsPending && !children\) return null;/,
+    /if \(!hasToolbar && !hasStats && !hasCustomStats && !statsPending && !statsTrailing && !children\) return null;/,
   );
   assert.match(panel, /pending=\{statsPending\}/);
 

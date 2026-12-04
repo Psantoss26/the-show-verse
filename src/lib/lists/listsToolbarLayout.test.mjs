@@ -8,10 +8,15 @@ const listsPage = readFileSync(
 );
 
 test("sincronizar se muestra como acción liquid glass junto al título", () => {
+  // La cabecera es <UserPageHeading> (sin los comentarios Header / Filtros
+  // Sticky de antes): el botón va en su prop `actions`, junto al título.
+  const headerStart = listsPage.indexOf("<UserPageHeading");
   const header = listsPage.slice(
-    listsPage.indexOf("{/* Header */}"),
-    listsPage.indexOf("{/* Filtros Sticky */}"),
+    headerStart,
+    listsPage.indexOf("{/* Tarjetas de información a la altura del título", headerStart),
   );
+  assert.ok(headerStart >= 0 && header.length > 0, "no se localiza la cabecera");
+  assert.match(header, /actions=\{/);
 
   assert.match(header, /<LiquidButton[\s\S]*?onClick={handleRefresh}/);
   assert.match(header, /title="Sincronizar listas"/);

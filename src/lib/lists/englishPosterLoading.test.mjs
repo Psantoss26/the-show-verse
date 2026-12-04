@@ -25,7 +25,9 @@ test("las parrillas de listas no revelan el artwork persistido durante la resolu
 });
 
 test("las tarjetas usan un placeholder neutro hasta que llega el póster inglés", () => {
-  assert.match(listPosterCard, /function TmdbPoster\(\{ posterPath, alt, loading = false, onError \}\)/);
+  assert.match(listPosterCard, /function TmdbPoster\(\{ posterPath, alt, loading = false, onError(?:, [^}]*)? \}\)/);
   assert.match(listPosterCard, /animate-pulse bg-zinc-900/);
-  assert.match(listPosterCard, /loading=\{posterLoading\}/);
+  // Desde que la tarjeta respeta la portada elegida por el usuario
+  // (2026-10-29), espera también a esa y no a la inglesa si ya hay una propia.
+  assert.match(listPosterCard, /loading=\{\(posterLoading \|\| ownPosterPending\) && !ownPoster\}/);
 });

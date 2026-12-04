@@ -13,12 +13,16 @@ test("claves de título: solo movie/tv con id numérico", () => {
   assert.equal(titleMetaKey("movie", null), null);
 });
 
+const pick = ({ genres, runtime, year }) => ({ genres, runtime, year });
+
 test("película: dos primeros géneros y duración", () => {
   const meta = pickTitleMeta(
     { genres: [{ name: "Acción" }, { name: "Ciencia ficción" }, { name: "Drama" }], runtime: 136, release_date: "1999-03-30" },
     "movie",
   );
-  assert.deepEqual(meta, { genres: ["Acción", "Ciencia ficción"], runtime: 136, year: "1999" });
+  // Desde los filtros avanzados (2026-11) pickTitleMeta también devuelve ids de
+  // género, nota, votos, idioma y estado; aquí solo se comprueba lo de la ficha.
+  assert.deepEqual(pick(meta), { genres: ["Acción", "Ciencia ficción"], runtime: 136, year: "1999" });
 });
 
 test("serie: géneros de TV traducidos y duración del episodio", () => {
@@ -26,11 +30,20 @@ test("serie: géneros de TV traducidos y duración del episodio", () => {
     { genres: [{ name: "Sci-Fi & Fantasy" }, { name: "Drama" }], episode_run_time: [], last_episode_to_air: { runtime: 47 }, first_air_date: "2011-04-17" },
     "tv",
   );
-  assert.deepEqual(meta, { genres: ["Ciencia ficción y fantasía", "Drama"], runtime: 47, year: "2011" });
+  assert.deepEqual(pick(meta), { genres: ["Ciencia ficción y fantasía", "Drama"], runtime: 47, year: "2011" });
 });
 
 test("sin duración ni géneros", () => {
-  assert.deepEqual(pickTitleMeta({ runtime: 0 }, "movie"), { genres: [], runtime: null, year: "" });
+  assert.deepEqual(pickTitleMeta({ runtime: 0 }, "movie"), {
+    genres: [],
+    runtime: null,
+    year: "",
+    genreIds: [],
+    voteAverage: null,
+    voteCount: null,
+    originalLanguage: null,
+    status: null,
+  });
 });
 
 test("formato de duración", () => {

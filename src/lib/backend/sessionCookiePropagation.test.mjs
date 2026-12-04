@@ -19,6 +19,27 @@ async function findRouteFiles(directory) {
   return nested.flat();
 }
 
+// Las rutas pueden delegar la respuesta en un ayudante propio del directorio
+// (p. ej. admin/respond.js o streaming/detections/respond.js, que llaman a
+// setBackendAuthCookies). Cuenta como propagación si la ruta o alguno de los
+// módulos que importa con ruta relativa escribe las cookies.
+async function propagatesAuthCookies(routeFile, source) {
+  if (source.includes("setBackendAuthCookies(")) return true;
+  for (const match of source.matchAll(/from\s+"(\.{1,2}\/[^"]+)"/g)) {
+    const base = path.resolve(path.dirname(routeFile), match[1]);
+    for (const candidate of [base, `${base}.js`, path.join(base, "index.js")]) {
+      try {
+        const helper = await readFile(candidate, "utf8");
+        if (helper.includes("setBackendAuthCookies(")) return true;
+        break;
+      } catch {
+        // Probar la siguiente extensión.
+      }
+    }
+  }
+  return false;
+}
+
 test("every API route that refreshes backend auth propagates the new cookies", async () => {
   const routeFiles = await findRouteFiles(apiDirectory);
   const offenders = [];
@@ -27,7 +48,7 @@ test("every API route that refreshes backend auth propagates the new cookies", a
     const source = await readFile(routeFile, "utf8");
     if (
       source.includes("backendFetchJson(") &&
-      !source.includes("setBackendAuthCookies(")
+      !(await propagatesAuthCookies(routeFile, source))
     ) {
       offenders.push(path.relative(apiDirectory, routeFile));
     }

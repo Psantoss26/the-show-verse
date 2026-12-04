@@ -2,19 +2,16 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-test("el selector de vistas de temporada usa el cristal de las secciones sin bordes", async () => {
+// Hasta 2026-10-29 la temporada tenía un selector de vistas (Lista / Rejilla)
+// con el cristal de las secciones. Se quitó: hay UNA sola vista, un episodio
+// por fila con <EpisodeCard>. Lo que se comprueba es que el selector no vuelva
+// a medias (sin cristal, con bordes) por una restauración parcial.
+test("la temporada tiene una sola vista de episodios, sin selector", async () => {
   const source = await readFile(
     new URL("../../components/SeasonDetailsClient.jsx", import.meta.url),
     "utf8",
   );
-  const selector = source.slice(
-    source.indexOf('aria-label="Modo de vista de episodios"'),
-    source.indexOf("{episodes.length === 0", source.indexOf('aria-label="Modo de vista de episodios"')),
-  );
 
-  assert.match(source, /LIQUID_GLASS_BAR, LIQUID_GLASS_CARD/);
-  assert.match(selector, /LIQUID_GLASS_BAR/);
-  assert.match(selector, /<LiquidGlassOpticalLayers \/>/);
-  assert.doesNotMatch(selector, /\bborder(?:-|["\s])/);
-  assert.match(selector, /focus-visible:outline/);
+  assert.doesNotMatch(source, /aria-label="Modo de vista de episodios"/);
+  assert.match(source, /<EpisodeCard\b/);
 });

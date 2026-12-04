@@ -61,7 +61,13 @@ test("el fondo llega bajo la barra superior y la lateral, como en las páginas d
   );
   // La misma capa que Favoritos: fija a toda la ventana, no dentro del hueco
   // de la página (que empieza bajo la barra superior y junto a la lateral).
-  assert.match(favorites, /fixed inset-0 pointer-events-none overflow-hidden z-0/);
+  // Favoritos pinta la capa con el componente compartido UserPageBackdrop.
+  assert.match(favorites, /<UserPageBackdrop\b/);
+  const userPageBackdrop = await readFile(
+    new URL("../../components/ui/UserPageBackdrop.jsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(userPageBackdrop, /fixed inset-0 pointer-events-none overflow-hidden z-0/);
   assert.match(assistant, /pointer-events-none fixed inset-0 z-0/);
   assert.doesNotMatch(assistant, /absolute inset-0 -z-10 bg-\[radial-gradient/);
   // Degradados en % de la ventana, no manchas con ancho máximo: con

@@ -33,6 +33,9 @@ test("Biblioteca muestra tipo y resolución en un indicador hover liquid glass",
   assert.match(source, /sv-card-sheen/);
   assert.match(source, /lg:hover:shadow-amber-900\/20/);
   assert.doesNotMatch(source, /group-hover:shadow-\[inset_0_0_0_2\.5px/);
-  assert.match(source, /zIndex: 100/);
+  // La tarjeta en hover queda por encima de sus vecinas: antes con un
+  // `zIndex: 100` en línea; ahora con HoverExpandCard y z por clases.
+  assert.match(source, /<HoverExpandCard/);
+  assert.match(source, /focus-within:z-\[40\] hover:z-\[50\]/);
   assert.doesNotMatch(source, /bg-gradient-to-t from-black\/90/);
 });

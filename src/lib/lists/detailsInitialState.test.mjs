@@ -67,7 +67,9 @@ test("las tres fichas de lista restauran la caché tras hidratar y antes de pint
 
   for (const source of sources) {
     assert.match(source, /useIsHistoryNavigation\(\)/);
-    assert.match(source, /useClientLayoutEffect/);
+    // useRevealSkippedLayoutEffect sustituyó a useClientLayoutEffect: sigue siendo
+    // un layout effect solo de cliente (y además no se repite al revelar la pantalla).
+    assert.match(source, /useRevealSkippedLayoutEffect\(\(\) => \{\s*if \(!isBackNav\) return/);
     assert.match(source, /if \(!isBackNav\) return/);
   }
 });

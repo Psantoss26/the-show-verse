@@ -6,11 +6,15 @@ import {
   mergeHistoryTopSnapshot,
   selectHistoryCacheEnvelope,
 } from "./historyCacheSnapshot.js";
-import {
+import "../testing/registerPathAlias.mjs";
+
+// optimisticListCache.js importa con el alias "@/…": se carga tras registrar
+// el resolutor del alias.
+const {
   cacheAddHistory,
   cacheRemoveHistory,
   cacheRemoveHistoryItem,
-} from "./optimisticListCache.js";
+} = await import("./optimisticListCache.js");
 
 const HISTORY_CACHE_KEY = "showverse:history:items:v4";
 

@@ -24,8 +24,11 @@ test("las portadas agrupadas dejan una parte visible de cada elemento", async ()
     source.indexOf("// Lo usan tanto el drawer del calendario", source.indexOf("function CalendarWithPosters")),
   );
 
-  assert.match(calendarView, /const stackCardWidth = visiblePosterCount > 1 \? "58%" : "100%"/);
-  assert.match(calendarView, /const stackStepX =/);
+  // Desde 2026-10 cada portada conserva el tamaño de una tarjeta individual
+  // (ya no se estrecha al 58 %); lo que deja ver cada elemento es el
+  // desplazamiento horizontal repartido entre las portadas de la pila.
+  assert.match(calendarView, /const stackCardWidth = "100%"/);
+  assert.match(calendarView, /const stackStepX =\s*visiblePosterCount > 1\s*\? 42 \/ \(visiblePosterCount - 1\)/);
   assert.match(calendarView, /left: `\$\{idx \* stackStepX\}%`/);
   assert.match(calendarView, /height: stackCardHeight/);
   assert.doesNotMatch(calendarView, /idx \* 1\.5px/);

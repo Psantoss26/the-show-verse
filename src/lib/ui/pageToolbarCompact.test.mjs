@@ -241,6 +241,7 @@ test("la barra se compacta midiendo lo que piden sus piezas", async () => {
   // anchos finales se leen todos antes de arrancar ninguna animación.
   assert.match(hook, /animateNext = true;\s*\n\s*updateNow\(\);/);
   assert.match(hook, /const targets = children\.map\(/);
-  assert.match(hook, /child\.animate\(\[keyframe\(from\), keyframe\(to\)\], options\)/);
+  // Cada pieza anima su ancho y su margen izquierdo.
+  assert.match(hook, /child\.animate\(\s*\[keyframe\(from, fromMargin\), keyframe\(to, toMargin\)\],\s*options/);
   assert.match(hook, /prefers-reduced-motion: reduce/);
 });

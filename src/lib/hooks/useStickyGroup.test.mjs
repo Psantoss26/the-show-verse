@@ -19,7 +19,11 @@ function harness() {
     cancelAnimationFrame: (key) => frames.delete(key),
     ResizeObserver: class {
       constructor(callback) { this.callback = callback; }
-      observe(node) { node.resize = this.callback; }
+      // Like the real observer, each notification carries the border-box size:
+      // the hook reads the height from the entry, not from the DOM.
+      observe(node) {
+        node.resize = () => this.callback([{ borderBoxSize: [{ blockSize: node.offsetHeight }] }]);
+      }
       disconnect() {}
     },
     window: {
@@ -75,6 +79,8 @@ test("scroll events share a single frame and update only on docking changes", ()
 test("compacting preserves the expanded footprint and undocking allows resize", () => {
   const h = harness();
   const node = h.mount();
+  // The first notification arrives right after observe(), before first paint.
+  node.firstElementChild.resize(); h.flush();
   assert.equal(node.style.minHeight, "88px");
   node.top = 136;
   h.listeners.get("scroll")(); h.flush();

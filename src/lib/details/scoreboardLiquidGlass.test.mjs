@@ -115,9 +115,11 @@ test("cada tarjeta de DetailsInfoTabs comparte el acabado del Scoreboard", async
   // Las tarjetas van SIN sombra y los paneles CON ella, y no es un descuido:
   // apiladas en la columna móvil, las sombras rellenaban los huecos y el grupo
   // se leía como un bloque oscuro (medido: 106 -> 73 de luminancia en el hueco).
+  // Desde 2026-11-01 la tarjeta de Sinopsis de DetailsInfoTabs también va sin
+  // sombra exterior, como Detalles y Producción: la variante _CARD.
   assert.match(
     infoTabs,
-    /rounded-2xl \$\{LIQUID_GLASS_SURFACE\}[\s\S]*?<LiquidGlassOpticalLayers/,
+    /rounded-2xl \$\{LIQUID_GLASS_SURFACE_CARD\}[\s\S]*?<LiquidGlassOpticalLayers/,
   );
   assert.match(awardsPanel, /rounded-2xl[\s\S]*?\$\{LIQUID_GLASS_SURFACE\}/);
   assert.match(awardsPanel, /<LiquidGlassOpticalLayers \/>/);
@@ -181,7 +183,13 @@ test("el liquid glass no hereda opacidad de las animaciones de carga", async () 
   // Las variantes del panel viven en su módulo compartido (también las usa el
   // panel de temporada/episodio).
   const panelMotion = await readFile(detailPanelMotionPath, "utf8");
-  assert.match(panelMotion, /hidden: \{ opacity: 1, y: 86, scale: 0\.965 \}/);
+  // Desde 2026-10-30 entra deslizando el transform completo (WAAPI) en vez del
+  // muelle y/scale; lo que importa aquí sigue igual: al abrir, opacidad 1. Solo
+  // el cambio dentro de la pila de previews (`switching`) funde.
+  assert.match(
+    panelMotion,
+    /createPanelVariants = \(reduceMotion\) => \(\{\s*hidden: \(switching\) => \(\{\s*opacity: switching && !reduceMotion \? 0 : 1,/,
+  );
   // NI el cristal NI su contenido entran con opacidad.
   //
   // Antes se animaba solo el contenido para que el cristal no heredara el
@@ -243,8 +251,15 @@ test("la barra cede por partes al estrecharse, en un orden definido", async () =
     css,
     /@container detail-scoreboard \(width < 40rem\)[\s\S]*?\.optionalScore \{\s*\n\s*display: none;/,
   );
-  // Aplicado a Rotten Tomatoes, Metacritic y Letterboxd, y solo a ellas.
-  assert.equal((panel.match(/styles\.optionalScore\b/g) || []).length, 3);
-  // Letterboxd sustituye a Metacritic: nunca salen las dos.
-  assert.match(panel, /scoreSlot\(\s*lb \? null : mc,/);
+  // Aplicado a Rotten Tomatoes, Metacritic y Letterboxd, y solo a ellas: la
+  // clase vive en `optionalWrapClass`, que solo usan esas tres.
+  assert.equal((panel.match(/styles\.optionalScore\b/g) || []).length, 1);
+  assert.match(panel, /const optionalWrapClass = [\s\S]*?styles\.optionalScore/);
+  assert.deepEqual(
+    [...panel.matchAll(/optionalWrapClass\("(\w+)"/g)].map((m) => m[1]),
+    ["rt", "mc", "lb"],
+  );
+  // Letterboxd sustituye a Metacritic: nunca salen las dos (salvo en el
+  // marcador del teléfono, si el usuario eligió Metacritic en Ajustes).
+  assert.match(panel, /scoreSlot\(\s*"mc",\s*lb && !onPhone\("mc"\) \? null : mc,/);
 });

@@ -13,10 +13,13 @@ test("las tres fuentes se muestran en un selector segmentado con iconos", () => 
   assert.match(listsPage, /label: "Comunidad"[\s\S]*?Icon: Users/);
   assert.match(listsPage, /label: "Colecciones"[\s\S]*?Icon: Layers/);
   assert.match(listsPage, /aria-pressed={active}/);
+  // En escritorio cada sección muestra su título, no solo la activa (como en
+  // el resto de menús de secciones); en móvil, solo iconos.
   assert.match(
     listsPage,
-    /active && \([\s\S]*?<span className="hidden[^"]*lg:inline[^"]*">\s*{label}\s*<\/span>/,
+    /<Icon className="h-4 w-4 shrink-0" \/>[\s\S]{0,120}?<span className="hidden[^"]*lg:inline[^"]*">\s*{label}\s*<\/span>/,
   );
+  assert.doesNotMatch(listsPage, /active && \(\s*<span className="hidden[^"]*lg:inline/);
 });
 
 test("el selector de fuente está junto al buscador (en móvil, entre el buscador y el menú) y ya no existe el filtro FUENTE", () => {

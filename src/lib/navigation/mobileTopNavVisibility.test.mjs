@@ -14,11 +14,11 @@ test("el navbar móvil deja el asistente en el menú y ya no enlaza Recomendacio
 
   assert.match(
     mobileNavbar,
-    /aria-label="Abrir menú"[\s\S]*?<MenuIcon className="w-6 h-6"/,
+    /aria-label=\{t\("open_menu", "Abrir menú"\)\}[\s\S]*?<Menu className="h-6 w-6"/,
   );
   assert.match(
     mobileNavbar,
-    /className="p-2 rounded-full text-white hover:bg-white\/10 transition-colors"[\s\S]*?aria-label="Abrir menú"/,
+    /aria-controls="mobile-navigation-drawer"[\s\S]*?aria-haspopup="dialog"/,
   );
   assert.doesNotMatch(navbar, /href="\/recommendations"/);
   assert.doesNotMatch(mobileNavbar, /WatchNextAssistant/);

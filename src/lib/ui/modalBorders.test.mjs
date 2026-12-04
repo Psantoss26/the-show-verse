@@ -117,7 +117,10 @@ test("los separadores y el estado vacío se conservan", async () => {
   const historial = await leer("trakt/TraktWatchedModal");
 
   assert.match(historial, /border-t border-white\/\d+/);
-  assert.match(historial, /border-dashed/);
+  // El estado vacío sigue ahí, pero sin contorno discontinuo (quitado en
+  // bedefc5ec, en línea con los modales sin bordes).
+  assert.match(historial, /!items\.length \? \(\s*<div className="flex flex-col items-center justify-center rounded-3xl bg-white\/5/);
+  assert.doesNotMatch(historial, /border-dashed/);
 });
 
 test("las tarjetas del modal rápido no dibujan un anillo al pasar por encima", async () => {
@@ -138,7 +141,8 @@ test("las tarjetas del modal rápido conservan respuesta al hover", async () => 
   const modal = await leer("dashboard/DetailModal");
 
   for (const señal of [
-    /group-hover:scale-105/, // Títulos similares: la imagen crece
+    // Títulos similares: la imagen crece (zoom nítido de .sv-crisp-zoom).
+    /sv-crisp-zoom[^"`]*group-hover:scale-100/,
     /group-hover:grayscale-0/, // Reparto: la foto recupera color
   ]) {
     assert.match(modal, señal, `falta la respuesta al hover ${señal}`);

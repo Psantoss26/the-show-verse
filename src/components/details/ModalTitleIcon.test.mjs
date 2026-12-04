@@ -16,7 +16,8 @@ const MODALS = [
   ["./AddToListModal.jsx", /<ModalTitleIcon icon=\{ListVideo\} tone="purple"/],
   ["../StarRating.jsx", /<ModalTitleIcon icon=\{Star\} tone="yellow"/],
   ["../trakt/TraktWatchedModal.jsx", /<ModalTitleIcon icon=\{Eye\} tone="green"/],
-  ["../trakt/TraktEpisodesWatchedModal.jsx", /<ModalTitleIcon icon=\{Eye\} tone="green"/],
+  // Aquí las props van en varias líneas (lleva además className row-span-*).
+  ["../trakt/TraktEpisodesWatchedModal.jsx", /<ModalTitleIcon\s+icon=\{Eye\}\s+tone="green"/],
 ];
 
 for (const [path, pattern] of MODALS) {
