@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 import {
   SHARED_GLASS_ATTR,
   SHARED_GLASS_BLUR,
   SHARED_GLASS_EMPTY_MASK,
-  buildMaskImage,
+  buildClipPath,
   piecesBounds,
 } from "@/lib/ui/sharedGlassBlur";
 
@@ -20,9 +20,9 @@ const CANDIDATES = `[class*="backdrop-blur-[7px]"]`;
 // `layerRef` es una capa `.sv-shared-glass-layer` colocada ANTES de las piezas
 // (se pinta debajo). Una pieza entra en la capa cuando:
 //   - su `--tw-backdrop-blur` es `blur(7px)` (las de otro radio siguen solas);
-//   - no está dentro de algo sticky/fixed (se movería respecto a la máscara);
+//   - no está dentro de algo sticky/fixed (se movería respecto al recorte);
 //   - ni ella ni sus antepasados se están animando (entradas, pulsación): la
-//     máscara se mide quieta y no se actualiza por fotograma;
+//     el recorte se mide quieta y no se actualiza por fotograma;
 //   - se ve: ni `visibility: hidden` ni opacidad 0 en ella o un antepasado.
 //     Las piezas que el scroll revela (marcador, pestañas, píldoras de la
 //     ficha móvil) esperan ocultas: contadas, la capa pintaba su hueco
@@ -31,17 +31,26 @@ const CANDIDATES = `[class*="backdrop-blur-[7px]"]`;
 //     desenfoque, cuyo primer fotograma la WebView pinta sin fondo: el
 //     parpadeo del cristal al hacer scroll. Ocultas conservan el suyo y entran
 //     en la capa cuando acaba la entrada.
-// Al entrar, primero aparece su hueco en la máscara y DOS fotogramas después
-// la pieza suelta su propio desenfoque: la WebView pinta sin fondo el primer
-// fotograma de un backdrop-filter nuevo, y así nunca se ve la pieza sin
-// desenfocar. Al salir (empieza a animarse, desaparece), recupera el suyo en
-// el acto.
+// Al entrar, su hueco en la capa (un `clip-path`, que se aplica en el mismo
+// fotograma) y la pérdida de su propio desenfoque van juntos: ni un fotograma
+// con los dos (el filtro dos veces, más saturado) ni sin ninguno. Al salir
+// (empieza a animarse, desaparece), recupera el suyo en el acto.
+//
+// Una pieza dentro de un `[data-sv-glass-scope]` de la raíz es de la capa de
+// ese ámbito, no de esta: el panel de pestañas de la ficha lleva la suya,
+// que se desliza con él al cambiar de pestaña, y sus tarjetas no tienen que
+// salir de la capa (y volver) en cada cambio.
+//
+// Se engancha en un efecto de diseño: un panel recién montado mide en el
+// mismo fotograma y sus piezas nunca se pintan con su propio desenfoque (el
+// primer fotograma de un backdrop-filter nuevo la WebView lo pinta sin
+// fondo).
 //
 // La capa NUNCA se oculta con `display: none`: sin piezas se queda montada con
 // una máscara transparente (SHARED_GLASS_EMPTY_MASK). Crear su backdrop-filter
 // a mitad de la apertura hacía que la WebView volviera a rasterizar la portada.
 export function useSharedGlassBlur(rootRef, layerRef, deps = [], options) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = rootRef.current;
     const layer = layerRef.current;
     if (!root || !layer) return undefined;
@@ -82,6 +91,8 @@ function isOwnBlurTransition(property) {
 // (details/MobileDetailsHero, DetailsClient). Cambian la visibilidad de piezas
 // sin tocar el DOM ni el tamaño: sin vigilarlos, con movimiento reducido (sin
 // animaciones que avisen) una pieza revelada no entraba nunca en la capa.
+const SCOPE_SELECTOR = "[data-sv-glass-scope]";
+
 const REVEAL_ATTRIBUTES = [
   "data-mobile-reveal",
   "data-mobile-reveal-stats",
@@ -106,7 +117,6 @@ export function attachSharedGlassBlur(
   layer.style.backdropFilter = usesTailwindBlur && filter === blur ? "" : filter;
 
   let frame = 0;
-  let armFrame = 0;
   let disposed = false;
   const watched = new WeakSet();
 
@@ -129,6 +139,13 @@ export function attachSharedGlassBlur(
   const hideLayer = () => {
     layer.style.maskImage = SHARED_GLASS_EMPTY_MASK;
     layer.style.webkitMaskImage = SHARED_GLASS_EMPTY_MASK;
+    layer.style.clipPath = "";
+  };
+
+  // De la capa de un ámbito interior (ver arriba).
+  const isInOtherScope = (el) => {
+    const scope = el.closest(SCOPE_SELECTOR);
+    return Boolean(scope && scope !== root && root.contains(scope));
   };
 
   const measure = () => {
@@ -159,6 +176,7 @@ export function attachSharedGlassBlur(
       const pieceGroup = el.getAttribute(SHARED_GLASS_ATTR);
       // De otra capa enganchada a la misma raíz.
       if (pieceGroup !== null && pieceGroup !== group) continue;
+      if (isInOtherScope(el)) continue;
       const shared = pieceGroup === group;
       if (!shared) {
         const own = usesTailwindBlur
@@ -202,22 +220,12 @@ export function attachSharedGlassBlur(
     s.top = `${bounds.top - parentRect.top - parent.clientTop}px`;
     s.width = `${bounds.width}px`;
     s.height = `${bounds.height}px`;
-    const mask = buildMaskImage(rects, bounds);
-    s.maskImage = mask;
-    s.webkitMaskImage = mask;
+    s.clipPath = buildClipPath(rects, bounds);
+    s.maskImage = "none";
+    s.webkitMaskImage = "none";
 
-    const pending = pieces.filter((p) => !p.shared).map((p) => p.el);
-    if (pending.length) {
-      cancelAnimationFrame(armFrame);
-      armFrame = requestAnimationFrame(() => {
-        armFrame = requestAnimationFrame(() => {
-          armFrame = 0;
-          if (disposed) return;
-          for (const el of pending) {
-            if (el.isConnected) el.setAttribute(SHARED_GLASS_ATTR, group);
-          }
-        });
-      });
+    for (const { el, shared } of pieces) {
+      if (!shared) el.setAttribute(SHARED_GLASS_ATTR, group);
     }
   };
 
@@ -230,9 +238,13 @@ export function attachSharedGlassBlur(
   const onMotionStart = (event) => {
     if (isOwnBlurTransition(event.propertyName)) return;
     const target = event.target;
+    // La raíz que se mueve entera (el panel de pestañas al entrar) lleva la
+    // capa consigo: sus piezas no se salen de su hueco.
+    if (target === root) return;
     if (target instanceof Element) {
-      if (target.hasAttribute(SHARED_GLASS_ATTR)) target.removeAttribute(SHARED_GLASS_ATTR);
-      for (const el of target.querySelectorAll(`[${SHARED_GLASS_ATTR}]`)) {
+      // Solo las piezas de ESTA capa: las de un ámbito interior son de la suya.
+      if (target.matches(sharedSelector)) target.removeAttribute(SHARED_GLASS_ATTR);
+      for (const el of target.querySelectorAll(sharedSelector)) {
         el.removeAttribute(SHARED_GLASS_ATTR);
       }
     }
@@ -252,12 +264,14 @@ export function attachSharedGlassBlur(
   }
   // Las entradas hechas con WAAPI no emiten eventos: un repaso al final.
   const settle = window.setTimeout(schedule, 1500);
-  schedule();
+  // Primera medida ya, no en el siguiente fotograma: enganchada desde un
+  // efecto de diseño, las piezas de un panel recién montado se pintan desde
+  // el primer fotograma dentro de la capa.
+  measure();
 
   return () => {
     disposed = true;
     cancelAnimationFrame(frame);
-    cancelAnimationFrame(armFrame);
     window.clearTimeout(settle);
     resize.disconnect();
     mutations.disconnect();

@@ -45,6 +45,20 @@ import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { LIQUID_GLASS_SURFACE_CARD } from "@/lib/ui/liquidGlass";
 import useHorizontalSwipe from "@/hooks/useHorizontalSwipe";
 import { flipCandidates, flipShifts, playFlip, readTops } from "@/lib/ui/tabPanelFlip";
+import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
+import { SHARED_GLASS_FULL_FILTER } from "@/lib/ui/sharedGlassBlur";
+
+// Cristal compartido PROPIO del panel (solo en la app de Android, ver
+// useSharedGlassBlur). Con la capa de la columna de la ficha, al entrar el
+// panel deslizándose sus tarjetas salían de ella, se pintaban con su propio
+// desenfoque y volvían: un par de fotogramas con el filtro doble (más
+// saturado) en cada cambio de pestaña. Esta capa va dentro del panel y se
+// desliza con él, así que las tarjetas no la dejan nunca.
+const PANEL_GLASS_LAYER_OPTIONS = {
+  filter: SHARED_GLASS_FULL_FILTER,
+  exact: true,
+  group: "panel",
+};
 
 // Mismo cristal sin sombra que las tarjetas de Detalles y Producción (antes
 // la sinopsis llevaba sombra exterior y se veía distinta al cambiar).
@@ -343,6 +357,9 @@ export default function DetailsInfoTabs({
   }
 
   const { containerRef, captureHeight } = useTabPanelHeight(activeTab);
+  const panelRef = useRef(null);
+  const panelGlassLayerRef = useRef(null);
+  useSharedGlassBlur(panelRef, panelGlassLayerRef, [activeTab], PANEL_GLASS_LAYER_OPTIONS);
   const changeTab = (next) => {
     captureHeight();
     setActiveTab(next);
@@ -453,9 +470,17 @@ export default function DetailsInfoTabs({
             la vez el contenedor mediría la suma y el alto daría un tirón. */}
         <div
           key={activeTab}
-          className={panelMotion.dir ? "sv-tab-panel" : undefined}
+          ref={panelRef}
+          data-sv-glass-scope=""
+          className={panelMotion.dir ? "sv-tab-panel relative" : "relative"}
           data-tab-dir={panelMotion.dir ?? undefined}
         >
+          <div
+            ref={panelGlassLayerRef}
+            aria-hidden="true"
+            className="sv-shared-glass-layer"
+            style={{ backdropFilter: SHARED_GLASS_FULL_FILTER }}
+          />
           {/* ===== TAB: SINOPSIS ===== */}
           {!synopsisBelowTabs && activeTab === "synopsis" && (
             <div key="synopsis">

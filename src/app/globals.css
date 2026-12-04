@@ -3128,6 +3128,7 @@ html[data-android-app] [data-sv-glass-shared] {
    backdrop-filter, que con solo el color seguía siendo una pasada cada una
    (cambio de pestaña en la tablet: fotograma mediano 34 → 21 ms). */
 html[data-android-app] [data-sv-glass-shared="full"],
+html[data-android-app] [data-sv-glass-shared="panel"],
 html[data-android-app] [data-sv-glass-shared="chip"] {
   backdrop-filter: none;
 }

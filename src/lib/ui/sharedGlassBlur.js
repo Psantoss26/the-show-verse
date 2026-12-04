@@ -9,7 +9,7 @@
 // toda la zona + las 21 pasadas de color → 1-1,5 %).
 //
 // Así que el desenfoque se hace UNA vez: una capa detrás de las piezas con
-// `backdrop-filter: blur(7px)` y una máscara con la forma de cada una. Las
+// `backdrop-filter: blur(7px)` recortada con la forma de cada una. Las
 // piezas se quedan con su brillo, su saturación y su tinte (los filtros de
 // color y el desenfoque conmutan), así que el cristal se ve igual.
 
@@ -79,18 +79,33 @@ export function piecesBounds(rects) {
 }
 
 /**
- * Máscara SVG (como `url("data:…")`) con un rectángulo redondeado por pieza,
- * en coordenadas relativas a `bounds`.
+ * Recorte de la capa (`clip-path: path(…)`) con un rectángulo redondeado por
+ * pieza, en coordenadas relativas a `bounds`.
+ *
+ * Antes era una máscara SVG (`mask-image: url("data:…")`), pero una imagen
+ * nueva se carga aparte y no está lista en el fotograma en que se pone: la
+ * pieza tenía que conservar su propio desenfoque dos fotogramas más, ENCIMA
+ * de su hueco ya desenfocado, y en esos fotogramas el cristal salía con el
+ * filtro dos veces (más saturado). Medido en la app (2026-12-04): el marcador
+ * y los botones al abrir cada ficha, y las tarjetas de Detalles · Producción ·
+ * Sinopsis al cambiar de pestaña. Un `path()` se aplica en el mismo fotograma,
+ * así que la pieza suelta su desenfoque a la vez que aparece su hueco.
  */
-export function buildMaskImage(rects, bounds) {
-  const w = round(bounds.width);
-  const h = round(bounds.height);
-  const shapes = rects
-    .map((r) => {
-      const rx = round(pieceCornerRadius(r.radius, r.width, r.height));
-      return `<rect x='${round(r.left - bounds.left)}' y='${round(r.top - bounds.top)}' width='${round(r.width)}' height='${round(r.height)}' rx='${rx}'/>`;
-    })
-    .join("");
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${shapes}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+export function buildClipPath(rects, bounds) {
+  const shapes = rects.map((r) => {
+    const x = round(r.left - bounds.left);
+    const y = round(r.top - bounds.top);
+    const w = round(r.width);
+    const h = round(r.height);
+    const k = round(pieceCornerRadius(r.radius, r.width, r.height));
+    if (!k) return `M${x} ${y}H${round(x + w)}V${round(y + h)}H${x}Z`;
+    const arc = (tx, ty) => `A${k} ${k} 0 0 1 ${round(tx)} ${round(ty)}`;
+    return (
+      `M${round(x + k)} ${y}H${round(x + w - k)}${arc(x + w, y + k)}` +
+      `V${round(y + h - k)}${arc(x + w - k, y + h)}` +
+      `H${round(x + k)}${arc(x, y + h - k)}` +
+      `V${round(y + k)}${arc(x + k, y)}Z`
+    );
+  });
+  return `path('${shapes.join("")}')`;
 }

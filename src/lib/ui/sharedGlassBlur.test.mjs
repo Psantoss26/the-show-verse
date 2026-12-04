@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   SHARED_GLASS_EMPTY_MASK,
-  buildMaskImage,
+  buildClipPath,
   pieceCornerRadius,
   piecesBounds,
 } from "./sharedGlassBlur.js";
@@ -25,18 +25,39 @@ test("bounds wrap every piece and are null without pieces", () => {
   );
 });
 
-test("mask has one rounded rect per piece relative to the bounds", () => {
+test("clip path has one rounded rect per piece relative to the bounds", () => {
   const rects = [
     { left: 10.123, top: 100, width: 50, height: 20, radius: "9999px" },
-    { left: 30, top: 80, width: 100, height: 10, radius: "4px" },
+    { left: 30, top: 80, width: 100, height: 10, radius: "0px" },
   ];
-  const mask = buildMaskImage(rects, piecesBounds(rects));
-  assert.match(mask, /^url\("data:image\/svg\+xml,/);
-  const svg = decodeURIComponent(mask.slice('url("data:image/svg+xml,'.length, -2));
-  assert.equal((svg.match(/<rect /g) || []).length, 2);
-  assert.match(svg, /<rect x='0' y='20' width='50' height='20' rx='10'\/>/);
-  assert.match(svg, /<rect x='19.88' y='0' width='100' height='10' rx='4'\/>/);
-  assert.match(svg, /viewBox='0 0 119.88 40'/);
+  const clip = buildClipPath(rects, piecesBounds(rects));
+  assert.match(clip, /^path\('.*'\)$/);
+  // Una figura cerrada por pieza.
+  assert.equal((clip.match(/M/g) || []).length, 2);
+  assert.equal((clip.match(/Z/g) || []).length, 2);
+  // Píldora: radio acotado a media altura (10), arranca en x + radio.
+  assert.match(clip, /M10 20H40A10 10 0 0 1 50 30/);
+  // Sin radio: rectángulo recto desplazado respecto a la caja.
+  assert.match(clip, /M19\.88 0H119\.88V10H19\.88Z/);
+});
+
+test("the layer is clipped in the same frame and tab panels own a layer", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hook = await readFile(new URL("../hooks/useSharedGlassBlur.js", import.meta.url), "utf8");
+  // Una máscara SVG llega un par de fotogramas tarde: filtro doble.
+  assert.doesNotMatch(hook, /buildMaskImage/);
+  assert.match(hook, /s\.clipPath = buildClipPath\(rects, bounds\)/);
+  assert.match(hook, /useLayoutEffect\(/);
+  assert.match(hook, /if \(isInOtherScope\(el\)\) continue;/);
+  assert.match(hook, /if \(target === root\) return;/);
+  const tabs = await readFile(
+    new URL("../../components/details/DetailsInfoTabs.jsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(tabs, /useSharedGlassBlur\(panelRef, panelGlassLayerRef, \[activeTab\], PANEL_GLASS_LAYER_OPTIONS\)/);
+  assert.match(tabs, /ref=\{panelRef\}\s+data-sv-glass-scope=""/);
+  const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /html\[data-android-app\] \[data-sv-glass-shared="panel"\],/);
 });
 
 test("the layer is never hidden with display:none (re-creating it blurs the cover)", async () => {
