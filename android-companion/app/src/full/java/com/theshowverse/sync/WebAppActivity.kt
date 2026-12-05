@@ -292,7 +292,10 @@ class WebAppActivity : AppCompatActivity() {
                 { radioEsquinaCss },
                 { if (::atras.isInitialized) atras.paginaPintada() },
                 ::cambiarBarraEstado,
-                { abierto -> modalWebAbierto = abierto },
+                { abierto ->
+                    modalWebAbierto = abierto
+                    if (::atras.isInitialized) atras.actualizar()
+                },
                 ::pedirPermisoAvisos,
                 ::abrirLoginEnAuthTab,
             ),
@@ -540,7 +543,14 @@ class WebAppActivity : AppCompatActivity() {
             vista = binding.refresh,
             fondo = binding.root,
             colorFondo = ContextCompat.getColor(this, R.color.tsv_black),
-            puedeVolver = { customView != null || web.canGoBack() },
+            // Con un modal de la web abierto, atrás siempre es de la web, sin
+            // mirar `canGoBack()`: la entrada que empuja el modal al abrirse
+            // con una pulsación larga (vista previa) llega sin activación del
+            // usuario y Chromium la marca como saltable, así que `canGoBack()`
+            // decía que no y atrás SALÍA de la app (a partir de la segunda
+            // vista previa: el aviso de la web tras soltar el dedo solo
+            // bastaba la primera vez).
+            puedeVolver = { customView != null || modalWebAbierto || web.canGoBack() },
             historial = {
                 val lista = web.copyBackForwardList()
                 FotosHistorial.Historial(
@@ -568,7 +578,13 @@ class WebAppActivity : AppCompatActivity() {
                 )
             },
             volver = {
-                if (customView != null) web.webChromeClient?.onHideCustomView() else web.goBack()
+                when {
+                    customView != null -> web.webChromeClient?.onHideCustomView()
+                    // `history.back()` desde la página no se salta entradas
+                    // saltables (`goBack()` sí): cierra el modal y no la página.
+                    modalWebAbierto -> web.evaluateJavascript("history.back()", null)
+                    else -> web.goBack()
+                }
             },
             salir = ::finish,
         )
