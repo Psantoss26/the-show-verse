@@ -1138,7 +1138,7 @@ html:not([data-avatar-boot]) .alerts-boot {
    bien para un desplazamiento vertical. */
 @keyframes sv-details-entry {
   from {
-    transform: translateY(1.25rem);
+    transform: translateY(var(--sv-details-entry-rise, 1.25rem));
   }
 
   to {
@@ -1168,6 +1168,14 @@ html:not([data-avatar-boot]) .alerts-boot {
 
 .sv-details-entry--tabs {
   animation-delay: 120ms;
+}
+
+/* Menú de secciones (DetailsSectionMenu): antes entraba con un `y: 10 -> 0` de
+   Framer, que se calcula en JS fotograma a fotograma y daba tirones con el hilo
+   ocupado por el resto de la ficha. Mismo recorrido y duración, en CSS. */
+.sv-details-entry--menu {
+  --sv-details-entry-rise: 10px;
+  animation-duration: 400ms;
 }
 
 @media (prefers-reduced-motion: reduce) {

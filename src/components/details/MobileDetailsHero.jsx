@@ -42,24 +42,33 @@ import { usePathname } from 'next/navigation'
 import { PEEK_HANDOFF_TARGET_ATTR, isPeekHandoffTarget } from '@/lib/navigation/peekHandoff'
 import { isDetailsTapShellTarget } from '@/lib/navigation/detailsTapShell'
 import { knownCoverContrastScrim, readCoverContrastScrim } from '@/lib/details/coverContrast'
+import { GLASS_GROW_ANIMATION_ID, insetBottomOf } from '@/lib/ui/sharedGlassBlur'
 
 // Modo 'compact': la barra de stats del marcador se oculta hasta el scroll
-// (con el mismo disparador que lo secundario). No con `display: none`: se
-// pliega y despliega su alto (rejilla 1fr ↔ 0fr, como MobileFiltersPanel) para
-// que el marcador crezca con suavidad. Sin `opacity`: anularía el cristal
-// (backdrop root). La pista es `minmax(0, …fr)` para que plegada mida 0 aunque
-// el scroller de dentro tenga relleno: lo que sobresale lo recorta la propia
-// fila (`overflow-hidden`).
+// (con el mismo disparador que lo secundario). No con `display: none`: la
+// rejilla de la fila pasa de una pista `minmax(0, 0fr)` (mide 0 aunque el
+// scroller de dentro tenga relleno; lo que sobresale lo recorta la propia
+// fila, `overflow-hidden`) a `minmax(0, 1fr)`. Sin `opacity`: anularía el
+// cristal (backdrop root).
+//
+// La fila cambia de alto DE GOLPE (un solo layout) y lo que se ve crecer es el
+// recorte del panel (`clip-path: inset(0 0 Npx 0 round …)`, ver
+// foldStatsPanel), que no recoloca nada. Antes se animaba `grid-template-rows`:
+// un layout de toda la ficha por fotograma, la capa compartida de cristal
+// midiéndose otra vez en cada uno y el compositor repartiendo memoria a las
+// teselas de ~300 capas que bajaban con él. Medido en la app (Android,
+// /details/movie/438631, un deslizamiento desde arriba): 4-6 LoAF de 52-66 ms
+// por pasada con la transición, 0 con el recorte.
 //
 // Desplegar y plegar NO van con la misma curva. Al desplegarse (520ms, curva
 // de hoja de iOS) la velocidad inicial es la mitad que con la de antes
-// (`0.22,1,0.36,1`): aquella crecía ~20px en el primer fotograma y medio y,
-// con el dedo subiendo la página a la vez, el borde inferior del panel daba un
-// tirón hacia abajo antes de seguir al scroll. Al plegarse (volver arriba del
+// (`0.22,1,0.36,1`): el borde inferior del panel no da un tirón hacia abajo
+// con el dedo subiendo la página a la vez. Al plegarse (volver arriba del
 // todo) se queda en 420ms, lo que dura la salida de los bloques animados
-// (`sv-mobile-reveal-out`). Las insignias de dentro entran en cascada mientras
-// se abre el hueco (`.sv-stats-unfold` en globals.css): antes la pista entera
-// bajaba 6px desde ARRIBA, a contracorriente del panel que crece hacia abajo.
+// (`sv-mobile-reveal-out`); mientras, la fila sigue abierta
+// (`data-mobile-stats-folding`) y se pliega al acabar el recorte. Las
+// insignias de dentro entran en cascada mientras se abre el hueco
+// (`.sv-stats-unfold` en globals.css).
 const MOBILE_STATS_REVEAL_ATTR = 'data-mobile-reveal-stats'
 export const MOBILE_STATS_REVEAL_BASE = [
     'max-sm:[&_[data-scoreboard-stats]]:grid max-sm:[&_[data-scoreboard-stats]]:grid-rows-[minmax(0,1fr)]',
@@ -68,15 +77,11 @@ export const MOBILE_STATS_REVEAL_BASE = [
     // vertical: a medio plegar/desplegar es más bajo que su contenido y
     // pintaba una barra de scroll vertical. Solo se desplaza en horizontal.
     'max-sm:[&_[data-scoreboard-stats]>*]:overflow-y-hidden max-sm:[&_[data-scoreboard-stats]>*]:[scrollbar-width:none]',
-    'max-sm:[&_[data-scoreboard-stats]]:transition-[grid-template-rows,border-color]',
-    'max-sm:[&_[data-scoreboard-stats]]:duration-[420ms] max-sm:[&_[data-scoreboard-stats]]:ease-[cubic-bezier(0.22,1,0.36,1)]',
-    'max-sm:[&[data-mobile-reveal-stats=shown]_[data-scoreboard-stats]]:duration-[520ms] max-sm:[&[data-mobile-reveal-stats=shown]_[data-scoreboard-stats]]:ease-[cubic-bezier(0.32,0.72,0,1)]',
-    'max-sm:motion-reduce:[&_[data-scoreboard-stats]]:transition-none',
     // Solo el contenido (cada insignia, en cascada): el cristal del panel se
     // conserva. Ver `.sv-stats-unfold` en globals.css.
     'sv-stats-unfold',
-    'max-sm:[&[data-mobile-reveal-stats=hidden]_[data-scoreboard-stats]]:grid-rows-[minmax(0,0fr)]',
-    'max-sm:[&[data-mobile-reveal-stats=hidden]_[data-scoreboard-stats]]:border-transparent',
+    'max-sm:[&[data-mobile-reveal-stats=hidden]:not([data-mobile-stats-folding])_[data-scoreboard-stats]]:grid-rows-[minmax(0,0fr)]',
+    'max-sm:[&[data-mobile-reveal-stats=hidden]:not([data-mobile-stats-folding])_[data-scoreboard-stats]]:border-transparent',
 ].join(' ')
 // La MISMA barra plegable, sin `max-sm:`, para la ficha de teléfono del drawer
 // (DetailModal en vista "mobile"): allí el viewport es el de un escritorio o
@@ -109,48 +114,54 @@ function readStatsPendingGrowth(target) {
     }
     return pending
 }
-// Un bloque revelado MIENTRAS se despliega la barra de stats queda debajo de
-// ella: su entrada lo sube y, a la vez, la barra lo empuja hacia abajo lo que
-// le falta por crecer. Con curvas y duraciones distintas (320ms frente a
-// 420ms) la suma subía de más y luego volvía a bajar unos píxeles al parar el
-// dedo. Se le añade (`composite: 'add'`, encima de su entrada) lo que aún le
-// falta por bajar, sincronizado con la transición de la barra (mismo
-// `currentTime`): así el bloque está quieto en su sitio final y solo se ve su
-// propia entrada.
-const statsHoldAnimations = new WeakMap()
-function holdBelowGrowingStats(el, statsTargets) {
-    statsHoldAnimations.get(el)?.cancel()
-    statsHoldAnimations.delete(el)
-    if (typeof el.animate !== 'function') return
-    let top = null
-    for (const target of statsTargets) {
-        for (const row of target.querySelectorAll('[data-scoreboard-stats]')) {
-            // Debajo en PANTALLA, no en el DOM: en la ficha las pestañas van
-            // antes del marcador en el código y detrás con `order`.
-            if (row.contains(el) || el.contains(row)) continue
-            top ??= el.getBoundingClientRect().top
-            if (top < row.getBoundingClientRect().top) continue
-            const transition = row
-                .getAnimations()
-                .find((animation) => animation.transitionProperty === 'grid-template-rows' && animation.playState === 'running')
-            if (!transition) continue
-            // Alto que tendrá la fila desplegada: la transición de la pista
-            // (0fr → 1fr) crece en proporción a su progreso.
-            const growth = Math.max(0, ...[...row.children].map((child) => child.scrollHeight))
-            if (!growth) continue
-            const { duration, easing } = transition.effect.getTiming()
-            const hold = el.animate(
-                [{ transform: `translateY(${growth}px)` }, { transform: 'none' }],
-                { duration, easing, composite: 'add' },
-            )
-            hold.currentTime = transition.currentTime ?? 0
-            statsHoldAnimations.set(el, hold)
-            hold.finished.then(() => {
-                if (statsHoldAnimations.get(el) === hold) statsHoldAnimations.delete(el)
-            }, () => {})
-            return
-        }
-    }
+// Recorte con el que el panel del marcador crece (o encoge) por abajo
+// mientras su barra de stats se despliega (o se pliega): ver
+// MOBILE_STATS_REVEAL_BASE. La fila ya tiene su alto final, así que lo que va
+// debajo ya está en su sitio y entra con su propia animación. Va en el panel
+// (`.sv-score-panel`, que contiene la fila), no en un antepasado suyo: un
+// `clip-path` en un antepasado sería backdrop root de su cristal. En la app,
+// la capa compartida de cristal (useSharedGlassBlur) reconoce la animación
+// por su `id` y anima su hueco con ella.
+const MOBILE_STATS_FOLDING_ATTR = 'data-mobile-stats-folding'
+const MOBILE_STATS_UNFOLD_TIMING = { duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
+const MOBILE_STATS_FOLD_TIMING = { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+const statsFoldAnimations = new WeakMap()
+function foldStatsPanel(el, shown) {
+    const row = el.querySelector('[data-scoreboard-stats]')
+    const panel = row?.closest('.sv-score-panel')
+    const previous = panel ? statsFoldAnimations.get(panel) : null
+    // Donde está el recorte ahora (a medio plegar o desplegar), antes de
+    // cancelar la animación que lo pone.
+    const from = previous ? insetBottomOf(getComputedStyle(panel).clipPath) : null
+    previous?.cancel()
+    if (panel) statsFoldAnimations.delete(panel)
+    el.removeAttribute(MOBILE_STATS_FOLDING_ATTR)
+    if (!panel || typeof panel.animate !== 'function') return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Alto de la fila desplegada (plegada, su contenido sigue midiendo eso).
+    const growth = Math.max(0, ...[...row.children].map((child) => child.scrollHeight))
+    if (!growth) return
+    // Plegar solo lo que se vio: sin animación previa ni fila abierta, nada.
+    if (!shown && previous == null && row.getBoundingClientRect().height < 1) return
+    const radius = getComputedStyle(panel).borderTopLeftRadius || '0px'
+    const inset = (px) => `inset(0px 0px ${px}px 0px round ${radius})`
+    const start = from ?? (shown ? growth : 0)
+    const end = shown ? 0 : growth
+    if (!shown) el.setAttribute(MOBILE_STATS_FOLDING_ATTR, '')
+    const animation = panel.animate(
+        { clipPath: [inset(start), inset(end)] },
+        { ...(shown ? MOBILE_STATS_UNFOLD_TIMING : MOBILE_STATS_FOLD_TIMING), fill: shown ? 'none' : 'forwards' },
+    )
+    animation.id = GLASS_GROW_ANIMATION_ID
+    statsFoldAnimations.set(panel, animation)
+    animation.finished.then(() => {
+        if (statsFoldAnimations.get(panel) !== animation) return
+        statsFoldAnimations.delete(panel)
+        // Plegado: la fila se cierra y el panel ya mide lo que enseñaba el
+        // recorte; en el mismo fotograma se quita el recorte.
+        if (!shown) el.removeAttribute(MOBILE_STATS_FOLDING_ATTR)
+        animation.cancel()
+    }, () => {})
 }
 // Envoltorio del marcador ESTRECHO (listas y colecciones, `--mobile-actions-w`)
 // en modo 'compact': al desplegarse la barra de stats crece también a los
@@ -738,7 +749,13 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
             statsTargets.forEach((el) => {
                 const value = statsVisible ? 'shown' : 'hidden'
                 if (statsVisible && !el.hasAttribute(MOBILE_STATS_ANIMATED_ATTR)) el.setAttribute(MOBILE_STATS_ANIMATED_ATTR, '')
-                if (el.getAttribute(MOBILE_STATS_REVEAL_ATTR) !== value) el.setAttribute(MOBILE_STATS_REVEAL_ATTR, value)
+                const current = el.getAttribute(MOBILE_STATS_REVEAL_ATTR)
+                if (current !== value) {
+                    // Antes de cambiar el atributo: al plegar, la fila sigue
+                    // abierta (y su recorte en marcha) en el mismo fotograma.
+                    if (current) foldStatsPanel(el, statsVisible)
+                    el.setAttribute(MOBILE_STATS_REVEAL_ATTR, value)
+                }
                 const row = el.querySelector('[data-scoreboard-stats]')
                 if (row && row.inert === statsVisible) row.inert = !statsVisible
             })
@@ -747,7 +764,6 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
             updates.forEach(({ el, current, value, visible }) => {
                 if (current !== value) {
                     el.setAttribute(MOBILE_REVEAL_ATTR, value)
-                    if (value === 'shown' && statsVisible) holdBelowGrowingStats(el, statsTargets)
                 }
                 if (el.inert === visible) el.inert = !visible
             })

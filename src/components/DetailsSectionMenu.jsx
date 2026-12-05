@@ -157,14 +157,14 @@ export default function DetailsSectionMenu({
   if (safeItems.length === 0) return null;
 
   return (
-    <motion.div
-      initial={shouldReduceMotion ? false : { y: 10 }}
-      animate={{ y: 0 }}
-      transition={{
-        duration: shouldReduceMotion ? 0 : 0.4,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className={["w-full", className].join(" ")}
+    <div
+      // Entrada en CSS (globals.css, .sv-details-entry--menu): el `y` de Framer
+      // se animaba en JS y daba tirones mientras montaba el resto de la ficha.
+      className={[
+        "w-full",
+        shouldReduceMotion ? "" : "sv-details-entry sv-details-entry--menu",
+        className,
+      ].join(" ")}
     >
       <nav className={["mx-auto w-full", maxWidthClass].join(" ")}>
         <div
@@ -318,6 +318,6 @@ export default function DetailsSectionMenu({
           </div>
         </div>
       </nav>
-    </motion.div>
+    </div>
   );
 }

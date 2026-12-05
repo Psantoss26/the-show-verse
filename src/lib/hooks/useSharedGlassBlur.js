@@ -3,10 +3,13 @@
 import { useLayoutEffect } from "react";
 
 import {
+  GLASS_GROW_ANIMATION_ID,
   SHARED_GLASS_ATTR,
   SHARED_GLASS_BLUR,
   SHARED_GLASS_EMPTY_MASK,
   buildClipPath,
+  buildGrowClipPaths,
+  insetBottomOf,
   piecesBounds,
 } from "@/lib/ui/sharedGlassBlur";
 
@@ -119,6 +122,12 @@ export function attachSharedGlassBlur(
   let frame = 0;
   let disposed = false;
   const watched = new WeakSet();
+  // Hueco animado de una pieza que crece (GLASS_GROW_ANIMATION_ID).
+  let growAnimation = null;
+  const stopGrow = () => {
+    growAnimation?.cancel();
+    growAnimation = null;
+  };
 
   const isPinned = (el) => {
     for (let p = el; p && p !== root; p = p.parentElement) {
@@ -137,6 +146,7 @@ export function attachSharedGlassBlur(
 
   // Sin piezas: la capa no deja ver nada pero conserva su caja y su capa.
   const hideLayer = () => {
+    stopGrow();
     layer.style.maskImage = SHARED_GLASS_EMPTY_MASK;
     layer.style.webkitMaskImage = SHARED_GLASS_EMPTY_MASK;
     layer.style.clipPath = "";
@@ -153,11 +163,18 @@ export function attachSharedGlassBlur(
     if (disposed) return;
 
     const animatedTargets = new Set();
+    // Piezas que crecen o encogen por abajo (ver GLASS_GROW_ANIMATION_ID):
+    // siguen en la capa y la capa anima su hueco con ellas.
+    const growing = new Map();
     for (const a of root.getAnimations({ subtree: true })) {
       if (isOwnBlurTransition(a.transitionProperty)) continue;
+      // El hueco animado de la propia capa (abajo): ni movimiento ni algo que
+      // vigilar, o cada medida lo recrearía.
+      if (a === growAnimation) continue;
       if (a.playState === "running" || a.pending) {
         const t = a.effect?.target;
-        if (t) animatedTargets.add(t);
+        if (t && a.id === GLASS_GROW_ANIMATION_ID && !growing.has(t)) growing.set(t, a);
+        else if (t) animatedTargets.add(t);
         // Las animaciones WAAPI (el FLIP del panel acoplado, entradas de
         // framer) no emiten eventos al acabar: sin esto, las piezas que
         // soltó se quedaban con su desenfoque hasta el siguiente cambio de
@@ -224,6 +241,26 @@ export function attachSharedGlassBlur(
     s.maskImage = "none";
     s.webkitMaskImage = "none";
 
+    // Una sola pieza creciendo a la vez (la barra de stats): su hueco sigue a
+    // su `clip-path` con la misma duración, curva y `currentTime`. Con
+    // `fill: forwards`: al encoger, la fila se pliega al acabar y el hueco no
+    // debe volver a su alto entero hasta la siguiente medida.
+    stopGrow();
+    const growIndex = pieces.findIndex(({ el }) => growing.has(el));
+    if (growIndex >= 0) {
+      const animation = growing.get(pieces[growIndex].el);
+      const frames = animation.effect.getKeyframes();
+      const insets = frames.map((f) => insetBottomOf(f.clipPath));
+      if (frames.length >= 2 && typeof layer.animate === "function") {
+        const { duration, easing, delay } = animation.effect.getTiming();
+        growAnimation = layer.animate(
+          { clipPath: buildGrowClipPaths(rects, bounds, growIndex, insets) },
+          { duration, easing, delay, fill: "forwards" },
+        );
+        growAnimation.currentTime = animation.currentTime ?? 0;
+      }
+    }
+
     for (const { el, shared } of pieces) {
       if (!shared) el.setAttribute(SHARED_GLASS_ATTR, group);
     }
@@ -272,6 +309,7 @@ export function attachSharedGlassBlur(
   return () => {
     disposed = true;
     cancelAnimationFrame(frame);
+    stopGrow();
     window.clearTimeout(settle);
     resize.disconnect();
     mutations.disconnect();

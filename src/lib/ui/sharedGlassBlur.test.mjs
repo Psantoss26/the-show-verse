@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  GLASS_GROW_ANIMATION_ID,
   SHARED_GLASS_EMPTY_MASK,
   buildClipPath,
+  buildGrowClipPaths,
+  insetBottomOf,
   pieceCornerRadius,
   piecesBounds,
 } from "./sharedGlassBlur.js";
@@ -107,4 +110,32 @@ test("hidden pieces stay out of the layer (ghost holes, blink when revealed)", a
   // movimiento reducido la pieza no entraba nunca en la capa.
   assert.match(hook, /attributeFilter: REVEAL_ATTRIBUTES/);
   assert.match(hook, /"data-mobile-reveal"/);
+});
+
+test("inset bottom is read from computed and authored inset() values", () => {
+  assert.equal(insetBottomOf("inset(0px 0px 36px round 16px)"), 36);
+  assert.equal(insetBottomOf("inset(0 0 12.5px 0 round 16px)"), 12.5);
+  assert.equal(insetBottomOf("inset(0px round 16px)"), 0);
+  assert.equal(insetBottomOf("inset(4px 2px)"), 4);
+  assert.equal(insetBottomOf("none"), 0);
+  assert.equal(insetBottomOf(undefined), 0);
+  assert.equal(typeof GLASS_GROW_ANIMATION_ID, "string");
+});
+
+test("a growing piece gets one layer path per keyframe, trimmed from the bottom", () => {
+  const rects = [
+    { left: 0, top: 0, width: 100, height: 40, radius: "0px" },
+    { left: 0, top: 50, width: 100, height: 108, radius: "0px" },
+  ];
+  const bounds = piecesBounds(rects);
+  const paths = buildGrowClipPaths(rects, bounds, 1, [36, 0]);
+  assert.equal(paths.length, 2);
+  assert.equal(paths[0], "path('M0 0H100V40H0ZM0 50H100V122H0Z')");
+  assert.equal(paths[1], buildClipPath(rects, bounds));
+  // Las otras piezas no cambian y los trazados tienen los mismos comandos
+  // (si no, el navegador no los interpola).
+  const commands = (path) => path.replace(/[\d.\s-]+/g, "#");
+  const rounded = rects.map((r) => ({ ...r, radius: "16px" }));
+  const [from, to] = buildGrowClipPaths(rounded, bounds, 1, [36, 0]);
+  assert.equal(commands(from), commands(to));
 });
