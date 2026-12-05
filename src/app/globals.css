@@ -3931,14 +3931,47 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
   .sv-stats-unfold [data-scoreboard-stats] > * > * > :nth-child(5) { --sv-stat-i: 4; }
   .sv-stats-unfold [data-scoreboard-stats] > * > * > :nth-child(n + 6) { --sv-stat-i: 5; }
 
+  /* PLACA DEL CRISTAL. Con la fila plegable el panel no pinta cristal: ni
+     desenfoque, ni tinte, ni capas ópticas, ni sombra. Lo lleva TODO la placa
+     (`.sv-score-plate`, primer hijo de DetailsScoreboardPanel), y lo que se
+     anima es su altura real (foldStatsPanel en details/MobileDetailsHero): el
+     desenfoque, el tinte, el canto, la luz y la sombra van en el mismo
+     elemento y el borde inferior es uno solo. Antes eran tres piezas animadas
+     por separado (el hueco de la capa compartida de la app con su `path()`,
+     el tinte y el canto con un `clip-path` sobre la caja final, y la sombra,
+     que el recorte se comía) y se desacompasaban al desplegar y plegar.
+     - El panel deja `isolation` y `overflow-hidden`: aislado sería backdrop
+       root de la placa (no vería nada detrás) y recortaría su sombra. El
+       contenido de la fila lo recorta su propio `clip-path`.
+     - Sin `backdrop-filter` ni `--tw-backdrop-blur` en el panel, y con
+       `--sv-glass-share: none`: la capa compartida de la app no lo cuenta
+       (useSharedGlassBlur). La placa tampoco
+       (`data-sv-glass-scope`): lleva su propio filtro, una sola pasada. */
+  .sv-stats-unfold .sv-score-panel {
+    --sv-glass-share: none;
+    isolation: auto;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    --tw-backdrop-blur: initial;
+  }
+
+  .sv-stats-unfold .sv-score-panel-optics {
+    display: none;
+  }
+
+  .sv-stats-unfold .sv-score-plate {
+    display: block;
+  }
+
   /* Degradado del cristal y luz superior medidos con la CARA del marcador
      (`--sv-score-face-h`, el panel sin la fila de stats; lo pone
-     syncScoreFaceHeight en details/MobileDetailsHero), no con el panel
-     entero: la fila toma su alto final de golpe y el degradado de
-     LIQUID_GLASS_CARD se estiraba al doble en un fotograma (la cara se
-     aclaraba de golpe al empezar el despliegue). Bajo la cara, el último tono
-     (negro 15 %) sigue igual hasta abajo. */
-  .sv-stats-unfold .sv-score-panel {
+     syncScoreFaceHeight en details/MobileDetailsHero), no con la placa: al
+     crecer la placa, el degradado de LIQUID_GLASS_CARD se estiraba con ella y
+     la cara se aclaraba. Bajo la cara, el último tono (negro 15 %) sigue igual
+     hasta abajo. */
+  .sv-stats-unfold .sv-score-plate {
     background-image: linear-gradient(
       to bottom,
       rgb(255 255 255 / 0.14) 0,
@@ -3947,7 +3980,7 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
     );
   }
 
-  .sv-stats-unfold .sv-score-panel > .sv-glass-top-light {
+  .sv-stats-unfold .sv-score-plate > .sv-glass-top-light {
     bottom: auto;
     height: var(--sv-score-face-h, 100%);
   }
@@ -5724,6 +5757,13 @@ html[data-details-sequence-transition] .sv-topbar {
     min-width: 0;
     flex-direction: column;
   }
+}
+
+/* Placa del cristal del marcador: solo existe en la ficha móvil con la fila de
+   stats plegable (`.sv-stats-unfold .sv-score-plate`, más arriba). */
+.sv-score-plate {
+  display: none;
+  contain: strict;
 }
 
 /* FILA DE STATS DEL MARCADOR (DetailsScoreboardPanel): sin filete entre

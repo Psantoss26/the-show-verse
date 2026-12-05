@@ -102,21 +102,30 @@ test('mobile scoreboard starts compact, expands on scroll and collapses at the t
         const holder = row.closest('[data-mobile-reveal-stats]');
         const initialHidden = holder.dataset.mobileRevealStats === 'hidden' && row.inert;
         // La fila toma su alto final de golpe (animar su alto recolocaba la
-        // ficha en cada fotograma); lo que se ve crecer es el recorte del
-        // panel. Alto visible = alto de la fila − recorte inferior del panel.
+        // ficha en cada fotograma); lo que se ve crecer es la placa de cristal
+        // del panel (su altura real) y, a la vez, el recorte de la fila. Alto
+        // visible = alto de la fila − recorte inferior de la fila.
         const panel = row.closest('.sv-score-panel');
+        const plate = panel.querySelector(':scope > .sv-score-plate');
         const visibleHeight = () => {
-          const match = /^inset\(([^)]*?)(?:\s+round\b[^)]*)?\)$/.exec(getComputedStyle(panel).clipPath);
+          const match = /^inset\(([^)]*?)(?:\s+round\b[^)]*)?\)$/.exec(getComputedStyle(row).clipPath);
           const values = match ? match[1].trim().split(/\s+/).map(parseFloat) : [];
           const inset = values.length >= 3 ? values[2] : values[0] || 0;
           return Math.max(0, row.getBoundingClientRect().height - inset);
         };
+        // Lo que crece la placa sobre la cara del marcador: debe ir con la fila.
+        const plateGrowth = () => plate.getBoundingClientRect().height - (panel.offsetHeight - row.offsetHeight);
+        let maxDrift = 0;
         let panelAnimations = 0;
         const samples = [];
         for (let i = 0; i <= 40; i++) {
           window.scrollTo({ top: i * 8, behavior: 'instant' });
           await new Promise((resolve) => setTimeout(resolve, 20));
-          panelAnimations += panel.getAnimations().filter((animation) => animation.id === 'sv-glass-grow').length;
+          // Solo las del pliegue (WAAPI): con movimiento reducido, la regla
+          // global deja transiciones CSS instantáneas (1e-05s) en la fila.
+          panelAnimations += [...plate.getAnimations(), ...row.getAnimations()]
+            .filter((animation) => !(animation instanceof CSSTransition) && !(animation instanceof CSSAnimation)).length;
+          maxDrift = Math.max(maxDrift, Math.abs(plateGrowth() - visibleHeight()));
           samples.push({ height: visibleHeight(), state: holder.dataset.mobileRevealStats });
         }
         const revealed = holder.dataset.mobileRevealStats === 'shown' && !row.inert;
@@ -125,6 +134,7 @@ test('mobile scoreboard starts compact, expands on scroll and collapses at the t
         const started = performance.now();
         while (performance.now() - started < 550) {
           await new Promise(requestAnimationFrame);
+          maxDrift = Math.max(maxDrift, Math.abs(plateGrowth() - visibleHeight()));
           collapseSamples.push({
             height: visibleHeight(),
             cover: getComputedStyle(holder).getPropertyValue('--mobile-cover-h').trim(),
@@ -135,7 +145,7 @@ test('mobile scoreboard starts compact, expands on scroll and collapses at the t
           collapsedHeight: row.getBoundingClientRect().height,
           reset: holder.dataset.mobileRevealStats === 'hidden' && row.inert,
           overflow: document.documentElement.scrollWidth > innerWidth,
-          panelAnimations,
+          panelAnimations, maxDrift,
         };
       });
       const heights = result.samples.map((sample) => sample.height);
@@ -151,7 +161,8 @@ test('mobile scoreboard starts compact, expands on scroll and collapses at the t
       assert.ok(result.revealed, 'stats must reveal and become accessible');
       assert.ok(result.reset, 'hidden stats must leave the focus order');
       assert.equal(result.overflow, false);
-      if (reducedMotion === 'reduce') assert.equal(result.panelAnimations, 0, 'reduced motion must not clip-animate the panel');
+      assert.ok(result.maxDrift <= 1, `the glass plate must grow with the stats row (drift ${result.maxDrift}px)`);
+      if (reducedMotion === 'reduce') assert.equal(result.panelAnimations, 0, 'reduced motion must not animate the plate or the row');
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.waitForTimeout(300);
       assert.equal(await page.locator('[data-scoreboard-stats]').first().evaluate((row) => row.inert), false);

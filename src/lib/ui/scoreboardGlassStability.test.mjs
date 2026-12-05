@@ -18,8 +18,11 @@ test("el panel es UNA sola superficie compartida", async () => {
   // El acabado se consume ya como receta compartida: `LIQUID_GLASS_SURFACE` es
   // exactamente `relative isolate overflow-hidden transform-gpu` +
   // LIQUID_GLASS_BAR, las mismas clases que antes se escribían aquí a mano.
-  assert.match(panel, /import \{ LIQUID_GLASS_SURFACE \} from "@\/lib\/ui\/liquidGlass"/);
+  assert.match(panel, /import \{ (?:LIQUID_GLASS_BAR, )?LIQUID_GLASS_SURFACE \} from "@\/lib\/ui\/liquidGlass"/);
   assert.match(panel, /w-full rounded-2xl \$\{LIQUID_GLASS_SURFACE\}/);
+  // En la ficha móvil el cristal lo lleva su placa (crece con la barra de
+  // stats): la misma receta, no una copia.
+  assert.match(panel, /sv-score-plate [^`]*\$\{LIQUID_GLASS_BAR\}/);
 });
 
 test("ninguna página altera el cristal del panel al invocarlo", async () => {

@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  GLASS_GROW_ANIMATION_ID,
   SHARED_GLASS_EMPTY_MASK,
   buildClipPath,
-  buildGrowClipPaths,
-  insetBottomOf,
   pieceCornerRadius,
   piecesBounds,
 } from "./sharedGlassBlur.js";
@@ -112,62 +109,28 @@ test("hidden pieces stay out of the layer (ghost holes, blink when revealed)", a
   assert.match(hook, /"data-mobile-reveal"/);
 });
 
-test("inset bottom is read from computed and authored inset() values", () => {
-  assert.equal(insetBottomOf("inset(0px 0px 36px round 16px)"), 36);
-  assert.equal(insetBottomOf("inset(0 0 12.5px 0 round 16px)"), 12.5);
-  assert.equal(insetBottomOf("inset(0px round 16px)"), 0);
-  assert.equal(insetBottomOf("inset(4px 2px)"), 4);
-  assert.equal(insetBottomOf("none"), 0);
-  assert.equal(insetBottomOf(undefined), 0);
-  assert.equal(typeof GLASS_GROW_ANIMATION_ID, "string");
-});
-
-test("a growing piece gets one layer path per keyframe, trimmed from the bottom", () => {
-  const rects = [
-    { left: 0, top: 0, width: 100, height: 40, radius: "0px" },
-    { left: 0, top: 50, width: 100, height: 108, radius: "0px" },
-  ];
-  const bounds = piecesBounds(rects);
-  const paths = buildGrowClipPaths(rects, bounds, 1, [36, 0]);
-  assert.equal(paths.length, 2);
-  assert.equal(paths[0], "path('M0 0H100V40H0ZM0 50H100V122H0Z')");
-  assert.equal(paths[1], buildClipPath(rects, bounds));
-  // Las otras piezas no cambian y los trazados tienen los mismos comandos
-  // (si no, el navegador no los interpola).
-  const commands = (path) => path.replace(/[\d.\s-]+/g, "#");
-  const rounded = rects.map((r) => ({ ...r, radius: "16px" }));
-  const [from, to] = buildGrowClipPaths(rounded, bounds, 1, [36, 0]);
-  assert.equal(commands(from), commands(to));
-});
-
-test("the growing hole is reused and shares the panel's startTime (no lagging band)", async () => {
-  const { readFile } = await import("node:fs/promises");
-  const hook = await readFile(new URL("../hooks/useSharedGlassBlur.js", import.meta.url), "utf8");
-  // Recrearlo en cada medida con `currentTime` lo dejaba un fotograma tarde.
-  assert.doesNotMatch(hook, /growAnimation\.currentTime = /);
-  assert.match(hook, /animation !== growSource \|\| paths\.join\("\|"\) !== growPaths/);
-  assert.match(hook, /grow\.startTime = source\.startTime/);
-  const hero = await readFile(
-    new URL("../../components/details/MobileDetailsHero.jsx", import.meta.url),
-    "utf8",
-  );
-  assert.match(hero, /animation\.startTime = document\.timeline\.currentTime/);
-});
-
-test("the scoreboard gradient is sized to its face, not to the unfolding panel", async () => {
+test("the scoreboard glass is one plate that grows with the stats row", async () => {
   const { readFile } = await import("node:fs/promises");
   const hero = await readFile(
     new URL("../../components/details/MobileDetailsHero.jsx", import.meta.url),
     "utf8",
   );
+  // La placa crece de verdad (altura) y la fila se recorta a la vez: mismo
+  // `startTime`. Antes el recorte del panel, la capa compartida y la sombra
+  // iban por separado y se desacompasaban.
+  assert.match(hero, /plate\.animate\(\{ height: /);
+  assert.match(hero, /row\.animate\(\{ clipPath: /);
+  assert.match(hero, /animations\.forEach\(\(animation\) => \{ animation\.startTime = now \}\)/);
   assert.match(hero, /panel\.offsetHeight - row\.offsetHeight/);
-  assert.match(hero, /syncScoreFaceHeight\(el\)\s+\/\/ Antes de cambiar el atributo/);
-  const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
-  assert.match(css, /\.sv-stats-unfold \.sv-score-panel \{\s*background-image: linear-gradient\(/);
-  assert.match(css, /\.sv-stats-unfold \.sv-score-panel > \.sv-glass-top-light \{/);
-  const layers = await readFile(
-    new URL("../../components/ui/LiquidGlassOpticalLayers.jsx", import.meta.url),
+  const panel = await readFile(
+    new URL("../../components/details/DetailsScoreboardPanel.jsx", import.meta.url),
     "utf8",
   );
-  assert.match(layers, /sv-glass-top-light/);
+  assert.match(panel, /sv-score-plate/);
+  const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
+  // El panel deja de ser cristal (y sale de la capa compartida): lo lleva la placa.
+  assert.match(css, /\.sv-stats-unfold \.sv-score-panel \{\s*--sv-glass-share: none;/);
+  const hook = await readFile(new URL("../hooks/useSharedGlassBlur.js", import.meta.url), "utf8");
+  assert.match(hook, /getPropertyValue\("--sv-glass-share"\)\.trim\(\) === "none"/);
+  assert.doesNotMatch(hook, /growAnimation|buildGrowClipPaths/);
 });

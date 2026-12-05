@@ -42,7 +42,6 @@ import { usePathname } from 'next/navigation'
 import { PEEK_HANDOFF_TARGET_ATTR, isPeekHandoffTarget } from '@/lib/navigation/peekHandoff'
 import { isDetailsTapShellTarget } from '@/lib/navigation/detailsTapShell'
 import { knownCoverContrastScrim, readCoverContrastScrim } from '@/lib/details/coverContrast'
-import { GLASS_GROW_ANIMATION_ID, insetBottomOf } from '@/lib/ui/sharedGlassBlur'
 
 // Modo 'compact': la barra de stats del marcador se oculta hasta el scroll
 // (con el mismo disparador que lo secundario). No con `display: none`: la
@@ -114,25 +113,28 @@ function readStatsPendingGrowth(target) {
     }
     return pending
 }
-// Recorte con el que el panel del marcador crece (o encoge) por abajo
-// mientras su barra de stats se despliega (o se pliega): ver
-// MOBILE_STATS_REVEAL_BASE. La fila ya tiene su alto final, así que lo que va
-// debajo ya está en su sitio y entra con su propia animación. Va en el panel
-// (`.sv-score-panel`, que contiene la fila), no en un antepasado suyo: un
-// `clip-path` en un antepasado sería backdrop root de su cristal. En la app,
-// la capa compartida de cristal (useSharedGlassBlur) reconoce la animación
-// por su `id` y anima su hueco con ella.
+// Despliegue y pliegue de la barra de stats del marcador. La fila toma su alto
+// final de golpe (ver MOBILE_STATS_REVEAL_BASE), así que lo que va debajo ya
+// está en su sitio y entra con su propia animación. Lo que se ve crecer (o
+// encoger) son dos animaciones con la misma duración, curva y `startTime`:
+//   - la ALTURA REAL de la placa de cristal del panel (`.sv-score-plate`, ver
+//     globals.css): desenfoque, tinte, canto, luz y sombra van en ella, así
+//     que el cristal entero sigue al mismo borde inferior. Antes se recortaba
+//     el panel con un `clip-path` sobre su caja final y el desenfoque (la capa
+//     compartida de la app) y la sombra iban aparte: se desacompasaban;
+//   - un `clip-path` en la FILA, para que su contenido no asome bajo la placa.
+//     Va en la fila, hermana de la placa: no es backdrop root de su cristal.
+// La placa es pequeña y lleva `contain: strict`: animar su altura solo
+// recoloca su interior.
 const MOBILE_STATS_FOLDING_ATTR = 'data-mobile-stats-folding'
 const MOBILE_STATS_UNFOLD_TIMING = { duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
 const MOBILE_STATS_FOLD_TIMING = { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
 const statsFoldAnimations = new WeakMap()
 // Alto de la cara del marcador (el panel sin la fila de stats), en
 // `--sv-score-face-h`: el degradado del cristal y su luz superior se miden con
-// él y no con el panel entero (`.sv-stats-unfold .sv-score-panel` en
-// globals.css). Medidos sobre el panel, al desplegarse la fila (que toma su
-// alto final de golpe) el degradado se estiraba al doble en un fotograma y la
-// cara se aclaraba de golpe al empezar la animación. Panel − fila vale en
-// cualquier estado, también a medio plegar o desplegar.
+// él y no con la placa entera (`.sv-stats-unfold .sv-score-plate` en
+// globals.css): crecían con ella y la cara se aclaraba al desplegar. Panel −
+// fila vale en cualquier estado, también a medio plegar o desplegar.
 function syncScoreFaceHeight(el) {
     const row = el.querySelector('[data-scoreboard-stats]')
     const panel = row?.closest('.sv-score-panel')
@@ -143,41 +145,49 @@ function syncScoreFaceHeight(el) {
 function foldStatsPanel(el, shown) {
     const row = el.querySelector('[data-scoreboard-stats]')
     const panel = row?.closest('.sv-score-panel')
+    const plate = panel?.querySelector(':scope > .sv-score-plate')
     const previous = panel ? statsFoldAnimations.get(panel) : null
-    // Donde está el recorte ahora (a medio plegar o desplegar), antes de
-    // cancelar la animación que lo pone.
-    const from = previous ? insetBottomOf(getComputedStyle(panel).clipPath) : null
-    previous?.cancel()
+    // Lo que se ve ahora de la fila (a medio plegar o desplegar), antes de
+    // cancelar las animaciones que lo ponen.
+    const from = previous ? Math.max(0, plate.getBoundingClientRect().height - panel.offsetHeight + row.offsetHeight) : null
+    previous?.forEach((animation) => animation.cancel())
     if (panel) statsFoldAnimations.delete(panel)
     el.removeAttribute(MOBILE_STATS_FOLDING_ATTR)
-    if (!panel || typeof panel.animate !== 'function') return
+    if (!panel || !plate || typeof plate.animate !== 'function') return
+    if (getComputedStyle(plate).display === 'none') return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     // Alto de la fila desplegada (plegada, su contenido sigue midiendo eso).
     const growth = Math.max(0, ...[...row.children].map((child) => child.scrollHeight))
     if (!growth) return
     // Plegar solo lo que se vio: sin animación previa ni fila abierta, nada.
     if (!shown && previous == null && row.getBoundingClientRect().height < 1) return
-    const radius = getComputedStyle(panel).borderTopLeftRadius || '0px'
-    const inset = (px) => `inset(0px 0px ${px}px 0px round ${radius})`
-    const start = from ?? (shown ? growth : 0)
-    const end = shown ? 0 : growth
+    // Cara del marcador: el panel sin la fila (abierta o cerrada).
+    const face = panel.offsetHeight - row.offsetHeight
+    const radius = getComputedStyle(panel).borderBottomLeftRadius || '0px'
+    const start = from ?? (shown ? 0 : growth)
+    const end = shown ? growth : 0
+    const timing = {
+        ...(shown ? MOBILE_STATS_UNFOLD_TIMING : MOBILE_STATS_FOLD_TIMING),
+        fill: shown ? 'none' : 'forwards',
+    }
     if (!shown) el.setAttribute(MOBILE_STATS_FOLDING_ATTR, '')
-    const animation = panel.animate(
-        { clipPath: [inset(start), inset(end)] },
-        { ...(shown ? MOBILE_STATS_UNFOLD_TIMING : MOBILE_STATS_FOLD_TIMING), fill: shown ? 'none' : 'forwards' },
-    )
-    animation.id = GLASS_GROW_ANIMATION_ID
-    // Arranca en este fotograma, sin quedar pendiente: así tiene `startTime`
-    // ya y el hueco de la capa compartida de cristal se engancha a él.
-    if (document.timeline?.currentTime != null) animation.startTime = document.timeline.currentTime
-    statsFoldAnimations.set(panel, animation)
-    animation.finished.then(() => {
-        if (statsFoldAnimations.get(panel) !== animation) return
+    const clip = (visible) => `inset(0px 0px ${Math.max(0, growth - visible)}px 0px round 0px 0px ${radius} ${radius})`
+    const animations = [
+        plate.animate({ height: [`${face + start}px`, `${face + end}px`] }, timing),
+        row.animate({ clipPath: [clip(start), clip(end)] }, timing),
+    ]
+    // Las dos en este fotograma y con el mismo `startTime`: ni una por
+    // detrás de la otra.
+    const now = document.timeline?.currentTime
+    if (now != null) animations.forEach((animation) => { animation.startTime = now })
+    statsFoldAnimations.set(panel, animations)
+    Promise.all(animations.map((animation) => animation.finished)).then(() => {
+        if (statsFoldAnimations.get(panel) !== animations) return
         statsFoldAnimations.delete(panel)
-        // Plegado: la fila se cierra y el panel ya mide lo que enseñaba el
-        // recorte; en el mismo fotograma se quita el recorte.
+        // Plegado: la fila se cierra y el panel ya mide lo que enseñaba la
+        // placa; en el mismo fotograma se quitan las animaciones.
         if (!shown) el.removeAttribute(MOBILE_STATS_FOLDING_ATTR)
-        animation.cancel()
+        animations.forEach((animation) => animation.cancel())
     }, () => {})
 }
 // Envoltorio del marcador ESTRECHO (listas y colecciones, `--mobile-actions-w`)

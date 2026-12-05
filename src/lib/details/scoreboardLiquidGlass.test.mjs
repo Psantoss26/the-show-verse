@@ -74,7 +74,7 @@ test("DetailsScoreboardPanel reutiliza el liquid glass completo del navbar", asy
   // que el scoreboard la CONSUMA, no que repita sus clases.
   assert.match(
     scoreboard,
-    /import \{ LIQUID_GLASS_SURFACE \} from "@\/lib\/ui\/liquidGlass"/,
+    /import \{ (?:LIQUID_GLASS_BAR, )?LIQUID_GLASS_SURFACE \} from "@\/lib\/ui\/liquidGlass"/,
   );
   assert.match(scoreboard, /rounded-2xl \$\{LIQUID_GLASS_SURFACE\}/);
   assert.match(scoreboard, /<LiquidGlassOpticalLayers \/>/);
@@ -222,7 +222,7 @@ test("DetailsSectionMenu comparte el liquid glass estable de las barras", async 
   // plana y sin capas se veía transparente y sin cuerpo sobre el backdrop.
   assert.match(
     sectionMenu,
-    /import \{ LIQUID_GLASS_SURFACE \} from "@\/lib\/ui\/liquidGlass"/,
+    /import \{ (?:LIQUID_GLASS_BAR, )?LIQUID_GLASS_SURFACE \} from "@\/lib\/ui\/liquidGlass"/,
   );
   assert.match(sectionMenu, /"rounded-2xl", LIQUID_GLASS_SURFACE/);
   assert.match(sectionMenu, /<LiquidGlassOpticalLayers \/>/);

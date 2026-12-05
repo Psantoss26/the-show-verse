@@ -49,7 +49,7 @@ import {
 } from "@/components/details/DetailHeaderBits";
 import { formatShortNumber } from "@/lib/details/formatters";
 import { useLinksWithWikipedia } from "@/lib/details/useWikipediaLink";
-import { LIQUID_GLASS_SURFACE } from "@/lib/ui/liquidGlass";
+import { LIQUID_GLASS_BAR, LIQUID_GLASS_SURFACE } from "@/lib/ui/liquidGlass";
 import { DEFAULT_PHONE_SCORES, phoneScoresWithFallback } from "@/lib/ui/phoneScoreboardScores";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 
@@ -1154,8 +1154,25 @@ export default function DetailsScoreboardPanel({
       className={`sv-score-panel w-full rounded-2xl ${LIQUID_GLASS_SURFACE} ${styles.panel} ${fitAllScores ? styles.fitAllScores : ""} ${hasDesktopToolbarActions ? "" : styles.scoresOnly} ${className}`}
       data-phone-scoreboard={mobileScoresOnly && phoneLayout ? "" : undefined}
     >
-      {/* Refracción, reflejo especular y luz difusa compartidos con InfoTabs. */}
-      <LiquidGlassOpticalLayers />
+      {/* Refracción, reflejo especular y luz difusa compartidos con InfoTabs.
+          `contents`: la maquetación es la de siempre; en la ficha móvil con la
+          fila de stats plegable se apagan y las lleva la placa de abajo. */}
+      <div className="sv-score-panel-optics contents">
+        <LiquidGlassOpticalLayers />
+      </div>
+      {/* PLACA del cristal en la ficha móvil (solo con `.sv-stats-unfold`, ver
+          globals.css y details/MobileDetailsHero): desenfoque, tinte, capas
+          ópticas y sombra en UNA pieza, cuya altura real crece y encoge con la
+          fila de stats. Fuera de ella, `display: none`. Lleva su propio
+          `backdrop-filter` y su ámbito: la capa compartida de la app no la
+          cuenta. */}
+      <div
+        aria-hidden="true"
+        data-sv-glass-scope=""
+        className={`sv-score-plate pointer-events-none absolute inset-0 isolate overflow-hidden rounded-[inherit] ${LIQUID_GLASS_BAR}`}
+      >
+        <LiquidGlassOpticalLayers />
+      </div>
 
       {hasToolbar && (
         <div
