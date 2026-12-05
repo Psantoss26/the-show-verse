@@ -206,6 +206,8 @@ import TraktWatchedModal from "@/components/trakt/TraktWatchedModal"; // Modal d
 import TraktEpisodesWatchedModal from "@/components/trakt/TraktEpisodesWatchedModal"; // Modal de episodios vistos
 import { useTraktEpisodesWatched } from "@/lib/hooks/useTraktEpisodesWatched";
 import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
+import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
+import { linksWithoutVisibleScores, visibleScoreSources } from "@/lib/details/scoreboardLinks";
 import { SHARED_CHIP_GLASS_BLUR, SHARED_GLASS_FULL_FILTER } from "@/lib/ui/sharedGlassBlur";
 import { statusRetryDelay } from "@/lib/trakt/statusRetry";
 // -- API client de Trakt: estado, visionados, ratings, comentarios, listas, temporadas --
@@ -7986,9 +7988,10 @@ export default function DetailsClient({
       href: filmAffinitySearchUrl,
     });
 
-    // Instagram oficial (junto a la web). IMDb, TMDb y Trakt no: ya enlazan
-    // desde sus puntuaciones del marcador. Wikipedia la añaden quienes pintan
-    // los enlaces (ver `wikipediaQuery`).
+    // Instagram oficial (junto a la web). Las fuentes de puntuación (IMDb,
+    // TMDb, Trakt, RT, Metacritic, Letterboxd) se ajustan a lo que enseña el
+    // marcador más abajo (`detailsExternalLinks`). Wikipedia la añaden quienes
+    // pintan los enlaces (ver `wikipediaQuery`).
     return withTitleExternalLinks(items, {
       instagramId: titleExternalIds.instagramId,
     });
@@ -8002,17 +8005,6 @@ export default function DetailsClient({
     filmAffinitySearchUrl,
     titleExternalIds,
   ]);
-
-  const scoreboardExternalLinks = useMemo(
-    () =>
-      externalLinks.map((link) => ({
-        key: link.id,
-        icon: link.icon,
-        title: link.label,
-        href: link.href,
-      })),
-    [externalLinks],
-  );
 
   // ====== Datos meta / características (reorganizadas) ======
   const directorsOrCreators =
@@ -9986,6 +9978,75 @@ export default function DetailsClient({
     href: buildImdbHref({ imdbId: resolvedImdbId, title }),
     pending: externalScoresLoading && extras.imdbRating == null,
   };
+  // RT y Metacritic: nota del PÚBLICO (Popcornmeter / User Score) leída de
+  // su ficha, en escala 10 con sus votos. Sin ella, el Popcornmeter que trae
+  // Trakt (sin recuento). Mientras se leen esas fichas, las elegidas para el
+  // marcador de teléfono (`phoneScores`) reservan su hueco (`pending`): si no,
+  // llegaban tarde y recolocaban las demás.
+  const scoreboardRt =
+    audienceScoreBadge(ratingScores.rt, ratingLinks.rt) ??
+    (tScoreboard?.external?.rtAudience != null
+      ? {
+          value: (Math.round(tScoreboard.external.rtAudience) / 10).toFixed(1),
+          href: ratingLinks.rt,
+        }
+      : phoneScores.includes("rt") && !ratingScores.settled.rt
+        ? { pending: true }
+        : null);
+  const scoreboardMc =
+    audienceScoreBadge(ratingScores.mc, ratingLinks.mc) ??
+    (phoneScores.includes("mc") && !ratingScores.settled.mc ? { pending: true } : null);
+  // Letterboxd: media de sus miembros sobre 10 (solo películas).
+  const scoreboardLb =
+    letterboxdScoreBadge(ratingScores.lb, ratingScores.lb?.url || ratingLinks.lb) ??
+    (endpointType === "movie" && phoneScores.includes("lb") && !ratingScores.settled.lb
+      ? { pending: true }
+      : null);
+
+  // Enlaces (modal y menú «…» del marcador): sin las fuentes que ya enseña el
+  // marcador, que enlazan desde su insignia, y con las que no enseña. El
+  // marcador de teléfono rige por debajo de `sm`.
+  const phoneScoreboardViewport = useMediaQuery("(max-width: 639px)");
+  const scoreboardVisibleSources = visibleScoreSources({
+    phone: phoneScoreboardViewport,
+    phoneScores,
+    available: {
+      tmdb: scoreboardTmdb,
+      trakt: scoreboardTrakt,
+      imdb: scoreboardImdb,
+      rt: scoreboardRt,
+      mc: scoreboardMc,
+      lb: scoreboardLb,
+    },
+  });
+  const scoreboardVisibleKey = [...scoreboardVisibleSources].sort().join(",");
+  const ratingSourceLinks = {
+    tmdb: scoreboardTmdb.href,
+    trakt: scoreboardTrakt.href,
+    imdb: scoreboardImdb.href,
+    rt: ratingLinks.rt,
+    mc: ratingLinks.mc,
+    lb: isMovie ? ratingScores.lb?.url || ratingLinks.lb || letterboxdUrl : null,
+  };
+  const ratingSourceLinksKey = JSON.stringify(ratingSourceLinks);
+  const detailsExternalLinks = useMemo(
+    () =>
+      linksWithoutVisibleScores(externalLinks, {
+        visible: new Set(scoreboardVisibleKey.split(",")),
+        scoreLinks: JSON.parse(ratingSourceLinksKey),
+      }),
+    [externalLinks, scoreboardVisibleKey, ratingSourceLinksKey],
+  );
+  const scoreboardExternalLinks = useMemo(
+    () =>
+      detailsExternalLinks.map((link) => ({
+        key: link.id,
+        icon: link.icon,
+        title: link.label,
+        href: link.href,
+      })),
+    [detailsExternalLinks],
+  );
 
   // IMAGEN COMPARTIBLE: la "captura" de la ficha móvil con los estados que se
   // ven ahora mismo. Misma portada textless y mismo logo que el hero móvil (sin
@@ -10353,7 +10414,7 @@ export default function DetailsClient({
       <ExternalLinksModal
         open={externalLinksOpen}
         onClose={() => setExternalLinksOpen(false)}
-        links={externalLinks}
+        links={detailsExternalLinks}
         wikipedia={wikipediaQuery}
       />
 
@@ -11672,35 +11733,9 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 trakt={scoreboardTrakt}
                 traktPublic={null}
                 imdb={scoreboardImdb}
-                // RT y Metacritic: nota del PÚBLICO (Popcornmeter / User
-                // Score) leída de su ficha, en escala 10 con sus votos. Sin
-                // ella, el Popcornmeter que trae Trakt (sin recuento).
-                //
-                // Mientras se leen esas fichas, las elegidas para el marcador
-                // de teléfono (`phoneScores`) reservan su hueco (`pending`):
-                // si no, llegaban tarde y recolocaban las demás.
-                rt={
-                  audienceScoreBadge(ratingScores.rt, ratingLinks.rt) ??
-                  (tScoreboard?.external?.rtAudience != null
-                    ? {
-                        value: (Math.round(tScoreboard.external.rtAudience) / 10).toFixed(1),
-                        href: ratingLinks.rt,
-                      }
-                    : phoneScores.includes("rt") && !ratingScores.settled.rt
-                      ? { pending: true }
-                      : null)
-                }
-                mc={
-                  audienceScoreBadge(ratingScores.mc, ratingLinks.mc) ??
-                  (phoneScores.includes("mc") && !ratingScores.settled.mc ? { pending: true } : null)
-                }
-                // Letterboxd: media de sus miembros sobre 10 (solo películas).
-                lb={
-                  letterboxdScoreBadge(ratingScores.lb, ratingScores.lb?.url || ratingLinks.lb) ??
-                  (endpointType === "movie" && phoneScores.includes("lb") && !ratingScores.settled.lb
-                    ? { pending: true }
-                    : null)
-                }
+                rt={scoreboardRt}
+                mc={scoreboardMc}
+                lb={scoreboardLb}
                 // Móvil: las puntuaciones que eligió el usuario en Ajustes.
                 phoneScores={phoneScores}
                 externalLinks={isBackdropPoster ? scoreboardExternalLinks : null}
