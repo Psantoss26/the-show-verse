@@ -97,6 +97,15 @@ function peekOriginTransform(origin, geometry) {
 // la tarjeta, para que no parezca esfumarse a mitad de camino.
 const PEEK_OPACITY_IN_MS = 140;
 const PEEK_EXIT_FADE_DELAY_MS = 110;
+// Fondo de la vista previa: desenfoque y velo (ver el `motion.div` del fondo).
+const PEEK_BACKDROP_HIDDEN = {
+  backdropFilter: "blur(0px)",
+  backgroundColor: "rgba(0, 0, 0, 0)",
+};
+const PEEK_BACKDROP_SHOWN = {
+  backdropFilter: "blur(24px)",
+  backgroundColor: "rgba(0, 0, 0, 0.35)",
+};
 
 const peekTransformCss = ({ x, y, scale }) =>
   `translate(${x}px, ${y}px) scale(${scale})`;
@@ -298,12 +307,16 @@ export default function DetailPeekLayout({
       aria-modal="true"
       aria-label={title ? `Vista previa de ${title}` : "Vista previa"}
     >
-      {/* Fondo: la página se queda a la vista, difuminada y algo apagada. */}
+      {/* Fondo: la página se queda a la vista, difuminada y algo apagada.
+          Se anima el desenfoque y el velo, NUNCA la opacidad: la WebView de
+          la app no aplica el `backdrop-filter` de un elemento cuya opacidad
+          se está animando (la página se veía nítida durante la entrada y el
+          desenfoque aparecía de golpe al acabar: parpadeo). */}
       <motion.div
-        className="fixed inset-0 bg-black/35 backdrop-blur-xl"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
+        className="fixed inset-0"
+        initial={PEEK_BACKDROP_HIDDEN}
+        animate={PEEK_BACKDROP_SHOWN}
+        exit={PEEK_BACKDROP_HIDDEN}
         transition={{ duration: reduceMotion ? 0.12 : 0.24, ease: "easeOut" }}
         onPointerDown={onBackdropPointerDown}
         onPointerCancel={onBackdropPointerCancel}
