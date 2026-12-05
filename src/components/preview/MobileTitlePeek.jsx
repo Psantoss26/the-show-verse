@@ -629,8 +629,21 @@ export default function MobileTitlePeek() {
       if (gestureRef.current) event.preventDefault();
     };
 
-    const onScroll = () => {
-      if (!gestureRef.current?.fired) cancelGesture();
+    // Solo el desplazamiento que mueve la tarjeta pulsada (la página o su
+    // fila). El `scroll` de otro carrusel (el autoplay de la cabecera, por
+    // ejemplo) también llega aquí, en captura, y cortaba la pulsación larga:
+    // al soltar se abría la ficha en vez de la vista previa.
+    const onScroll = (event) => {
+      const gesture = gestureRef.current;
+      if (!gesture || gesture.fired) return;
+      const scroller = event.target;
+      if (
+        scroller instanceof Element &&
+        !scroller.contains(gesture.target)
+      ) {
+        return;
+      }
+      cancelGesture();
     };
 
     const passive = { capture: true, passive: true };

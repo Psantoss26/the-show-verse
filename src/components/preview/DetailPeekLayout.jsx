@@ -200,16 +200,36 @@ export default function DetailPeekLayout({
   }, [cardRef, shown, fromCss, reduceMotion]);
 
   const [isPresent, safeToRemove] = usePresence();
+  // `safeToRemove` cambia de identidad mientras sale (AnimatePresence vuelve a
+  // renderizar al quitarla) y el efecto se repetía: la segunda pasada
+  // cancelaba la salida recién empezada y la rehacía, y en el fotograma de en
+  // medio la tarjeta asomaba entera (se veía al cerrar con el gesto de atrás
+  // de la app a mitad de la apertura). La salida arranca una sola vez y avisa
+  // con el `safeToRemove` más reciente.
+  const safeToRemoveRef = useRef(safeToRemove);
+  useLayoutEffect(() => {
+    safeToRemoveRef.current = safeToRemove;
+  });
+  const exitStartedRef = useRef(false);
   useEffect(() => {
-    if (isPresent) return undefined;
+    if (isPresent) {
+      exitStartedRef.current = false;
+      return undefined;
+    }
+    if (exitStartedRef.current) return undefined;
+    exitStartedRef.current = true;
     const card = cardRef.current;
     if (!card || !openedRef.current || typeof card.animate !== "function") {
-      safeToRemove?.();
+      safeToRemoveRef.current?.();
       return undefined;
     }
     card.style.pointerEvents = "none";
     // Desde donde esté ahora (también si se cierra a mitad de la apertura).
-    const current = window.getComputedStyle(card);
+    // `getComputedStyle` es vivo: se copia antes de cancelar las animaciones
+    // o la opacidad leída después sería la final (1) y la tarjeta, aún
+    // fundiéndose al entrar, se encendería de golpe al empezar a salir.
+    const live = window.getComputedStyle(card);
+    const current = { transform: live.transform, opacity: live.opacity };
     // Cierre por el gesto de atrás de la app de Android: parte de donde lo
     // dejó el dedo (modalBackGesture mueve la tarjeta con `translate`/`scale`).
     const gesture = takeBackGesture(card);
@@ -219,9 +239,12 @@ export default function DetailPeekLayout({
     card.getAnimations().forEach((animation) => animation.cancel());
     const exitMs = reduceMotion ? 120 : SHEET_EXIT.duration;
     const fadeDelay = reduceMotion ? 0 : PEEK_EXIT_FADE_DELAY_MS;
+    // `fill: "both"`: tras un fotograma largo Chromium puede fijar el inicio
+    // de la animación por delante del reloj del documento y, con solo
+    // `forwards`, ese fotograma no la aplicaba (la tarjeta asomaba entera).
     card.animate(
       [{ transform: startTransform }, { transform: fromCss }],
-      { duration: exitMs, easing: reduceMotion ? "ease-out" : SHEET_EXIT.easing, fill: "forwards" },
+      { duration: exitMs, easing: reduceMotion ? "ease-out" : SHEET_EXIT.easing, fill: "both" },
     );
     const exit = card.animate(
       [{ opacity: current.opacity }, { opacity: 0 }],
@@ -236,11 +259,11 @@ export default function DetailPeekLayout({
     const finish = () => {
       if (done) return;
       done = true;
-      safeToRemove?.();
+      safeToRemoveRef.current?.();
     };
     exit.finished.then(finish, finish);
     return undefined;
-  }, [cardRef, isPresent, safeToRemove, fromCss, reduceMotion]);
+  }, [cardRef, isPresent, fromCss, reduceMotion]);
 
   // IR A LA FICHA: en el mismo fotograma del toque la tarjeta empieza a
   // convertirse en la cabecera de la ficha (ver lib/navigation/peekHandoff) y
