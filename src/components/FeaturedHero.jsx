@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import NextImage from "next/image";
+import "./FeaturedHero.css";
 import {
   Volume2,
   VolumeX,
@@ -97,6 +98,10 @@ const HERO_POSTER_SIZE = "w780";
 const HERO_AUTO_ADVANCE_MS = 6000;
 // Lo que el contenido espera al fondo como mucho antes de entrar sin él.
 const HERO_ENTRANCE_MAX_WAIT_MS = 1200;
+// Tope mientras aún se resuelven las imágenes del título (sin rutas todavía).
+const HERO_ENTRANCE_UNRESOLVED_MAX_WAIT_MS = 2400;
+// Tope de espera de la nota IMDb para la fila de puntuaciones del móvil.
+const HERO_SCORES_MAX_WAIT_MS = 900;
 // Lo que el logo espera como mucho a saber cuál es el MÁS VOTADO (mismo tope
 // que la portada de las colecciones). Va en paralelo con `/images`, así que
 // normalmente no añade espera; si tarda más, entra el automático y el votado
@@ -610,6 +615,10 @@ function FeaturedSlide({
   const [trailerLoading, setTrailerLoading] = useState(false);
   const [episodeRatingsOpen, setEpisodeRatingsOpen] = useState(false);
   const [loadedBackdropSrc, setLoadedBackdropSrc] = useState("");
+  const [loadedLogoSrc, setLoadedLogoSrc] = useState("");
+  // Nota IMDb ya pedida (con o sin resultado): la fila de puntuaciones del
+  // móvil espera a tenerla para no entrar con TMDb sola y saltar de sitio.
+  const [extrasLoaded, setExtrasLoaded] = useState(false);
   const trailerIframeRef = useRef(null);
   // Relevo imagen ↔ tráiler. El iframe se monta oculto bajo la imagen al
   // pulsar y solo se funde por encima cuando YouTube dice que ya reproduce
@@ -1255,8 +1264,12 @@ function FeaturedSlide({
           }
         } catch { }
 
-        if (!abort) setExtras({ runtime, imdbRating, awards, status });
+        if (!abort) {
+          setExtras({ runtime, imdbRating, awards, status });
+          setExtrasLoaded(true);
+        }
       } catch {
+        if (!abort) setExtrasLoaded(true);
         if (!abort)
           setExtras({
             runtime: null,
@@ -1518,19 +1531,55 @@ function FeaturedSlide({
     : null;
 
   // ENTRADA COORDINADA: el contenido (logo, botones, datos) espera a que el
-  // fondo esté cargado y entran juntos; antes aparecía sobre negro y el fondo
-  // llegaba después por su cuenta. Con tope: si la imagen tarda, el contenido
-  // no se queda esperando.
+  // fondo Y el logo estén cargados y decodificados, y entran juntos; antes
+  // aparecía sobre negro y el fondo llegaba después por su cuenta, y en
+  // móvil el logo podía llegar a mitad de su propia entrada. Con tope: si
+  // las imágenes tardan, el contenido no se queda esperando.
   // Sin ruta de fondo puede ser que aún se esté resolviendo (no que no haya):
   // solo cuenta como «sin fondo» cuando las imágenes del título ya llegaron.
   const backdropReady = bgSrc ? loadedBackdropSrc === bgSrc : logoResolved;
+  const logoReady = logoSrc ? loadedLogoSrc === logoSrc : logoResolved;
   const [entranceTimedOut, setEntranceTimedOut] = useState(false);
+  const entranceGateOpen =
+    staticEntrance || (backdropReady && logoReady) || entranceTimedOut || showTrailer;
+  // Una vez dentro, se queda dentro: si después cambia el logo (voto de la
+  // comunidad, logo propio) o el fondo elegido, el contenido no vuelve a
+  // ocultarse para entrar otra vez.
+  const [entered, setEntered] = useState(false);
+  if (entranceGateOpen && !entered) setEntered(true);
+  const entranceReady = entered || entranceGateOpen;
   useEffect(() => {
-    if (backdropReady || staticEntrance) return undefined;
-    const timer = window.setTimeout(() => setEntranceTimedOut(true), HERO_ENTRANCE_MAX_WAIT_MS);
+    if (entered || staticEntrance) return undefined;
+    // El tope cuenta desde que se conocen las imágenes del título; mientras
+    // se resuelven, uno más largo, para no entrar sobre negro en un móvil
+    // lento solo porque la consulta de imágenes aún no ha vuelto.
+    const timer = window.setTimeout(
+      () => setEntranceTimedOut(true),
+      logoResolved ? HERO_ENTRANCE_MAX_WAIT_MS : HERO_ENTRANCE_UNRESOLVED_MAX_WAIT_MS,
+    );
     return () => window.clearTimeout(timer);
-  }, [backdropReady, staticEntrance]);
-  const entranceReady = staticEntrance || backdropReady || entranceTimedOut || showTrailer;
+  }, [entered, staticEntrance, logoResolved]);
+
+  // Puntuaciones del móvil: van centradas, así que si la nota IMDb llega
+  // después la fila salta de sitio. Esperan a tenerla (con tope) y entran
+  // con su propio fundido; el resto del bloque no las espera.
+  const [scoresTimedOut, setScoresTimedOut] = useState(false);
+  useEffect(() => {
+    if (!entranceReady || extrasLoaded || staticEntrance) return undefined;
+    const timer = window.setTimeout(() => setScoresTimedOut(true), HERO_SCORES_MAX_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [entranceReady, extrasLoaded, staticEntrance]);
+  const scoresHeld = !staticEntrance && !extrasLoaded && !scoresTimedOut;
+
+  // `load` solo dice que el archivo llegó: decodificar un póster grande (y sus
+  // copias difuminadas) en el primer fotograma de la animación daba tirones
+  // en Android. Se revela cuando ya está decodificado.
+  const markDecoded = (setter, src) => (event) => {
+    const img = event?.currentTarget;
+    const done = () => setter(src);
+    if (img && typeof img.decode === "function") img.decode().then(done, done);
+    else done();
+  };
 
   return (
     <div
@@ -1578,7 +1627,7 @@ function FeaturedSlide({
               <MobileHeroCover
                 inPanel
                 src={posterSrc}
-                onLoad={() => setLoadedBackdropSrc(bgSrc)}
+                onLoad={markDecoded(setLoadedBackdropSrc, bgSrc)}
                 ready
                 animate={false}
                 collage={null}
@@ -1612,7 +1661,7 @@ function FeaturedSlide({
                   loading="eager"
                   decoding="async"
                   fetchPriority={isActive ? "high" : "low"}
-                  onLoad={() => setLoadedBackdropSrc(bgSrc)}
+                  onLoad={markDecoded(setLoadedBackdropSrc, bgSrc)}
                   // Escritorio/tablet: `cover` para que el backdrop quede pegado
                   // a los cuatro bordes del hero con cualquier proporción de
                   // pantalla; se recorta lo que sobre, conservando la parte alta
@@ -1776,6 +1825,9 @@ function FeaturedSlide({
                   alt={title}
                   fill
                   sizes="(min-width:640px) 440px, 72vw"
+                  loading="eager"
+                  onLoad={markDecoded(setLoadedLogoSrc, logoSrc)}
+                  onError={() => setLoadedLogoSrc(logoSrc)}
                   className="object-contain object-center hero-wide:object-left"
                   style={{
                     // SOLO si el logo es oscuro lo pasamos a blanco para que sea
@@ -1825,7 +1877,10 @@ function FeaturedSlide({
                   botón de sonido del hero va en el hueco del soundtrack. El
                   contenedor corta la propagación al onClick del hero (que abre
                   la ficha). */}
-              <div className="w-full min-w-0" onClick={(e) => e.stopPropagation()}>
+              {/* `hero-actions-cascade`: en el teléfono los botones entran uno
+                  a uno con la misma cascada que la ficha móvil (ver
+                  FeaturedHero.css). */}
+              <div className="hero-actions-cascade w-full min-w-0" onClick={(e) => e.stopPropagation()}>
                 <DetailActionsRow
                   mobileGapClass="gap-1"
                   className={`hero-trailer-row ${DETAIL_ACTION_DESKTOP_SIZE_CLASS} max-sm:[--detail-action-mobile-size:calc((100vw_-_60px)/8)] [@media(min-width:40rem)_and_(max-aspect-ratio:4/5)]:!justify-center ${HERO_LABELED_TRUE_SIZE_CLASS}`}
@@ -1938,7 +1993,9 @@ function FeaturedSlide({
               <>
                 {/* Puntuaciones TMDb e IMDb (sin premios en móvil) */}
                 <div
-                  className="hero-reveal mb-2 flex min-h-[1.25rem] items-center justify-center"
+                  className={`hero-reveal hero-scores-reveal mb-2 flex min-h-[1.25rem] items-center justify-center ${
+                    scoresHeld ? "hero-reveal-hold" : ""
+                  }`}
                   style={{ "--hero-delay": "155ms" }}
                 >
                   <DetailsRatingsBadges
@@ -2069,370 +2126,6 @@ function FeaturedSlide({
         />
       )}
 
-      <style jsx>{`
-        .hero-side-shade {
-          transition: opacity 680ms cubic-bezier(0.22, 1, 0.36, 1);
-          will-change: opacity;
-        }
-
-        /* Relevo imagen <-> trailer. Al pulsar, la imagen se acerca un poco
-           (respuesta inmediata) mientras el iframe carga invisible encima.
-           Cuando reproduce, el trailer se funde encima asentandose desde una
-           escala algo mayor y la imagen sigue acercandose; la imagen solo se
-           apaga cuando el trailer ya la tapa entera, para que no haya un
-           bajon a negro a mitad del fundido. Al cerrar, la imagen vuelve
-           opaca enseguida (debajo) y se aleja a su tamano mientras el
-           trailer se desvanece por encima. Solo opacidad y transform: los
-           mueve el compositor, y las transiciones CSS se invierten solas si
-           se cambia de idea a mitad.
-           OJO: template literal, aqui NO pueden ir acentos graves. */
-        .hero-media-swap {
-          transform-origin: 50% 40%;
-          transition:
-            opacity 820ms cubic-bezier(0.33, 0, 0.2, 1),
-            transform 1600ms cubic-bezier(0.22, 1, 0.36, 1);
-          will-change: opacity, transform;
-        }
-
-        .hero-media-backdrop[data-trailer-phase="loading"] {
-          transform: scale(1.035);
-        }
-
-        .hero-media-backdrop[data-trailer-phase="playing"] {
-          opacity: 0;
-          transform: scale(1.08);
-          transition-duration: 220ms, 900ms;
-          transition-delay: 440ms, 0ms;
-        }
-
-        .hero-media-backdrop[data-trailer-phase="closing"] {
-          transition-duration: 320ms, 1400ms;
-        }
-
-        .hero-media-trailer {
-          opacity: 0;
-          transform: scale(1.06);
-          pointer-events: none;
-        }
-
-        .hero-media-trailer[data-trailer-phase="playing"] {
-          opacity: 1;
-          transform: scale(1);
-          transition-duration: 460ms, 900ms;
-        }
-
-        .hero-media-trailer[data-trailer-phase="closing"] {
-          opacity: 0;
-          transform: scale(1.03);
-        }
-
-        /* Encaje del tráiler: "cover" exacto sobre la imagen útil del
-           vídeo, sin ampliación extra. Muchos tráileres son un 16:9 con
-           bandas negras de panorámico dentro (2:1, 2,39:1…);
-           --hero-trailer-aspect es la proporción de la imagen sin bandas,
-           medida en sus fotogramas (lib/dashboard/trailerAspect.js). El
-           iframe sigue siendo 16:9, pero se dimensiona para que esa zona útil
-           cubra el hero: siempre toca los cuatro bordes, las bandas quedan
-           fuera y solo se recorta lo imprescindible (arriba y abajo si el
-           hero es más ancho que la imagen, a los lados si es más alto).
-           Sin medida, 16:9. Los 2 px extra evitan una línea de subpíxel. */
-        .hero-trailer-viewport {
-          container-type: size;
-          --hero-trailer-aspect: 1.7778;
-        }
-
-        .hero-trailer-iframe {
-          --hero-trailer-w: max(100cqw, 100cqh * var(--hero-trailer-aspect));
-          width: calc(var(--hero-trailer-w) + 2px);
-          height: calc(var(--hero-trailer-w) * 9 / 16 + 2px);
-        }
-
-        /* Solo opacidad y transform: los compone la GPU sin repintar. El
-           desenfoque animado sobre una imagen a pantalla completa (y dentro
-           de una mascara) era lo que daba tirones, sobre todo en la primera
-           carga, cuando coincide con el arranque de la pagina. */
-        .hero-backdrop-reveal {
-          opacity: 0;
-          transform: translate3d(0, 0, 0);
-          will-change: opacity, transform;
-        }
-
-        /* Bloque de información en layout ANCHO. Se maqueta SIEMPRE al mismo
-           tamaño de referencia (36rem de ancho, logo 11rem...) y se escala
-           entero con --hero-ui-scale, que FeaturedHero calcula a partir del
-           tamaño real del hero. Así logo, botones y textos guardan la misma
-           proporción entre sí y respecto al backdrop en cualquier pantalla,
-           sin reflujo ni saltos por breakpoints, y el bloque se queda en su
-           esquina ocupando solo una fracción del hero. scale no afecta al
-           layout, así que el ancho fijo no desborda: se ve ya escalado.
-           Tambien los margenes al borde escalan, con un minimo para no pisar
-           las flechas laterales ni los indicadores.
-           OJO: esto es un template literal, aqui NO pueden ir acentos graves. */
-        @media (min-width: 40rem) and (min-aspect-ratio: 4 / 5) {
-          .hero-info-panel {
-            /* zoom (no scale): con una transformacion, Chrome ajusta los
-               iconos al pixel en coordenadas locales y la fila de acciones
-               (que lo deshace con zoom) los pintaba hasta 1 px descentrados.
-               zoom tambien escala left/bottom, por eso van divididos. */
-            left: max(calc(4.75rem / var(--hero-ui-scale, 1)), 9rem);
-            right: auto;
-            bottom: max(calc(3.5rem / var(--hero-ui-scale, 1)), 7.5rem);
-            width: 36rem;
-            padding: 0;
-            background: none;
-            zoom: var(--hero-ui-scale, 1);
-          }
-        }
-
-        /* Los botones de accion se escalan CON el bloque (--hero-ui-scale o
-           el zoom de tablet vertical): guardan la forma y las separaciones de
-           la ficha, pero su tamano acompana al logo y al texto en cada
-           pantalla (a tamano fijo quedaban pequenos en pantallas grandes). */
-
-        /* Tablet en VERTICAL (layout movil a mas ancho que un telefono): el
-           mismo bloque que en movil, ampliado para que no quede diminuto. */
-        @media (min-width: 40rem) and (max-aspect-ratio: 4 / 5) {
-          .hero-info-inner {
-            zoom: 1.2;
-          }
-        }
-
-        @media (min-width: 48rem) and (max-aspect-ratio: 4 / 5) {
-          .hero-info-inner {
-            zoom: 1.35;
-          }
-        }
-
-        @media (min-width: 60rem) and (max-aspect-ratio: 4 / 5) {
-          .hero-info-inner {
-            zoom: 1.5;
-          }
-        }
-
-        /* SOLO ESCRITORIO. En tablet el hero ya se lee con titulo, metadatos y
-           acciones; la sinopsis obligaba a comprimir todo lo demas. Va como
-           regla propia y no con utilidades de Tailwind porque line-clamp fija
-           tambien el display y, al emitirse despues, ganaba a hidden. Misma
-           condicion que el navbar: ancho de escritorio Y puntero fino con
-           hover, de modo que una tablet grande no cuenta.
-           OJO: esto es un template literal, aqui NO pueden ir acentos graves. */
-        .hero-info-overview {
-          display: none;
-        }
-
-        @media (min-width: 64rem) and (hover: hover) and (pointer: fine) {
-          .hero-info-overview {
-            display: -webkit-box;
-          }
-        }
-
-        /* Informacion secundaria con el trailer: fuera del flujo, justo
-           debajo de los botones (donde estaba) e invisible. El paso de un
-           estado a otro lo anima el efecto FLIP del panel. */
-        .hero-info-inner {
-          position: relative;
-        }
-
-        .hero-info-extra-hidden {
-          position: absolute;
-          top: 100%;
-          left: 0;
-          right: 0;
-          opacity: 0;
-          pointer-events: none;
-        }
-
-        .hero-backdrop-loading {
-          opacity: 0;
-        }
-
-        .hero-backdrop-ready {
-          animation: heroBackdropReveal 1100ms cubic-bezier(0.22, 1, 0.36, 1)
-            both;
-        }
-
-        .hero-backdrop-reveal-mobile.hero-backdrop-ready {
-          animation-name: heroPosterRevealMobile;
-        }
-
-        /* backwards (no both) y sin will-change de opacidad: un ancestro con
-           opacidad (animada o con will-change) apaga el cristal de los
-           botones; asi, al terminar no queda ninguna capa promovida. */
-        .hero-reveal {
-          animation: heroContentReveal 640ms cubic-bezier(0.22, 1, 0.36, 1)
-            backwards;
-          animation-delay: var(--hero-delay, 0ms);
-          transform-origin: left center;
-        }
-
-        /* Fila de botones de CRISTAL: solo desplazamiento, nunca opacidad ni
-           filtro, para que el cristal funcione durante toda la entrada. */
-        .hero-reveal-glass {
-          animation-name: heroGlassReveal;
-        }
-
-        /* Hasta que el fondo esta listo el contenido espera en su primer
-           fotograma (oculto); la fila de cristal, con visibility, que no
-           apaga el cristal como lo haria la opacidad. */
-        .hero-slide:not(.hero-slide-ready) .hero-reveal {
-          animation-play-state: paused;
-        }
-
-        .hero-slide:not(.hero-slide-ready) .hero-reveal-glass {
-          visibility: hidden;
-        }
-
-        /* Al volver atras: el destacado ya esta colocado, sin repetir la
-           entrada. El fondo solo hace un fundido corto si aun no ha cargado. */
-        .hero-slide-static .hero-reveal,
-        .hero-slide-static .hero-backdrop-ready {
-          animation: none;
-        }
-
-        .hero-slide-static .hero-backdrop-reveal {
-          transition: opacity 180ms ease-out;
-        }
-
-        .hero-slide-static .hero-backdrop-ready {
-          opacity: 1;
-        }
-
-        .hero-nowplaying {
-          animation: heroNowPlayingIn 600ms cubic-bezier(0.22, 1, 0.36, 1) both;
-          /* Entra después de la sección de información (los botones están a
-             360ms) para no aparecer antes que el resto en la animación de
-             entrada. */
-          animation-delay: 440ms;
-        }
-
-        .hero-eq-bar {
-          height: 35%;
-          animation: heroEqualizer 900ms ease-in-out infinite;
-          will-change: height;
-        }
-
-        /* Sin filter: el reproductor es de cristal (backdrop-filter) y
-           animar un filtro sobre él hace que el desenfoque del fondo entre de
-           golpe al terminar, en vez de con la pieza. */
-        @keyframes heroNowPlayingIn {
-          from {
-            opacity: 0;
-            transform: translateY(8px);
-          }
-          to {
-            opacity: 1;
-            transform: none;
-          }
-        }
-
-        @keyframes heroEqualizer {
-          0%,
-          100% {
-            height: 28%;
-          }
-          50% {
-            height: 100%;
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .hero-side-shade {
-            transition-duration: 100ms;
-            will-change: auto;
-          }
-
-          .hero-media-swap {
-            transition: none;
-          }
-
-          .hero-eq-bar {
-            animation: none;
-            height: 70%;
-          }
-        }
-
-        @keyframes heroBackdropReveal {
-          from {
-            opacity: 0;
-            transform: scale(1.04);
-          }
-          60% {
-            opacity: 1;
-          }
-          to {
-            opacity: 1;
-            transform: scale(1);
-          }
-        }
-
-        @keyframes heroPosterRevealMobile {
-          from {
-            opacity: 0;
-            transform: translate3d(0, 10px, 0);
-          }
-          60% {
-            opacity: 1;
-          }
-          to {
-            opacity: 1;
-            transform: translate3d(0, 0, 0);
-          }
-        }
-
-        .hero-logo-reveal,
-        .hero-title-reveal {
-          animation-name: heroTitleReveal;
-        }
-
-        @keyframes heroContentReveal {
-          from {
-            opacity: 0;
-            transform: translate3d(0, 12px, 0);
-          }
-          to {
-            opacity: 1;
-            transform: translate3d(0, 0, 0);
-          }
-        }
-
-        @keyframes heroGlassReveal {
-          from {
-            transform: translate3d(0, 12px, 0);
-          }
-          to {
-            transform: translate3d(0, 0, 0);
-          }
-        }
-
-        @keyframes heroTitleReveal {
-          from {
-            opacity: 0;
-            transform: translate3d(0, 16px, 0) scale(0.97);
-          }
-          to {
-            opacity: 1;
-            transform: translate3d(0, 0, 0) scale(1);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .hero-backdrop-reveal,
-          .hero-backdrop-loading,
-          .hero-backdrop-ready,
-          .hero-reveal,
-          .hero-logo-reveal,
-          .hero-title-reveal {
-            animation: none;
-            opacity: 1;
-            transform: none;
-            filter: none;
-          }
-
-          .hero-slide:not(.hero-slide-ready) .hero-reveal-glass {
-            visibility: visible;
-          }
-        }
-      `}</style>
     </div>
   );
 }
@@ -3169,58 +2862,6 @@ export default function FeaturedHero({
         </div>
       )}
 
-
-      <style jsx>{`
-        /* Alto del hero en layout ancho: TODO el alto visible, sin franja
-           vacía debajo, sea cual sea la proporción del monitor (16:9, 16:10,
-           4:3, ultrapanorámico...). El backdrop va en cover: en pantallas más
-           altas que 16:9 se amplía y se recorta por los lados; en las más
-           anchas, por arriba y abajo. svh y no dvh: en tablet el alto no salta
-           al mostrarse u ocultarse la barra del navegador.
-           Tope de 80vw (proporción 5:4): en ventanas casi cuadradas llenar el
-           alto obligaría a recortar más de la mitad del ancho del backdrop, y
-           ahí es preferible dejar algo de hueco debajo. */
-        .featured-hero-shell {
-          --hero-wide-height: min(100svh, 80vw);
-        }
-
-        /* Tablet con navbar inferior: 3.75rem de barra + 0.75rem de margen
-           al borde + 1rem de separación, además del área segura. */
-        @media (min-width: 768px) and (max-width: 1023px),
-          (min-width: 768px) and (hover: none),
-          (min-width: 768px) and (pointer: coarse) {
-          .hero-wide-indicators {
-            bottom: calc(5.5rem + var(--sv-safe-bottom,0px));
-          }
-        }
-
-        .hero-scroll-cue {
-          animation: heroScrollCue 1.8s cubic-bezier(0.45, 0, 0.55, 1)
-            infinite;
-          will-change: transform, opacity;
-        }
-
-        @keyframes heroScrollCue {
-          0%,
-          100% {
-            opacity: 0.52;
-            transform: translate3d(0, -4px, 0);
-          }
-          50% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0);
-          }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .hero-scroll-cue {
-            animation: none;
-            opacity: 0.8;
-            transform: none;
-            will-change: auto;
-          }
-        }
-      `}</style>
     </>
   );
 }
