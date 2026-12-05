@@ -156,7 +156,7 @@ web (evento `tsv:push`) y, si no, pinta la notificación del sistema.
 
 Necesita `app/google-services.json` del proyecto de Firebase (paquete
 `com.theshowverse.app`). Sin él la app compila igual, sin push. Puesta en marcha
-completa en [docs/push-notifications.md](../docs/push-notifications.md).
+completa en [docs/integrations/push-notifications.md](../docs/integrations/push-notifications.md).
 
 ## Compilar
 
@@ -196,7 +196,7 @@ gate de acceso privado, se mete la clave (equivale a abrir
 
 ## Publicar en Play
 
-Ver [`docs/android-play-store.md`](../docs/android-play-store.md): firma, AAB,
+Ver [`docs/apps/android-play-store.md`](../docs/apps/android-play-store.md): firma, AAB,
 App Links y —lo importante— las declaraciones que Play exige por usar acceso a
 notificaciones y accesibilidad.
 
@@ -213,7 +213,7 @@ Requiere un cliente OAuth de tipo **Android** en Google Cloud (paquete
 `com.theshowverse.app` + huella SHA-1 de cada certificado de firma). Sin él,
 Android responde `no_credentials` y la web cae automáticamente al flujo por
 navegador, que vuelve a la app por `theshowverse://open`. Los pasos exactos están
-en [`docs/android-play-store.md`](../docs/android-play-store.md#3bis-login-con-google-dentro-de-la-app).
+en [`docs/apps/android-play-store.md`](../docs/apps/android-play-store.md#3bis-login-con-google-dentro-de-la-app).
 
 ## Emparejamiento y permisos
 

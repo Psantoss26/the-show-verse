@@ -1,0 +1,44 @@
+---
+tags: [area/features, type/referencia]
+aliases: [Listas, Lists, Colecciones]
+---
+# Listas
+
+Listas del usuario, listas de Trakt y colecciones de películas.
+
+## Página `/lists`
+
+Tres pestañas (la elegida se guarda en la cookie `showverse_lists_source`, para que el
+servidor la pinte ya):
+
+- **Personales:** listas propias, guardadas en el backend.
+- **Trakt:** las listas de la cuenta de Trakt conectada (pestaña por defecto).
+- **Colecciones:** sagas de películas de TMDb.
+
+Cada lista se ve como tarjeta con mosaico de portadas o en filas.
+
+## Detalle de una lista
+
+| Ruta | Qué es |
+| --- | --- |
+| `/lists/[listId]` | Lista personal o de Trakt. |
+| `/lists/collection/[collectionId]` | Colección de TMDb. |
+| `/lists/community/[id]` | Lista pública de otro usuario. |
+
+- Cabecera con portada, descripción y progreso (cuántos títulos ha visto el usuario).
+- Ordenar, filtrar y cambiar de vista.
+- Desde la ficha de un título se añade a cualquier lista con «Añadir a lista».
+
+Las listas públicas, los «me gusta» y «Tus amigos» se explican en [[comunidad]].
+
+## Código
+
+- `src/app/lists/` (páginas), `src/components/lists/` (cabecera y piezas del detalle),
+  `src/lib/lists/` (preferencias y datos).
+- Rutas `/api/lists/**` hacia el backend y hacia Trakt.
+
+## Relacionado
+- [[Features]]
+- [[comunidad]]
+- [[ficha]]
+- [[app-router-pages]]

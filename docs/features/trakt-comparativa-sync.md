@@ -103,7 +103,7 @@ Los cuatro primeros son los que más reducen fallos y más igualan el comportami
 13. **Lo visto en el televisor:** solo lo cubre leer la cuenta del servicio (younify u otro proveedor) o la recuperación de historial de cada plataforma (hueco 4). Disney+ y Apple TV no tienen historial accesible ni en UTS.
 
 ## Relacionado
-- [[streaming-sync-reliability]]
+- [[streaming-sync]]
 - [[detecciones-streaming]]
 - [[Companion-Apps]]
 - [[hoy]]

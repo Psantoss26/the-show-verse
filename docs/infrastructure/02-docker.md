@@ -70,5 +70,5 @@ docker image prune -f
 - `backend/docker-compose.yml`: stack **antiguo/alternativo** (api + db + redis)
   que construye la imagen del backend con `backend/Dockerfile`. Para desarrollo
   se recomienda `deploy/local` (solo datos) + backend nativo.
-- `backend/Dockerfile`: variante pensada para PaaS (Railway/Render), normaliza el
+- `backend/Dockerfile`: variante heredada de la etapa en PaaS, normaliza el
   contexto de build. No se usa en el NAS (allí se usa `deploy/nas/Dockerfile.backend`).

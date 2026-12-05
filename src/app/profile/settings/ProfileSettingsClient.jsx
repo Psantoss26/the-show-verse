@@ -3059,6 +3059,8 @@ function ProfileSettingsClient() {
                         <span className="hidden sm:inline">Desconectar</span>
                       </button>
                     ) : (
+                      // Ruta de API que redirige a Spotify (OAuth): navegación completa, no <Link>
+                      // eslint-disable-next-line @next/next/no-html-link-for-pages
                       <a
                         href="/api/spotify/login?next=/profile/settings"
                         aria-label="Conectar"

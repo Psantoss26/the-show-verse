@@ -297,6 +297,6 @@ Migrar progresivamente a TypeScript (hoy es sobre todo JS), dividir componentes 
 
 ## Relacionado
 - [[Architecture]]
-- [[RESUMEN_TECNICO]]
+- [[overview]]
 - [[Infrastructure]]
 - [[Backend]]

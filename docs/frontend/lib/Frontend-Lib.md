@@ -27,7 +27,7 @@ No todos los módulos tienen nota propia aquí: `dashboard`, `netflix`/`streamin
 | `server/` | Utilidades solo-servidor: dataset de valoraciones IMDb y traducción EN→ES | [[lib-server]] |
 | `spotify/` | OAuth de Spotify por usuario (tokens en cookies, refresco, perfil) | [[lib-spotify]] |
 | `streaming/` | Resolución del *wordmark* de plataformas de streaming a partir de un provider de TMDb | [[2026-07-03-universal-streaming-sync-design|Universal Streaming Sync]] |
-| `trakt/` | Cliente Trakt de bajo nivel: caché + rate limiting, resolución de IDs, scoreboard | [[TRAKT_CACHE_SYSTEM|Sistema de caché de Trakt]] |
+| `trakt/` | Cliente Trakt de bajo nivel: caché + rate limiting, resolución de IDs, scoreboard | [[estrategia-cache|Caché de Trakt]] |
 | `userLists/` | Actualización optimista de las cachés locales de Favoritos/Pendientes/Historial | [[lib-userlists]] |
 | `utils/` + sueltos (`artworkApi.js`, `i18n.js`, `pageTitle.js`) | Utilidades generales: traducción de tipo de media, overrides de carátulas, i18n de la UI, título de pestaña | [[lib-utils]] |
 

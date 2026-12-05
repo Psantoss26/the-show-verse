@@ -19,29 +19,29 @@ y recap anual. Lo último, en el [CHANGELOG](../CHANGELOG.md).
 
 | Sección | Qué encontrarás |
 |---|---|
-| [[Features]] | Funcionalidades: niveles, social, comunidad, recap, detecciones, páginas de usuario. |
+| [[Features]] | Funcionalidades y pantallas: Descubrir, búsqueda, ficha, calendario, listas, biblioteca, estadísticas, niveles, social, comunidad, recap, detecciones, páginas de usuario. |
 | [[Frontend]] | La app web Next.js: páginas, componentes, hooks y librerías (`src/`). |
 | [[Frontend-Lib]] | Módulos de lógica e integraciones en `src/lib`. |
 | [[Backend]] | API propia (Fastify + PostgreSQL + Redis). |
 | [[Architecture]] | Diseño técnico y módulos funcionales. |
-| [[Infrastructure]] | Arranque local, Docker, NAS, Cloudflare y CI/CD. |
-| [[Guides]] | Integraciones y features (Plex, Trakt, JustWatch, Liquid Buttons…). |
-| [[Planning]] | Planes de mejora y optimización. |
-| [[ROADMAP]] | Estado de los planes y lo pendiente. |
-| [[Superpowers]] | Specs y planes de diseño generados durante el desarrollo. |
+| [[Getting-Started]] | Arranque local y cómo abrir la documentación en Obsidian. |
+| [[Infrastructure]] | Docker, NAS, Cloudflare y CI/CD. |
+| [[Integrations]] | Plex, JustWatch, caché (incluido Trakt) y notificaciones push. |
+| [[UI]] | Piezas de interfaz con documentación propia (Liquid Buttons). |
 | [[Companion-Apps]] | Extensión de navegador y app Android de sincronización. |
+| [[ROADMAP]] | Estado de los planes y lo pendiente. |
 | [[Agents]] | Perfiles de contexto para asistentes de IA. |
-| [[TFG]] | Memoria académica (Trabajo Fin de Grado). |
+| [[Archive]] | Histórico: documentos obsoletos, planes ejecutados ([[Plans]]) y specs de diseño ([[Specs]]). |
 
 ---
 
 ## 🚀 Empezar rápido
 
 - [[ARRANQUE-LOCAL|Arranque local (guía exacta)]] — levantar todo el proyecto.
-- [[RESUMEN_TECNICO|Resumen técnico]] — visión de alto nivel de la arquitectura.
+- [[overview|Arquitectura: visión general]] — capas, stack y dónde está cada cosa.
 - [[RESUMEN_TECNICO_ENTREVISTA|Resumen técnico para entrevistas]] — repaso rápido de tecnologías, decisiones y preguntas típicas.
 - [[backend_api_reference|Referencia de la API del backend]].
-- [[2026-07-03-universal-streaming-sync-design|Diseño del Universal Streaming Sync]].
+- [[client-runtime|Piezas de cliente]] — service worker, capa al tocar, cristal compartido, pantallas vivas y WebView de la APK.
 
 ---
 

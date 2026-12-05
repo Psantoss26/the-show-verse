@@ -37,7 +37,7 @@ npm run dev
 npm --prefix backend run dev
 ```
 
-The web app runs on http://localhost:3000 and the API on http://localhost:3001. The backend starts PostgreSQL and Redis in Docker and applies the migrations. Full guide (in Spanish): [ARRANQUE-LOCAL.md](docs/infrastructure/ARRANQUE-LOCAL.md).
+The web app runs on http://localhost:3000 and the API on http://localhost:3001. The backend starts PostgreSQL and Redis in Docker and applies the migrations. Full guide (in Spanish): [ARRANQUE-LOCAL.md](docs/getting-started/ARRANQUE-LOCAL.md).
 
 ## Project layout
 
@@ -64,7 +64,7 @@ The web app runs on http://localhost:3000 and the API on http://localhost:3001. 
    ```
 
 4. **Documentation is part of the change.** If you add, remove or change something users can see, a route in `src/app`, a backend endpoint or an environment variable, update in the same PR:
-   - a line in [`CHANGELOG.md`](CHANGELOG.md) under *Sin publicar*, written from the user's point of view (Spanish preferred; English is fine and will be translated);
+   - a line in [`CHANGELOG.md`](CHANGELOG.md) at the top of the current month's section (create it if the month has none yet), written from the user's point of view (Spanish preferred; English is fine and will be translated);
    - the affected document in `docs/` (API reference, pages, `docs/features/`…), and `.env.example` for new variables.
 
    The full rules are in the *Documentación* section of [`AGENTS.md`](AGENTS.md). Purely internal changes (refactors, tests) don't need a changelog line.

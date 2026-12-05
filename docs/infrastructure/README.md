@@ -8,8 +8,8 @@ GitHub Actions.
 
 | Documento | Contenido |
 |---|---|
-| ▶️ [**Arranque local (guía exacta)**](./ARRANQUE-LOCAL.md) | **Cómo levantar el proyecto completo en local, paso a paso.** Empieza aquí. |
-| [01 · Desarrollo local](./01-local-development.md) | Referencia ampliada: setup, env, datos de producción. |
+| ▶️ [**Arranque local (guía exacta)**](../getting-started/ARRANQUE-LOCAL.md) | **Cómo levantar el proyecto completo en local, paso a paso.** Empieza aquí. |
+| [01 · Desarrollo local](../getting-started/01-local-development.md) | Referencia ampliada: setup, env, datos de producción. |
 | [02 · Docker](./02-docker.md) | Imágenes, Dockerfiles, contextos de build y salida `standalone`. |
 | [03 · NAS (autoalojado)](./03-nas-selfhosting.md) | Stack `deploy/nas`: servicios, volúmenes, primer arranque y actualización. |
 | [04 · Cloudflare Tunnel](./04-cloudflare-tunnel.md) | Exponer `theshowverse.com` sin abrir puertos, con TLS gestionado. |

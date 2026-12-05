@@ -4,7 +4,7 @@ aliases: [Detecciones, Corrección de detecciones]
 ---
 # Detecciones de streaming
 
-La extensión del navegador y la app Android detectan qué título se está viendo en cada plataforma y lo sincronizan (ver [[streaming-sync-reliability]] y [[Companion-Apps]]). Cada detección queda registrada para poder **corregirla** y para que el sistema **aprenda** de las correcciones.
+La extensión del navegador y la app Android detectan qué título se está viendo en cada plataforma y lo sincronizan (ver [[streaming-sync]] y [[Companion-Apps]]). Cada detección queda registrada para poder **corregirla** y para que el sistema **aprenda** de las correcciones.
 
 ## Páginas
 
@@ -68,5 +68,5 @@ Sección *Detecciones de streaming* de [[backend_api_reference]]. Proxies de Nex
 ## Relacionado
 - [[Features]]
 - [[trakt-comparativa-sync]]
-- [[streaming-sync-reliability]]
+- [[streaming-sync]]
 - [[Companion-Apps]]

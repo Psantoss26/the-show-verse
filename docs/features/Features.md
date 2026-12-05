@@ -4,7 +4,7 @@ aliases: [Funcionalidades, Features MOC]
 ---
 # ✨ Funcionalidades
 
-> Documentación funcional de las áreas añadidas o rehechas desde julio de 2026.
+> Documentación funcional de cada pantalla y área de la app.
 > Cada documento explica qué ve el usuario, dónde vive el código y qué endpoints usa.
 
 | Documento | Contenido |
@@ -21,11 +21,24 @@ aliases: [Funcionalidades, Features MOC]
 | [[vista-previa-movil]] | Vista previa al mantener pulsada una tarjeta en el móvil: portada con logo, botones y puntuaciones. |
 | [[asistente]] | Asistente «Qué ver con IA» (`/assistant`): qué entiende del mensaje (géneros, ánimo, duración, nota, plataformas, cines, época, «parecida a», pendientes) y cómo elige los títulos. |
 
+Pantallas principales:
+
+| Documento | Contenido |
+|---|---|
+| [[descubrir]] | `/discover`: explorador con filtros (plataformas, géneros, notas, fechas, vistas). |
+| [[busqueda]] | Buscador del navbar: orden por coincidencia y popularidad, historial. |
+| [[ficha]] | Ficha de película, serie, temporada, episodio y persona. |
+| [[calendario]] | `/calendar`: estrenos y episodios por día, mes o año; qué series salen. |
+| [[listas]] | `/lists`: listas personales, de Trakt y colecciones; detalle de cada lista. |
+| [[biblioteca]] | `/biblioteca`: la biblioteca de Plex del usuario y sus resoluciones. |
+| [[estadisticas]] | Pestaña Estadísticas del perfil (Pro): gráficas de lo visto. |
+
 Otras funcionalidades ya documentadas fuera de esta carpeta:
 
 - Notificaciones push y en la app: [[push-notifications]].
-- Sincronización de streaming: [[streaming-sync-reliability]] y [[Companion-Apps]].
+- Sincronización de streaming: [[streaming-sync]] y [[Companion-Apps]].
 - Dashboards y recomendaciones: [[dashboards-implementation]] y [[dashboard-recommendations-v3]].
+- Piezas transversales del cliente (modo sin conexión, capa al tocar, pantallas vivas, WebView): [[client-runtime]].
 
 ## Relacionado
 - [[Home]]

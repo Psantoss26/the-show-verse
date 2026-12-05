@@ -5,6 +5,10 @@ const eslintConfig = [
   ...nextVitals,
   ...nextTypescript,
   {
+    // Copias locales que no son código del proyecto: plugins de Obsidian y worktrees de agentes
+    ignores: [".obsidian/**", ".claude/worktrees/**"],
+  },
+  {
     rules: {
       "react-hooks/purity": "off",
       "react-hooks/set-state-in-effect": "off",

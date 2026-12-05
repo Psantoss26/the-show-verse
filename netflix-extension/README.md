@@ -41,7 +41,7 @@ tags: [area/integracion, type/referencia, plataforma/navegador]
 | `players.test.js` | La detección reproductor a reproductor, con película y con episodio: reconstruye el DOM real de Netflix, Prime Video, Max, Disney+, Crunchyroll y Plex y comprueba la señal completa. Su contraparte en el servidor es `src/lib/netflix/playbackSignals.test.mjs`. |
 | `netflix-source.js` | Netflix desde su reproductor y sus metadatos (`self.TSVNetflix`, puro y testeable): lectura de `playerApp.getState()`, validación del mensaje de la página, URLs de metadatos (`memberapi/release`, versionadas con `BUILD_IDENTIFIER`, `shakti/mre`), análisis de la respuesta y fusión con la señal. Pruebas en `netflix-source.test.js`. |
 | `netflix-page.js` | Único script en el **mundo de la página** (`"world": "MAIN"`, solo `www.netflix.com`): cada segundo, en `/watch/`, publica por `postMessage` el id del vídeo que suena, si está en pausa y el `BUILD_IDENTIFIER`. No hace peticiones. |
-| `browse-detection.js` | Detección de la FICHA (navegando, sin reproducir), pura y testeable (`self.TSVBrowse`): rutas de ficha por plataforma con su tipo, selectores de título, encabezado más visible, pestaña limpia, JSON-LD, año y tipo seguro (`mediaTypeHint`). Ver *Fichas en todas las plataformas* en `docs/streaming-sync-reliability.md`. |
+| `browse-detection.js` | Detección de la FICHA (navegando, sin reproducir), pura y testeable (`self.TSVBrowse`): rutas de ficha por plataforma con su tipo, selectores de título, encabezado más visible, pestaña limpia, JSON-LD, año y tipo seguro (`mediaTypeHint`). Ver *Fichas en todas las plataformas* en `docs/architecture/streaming-sync.md`. |
 | `diagnostic-capture.js` | Captura de diagnóstico (`self.TSVDiagnostic`): URL sin parámetros de sesión, DOM con texto en un formato que `fake-dom.js` rehace, JSON-LD y metas públicas, sin cookies, tokens ni scripts. La usa `self.__tsvDiagnostic()` de `content.js`. |
 | `diagnostic-replay.js` | Solo pruebas y análisis: rehace la señal a partir de una captura con el código actual (`node netflix-extension/diagnostic-replay.js captura.json`). |
 | `diagnostics/` | Capturas reales reducidas (`slimCapture`) de fichas, portadas y reproducción de plataformas con páginas públicas, con su `expected`: cada una es una prueba de `diagnostic.test.js`. Ver su `README.md`. |
@@ -101,7 +101,7 @@ y el año (`releaseYear`), marcada con `identitySource: "netflix_metadata"`:
   también `absoluteEpisode`, la posición del episodio contando todas las
   temporadas de Netflix en orden, y `seasonEpisodeIndex`, la posición dentro de
   su temporada; el servidor elige con cuál pasar a la numeración de TMDb (ver *Numeración de la plataforma frente a TMDb* en
-  `docs/streaming-sync-reliability.md`).
+  `docs/architecture/streaming-sync.md`).
 
 ## Diagnóstico (desde la 3.3)
 

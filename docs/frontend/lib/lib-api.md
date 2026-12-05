@@ -40,7 +40,7 @@ Consumido masivamente desde páginas de servidor (`src/app/page.jsx`, `movies/`,
 ## Dependencias
 
 - APIs externas: TMDb v3, Trakt API, JustWatch (GraphQL no oficial), OMDb, dataset/API de IMDb, iTunes Search API, Deezer API, Wikidata.
-- Otros módulos de `lib`: [[lib-offline]] (mutaciones), [[lib-userlists]] (caché optimista), `@/lib/trakt/fetchWithCache` y `@/lib/trakt/server` (ver [[TRAKT_CACHE_SYSTEM|Sistema de caché de Trakt]]), [[lib-spotify]] (orquestación en `/api/soundtrack`).
+- Otros módulos de `lib`: [[lib-offline]] (mutaciones), [[lib-userlists]] (caché optimista), `@/lib/trakt/fetchWithCache` y `@/lib/trakt/server` (ver [[estrategia-cache|Caché de Trakt]]), [[lib-spotify]] (orquestación en `/api/soundtrack`).
 
 ## Relacionado
 - [[Frontend-Lib]]
@@ -49,5 +49,5 @@ Consumido masivamente desde páginas de servidor (`src/app/page.jsx`, `movies/`,
 - [[lib-offline]]
 - [[lib-userlists]]
 - [[lib-spotify]]
-- [[TRAKT_CACHE_SYSTEM|Sistema de caché de Trakt]]
+- [[estrategia-cache|Caché de Trakt]]
 - [[dashboards-implementation|Implementación de dashboards]]

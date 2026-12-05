@@ -4,10 +4,10 @@ Documento oficial de referencia para la API propia de The Show Verse.
 
 ## URLs
 
-Produccion:
+Produccion (NAS, red interna de Docker; no se publica en Internet, la web la llama desde el servidor):
 
 ```text
-https://the-show-verse-production.up.railway.app
+http://backend:3001
 ```
 
 Local:
@@ -47,7 +47,7 @@ Puedes obtener tokens desde:
 - `POST /v1/auth/tmdb`
 - `POST /v1/auth/refresh`
 
-El frontend de Vercel usa el login TMDb existente y, durante el callback, crea una sesion propia del backend con `POST /v1/auth/tmdb`. Despues guarda cookies httpOnly:
+El frontend (Next.js en el NAS) usa el login TMDb existente y, durante el callback, crea una sesion propia del backend con `POST /v1/auth/tmdb`. Despues guarda cookies httpOnly:
 
 - `showverse_access_token`
 - `showverse_refresh_token`
@@ -125,7 +125,7 @@ Prefijo `/v1/auth` (`backend/src/routes/auth.js`).
 
 ### Sincronizacion de streaming (extension y app Android)
 
-Las rutas `sync`/`progress` se autentican con el **token de sincronizacion** del dispositivo (`tsv_netflix_...`), no con la sesion web. Ver [streaming-sync-reliability](../streaming-sync-reliability.md) y [Companion-Apps](../Companion-Apps.md).
+Las rutas `sync`/`progress` se autentican con el **token de sincronizacion** del dispositivo (`tsv_netflix_...`), no con la sesion web. Ver [streaming-sync](../architecture/streaming-sync.md) y [Companion-Apps](../apps/Companion-Apps.md).
 
 | Metodo | Ruta | Auth | Descripcion |
 | --- | --- | --- | --- |
@@ -222,7 +222,7 @@ Prefijo `/v1/users` (`backend/src/routes/users.js`), todo con sesion.
 | `GET` | `/v1/users/preferences` | Lee preferencias personales del usuario autenticado |
 | `PATCH` | `/v1/users/preferences` | Actualiza preferencias personales: vista por defecto, idioma, contenido adulto, notificaciones y ajustes UI. Con `artworkChanges`, guarda las selecciones de «Portadas y fondos» y, en la misma transaccion, mueve o retira el voto del usuario en `artwork_votes` |
 | `GET` | `/v1/users/me/export?include=favorites,watchlist,ratings` | Exportacion completa de la biblioteca (el navegador la convierte en CSV, JSON o formato Letterboxd). Limite 10/min |
-| `GET` | `/v1/users/notifications` | Alertas de la campana del navbar: actividad propia, recordatorios de puntuar/reseñar y novedades (ver [push-notifications](../push-notifications.md)) |
+| `GET` | `/v1/users/notifications` | Alertas de la campana del navbar: actividad propia, recordatorios de puntuar/reseñar y novedades (ver [push-notifications](../integrations/push-notifications.md)) |
 
 ## Social y perfiles
 
@@ -294,7 +294,7 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 
 ## Notificaciones push
 
-`backend/src/routes/push.js`. Ver [push-notifications](../push-notifications.md).
+`backend/src/routes/push.js`. Ver [push-notifications](../integrations/push-notifications.md).
 
 | Metodo | Ruta | Auth | Descripcion |
 | --- | --- | --- | --- |

@@ -12,9 +12,7 @@ aliases: [Backend MOC, API propia]
 |---|---|
 | [[backend_api_reference]] | Referencia de endpoints de la API. |
 | [[backend_functionality_coverage]] | Qué cubre ya el backend propio y qué falta para sustituir las rutas actuales. |
-| [[backend_implementation_plan]] | Plan de implementación del backend. |
 | [[backend_manual_testing]] | Arranque y pruebas manuales (backend, DB, Redis, frontend). |
-| [[backend_deployment]] | Despliegue (variables, Railway/Render/Docker, comprobaciones). |
 | [[google_auth_setup]] | Configuración del login con Google. |
 
 ## Relacionado

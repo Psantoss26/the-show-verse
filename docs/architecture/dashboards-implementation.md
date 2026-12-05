@@ -5,7 +5,7 @@
 >
 > **Regla de oro del proyecto:** el motor de dashboards **no usa Trakt en ningún
 > momento**. Toda la obtención de datos del motor es contra **TMDB** + la
-> biblioteca del usuario en nuestra propia base de datos (Postgres/Neon).
+> biblioteca del usuario en nuestra propia base de datos (PostgreSQL en el NAS).
 
 > **Criterios vigentes:** [Motor de recomendación v3](dashboard-recommendations-v3.md).
 > Ese documento sustituye los pesos, tamaños, rotación y deduplicación históricos
@@ -58,7 +58,7 @@ contenido a diario y **exige un mínimo de 15 elementos por fila**.
 
 ### 2.1 TMDB — única fuente externa del motor
 
-Toda la obtención externa pasa por [`backend/src/dashboard/tmdb.js`](../backend/src/dashboard/tmdb.js):
+Toda la obtención externa pasa por [`backend/src/dashboard/tmdb.js`](../../backend/src/dashboard/tmdb.js):
 
 - `tmdbGet(path, params)` — wrapper de `fetch` contra `https://api.themoviedb.org/3`.
   Inyecta `api_key` (`process.env.TMDB_API_KEY`) y `language=es-ES` por defecto.
@@ -93,7 +93,7 @@ definidos en `tmdb.js` con su etiqueta en español.
 
 ### 2.2 Biblioteca del usuario — fuente interna (BBDD)
 
-[`backend/src/dashboard/library.js`](../backend/src/dashboard/library.js) ·
+[`backend/src/dashboard/library.js`](../../backend/src/dashboard/library.js) ·
 `loadLibrary(userId)` lee de Postgres (Drizzle) cuatro tablas del usuario:
 
 | Fuente              | Tabla            | Detalle                                            |
@@ -111,7 +111,7 @@ propia base de datos.
 ## 3. Almacenamiento de los datos (cómo se guardan)
 
 El motor usa **dos tablas de caché** en Postgres
-([`backend/src/db/schema.js`](../backend/src/db/schema.js)). Ambas son
+([`backend/src/db/schema.js`](../../backend/src/db/schema.js)). Ambas son
 **cachés con TTL**: si la fila existe y no ha expirado, se sirve tal cual; si no,
 se reconstruye desde TMDB y se hace `upsert`.
 
@@ -182,7 +182,7 @@ rancia o `[]`. Una superficie nunca rompe por un fallo puntual de TMDB.
 
 ## 4. Filas genéricas y filtros de calidad (pools)
 
-Definidas en [`backend/src/dashboard/pools.js`](../backend/src/dashboard/pools.js).
+Definidas en [`backend/src/dashboard/pools.js`](../../backend/src/dashboard/pools.js).
 Cada `addPool(poolKey, mediaType, ttl, build)` registra un `build()` que llama a
 TMDB y aplica, en este orden: **reglas de contenido** (§4.1) → **piso de votos**
 (§4.2) → **límite de contenido asiático** (§4.3). La idea "Netflix/Prime":
@@ -190,7 +190,7 @@ mostrar contenido conocido y acorde al catálogo.
 
 ### 4.1 Reglas de contenido: sin infantil ni reality
 
-Centralizadas en [`backend/src/dashboard/filters.js`](../backend/src/dashboard/filters.js).
+Centralizadas en [`backend/src/dashboard/filters.js`](../../backend/src/dashboard/filters.js).
 La plataforma es de **cine/series general**, así que se excluye el contenido
 infantil y de tipo reality/talk/news (géneros de TV de TMDB):
 
@@ -234,7 +234,7 @@ const GEM_VOTES = { movie: { gte: 800, lte: 6000 }, tv: { gte: 300, lte: 2500 } 
 
 Para que la plataforma se centre en España y el contenido general (sin que el
 anime y el contenido asiático dominen), se **limita su proporción** por pool
-(sin eliminarlo). En [`filters.js`](../backend/src/dashboard/filters.js):
+(sin eliminarlo). En [`filters.js`](../../backend/src/dashboard/filters.js):
 
 ```js
 DEMOTE_LANGS   = { ja, ko, zh, cn, th, hi, ta, te, ml, vi, id, tl }  // idiomas a despriorizar
@@ -294,9 +294,9 @@ ASIAN_MIN_KEEP  = 3     // se conservan al menos los 3 más conocidos
 
 ## 5. Filas personalizadas (recomendaciones)
 
-Pipeline en [`backend/src/dashboard/recommendations.js`](../backend/src/dashboard/recommendations.js)
-+ utilidades puras en [`score.js`](../backend/src/dashboard/score.js) y
-[`library.js`](../backend/src/dashboard/library.js).
+Pipeline en [`backend/src/dashboard/recommendations.js`](../../backend/src/dashboard/recommendations.js)
++ utilidades puras en [`score.js`](../../backend/src/dashboard/score.js) y
+[`library.js`](../../backend/src/dashboard/library.js).
 
 ### 5.1 De biblioteca a "seeds"
 
@@ -345,7 +345,7 @@ casual o un pendiente nunca crean esas filas.
 ### 5.3 De recomendaciones a filas
 
 `personalizedRowDefs(recsByType, surface)`
-([`surfaces.js`](../backend/src/dashboard/surfaces.js)) fusiona los `recItem` de
+([`surfaces.js`](../../backend/src/dashboard/surfaces.js)) fusiona los `recItem` de
 los `mediaTypes` de la superficie (ordenados por `score`) y produce filas con un
 **pool amplio + `rotate: true`** (la rotación con semilla por superficie evita que
 se repita el mismo set entre Inicio/Películas/Series) y un **límite de vistos**:
@@ -400,7 +400,7 @@ fila no se pinta.
 
 ## 6. Resolución de pools `mixed`
 
-[`backend/src/routes/dashboard.js`](../backend/src/routes/dashboard.js) ·
+[`backend/src/routes/dashboard.js`](../../backend/src/routes/dashboard.js) ·
 `resolvePoolItems(poolKey, mediaType)`:
 
 - Si `mediaType !== 'mixed'` → `getPool(poolKey, mediaType)`.
@@ -414,7 +414,7 @@ de cine y TV.
 
 ## 7. Rotación diaria, ensamblaje y dedupe
 
-### 7.1 Rotación ([`rotation.js`](../backend/src/dashboard/rotation.js))
+### 7.1 Rotación ([`rotation.js`](../../backend/src/dashboard/rotation.js))
 
 - `dayNumber()` = días epoch → **semilla estable durante todo el día**.
 - `seededShuffle(array, seed)` = Fisher–Yates determinista (PRNG `mulberry32`).
@@ -426,12 +426,12 @@ fila cambian cada día sin aleatoriedad inestable entre peticiones. Las décadas
 muestran además **en orden cronológico** tras elegirlas.
 
 **Desfase de semilla por superficie** (`SURFACE_SEED_OFFSET` en
-[`routes/dashboard.js`](../backend/src/routes/dashboard.js)): `home` 0, `movies`
+[`routes/dashboard.js`](../../backend/src/routes/dashboard.js)): `home` 0, `movies`
 1009, `series` 2017. La rotación sigue cambiando cada día, pero con una fase
 distinta por superficie, de modo que "Para ti" y las filas rotativas **no
 muestran el mismo set** entre Inicio/Películas/Series.
 
-### 7.2 Ensamblaje ([`assemble.js`](../backend/src/dashboard/assemble.js))
+### 7.2 Ensamblaje ([`assemble.js`](../../backend/src/dashboard/assemble.js))
 
 `assembleRows({ rowSpecs, rotationSeed, perRow = 20, minItems = 15, seenIds })`:
 
@@ -480,7 +480,7 @@ ruta sirve solo filas genéricas.
 
 ### 8.1 Proxy Next.js
 
-[`src/app/api/dashboard/[surface]/route.js`](../src/app/api/dashboard/%5Bsurface%5D/route.js):
+[`src/app/api/dashboard/[surface]/route.js`](../../src/app/api/dashboard/%5Bsurface%5D/route.js):
 
 - Reenvía la petición al backend (`/v1/dashboard/:surface`) con la auth del
   usuario (maneja refresh de token y re-set de cookies) → recomendaciones
@@ -492,7 +492,7 @@ ruta sirve solo filas genéricas.
 
 ### 8.2 Hook compartido
 
-[`src/components/dashboard/useEngineRows.js`](../src/components/dashboard/useEngineRows.js):
+[`src/components/dashboard/useEngineRows.js`](../../src/components/dashboard/useEngineRows.js):
 
 - `useEngineRows(surface)` hace `fetch('/api/dashboard/:surface')` en cliente
   (`credentials: 'include'`, `no-store`) y expone `{ rows, loading, personalized }`.
@@ -549,7 +549,7 @@ hacia su página "ver todo"; el resto como `<h3>`.
 ## 9. Páginas "ver todo" de secciones (estado actual / deuda técnica)
 
 Las páginas `/dashboard/{tendencias|populares|recomendados|mas-esperadas}` se
-sirven por [`src/app/api/dashboard/sections/[section]/route.js`](../src/app/api/dashboard/sections/%5Bsection%5D/route.js).
+sirven por [`src/app/api/dashboard/sections/[section]/route.js`](../../src/app/api/dashboard/sections/%5Bsection%5D/route.js).
 
 > ⚠️ **Importante:** esta ruta de secciones **todavía usa Trakt** (`traktHelpers`)
 > combinado con TMDB. Es código **previo** al motor y **contradice** la regla de

@@ -26,7 +26,7 @@ que estén listos y aplica las migraciones antes de arrancar la API en
 la web en `http://localhost:3000`.
 
 Para importar la copia de producción y configurar claves externas, consulta
-[Arranque local](../docs/infrastructure/ARRANQUE-LOCAL.md).
+[Arranque local](../docs/getting-started/ARRANQUE-LOCAL.md).
 
 ## Producción (Docker)
 
@@ -130,4 +130,4 @@ GET  /v1/import/trakt/status
 
 - [Cobertura funcional del backend](../docs/backend/backend_functionality_coverage.md): que cubre ya el backend propio y que falta para sustituir todas las rutas actuales.
 - [Arranque y pruebas manuales](../docs/backend/backend_manual_testing.md): comandos para levantar backend, base de datos, Redis, frontend y validar los endpoints principales.
-- [Despliegue del backend](../docs/backend/backend_deployment.md): variables, Railway/Render/Docker y comprobaciones antes y despues del deploy.
+- [Despliegue en el NAS](../docs/infrastructure/03-nas-selfhosting.md): stack Docker Compose de producción, variables y actualización.

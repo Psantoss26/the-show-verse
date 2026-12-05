@@ -9,15 +9,13 @@ aliases: [Architecture MOC, Diseño técnico]
 ## Documentos
 | Documento | Contenido |
 |---|---|
-| [[README_MODULOS_FUNCIONALES]] | Módulos funcionales — visión general. |
-| [[MODULOS_FUNCIONALES_PROFUNDO]] | Módulos funcionales en profundidad. |
-| [[MODULOS_FUNCIONALES_PROFUNDO_PARTE2]] | Continuación (parte 2). |
-| [[RESUMEN_TECNICO]] | Resumen técnico de la arquitectura. |
+| [[overview]] | **Empieza aquí:** capas, sesión, stack y dónde está cada cosa. |
 | [[RESUMEN_TECNICO_ENTREVISTA]] | Chuleta técnica para entrevistas: stack, arquitectura, decisiones y preguntas típicas. |
 | [[dashboards-implementation]] | Implementación de los dashboards. |
+| [[dashboard-recommendations-v3]] | Criterios de recomendación de los dashboards (puntuación, exclusiones, filas). |
 
 ## Relacionado
 - [[Home]]
 - [[Frontend]] — cómo se materializa la arquitectura en la web.
 - [[Backend]]
-- [[Superpowers]] — specs de diseño detalladas.
+- [[Specs]] — specs de diseño detalladas.

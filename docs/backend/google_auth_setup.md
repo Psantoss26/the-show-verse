@@ -47,7 +47,7 @@ Cerrar la ventana no hace nada; otros errores se explican en el formulario.
 
 **App de Android.** Google no permite su ventana dentro de un WebView: la app
 usa el selector nativo de cuentas y, si falla, el login en el navegador. Ver
-[Login con Google dentro de la app](../android-play-store.md#3bis-login-con-google-dentro-de-la-app).
+[Login con Google dentro de la app](../apps/android-play-store.md#3bis-login-con-google-dentro-de-la-app).
 
 ## Google Cloud Console
 
@@ -60,45 +60,32 @@ para `localhost` Google pide también la entrada sin puerto):
 http://localhost
 http://localhost:3000
 https://theshowverse.com
-https://TU-DOMINIO-DE-VERCEL
-https://theshowverse.netlify.app
 ```
 
 Authorized redirect URIs:
 
 ```text
 http://localhost:3000/api/auth/google/callback
-https://TU-DOMINIO-DE-VERCEL/api/auth/google/callback
-https://theshowverse.netlify.app/api/auth/google/callback
+https://theshowverse.com/api/auth/google/callback
 ```
 
-## Variables En Vercel
+Si `GOOGLE_REDIRECT_URI` no está definida, la web la calcula a partir del origen
+público (`getGoogleRedirectUri` en `src/app/api/auth/google/_utils.js`):
+`<origen>/api/auth/google/callback`. Si la defines, debe coincidir con una de las
+URIs autorizadas.
 
-Estas variables las usa el frontend/BFF de Next.js:
+## Variables de la web (`deploy/nas/web.env`)
+
+Las usa el frontend/BFF de Next.js:
 
 ```env
 GOOGLE_CLIENT_ID=...
 GOOGLE_CLIENT_SECRET=...
-GOOGLE_REDIRECT_URI=https://TU-DOMINIO-DE-VERCEL/api/auth/google/callback
-BACKEND_API_BASE_URL=https://the-show-verse-production.up.railway.app
+GOOGLE_REDIRECT_URI=https://theshowverse.com/api/auth/google/callback
+BACKEND_API_BASE_URL=http://backend:3001
 ```
 
-## Variables En Netlify
-
-Estas variables las usa el frontend/BFF de Next.js en Netlify:
-
-```env
-GOOGLE_CLIENT_ID=...
-GOOGLE_CLIENT_SECRET=...
-GOOGLE_REDIRECT_URI=https://theshowverse.netlify.app/api/auth/google/callback
-NEXT_PUBLIC_APP_URL=https://theshowverse.netlify.app
-NEXT_PUBLIC_SITE_URL=https://theshowverse.netlify.app
-APP_URL=https://theshowverse.netlify.app
-NEXT_PUBLIC_API_BASE_URL=https://the-show-verse-production.up.railway.app
-BACKEND_API_BASE_URL=https://the-show-verse-production.up.railway.app
-```
-
-En local puedes usar:
+En local (`.env.local`):
 
 ```env
 GOOGLE_CLIENT_ID=...
@@ -107,17 +94,14 @@ GOOGLE_REDIRECT_URI=http://localhost:3000/api/auth/google/callback
 BACKEND_API_BASE_URL=http://localhost:3001
 ```
 
-## Variables En Railway
+## Variables del backend (`deploy/nas/backend.env`)
 
-El backend necesita validar que el `id_token` fue emitido para tu app:
+El backend valida que el `id_token` se emitió para tu app:
 
 ```env
 GOOGLE_CLIENT_ID=...
-FRONTEND_URL=https://theshowverse.netlify.app
-FRONTEND_URLS=https://theshowverse.netlify.app,https://TU-DOMINIO-DE-VERCEL
+FRONTEND_URL=https://theshowverse.com
 ```
-
-No pongas `GOOGLE_CLIENT_SECRET` en Railway si solo lo usa Next.js para intercambiar el `code`.
 
 ## Prueba Manual
 
@@ -132,10 +116,10 @@ No pongas `GOOGLE_CLIENT_SECRET` en Railway si solo lo usa Next.js para intercam
 
 Si falla, revisa:
 
-- `google_error=missing_config`: faltan variables en Vercel/local.
+- `google_error=missing_config`: faltan variables en `web.env`/local.
 - `google_error=invalid_state`: el callback no coincide con la cookie de inicio; suele ser dominio/HTTPS/cookies.
-- `google_error=backend_auth_failed`: el backend no acepto el token; revisa `GOOGLE_CLIENT_ID` en Railway.
+- `google_error=backend_auth_failed`: el backend no acepto el token; revisa `GOOGLE_CLIENT_ID` en `backend.env`.
 - `google_error=backend_route_not_found`: `BACKEND_API_BASE_URL` apunta al sitio equivocado o a un backend sin `/v1/auth/google`.
-- `google_error=backend_cors_origin`: falta `https://theshowverse.netlify.app` en `FRONTEND_URLS` de Railway.
-- `google_error=google_token_rejected`: Netlify y Railway no usan el mismo `GOOGLE_CLIENT_ID`.
-- `google_error=backend_server_error`: el backend fallo al crear la sesion; revisa logs de Railway para `/v1/auth/google`.
+- `google_error=backend_cors_origin`: el origen de la web no está en `FRONTEND_URL`/`FRONTEND_URLS` de `backend.env`.
+- `google_error=google_token_rejected`: la web y el backend no usan el mismo `GOOGLE_CLIENT_ID`.
+- `google_error=backend_server_error`: el backend fallo al crear la sesion; revisa los logs del contenedor `backend` (`docker compose logs backend`) para `/v1/auth/google`.

@@ -1,8 +1,8 @@
 # Postgres en el NAS (UGREEN DXP 4800 Plus) — base de datos de desarrollo
 
-Base de datos **de desarrollo** (y stack local si Neon no está disponible).
-El NAS (192.168.1.126) está en la LAN, así que **no** sirve para tu producción en
-la nube (Vercel no puede llegar a tu red local). No expongas el 5432 a Internet.
+Base de datos **de desarrollo** suelta, alternativa a `deploy/local`.
+La producción no usa esta carpeta: corre entera en el stack `deploy/nas`
+(ver `docs/infrastructure/03-nas-selfhosting.md`). No expongas el 5432 a Internet.
 
 ## 1. Crear el contenedor en el NAS
 

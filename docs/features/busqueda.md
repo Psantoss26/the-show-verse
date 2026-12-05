@@ -1,0 +1,40 @@
+---
+tags: [area/features, type/referencia]
+aliases: [Búsqueda, Buscador, Search]
+---
+# Búsqueda
+
+Buscador de películas, series y personas en la barra de navegación. No tiene página
+propia: no existe la ruta `/search`.
+
+## Qué ve el usuario
+
+- Un campo en el navbar que busca mientras se escribe y despliega los resultados
+  debajo.
+- «Más resultados» carga la siguiente tanda; los resultados llegan de 8 en 8.
+- Historial de búsquedas recientes (hasta 25), guardado en el navegador.
+- Al elegir un resultado se abre su ficha (ver [[ficha]]).
+
+## Cómo ordena
+
+1. TMDb devuelve la primera página de `/search/movie`, `/search/tv` y `/search/person`.
+2. Cada resultado se puntúa por cómo coincide con el texto (exacto, empieza por,
+   contiene, con tolerancia a errores) más lo conocido que es: votos y popularidad en
+   escala logarítmica. Así un título conocido que empieza por la consulta gana a uno
+   desconocido que coincide exacto.
+3. Las personas cuentan con los votos del título más votado por el que se las conoce.
+4. Se quitan los resultados vacíos (sin imagen y casi sin votos), salvo que no quede
+   ningún otro.
+
+## Código
+
+- `src/components/Navbar.jsx`: campo, peticiones y carga incremental.
+- `src/lib/search/`: `ranking.js` (peso de lo conocido), `fuzzy.js` (coincidencia
+  aproximada), `history.js` (historial en `localStorage`), `titleMatching.js` y
+  `titleNames.js` (nombres alternativos y en otros idiomas).
+
+## Relacionado
+- [[Features]]
+- [[descubrir]]
+- [[ficha]]
+- [[Frontend-Lib]]

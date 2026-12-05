@@ -27,10 +27,10 @@ http://localhost:3001/openapi.json
 | --- | --- | --- |
 | Frontend Next.js | repo raiz | `3000` |
 | Backend Fastify | `backend/` | `3001` |
-| PostgreSQL | Neon remoto o Docker local | `5432` si Docker |
+| PostgreSQL | Docker local (`deploy/local`) o Postgres del NAS | `5432` |
 | Redis | Redis remoto o Docker local | `6379` si Docker |
 
-La configuracion actual usa `backend/.env` con variables de Neon y Redis. No pegues valores reales en documentacion ni commits.
+La configuracion local usa `backend/.env` con las variables de PostgreSQL y Redis. No pegues valores reales en documentacion ni commits.
 
 ## Prerrequisitos
 
@@ -47,7 +47,7 @@ La configuracion actual usa `backend/.env` con variables de Neon y Redis. No peg
   - `TMDB_API_KEY`
   - `GOOGLE_CLIENT_ID` si quieres probar login con Google
 
-## Opcion recomendada ahora: Neon + Redis configurados en `.env`
+## Opcion recomendada: PostgreSQL + Redis configurados en `.env`
 
 ### 1. Instala dependencias
 
@@ -152,14 +152,14 @@ NEXT_PUBLIC_API_BASE_URL=http://localhost:3001
 BACKEND_API_BASE_URL=http://localhost:3001
 ```
 
-En produccion, anade en Vercel:
+En produccion (NAS) las fija el stack: `deploy/nas/web.env` y `deploy/nas/docker-compose.yml`:
 
 ```env
-NEXT_PUBLIC_API_BASE_URL=https://the-show-verse-production.up.railway.app
-BACKEND_API_BASE_URL=https://the-show-verse-production.up.railway.app
+NEXT_PUBLIC_API_BASE_URL=http://backend:3001
+BACKEND_API_BASE_URL=http://backend:3001
 ```
 
-El flujo de login TMDb crea tambien cookies httpOnly del backend propio (`showverse_access_token` y `showverse_refresh_token`). Con esas cookies, estas rutas usan PostgreSQL/Neon como primera opcion:
+El flujo de login TMDb crea tambien cookies httpOnly del backend propio (`showverse_access_token` y `showverse_refresh_token`). Con esas cookies, estas rutas usan PostgreSQL como primera opcion:
 
 - `/api/trakt/item/status`
 - `/api/trakt/item/watched`
@@ -177,7 +177,7 @@ El flujo de login TMDb crea tambien cookies httpOnly del backend propio (`showve
 
 ## Opcion local: PostgreSQL + Redis con Docker
 
-Usa esta opcion si no quieres tocar Neon durante pruebas.
+Usa esta opcion si no quieres tocar la base de datos compartida durante pruebas.
 
 ### 1. Prepara `.env`
 
@@ -472,10 +472,10 @@ curl -sS -X PATCH http://localhost:3001/v1/users/preferences \
 
 ### `connection is insecure (try using sslmode=require)`
 
-Usa URLs Neon con `sslmode=require`. El cliente del backend activa SSL automaticamente para hosts remotos, pero la URL tambien puede llevarlo:
+Con una base de datos remota, usa `sslmode=require`. El cliente del backend activa SSL automaticamente para hosts remotos, pero la URL tambien puede llevarlo:
 
 ```env
-DATABASE_URL=postgresql://<user>:<password>@<neon-host>/<database>?sslmode=require
+DATABASE_URL=postgresql://<user>:<password>@<host-remoto>/<database>?sslmode=require
 ```
 
 ### `DATABASE_URL environment variable is required`

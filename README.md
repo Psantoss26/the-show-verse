@@ -430,7 +430,7 @@ Diseño propio para móvil (no una versión encogida): cabeceras inmersivas, bar
 | Páginas de usuario | Continuar viendo, completadas, recomendaciones, importaciones | [paginas-de-usuario.md](docs/features/paginas-de-usuario.md) |
 | Vista previa móvil | Mantener pulsada una tarjeta abre su vista previa | [vista-previa-movil.md](docs/features/vista-previa-movil.md) |
 | Detecciones de streaming | Extensión y app Android: qué se detecta y cómo se corrige | [detecciones-streaming.md](docs/features/detecciones-streaming.md) |
-| Notificaciones | Push y avisos en la app | [push-notifications.md](docs/push-notifications.md) |
+| Notificaciones | Push y avisos en la app | [push-notifications.md](docs/integrations/push-notifications.md) |
 
 </details>
 
@@ -483,7 +483,7 @@ flowchart LR
 | 🌐 **Web y PWA** | La app completa, instalable y con modo sin conexión | [`src/`](src) |
 | ⚡ **Backend** | API propia: cuentas, biblioteca, comunidad, niveles, recap, push | [`backend/`](backend) · [referencia](docs/backend/backend_api_reference.md) |
 | 🧩 **Extensión** | Detecta lo que ves en Netflix, Prime Video, Max, Disney+, Crunchyroll… | [`netflix-extension/`](netflix-extension) |
-| 🤖 **App Android** | Detección de reproducción en el móvil y notificaciones | [`android-companion/`](android-companion) · [guía](docs/Companion-Apps.md) |
+| 🤖 **App Android** | Detección de reproducción en el móvil y notificaciones | [`android-companion/`](android-companion) · [guía](docs/apps/Companion-Apps.md) |
 
 ---
 
@@ -565,7 +565,7 @@ npm --prefix backend run dev
 | Web | http://localhost:3000 |
 | API | http://localhost:3001 |
 
-El backend levanta los contenedores, espera a que estén sanos y aplica las migraciones. Guía completa: [ARRANQUE-LOCAL.md](docs/infrastructure/ARRANQUE-LOCAL.md).
+El backend levanta los contenedores, espera a que estén sanos y aplica las migraciones. Guía completa: [ARRANQUE-LOCAL.md](docs/getting-started/ARRANQUE-LOCAL.md).
 
 <details>
 <summary><b>🧰 Scripts útiles</b></summary>
@@ -648,7 +648,7 @@ La carpeta [`docs/`](docs/README.md) es un vault de Obsidian; empieza por [Home.
 | ⚡ [Backend](docs/backend/Backend.md) | Endpoints, despliegue y pruebas |
 | 🏗️ [Arquitectura](docs/architecture/Architecture.md) | Visión técnica del sistema |
 | 🐳 [Infraestructura](docs/infrastructure/README.md) | Local, Docker, NAS, Cloudflare y CI/CD |
-| 📘 [Guías](docs/guides/Guides.md) | Caché, Plex, JustWatch, botones de cristal… |
+| 📘 [Guías](docs/integrations/Integrations.md) | Caché, Plex, JustWatch, botones de cristal… |
 | 📝 [Changelog](CHANGELOG.md) | Cambios recientes |
 
 ---

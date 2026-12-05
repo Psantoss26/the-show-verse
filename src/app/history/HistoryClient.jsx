@@ -4478,12 +4478,12 @@ export default function HistoryClient() {
               <p className="text-zinc-400 text-xs font-medium max-w-sm mb-6 leading-relaxed">
                 Inicia sesión para ver tu historial de visualizaciones.
               </p>
-              <a
+              <Link
                 href="/login?next=/history"
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500 hover:from-sky-400 hover:via-indigo-400 hover:to-emerald-400 text-white font-extrabold uppercase tracking-widest text-xs transition-all active:scale-[0.98] shadow-[0_4px_20px_rgba(99,102,241,0.25)] hover:shadow-[0_4px_25px_rgba(99,102,241,0.45)] cursor-pointer"
               >
                 Iniciar sesión
-              </a>
+              </Link>
             </motion.div>
           </div>
         </div>

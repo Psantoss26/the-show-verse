@@ -10,11 +10,11 @@ tags: [area/frontend, type/indice]
 El frontend es una única app **Next.js 16** (`^16.2.7`, App Router) con **React 19** (`^19.2.1`), en `src/app` y `src/components`. Sirve tanto las páginas (React Server/Client Components) como las API routes internas (`src/app/api/**`), que actúan de BFF hacia TMDb, Trakt, Plex, JustWatch, Spotify, IMDb/OMDb y el backend propio (`backend/`, Node/Fastify, ver [[backend_api_reference]]).
 
 Puntos clave de la configuración (`next.config.ts`):
-- `output: "standalone"` para poder autoalojar en Docker/NAS además de Vercel (ver [[03-nas-selfhosting]], [[02-docker]]).
-- Optimización de imágenes de Vercel **desactivada** (`images.unoptimized: true`): los pósters/backdrops ya llegan pre-dimensionados desde el CDN de TMDb (`image.tmdb.org`), así que se sirven directos vía `<img>`/`OptimizedImage` en vez de pasar por `/_next/image` (ahorro de coste en Vercel).
+- `output: "standalone"` para autoalojar en Docker en el NAS (ver [[03-nas-selfhosting]], [[02-docker]]).
+- Optimización de imágenes de Next **desactivada** (`images.unoptimized: true`): los pósters/backdrops ya llegan pre-dimensionados desde el CDN de TMDb (`image.tmdb.org`), así que se sirven directos vía `<img>`/`OptimizedImage` en vez de pasar por `/_next/image` (menos CPU en el NAS).
 
 `middleware.js` (raíz del repo) aplica, en este orden, a casi toda ruta de página y API:
-1. **Gate de acceso privado**: si `SHOWVERSE_PRIVATE_ACCESS_KEY` está definida (y el host coincide con `SHOWVERSE_PRIVATE_ACCESS_HOSTS` o no estamos en Vercel), exige una cookie `showverse_device_access` válida; si no, responde 404. Las rutas de la extensión Netflix (`/api/netflix/extension-sync`, `/api/netflix/extension-import`, `/api/netflix/extension-progress`) y auth básicas quedan exentas porque se autentican con Bearer token propio.
+1. **Gate de acceso privado**: si `SHOWVERSE_PRIVATE_ACCESS_KEY` está definida (y, si `SHOWVERSE_PRIVATE_ACCESS_HOSTS` tiene valor, el host coincide con alguno), exige una cookie `showverse_device_access` válida; si no, responde 404. Las rutas de la extensión Netflix (`/api/netflix/extension-sync`, `/api/netflix/extension-import`, `/api/netflix/extension-progress`) y auth básicas quedan exentas porque se autentican con Bearer token propio.
 2. **Rewrite para bots/crawlers** (WhatsApp, Facebook, Twitter, Slack, Discord, Telegram, LinkedIn, Google, Bing): `/details/{movie|tv|person}/[id]` se reescribe a `/s/{movie|tv|person}/[id]` (ver [[app-router-pages]]) para servirles HTML con metadatos OG/Twitter sin cargar el bundle de React completo.
 
 ## Organización de `src/`
@@ -44,7 +44,6 @@ Los desplegables de Ordenar/Tipo/Agrupar de las páginas de usuario (favoritos, 
 - [[components]]
 - [[Frontend-Lib]]
 - [[dashboards-implementation|Implementación de dashboards]]
-- [[RESUMEN_TECNICO]]
-- [[README_MODULOS_FUNCIONALES]]
+- [[overview]]
 - [[nextjs-web-agent]]
 - [[backend_api_reference]]

@@ -102,7 +102,7 @@ docker compose -f deploy/nas/docker-compose.yml exec -T postgres \
   pg_restore -U tsv -d theshowverse --clean --if-exists < backup-YYYY-MM-DD.dump
 ```
 
-Este mismo volcado sirve para [cargar datos de prod en local](./01-local-development.md#datos-de-produccion).
+Este mismo volcado sirve para [cargar datos de prod en local](../getting-started/01-local-development.md#datos-de-produccion).
 
 ## Estadísticas
 

@@ -53,6 +53,8 @@ coverage/
 .superpowers/
 .specify/
 specs/
+# …salvo los specs archivados de la documentación
+!docs/archive/specs/
 
 # Capturas/volcados de Playwright MCP (solo locales)
 .playwright-mcp/

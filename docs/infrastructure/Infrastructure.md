@@ -4,14 +4,12 @@ aliases: [Infrastructure MOC, Infraestructura, Despliegue]
 ---
 # 🛠️ Infrastructure — Despliegue y entornos
 
-> Arranque local, contenedores, autoalojamiento y CI/CD.
+> Contenedores, autoalojamiento y CI/CD. El arranque local está en [[Getting-Started]].
 > Índice detallado ya existente: [[infrastructure/README|README de infraestructura]].
 
 ## Documentos
 | Documento | Contenido |
 |---|---|
-| [[ARRANQUE-LOCAL]] | Guía exacta para levantar el proyecto completo en local. |
-| [[01-local-development]] | Desarrollo local. |
 | [[02-docker]] | Docker y contenedores. |
 | [[03-nas-selfhosting]] | Autoalojamiento en el NAS. |
 | [[04-cloudflare-tunnel]] | Túnel de Cloudflare. |
@@ -20,5 +18,5 @@ aliases: [Infrastructure MOC, Infraestructura, Despliegue]
 
 ## Relacionado
 - [[Home]]
-- [[Backend]] — despliegue del backend.
-- [[vercel-resource-optimization-plan|Optimización de recursos en Vercel]]
+- [[Backend]] — API propia.
+- [[Archive]] — despliegue anterior en Railway y Vercel (histórico).
