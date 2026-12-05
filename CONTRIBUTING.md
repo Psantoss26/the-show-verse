@@ -66,6 +66,7 @@ The web app runs on http://localhost:3000 and the API on http://localhost:3001. 
 4. **Documentation is part of the change.** If you add, remove or change something users can see, a route in `src/app`, a backend endpoint or an environment variable, update in the same PR:
    - a line in [`CHANGELOG.md`](CHANGELOG.md) at the top of the current month's section (create it if the month has none yet), written from the user's point of view (Spanish preferred; English is fine and will be translated);
    - the affected document in `docs/` (API reference, pages, `docs/features/`…), and `.env.example` for new variables.
+   - if you edit [`README.md`](README.md), the same change in [`README.en.md`](README.en.md): both READMEs are the same document in two languages, and `npm test` (`scripts/readme-sync.test.mjs`) fails if their sections, screenshots, links or code blocks differ.
 
    The full rules are in the *Documentación* section of [`AGENTS.md`](AGENTS.md). Purely internal changes (refactors, tests) don't need a changelog line.
 5. Open a pull request against `develop` and fill in the template. Add before/after screenshots or a short video for visual changes, on both desktop and mobile when it applies.

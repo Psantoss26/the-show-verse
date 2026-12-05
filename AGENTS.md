@@ -59,8 +59,9 @@ Todo cambio que añada, quite o modifique algo visible para el usuario, una ruta
    - variable de entorno → `.env.example` y la guía de infraestructura correspondiente;
    - esquema de la base de datos → migración generada con `npm --prefix backend run db:generate` (nunca editada a mano) y `docs/backend/Backend.md` si cambia el modelo de datos;
    - extensión o app de Android → `docs/apps/Companion-Apps.md` y el README de su carpeta (`netflix-extension/README.md`, `android-companion/README.md`); su línea del changelog empieza por «Extensión:» o «App de Android:».
-3. Si cierra o abre trabajo planificado, actualiza `docs/ROADMAP.md`.
-4. Los documentos nuevos siguen el formato del vault de Obsidian: `tags` en el frontmatter y sección *Relacionado* con `[[wikilinks]]`.
+3. Si cambia `README.md`, haz el mismo cambio en `README.en.md`: son el mismo documento en castellano e inglés. `scripts/readme-sync.test.mjs` (dentro de `npm test`) falla si no tienen los mismos títulos, capturas, enlaces y bloques de código.
+4. Si cierra o abre trabajo planificado, actualiza `docs/ROADMAP.md`.
+5. Los documentos nuevos siguen el formato del vault de Obsidian: `tags` en el frontmatter y sección *Relacionado* con `[[wikilinks]]`.
 
 Los cambios puramente internos (refactor sin efecto visible, estilos menores, tests) no necesitan entrada en el changelog.
 
