@@ -5,14 +5,17 @@ import {
   installTouchScrollGuard,
   uninstallTouchScrollGuard,
 } from "@/lib/ui/touchScrollGuard";
+import { lockPageScrollStyles } from "@/lib/ui/pageScrollLock";
 
 // Bloqueo del scroll de la página mientras hay un modal abierto.
 //
-// Bloquea el ELEMENTO RAÍZ (<html>) además del <body>. Es imprescindible: con
+// Bloquea el ELEMENTO RAÍZ (<html>), no el <body>. Es imprescindible: con
 // `html, body { overflow-x: clip }` global, el `overflow-y` de <html> computa a
 // `auto`, así que el SCROLLER real es <html>, no el body. Poner solo
 // `body{overflow:hidden}` NO bloqueaba la página (p. ej. en DetailsClient se
-// seguía pudiendo hacer scroll con un modal abierto). También cortamos el
+// seguía pudiendo hacer scroll con un modal abierto). Y el body NO debe llevar
+// `overflow: hidden`: se volvería contenedor de scroll y lo `sticky` saltaría
+// (ver lib/ui/pageScrollLock). También cortamos el
 // scroll-chaining/rebote con `overscroll-behavior: none`.
 //
 // No compensamos el ancho de la scrollbar con padding: <html> lleva
@@ -34,7 +37,7 @@ import {
 // Uso:  useBodyScrollLock(open)   // se bloquea mientras `active` sea true.
 
 let lockCount = 0;
-let saved = null; // valores previos de html/body antes del primer bloqueo
+let restoreStyles = null; // repone html/body al soltar el último bloqueo
 
 /**
  * ¿Hay algún modal abierto ahora mismo?
@@ -61,32 +64,18 @@ export default function useBodyScrollLock(active = true) {
     const { body, documentElement: html } = document;
 
     if (lockCount === 0) {
-      // Guardamos los valores previos (no asumimos que estén vacíos).
-      saved = {
-        htmlOverflow: html.style.overflow,
-        htmlOverscroll: html.style.overscrollBehavior,
-        bodyOverflow: body.style.overflow,
-        bodyOverscroll: body.style.overscrollBehavior,
-      };
-      html.style.overflow = "hidden";
-      html.style.overscrollBehavior = "none";
-      body.style.overflow = "hidden";
-      body.style.overscrollBehavior = "none";
-      html.setAttribute("data-sv-modal-open", "");
+      // Solo <html> lleva `overflow: hidden` (ver lib/ui/pageScrollLock).
+      restoreStyles = lockPageScrollStyles(html, body);
       installTouchScrollGuard();
     }
     lockCount += 1;
 
     return () => {
       lockCount = Math.max(0, lockCount - 1);
-      if (lockCount === 0 && saved) {
-        html.style.overflow = saved.htmlOverflow;
-        html.style.overscrollBehavior = saved.htmlOverscroll;
-        body.style.overflow = saved.bodyOverflow;
-        body.style.overscrollBehavior = saved.bodyOverscroll;
-        html.removeAttribute("data-sv-modal-open");
+      if (lockCount === 0 && restoreStyles) {
+        restoreStyles();
+        restoreStyles = null;
         uninstallTouchScrollGuard();
-        saved = null;
       }
     };
   }, [active]);

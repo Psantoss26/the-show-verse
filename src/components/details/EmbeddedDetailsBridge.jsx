@@ -183,7 +183,7 @@ export default function EmbeddedDetailsBridge() {
     const onKey = (event) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       // Los diálogos de la ficha tienen prioridad sobre el cierre del panel.
-      if (document.querySelector('[role="dialog"], dialog[open]') || document.body.style.overflow === "hidden") return;
+      if (document.querySelector('[role="dialog"], dialog[open]') || document.documentElement.hasAttribute("data-sv-modal-open")) return;
       sendEmbeddedDetailsAction("close");
     };
     const onListChanged = (event) => sendEmbeddedDetailsAction("list-changed", undefined, event.detail);

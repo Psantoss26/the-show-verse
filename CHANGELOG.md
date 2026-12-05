@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha de un título en el móvil (también en la app de Android): al abrir la vista lateral de una sección (Premios, Portadas y fondos, Tráiler y vídeos, Soundtrack, Comentarios, Listas…) la parte de arriba de la ficha ya no parpadea. La barra superior y el menú de secciones desaparecían de golpe justo al tocar el título y la página de detrás se veía distinta mientras entraba el panel. Lo mismo pasaba, menos visible, con el resto de modales de la web. → [Hooks](docs/frontend/lib/lib-hooks.md)
 - App de Android: el gesto de atrás con la vista previa de un título abierta (mantener pulsada una tarjeta) la cierra también desde la segunda vista previa; antes solo funcionaba la primera vez y las siguientes minimizaba la app. Necesita la APK nueva. → [Vista previa en el móvil](docs/features/vista-previa-movil.md)
 - App de Android: al abrir la vista previa de un título (mantener pulsada una tarjeta) el fondo ya no parpadea. Antes la página de detrás se veía nítida mientras se oscurecía y el desenfoque aparecía de golpe al final; ahora se difumina poco a poco desde el primer momento, y al cerrarla se aclara igual. → [Vista previa en el móvil](docs/features/vista-previa-movil.md)
 - App de Android: con la app recién abierta, el gesto de atrás con la vista previa de un título abierta (mantener pulsada una tarjeta) la cierra en lugar de minimizar la app. → [Vista previa en el móvil](docs/features/vista-previa-movil.md)
