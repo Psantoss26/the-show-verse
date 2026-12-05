@@ -78,3 +78,21 @@ test("sin URL no se añade el enlace de la fuente oculta", () => {
   assert.equal(links[0].key, "trakt");
   assert.equal(links[0].icon, "/logo-Trakt.png");
 });
+
+test("barra ancha sin RT, Metacritic ni Letterboxd (portada backdrop): esos tres van a enlaces", () => {
+  const visible = visibleScoreSources({ phone: false, available: ALL, optional: false });
+  assert.deepEqual([...visible].sort(), ["imdb", "tmdb", "trakt"]);
+  const links = linksWithoutVisibleScores(BASE, { visible, scoreLinks: SCORE_LINKS });
+  assert.deepEqual(ids(links), ["web", "jw", "lb", "fa", "rt", "mc"]);
+});
+
+test("vista lateral en vista teléfono con Letterboxd, Trakt e IMDb: TMDb y Metacritic en enlaces", () => {
+  // En la vista teléfono las no elegidas llegan sin insignia (null).
+  const visible = visibleScoreSources({
+    phone: true,
+    phoneScores: ["lb", "trakt", "imdb"],
+    available: { tmdb: {}, trakt: {}, imdb: {}, rt: null, mc: null, lb: {} },
+  });
+  const links = linksWithoutVisibleScores(BASE, { visible, scoreLinks: SCORE_LINKS });
+  assert.deepEqual(ids(links), ["web", "jw", "fa", "tmdb", "rt", "mc"]);
+});

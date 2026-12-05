@@ -10010,6 +10010,8 @@ export default function DetailsClient({
   const scoreboardVisibleSources = visibleScoreSources({
     phone: phoneScoreboardViewport,
     phoneScores,
+    // Con portada backdrop la barra ancha solo enseña TMDb, Trakt e IMDb.
+    optional: !isBackdropPoster,
     available: {
       tmdb: scoreboardTmdb,
       trakt: scoreboardTrakt,

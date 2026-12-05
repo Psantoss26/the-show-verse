@@ -192,6 +192,8 @@ import DetailsArrowCarousel, {
 import PhoneDetailsSections from "@/components/dashboard/PhoneDetailsSections";
 import ExternalLinksModal from "@/components/details/ExternalLinksModal";
 import { pickExternalIds, withTitleExternalLinks } from "@/lib/details/titleExternalLinks";
+import { linksWithoutVisibleScores, visibleScoreSources } from "@/lib/details/scoreboardLinks";
+import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 // Fila de botones de acción principal (tráiler, favorito, pendiente, puntuar,
 // listas, reseñas, soundtrack…): MISMO componente presentacional que la ficha
 // completa (DetailsClient) para que la fila sea IDÉNTICA.
@@ -2866,8 +2868,8 @@ export default function DetailModal({
       });
     }
 
-    // Instagram como en la ficha completa. IMDb, TMDb y Trakt no: ya enlazan
-    // desde sus puntuaciones del marcador. En la preview de un episodio
+    // Instagram como en la ficha completa. Las fuentes de puntuación se
+    // ajustan al marcador más abajo (`detailsExternalLinks`). En la preview de un episodio
     // tampoco Instagram: sus ids serían los del episodio, no los del título.
     if (isEpisode) return links;
     return withTitleExternalLinks(links, {
@@ -2936,6 +2938,60 @@ export default function DetailModal({
     href: buildImdbHref({ imdbId: data.imdbId, title }),
     pending: !data.imdbRatingResolved && typeof data.imdbRating !== "number",
   };
+  // Insignias opcionales del marcador (ver `optionalScoreBadge`). Se sacan
+  // aquí porque los enlaces se ajustan a las que se ven.
+  const scoreboardRt = optionalScoreBadge(ratingScores.rt, ratingLinks.rt, audienceScoreBadge, "rt");
+  const scoreboardMc = optionalScoreBadge(ratingScores.mc, ratingLinks.mc, audienceScoreBadge, "mc");
+  // Letterboxd solo tiene películas: en series ni reserva hueco.
+  const scoreboardLb =
+    mediaType === "movie"
+      ? optionalScoreBadge(ratingScores.lb, ratingScores.lb?.url || ratingLinks.lb, letterboxdScoreBadge, "lb")
+      : null;
+
+  // Enlaces (modal y menú «…» del marcador): sin las fuentes que ya enseña el
+  // marcador, que enlazan desde su insignia, y con las que no enseña, como en
+  // la ficha completa (lib/details/scoreboardLinks.js). En la vista teléfono
+  // mandan las «Puntuaciones en el móvil»; en la ancha, TMDb, Trakt e IMDb más
+  // RT / Metacritic / Letterboxd desde `sm`. Los episodios se quedan como
+  // estaban: su marcador es el del episodio.
+  const scoreboardWide = useMediaQuery("(min-width: 640px)");
+  const scoreboardVisibleKey = isEpisode
+    ? ""
+    : [
+        ...visibleScoreSources({
+          phone: phoneLayout,
+          phoneScores,
+          optional: scoreboardWide,
+          available: {
+            tmdb: scoreboardTmdb,
+            trakt: scoreboardTrakt,
+            imdb: scoreboardImdb,
+            rt: scoreboardRt,
+            mc: scoreboardMc,
+            lb: scoreboardLb,
+          },
+        }),
+      ]
+        .sort()
+        .join(",");
+  const ratingSourceLinksKey = JSON.stringify({
+    tmdb: scoreboardTmdb.href,
+    trakt: scoreboardTrakt.href,
+    imdb: scoreboardImdb.href,
+    rt: ratingLinks.rt,
+    mc: ratingLinks.mc,
+    lb: isMovie ? ratingScores.lb?.url || ratingLinks.lb || letterboxdHref : null,
+  });
+  const detailsExternalLinks = useMemo(
+    () =>
+      isEpisode
+        ? externalLinks
+        : linksWithoutVisibleScores(externalLinks, {
+            visible: new Set(scoreboardVisibleKey.split(",")),
+            scoreLinks: JSON.parse(ratingSourceLinksKey),
+          }),
+    [isEpisode, externalLinks, scoreboardVisibleKey, ratingSourceLinksKey],
+  );
 
   // COMPARTIR: la misma hoja que la ficha completa (imagen + vídeo), con los
   // datos que tiene el modal. Mismos payloads que DetailsClient (shareCard y
@@ -3384,17 +3440,16 @@ export default function DetailModal({
       imdb={scoreboardImdb}
       // Ver `optionalScoreBadge`: en la ficha de teléfono solo las elegidas,
       // y con hueco reservado mientras se leen las fichas.
-      rt={optionalScoreBadge(ratingScores.rt, ratingLinks.rt, audienceScoreBadge, "rt")}
-      mc={optionalScoreBadge(ratingScores.mc, ratingLinks.mc, audienceScoreBadge, "mc")}
-      // Letterboxd solo tiene películas: en series ni reserva hueco.
-      lb={mediaType === "movie" ? optionalScoreBadge(ratingScores.lb, ratingScores.lb?.url || ratingLinks.lb, letterboxdScoreBadge, "lb") : null}
+      rt={scoreboardRt}
+      mc={scoreboardMc}
+      lb={scoreboardLb}
       mobileScoresOnly={phoneLayout}
       phoneScores={isEpisode ? null : phoneScores}
       // En tablet la ventana supera `sm` aunque el drawer sea
       // estrecho: sin esto el marcador salía con la disposición
       // ancha y puntuaciones y stats se partían en dos filas.
       phoneLayout={phoneLayout}
-      externalLinks={separateTiles ? null : externalLinks}
+      externalLinks={separateTiles ? null : detailsExternalLinks}
       externalLinksWikipedia={wikipediaQuery}
       onMorePlatforms={separateTiles ? undefined : openPlatformsFromPanel}
       platformsMenuOnly
@@ -3536,7 +3591,7 @@ export default function DetailModal({
       <ExternalLinksModal
         open={externalLinksOpen}
         onClose={() => setExternalLinksOpen(false)}
-        links={externalLinks}
+        links={detailsExternalLinks}
         wikipedia={wikipediaQuery}
       />
 

@@ -21,14 +21,17 @@ const SCORE_SOURCES = [
  * Fuentes que pinta el marcador. `available`: las insignias que recibe
  * DetailsScoreboardPanel ({ tmdb, trakt, imdb, rt, mc, lb }; una pendiente
  * cuenta, porque reserva su hueco). `phoneScores`: ya filtradas por tipo
- * (`phoneScoresFor`).
+ * (`phoneScoresFor`). `optional`: si la barra ancha enseña también RT,
+ * Metacritic y Letterboxd (no con portada backdrop, `.fitAllScores`, ni por
+ * debajo de `sm` sin marcador de teléfono).
  */
-export function visibleScoreSources({ phone, phoneScores = null, available = {} }) {
+export function visibleScoreSources({ phone, phoneScores = null, available = {}, optional = true }) {
   const has = (key) => !!available?.[key];
   if (phone) {
     return new Set(phoneScoresWithFallback(phoneScores ?? DEFAULT_PHONE_SCORES.movie, has));
   }
   const visible = new Set(["tmdb", "trakt", "imdb"]);
+  if (!optional) return visible;
   if (has("rt")) visible.add("rt");
   if (has("lb")) visible.add("lb");
   // Con Letterboxd, Metacritic le cede su hueco en la barra de escritorio.
