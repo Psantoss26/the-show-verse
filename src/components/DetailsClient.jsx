@@ -1234,13 +1234,14 @@ function useBackdropCrossfade(path, url) {
 // Menú de secciones con la sección activa suscrita al almacén del scroll-spy:
 // al cambiar de sección se re-renderiza este menú y nada más (ver
 // `activeSectionStore` en DetailsClient).
-// Con una vista lateral abierta marca su sección (el menú sigue a la vista
-// sobre el panel en el teléfono).
-const noSheet = () => null;
-function StickySectionMenu({ store, sheetStore, items, onChange }) {
+// Abrir una vista lateral NO cambia la sección marcada: el menú queda detrás
+// del panel y, si la píldora saltaba a la sección de la vista (o se ocultaba,
+// cuando la vista no tiene entrada propia en el menú: Portadas, Vídeos,
+// Soundtrack, Sentimientos…), se veía la página de detrás alterarse mientras
+// el panel entraba y salía.
+function StickySectionMenu({ store, items, onChange }) {
   const activeId = useSyncExternalStore(store.subscribe, store.get, store.get);
-  const sheetId = useSyncExternalStore(sheetStore.subscribe, sheetStore.get, noSheet);
-  return <DetailsSectionMenu items={items} activeId={sheetId || activeId} onChange={onChange} />;
+  return <DetailsSectionMenu items={items} activeId={activeId} onChange={onChange} />;
 }
 
 /**
@@ -8787,9 +8788,9 @@ export default function DetailsClient({
     [menuH, STICKY_TOP, setActiveSectionId],
   );
 
-  // Menú de secciones con una vista lateral abierta (sigue a la vista en el
-  // teléfono): una sección con vista cambia de panel; otra cierra el panel y
-  // desplaza la página cuando ya no está bloqueada.
+  // Menú de secciones con una vista lateral abierta: una sección con vista
+  // cambia de panel; otra cierra el panel y desplaza la página cuando ya no
+  // está bloqueada.
   const onSectionMenuChange = useCallback(
     (sid) => {
       if (!sectionSheetStore.get()) {
@@ -11963,7 +11964,6 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
             >
               <StickySectionMenu
                 store={activeSectionStore}
-                sheetStore={sectionSheetStore}
                 items={sectionItems}
                 onChange={onSectionMenuChange}
               />

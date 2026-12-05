@@ -36,10 +36,13 @@ test("entrada y salida: una sola definición, solo transform en el panel", () =>
   assert.doesNotMatch(sheet, /sv-sheet-in/);
 });
 
-test("el menú de secciones marca la sección del panel abierto y cambia de panel", () => {
+test("abrir un panel no cambia la sección marcada en el menú de detrás", () => {
+  // Si la píldora saltaba a la sección del panel (o se ocultaba si no tenía
+  // entrada en el menú), la página de detrás cambiaba mientras el panel entraba.
   const details = read("components/DetailsClient.jsx");
   assert.match(details, /onChange=\{onSectionMenuChange\}/);
-  assert.match(details, /activeId=\{sheetId \|\| activeId\}/);
+  assert.match(details, /<DetailsSectionMenu items=\{items\} activeId=\{activeId\}/);
+  assert.doesNotMatch(details, /sheetId \|\| activeId/);
 });
 
 test("los paneles de la ficha y del actor siguen montados mientras salen", () => {
