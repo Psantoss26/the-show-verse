@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { OWN_RELAY_SELECTOR, detailsPageLoaded, isDetailsPath, isRecentTouch, isTapGesture, rscNavigationTarget, visibleCoverTarget } from "./detailsTapShell.js";
+import { OWN_RELAY_SELECTOR, detailsPageLoaded, entryVeilCovering, isDetailsPath, isRecentTouch, isTapGesture, rscNavigationTarget, visibleCoverTarget } from "./detailsTapShell.js";
 
 const HERE = "https://tsv.test/movies?sort=popular";
 const nav = { headers: { RSC: "1", "Next-Router-State-Tree": "%5B%5D" } };
@@ -78,4 +78,15 @@ test("solo retiene la capa una portada a la vista, no la de una ficha oculta en 
 
 test("el velo del panel lateral hacia la ficha completa es un relevo propio: la capa no lo tapa", () => {
   assert.ok(OWN_RELAY_SELECTOR.split(",").map((part) => part.trim()).includes("[data-details-route-transition]"));
+});
+
+test("la capa no se funde mientras el velo de entrada de la ficha a la vista no esté a 0", () => {
+  const veil = (opacity, shown = true) => ({ opacity, getClientRects: () => (shown ? [{}] : []) });
+  const veils = (...nodes) => docWith({ "[data-details-entry-veil]": nodes });
+  const opacityOf = (el) => el.opacity;
+  assert.equal(entryVeilCovering(veils(veil("0.05")), opacityOf), true);
+  assert.equal(entryVeilCovering(veils(veil("0")), opacityOf), false);
+  // El de una ficha oculta en la pila no cuenta.
+  assert.equal(entryVeilCovering(veils(veil("1", false), veil("0")), opacityOf), false);
+  assert.equal(entryVeilCovering(veils(), opacityOf), false);
 });

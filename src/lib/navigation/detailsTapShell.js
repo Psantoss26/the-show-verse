@@ -53,6 +53,7 @@ const LEAVE_MAX_MS = 1500;
 // Fundido de entrada de la portada de la capa (navigation/DetailsTapShellCover).
 export const DETAILS_TAP_SHELL_POSTER_IN_MS = 160;
 const COVER_TARGET_SELECTOR = "[data-peek-handoff-target]";
+const ENTRY_VEIL_SELECTOR = "[data-details-entry-veil]";
 const COVER_GEOMETRY_KEY = "sv:details-tap-shell-cover:v1";
 const INSTALLED_KEY = "__svDetailsTapShell";
 const SHELL_ATTR = "data-details-tap-shell";
@@ -243,8 +244,22 @@ function removeShell() {
   window.setTimeout(done, 100);
 }
 
-// Portada de la ficha a la vista y ya pintada (imagen cargada y su entrada
-// sin `opacity-0`, que MobileHeroCover quita al estar lista).
+// Velo de entrada de DetailsClient (`[data-details-entry-veil]`) aún sin
+// retirar del todo, en una ficha a la vista. Tapa la portada: fundir la capa
+// mientras él también se desvanece cruza dos fundidos y la portada se
+// oscurece un instante (medido en la APK, 2026-12-05: velo al ~5 % al empezar
+// el fundido de la capa, caída de brillo del 2–11 % durante ~80 ms). Con
+// transición, `getComputedStyle` da la opacidad del momento.
+export function entryVeilCovering(doc, opacityOf) {
+  for (const veil of doc.querySelectorAll(ENTRY_VEIL_SELECTOR)) {
+    if (veil.getClientRects().length === 0) continue;
+    if (Number(opacityOf(veil)) > 0) return true;
+  }
+  return false;
+}
+
+// Portada de la ficha a la vista y ya pintada (imagen cargada, su entrada
+// sin `opacity-0`, que MobileHeroCover quita al estar lista, y nada encima).
 function readyCover() {
   const box = visibleCoverTarget(document);
   if (box) {
@@ -252,6 +267,7 @@ function readyCover() {
     if (!img || !img.complete || !img.naturalWidth) return null;
     const entry = box.closest(".sv-mobile-poster-entry");
     if (entry && entry.classList.contains("opacity-0")) return null;
+    if (entryVeilCovering(document, (el) => window.getComputedStyle(el).opacity)) return null;
     return box;
   }
   return null;

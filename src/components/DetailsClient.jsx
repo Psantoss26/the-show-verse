@@ -83,6 +83,7 @@ import {
   PEEK_HANDOFF_READY_ATTR,
   isPeekHandoffTarget,
 } from "@/lib/navigation/peekHandoff";
+import { isDetailsTapShellTarget } from "@/lib/navigation/detailsTapShell";
 import DetailsSequenceNav from "@/components/details/DetailsSequenceNav";
 
 // Componentes de animacion reutilizables para secciones con entrada animada
@@ -1298,6 +1299,14 @@ export default function DetailsClient({
   // entrada. Si no, se verían desaparecer y volver a entrar.
   const [peekHandoffEntry] = useState(
     () => typeof window !== "undefined" && isPeekHandoffTarget(`/details/${endpointType}/${id}`),
+  );
+  // Llegada tapada por la capa de toque (lib/navigation/detailsTapShell): el
+  // velo de entrada de abajo se quita sin su fundido de 200 ms. La capa espera
+  // a que ese velo esté a 0 antes de fundirse; si aún se estuviera desvaneciendo
+  // debajo, el cruce de los dos fundidos oscurecía la portada un instante
+  // (medido en la APK: velo al ~5 % al empezar el fundido de la capa).
+  const [tapShellEntry] = useState(
+    () => typeof window !== "undefined" && isDetailsTapShellTarget(`/details/${endpointType}/${id}`),
   );
   const yearIso = (data.release_date || data.first_air_date || "")?.slice(0, 4); // Año de estreno
   const filmAffinitySearchUrl = `https://www.filmaffinity.com/es/search.php?stext=${encodeURIComponent((title || "").trim())}&stype=title`;
@@ -10476,7 +10485,8 @@ export default function DetailsClient({
           de que el navegador haya hidratado sus animaciones. */}
       <div
         aria-hidden="true"
-        className={`fixed inset-0 z-20 bg-[#101010] transition-opacity duration-200 motion-reduce:transition-none ${
+        data-details-entry-veil=""
+        className={`fixed inset-0 z-20 bg-[#101010] ${tapShellEntry ? "" : "transition-opacity duration-200 motion-reduce:transition-none"} ${
           detailsEntryReady
             ? "pointer-events-none opacity-0"
             : "pointer-events-auto opacity-100"
