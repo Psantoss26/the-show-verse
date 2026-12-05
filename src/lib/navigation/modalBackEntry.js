@@ -24,7 +24,7 @@
 // - Los demás oyentes de `popstate` (vista previa en cajón, vista previa móvil)
 //   ignoran los que atiende este módulo: `wasModalHistoryPop()`.
 
-import { setAppModalOpen } from "../android/appBridge.js";
+import { isAndroidApp, setAppModalOpen } from "../android/appBridge.js";
 import {
   CLEAN_BACK_KEY,
   isCleanBackEntry,
@@ -162,8 +162,40 @@ export function openModalEntry(close) {
   // Una entrada de captura limpia que nadie usa (p. ej. la que dejó un modal
   // cerrado para navegar, si la navegación no llegó) se reaprovecha.
   if (isCleanBackEntry() && !isCleanBackEntryHeld()) window.history.replaceState(next, "");
-  else window.history.pushState(next, "");
+  else {
+    window.history.pushState(next, "");
+    refreshAppBackAfterActivation();
+  }
   return record;
+}
+
+/**
+ * Entrada empujada SIN interacción del usuario (la vista previa de la
+ * pulsación larga se abre con el dedo aún apoyado, y en la app recién abierta
+ * la página no ha recibido ningún toque): Chromium la marca como saltable y la
+ * app de Android, que decide si atrás es suyo al cambiar el historial
+ * (`WebView.canGoBack()`), cree que no hay adónde volver y atrás SALE de la
+ * app. Al soltar el dedo la entrada deja de ser saltable, pero la app no se
+ * entera: se lo avisa un `replaceState` sin cambios, que vuelve a pasar por
+ * `doUpdateVisitedHistory`.
+ */
+function refreshAppBackAfterActivation() {
+  if (!isAndroidApp() || navigator.userActivation?.isActive !== false) return;
+  const entryState = window.history.state;
+  const events = ["pointerup", "touchend", "keydown"];
+  const options = { capture: true, passive: true };
+  const done = () => events.forEach((type) => window.removeEventListener(type, onActivation, options));
+  function onActivation() {
+    done();
+    // Tras el evento: la activación ya ha llegado al navegador.
+    setTimeout(() => {
+      if (window.history.state !== entryState) return;
+      window.history.replaceState(window.history.state, "");
+    }, 50);
+  }
+  events.forEach((type) => window.addEventListener(type, onActivation, options));
+  // Si nunca llega el toque (se cerró con atrás antes de soltar), fuera.
+  setTimeout(done, 30_000);
 }
 
 /**
