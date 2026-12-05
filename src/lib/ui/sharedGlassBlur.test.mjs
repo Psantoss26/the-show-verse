@@ -139,3 +139,35 @@ test("a growing piece gets one layer path per keyframe, trimmed from the bottom"
   const [from, to] = buildGrowClipPaths(rounded, bounds, 1, [36, 0]);
   assert.equal(commands(from), commands(to));
 });
+
+test("the growing hole is reused and shares the panel's startTime (no lagging band)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hook = await readFile(new URL("../hooks/useSharedGlassBlur.js", import.meta.url), "utf8");
+  // Recrearlo en cada medida con `currentTime` lo dejaba un fotograma tarde.
+  assert.doesNotMatch(hook, /growAnimation\.currentTime = /);
+  assert.match(hook, /animation !== growSource \|\| paths\.join\("\|"\) !== growPaths/);
+  assert.match(hook, /grow\.startTime = source\.startTime/);
+  const hero = await readFile(
+    new URL("../../components/details/MobileDetailsHero.jsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(hero, /animation\.startTime = document\.timeline\.currentTime/);
+});
+
+test("the scoreboard gradient is sized to its face, not to the unfolding panel", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hero = await readFile(
+    new URL("../../components/details/MobileDetailsHero.jsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(hero, /panel\.offsetHeight - row\.offsetHeight/);
+  assert.match(hero, /syncScoreFaceHeight\(el\)\s+\/\/ Antes de cambiar el atributo/);
+  const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /\.sv-stats-unfold \.sv-score-panel \{\s*background-image: linear-gradient\(/);
+  assert.match(css, /\.sv-stats-unfold \.sv-score-panel > \.sv-glass-top-light \{/);
+  const layers = await readFile(
+    new URL("../../components/ui/LiquidGlassOpticalLayers.jsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(layers, /sv-glass-top-light/);
+});

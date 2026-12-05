@@ -126,6 +126,20 @@ const MOBILE_STATS_FOLDING_ATTR = 'data-mobile-stats-folding'
 const MOBILE_STATS_UNFOLD_TIMING = { duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
 const MOBILE_STATS_FOLD_TIMING = { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
 const statsFoldAnimations = new WeakMap()
+// Alto de la cara del marcador (el panel sin la fila de stats), en
+// `--sv-score-face-h`: el degradado del cristal y su luz superior se miden con
+// él y no con el panel entero (`.sv-stats-unfold .sv-score-panel` en
+// globals.css). Medidos sobre el panel, al desplegarse la fila (que toma su
+// alto final de golpe) el degradado se estiraba al doble en un fotograma y la
+// cara se aclaraba de golpe al empezar la animación. Panel − fila vale en
+// cualquier estado, también a medio plegar o desplegar.
+function syncScoreFaceHeight(el) {
+    const row = el.querySelector('[data-scoreboard-stats]')
+    const panel = row?.closest('.sv-score-panel')
+    if (!panel) return
+    const face = `${Math.max(0, panel.offsetHeight - row.offsetHeight)}px`
+    if (panel.style.getPropertyValue('--sv-score-face-h') !== face) panel.style.setProperty('--sv-score-face-h', face)
+}
 function foldStatsPanel(el, shown) {
     const row = el.querySelector('[data-scoreboard-stats]')
     const panel = row?.closest('.sv-score-panel')
@@ -153,6 +167,9 @@ function foldStatsPanel(el, shown) {
         { ...(shown ? MOBILE_STATS_UNFOLD_TIMING : MOBILE_STATS_FOLD_TIMING), fill: shown ? 'none' : 'forwards' },
     )
     animation.id = GLASS_GROW_ANIMATION_ID
+    // Arranca en este fotograma, sin quedar pendiente: así tiene `startTime`
+    // ya y el hueco de la capa compartida de cristal se engancha a él.
+    if (document.timeline?.currentTime != null) animation.startTime = document.timeline.currentTime
     statsFoldAnimations.set(panel, animation)
     animation.finished.then(() => {
         if (statsFoldAnimations.get(panel) !== animation) return
@@ -751,6 +768,7 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
                 if (statsVisible && !el.hasAttribute(MOBILE_STATS_ANIMATED_ATTR)) el.setAttribute(MOBILE_STATS_ANIMATED_ATTR, '')
                 const current = el.getAttribute(MOBILE_STATS_REVEAL_ATTR)
                 if (current !== value) {
+                    syncScoreFaceHeight(el)
                     // Antes de cambiar el atributo: al plegar, la fila sigue
                     // abierta (y su recorte en marcha) en el mismo fotograma.
                     if (current) foldStatsPanel(el, statsVisible)

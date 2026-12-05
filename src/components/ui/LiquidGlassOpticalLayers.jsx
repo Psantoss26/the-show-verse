@@ -48,7 +48,7 @@ export default function LiquidGlassOpticalLayers() {
       {/* Luz superior, que da el volumen. */}
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(130%_100%_at_50%_0%,rgba(255,255,255,0.05)_0%,transparent_68%)]"
+        className="sv-glass-top-light pointer-events-none absolute inset-0 rounded-[inherit] bg-[radial-gradient(130%_100%_at_50%_0%,rgba(255,255,255,0.05)_0%,transparent_68%)]"
       />
     </>
   );

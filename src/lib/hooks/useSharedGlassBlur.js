@@ -124,9 +124,28 @@ export function attachSharedGlassBlur(
   const watched = new WeakSet();
   // Hueco animado de una pieza que crece (GLASS_GROW_ANIMATION_ID).
   let growAnimation = null;
+  // Animación de la pieza que sigue y trazados con los que se creó: si una
+  // medida nueva da lo mismo, el hueco sigue con la animación que ya corre.
+  let growSource = null;
+  let growPaths = "";
   const stopGrow = () => {
     growAnimation?.cancel();
     growAnimation = null;
+    growSource = null;
+    growPaths = "";
+  };
+
+  // Misma `startTime` que la animación de la pieza. Si la de la pieza aún
+  // está pendiente (sin `startTime`), en cuanto arranque.
+  const syncGrowStart = (grow, source) => {
+    if (source.startTime != null) {
+      grow.startTime = source.startTime;
+      return;
+    }
+    grow.currentTime = source.currentTime ?? 0;
+    source.ready.then(() => {
+      if (growAnimation === grow && source.startTime != null) grow.startTime = source.startTime;
+    }, () => {});
   };
 
   const isPinned = (el) => {
@@ -242,23 +261,33 @@ export function attachSharedGlassBlur(
     s.webkitMaskImage = "none";
 
     // Una sola pieza creciendo a la vez (la barra de stats): su hueco sigue a
-    // su `clip-path` con la misma duración, curva y `currentTime`. Con
+    // su `clip-path` con la misma duración, curva y `startTime`. Con
     // `fill: forwards`: al encoger, la fila se pliega al acabar y el hueco no
     // debe volver a su alto entero hasta la siguiente medida.
-    stopGrow();
+    //
+    // Durante el despliegue la capa se mide una docena de veces (revelados,
+    // transiciones de las insignias): recrear el hueco en cada una y ponerle
+    // `currentTime` lo dejaba pendiente y un fotograma por detrás del panel,
+    // y en el borde que crece se veía una franja sin desenfoque (medido en la
+    // app, 2026-12-05). Si la pieza y los trazados no cambian, se conserva; si
+    // no, la nueva comparte el `startTime` de la del panel: misma línea de
+    // tiempo, mismo fotograma.
     const growIndex = pieces.findIndex(({ el }) => growing.has(el));
-    if (growIndex >= 0) {
-      const animation = growing.get(pieces[growIndex].el);
-      const frames = animation.effect.getKeyframes();
-      const insets = frames.map((f) => insetBottomOf(f.clipPath));
-      if (frames.length >= 2 && typeof layer.animate === "function") {
-        const { duration, easing, delay } = animation.effect.getTiming();
-        growAnimation = layer.animate(
-          { clipPath: buildGrowClipPaths(rects, bounds, growIndex, insets) },
-          { duration, easing, delay, fill: "forwards" },
-        );
-        growAnimation.currentTime = animation.currentTime ?? 0;
-      }
+    const animation = growIndex >= 0 ? growing.get(pieces[growIndex].el) : null;
+    const frames = animation ? animation.effect.getKeyframes() : [];
+    const paths =
+      frames.length >= 2 && typeof layer.animate === "function"
+        ? buildGrowClipPaths(rects, bounds, growIndex, frames.map((f) => insetBottomOf(f.clipPath)))
+        : null;
+    if (!paths) {
+      stopGrow();
+    } else if (animation !== growSource || paths.join("|") !== growPaths) {
+      stopGrow();
+      const { duration, easing, delay } = animation.effect.getTiming();
+      growAnimation = layer.animate({ clipPath: paths }, { duration, easing, delay, fill: "forwards" });
+      growSource = animation;
+      growPaths = paths.join("|");
+      syncGrowStart(growAnimation, animation);
     }
 
     for (const { el, shared } of pieces) {
