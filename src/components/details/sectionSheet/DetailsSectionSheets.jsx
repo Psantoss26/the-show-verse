@@ -322,7 +322,7 @@ function CollectionSheet({ meta, data, onClose }) {
     <SectionSheet
       open
       onClose={onClose}
-      title={collection.name || meta.title}
+      title={(collection.name || "").replace(/\s*[-–—]\s*(colecci[oó]n|collection)\s*$/i, "").trim() || meta.title}
       icon={meta.icon}
       subtitle={plural(items.length, "película", "películas")}
       headerAction={
