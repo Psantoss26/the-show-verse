@@ -25,6 +25,16 @@ test("con un panel abierto la barra superior conserva su cristal", () => {
   assert.match(css, /:not\(\[data-sv-sheet-keep\], \[data-sv-sheet-keep\] \*\)/);
 });
 
+test("con un panel abierto la página tapada conserva sus capas", () => {
+  // Quitarle `will-change` o `transform-gpu` la obliga a rasterizarse de nuevo
+  // y el cristal del panel la leía en negro durante un fotograma.
+  const css = read("app/globals.css");
+  const start = css.indexOf(":root[data-sv-sheet-open] body > :not(");
+  const rule = css.slice(start, css.indexOf("}\n}", start));
+  assert.match(rule, /backdrop-filter: none !important/);
+  assert.doesNotMatch(rule, /will-change|transform-gpu|transform: none/);
+});
+
 test("entrada y salida: una sola definición, solo transform en el panel", () => {
   assert.ok(SHEET_ENTER.duration > SHEET_EXIT.duration);
   for (const frame of SHEET_PANEL_FRAMES) assert.deepEqual(Object.keys(frame), ["transform"]);

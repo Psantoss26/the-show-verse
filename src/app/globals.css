@@ -4990,20 +4990,24 @@ html[data-details-sequence-transition] .sv-topbar {
    nota la diferencia. Solo a los hijos de <body> que no son capas de modal ni
    menús (`.sv-inline-menu` va en un portal propio). La barra superior
    (`data-sv-sheet-keep`) sí conserva su cristal: sin él la zona superior
-   —barra y franja de la barra de notificaciones— cambiaba de aspecto. */
+   —barra y franja de la barra de notificaciones— cambiaba de aspecto.
+   SOLO el cristal y las animaciones, NO las capas: la regla quitaba también
+   `will-change` y el `translateZ(0)` de `transform-gpu`. Deshacer esas capas
+   funde su contenido con el de su padre, que el compositor vuelve a rasterizar
+   en los ~200 ms siguientes; las teselas de la página tapada no cuentan como
+   visibles (solo se ven a través del `backdrop-filter` del panel), así que el
+   panel se pintaba antes de tenerlas y su cristal las leía en negro: un
+   fotograma oscuro en la franja inferior (Premios), en media pantalla
+   (Tráiler y vídeos) o en toda (al cambiar de pestaña), más 2-6 fotogramas
+   perdidos al abrir. Medido en la APK (OnePlus, 120 Hz) con la grabación de
+   pantalla: con la regla entera, en 9 de 9 aperturas; solo con el cristal, en
+   ninguna, y los toques dentro del panel tampoco hacen parpadear la pantalla. */
 @media (max-width: 639.98px) {
   :root[data-sv-sheet-open] body > :not([data-detail-modal-layer], .sv-inline-menu, [data-sv-sheet-keep]),
   :root[data-sv-sheet-open] body > :not([data-detail-modal-layer], .sv-inline-menu) :not([data-sv-sheet-keep], [data-sv-sheet-keep] *) {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
-    will-change: auto !important;
     animation-play-state: paused !important;
-  }
-  /* `transform-gpu` solo fuerza una capa con un translateZ(0) vacío: en
-     Tailwind v4 translate/rotate/scale van en sus propias propiedades, así que
-     anular `transform` no mueve nada. */
-  :root[data-sv-sheet-open] body > :not([data-detail-modal-layer], .sv-inline-menu) .transform-gpu:not([data-sv-sheet-keep], [data-sv-sheet-keep] *) {
-    transform: none !important;
   }
 }
 
