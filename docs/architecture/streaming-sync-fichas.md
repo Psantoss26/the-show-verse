@@ -112,7 +112,10 @@ Cuando la ficha se resuelve, la extensión enseña arriba a la derecha una tarje
   `cardPosterPath || posterPath`.
 - **Backdrop para el aviso de Android.** Con la misma consulta a `/images`, la
   ruta devuelve también `cardBackdropPath` (`pickLadderBackdrop`, misma
-  escalera; sin galería, el `backdrop_path` de TMDb). La app lo pone como imagen
+  escalera; sin galería, el `backdrop_path` de TMDb). Si la entidad resuelta no
+  trae `original_language` (título ya conocido por id de contenido o regla del
+  usuario), se lee de la ficha en inglés de TMDb: sin ese escalón, un título sin
+  arte en inglés ni en español acababa con el backdrop sin idioma. La app lo pone como imagen
   grande del aviso expandido (`ArteAviso`, `w780`): la franja es apaisada (~2:1)
   y el póster vertical se recortaba. El póster queda de miniatura del aviso
   contraído; sin `cardBackdropPath` (servidor antiguo), el póster en los dos.

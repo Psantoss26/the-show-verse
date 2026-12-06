@@ -69,6 +69,12 @@ const SHOWS = [
   {
     id: 209867,
     name: "Frieren",
+    original_language: "ja",
+    // Sin backdrop en inglés ni en español: el aviso usa el del idioma original.
+    backdrops: [
+      { file_path: "/frieren-none.jpg", iso_639_1: null, width: 3840 },
+      { file_path: "/frieren-ja.jpg", iso_639_1: "ja", width: 1920 },
+    ],
     popularity: 90,
     vote_count: 900,
     seasons: [{ season_number: 1, episode_count: 28 }],
@@ -363,7 +369,12 @@ function installFakeNetwork(sent, detections = null) {
       if (!show) return json({ status_code: 34 }, 404);
       // La ficha en inglés trae sus nombres (los de las alternativas del título).
       return new URL(url).searchParams.get("language") === "en-US"
-        ? json({ seasons: show.seasons, name: show.en_name || show.name, original_name: show.original_name || show.name })
+        ? json({
+          seasons: show.seasons,
+          name: show.en_name || show.name,
+          original_name: show.original_name || show.name,
+          original_language: show.original_language,
+        })
         : json({
           seasons: show.seasons,
           first_air_date: show.first_air_date,
@@ -519,6 +530,19 @@ test("Solo resolver: el backdrop del aviso sigue la misma escalera de idioma (in
     mediaTypeHint: "tv",
   });
   assert.equal(synced(result).cardBackdropPath, "/bd-en.jpg");
+});
+
+test("Ficha ya resuelta sin inglés ni español: el backdrop del aviso va en el idioma original", async () => {
+  // Por búsqueda (la entidad trae su idioma original) y por regla del usuario
+  // (la entidad solo trae id y título: el idioma sale de la ficha en inglés).
+  const searched = await sync({ platform: "crunchyroll", showName: "Frieren", mediaTypeHint: "tv" });
+  assert.equal(synced(searched).cardBackdropPath, "/frieren-ja.jpg");
+  const ruled = await sync(
+    { platform: "netflix", mainTitle: "Frieren", showName: "Frieren" },
+    learned({ decision: { rule: "override", scope: "user", tmdbId: 209867, mediaType: "tv", title: "Frieren" }, rejects: [] }),
+  );
+  assert.equal(synced(ruled).tmdbId, 209867);
+  assert.equal(synced(ruled).cardBackdropPath, "/frieren-ja.jpg");
 });
 
 test("Ficha «Vacaciones» de 2006: es «The Holiday», no la «Vacaciones» de 2015", async () => {

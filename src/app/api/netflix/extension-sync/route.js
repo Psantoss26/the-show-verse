@@ -191,10 +191,18 @@ function tmdbJson(url) {
 // `posterPath` sigue siendo el de TMDb en español (el que se guarda en el
 // historial); estos son solo para mostrar. Sin galería o sin respuesta, el
 // póster de siempre y ningún backdrop (el aviso vuelve al póster).
+// Un título ya conocido (id de contenido o regla del usuario) llega sin idioma
+// original: sin él faltaba ese escalón y, sin arte en inglés ni en español,
+// salía el backdrop sin idioma. Se lee de la ficha en inglés, la misma consulta
+// (y caché) que loadAlternativeTitles.
 async function loadCardArtwork(tmdbId, mediaType, entity, fallbackPoster) {
   const fallback = { cardPosterPath: fallbackPoster || null, cardBackdropPath: null };
   if (!TMDB_API_KEY || !tmdbId || (mediaType !== "tv" && mediaType !== "movie")) return fallback;
-  const originalLanguage = entity?.original_language || null;
+  const originalLanguage =
+    entity?.original_language ||
+    (await tmdbJson(`${TMDB_API}/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&language=en-US`))
+      ?.original_language ||
+    null;
   const images = await tmdbJson(
     `${TMDB_API}/${mediaType}/${tmdbId}/images?api_key=${TMDB_API_KEY}` +
       `&include_image_language=${tmdbImageLanguages(originalLanguage)}`,

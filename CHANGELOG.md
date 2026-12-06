@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Aviso de «ficha detectada» (app de Android): la imagen de fondo sale siempre con idioma. Si el título no tiene ninguna en inglés ni en español, usa la de su idioma original, también cuando el título ya se había detectado antes o lo habías corregido tú; antes, en esos casos, salía la versión sin texto. → [Detección en las fichas](docs/architecture/streaming-sync-fichas.md)
 - App de Android: el aviso de «ficha detectada» muestra la imagen de fondo del título (la misma que la ficha) también contraído y en primer plano, a todo el alto del aviso, en lugar del póster en miniatura. Al expandirlo sigue el fondo a lo ancho. Android 12 o posterior; en versiones anteriores sale como icono. Necesita la APK nueva. → [App companion de Android](android-companion/README.md)
 - Ficha de un título: el panel lateral de la sección Colección ya no añade «- Colección» al nombre en el título (queda, por ejemplo, «La guerra de las galaxias»). → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de un título en el móvil (sobre todo en la app de Android): al abrir la vista lateral de una sección (Premios, Portadas y fondos, Tráiler y vídeos…) el fondo desenfocado del panel ya no se oscurece de golpe un instante poco después de entrar, ni al cambiar de pestaña dentro del panel, y la entrada pierde menos fotogramas. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
