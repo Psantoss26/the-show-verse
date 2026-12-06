@@ -52,9 +52,13 @@ export const refreshTokens = pgTable('refresh_tokens', {
   deviceName: text('device_name'),
   ipAddress: inet('ip_address'),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  // Token del que nació en una rotación aún sin confirmar: el padre sigue
+  // válido hasta que el dispositivo usa este (ver lib/refreshRotation.js).
+  parentId: uuid('parent_id').references(() => refreshTokens.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({
   userIdIdx: index('idx_refresh_tokens_user_id').on(t.userId),
+  parentIdIdx: index('idx_refresh_tokens_parent_id').on(t.parentId),
 }));
 
 // ─────────────────────────────────────────────

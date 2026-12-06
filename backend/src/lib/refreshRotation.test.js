@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   rotateRefreshTokenInStore,
+  revokeRefreshChainInStore,
   REFRESH_ROTATION_GRACE_MS,
   REFRESH_TOKEN_TTL_MS,
 } from './refreshRotation.js';
@@ -50,7 +51,7 @@ test('varios refrescos concurrentes (ráfaga al cargar el dashboard) sobreviven 
   );
 });
 
-test('pasada la ventana de gracia, el token retirado se rechaza (la rotación es efectiva)', () => {
+test('al usar el token nuevo, el anterior queda retirado y pasada la gracia se rechaza', () => {
   const now = 2_000_000;
   const issue = makeIssuer();
   const store = [{ hash: 'rt-A', expiresAt: new Date(now + 30 * DAY) }];
@@ -58,13 +59,89 @@ test('pasada la ventana de gracia, el token retirado se rechaza (la rotación es
   const first = rotateRefreshTokenInStore(store, 'rt-A', issue, { now });
   assert.equal(first.ok, true);
 
+  // El dispositivo recibe rt-1 y lo usa en su siguiente refresco: confirma.
+  const confirm = rotateRefreshTokenInStore(store, first.newHash, issue, {
+    now: now + 15 * 60 * 1000,
+  });
+  assert.equal(confirm.ok, true);
+
   const late = rotateRefreshTokenInStore(store, 'rt-A', issue, {
-    now: now + REFRESH_ROTATION_GRACE_MS + 1,
+    now: now + 15 * 60 * 1000 + REFRESH_ROTATION_GRACE_MS + 1,
   });
   assert.equal(
     late.ok,
     false,
-    'fuera de la ventana de gracia el token antiguo debe rechazarse',
+    'confirmado el nuevo y pasada la gracia, el token antiguo debe rechazarse',
+  );
+});
+
+test('respuesta del refresco perdida (móvil): el token anterior sigue aceptado', () => {
+  const now = 6_000_000;
+  const issue = makeIssuer();
+  const store = [{ hash: 'rt-A', expiresAt: new Date(now + 30 * DAY) }];
+
+  // El servidor rota, pero la respuesta con rt-1 nunca llega al teléfono.
+  const lost = rotateRefreshTokenInStore(store, 'rt-A', issue, { now });
+  assert.equal(lost.ok, true);
+
+  // Minutos después el teléfono vuelve con el token que tenía: rt-A.
+  const retry = rotateRefreshTokenInStore(store, 'rt-A', issue, {
+    now: now + 10 * 60 * 1000,
+  });
+  assert.equal(
+    retry.ok,
+    true,
+    'sin confirmar el nuevo, el token anterior no debe caducar (era el logout del móvil)',
+  );
+
+  // Y el token que sí recibió funciona en el siguiente refresco.
+  const next = rotateRefreshTokenInStore(store, retry.newHash, issue, {
+    now: now + 25 * 60 * 1000,
+  });
+  assert.equal(next.ok, true);
+});
+
+test('al confirmar un hijo, sus hermanos no usados también se retiran', () => {
+  const now = 7_000_000;
+  const issue = makeIssuer();
+  const store = [{ hash: 'rt-A', expiresAt: new Date(now + 30 * DAY) }];
+
+  const lost = rotateRefreshTokenInStore(store, 'rt-A', issue, { now });
+  const kept = rotateRefreshTokenInStore(store, 'rt-A', issue, { now: now + 1000 });
+  rotateRefreshTokenInStore(store, kept.newHash, issue, { now: now + 2000 });
+
+  const after = now + 2000 + REFRESH_ROTATION_GRACE_MS + 1;
+  assert.equal(
+    rotateRefreshTokenInStore(store, lost.newHash, issue, { now: after }).ok,
+    false,
+    'el hijo que nunca llegó al dispositivo no debe quedar vivo 30 días',
+  );
+  assert.equal(rotateRefreshTokenInStore(store, 'rt-A', issue, { now: after }).ok, false);
+});
+
+test('logout revoca toda la cadena del dispositivo (padre e hijos sin confirmar)', () => {
+  const now = 8_000_000;
+  const issue = makeIssuer();
+  const store = [
+    { hash: 'rt-A', expiresAt: new Date(now + 30 * DAY) },
+    { hash: 'rt-other-device', expiresAt: new Date(now + 30 * DAY) },
+  ];
+
+  const child = rotateRefreshTokenInStore(store, 'rt-A', issue, { now });
+  // La respuesta se perdió: el dispositivo cierra sesión con rt-A.
+  revokeRefreshChainInStore(store, 'rt-A');
+  assert.equal(rotateRefreshTokenInStore(store, child.newHash, issue, { now }).ok, false);
+  assert.equal(rotateRefreshTokenInStore(store, 'rt-A', issue, { now }).ok, false);
+
+  // Con el hijo como cookie, también cae el padre.
+  const store2 = [{ hash: 'rt-B', expiresAt: new Date(now + 30 * DAY) }];
+  const child2 = rotateRefreshTokenInStore(store2, 'rt-B', issue, { now });
+  revokeRefreshChainInStore(store2, child2.newHash);
+  assert.equal(rotateRefreshTokenInStore(store2, 'rt-B', issue, { now }).ok, false);
+
+  assert.ok(
+    store.some((t) => t.hash === 'rt-other-device'),
+    'el logout no toca las sesiones de otros dispositivos',
   );
 });
 

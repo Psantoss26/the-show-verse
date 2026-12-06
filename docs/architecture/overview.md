@@ -56,6 +56,12 @@ Android. Está autoalojada en un NAS y se publica en theshowverse.com.
 - El backend emite un *access token* JWT de 15 min y un *refresh token* de 30 días que
   rota en cada uso (`backend/src/lib/jwt.js`, `refreshRotation.js`). Viajan en cookies
   HttpOnly que la web reenvía.
+- La rotación es *con confirmación*: el token nuevo se guarda como hijo
+  (`refresh_tokens.parent_id`) del usado, y éste sigue valiendo hasta que el
+  dispositivo presenta el hijo; entonces el padre y los hermanos sin usar se retiran
+  con una gracia de 60 s para refrescos concurrentes. Así, una respuesta de refresco
+  que no llega al dispositivo (app congelada en segundo plano, cambio de red) no
+  cierra la sesión. El logout revoca toda la cadena del dispositivo.
 - Trakt y Plex se conectan aparte, por usuario (OAuth y PIN), y sus tokens no salen
   del servidor.
 

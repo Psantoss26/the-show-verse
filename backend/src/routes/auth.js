@@ -41,7 +41,7 @@ import {
 } from '../lib/rewatchCompletion.js';
 import { enqueueLetterboxdWatch } from '../lib/letterboxdPush.js';
 import { getRuntimeSeconds, isPlausibleRuntime } from '../lib/tmdbRuntime.js';
-import { eq, and, gt, lt, isNull, sql, desc } from 'drizzle-orm';
+import { eq, and, gt, lt, ne, or, isNull, sql, desc } from 'drizzle-orm';
 
 const BCRYPT_ROUNDS = 12;
 const EMAIL_CHANGE_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -313,7 +313,7 @@ async function verifyGoogleIdToken(idToken) {
 /**
  * Genera el par de tokens y guarda el refresh token hasheado en BD.
  */
-async function issueTokenPair(userId, { deviceName, ipAddress } = {}) {
+async function issueTokenPair(userId, { deviceName, ipAddress, parentId } = {}) {
   const accessToken = await signAccessToken({ sub: userId });
   const refreshToken = await signRefreshToken({ sub: userId });
   const tokenHash = hashToken(refreshToken);
@@ -324,6 +324,7 @@ async function issueTokenPair(userId, { deviceName, ipAddress } = {}) {
     deviceName: deviceName || null,
     ipAddress: ipAddress || null,
     expiresAt: refreshTokenExpiresAt(),
+    parentId: parentId || null,
   });
 
   return { accessToken, refreshToken };
@@ -816,32 +817,43 @@ export default async function authRoutes(fastify) {
       return reply.status(401).send({ error: 'Refresh token not found or expired' });
     }
 
-    // Rotación TOLERANTE A CONCURRENCIA: en vez de BORRAR el token usado de
-    // inmediato —lo que hacía que refrescos concurrentes del mismo token (al
-    // volver a la app y cargar el dashboard, con el access token ya caducado)
-    // recibieran 401 y cerraran la sesión sin motivo— lo «retiramos» acortando
-    // su expiración a una breve ventana de gracia. Durante esa ventana, los
-    // refrescos concurrentes con el mismo token siguen siendo válidos y reciben
-    // un par nuevo. Pasada la ventana, el token caduca de forma natural y deja
-    // de aceptarse (la rotación sigue siendo efectiva).
-    // La misma lógica está modelada y testeada en lib/refreshRotation.js.
-    const graceExpiry = new Date(Date.now() + REFRESH_ROTATION_GRACE_MS);
-    await db
-      .update(refreshTokens)
-      .set({ expiresAt: graceExpiry })
-      .where(
-        and(
-          eq(refreshTokens.id, storedToken.id),
-          // Sólo acortar, nunca extender (idempotente si ya estaba retirado).
-          gt(refreshTokens.expiresAt, graceExpiry),
-        ),
-      );
+    // Rotación CON CONFIRMACIÓN (misma lógica que lib/refreshRotation.js).
+    // El token usado NO se retira al rotarlo: si la respuesta con el par nuevo
+    // no llega al dispositivo (Android congela la app, cambio de red…), éste
+    // conserva un token válido y la sesión no se cierra. Presentar un hijo es
+    // la prueba de que la rotación anterior llegó: entonces se retiran, con la
+    // ventana de gracia para refrescos concurrentes, el padre y los hermanos
+    // que nunca se usaron.
+    if (storedToken.parentId) {
+      const graceExpiry = new Date(Date.now() + REFRESH_ROTATION_GRACE_MS);
+      await db
+        .update(refreshTokens)
+        .set({ expiresAt: graceExpiry })
+        .where(
+          and(
+            or(
+              eq(refreshTokens.id, storedToken.parentId),
+              and(
+                eq(refreshTokens.parentId, storedToken.parentId),
+                ne(refreshTokens.id, storedToken.id),
+              ),
+            ),
+            // Sólo acortar, nunca extender (idempotente si ya estaba retirado).
+            gt(refreshTokens.expiresAt, graceExpiry),
+          ),
+        );
+      await db
+        .update(refreshTokens)
+        .set({ parentId: null })
+        .where(eq(refreshTokens.id, storedToken.id));
+    }
 
     const { accessToken, refreshToken: newRefreshToken } = await issueTokenPair(
       payload.sub,
       {
         deviceName: storedToken.deviceName,
         ipAddress: req.ip,
+        parentId: storedToken.id,
       }
     );
 
@@ -867,9 +879,27 @@ export default async function authRoutes(fastify) {
     const { refreshToken } = req.body || {};
     if (refreshToken) {
       const tokenHash = hashToken(refreshToken);
-      await db
-        .delete(refreshTokens)
-        .where(eq(refreshTokens.tokenHash, tokenHash));
+      // Revoca la cadena del dispositivo: el token, sus hijos sin confirmar y,
+      // si él mismo está sin confirmar, su padre y sus hermanos (ver
+      // revokeRefreshChainInStore en lib/refreshRotation.js).
+      const [stored] = await db
+        .select({ id: refreshTokens.id, parentId: refreshTokens.parentId })
+        .from(refreshTokens)
+        .where(eq(refreshTokens.tokenHash, tokenHash))
+        .limit(1);
+      if (stored) {
+        const chain = [
+          eq(refreshTokens.id, stored.id),
+          eq(refreshTokens.parentId, stored.id),
+        ];
+        if (stored.parentId) {
+          chain.push(
+            eq(refreshTokens.id, stored.parentId),
+            eq(refreshTokens.parentId, stored.parentId),
+          );
+        }
+        await db.delete(refreshTokens).where(or(...chain));
+      }
     }
     return reply.send({ ok: true });
   });

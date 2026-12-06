@@ -106,8 +106,8 @@ Prefijo `/v1/auth` (`backend/src/routes/auth.js`).
 | `POST` | `/v1/auth/google` | No | Login con Google (ver [google_auth_setup](./google_auth_setup.md)) |
 | `POST` | `/v1/auth/tmdb` | No | Crea/recupera usuario backend desde sesion TMDb valida |
 | `POST` | `/v1/auth/tmdb/connect` | Si | Vincula TMDb al usuario autenticado actual sin cambiar de cuenta |
-| `POST` | `/v1/auth/refresh` | No | Rota refresh token y devuelve access token nuevo |
-| `POST` | `/v1/auth/logout` | No | Revoca un refresh token |
+| `POST` | `/v1/auth/refresh` | No | Rota refresh token y devuelve access token nuevo. El token usado sigue válido hasta que se usa el nuevo (rotación con confirmación; ver `backend/src/lib/refreshRotation.js`) |
+| `POST` | `/v1/auth/logout` | No | Revoca el refresh token y su cadena (padre e hijos sin confirmar) |
 | `POST` | `/v1/auth/logout/all` | Si | Revoca todas las sesiones del usuario |
 | `GET` | `/v1/auth/me` | Si | Perfil autenticado |
 | `PATCH` | `/v1/auth/me` | Si | Actualiza perfil |
