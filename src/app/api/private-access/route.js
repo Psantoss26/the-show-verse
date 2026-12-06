@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { safeEqual } from '@/lib/safeEqual'
 
 const ACCESS_COOKIE = 'showverse_device_access'
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
@@ -54,7 +55,7 @@ export async function GET(request) {
 
   const url = new URL(request.url)
   const key = url.searchParams.get('key') || ''
-  if (key !== secret) return notFound()
+  if (!safeEqual(key, secret)) return notFound()
 
   const redirectUrl = new URL('/', publicOrigin(request))
   const response = NextResponse.redirect(redirectUrl)
