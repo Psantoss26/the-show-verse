@@ -360,16 +360,39 @@ export async function searchTmdbCandidatesWithFallback({
   return Array.isArray(directResults) ? directResults : [];
 }
 
-// Año «blando» (`yearSoft`, Prime Video): la plataforma a veces da un año que no
-// es el de estreno («Estreno 2016» en una película de 2001). Se prueba primero
-// con el año, que desempata homónimos; si no sale una resolución exacta, se
-// repite sin él en vez de descartar el título.
+/**
+ * ¿Este resultado de TMDb empezó DESPUÉS del año de la plataforma (con un año de
+ * margen)? Película: su estreno; serie: su primera emisión. Ninguna plataforma
+ * fecha un título antes de que exista, así que eso lo desmiente siempre, también
+ * con el año «blando» de Prime Video.
+ */
+export function startsAfterYear(item, year) {
+  const y = validYear(year);
+  const first = yearOf(item);
+  return y != null && first != null && first > y + 1;
+}
+
+// Año «blando» (`yearSoft`, Prime Video): la plataforma a veces da un año
+// POSTERIOR al de estreno («Estreno 2016» en una película de 2001), nunca uno
+// anterior. Se prueba primero con el año, que desempata homónimos; si no sale una
+// resolución exacta, se repite sin él, pero sin los títulos que empezaron después
+// de ese año: la ficha de 2006 nunca es la serie de 2026. Lo resuelto así lleva
+// `yearRelaxed`: es exacto de nombre, no de año, y vale menos que un exacto de
+// otro tipo que sí casa con el año (ver la pista de serie en la ruta).
 export async function resolveStreamingEntity(args) {
   const { yearSoft, ...rest } = args;
   const withYear = await resolveCore(rest);
-  if (!yearSoft || rest.year == null || withYear?.exact) return withYear;
-  const withoutYear = await resolveCore({ ...rest, year: null });
-  return withoutYear ?? withYear;
+  const y = validYear(rest.year);
+  if (!yearSoft || y == null || withYear?.exact) return withYear;
+  const withoutYear = await resolveCore({
+    ...rest,
+    year: null,
+    search: async (type) => {
+      const results = await rest.search(type);
+      return (Array.isArray(results) ? results : []).filter((item) => !startsAfterYear(item, y));
+    },
+  });
+  return withoutYear ? { ...withoutYear, yearRelaxed: true } : withYear;
 }
 
 async function resolveCore({

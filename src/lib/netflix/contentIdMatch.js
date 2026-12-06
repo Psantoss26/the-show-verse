@@ -55,6 +55,16 @@ export function yearContradicts(mediaType, year, target) {
   return movieYearContradicts(mediaType, year, target);
 }
 
+// ¿El título empezó DESPUÉS del año de la plataforma (+1)? Película: `target` es
+// su año de estreno; serie: {first, …}. Es lo único que desmiente el año «blando»
+// de Prime Video, que puede ser posterior al estreno pero nunca anterior.
+export function startedAfterYear(mediaType, year, target) {
+  const y = Number(year);
+  if (!Number.isInteger(y) || target == null) return false;
+  const first = Number(mediaType === "tv" ? target?.first : target);
+  return Number.isInteger(first) && first > 0 && first > y + 1;
+}
+
 export function pickContentMatch(content, evidence = {}) {
   if (!content || !Number.isInteger(content.tmdbId) || !content.mediaType) return null;
   if (content.mediaType === "tv" && !(content.season > 0 && content.episode > 0)) return null;

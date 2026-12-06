@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   resolveStreamingEntity,
+  startsAfterYear,
   searchTmdbCandidatesWithFallback,
   matchEpisodeByName,
   scoreConfidence,
@@ -722,4 +723,30 @@ test("año blando (Prime): si el año casa con uno de los homónimos, gana ese",
   const search = async (type) => (type === "movie" ? [old, recent] : []);
   const soft = await resolveStreamingEntity({ query: "Orgullo y prejuicio", year: 2026, yearSoft: true, search });
   assert.equal(soft.entity.id, 2);
+});
+
+test("año blando (Prime): sin año nunca acepta un título que empezó después del de la ficha", async () => {
+  // Ficha de 2006 enviada como serie: la única serie homónima es de 2026.
+  const series2026 = { id: 288672, name: "Orgullo y prejuicio", first_air_date: "2026-03-01", popularity: 80 };
+  const search = async (type) => (type === "tv" ? [series2026] : []);
+  const soft = await resolveStreamingEntity({ query: "Orgullo y prejuicio", year: 2006, yearSoft: true, expectedMediaType: "tv", search });
+  assert.equal(soft?.exact ?? false, false);
+  assert.notEqual(soft?.entity?.id, 288672);
+});
+
+test("año blando (Prime): lo resuelto sin año lleva yearRelaxed; lo que casa con el año, no", async () => {
+  const diary = { id: 634, title: "El diario de Bridget Jones", release_date: "2001-04-13", popularity: 20 };
+  const search = async (type) => (type === "movie" ? [diary] : []);
+  const relaxed = await resolveStreamingEntity({ query: "El diario de Bridget Jones", year: 2016, yearSoft: true, search });
+  assert.equal(relaxed.yearRelaxed, true);
+  const matched = await resolveStreamingEntity({ query: "El diario de Bridget Jones", year: 2001, yearSoft: true, search });
+  assert.equal(matched.yearRelaxed, undefined);
+});
+
+test("startsAfterYear: solo cuenta lo que empezó más de un año después", () => {
+  assert.equal(startsAfterYear({ first_air_date: "2026-03-01" }, 2006), true);
+  assert.equal(startsAfterYear({ release_date: "2007-01-01" }, 2006), false);
+  assert.equal(startsAfterYear({ release_date: "2001-04-13" }, 2016), false);
+  assert.equal(startsAfterYear({ release_date: "" }, 2006), false);
+  assert.equal(startsAfterYear({ release_date: "2026-01-01" }, null), false);
 });

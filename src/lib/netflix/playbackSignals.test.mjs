@@ -204,6 +204,18 @@ const SHOWS = [
   },
   // Serie que se llama como el botón «Volver a empezar» de Prime Video.
   { id: 229017, name: "Volver a empezar", popularity: 12, vote_count: 80, seasons: [{ season_number: 1, episode_count: 10 }] },
+  // «Orgullo y prejuicio»: TMDb da primero la serie de 2026 y después la
+  // miniserie de 1995; la película (2005, en España 2006) va en MOVIES.
+  {
+    id: 288672, name: "Orgullo y prejuicio", original_name: "Pride and Prejudice",
+    first_air_date: "2026-05-01", last_air_date: "2026-06-01", in_production: true,
+    popularity: 60, vote_count: 40, seasons: [{ season_number: 1, episode_count: 6 }],
+  },
+  {
+    id: 1457, name: "Orgullo y prejuicio", original_name: "Pride and Prejudice",
+    first_air_date: "1995-09-24", last_air_date: "1995-10-29", in_production: false,
+    popularity: 20, vote_count: 900, seasons: [{ season_number: 1, episode_count: 6 }],
+  },
   // Serie casi desconocida que empieza como una película muy conocida.
   { id: 212171, name: "Interstellar Ella", popularity: 4.7, vote_count: 2, seasons: [{ season_number: 1, episode_count: 8 }] },
   // Serie REAL cuyo nombre aparece DENTRO del nombre de un episodio de otra
@@ -262,6 +274,7 @@ const MOVIES = [
   { id: 296099, title: "Vacaciones", original_title: "Vacation", release_date: "2015-07-28", popularity: 8.1, vote_count: 4128 },
   { id: 1581, title: "The Holiday (Vacaciones)", original_title: "The Holiday", release_date: "2006-12-05", popularity: 15.4, vote_count: 5880 },
   { id: 157336, title: "Interstellar", original_title: "Interstellar", release_date: "2014-11-05", popularity: 76, vote_count: 41664 },
+  { id: 4348, title: "Orgullo y prejuicio", original_title: "Pride & Prejudice", release_date: "2005-09-16", popularity: 30, vote_count: 8000 },
   { id: 18172, title: "La clave del éxito", original_title: "All the Right Moves", release_date: "1983-10-21", popularity: 4, vote_count: 200 },
 ];
 
@@ -351,7 +364,12 @@ function installFakeNetwork(sent, detections = null) {
       // La ficha en inglés trae sus nombres (los de las alternativas del título).
       return new URL(url).searchParams.get("language") === "en-US"
         ? json({ seasons: show.seasons, name: show.en_name || show.name, original_name: show.original_name || show.name })
-        : json({ seasons: show.seasons });
+        : json({
+          seasons: show.seasons,
+          first_air_date: show.first_air_date,
+          last_air_date: show.last_air_date,
+          in_production: show.in_production,
+        });
     }
     if (detections && url.includes("/v1/streaming/detections/lookup")) {
       detections.lookups.push(JSON.parse(init.body));
@@ -536,9 +554,57 @@ test("Ficha «Vacaciones» de un año sin película de ese nombre: no se resuelv
   assert.equal(synced(result).tmdbId, undefined);
 });
 
-test("Prime: su año solo desempata, un año que no casa no descarta el título", async () => {
-  const result = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 1990 });
+test("Prime: un año POSTERIOR al estreno (el de la plataforma) no descarta el título", async () => {
+  const result = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 2020 });
   assert.notEqual(synced(result).tmdbId, undefined);
+});
+
+test("Prime: un título que se estrenó DESPUÉS del año de la ficha nunca es ella", async () => {
+  const result = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 1990 });
+  assert.equal(synced(result).tmdbId, undefined);
+});
+
+// La app Android en Prime Video: «Orgullo y prejuicio» (película de 2006 en la
+// ficha, 2005 en TMDb) llegaba como serie porque el carrusel «Otros clientes
+// también vieron» trae «Season 1. Prime Video», y el reintento sin año del año
+// blando se quedaba con la serie de 2026.
+const PRIDE_FICHA = {
+  platform: "primevideo",
+  platformName: "Prime Video",
+  mainTitle: "Orgullo y prejuicio",
+  resolveOnly: true,
+  detectionKind: "detail",
+};
+
+test("Ficha de 2006 enviada como serie por un carrusel: es la película, no la serie de 2026", async () => {
+  for (const platform of ["primevideo", "disneyplus"]) {
+    const result = await sync({ ...PRIDE_FICHA, platform, showName: "Orgullo y prejuicio", mediaTypeHint: "tv", releaseYear: 2006 }, learned());
+    assert.deepEqual([synced(result).tmdbId, synced(result).mediaType], [4348, "movie"], platform);
+  }
+});
+
+test("Ficha de 2006 sin tipo: la película de 2005, en cualquier plataforma", async () => {
+  for (const platform of ["primevideo", "netflix", "disneyplus"]) {
+    const result = await sync({ ...PRIDE_FICHA, platform, tabTitle: "Orgullo y prejuicio", releaseYear: 2006 }, learned());
+    assert.deepEqual([synced(result).tmdbId, synced(result).mediaType], [4348, "movie"], platform);
+  }
+});
+
+test("Ficha de la serie de 1995: la miniserie, no la serie de 2026", async () => {
+  for (const platform of ["primevideo", "disneyplus"]) {
+    const typed = await sync({ ...PRIDE_FICHA, platform, showName: "Orgullo y prejuicio", mediaTypeHint: "tv", releaseYear: 1995 }, learned());
+    assert.deepEqual([synced(typed).tmdbId, synced(typed).mediaType], [1457, "tv"], platform);
+    const bare = await sync({ ...PRIDE_FICHA, platform, tabTitle: "Orgullo y prejuicio", releaseYear: 1995 }, learned());
+    assert.deepEqual([synced(bare).tmdbId, synced(bare).mediaType], [1457, "tv"], platform);
+  }
+});
+
+test("Prime: lo aprendido de la serie de 2026 no vale para las fichas de 2006 ni de 1995", async () => {
+  const rule = learned({ decision: { rule: "override", scope: "user", tmdbId: 288672, mediaType: "tv", title: "Orgullo y prejuicio" }, rejects: [] });
+  const movie = await sync({ ...PRIDE_FICHA, showName: "Orgullo y prejuicio", mediaTypeHint: "tv", releaseYear: 2006 }, rule);
+  assert.equal(synced(movie).tmdbId, 4348);
+  const show = await sync({ ...PRIDE_FICHA, showName: "Orgullo y prejuicio", mediaTypeHint: "tv", releaseYear: 1995 }, rule);
+  assert.equal(synced(show).tmdbId, 1457);
 });
 
 test("Netflix, episodio SIN temporada: se localiza por el nombre del episodio", async () => {

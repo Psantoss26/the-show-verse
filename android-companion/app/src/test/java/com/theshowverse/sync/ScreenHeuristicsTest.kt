@@ -183,6 +183,10 @@ class ScreenHeuristicsTest {
         assertFalse(ScreenHeuristics.isSeriesSignal("La clave del éxito"))
         assertFalse(ScreenHeuristics.isSeriesSignal("John Wick: Capítulo 2"))
         assertFalse(ScreenHeuristics.isSeriesSignal("1 h 58 min"))
+        // Descripción de una tarjeta del carrusel, no la etiqueta de la ficha.
+        assertFalse(ScreenHeuristics.isSeriesSignal("Season 1. Prime Video"))
+        assertFalse(ScreenHeuristics.isSeriesSignal("Temporada 2. Incluido con Prime"))
+        assertTrue(ScreenHeuristics.isSeriesSignal("Temporada 1, Episodio 3"))
         assertFalse(ScreenHeuristics.isSeriesSignal(null))
     }
 
@@ -535,6 +539,9 @@ class ScreenHeuristicsTest {
     fun `Prime el año va en un nodo suelto tras Estreno`() {
         assertEquals(2016, ScreenHeuristics.releaseYearAfterLabel("Estreno", "2016"))
         assertEquals(2001, ScreenHeuristics.releaseYearAfterLabel("Released", " 2001 "))
+        assertEquals(1995, ScreenHeuristics.releaseYearAfterLabel("Lanzamientos", "1995"))
+        assertEquals(1995, ScreenHeuristics.releaseYearAfterLabel("Fecha de estreno", "1995"))
+        assertEquals(1995, ScreenHeuristics.releaseYearAfterLabel("Release date", "1995"))
         assertNull(ScreenHeuristics.releaseYearAfterLabel("Reparto", "2016"))
         assertNull(ScreenHeuristics.releaseYearAfterLabel("Estreno", "1 h 40 min"))
         assertNull(ScreenHeuristics.releaseYearAfterLabel(null, "2016"))

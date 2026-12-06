@@ -317,6 +317,11 @@ object ScreenHeuristics {
     // También entre paréntesis, como lo pinta Prime Video: «( 16 episodios)».
     private val SERIES_COUNT_RE = Regex("^\\(?\\s*\\d{1,3}\\s+(?:episodios|episodes|temporadas|seasons|cap[ií]tulos)\\b")
     private val SEASON_LABEL_RE = Regex("^(?:temporada|season|staffel|saison|stagione)\\s*\\d{1,3}\\b")
+    // «Season 1. Prime Video»: descripción de una tarjeta del carrusel «Otros
+    // clientes también vieron», no la etiqueta de la ficha. En la ficha de la
+    // película «Orgullo y prejuicio» (2006) mandaba el título como serie y caía en
+    // la serie homónima de 2026.
+    private val SEASON_CARD_RE = Regex("^(?:temporada|season|staffel|saison|stagione)\\s*\\d{1,3}\\s*\\.\\s*\\S")
     private val SERIES_EXACT = setOf(
         "episodios", "episodes", "temporadas", "seasons", "todos los episodios",
         "all episodes", "más episodios", "mas episodios", "siguiente episodio", "next episode",
@@ -333,7 +338,7 @@ object ScreenHeuristics {
         val l = text?.trim()?.lowercase() ?: return false
         if (l.isEmpty()) return false
         return SERIES_EXACT.contains(norm(l)) ||
-            SEASON_LABEL_RE.containsMatchIn(l) ||
+            (SEASON_LABEL_RE.containsMatchIn(l) && !SEASON_CARD_RE.containsMatchIn(l)) ||
             SERIES_COUNT_RE.containsMatchIn(l) ||
             EPISODE_ROW_RE.containsMatchIn(l) ||
             NUMBERED_ROW_RE.containsMatchIn(l)
@@ -440,7 +445,12 @@ object ScreenHeuristics {
         "[•·|]\\s*((?:19|20)\\d{2})(?:\\s*[–—-]\\s*(?:(?:19|20)\\d{2})?)?\\s*(?:[•·|]|$)",
     )
 
-    private val RELEASE_LABEL = Regex("^(?:estreno|released?|sortie|ver[öo]ffentlicht|uscita)\\s*:?$", RegexOption.IGNORE_CASE)
+    // Prime Video también lo rotula «Lanzamientos» (ficha de la miniserie de 1995):
+    // sin reconocerlo no se mandaba año y ganaba la serie homónima de 2026.
+    private val RELEASE_LABEL = Regex(
+        "^(?:estreno|lanzamientos?|fecha de (?:estreno|lanzamiento)|released?|release date|sortie|ver[öo]ffentlicht|uscita)\\s*:?$",
+        RegexOption.IGNORE_CASE,
+    )
 
     /**
      * Año de la ficha de Prime Video: «Estreno» y «2016» son TextViews hermanos

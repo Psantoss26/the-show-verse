@@ -210,15 +210,28 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
   después de mandar el título sin él, se vuelve a resolver en vez de quedar
   bloqueado un minuto con lo resuelto sin año.
 
-  Prime Video: la ficha expone «Estreno» y el año («2016») como TextViews hermanos
-  sueltos; `releaseYearAfterLabel` toma el año que sigue inmediatamente a la etiqueta.
-  Prime a veces da un año de plataforma distinto del de estreno original, así que
-  en el servidor (`yearSoft`, `resolveStreamingEntity`) su año solo desempata
-  homónimos: se resuelve con el año y, si no sale un título exacto, sin él. No
-  descarta el resultado final (a diferencia del resto de plataformas), pero sí
-  desmiente lo aprendido: una regla `override` o un contenido guardado cuyo año
-  no casa con el de la ficha se descartan y se busca de nuevo («Orgullo y
-  prejuicio» 2006 y 1995 no deben caer en la serie de 2026 por una regla vieja).
+  Prime Video: la ficha expone la etiqueta («Estreno» en películas, «Lanzamientos»
+  en series; también «Fecha de estreno» o «Release date») y el año («2016») como
+  TextViews hermanos sueltos; `releaseYearAfterLabel` toma el año que sigue
+  inmediatamente a la etiqueta. Prime a veces da un año POSTERIOR al de estreno
+  original (2016 en «El diario de Bridget Jones», de 2001), nunca uno anterior. Por
+  eso en el servidor (`yearSoft`, `resolveStreamingEntity`) su año es de un solo
+  sentido:
+  - se resuelve con el año y, si no sale un título exacto, sin él, pero sin los
+    títulos que empezaron más de un año después de la ficha (`startsAfterYear`). Lo
+    resuelto así lleva `yearRelaxed`: si llegó con pista de serie, la ruta prueba
+    sin tipo y se queda con un exacto que sí casa con el año;
+  - la comprobación final descarta solo lo que empezó después del año de la ficha
+    (`startedAfterYear`); en el resto de plataformas sigue siendo estricta;
+  - desmiente lo aprendido: una regla `override` o un contenido guardado cuyo año
+    no casa con el de la ficha se descartan y se busca de nuevo.
+
+  Caso «Orgullo y prejuicio»: la ficha de la película de 2006 llegaba como serie
+  porque la descripción de una tarjeta del carrusel («Season 1. Prime Video»)
+  contaba como señal de serie, y la ficha de la miniserie de 1995 llegaba sin año
+  porque «Lanzamientos» no se reconocía. Ambas caían en la serie de 2026. Ahora
+  «Temporada/Season N.» seguido de texto no es señal de serie, y la película de
+  2006 resuelve la de 2005 y la ficha de 1995 la miniserie.
 
 ### La portada no es una ficha
 

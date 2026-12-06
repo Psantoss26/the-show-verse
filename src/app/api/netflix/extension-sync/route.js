@@ -23,7 +23,7 @@ import {
   detectionFingerprint,
   detectionTriggerText,
 } from "@/lib/netflix/detectionFingerprint";
-import { pickContentMatch, yearContradicts } from "@/lib/netflix/contentIdMatch";
+import { pickContentMatch, startedAfterYear, yearContradicts } from "@/lib/netflix/contentIdMatch";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
 import { tmdbImageLanguages } from "@/lib/tmdb/imageLanguageLadder";
 import {
@@ -654,13 +654,12 @@ export async function POST(request) {
     const releaseYear = Number.isInteger(releaseYearNum) && releaseYearNum >= 1880 && releaseYearNum <= 2100
       ? releaseYearNum
       : null;
-    // Prime Video a veces da un año que no es el de estreno («Estreno 2016» en una
-    // película de 2001): su año desempata homónimos al resolver y desmiente lo
-    // aprendido (una regla vieja «Orgullo y prejuicio → serie de 2026» no vale para
-    // la ficha de 2006: se busca de nuevo), pero no descarta el título resuelto
-    // (ver `yearSoft` en streamingResolve).
+    // Prime Video a veces da un año POSTERIOR al de estreno («Estreno 2016» en una
+    // película de 2001), nunca uno anterior: su año desempata homónimos al resolver
+    // y desmiente lo aprendido (una regla vieja «Orgullo y prejuicio → serie de
+    // 2026» no vale para la ficha de 2006: se busca de nuevo), y descarta solo los
+    // títulos que empezaron después de él (ver `yearSoft` en streamingResolve).
     const yearSoft = detectionPlatform === "primevideo";
-    const strictYear = yearSoft ? null : releaseYear;
     let override = rules?.decision?.rule === "override" ? rules.decision : null;
     // Una regla aprendida del TEXTO (el usuario corrigió «Vacaciones» una vez)
     // no vale para una ficha con el mismo texto y otro año: es otro título
@@ -839,9 +838,14 @@ export async function POST(request) {
       // «Suits: la clave del éxito», no la película de ese nombre).
       const seriesCoversQuery = Boolean(candidate) && normalizeText(candidate.entity?.name || candidate.entity?.title || "")
         .includes(normalizeText(variant.query));
-      if (!candidate?.exact && !seriesCoversQuery && variantIsHinted && episode == null) {
+      // Tampoco vale una serie exacta solo de NOMBRE (año blando relajado, ver
+      // `yearRelaxed`): la ficha de 2006 de «Orgullo y prejuicio» llegaba como
+      // serie por el carrusel («Season 1. Prime Video») y caía en una serie
+      // homónima; sin tipo, la película de ese año es exacta de nombre y de año.
+      if (((!candidate?.exact && !seriesCoversQuery) || candidate?.yearRelaxed)
+        && variantIsHinted && episode == null) {
         const anyType = await resolveAs(null);
-        if (anyType?.exact) candidate = anyType;
+        if (anyType?.exact && (!anyType.yearRelaxed || !candidate?.exact)) candidate = anyType;
       }
       if (!candidate) continue;
       // Sin serie, el nombre del EPISODIO también entra como consulta (Netflix en
@@ -1158,8 +1162,14 @@ export async function POST(request) {
     // resolución (aproximada, de reserva, por pista…): un título de otro año no es
     // el que se está viendo («Mientras dormías» de 1995 no es la serie de 2017).
     // Lo corregido por el usuario y lo aprendido ya se contrastaron arriba.
-    if (strictYear && !contentMatch && !override
-      && yearContradicts(mediaType, releaseYear, await fetchTitleYears(mediaType, tmdbId).catch(() => null))) {
+    // En Prime Video (año blando) solo lo desmiente un título que empezó DESPUÉS
+    // del año de la ficha: su año puede ser posterior al estreno, nunca anterior.
+    const resolvedYears = releaseYear && !contentMatch && !override
+      ? await fetchTitleYears(mediaType, tmdbId).catch(() => null)
+      : null;
+    if (resolvedYears != null && (yearSoft
+      ? startedAfterYear(mediaType, releaseYear, resolvedYears)
+      : yearContradicts(mediaType, releaseYear, resolvedYears))) {
       console.warn(`[Extension Sync] ${mediaType}:${tmdbId} "${resolvedTitle}" descartado: la ficha es de ${releaseYear}.`);
       await reportDiscard("unresolved");
       return respond({ error: `Year mismatch for: ${query}`, reason: "unresolved" }, { status: 404 });
