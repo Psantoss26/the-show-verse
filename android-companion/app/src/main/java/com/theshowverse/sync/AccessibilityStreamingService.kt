@@ -557,7 +557,11 @@ class AccessibilityStreamingService : AccessibilityService() {
         SyncClient.send(origin, token, signal, resolveOnly = true, detectionKind = "detail") { ok, _, synced, _ ->
             handler.post {
                 if (p.paused || p.token != token || p.origin != origin || pendingPkg != pkg || lastText != dedupKey) return@post
-                if (!ok || synced == null) return@post
+                if (!ok || synced == null) {
+                    // Sin esto, una ficha que no resolvía no dejaba rastro en el registro.
+                    p.addLog("Ficha sin resolver (${Platforms.nameFor(pkg)}): «$primary»")
+                    return@post
+                }
 
                 // CORROBORACIÓN. Resolver contra TMDb es BUSCAR, y una búsqueda casi
                 // siempre devuelve algo: el nombre de un carrusel o una etiqueta de la

@@ -494,6 +494,11 @@ object ScreenHeuristics {
         "reanudar", "resume", "seguir viendo", "temporadas", "seasons",
         "en mi lista", "in my list", "in watchlist",
     )
+    // Insignias de clasificación de la ficha de Prime Video, en MAYÚSCULAS («EL MEJOR
+    // SUSPENSE», «LO MEJOR DE 2025»). En minúsculas pueden ser títulos («El mejor
+    // verano de mi vida»), por eso solo cuentan escritas así.
+    private val PRIME_BADGE_RE = Regex("^(?:el|lo|la) mejor\\b")
+
     private val STOP_PREFIXES = setOf(
         "temporada", "season", "episodio", "episode", "capítulo", "capitulo",
         "año ", "duración", "duracion", "clasificación",
@@ -527,7 +532,10 @@ object ScreenHeuristics {
         if (UI_CHROME.contains(n)) return false        // "Back", "Cargando…", "Reproductor de vídeo"
         if (PLATFORM_NAMES.contains(n)) return false   // "Amazon Prime Video", "Max"…
         if (STOP_PREFIXES.any { l.startsWith(it) }) return false
-        if (t.split(WHITESPACE).size > 10) return false // parece sinopsis
+        // Parece sinopsis. Solo cuentan las palabras: el guion de «… de la Muerte -
+        // Parte 1» sumaba una y el logotipo de Prime Video se descartaba entero.
+        if (t.split(WHITESPACE).count { w -> w.any { it.isLetterOrDigit() } } > 10) return false
+        if (t == t.uppercase() && PRIME_BADGE_RE.containsMatchIn(l)) return false // «EL MEJOR SUSPENSE»
         if (!t.any { it.isLetter() }) return false
         if (isPlayLabel(t) || isDetailSignal(t)) return false
         if (EPISODE_ROW_RE.containsMatchIn(l)) return false // fila de episodio

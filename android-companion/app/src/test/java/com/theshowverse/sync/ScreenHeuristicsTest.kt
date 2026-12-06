@@ -565,4 +565,18 @@ class ScreenHeuristicsTest {
         // Solo imágenes.
         assertFalse(ScreenHeuristics.isTitleLogo("android.widget.TextView", 168, 518, 601, 707, 2400))
     }
+
+    @Test
+    fun acceptsLongTitlesWithDashAndRejectsPrimeRankingBadge() {
+        // Logotipos de Prime Video: 11 «palabras» contando el guion; se tomaban
+        // por sinopsis y la ficha mandaba la insignia «EL MEJOR SUSPENSE».
+        assertTrue(ScreenHeuristics.isLikelyTitle("Harry Potter Y Las Reliquias De La Muerte - Parte 1"))
+        assertTrue(ScreenHeuristics.isLikelyTitle("Harry Potter y Las Reliquias de la Muerte - Parte 2"))
+        // Una sinopsis sigue sin serlo.
+        assertFalse(ScreenHeuristics.isLikelyTitle("Harry, Ron y Hermione emprenden la búsqueda de los horrocruxes de Voldemort"))
+        // Insignias de clasificación de la ficha de Prime Video.
+        assertFalse(ScreenHeuristics.isLikelyTitle("EL MEJOR SUSPENSE"))
+        assertFalse(ScreenHeuristics.isLikelyTitle("LO MEJOR DE 2025"))
+        assertTrue(ScreenHeuristics.isLikelyTitle("El mejor verano de mi vida"))
+    }
 }

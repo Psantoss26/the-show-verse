@@ -255,6 +255,14 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
     y la ruta descarta un candidato cuyo título compuesto no contiene ese
     subtítulo en ninguno de sus nombres (`subtitleConflicts`). Además, un número de
     entrega que añade TMDb («Rocky II» para «Rocky») solo es exacto si el año casa.
+- **Títulos largos con guion** (caso «Harry Potter y las Reliquias de la Muerte -
+  Parte 1/2» en Prime Video, que no avisaba de nada). `isLikelyTitle` rechaza
+  como sinopsis lo que pasa de 10 palabras, y el guion contaba como una: el
+  logotipo tenía 11 y se descartaba. Ahora solo cuentan los trozos con alguna
+  letra o cifra. Sin título, la app mandaba la insignia «EL MEJOR SUSPENSE» y el
+  servidor no resolvía nada; esa insignia (todo en mayúsculas, «El/Lo/La mejor…»)
+  tampoco es ya un título, y una ficha que el servidor no resuelve deja en el
+  registro de depuración «Ficha sin resolver».
 
 ### La portada no es una ficha
 
