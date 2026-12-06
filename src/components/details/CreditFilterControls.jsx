@@ -39,7 +39,7 @@ const AccentContext = createContext(ACCENTS.emerald);
 export function InlineDropdown(props) {
   if (useInOptionsSheet()) {
     return (
-      <SheetOptionGroup label={props.label} icon={props.icon} layout={props.sheetLayout}>
+      <SheetOptionGroup single label={props.label} icon={props.icon} layout={props.sheetLayout}>
         {props.children}
       </SheetOptionGroup>
     );

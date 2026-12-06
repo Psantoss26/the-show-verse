@@ -476,7 +476,7 @@ async function fetchDiscoverImdbScores(list, signal) {
 function InlineDropdown(props) {
   if (useInOptionsSheet()) {
     return (
-      <SheetOptionGroup label={props.label} icon={props.icon}>
+      <SheetOptionGroup single label={props.label} icon={props.icon}>
         {props.children}
       </SheetOptionGroup>
     );

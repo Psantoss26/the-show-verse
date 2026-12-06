@@ -21,12 +21,13 @@
 //     (`data-sv-sheet-open`, globals.css): el velo ya la desenfoca y así cada
 //     toque dentro de la hoja no reorganiza las capas de toda la página.
 
-import { createContext, startTransition, useContext, useEffect, useId, useOptimistic, useRef, useState, useSyncExternalStore } from "react";
+import { createContext, startTransition, useContext, useEffect, useId, useMemo, useOptimistic, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, SlidersHorizontal, X } from "lucide-react";
 import useModalGuard from "@/hooks/useModalGuard";
 import { LIQUID_GLASS_MODAL_HEADER, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import CountBadge from "@/components/ui/CountBadge";
+import { markOptionsSheetOpen } from "@/lib/ui/optionsSheetState";
 
 export const MOBILE_OPTIONS_SHEET_EXIT_MS = 220;
 // Si `animationend` no llega (pestaña oculta, animación anulada), se desmonta
@@ -206,6 +207,9 @@ export default function MobileOptionsSheet({
   }, [open, present]);
 
   useModalGuard({ open, onClose });
+
+  // Mientras está abierta, la página de debajo no anima recolocaciones.
+  useEffect(() => (open ? markOptionsSheetOpen() : undefined), [open]);
 
   // Foco al panel al abrir (lectores de pantalla y Escape).
   useEffect(() => {
@@ -441,10 +445,18 @@ function SheetScrollRow({ children }) {
 // de la hoja elegir una opción no la cierra, así que `close` no hace nada.
 const noop = () => {};
 
-export function SheetOptionGroup({ label, icon: Icon, children, layout = "wrap", className = "" }) {
+// Elección pendiente de un grupo de opción única: la píldora tocada se enciende
+// y la que estaba puesta se apaga YA, sin esperar al render de la página (que
+// puede tardar cientos de ms). `null` = nada pendiente: manda `active`.
+const OptionGroupContext = createContext(null);
+
+export function SheetOptionGroup({ label, icon: Icon, children, layout = "wrap", className = "", single = false }) {
   const accent = useContext(OptionsSheetContext);
+  const [pendingId, setPendingId] = useOptimistic(null);
+  const group = useMemo(() => (single ? { pendingId, setPendingId } : null), [single, pendingId, setPendingId]);
   const content = typeof children === "function" ? children({ close: noop }) : children;
   return (
+    <OptionGroupContext.Provider value={group}>
     <section className={className}>
       {label ? (
         <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
@@ -468,6 +480,7 @@ export function SheetOptionGroup({ label, icon: Icon, children, layout = "wrap",
         </div>
       )}
     </section>
+    </OptionGroupContext.Provider>
   );
 }
 
@@ -488,11 +501,18 @@ export function SheetOption({ active, onClick, children, icon: Icon, media = nul
   // atiende al momento. La píldora se enciende ya, sin esperar a ese render
   // (solo al encender: en los grupos de opción única, volver a tocar la
   // activa no cambia nada y apagarla un instante sería un parpadeo).
-  const [shownActive, setShownActive] = useOptimistic(Boolean(active));
+  const id = useId();
+  const group = useContext(OptionGroupContext);
+  const [ownActive, setShownActive] = useOptimistic(Boolean(active));
+  // En un grupo de opción única manda la elegida: solo ella queda encendida.
+  const shownActive = group?.pendingId != null ? group.pendingId === id : ownActive;
   const handleClick = onClick
     ? (event) => {
         startTransition(() => {
-          if (!active) setShownActive(true);
+          if (!active) {
+            setShownActive(true);
+            group?.setPendingId(id);
+          }
           onClick(event);
         });
       }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Component, createRef } from "react";
+import { isOptionsSheetOpen } from "@/lib/ui/optionsSheetState";
 import { cancelCardEntrance, hasCardEntrance } from "@/lib/ui/cardEntranceRegistry";
 
 // Recolocación animada de tarjetas cuando cambia el ORDEN de una lista
@@ -62,7 +63,9 @@ export default class FlipReorder extends Component {
   }
 
   getSnapshotBeforeUpdate(prevProps) {
-    if (this.props.disabled) return null;
+    // Bajo la hoja de opciones nadie ve la recolocación: animar 300+ tarjetas
+    // detrás del velo desenfocado solo cuesta fotogramas a cada toque de la hoja.
+    if (this.props.disabled || isOptionsSheetOpen()) return null;
     if (prevProps.orderKey === this.props.orderKey) return null;
     if (prefersReducedMotion()) return null;
     const container = this.containerRef.current;

@@ -395,7 +395,7 @@ function PosterImage({
 // pinta como un grupo con todas sus opciones a la vista.
 function Dropdown(props) {
   if (useInOptionsSheet()) {
-    return <SheetOptionGroup label={props.label} icon={props.icon}>{props.children}</SheetOptionGroup>;
+    return <SheetOptionGroup single label={props.label} icon={props.icon}>{props.children}</SheetOptionGroup>;
   }
   return <DropdownMenu {...props} />;
 }

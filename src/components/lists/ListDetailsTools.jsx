@@ -115,7 +115,7 @@ const LIST_SEARCH_FOCUS = "focus-within:ring-2 focus-within:ring-inset focus-wit
 
 function InlineDropdown(props) {
   if (useInOptionsSheet()) {
-    return <SheetOptionGroup label={props.label} icon={props.icon}>{props.children}</SheetOptionGroup>;
+    return <SheetOptionGroup single label={props.label} icon={props.icon}>{props.children}</SheetOptionGroup>;
   }
   return <InlineDropdownMenu {...props} />;
 }

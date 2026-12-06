@@ -1360,7 +1360,7 @@ function buildSmartFavoriteRatingSubgroups(items, subGroupBy, groupContext) {
 function InlineDropdown(props) {
   if (useInOptionsSheet()) {
     const group = (
-      <SheetOptionGroup label={props.label} icon={props.icon}>{props.children}</SheetOptionGroup>
+      <SheetOptionGroup single label={props.label} icon={props.icon}>{props.children}</SheetOptionGroup>
     );
     if (props.collapsed === undefined) return group;
     return <SheetOptionCollapse open={!props.collapsed}>{group}</SheetOptionCollapse>;

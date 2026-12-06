@@ -718,7 +718,7 @@ function ListsSourceSelector({ source, onChange, className = "" }) {
 // pinta como un grupo con todas sus opciones a la vista.
 function InlineDropdown(props) {
   if (useInOptionsSheet()) {
-    return <SheetOptionGroup label={props.label} icon={props.icon}>{props.children}</SheetOptionGroup>;
+    return <SheetOptionGroup single label={props.label} icon={props.icon}>{props.children}</SheetOptionGroup>;
   }
   return <InlineDropdownMenu {...props} />;
 }

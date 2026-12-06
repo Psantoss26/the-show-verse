@@ -188,3 +188,17 @@ test("abrir un modal no recalcula el estilo de toda la página", () => {
   // El fondo animado de las páginas de usuario se pausa por sus clases.
   assert.match(css, /:root:is\(\[data-sv-modal-open\], \[data-sv-sheet-open\]\) :is\(\.sv-upage-blob, \.sv-upage-aurora, \.sv-upage-icon, \.sv-upage-ember\)/);
 });
+
+// Cada toque dentro de la hoja re-renderiza la página de debajo (cientos de
+// tarjetas): la respuesta de la hoja no puede esperar a ese render.
+test("en un grupo de opción única la píldora tocada se enciende y la anterior se apaga al instante", () => {
+  assert.match(sheet, /export function SheetOptionGroup\(\{[^}]*single = false/);
+  assert.match(sheet, /group\?\.setPendingId\(id\)/);
+  assert.match(sheet, /group\?\.pendingId != null \? group\.pendingId === id : ownActive/);
+});
+
+test("bajo la hoja abierta la página no anima recolocaciones", () => {
+  assert.match(sheet, /markOptionsSheetOpen\(\)/);
+  assert.match(read("components/ui/FlipReorder.jsx"), /isOptionsSheetOpen\(\)/);
+  assert.match(read("components/ui/GroupSurface.jsx"), /isOptionsSheetOpen\(\)/);
+});

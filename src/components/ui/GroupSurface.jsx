@@ -2,6 +2,7 @@
 
 import { animate, motion, useMotionValue, useReducedMotion } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { isOptionsSheetOpen } from "@/lib/ui/optionsSheetState";
 
 // Mismo muelle que el `layout` de la cabecera (MotionConfig de las páginas).
 const SURFACE_SPRING = { type: "spring", stiffness: 380, damping: 38, mass: 1 };
@@ -38,7 +39,7 @@ export default function GroupSurface({ className = "", skipMotion = false }) {
 
     controls.current.forEach((c) => c.stop());
     controls.current = [];
-    if (skipMotion || reduceMotion) {
+    if (skipMotion || reduceMotion || isOptionsSheetOpen()) {
       right.jump(0);
       bottom.jump(0);
       return;
