@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aviso de acceso rápido CONTRAÍDO (y su versión en primer plano): título y
+     texto a la izquierda y el backdrop 16:9 a todo el alto de la fila a la
+     derecha. El sistema lo decora (icono, nombre de la app, hora) y limita su
+     alto a 48 dp en Android 12+; QuickAccessNotifier redondea y escala el
+     bitmap a ese tamaño. Los estilos Compat siguen el tema claro/oscuro. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/aviso_titulo"
+            style="@style/TextAppearance.Compat.Notification.Title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1" />
+
+        <TextView
+            android:id="@+id/aviso_texto"
+            style="@style/TextAppearance.Compat.Notification"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/aviso_fondo"
+        android:layout_width="@dimen/aviso_fondo_ancho"
+        android:layout_height="@dimen/aviso_fondo_alto"
+        android:layout_marginStart="12dp"
+        android:importantForAccessibility="no"
+        android:scaleType="centerCrop" />
+</LinearLayout>

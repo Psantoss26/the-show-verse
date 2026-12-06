@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Backdrop del aviso contraído: 16:9 al alto máximo de una vista propia
+         contraída en Android 12+ (48 dp). -->
+    <dimen name="aviso_fondo_alto">48dp</dimen>
+    <dimen name="aviso_fondo_ancho">85dp</dimen>
+    <dimen name="aviso_fondo_radio">8dp</dimen>
+</resources>

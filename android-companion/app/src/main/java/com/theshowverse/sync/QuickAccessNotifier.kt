@@ -6,7 +6,14 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
+import android.graphics.Canvas
+import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
 import android.os.Build
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.util.concurrent.Executors
@@ -15,7 +22,7 @@ import java.util.concurrent.Executors
  * Notificación de acceso rápido a la ficha en The Show Verse. Compartida por el
  * servicio de sesiones multimedia (reproducción → "en progreso"/"historial") y el
  * de accesibilidad (navegar por la ficha). Aparece en PRIMER PLANO (heads-up) con
- * el título, el póster de miniatura y el backdrop al expandirse (ArteAviso), e
+ * el título y el backdrop, contraída y al expandirse (ArteAviso), e
  * id fijo: el último título reemplaza al anterior y persiste hasta
  * tocarla/descartarla. Con cada título (o texto) NUEVO se retira la anterior y se publica
  * otra, para que vuelva a salir en primer plano (una actualización del mismo id
@@ -56,7 +63,9 @@ object QuickAccessNotifier {
         bg.execute {
             val poster = arte.icono?.let { Portadas.cargar(it) }
             val grande = arte.grande?.let { if (it == arte.icono) poster else Portadas.cargar(it) }
-            notifyNow(app, contentTitle, url, poster, grande ?: poster, detectionId)
+            // El backdrop del contraído es el mismo que el grande (misma URL, caché).
+            val fondo = arte.contraida?.let { if (it == arte.grande) grande else Portadas.cargar(it) }
+            notifyNow(app, contentTitle, url, poster, grande ?: poster, fondo, detectionId)
         }
     }
 
@@ -78,6 +87,7 @@ object QuickAccessNotifier {
         url: String,
         poster: Bitmap?,
         grande: Bitmap?,
+        fondo: Bitmap?,
         detectionId: String?,
     ) {
         ensureChannel(app)
@@ -125,10 +135,20 @@ object QuickAccessNotifier {
             )
             builder.addAction(0, app.getString(R.string.notif_not_correct), fixIntent)
         }
-        // Póster como miniatura del aviso contraído; al expandir, la imagen grande
-        // (el backdrop, que encaja en la franja apaisada sin recortarse) y sin
+        // Contraído (y en primer plano): el backdrop a todo el alto de la fila, en
+        // una vista propia que el sistema decora (Android 12+). Antes de Android 12
+        // una vista propia no se decora, así que ahí va de icono grande. Sin
+        // backdrop, el póster de icono. Al expandir, la imagen grande (el
+        // backdrop, que encaja en la franja apaisada sin recortarse) y sin
         // miniatura.
-        if (poster != null) builder.setLargeIcon(poster)
+        val contraida = fondo?.takeIf { Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+            ?.let { vistaContraida(app, contentTitle, it) }
+        if (contraida != null) {
+            builder.setCustomContentView(contraida)
+            builder.setCustomHeadsUpContentView(contraida)
+        } else {
+            (fondo ?: poster)?.let { builder.setLargeIcon(it) }
+        }
         if (grande != null) {
             builder.setStyle(
                 NotificationCompat.BigPictureStyle()
@@ -145,6 +165,39 @@ object QuickAccessNotifier {
             ultimoTexto = contentTitle
         } catch (e: SecurityException) {
             // Sin permiso POST_NOTIFICATIONS (Android 13+): se ignora.
+        }
+    }
+
+    /** Título, texto y backdrop del aviso contraído (layout aviso_contraido). */
+    private fun vistaContraida(app: Context, contentTitle: String, fondo: Bitmap): RemoteViews {
+        val res = app.resources
+        val ancho = res.getDimensionPixelSize(R.dimen.aviso_fondo_ancho)
+        val alto = res.getDimensionPixelSize(R.dimen.aviso_fondo_alto)
+        val radio = res.getDimension(R.dimen.aviso_fondo_radio)
+        return RemoteViews(app.packageName, R.layout.aviso_contraido).apply {
+            setTextViewText(R.id.aviso_titulo, contentTitle)
+            setTextViewText(R.id.aviso_texto, app.getString(R.string.notif_open_details))
+            setImageViewBitmap(R.id.aviso_fondo, recorteRedondeado(fondo, ancho, alto, radio))
+        }
+    }
+
+    /**
+     * El backdrop recortado al centro a [ancho]×[alto] px con esquinas de
+     * [radio]: una RemoteViews no recorta su ImageView, y un bitmap del tamaño
+     * justo no lleva el w780 entero en cada vista de la notificación.
+     */
+    private fun recorteRedondeado(src: Bitmap, ancho: Int, alto: Int, radio: Float): Bitmap {
+        val escala = maxOf(ancho.toFloat() / src.width, alto.toFloat() / src.height)
+        val matriz = Matrix().apply {
+            setScale(escala, escala)
+            postTranslate((ancho - src.width * escala) / 2f, (alto - src.height * escala) / 2f)
+        }
+        val shader = BitmapShader(src, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(matriz)
+        }
+        val pintura = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.shader = shader }
+        return Bitmap.createBitmap(ancho, alto, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).drawRoundRect(RectF(0f, 0f, ancho.toFloat(), alto.toFloat()), radio, radio, pintura)
         }
     }
 

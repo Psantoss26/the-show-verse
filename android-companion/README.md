@@ -63,10 +63,13 @@ tiene que estar en `<queries>` del manifiesto (lo comprueba
 
 Al detectar una ficha navegando, el aviso lleva de título solo el de la película
 o serie (`notif_browsing` en `src/main`), igual en Sync y en la app completa.
-El aviso contraído lleva el póster de miniatura y, al expandirse, el backdrop
-con la escalera de idioma de la web (`cardBackdropPath` del servidor,
-`ArteAviso`), que encaja en la franja apaisada sin recortarse. Sin backdrop,
-el póster.
+El aviso lleva el backdrop con la escalera de idioma de la web
+(`cardBackdropPath` del servidor, `ArteAviso`) en los dos tamaños. Contraído y en
+primer plano, a todo el alto de la fila (85×48 dp, esquinas de 8 dp) a la
+derecha del título, con una vista propia que decora el sistema
+(`aviso_contraido.xml`, Android 12+; antes, como icono grande). Al expandirse,
+en la franja apaisada de `BigPictureStyle`, sin recortarse. Sin backdrop, el
+póster de icono y de imagen grande.
 
 El aviso tiene un id fijo, y Android (sobre todo One UI de Samsung) a veces solo
 actualiza en silencio una notificación que ya está en la barra. Por eso, cuando

@@ -1,18 +1,20 @@
 package com.theshowverse.sync
 
 /**
- * Imágenes del aviso de acceso rápido. El póster vertical se recortaba en la
- * franja apaisada del aviso expandido (BigPictureStyle, ~2:1): ahí va el
- * backdrop (16:9) y el póster se queda de icono en el aviso contraído. Sin
- * backdrop (servidor antiguo o título sin fondos), el póster en los dos sitios,
- * como antes. PURA y testeable.
+ * Imágenes del aviso de acceso rápido. El backdrop (16:9) es la imagen del aviso
+ * en los dos tamaños: en el contraído, a todo el alto de la fila con una vista
+ * propia ([contraida]); al expandirlo, en la franja apaisada de BigPictureStyle
+ * ([grande]), donde el póster vertical se recortaba. Es el mismo backdrop que
+ * DetailsClient muestra por defecto (`cardBackdropPath`, que elige el servidor).
+ * Sin backdrop (servidor antiguo o título sin fondos), el póster como icono del
+ * contraído y como imagen grande, sin vista propia. PURA y testeable.
  */
-data class ArteAviso(val icono: String?, val grande: String?) {
+data class ArteAviso(val icono: String?, val grande: String?, val contraida: String? = null) {
     companion object {
         fun de(synced: SyncedInfo): ArteAviso {
             val poster = synced.posterPath?.takeIf { it.isNotBlank() }?.let { Portadas.MEDIANA + it }
             val fondo = synced.cardBackdropPath?.takeIf { it.isNotBlank() }?.let { Portadas.FONDO + it }
-            return ArteAviso(icono = poster, grande = fondo ?: poster)
+            return ArteAviso(icono = poster, grande = fondo ?: poster, contraida = fondo)
         }
     }
 }
