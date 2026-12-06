@@ -25,6 +25,13 @@ import { usePathname } from "next/navigation";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { isHistoryNavigation } from "@/lib/navigation/historyNavigation";
 import { createPortal } from "react-dom";
+import {
+  MOBILE_SEARCH_BAR,
+  MOBILE_SEARCH_DROPDOWN,
+  MOBILE_SEARCH_ENTER_S,
+  MOBILE_SEARCH_FOCUS_DELAY_MS,
+  MOBILE_SEARCH_VEIL,
+} from "@/lib/ui/mobileSearchMotion";
 import "@/app/globals.css";
 import { useAuth } from "@/context/AuthContext";
 import UserAvatar, { UserAvatarBoot } from "@/components/auth/UserAvatar";
@@ -238,9 +245,6 @@ const SEARCH_FILTER_OPTIONS = [
 // recuadro cambia, cambian los dos y la recarga no mueve nada de sitio.
 // Overlay de búsqueda móvil: entrada con desaceleración larga (la misma curva
 // que el resto de la navbar) y salida más corta que acelera al irse.
-const MOBILE_SEARCH_ENTER_S = 0.34;
-const MOBILE_SEARCH_ENTER = { duration: MOBILE_SEARCH_ENTER_S, ease: [0.22, 1, 0.36, 1] };
-const MOBILE_SEARCH_EXIT = { duration: 0.22, ease: [0.4, 0, 1, 1] };
 
 const PROFILE_TRIGGER_SHELL =
   "-mr-1.5 flex items-center gap-2 rounded-full py-1 pl-1 pr-2";
@@ -511,11 +515,17 @@ function SearchBar({
   // true (escritorio y tablet).
   const isPresent = useIsPresent();
 
+  // Al empezar la salida se suelta el foco: el teclado baja a la vez que la
+  // barra en vez de quedarse hasta desmontarla y redimensionar la vista de golpe.
+  useEffect(() => {
+    if (isMobile && !isPresent) inputRef.current?.blur();
+  }, [isMobile, isPresent]);
+
   useEffect(() => {
     if (isMobile) {
       const timer = setTimeout(() => {
         inputRef.current?.focus();
-      }, 100);
+      }, MOBILE_SEARCH_FOCUS_DELAY_MS);
       return () => clearTimeout(timer);
     }
   }, [isMobile]);
@@ -1739,10 +1749,14 @@ function SearchBar({
                   // marca, pulsar un resultado replegaba la barra antes de que
                   // el click llegase al enlace.
                   data-search-portal=""
-                  initial={{ opacity: 0, y: -10, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  {...(isMobile
+                    ? MOBILE_SEARCH_DROPDOWN
+                    : {
+                        initial: { opacity: 0, y: -10, scale: 0.98 },
+                        animate: { opacity: 1, y: 0, scale: 1 },
+                        exit: { opacity: 0, y: -10, scale: 0.98 },
+                        transition: { duration: 0.2, ease: "easeOut" },
+                      })}
                   style={dropdownPosition}
                   onClick={(event) => event.stopPropagation()}
                   className={`fixed z-[99999] overflow-hidden rounded-2xl text-white ${LIQUID_GLASS_PANEL}`}
@@ -4143,15 +4157,11 @@ function NavbarContent() {
                 aparecer 20px más arriba se leía como un salto. */}
             <motion.div
               aria-hidden
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: MOBILE_SEARCH_ENTER }}
-              exit={{ opacity: 0, transition: MOBILE_SEARCH_EXIT }}
-              className="absolute inset-0 bg-black/60 backdrop-blur-lg"
+              {...MOBILE_SEARCH_VEIL}
+              className="absolute inset-0"
             />
             <motion.div
-              initial={{ y: -80, scale: 0.97 }}
-              animate={{ y: 0, scale: 1, transition: MOBILE_SEARCH_ENTER }}
-              exit={{ y: -80, scale: 0.97, transition: MOBILE_SEARCH_EXIT }}
+              {...MOBILE_SEARCH_BAR}
               className="relative w-full origin-top"
               onClick={(e) => e.stopPropagation()}
             >

@@ -12,6 +12,13 @@ test("el buscador móvil aplica el mismo velo difuminado que los modales de fich
     navbar.indexOf("<NetflixSyncListener"),
   );
 
-  assert.match(mobileSearch, /fixed inset-0 z-50[\s\S]*?bg-black\/60[\s\S]*?backdrop-blur-lg/);
+  // El velo conserva su aspecto (negro al 60 % y blur de 16px = backdrop-blur-lg),
+  // pero lo anima el propio blur y no `opacity` (ver mobileSearchMotion.js).
+  assert.match(mobileSearch, /fixed inset-0 z-50[\s\S]*?\{\.\.\.MOBILE_SEARCH_VEIL\}/);
+  const motion = await readFile(
+    new URL("../ui/mobileSearchMotion.js", import.meta.url),
+    "utf8",
+  );
+  assert.match(motion, /blur\(16px\)[\s\S]*?rgba\(0, 0, 0, 0\.6\)/);
   assert.match(mobileSearch, /onClick=\{\(\) => setShowMobileSearch\(false\)\}/);
 });

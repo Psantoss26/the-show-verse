@@ -15,6 +15,14 @@ propia: no existe la ruta `/search`.
 - Historial de búsquedas recientes (hasta 25), guardado en el navegador.
 - Al elegir un resultado se abre su ficha (ver [[ficha]]).
 
+### Animación en el móvil
+
+La barra se abre como overlay: el velo anima su desenfoque y color (nunca `opacity`: la WebView de
+la app de Android apaga el `backdrop-filter` mientras dura un fundido), la barra baja con
+transform y el desplegable de resultados se revela con `clip-path`. El teclado se abre al
+terminar la entrada y se suelta al empezar la salida. Los valores viven en
+`src/lib/ui/mobileSearchMotion.js` (con test).
+
 ## Cómo ordena
 
 1. TMDb devuelve la primera página de `/search/movie`, `/search/tv` y `/search/person`.
@@ -29,6 +37,7 @@ propia: no existe la ruta `/search`.
 ## Código
 
 - `src/components/Navbar.jsx`: campo, peticiones y carga incremental.
+- `src/lib/ui/mobileSearchMotion.js`: movimiento del overlay móvil.
 - `src/lib/search/`: `ranking.js` (peso de lo conocido), `fuzzy.js` (coincidencia
   aproximada), `history.js` (historial en `localStorage`), `titleMatching.js` y
   `titleNames.js` (nombres alternativos y en otros idiomas).
