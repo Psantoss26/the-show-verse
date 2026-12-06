@@ -519,8 +519,13 @@ test("Ficha «Vacaciones» sin año: la pestaña «The Holiday (Vacaciones)» de
 });
 
 test("Ficha «Vacaciones» de un año sin película de ese nombre: no se resuelve ninguna", async () => {
-  const result = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 1990 });
+  const result = await sync({ platform: "disneyplus", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 1990 });
   assert.equal(synced(result).tmdbId, undefined);
+});
+
+test("Prime: su año solo desempata, un año que no casa no descarta el título", async () => {
+  const result = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 1990 });
+  assert.notEqual(synced(result).tmdbId, undefined);
 });
 
 test("Netflix, episodio SIN temporada: se localiza por el nombre del episodio", async () => {

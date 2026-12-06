@@ -212,7 +212,10 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
 
   Prime Video: la ficha expone «Estreno» y el año («2016») como TextViews hermanos
   sueltos; `releaseYearAfterLabel` toma el año que sigue inmediatamente a la etiqueta.
-  Prime a veces da un año de plataforma distinto del de estreno original.
+  Prime a veces da un año de plataforma distinto del de estreno original, así que
+  en el servidor (`yearSoft`, `resolveStreamingEntity`) su año solo desempata
+  homónimos: se resuelve con el año y, si no sale un título exacto, sin él. No
+  descarta lo aprendido ni el resultado final, a diferencia del resto de plataformas.
 
 ### La portada no es una ficha
 

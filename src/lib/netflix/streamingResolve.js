@@ -360,7 +360,19 @@ export async function searchTmdbCandidatesWithFallback({
   return Array.isArray(directResults) ? directResults : [];
 }
 
-export async function resolveStreamingEntity({
+// Año «blando» (`yearSoft`, Prime Video): la plataforma a veces da un año que no
+// es el de estreno («Estreno 2016» en una película de 2001). Se prueba primero
+// con el año, que desempata homónimos; si no sale una resolución exacta, se
+// repite sin él en vez de descartar el título.
+export async function resolveStreamingEntity(args) {
+  const { yearSoft, ...rest } = args;
+  const withYear = await resolveCore(rest);
+  if (!yearSoft || rest.year == null || withYear?.exact) return withYear;
+  const withoutYear = await resolveCore({ ...rest, year: null });
+  return withoutYear ?? withYear;
+}
+
+async function resolveCore({
   query,
   expectedMediaType = null,
   preferTv = false,

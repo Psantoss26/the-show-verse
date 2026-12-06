@@ -704,3 +704,22 @@ test("dropTvYearMismatches: sin detalles quita solo las series que empezaron des
   const failing = await dropTvYearMismatches([older], 2026, async () => { throw new Error("x"); });
   assert.deepEqual(failing.map((r) => r.id), [2]);
 });
+
+test("año blando (Prime): desempata homónimos pero no descarta el título si el año no casa", async () => {
+  const diary = { id: 634, title: "El diario de Bridget Jones", release_date: "2001-04-13", popularity: 20 };
+  const search = async (type) => (type === "movie" ? [diary] : []);
+  // El año de Prime (2016) desmiente la película de 2001; con año duro no hay resolución.
+  const hard = await resolveStreamingEntity({ query: "El diario de Bridget Jones", year: 2016, search });
+  assert.equal(hard?.exact ?? false, false);
+  const soft = await resolveStreamingEntity({ query: "El diario de Bridget Jones", year: 2016, yearSoft: true, search });
+  assert.equal(soft.entity.id, 634);
+  assert.equal(soft.exact, true);
+});
+
+test("año blando (Prime): si el año casa con uno de los homónimos, gana ese", async () => {
+  const old = { id: 1, title: "Orgullo y prejuicio", release_date: "2005-09-16", popularity: 50 };
+  const recent = { id: 2, title: "Orgullo y prejuicio", release_date: "2026-01-01", popularity: 5 };
+  const search = async (type) => (type === "movie" ? [old, recent] : []);
+  const soft = await resolveStreamingEntity({ query: "Orgullo y prejuicio", year: 2026, yearSoft: true, search });
+  assert.equal(soft.entity.id, 2);
+});

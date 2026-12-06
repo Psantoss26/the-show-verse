@@ -654,17 +654,22 @@ export async function POST(request) {
     const releaseYear = Number.isInteger(releaseYearNum) && releaseYearNum >= 1880 && releaseYearNum <= 2100
       ? releaseYearNum
       : null;
+    // Prime Video a veces da un año que no es el de estreno («Estreno 2016» en una
+    // película de 2001): su año solo desempata homónimos al resolver y nunca
+    // descarta un título ni lo aprendido (ver `yearSoft` en streamingResolve).
+    const yearSoft = detectionPlatform === "primevideo";
+    const strictYear = yearSoft ? null : releaseYear;
     let override = rules?.decision?.rule === "override" ? rules.decision : null;
     // Una regla aprendida del TEXTO (el usuario corrigió «Vacaciones» una vez)
     // no vale para una ficha con el mismo texto y otro año: es otro título
     // (película de otro año, serie que no se emitía ese año).
-    if (override && releaseYear
+    if (override && strictYear
       && yearContradicts(override.mediaType, releaseYear, await fetchTitleYears(override.mediaType, override.tmdbId))) {
       console.log(`[Extension Sync] Regla ${override.mediaType}:${override.tmdbId} descartada: la ficha es de ${releaseYear}.`);
       override = null;
     }
     const storedContent = rules?.content;
-    const contentYear = releaseYear && storedContent?.mediaType && storedContent.source !== "correction"
+    const contentYear = strictYear && storedContent?.mediaType && storedContent.source !== "correction"
       ? await fetchTitleYears(storedContent.mediaType, storedContent.tmdbId)
       : null;
     const contentMatch = pickContentMatch(storedContent, {
@@ -817,6 +822,7 @@ export async function POST(request) {
         preferTv: isTv,
         durationSec: safeDurationSec,
         year: releaseYear,
+        yearSoft,
         tvSpan: fetchTvYears,
         context: pageContext,
         originalTitle,
@@ -883,6 +889,7 @@ export async function POST(request) {
         preferTv: isTv,
         durationSec: safeDurationSec,
         year: releaseYear,
+        yearSoft,
         tvSpan: fetchTvYears,
         context: pageContext,
         originalTitle,
@@ -919,6 +926,7 @@ export async function POST(request) {
           preferTv: true,
           durationSec: safeDurationSec,
           year: releaseYear,
+          yearSoft,
           tvSpan: fetchTvYears,
           search: (type) => searchCandidates(screenQuery, type),
         });
@@ -1148,7 +1156,7 @@ export async function POST(request) {
     // resolución (aproximada, de reserva, por pista…): un título de otro año no es
     // el que se está viendo («Mientras dormías» de 1995 no es la serie de 2017).
     // Lo corregido por el usuario y lo aprendido ya se contrastaron arriba.
-    if (releaseYear && !contentMatch && !override
+    if (strictYear && !contentMatch && !override
       && yearContradicts(mediaType, releaseYear, await fetchTitleYears(mediaType, tmdbId).catch(() => null))) {
       console.warn(`[Extension Sync] ${mediaType}:${tmdbId} "${resolvedTitle}" descartado: la ficha es de ${releaseYear}.`);
       await reportDiscard("unresolved");
