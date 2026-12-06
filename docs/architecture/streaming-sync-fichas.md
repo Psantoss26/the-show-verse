@@ -195,7 +195,11 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
   1995»): las tarjetas que quedan en el árbol detrás de la ficha los traen y daban el
   año de otro título. Si la línea tiene el id de metadatos de la ficha
   (`isDetailMetadataViewId`, Disney+: `detailPageMetadataTextView`), su año gana al
-  de cualquier otro nodo. Y el
+  de cualquier otro nodo. En Disney+ ese TextView no sale en el árbol de
+  accesibilidad (solo `uiautomator` lo ve): la ficha abierta expone el año como
+  descripción del contenedor `detailPageMetadataRoot` («9+, HD, 5.1, …, 1995, 1 h 43
+  min, Drama»), y `releaseYearFromDescription` lo lee como elemento suelto entre
+  comas. Sin esto la app no mandaba año y el servidor daba la serie de 2017. Y el
   servidor hace una última comprobación del año de la ficha contra lo resuelto, sea
   cual sea el camino (exacto, aproximado, de reserva): si lo contradice (película de
   otro año, serie que no se emitía entonces) no se registra nada. «Mientras dormías»

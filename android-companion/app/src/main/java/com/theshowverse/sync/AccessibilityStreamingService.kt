@@ -653,6 +653,7 @@ class AccessibilityStreamingService : AccessibilityService() {
                 if (watchlistTitle == null) watchlistTitle = ScreenHeuristics.titleFromWatchlistLabel(raw)
                 if (metadataYear == null && ScreenHeuristics.isDetailMetadataViewId(node.viewIdResourceName)) {
                     metadataYear = ScreenHeuristics.releaseYearFrom(raw)
+                        ?: ScreenHeuristics.releaseYearFromDescription(raw)
                 }
                 if (releaseYear == null) {
                     releaseYear = ScreenHeuristics.releaseYearFrom(raw)

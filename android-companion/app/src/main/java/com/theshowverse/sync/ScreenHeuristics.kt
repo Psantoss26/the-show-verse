@@ -440,6 +440,17 @@ object ScreenHeuristics {
         "[•·|]\\s*((?:19|20)\\d{2})(?:\\s*[–—-]\\s*(?:(?:19|20)\\d{2})?)?\\s*(?:[•·|]|$)",
     )
 
+    // Disney+ expone la línea de la ficha como descripción del contenedor
+    // (`detailPageMetadataRoot`: «9+, HD, 5.1, …, 1995, 1 h 43 min, Drama»), sin el
+    // TextView con «1995 • …». El año es un elemento suelto entre comas.
+    private val YEAR_IN_COMMAS = Regex("(?:^|,)\\s*((?:19|20)\\d{2})\\s*(?:,|$)")
+
+    /** Año de una descripción de metadatos separada por comas, o null. */
+    fun releaseYearFromDescription(text: String?): Int? {
+        val t = text?.trim() ?: return null
+        return YEAR_IN_COMMAS.find(t)?.groupValues?.get(1)?.toIntOrNull()
+    }
+
     /**
      * La línea de metadatos de la ficha por su id de vista (Disney+:
      * `detailPageMetadataTextView`). Las tarjetas que quedan en el árbol detrás de la

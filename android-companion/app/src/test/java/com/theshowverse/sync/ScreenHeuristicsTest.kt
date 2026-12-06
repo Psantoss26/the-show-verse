@@ -266,6 +266,17 @@ class ScreenHeuristicsTest {
     }
 
     @Test
+    fun `Disney da el año de la ficha en la descripcion del contenedor`() {
+        // uiautomator, 2026-12-06: el TextView «1995 • …» no sale en el árbol de
+        // accesibilidad, solo la descripción del contenedor.
+        val d = "9+, HD, 5.1, Subtítulos y subtítulos descriptivos, Audiodescripción, 1995, 1 h 43 min, Drama, Comedia romántica"
+        assertEquals(1995, ScreenHeuristics.releaseYearFromDescription(d))
+        assertEquals(2017, ScreenHeuristics.releaseYearFromDescription("2017, 2 temporadas, Drama"))
+        assertNull(ScreenHeuristics.releaseYearFromDescription("Mientras dormías, 1995 estrenos, Drama"))
+        assertNull(ScreenHeuristics.releaseYearFromDescription(null))
+    }
+
+    @Test
     fun `la ficha de Letterboxd da su titulo, su año y cuenta como ficha`() {
         // Textos e ids reales de la ficha de la app (uiautomator, 2026-12-02).
         assertTrue(ScreenHeuristics.isDetailTitleViewId("com.letterboxd.letterboxd:id/title_view_main"))
