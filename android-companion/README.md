@@ -68,6 +68,15 @@ con la escalera de idioma de la web (`cardBackdropPath` del servidor,
 `ArteAviso`), que encaja en la franja apaisada sin recortarse. Sin backdrop,
 el póster.
 
+El aviso tiene un id fijo, y Android (sobre todo One UI de Samsung) a veces solo
+actualiza en silencio una notificación que ya está en la barra. Por eso, cuando
+el título cambia, se retira el aviso anterior y se publica otro, que vuelve a
+salir en primer plano. La identidad del título es la URL de su ficha, no su
+nombre: dos homónimos de distinto año también saltan. Si se relee el mismo
+título, el aviso se actualiza sin alertar (`setOnlyAlertOnce`). Si el usuario ya
+lo tocó o lo descartó, no se vuelve a publicar (`RelevoAviso`, cubierto por
+`RelevoAvisoTest`).
+
 La sincronización es la misma en las dos apps: servicios, detección, avisos y
 cola de envíos viven en `src/main`. Solo cambia lo que rodea a cada una: dónde
 se abre la ficha al tocar el aviso (`AppVariante`: el WebView en la completa, la

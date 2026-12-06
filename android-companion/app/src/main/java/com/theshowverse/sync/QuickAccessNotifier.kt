@@ -17,7 +17,9 @@ import java.util.concurrent.Executors
  * de accesibilidad (navegar por la ficha). Aparece en PRIMER PLANO (heads-up) con
  * el título, el póster de miniatura y el backdrop al expandirse (ArteAviso), e
  * id fijo: el último título reemplaza al anterior y persiste hasta
- * tocarla/descartarla.
+ * tocarla/descartarla. Con cada título NUEVO se retira la anterior y se publica
+ * otra, para que vuelva a salir en primer plano (una actualización del mismo id
+ * no lo hace); releer el mismo título solo la actualiza (ver [RelevoAviso]).
  */
 object QuickAccessNotifier {
     // v2: canal de importancia ALTA (heads-up). El id cambia porque Android no
@@ -27,6 +29,11 @@ object QuickAccessNotifier {
     const val NOTIF_ID = 1001
 
     private val bg = Executors.newSingleThreadExecutor()
+
+    // Último aviso publicado: URL de su ficha y texto. Solo se tocan desde `bg`
+    // (un único hilo), así que no hay carreras entre los dos servicios.
+    private var ultimaClave: String? = null
+    private var ultimoTexto: String? = null
 
     /**
      * Publica/actualiza la notificación para [synced]. Descarga la portada en
@@ -54,6 +61,10 @@ object QuickAccessNotifier {
     }
 
     fun cancel(ctx: Context) {
+        bg.execute {
+            ultimaClave = null
+            ultimoTexto = null
+        }
         try {
             NotificationManagerCompat.from(ctx).cancel(NOTIF_ID)
         } catch (e: Exception) {
@@ -70,6 +81,15 @@ object QuickAccessNotifier {
         detectionId: String?,
     ) {
         ensureChannel(app)
+        val mgr = NotificationManagerCompat.from(app)
+        val activo = try {
+            app.getSystemService(NotificationManager::class.java)
+                ?.activeNotifications?.any { it.id == NOTIF_ID } == true
+        } catch (e: Exception) {
+            false
+        }
+        val accion = RelevoAviso.decidir(ultimaClave, ultimoTexto, url, contentTitle, activo)
+        if (accion == RelevoAviso.Accion.OMITIR) return
         // La app completa abre la ficha en su WebView; Sync apunta directamente
         // a la PWA instalada, sin pasar por el navegador (ver AppVariante).
         val intent = AppVariante.abrirFicha(app, url)
@@ -88,6 +108,9 @@ object QuickAccessNotifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH) // heads-up en Android < 8
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            // Una actualización del mismo aviso (mismo título releído) no suena
+            // ni sale en primer plano; un título nuevo se publica de cero abajo.
+            .setOnlyAlertOnce(true)
             .addAction(0, app.getString(R.string.notif_open_details), pi)
         if (detectionId != null) {
             // Abre la corrección NATIVA de esta detección («no había ninguna
@@ -114,7 +137,12 @@ object QuickAccessNotifier {
             )
         }
         try {
-            NotificationManagerCompat.from(app).notify(NOTIF_ID, builder.build())
+            // Título nuevo: se retira el aviso anterior para que el siguiente sea
+            // una notificación nueva y salga en primer plano.
+            if (accion == RelevoAviso.Accion.ALERTAR && activo) mgr.cancel(NOTIF_ID)
+            mgr.notify(NOTIF_ID, builder.build())
+            ultimaClave = url
+            ultimoTexto = contentTitle
         } catch (e: SecurityException) {
             // Sin permiso POST_NOTIFICATIONS (Android 13+): se ignora.
         }
