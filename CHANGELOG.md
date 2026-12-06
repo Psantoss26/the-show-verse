@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Social: la barra de menú entra solo con fundido, sin subir, con los tiempos de las demás páginas de usuario, en escritorio y en móvil. → [Páginas del App Router](docs/frontend/app-router-pages.md)
 - Botones de acción de la ficha: el corazón de favoritos, el icono de listas y el globo de reseñas se ven centrados en su círculo (antes quedaban altos y a la izquierda); lo mismo en las vistas previas de Películas y Series. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Botón «Ver tráiler»: el icono de reproducir se ve centrado en todas las vistas. En las vistas previas de Películas y Series y en las fichas de temporada y episodio el margen que lo corría de más se cambia por un desplazamiento óptico de 1/24 a la derecha (el triángulo se veía a la izquierda), y en la píldora con texto el icono y la palabra forman un solo grupo centrado en vez de separarse con un margen suelto. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Detección de fichas en Prime Video (app de Android): «Harry Potter y las Reliquias de la Muerte - Parte 1» y «Parte 2» no se detectaban. El guion del título contaba como una palabra más y el título, con 11, se descartaba como si fuera una sinopsis; ahora los signos sueltos no cuentan. Tampoco se toma ya por título la insignia «EL MEJOR SUSPENSE». Necesita la APK nueva. → [Detección en las fichas](docs/architecture/streaming-sync-fichas.md)

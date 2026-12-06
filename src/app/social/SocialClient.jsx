@@ -1091,9 +1091,13 @@ export default function SocialClient({ initialView = "today", initialToday = {},
           data-menu-pinned={filtersPinned}
           data-social-toolbar=""
           className="relative sticky top-[var(--sv-page-sticky-top)] z-[60] space-y-3 mb-6 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))]"
-          initial={isBackNav ? false : { opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.5 }}
+          // Solo el fundido, con los tiempos de las demás páginas de usuario
+          // (Favoritos…): sin movimiento vertical, ni en escritorio ni en móvil.
+          initial={isBackNav ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={
+            isBackNav ? { duration: 0 } : { duration: 0.4, delay: 0.5 }
+          }
         >
           {/* Móvil: barra y hoja de filtros en el mismo envoltorio, como en
               /lists. */}
