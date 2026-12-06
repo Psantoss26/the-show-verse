@@ -71,9 +71,10 @@ el póster.
 El aviso tiene un id fijo, y Android (sobre todo One UI de Samsung) a veces solo
 actualiza en silencio una notificación que ya está en la barra. Por eso, cuando
 el título cambia, se retira el aviso anterior y se publica otro, que vuelve a
-salir en primer plano. La identidad del título es la URL de su ficha, no su
-nombre: dos homónimos de distinto año también saltan. Si se relee el mismo
-título, el aviso se actualiza sin alertar (`setOnlyAlertOnce`). Si el usuario ya
+salir en primer plano; lo mismo si cambia su texto («Estás viendo…», «Añadido a
+tu historial…»). La identidad del título es la URL de su ficha, no su nombre:
+dos homónimos de distinto año también saltan. Si se relee el mismo título, el
+aviso se actualiza sin alertar (`setOnlyAlertOnce`). Si el usuario ya
 lo tocó o lo descartó, no se vuelve a publicar (`RelevoAviso`, cubierto por
 `RelevoAvisoTest`).
 

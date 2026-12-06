@@ -17,7 +17,7 @@ import java.util.concurrent.Executors
  * de accesibilidad (navegar por la ficha). Aparece en PRIMER PLANO (heads-up) con
  * el título, el póster de miniatura y el backdrop al expandirse (ArteAviso), e
  * id fijo: el último título reemplaza al anterior y persiste hasta
- * tocarla/descartarla. Con cada título NUEVO se retira la anterior y se publica
+ * tocarla/descartarla. Con cada título (o texto) NUEVO se retira la anterior y se publica
  * otra, para que vuelva a salir en primer plano (una actualización del mismo id
  * no lo hace); releer el mismo título solo la actualiza (ver [RelevoAviso]).
  */
@@ -109,7 +109,7 @@ object QuickAccessNotifier {
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             // Una actualización del mismo aviso (mismo título releído) no suena
-            // ni sale en primer plano; un título nuevo se publica de cero abajo.
+            // ni sale en primer plano; un título o texto nuevo se publica de cero abajo.
             .setOnlyAlertOnce(true)
             .addAction(0, app.getString(R.string.notif_open_details), pi)
         if (detectionId != null) {
@@ -137,7 +137,7 @@ object QuickAccessNotifier {
             )
         }
         try {
-            // Título nuevo: se retira el aviso anterior para que el siguiente sea
+            // Título o texto nuevo: se retira el aviso anterior para que el siguiente sea
             // una notificación nueva y salga en primer plano.
             if (accion == RelevoAviso.Accion.ALERTAR && activo) mgr.cancel(NOTIF_ID)
             mgr.notify(NOTIF_ID, builder.build())

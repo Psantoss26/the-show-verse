@@ -13,23 +13,21 @@ package com.theshowverse.sync
  */
 object RelevoAviso {
     enum class Accion {
-        /** Título nuevo: retirar el aviso anterior y publicarlo de nuevo, con alerta. */
+        /**
+         * Título nuevo, o el mismo con otro texto («Estás viendo…» tras navegar
+         * por su ficha, «Añadido a tu historial…»): retirar el aviso anterior y
+         * publicarlo de nuevo, con alerta.
+         */
         ALERTAR,
 
-        /** Mismo título y el aviso sigue en la barra: se actualiza sin alertar. */
+        /** Mismo título y texto, y el aviso sigue en la barra: se actualiza sin alertar. */
         ACTUALIZAR,
 
         /**
-         * Mismo título, mismo texto, y el aviso ya no está (el usuario lo tocó o
-         * lo descartó): no se vuelve a publicar al releer la pantalla.
+         * Mismo título y texto, y el aviso ya no está (el usuario lo tocó o lo
+         * descartó): no se vuelve a publicar al releer la pantalla.
          */
         OMITIR,
-
-        /**
-         * Mismo título con otro texto («Estás viendo…» tras navegar por la ficha)
-         * y sin aviso en la barra: se publica como hasta ahora.
-         */
-        PUBLICAR,
     }
 
     fun decidir(
@@ -39,9 +37,8 @@ object RelevoAviso {
         texto: String,
         avisoActivo: Boolean,
     ): Accion = when {
-        clave != claveAnterior -> Accion.ALERTAR
+        clave != claveAnterior || texto != textoAnterior -> Accion.ALERTAR
         avisoActivo -> Accion.ACTUALIZAR
-        texto == textoAnterior -> Accion.OMITIR
-        else -> Accion.PUBLICAR
+        else -> Accion.OMITIR
     }
 }

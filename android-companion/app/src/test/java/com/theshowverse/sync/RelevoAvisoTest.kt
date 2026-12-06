@@ -50,9 +50,17 @@ class RelevoAvisoTest {
     }
 
     @Test
-    fun `el mismo titulo con otro texto y sin aviso se publica`() {
+    fun `el mismo titulo con otro texto alerta aunque el aviso siga en la barra`() {
         assertEquals(
-            Accion.PUBLICAR,
+            Accion.ALERTAR,
+            RelevoAviso.decidir(pelicula2005, "Orgullo y prejuicio", pelicula2005, "Estás viendo: Orgullo y prejuicio", true),
+        )
+    }
+
+    @Test
+    fun `el mismo titulo con otro texto alerta tras descartar el aviso`() {
+        assertEquals(
+            Accion.ALERTAR,
             RelevoAviso.decidir(pelicula2005, "Orgullo y prejuicio", pelicula2005, "Estás viendo: Orgullo y prejuicio", false),
         )
     }
