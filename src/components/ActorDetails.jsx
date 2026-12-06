@@ -53,6 +53,7 @@ import { useShareAction } from "@/components/details/DetailHeaderBits";
 import {
   LIST_DETAILS_ACTION_ROW_CLASS,
   ListDetailsActionButton,
+  SHARE_ICON_OPTICAL_CLASS,
 } from "@/components/lists/ListDetailsActionRow";
 import ExternalLinksModal from "@/components/details/ExternalLinksModal";
 import {
@@ -3336,7 +3337,7 @@ export default function ActorDetails({
                       {actorLinkCopied ? (
                         <Check aria-hidden="true" />
                       ) : (
-                        <Share2 aria-hidden="true" />
+                        <Share2 aria-hidden="true" className={SHARE_ICON_OPTICAL_CLASS} />
                       )}
                     </ActorActionButton>
 

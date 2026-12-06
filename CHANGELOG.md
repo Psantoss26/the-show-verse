@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Botón «Compartir» de las acciones de las fichas de persona, de lista y de colección: el icono se ve centrado en su círculo (antes quedaba un poco a la derecha, porque dos de sus tres nodos caen de ese lado) con un desplazamiento óptico de 1/24 a la izquierda. → [Componentes de carpetas](docs/frontend/componentes-carpetas.md)
 - Social: la barra de menú entra solo con fundido, sin subir, con los tiempos de las demás páginas de usuario, en escritorio y en móvil. → [Páginas del App Router](docs/frontend/app-router-pages.md)
 - Botones de acción de la ficha: el corazón de favoritos, el icono de listas y el globo de reseñas se ven centrados en su círculo (antes quedaban altos y a la izquierda); lo mismo en las vistas previas de Películas y Series. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Botón «Ver tráiler»: el icono de reproducir se ve centrado en todas las vistas. En las vistas previas de Películas y Series y en las fichas de temporada y episodio el margen que lo corría de más se cambia por un desplazamiento óptico de 1/24 a la derecha (el triángulo se veía a la izquierda), y en la píldora con texto el icono y la palabra forman un solo grupo centrado en vez de separarse con un margen suelto. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)

@@ -65,6 +65,11 @@ function ActionLink({ href, label }) {
   );
 }
 
+// Share2 de Lucide: la masa (dos círculos a la derecha, uno a la izquierda) cae
+// 1,66/24 a la derecha del centro de la caja; 1/24 a la izquierda (entero a 24 px,
+// nítido) deja el centro óptico en el del botón.
+export const SHARE_ICON_OPTICAL_CLASS = "-translate-x-[4.1667%]";
+
 // Compartir como una acción más de la fila: abre la hoja de compartir con la
 // imagen y el vídeo de la lista (lib/lists/shareList) o, sin ellos, manda el
 // enlace. `share`: { title, text?, card?, story? }.
@@ -94,7 +99,7 @@ function ShareActionButton({ share }) {
         {...warmProps}
         className="!w-full !h-auto aspect-square"
       >
-        {copied ? <Check /> : <Share2 />}
+        {copied ? <Check /> : <Share2 className={SHARE_ICON_OPTICAL_CLASS} />}
       </LiquidButton>
       {sheet}
     </>
