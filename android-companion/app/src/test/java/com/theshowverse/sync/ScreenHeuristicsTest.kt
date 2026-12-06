@@ -285,11 +285,24 @@ class ScreenHeuristicsTest {
     }
 
     @Test
+    fun `la linea de metadatos de la ficha se reconoce por su id`() {
+        assertTrue(ScreenHeuristics.isDetailMetadataViewId("com.disney.disneyplus:id/detailPageMetadataTextView"))
+        assertFalse(ScreenHeuristics.isDetailMetadataViewId("com.disney.disneyplus:id/cardTitle"))
+        assertFalse(ScreenHeuristics.isDetailMetadataViewId(null))
+    }
+
+    @Test
     fun `el año sale de la linea de metadatos de la ficha`() {
         assertEquals(2017, ScreenHeuristics.releaseYearFrom("2017 – 2019 • 2 temporadas • 16+"))
         assertEquals(2023, ScreenHeuristics.releaseYearFrom("2023 • 1 h 52 min • Acción"))
         assertEquals(2016, ScreenHeuristics.releaseYearFrom("2016- • 6 temporadas"))
         // Un título que empieza por un número no es la línea de metadatos.
+        assertEquals(1995, ScreenHeuristics.releaseYearFrom("Comedia • 1995 • 1 h 43 min"))
+        assertEquals(1995, ScreenHeuristics.releaseYearFrom("Película • 1995"))
+        // La descripción de una tarjeta de fondo no es la ficha: no da año.
+        assertNull(ScreenHeuristics.releaseYearFrom("Lanzamiento: 1995."))
+        assertNull(ScreenHeuristics.releaseYearFrom("9+  1995 • Drama"))
+        assertNull(ScreenHeuristics.releaseYearFrom("Mientras dormías 1995"))
         assertNull(ScreenHeuristics.releaseYearFrom("1917"))
         assertNull(ScreenHeuristics.releaseYearFrom("2001: Una odisea del espacio"))
         assertNull(ScreenHeuristics.releaseYearFrom("Temporada 2"))

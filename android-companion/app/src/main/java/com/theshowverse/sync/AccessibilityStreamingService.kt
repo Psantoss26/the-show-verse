@@ -614,6 +614,8 @@ class AccessibilityStreamingService : AccessibilityService() {
         val titled = ArrayList<String>()
         var watchlistTitle: String? = null
         var releaseYear: Int? = null
+        // Año de la línea de metadatos de la ficha (gana al de las tarjetas de detrás).
+        var metadataYear: Int? = null
         val headings = ArrayList<String>()
         val texts = ArrayList<String>()
         val labels = ArrayList<String>()
@@ -649,6 +651,9 @@ class AccessibilityStreamingService : AccessibilityService() {
                 !ScreenHeuristics.isNavigationViewId(node.viewIdResourceName)
             ) {
                 if (watchlistTitle == null) watchlistTitle = ScreenHeuristics.titleFromWatchlistLabel(raw)
+                if (metadataYear == null && ScreenHeuristics.isDetailMetadataViewId(node.viewIdResourceName)) {
+                    metadataYear = ScreenHeuristics.releaseYearFrom(raw)
+                }
                 if (releaseYear == null) {
                     releaseYear = ScreenHeuristics.releaseYearFrom(raw)
                         ?: ScreenHeuristics.releaseYearFromViewId(node.viewIdResourceName, raw)
@@ -719,7 +724,7 @@ class AccessibilityStreamingService : AccessibilityService() {
             playerControls = playerControls,
             season = season,
             browse = browse,
-            releaseYear = releaseYear,
+            releaseYear = metadataYear ?: releaseYear,
             sureTitle = sure.isNotEmpty(),
             titledById = titled.isNotEmpty(),
             list = list,

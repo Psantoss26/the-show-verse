@@ -190,6 +190,16 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
   `ScreenHeuristics.releaseYearFrom`). En el servidor, con el año casando, un
   trozo de un título compuesto también es exacto (`isExactTitle`): Disney+ dice
   «The Punisher» y TMDb «Marvel - The Punisher» (2017).
+- **Año en cualquier posición de la línea.** `releaseYearFrom` también lo lee en mitad
+  de la línea («Comedia • 1995 • 1 h 43 min»). No lee años con etiqueta («Lanzamiento:
+  1995»): las tarjetas que quedan en el árbol detrás de la ficha los traen y daban el
+  año de otro título. Si la línea tiene el id de metadatos de la ficha
+  (`isDetailMetadataViewId`, Disney+: `detailPageMetadataTextView`), su año gana al
+  de cualquier otro nodo. Y el
+  servidor hace una última comprobación del año de la ficha contra lo resuelto, sea
+  cual sea el camino (exacto, aproximado, de reserva): si lo contradice (película de
+  otro año, serie que no se emitía entonces) no se registra nada. «Mientras dormías»
+  (1995) ya no acaba en la serie de 2017.
 - **Disney+ pinta el logotipo antes que la línea del año.** Con un título
   seguro y sin año todavía, la app espera hasta cuatro lecturas más (`MAX_YEAR_WAITS`,
   de 700 ms) antes de mandarlo. El año entra en la clave de repetición: si llega

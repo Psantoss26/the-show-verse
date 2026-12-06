@@ -1144,6 +1144,17 @@ export async function POST(request) {
       return respond({ error: `Could not resolve TMDb entity for: ${query}` }, { status: 404 });
     }
 
+    // Última comprobación con el año de la ficha, por el camino que haya traído la
+    // resolución (aproximada, de reserva, por pista…): un título de otro año no es
+    // el que se está viendo («Mientras dormías» de 1995 no es la serie de 2017).
+    // Lo corregido por el usuario y lo aprendido ya se contrastaron arriba.
+    if (releaseYear && !contentMatch && !override
+      && yearContradicts(mediaType, releaseYear, await fetchTitleYears(mediaType, tmdbId).catch(() => null))) {
+      console.warn(`[Extension Sync] ${mediaType}:${tmdbId} "${resolvedTitle}" descartado: la ficha es de ${releaseYear}.`);
+      await reportDiscard("unresolved");
+      return respond({ error: `Year mismatch for: ${query}`, reason: "unresolved" }, { status: 404 });
+    }
+
     // La serie salió de la PISTA de una ficha (no de la reproducción): se exige
     // que el episodio que suena sea de esa serie. Si no lo es (ver
     // episodeBelongsToShow), la pista era de otro título y no se registra nada: un

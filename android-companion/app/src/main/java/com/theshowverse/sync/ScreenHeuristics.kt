@@ -428,7 +428,26 @@ object ScreenHeuristics {
     /** Año de estreno de la línea de metadatos de la ficha, o null. */
     fun releaseYearFrom(text: String?): Int? {
         val t = text?.trim() ?: return null
-        return YEAR_LINE.find(t)?.groupValues?.get(1)?.toIntOrNull()
+        return (YEAR_LINE.find(t) ?: YEAR_IN_LINE.find(t))
+            ?.groupValues?.get(1)?.toIntOrNull()
+    }
+
+    // El año en mitad de la línea («Comedia • 1995 • 1 h 43 min», «Película • 1995 •
+    // 12+»): Disney+ no siempre empieza la línea por él, y sin año «Mientras
+    // dormías» (1995) resolvía la serie homónima de 2017. Exige separador delante
+    // y detrás (o fin de línea) para no tomar un año de un título.
+    private val YEAR_IN_LINE = Regex(
+        "[•·|]\\s*((?:19|20)\\d{2})(?:\\s*[–—-]\\s*(?:(?:19|20)\\d{2})?)?\\s*(?:[•·|]|$)",
+    )
+
+    /**
+     * La línea de metadatos de la ficha por su id de vista (Disney+:
+     * `detailPageMetadataTextView`). Las tarjetas que quedan en el árbol detrás de la
+     * ficha también traen año, y este id distingue el de la ficha abierta.
+     */
+    fun isDetailMetadataViewId(viewId: String?): Boolean {
+        val id = viewId?.substringAfterLast('/')?.lowercase() ?: return false
+        return id.contains("metadata") && id.contains("detail")
     }
 
     private val STOP_WORDS = setOf(
