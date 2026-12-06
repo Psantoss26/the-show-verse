@@ -109,9 +109,16 @@ export function isDetailsPath(pathname) {
 // pintada hasta su tope de 6 s. Medido en la APK en tablet (2026-12-04): ficha
 // lista a 1,6 s del toque y pantalla negra hasta 7,4 s. Las fichas ocultas de
 // la pila de pantallas (OverlayRouteHost, `display:none`) no cuentan.
+// Temporada y episodio no usan `[data-details-root]`: su raíz es
+// `[data-subroute-root]` (sin `aria-busy`). Sin contarla, la capa de toque
+// esperaba a su tope de 6 s con la página ya pintada (negro de varios segundos
+// en la APK en tablet, sin portada móvil que la quitara antes). Mientras
+// llega, `details/loading.jsx` sigue siendo `[data-details-root][aria-busy=true]`.
+const LOADED_ROOT_SELECTOR = "[data-details-root], [data-subroute-root]";
+
 export function detailsPageLoaded(doc) {
   let shown = false;
-  for (const root of doc.querySelectorAll("[data-details-root]")) {
+  for (const root of doc.querySelectorAll(LOADED_ROOT_SELECTOR)) {
     if (root.getClientRects().length === 0) continue;
     if (root.getAttribute("aria-busy") === "true") return false;
     shown = true;

@@ -57,7 +57,7 @@ const node = (attrs = {}, visible = true) => ({ getAttribute: (name) => attrs[na
 const docWith = (bySelector) => ({ querySelectorAll: (selector) => bySelector[selector] || [] });
 
 test("la ficha lista (aria-busy=\"false\") cuenta como cargada: sin portada móvil la capa se va", () => {
-  const roots = (...nodes) => docWith({ "[data-details-root]": nodes });
+  const roots = (...nodes) => ({ querySelectorAll: (selector) => (selector.includes("[data-details-root]") ? nodes : []) });
   // DetailsClient en tablet/escritorio: aria-busy="false" y sin portada móvil.
   assert.equal(detailsPageLoaded(roots(node({ "aria-busy": "false" }))), true);
   assert.equal(detailsPageLoaded(roots(node({}))), true);
@@ -67,6 +67,17 @@ test("la ficha lista (aria-busy=\"false\") cuenta como cargada: sin portada móv
   assert.equal(detailsPageLoaded(roots(node({ "aria-busy": "false" }, false), node({ "aria-busy": "true" }))), false);
   assert.equal(detailsPageLoaded(roots(node({ "aria-busy": "false" }, false))), false);
   assert.equal(detailsPageLoaded(roots()), false);
+});
+
+test("temporada y episodio (data-subroute-root, sin aria-busy) cuentan como cargados: sin esto la capa negra duraba 6 s en tablet", () => {
+  const doc = (roots, subroutes) => ({
+    querySelectorAll: (selector) => [...(selector.includes("[data-details-root]") ? roots : []), ...(selector.includes("[data-subroute-root]") ? subroutes : [])],
+  });
+  assert.equal(detailsPageLoaded(doc([], [node({})])), true);
+  // El loading de /details sigue ahí mientras llega la temporada: aún no.
+  assert.equal(detailsPageLoaded(doc([node({ "aria-busy": "true" })], [])), false);
+  // Una temporada oculta en la pila no cuenta.
+  assert.equal(detailsPageLoaded(doc([], [node({}, false)])), false);
 });
 
 test("solo retiene la capa una portada a la vista, no la de una ficha oculta en la pila", () => {
