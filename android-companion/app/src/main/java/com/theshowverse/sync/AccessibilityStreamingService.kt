@@ -635,6 +635,7 @@ class AccessibilityStreamingService : AccessibilityService() {
         val queue = ArrayDeque<AccessibilityNodeInfo>()
         queue.add(root)
         var visited = 0
+        var previousRaw: String? = null
         while (queue.isNotEmpty() && visited < MAX_NODES) {
             val node = queue.removeFirst()
             visited++
@@ -654,6 +655,9 @@ class AccessibilityStreamingService : AccessibilityService() {
                 if (metadataYear == null && ScreenHeuristics.isDetailMetadataViewId(node.viewIdResourceName)) {
                     metadataYear = ScreenHeuristics.releaseYearFrom(raw)
                         ?: ScreenHeuristics.releaseYearFromDescription(raw)
+                }
+                if (metadataYear == null) {
+                    metadataYear = ScreenHeuristics.releaseYearAfterLabel(previousRaw, raw)
                 }
                 if (releaseYear == null) {
                     releaseYear = ScreenHeuristics.releaseYearFrom(raw)
@@ -695,6 +699,7 @@ class AccessibilityStreamingService : AccessibilityService() {
                     labels.add(raw)
                 }
             }
+            if (!raw.isNullOrBlank()) previousRaw = raw
             val count = node.childCount
             for (i in 0 until count) {
                 node.getChild(i)?.let { queue.add(it) }

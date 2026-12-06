@@ -210,6 +210,10 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
   después de mandar el título sin él, se vuelve a resolver en vez de quedar
   bloqueado un minuto con lo resuelto sin año.
 
+  Prime Video: la ficha expone «Estreno» y el año («2016») como TextViews hermanos
+  sueltos; `releaseYearAfterLabel` toma el año que sigue inmediatamente a la etiqueta.
+  Prime a veces da un año de plataforma distinto del de estreno original.
+
 ### La portada no es una ficha
 
 El destacado de la portada de Netflix («Reproducir», «Mi lista», «Más

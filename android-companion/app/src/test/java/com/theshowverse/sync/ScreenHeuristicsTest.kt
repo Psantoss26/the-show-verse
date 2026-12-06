@@ -530,4 +530,13 @@ class ScreenHeuristicsTest {
         // Lo que no parece ficha sigue sin serlo.
         assertFalse(ScreenHeuristics.acceptsDetail(looksLikeDetail = false, sureTitle = true, anchoredApp = true))
     }
+
+    @Test
+    fun `Prime el año va en un nodo suelto tras Estreno`() {
+        assertEquals(2016, ScreenHeuristics.releaseYearAfterLabel("Estreno", "2016"))
+        assertEquals(2001, ScreenHeuristics.releaseYearAfterLabel("Released", " 2001 "))
+        assertNull(ScreenHeuristics.releaseYearAfterLabel("Reparto", "2016"))
+        assertNull(ScreenHeuristics.releaseYearAfterLabel("Estreno", "1 h 40 min"))
+        assertNull(ScreenHeuristics.releaseYearAfterLabel(null, "2016"))
+    }
 }

@@ -440,6 +440,19 @@ object ScreenHeuristics {
         "[•·|]\\s*((?:19|20)\\d{2})(?:\\s*[–—-]\\s*(?:(?:19|20)\\d{2})?)?\\s*(?:[•·|]|$)",
     )
 
+    private val RELEASE_LABEL = Regex("^(?:estreno|released?|sortie|ver[öo]ffentlicht|uscita)\\s*:?$", RegexOption.IGNORE_CASE)
+
+    /**
+     * Año de la ficha de Prime Video: «Estreno» y «2016» son TextViews hermanos
+     * sueltos, sin viñetas. `previous` es el texto inmediatamente anterior.
+     */
+    fun releaseYearAfterLabel(previous: String?, text: String?): Int? {
+        val p = previous?.trim() ?: return null
+        val t = text?.trim() ?: return null
+        if (!RELEASE_LABEL.matches(p) || !YEAR_RE.matches(t)) return null
+        return t.toIntOrNull()
+    }
+
     // Disney+ expone la línea de la ficha como descripción del contenedor
     // (`detailPageMetadataRoot`: «9+, HD, 5.1, …, 1995, 1 h 43 min, Drama»), sin el
     // TextView con «1995 • …». El año es un elemento suelto entre comas.
