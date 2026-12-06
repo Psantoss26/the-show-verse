@@ -16,6 +16,7 @@ import {
   matchesOriginalTitle,
   tvYearContradicts,
   dropTvYearMismatches,
+  subtitleConflicts,
 } from "./streamingResolve.js";
 
 const peakyShow = {
@@ -749,4 +750,38 @@ test("startsAfterYear: solo cuenta lo que empezó más de un año después", () 
   assert.equal(startsAfterYear({ release_date: "2001-04-13" }, 2016), false);
   assert.equal(startsAfterYear({ release_date: "" }, 2006), false);
   assert.equal(startsAfterYear({ release_date: "2026-01-01" }, null), false);
+});
+
+// «Animales fantásticos: Los secretos de Dumbledore» en Prime Video. TMDb en
+// español mete el número de la saga («… III. Los secretos de Dumbledore») y,
+// sin contarlo como exacto, ganaba el documental «Animales fantásticos: Una
+// historia natural» (2022) por la consulta recortada «Animales fantásticos».
+const FANTASTIC_BEASTS = [
+  { id: 338953, title: "Animales fantásticos III. Los secretos de Dumbledore", original_title: "Fantastic Beasts: The Secrets of Dumbledore", release_date: "2022-04-06", popularity: 20, vote_count: 6000 },
+  { id: 338952, title: "Animales fantásticos II. Los crímenes de Grindelwald", original_title: "Fantastic Beasts: The Crimes of Grindelwald", release_date: "2018-11-14", popularity: 18, vote_count: 12000 },
+  { id: 662244, title: "Animales fantásticos: Una historia natural", original_title: "Fantastic Beasts: A Natural History", release_date: "2022-03-03", popularity: 2, vote_count: 80 },
+];
+
+test("el número de saga que añade TMDb cuenta como exacto si el año casa", () => {
+  assert.equal(isExactTitle(FANTASTIC_BEASTS[0], "Animales fantásticos: Los secretos de Dumbledore", "movie", { year: 2022 }), true);
+  assert.equal(isExactTitle(FANTASTIC_BEASTS[1], "Animales fantásticos: Los crímenes de Grindelwald", "movie", { year: 2018 }), true);
+  // Sin año no: el número podría ser de otra entrega.
+  assert.equal(isExactTitle(FANTASTIC_BEASTS[0], "Animales fantásticos: Los secretos de Dumbledore", "movie"), false);
+  // Otra entrega no: «Rocky II» no es «Rocky III», aunque cuadre el año.
+  assert.equal(isExactTitle({ id: 1, title: "Rocky II", release_date: "1979-06-15" }, "Rocky III", "movie", { year: 1979 }), false);
+  assert.equal(
+    pickTmdbResult(FANTASTIC_BEASTS, "Animales fantásticos: Los secretos de Dumbledore", "movie", { exactOnly: true, year: 2022 }).id,
+    338953,
+  );
+});
+
+test("subtitleConflicts: un subtítulo distinto al de la ficha descarta el candidato", () => {
+  const source = "Animales fantásticos: Los secretos de Dumbledore";
+  assert.equal(subtitleConflicts(FANTASTIC_BEASTS[2], "movie", source), true);
+  assert.equal(subtitleConflicts(FANTASTIC_BEASTS[0], "movie", source), false);
+  // Sin subtítulo en alguno de los dos, no hay conflicto.
+  assert.equal(subtitleConflicts({ id: 2, title: "Animales fantásticos y dónde encontrarlos" }, "movie", source), false);
+  assert.equal(subtitleConflicts(FANTASTIC_BEASTS[2], "movie", "Animales fantásticos"), false);
+  // «Suits: la clave del éxito» buscada como «Suits» sigue valiendo.
+  assert.equal(subtitleConflicts({ id: 3, name: "Suits: la clave del éxito" }, "tv", "Suits: la clave del éxito"), false);
 });

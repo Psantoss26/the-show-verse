@@ -8,6 +8,7 @@ import {
   buildQueryVariants,
   showNameFromTab,
   isBarePlatformName,
+  buildRankedQueryVariants,
 } from "./queryVariants.js";
 
 test("isBarePlatformName detecta nombres de plataforma sueltos", () => {
@@ -177,4 +178,11 @@ test("buildQueryVariants ignora vacíos y limita a 4", () => {
   const v = buildQueryVariants({ showName: "Dune (2021)", mainTitle: "" });
   assert.ok(v.length >= 1 && v.length <= 4);
   assert.equal(v[0], "Dune");
+});
+
+test("buildRankedQueryVariants marca de qué texto sale cada consulta", () => {
+  const variants = buildRankedQueryVariants({ mainTitle: "Animales fantásticos: Los secretos de Dumbledore" });
+  const cut = variants.find((v) => v.query === "Animales fantásticos");
+  assert.ok(cut);
+  assert.equal(cut.source, "Animales fantásticos: Los secretos de Dumbledore");
 });

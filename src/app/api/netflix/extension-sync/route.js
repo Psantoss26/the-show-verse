@@ -15,6 +15,7 @@ import {
   anchorEpisodeByName,
   episodeElsewhereByName,
   matchesOriginalTitle,
+  subtitleConflicts,
 } from "@/lib/netflix/streamingResolve";
 import { normalizeText } from "@/lib/netflix/resolve";
 import { createRequestCache } from "@/lib/netflix/requestCache";
@@ -856,6 +857,13 @@ export async function POST(request) {
         if (anyType?.exact && (!anyType.yearRelaxed || !candidate?.exact)) candidate = anyType;
       }
       if (!candidate) continue;
+      // Consulta recortada («Animales fantásticos», de «Animales fantásticos: Los
+      // secretos de Dumbledore»): un resultado con OTRO subtítulo es otro título
+      // de la saga («… : Una historia natural»), aunque sea exacto del trozo.
+      if (variant.source && subtitleConflicts(candidate.entity, candidate.mediaType, variant.source)) {
+        console.warn(`[Extension Sync] "${variant.query}" (de "${variant.source}") resolvió ${candidate.mediaType}:${candidate.entity?.id} con otro subtítulo: se descarta.`);
+        continue;
+      }
       // Sin serie, el nombre del EPISODIO también entra como consulta (Netflix en
       // Android: la sesión solo da «Marco», el T1:E10 de «Better Call Saul»). Que
       // coincida exacto con una serie («Marco») no prueba nada: solo vale si ese

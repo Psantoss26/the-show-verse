@@ -211,12 +211,14 @@ export function buildRankedQueryVariants({
     .filter((b) => b.value);
   const variants = [];
   const seen = new Set();
-  const add = ({ value, strong }, options) => {
+  const add = ({ value, strong }, options, source = null) => {
     const c = cleanSearchTitle(value, options);
     if (!c || c.length < 2 || isBarePlatformName(c)) return;
     if (seen.has(c)) return;
     seen.add(c);
-    variants.push({ query: c, strong });
+    // `source` (solo en las consultas RECORTADAS): el texto de la ficha del que
+    // salen, para que quien resuelve vea si se perdió un subtítulo que importa.
+    variants.push(source ? { query: c, strong, source } : { query: c, strong });
   };
   // En una serie interesa el nombre de la serie, así que se prueba primero el
   // título SIN descriptores de temporada/episodio. En una película se prueba
@@ -228,8 +230,8 @@ export function buildRankedQueryVariants({
   for (const options of passes) {
     bases.forEach((b) => add(b, options));
   }
-  bases.forEach((b) => add({ ...b, value: beforeColon(b.value) }));
-  bases.forEach((b) => add({ ...b, value: stripEditionSuffix(b.value) }));
+  bases.forEach((b) => add({ ...b, value: beforeColon(b.value) }, undefined, b.value));
+  bases.forEach((b) => add({ ...b, value: stripEditionSuffix(b.value) }, undefined, b.value));
   // Tope de consultas. Cada una cuesta hasta tres peticiones por tipo de medio, y
   // solo se agotan cuando nada resuelve —justo el caso en el que el cliente va a
   // reintentar de todas formas—, así que no compensa alargar más la lista.

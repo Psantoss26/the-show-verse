@@ -81,4 +81,26 @@ class TitleMatchTest {
         assertTrue(TitleMatch.corroborates("Interstellar", listOf("Interstellar")))
         assertTrue(TitleMatch.corroborates("La casa del dragón", listOf("Casa del dragón")))
     }
+
+    @Test
+    fun corroboratesRejectsASiblingWithAnotherSubtitle() {
+        // Prime Video: «Animales fantásticos: Los secretos de Dumbledore». TMDb
+        // devolvía el documental de la misma saga; comparten la primera parte,
+        // pero cada uno tiene un subtítulo que el otro no trae.
+        val screen = listOf("Animales fantásticos: Los secretos de Dumbledore")
+        assertFalse(TitleMatch.corroborates("Animales fantásticos: Una historia natural", screen))
+        assertTrue(TitleMatch.corroborates("Animales fantásticos III. Los secretos de Dumbledore", screen))
+        // Una temporada no es un subtítulo: sigue siendo la misma serie.
+        assertTrue(TitleMatch.corroborates("La casa del dragón", listOf("La Casa del Dragón: Temporada 2")))
+        assertTrue(TitleMatch.corroborates("Suits: la clave del éxito", listOf("Suits")))
+    }
+
+    @Test
+    fun corroboratesRejectsAnotherPartNumber() {
+        val screen = listOf("Harry Potter y las Reliquias de la Muerte - Parte 2")
+        assertFalse(TitleMatch.corroborates("Harry Potter y las Reliquias de la Muerte - Parte 1", screen))
+        assertTrue(TitleMatch.corroborates("Harry Potter y las Reliquias de la Muerte - Parte 2", screen))
+        // El año no cuenta como número de entrega.
+        assertTrue(TitleMatch.corroborates("Dune: Parte dos", listOf("Dune: Parte dos (2024)")))
+    }
 }

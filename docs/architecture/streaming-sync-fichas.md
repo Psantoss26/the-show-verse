@@ -235,6 +235,26 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
   porque «Lanzamientos» no se reconocía. Ambas caían en la serie de 2026. Ahora
   «Temporada/Season N.» seguido de texto no es señal de serie, y la película de
   2006 resuelve la de 2005 y la ficha de 1995 la miniserie.
+- **El título de TMDb tiene que casar con el de la ficha** (caso «Animales
+  fantásticos: Los secretos de Dumbledore» en Prime Video, que acababa en el
+  documental «Animales fantásticos: Una historia natural»). Tres piezas:
+  - **Logotipo de Prime.** Prime pinta el título como una imagen (`ImageView`
+    ancha y apaisada en la mitad de arriba, con el título en la descripción,
+    `ScreenHeuristics.isTitleLogo`). Cuenta como título seguro, pero no ancla la
+    app (`titledById`): las fichas que aún no lo han pintado dejarían de
+    reconocerse. Mientras no hay título seguro, en Prime
+    (`Platforms.waitsForSureTitle`) se espera hasta cuatro lecturas de 700 ms
+    (`MAX_SURE_WAITS`) antes de mandar el primer texto, que solía ser una tarjeta
+    relacionada. La insignia «En Mi lista» de esas tarjetas ya no es un título.
+  - **Subtítulo distinto en la app.** `TitleMatch.corroborates` no da por bueno un
+    título resuelto si los dos son compuestos y cada uno trae un trozo que el otro
+    no tiene, ni si sus números de entrega son distintos («… - Parte 1» frente a
+    «… - Parte 2»). «Temporada N» no cuenta como trozo ni un año como número.
+  - **Subtítulo distinto en el servidor.** Las variantes recortadas de la búsqueda
+    («Animales fantásticos» sin el subtítulo) llevan el texto completo (`source`),
+    y la ruta descarta un candidato cuyo título compuesto no contiene ese
+    subtítulo en ninguno de sus nombres (`subtitleConflicts`). Además, un número de
+    entrega que añade TMDb («Rocky II» para «Rocky») solo es exacto si el año casa.
 
 ### La portada no es una ficha
 

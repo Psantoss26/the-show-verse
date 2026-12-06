@@ -546,4 +546,23 @@ class ScreenHeuristicsTest {
         assertNull(ScreenHeuristics.releaseYearAfterLabel("Estreno", "1 h 40 min"))
         assertNull(ScreenHeuristics.releaseYearAfterLabel(null, "2016"))
     }
+
+    @Test
+    fun watchlistBadgeIsNotATitle() {
+        // Insignia de las tarjetas relacionadas de Prime Video.
+        assertFalse(ScreenHeuristics.isLikelyTitle("En Mi lista"))
+    }
+
+    @Test
+    fun titleLogoIsAWideImageInTheTopHalf() {
+        // Logo de «Harry Potter» en Prime Video: [168,518][601,707] en 1080x2400.
+        assertTrue(ScreenHeuristics.isTitleLogo("android.widget.ImageView", 168, 518, 601, 707, 2400))
+        // Una insignia pequeña no es el logo.
+        assertFalse(ScreenHeuristics.isTitleLogo("android.widget.ImageView", 764, 1668, 829, 1685, 2400))
+        // Ni una imagen en la mitad de abajo (carrusel), ni una cuadrada (póster).
+        assertFalse(ScreenHeuristics.isTitleLogo("android.widget.ImageView", 168, 1500, 601, 1690, 2400))
+        assertFalse(ScreenHeuristics.isTitleLogo("android.widget.ImageView", 100, 300, 500, 700, 2400))
+        // Solo imágenes.
+        assertFalse(ScreenHeuristics.isTitleLogo("android.widget.TextView", 168, 518, 601, 707, 2400))
+    }
 }

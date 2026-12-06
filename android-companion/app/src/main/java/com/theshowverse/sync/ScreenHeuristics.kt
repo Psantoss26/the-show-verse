@@ -492,11 +492,30 @@ object ScreenHeuristics {
         "continuar viendo", "añadir a mi lista", "quitar de mi lista",
         "ver más", "ver mas", "valorar", "me gusta", "no me gusta", "atrás",
         "reanudar", "resume", "seguir viendo", "temporadas", "seasons",
+        "en mi lista", "in my list", "in watchlist",
     )
     private val STOP_PREFIXES = setOf(
         "temporada", "season", "episodio", "episode", "capítulo", "capitulo",
         "año ", "duración", "duracion", "clasificación",
     )
+
+    /**
+     * ¿El nodo es el LOGOTIPO del título de la ficha? Prime Video lo pinta como
+     * una imagen con el título en su descripción: ancha y apaisada, en la mitad
+     * de arriba. Las insignias son pequeñas, los pósters casi cuadrados y los
+     * carruseles quedan abajo.
+     */
+    fun isTitleLogo(className: String?, left: Int, top: Int, right: Int, bottom: Int, screenHeight: Int): Boolean {
+        if (className?.endsWith("ImageView") != true || screenHeight <= 0) return false
+        val width = right - left
+        val height = bottom - top
+        if (height <= 0 || width < screenHeight * LOGO_MIN_WIDTH_RATIO) return false
+        if (width < height * LOGO_MIN_ASPECT) return false
+        return bottom <= screenHeight / 2
+    }
+
+    private const val LOGO_MIN_WIDTH_RATIO = 0.1
+    private const val LOGO_MIN_ASPECT = 1.6
 
     /** ¿El texto PARECE un título (no ruido de UI, ni botón, ni señal de ficha)? */
     fun isLikelyTitle(text: String?): Boolean {

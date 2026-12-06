@@ -102,8 +102,45 @@ object TitleMatch {
         // del éxito» como «Suits» (o como «La clave del éxito»), y solo con el
         // título entero esa ficha se descartaba aunque TMDb hubiera acertado.
         val parts = listOf(resolved) + titleParts(resolved)
-        return screenTexts.any { text -> parts.any { backs(it, text) } }
+        return screenTexts.any { text -> !contradicts(resolved, text) && parts.any { backs(it, text) } }
     }
+
+    /**
+     * ¿[screen] DESMIENTE el título [resolved] aunque se parezcan? Dos casos:
+     *   - los dos son compuestos y cada uno tiene un trozo que el otro no trae:
+     *     «Animales fantásticos: Una historia natural» no es «Animales
+     *     fantásticos: Los secretos de Dumbledore», aunque compartan la saga;
+     *   - traen números de entrega distintos: «… - Parte 1» no es «… - Parte 2».
+     * Una temporada no cuenta como trozo, ni un año como número.
+     */
+    private fun contradicts(resolved: String?, screen: String?): Boolean {
+        val r = segments(resolved)
+        val s = segments(screen)
+        if (r.size >= 2 && s.size >= 2) {
+            fun covered(seg: String, other: List<String>) = other.any { it.contains(seg) || seg.contains(it) }
+            val rOnly = r.any { it.length >= MIN_CONTAINED && !covered(it, s) }
+            val sOnly = s.any { it.length >= MIN_CONTAINED && !covered(it, r) }
+            if (rOnly && sOnly) return true
+        }
+        val rn = partNumbers(resolved)
+        val sn = partNumbers(screen)
+        return rn.isNotEmpty() && sn.isNotEmpty() && rn.none { it in sn }
+    }
+
+    private val SEASON_SEGMENT = Regex("^(?:temporada|season|temp|t)\\s*\\d+$|^\\d+\\s*(?:temporadas?|seasons?)$")
+
+    /** Trozos normalizados de un título compuesto, sin los de temporada. */
+    private fun segments(title: String?): List<String> =
+        title?.split(PART_SEPARATOR).orEmpty()
+            .map { normalize(it) }
+            .filter { it.isNotEmpty() && !SEASON_SEGMENT.matches(it) }
+
+    /** Números sueltos del título que no son un año (1880–2100). */
+    private fun partNumbers(title: String?): Set<Int> =
+        normalize(title).split(' ')
+            .mapNotNull { it.toIntOrNull() }
+            .filterNot { it in 1880..2100 }
+            .toSet()
 
     /**
      * Como [corroborates], pero con todos los nombres del título resuelto (el de

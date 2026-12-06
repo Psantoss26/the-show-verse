@@ -121,7 +121,42 @@ export function isExactTitle(entity, query, mediaType, { year = null } = {}) {
   // Disney+ titula «The Punisher» lo que TMDb llama «Marvel - The Punisher»
   // (2017), y la serie «The Punisher» exacta es otra, sin año ni votos.
   return names.some((name) => normalizeText(withoutTrailingParenthetical(name)) === q
-    || titleSegments(name).includes(q));
+    || titleSegments(name).includes(q)
+    || withoutSequelNumbers(name, q) === q);
+}
+
+// Número de entrega que TMDb en español mete en el título de las sagas
+// («Animales fantásticos III. Los secretos de Dumbledore») y la plataforma no
+// pinta («Animales fantásticos: Los secretos de Dumbledore»).
+const SEQUEL_TOKEN_RE = /^(?:ii|iii|iv|v|vi|vii|viii|ix|x|[2-9])$/;
+
+// El título normalizado sin los números de entrega que la consulta no trae. Uno
+// que la consulta sí trae se queda: «Rocky II» no es «Rocky».
+function withoutSequelNumbers(name, normalizedQuery) {
+  const queryTokens = new Set(normalizedQuery.split(" "));
+  return normalizeText(name)
+    .split(" ")
+    .filter((token) => token && !(SEQUEL_TOKEN_RE.test(token) && !queryTokens.has(token)))
+    .join(" ");
+}
+
+/**
+ * ¿El subtítulo de este resultado DESMIENTE el del texto de la ficha? Para las
+ * consultas recortadas («Animales fantásticos», de «Animales fantásticos: Los
+ * secretos de Dumbledore»): el documental «Animales fantásticos: Una historia
+ * natural» casa con el trozo, pero su subtítulo es otro, así que es otro título.
+ * Solo hay conflicto si los dos tienen subtítulo y ninguno de los nombres del
+ * resultado comparte el de la ficha.
+ */
+export function subtitleConflicts(entity, mediaType, sourceText) {
+  const sourceSubs = titleSegments(sourceText).slice(1);
+  if (!entity || !sourceSubs.length) return false;
+  const names = [titleFor(entity, mediaType), entity?.original_title || entity?.original_name]
+    .filter(Boolean);
+  // Un nombre que contiene el subtítulo de la ficha la respalda, aunque lo separe
+  // de otra forma («Animales fantásticos III. Los secretos de Dumbledore»).
+  if (names.some((name) => sourceSubs.some((sub) => normalizeText(name).includes(sub)))) return false;
+  return names.some((name) => titleSegments(name).length > 1);
 }
 
 /**

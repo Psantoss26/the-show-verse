@@ -74,6 +74,14 @@ object Platforms {
     fun readsPlayerScreen(pkg: String): Boolean =
         KNOWN[pkg]?.let { it !in SESSION_ONLY_PLATFORMS && it !in NO_PLAYER_PLATFORMS } == true
 
+    // Prime Video pinta el título de la ficha como logotipo (una imagen) unos
+    // instantes después del resto: sin esperarlo, el primer texto de la pantalla
+    // (una tarjeta relacionada) resolvía otra película de la saga.
+    private val WAITS_FOR_SURE_TITLE = setOf("Prime Video")
+
+    /** ¿Se espera unas lecturas al título seguro de la ficha antes de mandarla? */
+    fun waitsForSureTitle(pkg: String): Boolean = KNOWN[pkg] in WAITS_FOR_SURE_TITLE
+
     /** Id de plataforma corto para logs/UI. */
     fun idFor(pkg: String): String {
         KNOWN[pkg]?.let { return it.lowercase().replace(Regex("[^a-z0-9]+"), "") }

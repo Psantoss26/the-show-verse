@@ -25,6 +25,8 @@ class AccessibilityStreamingService : AccessibilityService() {
     private var lastAt = 0L
     // Lecturas de una ficha con título seguro que se han esperado a su año.
     private var yearWaits = 0
+    private var sureWaits = 0
+    private var sureWaitAt = 0L
     private var yearWaitTitle: String? = null
     private var lastDiagText: String? = null
     private var pendingPkg: String? = null
@@ -481,6 +483,23 @@ class AccessibilityStreamingService : AccessibilityService() {
         }
 
         val primary = candidates.first()
+        // Prime Video pinta el logotipo del título después del resto: sin título
+        // seguro se espera unas lecturas antes de mandar el primer texto, que
+        // podía ser una tarjeta relacionada («Animales fantásticos: Una historia
+        // natural» en la ficha de «Los secretos de Dumbledore»).
+        if (!analysis.sureTitle && Platforms.waitsForSureTitle(pkg)) {
+            val nowWait = SystemClock.elapsedRealtime()
+            if (nowWait - sureWaitAt > SURE_WAIT_RESET_MS) sureWaits = 0
+            sureWaitAt = nowWait
+            if (sureWaits < MAX_SURE_WAITS) {
+                sureWaits++
+                pendingPkg = pkg
+                handler.removeCallbacks(resolveRunnable)
+                handler.postDelayed(resolveRunnable, DEBOUNCE_MS)
+                return
+            }
+        }
+        sureWaits = 0
         // Disney+ pinta el logotipo antes que la línea del año: si el título es
         // seguro y el año aún no está, se espera unas lecturas. Sin el año, «The
         // Punisher» resolvía una serie desconocida del mismo nombre en vez de la de
@@ -612,6 +631,10 @@ class AccessibilityStreamingService : AccessibilityService() {
     // decide si es una ficha aunque el botón no se reconozca (clave en Prime/Max).
     private fun analyzeScreen(root: AccessibilityNodeInfo): ScreenAnalysis {
         val titled = ArrayList<String>()
+        // Título pintado como logotipo (Prime Video): seguro, pero no ancla la app.
+        val logos = ArrayList<String>()
+        val rootBounds = android.graphics.Rect().also { root.getBoundsInScreen(it) }
+        val nodeBounds = android.graphics.Rect()
         var watchlistTitle: String? = null
         var releaseYear: Int? = null
         // Año de la línea de metadatos de la ficha (gana al de las tarjetas de detrás).
@@ -684,9 +707,14 @@ class AccessibilityStreamingService : AccessibilityService() {
                 if (ScreenHeuristics.isLikelyTitle(raw) && seen.add(raw.lowercase())) {
                     val isHeading =
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && node.isHeading
+                    node.getBoundsInScreen(nodeBounds)
                     when {
                         // El título de la ficha por su id (Disney+): el primero.
                         ScreenHeuristics.isDetailTitleViewId(node.viewIdResourceName) -> titled.add(raw)
+                        ScreenHeuristics.isTitleLogo(
+                            node.className?.toString(), nodeBounds.left, nodeBounds.top,
+                            nodeBounds.right, nodeBounds.bottom, rootBounds.height(),
+                        ) -> logos.add(raw)
                         isHeading -> headings.add(raw)
                         else -> texts.add(raw)
                     }
@@ -709,7 +737,9 @@ class AccessibilityStreamingService : AccessibilityService() {
         // el que nombra el botón de la lista) se manda SOLO ese: el resto de textos
         // («Pablo», un carrusel) resolvía otro título cuando el de verdad casaba con
         // uno desconocido en TMDb y el servidor pasaba al siguiente texto.
-        val sure = titled.ifEmpty { listOfNotNull(watchlistTitle) }
+        // El logotipo cuenta como seguro, pero no como título por id: anclar Prime
+        // con él dejaba sin reconocer sus fichas que aún no lo han pintado.
+        val sure = titled.ifEmpty { logos }.ifEmpty { listOfNotNull(watchlistTitle) }
         val ordered = sure.ifEmpty { headings + texts }.take(MAX_CANDIDATES)
         // El destacado de la portada trae «Reproducir» y sus señales de ficha: si
         // la pantalla es la portada, no es una ficha aunque lo parezca.
@@ -848,6 +878,10 @@ class AccessibilityStreamingService : AccessibilityService() {
         private const val DEDUP_MS = 60_000L
         // Lecturas (de DEBOUNCE_MS) que se espera al año de una ficha con título seguro.
         private const val MAX_YEAR_WAITS = 4
+        // Lecturas (de DEBOUNCE_MS) que se espera al título seguro (ver
+        // Platforms.waitsForSureTitle), y pausa tras la que la cuenta vuelve a cero.
+        private const val MAX_SURE_WAITS = 4
+        private const val SURE_WAIT_RESET_MS = 5_000L
         // 1600 (antes 900): las fichas de Prime son árboles muy poblados y las
         // señales de detalle (watchlist, IMDb, calidad…) quedaban fuera de la poda
         // → señales=0 → la ficha no se reconocía y no salía la notificación.
