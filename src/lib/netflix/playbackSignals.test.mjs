@@ -339,6 +339,11 @@ function installFakeNetwork(sent, detections = null) {
       const show = showById(images[1]);
       return json({ posters: show?.posters || [], backdrops: show?.backdrops || [] });
     }
+    const movieDetail = url.match(/\/3\/movie\/(\d+)\?/);
+    if (movieDetail) {
+      const movie = MOVIES.find((m) => String(m.id) === movieDetail[1]);
+      return movie ? json({ release_date: movie.release_date }) : json({ status_code: 34 }, 404);
+    }
     const detail = url.match(/\/3\/tv\/(\d+)\?/);
     if (detail) {
       const show = showById(detail[1]);
@@ -503,6 +508,14 @@ test("Ficha «Vacaciones» de 2006: es «The Holiday», no la «Vacaciones» de 
   assert.equal(synced(result).tmdbId, 1581);
   const typed = await sync({ platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 2006 });
   assert.equal(synced(typed).tmdbId, 1581);
+});
+
+test("Prime: una regla aprendida de otro año no vale para la ficha (el año la desmiente)", async () => {
+  const result = await sync(
+    { platform: "primevideo", kind: "detail", mainTitle: "Vacaciones", mediaTypeHint: "movie", releaseYear: 2006 },
+    learned({ decision: { rule: "override", scope: "user", tmdbId: 296099, mediaType: "movie", title: "Vacaciones" }, rejects: [] }),
+  );
+  assert.equal(synced(result).tmdbId, 1581);
 });
 
 test("Ficha «Vacaciones» sin año: la pestaña «The Holiday (Vacaciones)» desempata entre las homónimas", async () => {

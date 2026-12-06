@@ -655,21 +655,23 @@ export async function POST(request) {
       ? releaseYearNum
       : null;
     // Prime Video a veces da un año que no es el de estreno («Estreno 2016» en una
-    // película de 2001): su año solo desempata homónimos al resolver y nunca
-    // descarta un título ni lo aprendido (ver `yearSoft` en streamingResolve).
+    // película de 2001): su año desempata homónimos al resolver y desmiente lo
+    // aprendido (una regla vieja «Orgullo y prejuicio → serie de 2026» no vale para
+    // la ficha de 2006: se busca de nuevo), pero no descarta el título resuelto
+    // (ver `yearSoft` en streamingResolve).
     const yearSoft = detectionPlatform === "primevideo";
     const strictYear = yearSoft ? null : releaseYear;
     let override = rules?.decision?.rule === "override" ? rules.decision : null;
     // Una regla aprendida del TEXTO (el usuario corrigió «Vacaciones» una vez)
     // no vale para una ficha con el mismo texto y otro año: es otro título
     // (película de otro año, serie que no se emitía ese año).
-    if (override && strictYear
+    if (override && releaseYear
       && yearContradicts(override.mediaType, releaseYear, await fetchTitleYears(override.mediaType, override.tmdbId))) {
       console.log(`[Extension Sync] Regla ${override.mediaType}:${override.tmdbId} descartada: la ficha es de ${releaseYear}.`);
       override = null;
     }
     const storedContent = rules?.content;
-    const contentYear = strictYear && storedContent?.mediaType && storedContent.source !== "correction"
+    const contentYear = releaseYear && storedContent?.mediaType && storedContent.source !== "correction"
       ? await fetchTitleYears(storedContent.mediaType, storedContent.tmdbId)
       : null;
     const contentMatch = pickContentMatch(storedContent, {

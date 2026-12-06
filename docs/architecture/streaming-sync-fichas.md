@@ -215,7 +215,10 @@ La ficha se lee del árbol de accesibilidad (`AccessibilityStreamingService`):
   Prime a veces da un año de plataforma distinto del de estreno original, así que
   en el servidor (`yearSoft`, `resolveStreamingEntity`) su año solo desempata
   homónimos: se resuelve con el año y, si no sale un título exacto, sin él. No
-  descarta lo aprendido ni el resultado final, a diferencia del resto de plataformas.
+  descarta el resultado final (a diferencia del resto de plataformas), pero sí
+  desmiente lo aprendido: una regla `override` o un contenido guardado cuyo año
+  no casa con el de la ficha se descartan y se busca de nuevo («Orgullo y
+  prejuicio» 2006 y 1995 no deben caer en la serie de 2026 por una regla vieja).
 
 ### La portada no es una ficha
 
