@@ -21,6 +21,12 @@ allí. Otras partes de la web pueden avisar con `showToast(...)`.
 Todas las ventanas emergentes usan el mismo diseño liquid glass
 (`LIQUID_GLASS_PANEL`), con los colores de cada sección.
 
+**Móvil (< 768 px):** con dos o más avisos a la vez se apilan: el más reciente
+va delante y hasta dos más asoman detrás (escalados y desplazados). Deslizar el
+de delante a un lado lo manda al fondo y deja ver el siguiente; solo corre el
+temporizador del que está delante. El orden sale de `orderToastStack` en
+`src/lib/notifications/toastStack.js`. Desde 768 px siguen en columna.
+
 ## Flujo
 
 1. Un cambio que puede generar una alerta termina bien:

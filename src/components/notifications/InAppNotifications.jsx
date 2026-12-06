@@ -37,6 +37,7 @@ import {
 import OptimizedImage from "@/components/OptimizedImage";
 import { useAuth } from "@/context/AuthContext";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
+import { isStackSwipe, orderToastStack } from "@/lib/notifications/toastStack";
 import {
   ALERTS_LOADED_EVENT,
   ALERTS_REFRESH_EVENT,
@@ -124,9 +125,15 @@ function posterSrc(toast) {
   return toast.posterPath ? `https://image.tmdb.org/t/p/w185${toast.posterPath}` : null;
 }
 
-function Toast({ toast, onClose, onOpen }) {
+// Móvil apilado: cuántos avisos asoman detrás del de delante y cuánto.
+const STACK_PEEK = 2;
+const STACK_STEP_PX = 9;
+
+function Toast({ toast, onClose, onOpen, stacked = false, depth = 0, onCycle }) {
   const reduceMotion = useReducedMotion();
-  const [paused, setPaused] = useState(false);
+  const [hoverPaused, setHoverPaused] = useState(false);
+  // En la pila solo corre el tiempo del de delante; los de atrás esperan su turno.
+  const paused = hoverPaused || (stacked && depth > 0);
   const remainingRef = useRef(VISIBLE_MS);
 
   // Se cierra solo; al pasar el ratón o enfocarlo se detiene y luego sigue
@@ -200,20 +207,46 @@ function Toast({ toast, onClose, onOpen }) {
     </>
   );
 
+  const behind = stacked && depth > 0;
+  const hidden = behind && depth > STACK_PEEK;
+  const stackedPose = {
+    opacity: hidden ? 0 : 1 - depth * 0.18,
+    y: depth * STACK_STEP_PX,
+    scale: 1 - depth * 0.05,
+    x: 0,
+  };
+
   return (
     <motion.li
-      layout={!reduceMotion}
+      layout={!reduceMotion && !stacked}
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.97 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
+      animate={stacked ? stackedPose : { opacity: 1, y: 0, scale: 1, x: 0 }}
       exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 32, scale: 0.97 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      onPointerEnter={() => setPaused(true)}
-      onPointerLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      // Pila: el de delante se desliza a los lados para pasar al siguiente.
+      drag={stacked && depth === 0 ? "x" : false}
+      dragSnapToOrigin
+      dragElastic={0.5}
+      dragConstraints={{ left: 0, right: 0 }}
+      onDragEnd={(_, info) => {
+        if (isStackSwipe({ x: info.offset.x, velocityX: info.velocity.x })) onCycle?.();
+      }}
+      style={
+        stacked
+          ? { zIndex: 10 - depth, touchAction: "pan-y", transformOrigin: "50% 0%" }
+          : undefined
+      }
+      aria-hidden={behind ? true : undefined}
+      inert={behind ? true : undefined}
+      onPointerEnter={() => setHoverPaused(true)}
+      onPointerLeave={() => setHoverPaused(false)}
+      onFocus={() => setHoverPaused(true)}
+      onBlur={() => setHoverPaused(false)}
       // RADIOS CONCÉNTRICOS: 6px del cartel (rounded-md) + 8px de relleno
       // (p-2) = 14px de borde, para que las dos curvas vayan paralelas.
-      className={`pointer-events-auto relative overflow-hidden rounded-[14px] text-white ${LIQUID_GLASS_PANEL}`}
+      className={`pointer-events-auto overflow-hidden rounded-[14px] text-white ${
+        behind ? "absolute inset-x-0 top-0 bottom-[var(--sv-stack-peek)]" : "relative"
+      } ${LIQUID_GLASS_PANEL}`}
     >
       {/* Reflejo del color de la acción detrás del cartel. */}
       <span
@@ -241,11 +274,13 @@ function Toast({ toast, onClose, onOpen }) {
           <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </div>
+      {/* Detrás en la pila no se ve la barra (solo la del de delante); se oculta
+          con opacidad y no se desmonta para no reiniciar su animación. */}
       {/* TIEMPO RESTANTE en su PROPIO carril, debajo de la fila y alineado con
           su relleno. Antes iba superpuesto (absoluto a 4-6px del borde): en
           móvil caía encima del canto del cartel y bajo el texto. Así no toca
           nada ni dibuja un filo en el borde del panel. */}
-      <span aria-hidden="true" className="relative mx-3 mb-1.5 mt-0.5 block h-[2px] overflow-hidden rounded-full bg-white/[0.06]">
+      <span aria-hidden="true" className={`relative mx-3 mb-1.5 mt-0.5 block h-[2px] overflow-hidden rounded-full bg-white/[0.06] ${behind ? "opacity-0" : ""}`}>
         <span
           className={`sv-toast-timer block h-full origin-left rounded-full opacity-70 ${tone.bar}`}
           style={{ animationDuration: `${VISIBLE_MS}ms`, animationPlayState: paused ? "paused" : "running" }}
@@ -262,6 +297,9 @@ export default function InAppNotifications() {
   const accountId = account?.id || null;
   const router = useRouter();
   const [toasts, setToasts] = useState([]);
+  // Móvil (<768px): varios avisos se apilan en uno y se deslizan.
+  const [isMobile, setIsMobile] = useState(false);
+  const [stackOffset, setStackOffset] = useState(0);
   const containerRef = useRef(null);
   // Alertas ya enseñadas (por push o por la campana) en esta sesión de la página.
   const shownRef = useRef(new Set());
@@ -290,6 +328,21 @@ export default function InAppNotifications() {
       });
     }
   }, []);
+
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 767.98px)");
+    const sync = () => setIsMobile(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  // Llega o se va un aviso: la pila vuelve a empezar por el más reciente.
+  useEffect(() => {
+    setStackOffset(0);
+  }, [toasts.length]);
+
+  const cycle = useCallback(() => setStackOffset((o) => o + 1), []);
 
   const close = useCallback((id) => {
     setToasts((current) => current.filter((t) => t.id !== id));
@@ -424,6 +477,10 @@ export default function InAppNotifications() {
 
   if (!accountId) return null;
 
+  const stacked = isMobile && toasts.length > 1;
+  const ordered = stacked ? orderToastStack(toasts, stackOffset) : toasts;
+  const peek = stacked ? Math.min(toasts.length - 1, STACK_PEEK) : 0;
+
   return (
     <section
       ref={containerRef}
@@ -431,13 +488,31 @@ export default function InAppNotifications() {
       aria-label="Avisos"
       className="sv-toast-stack pointer-events-none fixed inset-auto left-3 right-3 z-[100000] m-0 w-auto max-w-none overflow-visible border-0 bg-transparent p-0 text-white md:left-auto md:right-4 md:w-[24rem]"
     >
-      <ol aria-live="polite" className="flex flex-col gap-1.5 md:gap-2">
+      <ol
+        aria-live="polite"
+        className={stacked ? "relative flex flex-col" : "flex flex-col gap-1.5 md:gap-2"}
+        // Hueco para lo que asoma por debajo del aviso de delante.
+        style={stacked ? { paddingBottom: peek * STACK_STEP_PX, "--sv-stack-peek": `${peek * STACK_STEP_PX}px` } : undefined}
+      >
         <AnimatePresence initial={false}>
-          {toasts.map((toast) => (
-            <Toast key={toast.id} toast={toast} onClose={close} onOpen={open} />
+          {ordered.map((toast, index) => (
+            <Toast
+              key={toast.id}
+              toast={toast}
+              onClose={close}
+              onOpen={open}
+              stacked={stacked}
+              depth={stacked ? index : 0}
+              onCycle={cycle}
+            />
           ))}
         </AnimatePresence>
       </ol>
+      {stacked ? (
+        <p className="sr-only">
+          {toasts.length} avisos apilados. Desliza el de delante para ver el siguiente.
+        </p>
+      ) : null}
     </section>
   );
 }
