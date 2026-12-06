@@ -42,6 +42,8 @@ import {
 // entero con el icono de 24 px.
 const MUSIC_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
 const CHART_ICON_OPTICAL_CLASS = "translate-x-[4.1667%] -translate-y-[4.1667%]";
+// El triángulo del Play pesa a la izquierda: 1/24 del icono a la derecha.
+const PLAY_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
 
 function LiquidButton(props) {
   return <BaseLiquidButton {...props} liquidGlass />;
@@ -333,6 +335,15 @@ export default function DetailActionsRow({
   }, [compactLabelWhenTight, hasLabelButton]);
   const showLabel = !labelCompact;
   const trailerTextShown = Boolean(trailerLabel) && showLabel;
+  // Tamaño fijo del icono del tráiler: con texto según `size`; solo icono, el
+  // que le da el botón.
+  const trailerIconSize = trailerTextShown
+    ? size === "lg"
+      ? "h-5 w-5"
+      : size === "sm"
+        ? "h-4 w-4"
+        : "h-[19px] w-[19px]"
+    : "";
 
   const shouldCombineMedia =
     (combineTrailerSoundtrack !== undefined
@@ -548,7 +559,7 @@ export default function DetailActionsRow({
                       // este: el altavoz animado lo dice aquí.
                       <SoundWaves playing />
                     ) : (
-                      <Play />
+                      <Play className={PLAY_ICON_OPTICAL_CLASS} />
                     )}
                   </motion.span>
                 </AnimatePresence>
@@ -586,7 +597,7 @@ export default function DetailActionsRow({
                 {trailerPlaying ? (
                   <X />
                 ) : (
-                  <Play />
+                  <Play className={PLAY_ICON_OPTICAL_CLASS} />
                 )}
               </LiquidButton>
             }
@@ -762,67 +773,47 @@ export default function DetailActionsRow({
                   : "Sin Tráiler"
             }
           >
-            {trailerTextShown && trailerLoading ? (
-              <Loader2
-                className={`animate-spin ${
-                  size === "lg"
-                    ? "mr-2 h-5 w-5"
-                    : size === "sm"
-                      ? "mr-2 h-4 w-4"
-                      : "mr-2 h-[19px] w-[19px]"
-                }`}
-              />
-            ) : trailerPlaying ? (
-              <X
-                className={
-                  trailerTextShown
-                    ? size === "lg"
-                      ? "mr-2 h-5 w-5"
-                      : size === "sm"
-                        ? "mr-2 h-4 w-4"
-                        : "mr-2 h-[19px] w-[19px]"
-                    : ""
-                }
-              />
-            ) : (
-              <Play
-                className={`fill-current ${
-                  trailerTextShown
-                    ? size === "lg"
-                      ? "mr-2 h-5 w-5"
-                      : size === "sm"
-                        ? "mr-2 h-4 w-4"
-                        : "mr-2 h-[19px] w-[19px]"
-                    : trailerAvailable
-                      ? ""
-                      : ""
-                }`}
-              />
-            )}
-            {trailerTextShown && (
-              <span
-                className={`grid justify-items-center whitespace-nowrap font-bold ${
-                  size === "lg"
-                    ? "text-sm sm:text-base"
-                    : size === "sm"
-                      ? "text-[13px]"
-                      : "text-[13.75px]"
-                }`}
-              >
+            {/* Icono + texto = UN grupo flex centrado (gap, sin márgenes sueltos).
+                Sin texto, `contents` deja al icono como único hijo del botón. */}
+            <span
+              className={
+                trailerTextShown
+                  ? "inline-flex items-center justify-center gap-2"
+                  : "contents"
+              }
+            >
+              {trailerTextShown && trailerLoading ? (
+                <Loader2 className={`shrink-0 animate-spin ${trailerIconSize}`} />
+              ) : trailerPlaying ? (
+                <X className={`shrink-0 ${trailerIconSize}`} />
+              ) : (
+                <Play className={`shrink-0 fill-current ${PLAY_ICON_OPTICAL_CLASS} ${trailerIconSize}`} />
+              )}
+              {trailerTextShown && (
                 <span
-                  className={`[grid-area:1/1] ${trailerPlaying ? "invisible" : ""}`}
-                  aria-hidden={trailerPlaying || undefined}
+                  className={`grid justify-items-center whitespace-nowrap font-bold leading-none ${
+                    size === "lg"
+                      ? "text-sm sm:text-base"
+                      : size === "sm"
+                        ? "text-[13px]"
+                        : "text-[13.75px]"
+                  }`}
                 >
-                  {trailerLabel}
+                  <span
+                    className={`[grid-area:1/1] ${trailerPlaying ? "invisible" : ""}`}
+                    aria-hidden={trailerPlaying || undefined}
+                  >
+                    {trailerLabel}
+                  </span>
+                  <span
+                    className={`[grid-area:1/1] ${trailerPlaying ? "" : "invisible"}`}
+                    aria-hidden={!trailerPlaying || undefined}
+                  >
+                    Ocultar
+                  </span>
                 </span>
-                <span
-                  className={`[grid-area:1/1] ${trailerPlaying ? "" : "invisible"}`}
-                  aria-hidden={!trailerPlaying || undefined}
-                >
-                  Ocultar
-                </span>
-              </span>
-            )}
+              )}
+            </span>
           </LiquidButton>
         )}
 

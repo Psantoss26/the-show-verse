@@ -1060,7 +1060,7 @@ function InlinePreviewCard({ show, heightClass }) {
               {showTrailer ? (
                 <X className="text-black" />
               ) : (
-                <Play className="ml-0.5 fill-current text-black" />
+                <Play className="fill-current text-black translate-x-[4.1667%]" />
               )}
             </LiquidButton>
 
