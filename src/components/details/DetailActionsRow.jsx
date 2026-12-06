@@ -44,6 +44,12 @@ const MUSIC_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
 const CHART_ICON_OPTICAL_CLASS = "translate-x-[4.1667%] -translate-y-[4.1667%]";
 // El triángulo del Play pesa a la izquierda: 1/24 del icono a la derecha.
 const PLAY_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
+// Corazón (masa 1,7 por encima del centro: los lóbulos pesan arriba) y globo
+// de reseñas (masa 0,8 a la izquierda y 1,1 arriba: la cola pesa poco).
+const HEART_ICON_OPTICAL_CLASS = "translate-y-[4.1667%]";
+const MESSAGE_ICON_OPTICAL_CLASS = "translate-x-[4.1667%] translate-y-[4.1667%]";
+// ListVideo: las rayas y el triángulo dejan la masa 0,7 a la izquierda.
+const LIST_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
 
 function LiquidButton(props) {
   return <BaseLiquidButton {...props} liquidGlass />;
@@ -440,7 +446,7 @@ export default function DetailActionsRow({
       {favoriteLoading ? (
         <Loader2 className="animate-spin" />
       ) : (
-        <Heart className={favorite ? "fill-current" : ""} />
+        <Heart className={`${HEART_ICON_OPTICAL_CLASS} ${favorite ? "fill-current" : ""}`} />
       )}
     </LiquidButton>
   ) : null;
@@ -477,7 +483,7 @@ export default function DetailActionsRow({
       className="!w-full !h-auto aspect-square"
       title={listActive ? "Gestionar en listas" : "Añadir a lista"}
     >
-      {listBusy ? <Loader2 className="animate-spin" /> : <ListVideo />}
+      {listBusy ? <Loader2 className="animate-spin" /> : <ListVideo className={LIST_ICON_OPTICAL_CLASS} />}
     </LiquidButton>
   ) : null;
 
@@ -490,7 +496,7 @@ export default function DetailActionsRow({
       className="!w-full !h-auto aspect-square"
       title="Ver reseñas de la comunidad"
     >
-      <MessageSquare />
+      <MessageSquare className={MESSAGE_ICON_OPTICAL_CLASS} />
     </LiquidButton>
   ) : null;
 
@@ -913,7 +919,7 @@ export default function DetailActionsRow({
             {favoriteLoading ? (
               <Loader2 className="animate-spin" />
             ) : (
-              <Heart className={favorite ? "fill-current" : ""} />
+              <Heart className={`${HEART_ICON_OPTICAL_CLASS} ${favorite ? "fill-current" : ""}`} />
             )}
           </LiquidButton>
         )}
@@ -970,7 +976,7 @@ export default function DetailActionsRow({
             }
             aria-label="Añadir o gestionar en listas de reproducción"
           >
-            {listBusy ? <Loader2 className="animate-spin" /> : <ListVideo />}
+            {listBusy ? <Loader2 className="animate-spin" /> : <ListVideo className={LIST_ICON_OPTICAL_CLASS} />}
           </LiquidButton>
         )}
 
@@ -988,7 +994,7 @@ export default function DetailActionsRow({
             }
             aria-label="Ver reseñas de la comunidad"
           >
-            <MessageSquare />
+            <MessageSquare className={MESSAGE_ICON_OPTICAL_CLASS} />
           </LiquidButton>
         )}
       </div>

@@ -1073,7 +1073,7 @@ function InlinePreviewCard({ show, heightClass }) {
               title={favorite ? "Quitar de favoritos" : "Añadir a favoritos"}
               className={previewBtnClass}
             >
-              <Heart className={favorite ? "fill-current" : ""} />
+              <Heart className={`translate-y-[4.1667%] ${favorite ? "fill-current" : ""}`} />
             </LiquidButton>
 
             <LiquidButton data-online-only="true"
