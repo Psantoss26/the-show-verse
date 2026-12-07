@@ -85,3 +85,10 @@ export function formatDashboardAwards(rawAwards) {
 
   return parts.slice(0, 3).join(" · ");
 }
+
+// Texto de premios de OMDb, o null si no hay («N/A» o vacío).
+export function normalizeOmdbAwards(value) {
+  const text = String(value || "").trim();
+  if (!text || text === "N/A") return null;
+  return text;
+}

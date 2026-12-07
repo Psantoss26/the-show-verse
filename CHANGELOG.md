@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha de película o serie (sin cambios visibles): los cálculos sin estado de la ficha (duraciones, estado de Trakt, temporadas, logo del hero, imágenes de «Portadas y fondos», vídeos y premios) pasan a módulos propios con tests, compartidos con la vista previa del dashboard y el modal de episodios vistos, que tenían su propia copia. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie: abre antes, sobre todo en el móvil y con conexión lenta. Los modales y las vistas laterales de sección ya no se descargan con la página, sino justo después, mientras no haces nada, así que se abren igual de rápido y con la misma animación. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Hero del dashboard en el móvil: el tráiler se ve entero, a todo el ancho de la pantalla y centrado, en lugar de llenar el alto y cortarse por los lados. En escritorio no cambia. → [Componentes](docs/frontend/componentes-raiz.md)
 - Ventanas emergentes de avisos en el móvil: al quitar deslizando a un lado el aviso de delante de la pila, el de detrás pasa delante directamente en su sitio. Antes aparecía más abajo, debajo del que se iba, y subía cuando este terminaba de salir. → [Notificaciones push](docs/integrations/push-notifications.md)

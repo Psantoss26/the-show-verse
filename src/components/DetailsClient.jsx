@@ -90,9 +90,7 @@ import {
   AnimatedSection,
   DetailsStaticMotionProvider,
   FadeIn,
-  ScaleIn,
   StaggerContainer,
-  StaggerItem,
 } from "@/components/details/AnimatedSection";
 import RecommendationHoverIndicator from "@/components/details/RecommendationHoverIndicator";
 import {
@@ -105,50 +103,32 @@ import {
 
 // -- Iconos de Lucide React usados en todo el componente --
 import {
-  CalendarIcon,
-  ClockIcon,
-  FilmIcon,
-  StarIcon,
   MessageSquareIcon,
-  BadgeDollarSignIcon,
   ImageIcon,
   ImageOff,
-  Heart,
-  BookmarkPlus,
-  BookmarkMinus,
   Loader2,
   ChevronDown,
   ChevronUp,
   ChevronLeft,
   ChevronRight,
   MonitorPlay,
-  TrendingUp,
   Layers,
   Users,
   UsersRound,
   Link2,
-  Building2,
-  MapPin,
   Award,
   ListVideo,
   Check,
-  X,
-  Plus,
-  Search,
   RotateCcw,
   Play,
   Music2,
   ThumbsUp,
   ThumbsDown,
   Sparkles,
-  Eye,
-  LibraryBig,
-  MessageSquare,
   Trophy,
 } from "lucide-react";
 
 // Boton con efecto liquido para acciones principales
-import LiquidButton from "@/components/LiquidButton";
 
 // -- Autenticacion y APIs de cuenta (TMDb) --
 import { useAuth } from "@/context/AuthContext";
@@ -191,7 +171,6 @@ import {
   LIQUID_GLASS_CARD,
   LIQUID_GLASS_ELEVATION,
   LIQUID_GLASS_HOST,
-  LIQUID_GLASS_PANEL,
 } from "@/lib/ui/liquidGlass";
 import { getLocalInProgress } from "@/lib/api/progressClient";
 import {
@@ -208,8 +187,6 @@ import { cacheAddRating, cacheRemoveRating } from "@/lib/userLists/optimisticLis
 import { fetchImdbRatingByImdb } from "@/lib/api/imdbRatings";
 import { fetchTmdbAwards } from "@/lib/api/tmdbAwards";
 import { formatDashboardAwards } from "@/lib/details/awardsText";
-import StarRating from "./StarRating"; // Componente de puntuacion con estrellas
-import TraktWatchedControl from "@/components/trakt/TraktWatchedControl"; // Boton de marcar visto en Trakt
 import { useTraktEpisodesWatched } from "@/lib/hooks/useTraktEpisodesWatched";
 import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
@@ -270,7 +247,6 @@ import {
   pickMobileNeutralPoster,
   isLanguageNeutralImage,
   pickHeroBackdropPath,
-  pickBestBackdropByLangResVotes,
   pickBestBackdropTVNeutralFirst,
 } from "@/lib/details/tmdbImages";
 import { tmdbImageLanguages } from "@/lib/tmdb/imageLanguageLadder";
@@ -283,11 +259,9 @@ import {
 import {
   slugifyForSeriesGraph,
   formatDateEs,
-  formatVoteCount,
   formatCountShort,
   stripHtml,
   sumCount,
-  translateGenre,
 } from "@/lib/details/formatters";
 
 // -- Gestion de listas de usuario en el backend propio (CRUD) --
@@ -305,27 +279,37 @@ import {
 import {
   uniqBy,
   isPlayableVideo,
-  videoExternalUrl,
-  videoEmbedUrl,
   videoThumbUrl,
   rankVideo,
   pickPreferredVideo,
+  normalizePlayableVideos,
 } from "@/lib/details/videos";
+import {
+  formatRuntimeMinutes,
+  formatEpisodeRuntime,
+  formatEpisodeRuntimePerEpisode,
+} from "@/lib/details/runtime";
+import {
+  withTimeout,
+  hasResolvedTraktBootstrap,
+  hasMeaningfulTraktSnapshot,
+  shouldPreservePreviousTraktStatus,
+  normalizeTraktHistoryEntries,
+  buildTraktStateFromHistory,
+  isPossiblyStaleEmptyMovieTraktStatus,
+} from "@/lib/details/traktStatus";
+import { formatTraktSentimentList } from "@/lib/details/traktSentiment";
+import { getSeasonNumber, toRatingNumber } from "@/lib/details/seasonNumbers";
+import { pickDefaultHeroLogo } from "@/lib/details/heroLogo";
+import { artworkCardImage } from "@/lib/details/artworkCardImage";
+import { normalizeOmdbAwards } from "@/lib/details/awardsText";
 import { getSeriesGraphSeasonAverages } from "@/lib/details/seriesGraphRatings";
 import { seasonStructuresAlign } from "@/lib/details/episodeRatingsStructure";
 
-// -- Componentes atomicos para la UI de detalle --
-import {
-  VisualMetaCard,
-  MetaItem,
-  ScoreBadge,
-  StatChip,
-  DetailsTabsMenu,
-} from "@/components/details/DetailAtoms";
 // Sección de pestañas (Detalles/Producción/Sinopsis/Premios) compartida con la
 // ficha rápida del dashboard (DetailModal) para que rendericen las MISMAS tarjetas.
 import DetailsInfoTabs from "@/components/details/DetailsInfoTabs";
-import { ActionShareButton, ScoreboardTile, UnifiedRateButton } from "@/components/details/DetailHeaderBits";
+import { ActionShareButton, ScoreboardTile } from "@/components/details/DetailHeaderBits";
 import DetailsScoreboardPanel, { ScoreboardPill } from "@/components/details/DetailsScoreboardPanel";
 import {
   MOBILE_SCOREBOARD_ENTRY_ANIMATION,
@@ -347,7 +331,6 @@ import {
 // listas, reseñas, soundtrack…): componente PRESENTACIONAL compartido con la
 // ficha rápida del dashboard (DetailModal) para que la fila sea IDÉNTICA.
 import DetailActionsRow, { DETAIL_ACTION_DESKTOP_SIZE_CLASS } from "@/components/details/DetailActionsRow";
-
 
 // -- Modales del componente --
 import useAmbientSoundtrack from "@/lib/details/useAmbientSoundtrack";
@@ -373,17 +356,13 @@ import {
   preloadArtworkImages,
 } from "@/lib/details/artworkRowTransition";
 import {
-  DETAILS_GALLERY_BACKDROP_SIZES,
-  DETAILS_GALLERY_POSTER_SIZES,
   DETAILS_POSTER_ROW_SIZES,
   detailsRowImageLoading,
-  tmdbSrcSet,
 } from "@/lib/tmdb/imageSrcSet";
 import { pickExternalIds, withTitleExternalLinks } from "@/lib/details/titleExternalLinks";
 import StreamingHoverOverlay from "@/components/details/StreamingHoverOverlay";
 import DetailsMetaGenresRow, {
   getStatusLabel,
-  getStatusBadgeClass,
 } from "@/components/details/DetailsMetaGenresRow";
 import { pickPrimaryProvider } from "@/lib/streaming/platformWordmark";
 import { sendEmbeddedDetailsAction } from "@/lib/navigation/embeddedDetails";
@@ -399,7 +378,6 @@ import { fetchStreamingAvailability } from "@/lib/streaming/streamingClient";
 import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
 import { useLadderListPreviews } from "@/lib/lists/useLadderListPreviews";
 import ListCountPills from "@/components/lists/ListCountPills";
-
 
 // ---------------------------------------------------------------------------
 // CONSTANTES GLOBALES
@@ -423,25 +401,6 @@ const SHARED_CHIP_GLASS_LAYER_OPTIONS = {
 
 // Clave de API de TMDb inyectada como variable de entorno publica
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-
-// `src`, `srcSet` y `sizes` de una tarjeta de «Portadas y fondos». Los usan la
-// tarjeta y su precarga: tienen que ser los mismos para que el navegador elija
-// el mismo candidato y la tarjeta lo encuentre ya descargado.
-function artworkCardImage({ isPoster, isLogoTab, size }, filePath) {
-  return {
-    src: `https://image.tmdb.org/t/p/${size}${filePath}`,
-    srcSet: isPoster
-      ? tmdbSrcSet(filePath, "poster")
-      : isLogoTab
-        ? `https://image.tmdb.org/t/p/w185${filePath} 185w, https://image.tmdb.org/t/p/w500${filePath} 500w, https://image.tmdb.org/t/p/original${filePath} 1000w`
-        : tmdbSrcSet(filePath, "backdrop"),
-    sizes: isPoster
-      ? DETAILS_GALLERY_POSTER_SIZES
-      : isLogoTab
-        ? "(max-width: 640px) 50vw, (max-width: 1024px) 30vw, 240px"
-        : DETAILS_GALLERY_BACKDROP_SIZES,
-  };
-}
 
 // Fila de «Portadas y fondos» con relevo suave. Al cambiar de tipo de imagen o
 // de filtro (`identity`), la fila que se ve se queda hasta que la nueva tiene
@@ -569,10 +528,6 @@ const SOUNDTRACK_ALGORITHM_VERSION = "soundtrack-ranking-v47";
 const EMPTY_SOUNDTRACK_TRACKS = [];
 const DETAILS_ROUTE_TRANSITION_KEY = "showverse:details-route-transition";
 
-// Cache en memoria para el scoreboard publico (evita refetches durante la sesion)
-const PUBLIC_SCORE_CACHE = new Map(); // clave -> { ts, data }
-const TTL = 1000 * 60 * 5; // Tiempo de vida del cache: 5 minutos
-
 // Revelado por posición del bloque secundario en móvil (marcador + pestañas).
 // `visibility` evita pintar o interactuar antes del umbral. La entrada se
 // aplica a los hijos: el envoltorio medido por el hero permanece estable.
@@ -686,269 +641,6 @@ function DetailsHeroTitle({ children }) {
       </span>
     </h1>
   );
-}
-
-function normalizePlayableVideos(rawVideos) {
-  const source = Array.isArray(rawVideos?.results)
-    ? rawVideos.results
-    : Array.isArray(rawVideos)
-      ? rawVideos
-      : [];
-
-  const merged = uniqBy(source, (v) => `${v?.site}:${v?.key}`).filter(
-    isPlayableVideo,
-  );
-  merged.sort((a, b) => rankVideo(a) - rankVideo(b));
-  return merged;
-}
-
-/**
- * Obtiene el scoreboard publico (puntuaciones agregadas de multiples fuentes).
- * Llama al endpoint /api/scoreboard/public con type, id e imdbId.
- */
-async function fetchPublicScoreboard({ type, id, imdbId, signal }) {
-  const url = `/api/scoreboard/public?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}&imdb=${encodeURIComponent(imdbId || "")}`;
-  const r = await fetch(url, { signal });
-  if (!r.ok) throw new Error(`scoreboard ${r.status}`);
-  return r.json();
-}
-
-/**
- * Ejecuta una promesa con timeout. Si se excede el tiempo, rechaza con error de timeout.
- * @param {Promise} promise - Promesa a ejecutar
- * @param {number} timeoutMs - Tiempo máximo en milisegundos
- * @returns {Promise} - Promesa con timeout
- */
-function withTimeout(promise, timeoutMs) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error("Timeout")), timeoutMs),
-    ),
-  ]);
-}
-
-function formatRuntimeMinutes(minutes) {
-  const total = Number(minutes);
-  if (!Number.isFinite(total) || total <= 0) return null;
-  const rounded = Math.round(total);
-  const hours = Math.floor(rounded / 60);
-  const mins = rounded % 60;
-  if (hours <= 0) return `${mins}m`;
-  if (mins <= 0) return `${hours}h`;
-  return `${hours}h ${mins}m`;
-}
-
-function getEpisodeRuntimeValues(data) {
-  const episodeRuntimes = Array.isArray(data?.episode_run_time)
-    ? data.episode_run_time
-        .map((value) => Number(value))
-        .filter((value) => Number.isFinite(value) && value > 0)
-    : [];
-
-  return [...new Set(episodeRuntimes)].sort((a, b) => a - b);
-}
-
-function formatEpisodeRuntime(data) {
-  const uniqueRuntimes = getEpisodeRuntimeValues(data);
-
-  if (uniqueRuntimes.length === 1) {
-    const value = formatRuntimeMinutes(uniqueRuntimes[0]);
-    return value;
-  }
-
-  if (uniqueRuntimes.length > 1) {
-    const min = formatRuntimeMinutes(uniqueRuntimes[0]);
-    const max = formatRuntimeMinutes(uniqueRuntimes[uniqueRuntimes.length - 1]);
-    return min && max ? `${min}-${max}` : null;
-  }
-
-  const lastEpisodeRuntime = formatRuntimeMinutes(
-    data?.last_episode_to_air?.runtime,
-  );
-  return lastEpisodeRuntime;
-}
-
-function formatEpisodeRuntimePerEpisode(data) {
-  const uniqueRuntimes = getEpisodeRuntimeValues(data);
-  const formatMinutes = (value) => {
-    const total = Number(value);
-    return Number.isFinite(total) && total > 0
-      ? `${Math.round(total)} min`
-      : null;
-  };
-
-  if (uniqueRuntimes.length === 1) {
-    const value = formatMinutes(uniqueRuntimes[0]);
-    return value;
-  }
-
-  if (uniqueRuntimes.length > 1) {
-    const min = formatMinutes(uniqueRuntimes[0]);
-    const max = formatMinutes(uniqueRuntimes[uniqueRuntimes.length - 1]);
-    return min && max ? `${min}-${max}` : null;
-  }
-
-  const lastEpisodeRuntime = formatMinutes(
-    data?.last_episode_to_air?.runtime,
-  );
-  return lastEpisodeRuntime;
-}
-
-function hasResolvedTraktBootstrap(value) {
-  if (!value || typeof value.connected !== "boolean") return false;
-  if (value.connected === false) return true;
-  return !value.error;
-}
-
-function hasMeaningfulTraktSnapshot(value) {
-  if (!value || typeof value !== "object") return false;
-
-  return (
-    !!value.found ||
-    !!value.watched ||
-    Number(value.plays || 0) > 0 ||
-    !!value.lastWatchedAt ||
-    (Array.isArray(value.history) && value.history.length > 0)
-  );
-}
-
-function isDegradedTraktPayload(value) {
-  if (!value || typeof value !== "object") return false;
-  return value.degraded === true || (!!value.error && value.found !== true);
-}
-
-function shouldPreservePreviousTraktStatus(nextValue, prevValue) {
-  if (!isDegradedTraktPayload(nextValue)) return false;
-  if (nextValue.connected === false) return false;
-  return hasMeaningfulTraktSnapshot(prevValue);
-}
-
-function normalizeTraktHistoryEntries(history = []) {
-  const arr = Array.isArray(history) ? history : [];
-  return arr
-    .map((entry) => {
-      const id = entry?.id ?? entry?.historyId ?? entry?.history_id ?? null;
-      const watchedAt =
-        entry?.watched_at ?? entry?.watchedAt ?? entry?.watchedAtIso ?? null;
-      if (!id || !watchedAt) return null;
-      return {
-        ...entry,
-        id,
-        watched_at: watchedAt,
-        watchedAt,
-      };
-    })
-    .filter(Boolean)
-    .sort((a, b) => {
-      const ta = new Date(a?.watched_at || 0).getTime();
-      const tb = new Date(b?.watched_at || 0).getTime();
-      return (Number.isFinite(tb) ? tb : 0) - (Number.isFinite(ta) ? ta : 0);
-    });
-}
-
-function buildTraktStateFromHistory(value) {
-  const history = normalizeTraktHistoryEntries(value?.history);
-  const historyCount = history.length;
-  const hasHistory = historyCount > 0;
-  const basePlays = Math.max(0, Number(value?.plays || 0));
-  const nextPlays = hasHistory ? Math.max(basePlays, historyCount) : basePlays;
-  const nextLastWatchedAt = hasHistory
-    ? history[0]?.watched_at || null
-    : nextPlays > 0
-      ? value?.lastWatchedAt || null
-      : null;
-  const nextWatched = hasHistory || nextPlays > 0;
-
-  return {
-    ...value,
-    history,
-    watched: nextWatched,
-    plays: nextPlays,
-    lastWatchedAt: nextLastWatchedAt,
-  };
-}
-
-function isPossiblyStaleEmptyMovieTraktStatus(
-  nextValue,
-  prevValue,
-  endpointType,
-) {
-  if (endpointType !== "movie") return false;
-  if (!nextValue || !prevValue) return false;
-  if (!nextValue.connected || !nextValue.found) return false;
-  if (nextValue.watched || Number(nextValue.plays || 0) > 0) return false;
-  if (Array.isArray(nextValue.history) && nextValue.history.length > 0)
-    return false;
-  if (nextValue.lastWatchedAt) return false;
-  return hasMeaningfulTraktSnapshot(prevValue);
-}
-
-
-// AwardsPanel se extrajo a `@/components/details/AwardsPanel` y ahora se renderiza
-// dentro de <DetailsInfoTabs> (sección de pestañas compartida con DetailModal).
-
-function normalizeOmdbAwards(value) {
-  const text = String(value || "").trim();
-  if (!text || text === "N/A") return null;
-  return text;
-}
-
-function normalizeSentimentKey(value) {
-  return String(value || "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function formatTraktSentimentList(items = [], max = 4) {
-  const seen = new Set();
-  const out = [];
-
-  for (const item of Array.isArray(items) ? items : []) {
-    const text = String(item?.sentiment_es || "").trim();
-    const key = normalizeSentimentKey(text);
-    if (!text || seen.has(key)) continue;
-    seen.add(key);
-    out.push(text);
-    if (out.length >= max) break;
-  }
-
-  return out;
-}
-
-function toRatingNumber(value) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
-}
-
-function getSeasonNumber(season) {
-  const parsed = Number(
-    season?.number ?? season?.season_number ?? season?.seasonNumber,
-  );
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-// Tarjeta de un premio (usada por la sección "Premios", tras Colección).
-
-
-// Mismo criterio visual del hero: PNG primero (suele mantener el color original),
-// después inglés, sin idioma y español; por último, votos de TMDb.
-function pickDefaultHeroLogo(logos) {
-  if (!Array.isArray(logos) || logos.length === 0) return null;
-  const languageOrder = HERO_LOGO_LANGS;
-  const score = (logo) => {
-    const lang = logo?.iso_639_1 ?? null;
-    const languageIndex = languageOrder.indexOf(lang);
-    const languageScore =
-      languageIndex === -1 ? 0 : (languageOrder.length - languageIndex) * 1000;
-    const pngScore = /\.png$/i.test(logo?.file_path || "") ? 1_000_000 : 0;
-    return pngScore + languageScore + (logo?.vote_count || 0);
-  };
-
-  return [...logos].sort((a, b) => score(b) - score(a))[0]?.file_path || null;
 }
 
 const ORIGINAL_UPGRADE_BLOCKED_CONNECTIONS = new Set([
@@ -2025,7 +1717,7 @@ export default function DetailsClient({
     const embeddedLogos = Array.isArray(data?.images?.logos)
       ? data.images.logos
       : [];
-    setHeroLogoPath(pickDefaultHeroLogo(embeddedLogos));
+    setHeroLogoPath(pickDefaultHeroLogo(embeddedLogos, HERO_LOGO_LANGS));
     setTitleLogos(embeddedLogos);
     // `getDetails(... append_to_response=images)` ya trae los logos preferidos.
     // Si hay alguno, puede pintarse sin esperar otra petición desde el móvil.
@@ -2038,7 +1730,7 @@ export default function DetailsClient({
           Array.isArray(logos) ? logos : [],
         );
         setTitleLogos(availableLogos);
-        setHeroLogoPath(pickDefaultHeroLogo(availableLogos));
+        setHeroLogoPath(pickDefaultHeroLogo(availableLogos, HERO_LOGO_LANGS));
         setHeroLogoResolved(true);
       })
       .catch(() => {
@@ -5062,7 +4754,6 @@ export default function DetailsClient({
     });
   };
 
-
   // -- Temporadas de Trakt (datos de temporadas para series TV) --
   const [tSeasons, setTSeasons] = useState(() => restoredValue(backSnapshot, "tSeasons", {
     loading: false,
@@ -7439,7 +7130,6 @@ export default function DetailsClient({
   // Cada seleccion se persiste en localStorage y se guarda en la API.
   // =====================================================================
 
-
   // Selecciona un poster especifico y lo persiste. Es también la portada de
   // las tarjetas de páginas y dashboards (`useOwnCardPoster`).
   const handleSelectPoster = (filePath) => {
@@ -9749,7 +9439,6 @@ export default function DetailsClient({
   useEffect(() => {
     if (currentLowLoaded) sendEmbeddedDetailsAction("hero-ready");
   }, [currentLowLoaded]);
-
 
   // Icono NO IMAGE solo cuando el artwork ya se ha inicializado por completo y se
   // ha resuelto que NO hay imagen (o falló). Requerir `artworkInitialized` en
@@ -12616,7 +12305,6 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                             </button>
                           </div>
                         </div>
-
 
                         {!!imagesError && (
                           <div className="text-sm text-red-400 mb-3">

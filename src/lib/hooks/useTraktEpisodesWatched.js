@@ -25,6 +25,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { statusRetryDelay } from "@/lib/trakt/statusRetry";
+import { withTimeout, isDegradedTraktPayload } from "@/lib/details/traktStatus";
 import { mergeRewatchRuns, pruneEmptyRewatchRuns } from "@/lib/trakt/mergeRewatchRuns";
 import {
   traktGetShowWatched,
@@ -41,20 +42,6 @@ import { cacheRemoveHistoryItem } from "@/lib/userLists/optimisticListCache";
 const SHOW_BUSY_KEY = "SHOW";
 
 /* ----------------------------- helpers puros ------------------------------ */
-
-function withTimeout(promise, timeoutMs) {
-  return Promise.race([
-    promise,
-    new Promise((_, reject) =>
-      setTimeout(() => reject(new Error("Timeout")), timeoutMs),
-    ),
-  ]);
-}
-
-function isDegradedTraktPayload(value) {
-  if (!value || typeof value !== "object") return false;
-  return value.degraded === true || (!!value.error && value.found !== true);
-}
 
 function normalizeWatchedBySeasonMap(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};

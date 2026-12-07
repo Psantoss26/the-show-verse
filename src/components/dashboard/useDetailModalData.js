@@ -11,6 +11,8 @@
 // Se cancela con un flag al desmontar o cambiar de item.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { formatTraktSentimentList } from "@/lib/details/traktSentiment";
+import { formatEpisodeRuntimePerEpisode } from "@/lib/details/runtime";
 
 import {
   getDetails,
@@ -81,60 +83,7 @@ function statusLabelEs(status) {
   return map[status] || status || null;
 }
 
-// Deduplica y recorta la lista de sentimientos de Trakt usando `sentiment_es`
-// (espejo de `formatTraktSentimentList` en DetailsClient).
-const DIACRITICS_RE = new RegExp("[\\u0300-\\u036f]", "g");
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-
-function formatSentimentList(items = [], max = 4) {
-  const seen = new Set();
-  const out = [];
-  for (const item of Array.isArray(items) ? items : []) {
-    const text = String(item?.sentiment_es || "").trim();
-    const key = text
-      .normalize("NFD")
-      .replace(DIACRITICS_RE, "")
-      .toLowerCase()
-      .replace(/\s+/g, " ")
-      .trim();
-    if (!text || seen.has(key)) continue;
-    seen.add(key);
-    out.push(text);
-    if (out.length >= max) break;
-  }
-  return out;
-}
-
-function formatEpisodeRuntimePerEpisode(source) {
-  const values = Array.isArray(source?.episode_run_time)
-    ? source.episode_run_time
-        .map((value) => Number(value))
-        .filter((value) => Number.isFinite(value) && value > 0)
-    : [];
-  const uniqueValues = [...new Set(values)].sort((a, b) => a - b);
-  const formatMinutes = (value) => {
-    const total = Number(value);
-    return Number.isFinite(total) && total > 0
-      ? `${Math.round(total)} min`
-      : null;
-  };
-
-  if (uniqueValues.length === 1) {
-    const value = formatMinutes(uniqueValues[0]);
-    return value;
-  }
-
-  if (uniqueValues.length > 1) {
-    const min = formatMinutes(uniqueValues[0]);
-    const max = formatMinutes(uniqueValues[uniqueValues.length - 1]);
-    return min && max ? `${min}-${max}` : null;
-  }
-
-  const lastEpisodeRuntime = formatMinutes(
-    source?.last_episode_to_air?.runtime,
-  );
-  return lastEpisodeRuntime;
-}
 
 // Reparto (y, en películas, el equipo técnico para «Dirección») en UNA
 // petición. Antes se pedían además los créditos traducidos (`getCredits`) solo
@@ -1202,8 +1151,8 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
       try {
         const s = await traktGetSentiments({ type: mediaType, tmdbId: id });
         if (cancelled) return;
-        const pros = formatSentimentList(s?.good, 4);
-        const cons = formatSentimentList(s?.bad, 4);
+        const pros = formatTraktSentimentList(s?.good, 4);
+        const cons = formatTraktSentimentList(s?.bad, 4);
         setData((prev) => ({
           ...prev,
           ...(pros.length || cons.length ? { sentiment: { pros, cons } } : null),

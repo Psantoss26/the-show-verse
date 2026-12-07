@@ -72,6 +72,10 @@ export const playableRankedVideos = (videos) => {
     return list
 }
 
+// Igual, aceptando también la respuesta de TMDb tal cual (`{ results: [...] }`).
+export const normalizePlayableVideos = (rawVideos) =>
+    playableRankedVideos(Array.isArray(rawVideos?.results) ? rawVideos.results : rawVideos)
+
 // Nombre en español de cada tipo de vídeo de TMDb (los que no estén aquí se
 // muestran tal cual).
 export const VIDEO_TYPE_LABELS = {
