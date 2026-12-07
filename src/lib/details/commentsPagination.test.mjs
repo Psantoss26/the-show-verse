@@ -6,25 +6,32 @@ const clientSource = await readFile(
   new URL("../../components/DetailsClient.jsx", import.meta.url),
   "utf8",
 );
+// La carga de comentarios (página, filtros y tamaño) vive en el hook de la
+// comunidad de Trakt; la ficha solo pinta la lista y su paginación.
+const communitySource = await readFile(
+  new URL("../../components/details/hooks/useTraktCommunity.js", import.meta.url),
+  "utf8",
+);
 
 test("cada pestaña de comentarios consulta y muestra su propia página", () => {
-  assert.match(clientSource, /const COMMENTS_PAGE_SIZE = 5/);
+  assert.match(communitySource, /const COMMENTS_PAGE_SIZE = 5/);
   assert.match(
-    clientSource,
+    communitySource,
     /tab: tCommentsTab,\s*byLikes: tCommentsByLikes,/,
     "Populares / Recientes y el orden por likes deben delegarse a la API paginada",
   );
   assert.match(
-    clientSource,
+    communitySource,
     /page: tComments\.page,\s*limit: COMMENTS_PAGE_SIZE/,
     "la solicitud debe pedir la página activa con un tamaño estable",
   );
   assert.match(
-    clientSource,
+    communitySource,
     /items,\s*page,\s*pageCount,\s*hasMore: page < pageCount/,
     "la respuesta debe reemplazar el contenido con la página recibida",
   );
   assert.doesNotMatch(clientSource, /COMMENTS_SECTION_LIMIT/);
+  assert.doesNotMatch(communitySource, /COMMENTS_SECTION_LIMIT/);
 });
 
 test("los comentarios ofrecen navegación anterior y siguiente accesible", () => {

@@ -4,18 +4,24 @@ import test from "node:test";
 
 const paths = {
   client: new URL("../../components/DetailsClient.jsx", import.meta.url),
+  // Publicar/editar/borrar comentarios vive en el hook de la comunidad de Trakt.
+  community: new URL("../../components/details/hooks/useTraktCommunity.js", import.meta.url),
   loader: new URL("../../components/DetailsPageLoader.jsx", import.meta.url),
   detailPage: new URL("../../app/details/[type]/[id]/page.jsx", import.meta.url),
   tvPage: new URL("../../app/details/tv/[id]/page.jsx", import.meta.url),
 };
 
 test("la ficha muestra una única sección de comentarios comunitarios", async () => {
-  const source = await readFile(paths.client, "utf8");
+  const [source, community] = await Promise.all([
+    readFile(paths.client, "utf8"),
+    readFile(paths.community, "utf8"),
+  ]);
 
   assert.doesNotMatch(source, /Críticas de Usuarios/);
   assert.doesNotMatch(source, /\breviews\b/);
   assert.match(source, /const commentsCount = Number\(tComments\?\.total \|\| 0\) \|\| 0/);
-  assert.match(source, /traktAddComment/);
+  assert.doesNotMatch(community, /\breviews\b/);
+  assert.match(community, /traktAddComment/);
 });
 
 test("las rutas de detalle dejan de solicitar las críticas de TMDb", async () => {
