@@ -143,10 +143,7 @@ import {
   preloadDetailsModals,
 } from "@/components/details/lazyDetailsModals";
 import { hasSectionSheet, openSectionSheet } from "@/lib/details/sectionSheetIds";
-import {
-  titleStateKey,
-  useViewerTitleStates,
-} from "@/components/social/useViewerTitleStates";
+import { useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import CommentFilterBar from "@/components/details/CommentFilterBar";
 import {
@@ -156,14 +153,9 @@ import {
   LIQUID_GLASS_HOST,
 } from "@/lib/ui/liquidGlass";
 import { getLocalInProgress } from "@/lib/api/progressClient";
-import {
-  getImages,
-  getMediaAccountStates,
-  getExternalIds,
-} from "@/lib/api/tmdb";
+import { getImages } from "@/lib/api/tmdb";
 import { useOfflineTitle } from "@/lib/offline/useOfflineTitle";
 import { cacheAddRating, cacheRemoveRating } from "@/lib/userLists/optimisticListCache";
-import { fetchImdbRatingByImdb } from "@/lib/api/imdbRatings";
 import { formatDashboardAwards } from "@/lib/details/awardsText";
 import { useTraktEpisodesWatched } from "@/lib/hooks/useTraktEpisodesWatched";
 import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
@@ -228,6 +220,8 @@ import {
 import { useDetailsUserLists } from "@/components/details/hooks/useDetailsUserLists";
 import { useTmdbAccountStates } from "@/components/details/hooks/useTmdbAccountStates";
 import { useDetailsCredits } from "@/components/details/hooks/useDetailsCredits";
+import { useRecommendationBadges } from "@/components/details/hooks/useRecommendationBadges";
+import { recMediaType } from "@/lib/details/recommendationBadges";
 import { traktFlagAfterToggle } from "@/lib/details/tmdbAccountStates";
 
 // -- Utilidades de video: filtrado, ranking, URLs de embed/thumbnail --
@@ -543,12 +537,7 @@ export default function DetailsClient({
     () =>
       (Array.isArray(recommendations) ? recommendations : []).map((rec) => ({
         tmdbId: rec?.id,
-        mediaType:
-          rec?.media_type === "movie" || rec?.media_type === "tv"
-            ? rec.media_type
-            : type === "tv"
-              ? "tv"
-              : "movie",
+        mediaType: recMediaType(rec, type),
       })),
     [recommendations, type],
   );
@@ -4935,14 +4924,17 @@ export default function DetailsClient({
     }
   }, [sectionItems, activeSection]);
 
-  // Estados de cuenta de las recomendaciones: respaldo para sesiones TMDb.
-  const [recAccountStates, setRecAccountStates] = useState(() => restoredValue(backSnapshot, "recAccountStates", {}));
-  const recAccountStatesRef = useRef({});
-  const recAccountStateInFlightRef = useRef(new Set());
-  const [recImdbRatings, setRecImdbRatings] = useState(() => restoredValue(backSnapshot, "recImdbRatings", {}));
-  const recImdbRatingsRef = useRef({});
-  const recImdbRatingInFlightRef = useRef(new Set());
-  const recImdbRequestScopeRef = useRef(0);
+  // Indicadores de las tarjetas de Recomendaciones y Colección.
+  const { recAccountStates, recImdbRatings, prefetchRecAccountState, prefetchRecImdbRating } =
+    useRecommendationBadges({
+      backSnapshot,
+      type,
+      id,
+      session,
+      account,
+      recommendations,
+      recommendationViewerStates,
+    });
 
   // Último valor de cada estado restaurable (ver `restoredValue` arriba).
   useSnapshotValues(backSnapshot, {
@@ -5048,132 +5040,6 @@ export default function DetailsClient({
     recAccountStates,
     recImdbRatings,
   });
-
-  useEffect(() => {
-    recAccountStatesRef.current = recAccountStates;
-  }, [recAccountStates]);
-
-  useEffect(() => {
-    recImdbRatingsRef.current = recImdbRatings;
-  }, [recImdbRatings]);
-
-  useRestorableEffect(backSnapshot, "recStatesReset", () => {
-    // reset al cambiar de item
-    setRecAccountStates({});
-    recAccountStatesRef.current = {};
-    recAccountStateInFlightRef.current = new Set();
-    setRecImdbRatings({});
-    recImdbRatingsRef.current = {};
-    recImdbRatingInFlightRef.current = new Set();
-    recImdbRequestScopeRef.current += 1;
-  }, [id, type]);
-
-  const prefetchRecAccountState = useCallback(
-    async (rec) => {
-      if (!rec?.id) return;
-      if (!session || !account?.id) return;
-      if (session === "showverse") return;
-
-      const mediaType =
-        rec.media_type === "movie" || rec.media_type === "tv"
-          ? rec.media_type
-          : type === "tv"
-            ? "tv"
-            : "movie";
-      const key = `${mediaType}:${rec.id}`;
-      if (recAccountStatesRef.current[key]) return;
-      if (recAccountStateInFlightRef.current.has(key)) return;
-
-      recAccountStateInFlightRef.current.add(key);
-      try {
-        const st = await getMediaAccountStates(mediaType, rec.id, session);
-        const next = {
-          favorite: !!st?.favorite,
-          watchlist: !!st?.watchlist,
-          rating:
-            st?.rated && typeof st.rated.value === "number"
-              ? st.rated.value
-              : null,
-        };
-        setRecAccountStates((prev) => ({ ...prev, [key]: next }));
-      } catch {
-        setRecAccountStates((prev) => ({
-          ...prev,
-          [key]: { favorite: false, watchlist: false, rating: null },
-        }));
-      } finally {
-        recAccountStateInFlightRef.current.delete(key);
-      }
-    },
-    [account?.id, session, type],
-  );
-
-  // IMDb no se incluye en el payload ligero de recomendaciones. Se resuelve
-  // al interesarse por una tarjeta no favorita y se memoriza por ficha durante
-  // la visita para no repetir ni el lookup externo ni la consulta de
-  // puntuación al volver a pasar el cursor por la tarjeta.
-  const prefetchRecImdbRating = useCallback(async (rec, mediaType) => {
-    if (!rec?.id || (mediaType !== "movie" && mediaType !== "tv")) return;
-
-    const key = `${mediaType}:${rec.id}`;
-    if (Object.prototype.hasOwnProperty.call(recImdbRatingsRef.current, key)) return;
-    const inFlight = recImdbRatingInFlightRef.current;
-    if (inFlight.has(key)) return;
-
-    const requestScope = recImdbRequestScopeRef.current;
-    inFlight.add(key);
-    try {
-      const externalIds = rec?.imdb_id || rec?.imdbId
-        ? null
-        : await getExternalIds(mediaType, rec.id);
-      const imdbId = rec?.imdb_id || rec?.imdbId || externalIds?.imdb_id || null;
-      const payload = await fetchImdbRatingByImdb(imdbId, { timeoutMs: 5_000 });
-      const rating = Number(payload?.rating);
-      const nextRating = Number.isFinite(rating) && rating > 0 ? rating : null;
-      if (requestScope !== recImdbRequestScopeRef.current) return;
-
-      recImdbRatingsRef.current = {
-        ...recImdbRatingsRef.current,
-        [key]: nextRating,
-      };
-      setRecImdbRatings((current) => ({ ...current, [key]: nextRating }));
-    } catch {
-      if (requestScope !== recImdbRequestScopeRef.current) return;
-      recImdbRatingsRef.current = {
-        ...recImdbRatingsRef.current,
-        [key]: null,
-      };
-      setRecImdbRatings((current) => ({ ...current, [key]: null }));
-    } finally {
-      inFlight.delete(key);
-    }
-  }, []);
-
-  // En cuanto se conozca que una recomendación está en Pendientes se adelanta
-  // su IMDb en segundo plano. Así el indicador aparece completo en el primer
-  // hover; el mismo callback cubre los estados TMDb que se resuelven después
-  // de pasar por primera vez por una tarjeta.
-  useEffect(() => {
-    for (const rec of (Array.isArray(recommendations) ? recommendations : []).slice(0, 15)) {
-      if (!rec?.id) continue;
-      const mediaType =
-        rec.media_type === "movie" || rec.media_type === "tv"
-          ? rec.media_type
-          : type === "tv"
-            ? "tv"
-            : "movie";
-      const key = `${mediaType}:${rec.id}`;
-      const viewerState = recommendationViewerStates[
-        titleStateKey({ tmdbId: rec.id, mediaType })
-      ];
-      const accountState = recAccountStates[key];
-      const isFavorite = Boolean(viewerState?.favorite || accountState?.favorite);
-      const isWatchlist = Boolean(viewerState?.watchlist || accountState?.watchlist);
-      if (isWatchlist && !isFavorite) {
-        void prefetchRecImdbRating(rec, mediaType);
-      }
-    }
-  }, [recommendations, recAccountStates, recommendationViewerStates, prefetchRecImdbRating, type]);
 
   // Cargar providers desde JustWatch con caché en sessionStorage
   useEffect(() => {
