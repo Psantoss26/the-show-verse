@@ -14,11 +14,15 @@ import { CoverLayer, ProgressiveCover } from "@/components/details/CoverCrossfad
 // Premios y encabezados de sección viven en `@/components/details`: la ficha de
 // TELÉFONO del DetailModal muestra las MISMAS secciones y no puede partir de
 // una copia, o se separarían al primer retoque.
-import AwardCard, {
+import {
   flattenAwardItems,
   sortAwardItemsForDisplay,
 } from "@/components/details/AwardCard";
 import SectionTitle from "@/components/details/SectionTitle";
+import DetailsCastRow from "@/components/details/sections/DetailsCastRow";
+import DetailsRecommendationsRow from "@/components/details/sections/DetailsRecommendationsRow";
+import DetailsCollectionRow from "@/components/details/sections/DetailsCollectionRow";
+import DetailsAwardsRow from "@/components/details/sections/DetailsAwardsRow";
 import { createValueStore } from "@/lib/details/valueStore";
 import useDeferredBelowHero from "@/lib/details/useDeferredBelowHero";
 import {
@@ -92,7 +96,6 @@ import {
   FadeIn,
   StaggerContainer,
 } from "@/components/details/AnimatedSection";
-import RecommendationHoverIndicator from "@/components/details/RecommendationHoverIndicator";
 import {
   restoredValue,
   useDetailsSnapshot,
@@ -323,7 +326,6 @@ import { getPhoneScores, phoneScoresFor } from "@/lib/ui/phoneScoreboardScores";
 import PosterStack from "@/components/details/PosterStack";
 import SeasonsSection from "@/components/details/SeasonsSection";
 import { buildArtworkSheetTabs } from "@/lib/details/artworkSheetTabs";
-import CardPosterImage from "@/components/CardPosterImage";
 import {
   animateArtworkRowHeight,
   artworkImagesReady,
@@ -333,10 +335,6 @@ import {
   playArtworkRowEntrance,
   preloadArtworkImages,
 } from "@/lib/details/artworkRowTransition";
-import {
-  DETAILS_POSTER_ROW_SIZES,
-  detailsRowImageLoading,
-} from "@/lib/tmdb/imageSrcSet";
 import { useExternalLinks } from "@/components/details/hooks/useExternalLinks";
 import StreamingHoverOverlay from "@/components/details/StreamingHoverOverlay";
 import DetailsMetaGenresRow, {
@@ -361,8 +359,6 @@ import ListCountPills from "@/components/lists/ListCountPills";
 // CONSTANTES GLOBALES
 // ---------------------------------------------------------------------------
 
-// Tarjetas de la fila Recomendaciones (la vista lateral muestra todas).
-const RECOMMENDATIONS_ROW_LIMIT = 30;
 // Capas del cristal compartido de la columna de info (app de Android): ver
 // useSharedGlassBlur y SHARED_GLASS_FULL_FILTER.
 const SHARED_GLASS_LAYER_OPTIONS = {
@@ -10607,196 +10603,30 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
               ref={registerSection("cast")}
             >
               <AnimatedSection delay={0.04}>
-                {/* === REPARTO PRINCIPAL (Cast) === */}
-                {!castSectionLoading &&
-                  castDataForUI &&
-                  castDataForUI.length > 0 && (
-                    <section className="mb-16 group/section">
-                      <SectionTitle
-                        title="Reparto Principal"
-                        icon={Users}
-                        onOpen={sectionSheetOpener("cast")}
-                      />
-                      <DetailsArrowCarousel
-                        spaceBetween={12}
-                        slidesPerView={3}
-                        breakpoints={{
-                          500: { slidesPerView: 3, spaceBetween: 14 },
-                          768: { slidesPerView: 4, spaceBetween: 16 },
-                          1024: { slidesPerView: 5, spaceBetween: 18 },
-                          1280: { slidesPerView: 6, spaceBetween: 20 },
-                        }}
-                        className="pb-8 !overflow-visible"
-                      >
-                        {castDataForUI.slice(0, 20).map((actor, actorIndex) => (
-                          <SwiperSlide key={actor.id}>
-                            <Link
-                              href={`/details/person/${actor.id}`}
-                              className="block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
-                            >
-                              <div className="aspect-[2/3] overflow-hidden relative">
-                                {actor.profile_path ? (
-                                  <OptimizedImage
-                                    src={`https://image.tmdb.org/t/p/w342${actor.profile_path}`}
-                                    alt={actor.name}
-                                    {...detailsRowImageLoading(actorIndex)}
-                                    className="w-full h-full object-cover transition-transform duration-500 ease-out sv-crisp-zoom [--sv-zoom:1.1] group-hover:scale-100 grayscale-[15%] group-hover:grayscale-0"
-                                  />
-                                ) : (
-                                  <div className="w-full h-full bg-neutral-800 flex items-center justify-center text-neutral-500 transition-colors duration-500 group-hover:bg-neutral-700">
-                                    <UsersIconComponent size={40} />
-                                  </div>
-                                )}
-
-                                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
-
-                                <div className="absolute bottom-0 left-0 right-0 p-3 pb-4 transition-transform duration-500 ease-out translate-y-2 group-hover:translate-y-0">
-                                  <p className="text-white font-extrabold text-xs sm:text-sm leading-tight line-clamp-1 drop-shadow-sm">
-                                    {actor.name}
-                                  </p>
-                                  <p className="mt-0.5 text-zinc-300 group-hover:text-yellow-400 text-[10px] sm:text-xs font-semibold leading-tight line-clamp-1 transition-colors duration-300 drop-shadow-sm">
-                                    {actor.character}
-                                  </p>
-                                </div>
-                              </div>
-                            </Link>
-                          </SwiperSlide>
-                        ))}
-                      </DetailsArrowCarousel>
-                    </section>
-                  )}
+                {!castSectionLoading && (
+                  <DetailsCastRow
+                    cast={castDataForUI}
+                    onOpen={sectionSheetOpener("cast")}
+                  />
+                )}
               </AnimatedSection>
             </section>
 
             <section id="section-recs" ref={registerSection("recs")}>
               <AnimatedSection delay={0.04}>
-                {/* === RECOMENDACIONES === */}
-                {canRenderRecommendations &&
-                  recommendations &&
-                  recommendations.length > 0 && (
-                    <section className="mb-16 group/section">
-                      <SectionTitle
-                        title="Recomendaciones"
-                        onOpen={sectionSheetOpener("recs")}
-                        icon={MonitorPlay}
-                      />
-
-                      <DetailsArrowCarousel
-                        spaceBetween={12}
-                        slidesPerView={3}
-                        breakpoints={{
-                          500: { slidesPerView: 3, spaceBetween: 14 },
-                          768: { slidesPerView: 4, spaceBetween: 16 },
-                          1024: { slidesPerView: 5, spaceBetween: 18 },
-                          1280: { slidesPerView: 6, spaceBetween: 20 },
-                        }}
-                        className="pb-8 !overflow-visible"
-                      >
-                        {ladderRecommendations.slice(0, RECOMMENDATIONS_ROW_LIMIT).map((rec, recIndex) => {
-                          const recTitle = rec.title || rec.name;
-                          const recType =
-                            rec.media_type === "movie" ||
-                            rec.media_type === "tv"
-                              ? rec.media_type
-                              : type === "tv"
-                                ? "tv"
-                                : "movie";
-                          const recAccountState =
-                            recAccountStates[`${recType}:${rec.id}`] || null;
-                          const recViewerState =
-                            recommendationViewerStates[
-                              titleStateKey({
-                                tmdbId: rec.id,
-                                mediaType: recType,
-                              })
-                            ] || null;
-                          const recIsFavorite = Boolean(
-                            recViewerState?.favorite || recAccountState?.favorite,
-                          );
-                          const recIsWatchlist = Boolean(
-                            recViewerState?.watchlist || recAccountState?.watchlist,
-                          );
-                          const recRating =
-                            recViewerState?.rating ?? recAccountState?.rating;
-                          const recUserRating =
-                            typeof recRating === "number" &&
-                            Number.isFinite(recRating) &&
-                            recRating > 0
-                              ? recRating
-                              : null;
-                          const recImdbRating =
-                            recImdbRatings[`${recType}:${rec.id}`] ?? null;
-                          const prefetchRecommendationHoverData = () => {
-                            void prefetchRecAccountState(rec);
-                            if (!recIsFavorite) {
-                              void prefetchRecImdbRating(rec, recType);
-                            }
-                          };
-
-                          // En móvil, deshabilitar hover para mostrar solo las imágenes
-                          const enableHover =
-                            supportsHover && !isMobileViewport;
-                          const recCardClass = enableHover
-                            ? "block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
-                            : "block relative bg-zinc-900 rounded-card overflow-hidden shadow-md";
-                          const recImageClass = enableHover
-                            ? "w-full h-full object-cover transition-transform duration-500 ease-out sv-crisp-zoom [--sv-zoom:1.1] group-hover:scale-100"
-                            : "w-full h-full object-cover";
-
-                          return (
-                            <SwiperSlide key={rec.id}>
-                              <Link
-                                href={`/details/${rec.media_type || type}/${rec.id}`}
-                                className={recCardClass}
-                                onMouseEnter={
-                                  enableHover
-                                    ? prefetchRecommendationHoverData
-                                    : undefined
-                                }
-                                onFocus={
-                                  enableHover
-                                    ? prefetchRecommendationHoverData
-                                    : undefined
-                                }
-                              >
-                                <div className="aspect-[2/3] overflow-hidden relative">
-                                  {/* Mientras llega el de la escalera de
-                                      idioma, solo el fondo de la tarjeta. */}
-                                  {rec._englishPosterPending ? null : (
-                                    <CardPosterImage
-                                      type={rec.media_type || type}
-                                      id={rec.id}
-                                      path={rec.poster_path}
-                                      placeholder="/placeholder.png"
-                                      alt={recTitle}
-                                      {...detailsRowImageLoading(recIndex)}
-                                      decoding="async"
-                                      sizes={DETAILS_POSTER_ROW_SIZES}
-                                      className={recImageClass}
-                                    />
-                                  )}
-                                  {/* Solo con ratón: es cristal
-                                      (backdrop-filter) y, aunque esté
-                                      invisible, cada tarjeta sería una capa
-                                      más que recomponer en cada fotograma del
-                                      deslizamiento táctil (tablet). */}
-                                  {enableHover && (
-                                  <RecommendationHoverIndicator
-                                    favorite={recIsFavorite}
-                                    watchlist={recIsWatchlist}
-                                    userRating={recUserRating}
-                                    tmdbRating={rec.vote_average}
-                                    imdbRating={recImdbRating}
-                                  />
-                                  )}
-                                </div>
-                              </Link>
-                            </SwiperSlide>
-                          );
-                        })}
-                      </DetailsArrowCarousel>
-                    </section>
-                  )}
+                {canRenderRecommendations && recommendations?.length > 0 && (
+                  <DetailsRecommendationsRow
+                    items={ladderRecommendations}
+                    pageType={type}
+                    accountStates={recAccountStates}
+                    viewerStates={recommendationViewerStates}
+                    imdbRatings={recImdbRatings}
+                    enableHover={pointerCardHoverEnabled}
+                    onPrefetchAccountState={prefetchRecAccountState}
+                    onPrefetchImdbRating={prefetchRecImdbRating}
+                    onOpen={sectionSheetOpener("recs")}
+                  />
+                )}
               </AnimatedSection>
             </section>
 
@@ -10808,182 +10638,33 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 <AnimatedSection
                   delay={0.04}
                 >
-                  {/* --- COLECCIÓN --- */}
-                  <section className="mb-10 group/section">
-                    {/* El título abre la vista lateral con la colección
-                        entera; desde ella se abre también su página. */}
-                    <SectionTitle
-                      title="Colección"
-                      icon={Layers}
-                      onOpen={sectionSheetOpener("collection")}
-                    />
-
-                    {collectionLoading ? (
-                      <div className="mt-3 sm:mt-4 text-sm text-zinc-400">
-                        Cargando colección…
-                      </div>
-                    ) : collectionData?.items?.length ? (
-                      <DetailsArrowCarousel
-                        spaceBetween={12}
-                        slidesPerView={3}
-                        breakpoints={{
-                          500: { slidesPerView: 3, spaceBetween: 14 },
-                          768: { slidesPerView: 4, spaceBetween: 16 },
-                          1024: { slidesPerView: 5, spaceBetween: 18 },
-                          1280: { slidesPerView: 6, spaceBetween: 20 },
-                        }}
-                        className="pb-8"
-                      >
-                        {ladderCollectionItems.map((m, colIndex) => {
-                          const colAccountState =
-                            recAccountStates[`movie:${m.id}`] || null;
-                          const colViewerState =
-                            collectionViewerStates[
-                              titleStateKey({ tmdbId: m.id, mediaType: "movie" })
-                            ] || null;
-                          const colIsFavorite = Boolean(
-                            colViewerState?.favorite || colAccountState?.favorite,
-                          );
-                          const colIsWatchlist = Boolean(
-                            colViewerState?.watchlist || colAccountState?.watchlist,
-                          );
-                          const colRating =
-                            colViewerState?.rating ?? colAccountState?.rating;
-                          const colUserRating =
-                            typeof colRating === "number" &&
-                            Number.isFinite(colRating) &&
-                            colRating > 0
-                              ? colRating
-                              : null;
-                          const colImdbRating =
-                            recImdbRatings[`movie:${m.id}`] ?? null;
-                          const prefetchCollectionHoverData = () => {
-                            void prefetchRecAccountState(m);
-                            if (!colIsFavorite) {
-                              void prefetchRecImdbRating(m, "movie");
-                            }
-                          };
-                          const enableHover =
-                            supportsHover && !isMobileViewport;
-                          const colCardClass = enableHover
-                            ? "block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"
-                            : "block relative bg-zinc-900 rounded-card overflow-hidden shadow-md";
-                          const colImageClass = enableHover
-                            ? "w-full h-full object-cover transition-transform duration-500 ease-out sv-crisp-zoom [--sv-zoom:1.1] group-hover:scale-100"
-                            : "w-full h-full object-cover";
-
-                          return (
-                            <SwiperSlide key={m.id}>
-                              <Link
-                                href={`/details/movie/${m.id}`}
-                                className={colCardClass}
-                                aria-label={m.title}
-                                onMouseEnter={
-                                  enableHover
-                                    ? prefetchCollectionHoverData
-                                    : undefined
-                                }
-                                onFocus={
-                                  enableHover
-                                    ? prefetchCollectionHoverData
-                                    : undefined
-                                }
-                              >
-                                <div className="aspect-[2/3] overflow-hidden relative">
-                                  {m.poster_path ? (
-                                    <CardPosterImage
-                                      type="movie"
-                                      id={m.id}
-                                      path={m.poster_path}
-                                      sizes={DETAILS_POSTER_ROW_SIZES}
-                                      alt={m.title}
-                                      className={colImageClass}
-                                      {...detailsRowImageLoading(colIndex)}
-                                      decoding="async"
-                                    />
-                                  ) : m._englishPosterPending ? null : (
-                                    <div className="w-full h-full bg-neutral-700 flex items-center justify-center text-neutral-500">
-                                      <ImageOff className="w-10 h-10 opacity-60" />
-                                    </div>
-                                  )}
-
-                                  {enableHover && (
-                                  <RecommendationHoverIndicator
-                                    favorite={colIsFavorite}
-                                    watchlist={colIsWatchlist}
-                                    userRating={colUserRating}
-                                    tmdbRating={m.vote_average}
-                                    imdbRating={colImdbRating}
-                                  />
-                                  )}
-                                </div>
-                              </Link>
-                            </SwiperSlide>
-                          );
-                        })}
-                      </DetailsArrowCarousel>
-                    ) : (
-                      <div className="mt-3 sm:mt-4 text-sm text-zinc-400">
-                        No hay datos de colección.
-                      </div>
-                    )}
-                  </section>
+                  <DetailsCollectionRow
+                    loading={collectionLoading}
+                    items={ladderCollectionItems}
+                    accountStates={recAccountStates}
+                    viewerStates={collectionViewerStates}
+                    imdbRatings={recImdbRatings}
+                    enableHover={pointerCardHoverEnabled}
+                    onPrefetchAccountState={prefetchRecAccountState}
+                    onPrefetchImdbRating={prefetchRecImdbRating}
+                    onOpen={sectionSheetOpener("collection")}
+                  />
                 </AnimatedSection>
               </section>
             )}
 
             {/* SECCIÓN: PREMIOS. Va después de Reparto → Recomendaciones →
-                Colección. Se había eliminado su render (el commit db0a685) pero
-                se dejaron intactos los datos (awardItems), los helpers y el
-                componente AwardCard, así que aquí solo se restaura el JSX.
-                Gate: mismos flags progresivos que el resto (aparece cuando la
-                Colección ya resolvió) + que existan premios que mostrar. */}
+                Colección, con los mismos flags progresivos que el resto
+                (aparece cuando la Colección ya resolvió) y solo si hay
+                premios que mostrar. */}
             {canRenderLowerPrioritySections && awardItems.length > 0 && (
               <section id="section-awards" ref={registerSection("awards")}>
                 <AnimatedSection delay={0.04}>
-                  <section className="mb-16 group/section">
-                    <SectionTitle
-                      title="Premios"
-                      icon={Trophy}
-                      onOpen={sectionSheetOpener("awards")}
-                    />
-
-                    <DetailsArrowCarousel
-                      spaceBetween={12}
-                      slidesPerView={3}
-                      breakpoints={{
-                        500: { slidesPerView: 3, spaceBetween: 14 },
-                        768: { slidesPerView: 4, spaceBetween: 16 },
-                        1024: { slidesPerView: 5, spaceBetween: 18 },
-                        1280: { slidesPerView: 6, spaceBetween: 20 },
-                      }}
-                      className="pb-8 !overflow-visible"
-                    >
-                      {awardItems.map((award, index) => {
-                        const previous = awardItems[index - 1] || null;
-                        const startsNominations =
-                          award?.result === "nominee" &&
-                          previous?.result === "winner";
-
-                        return (
-                          <SwiperSlide key={award.id}>
-                            <div
-                              className={
-                                startsNominations
-                                  ? "relative before:absolute before:-left-2.5 before:top-3 before:bottom-3 before:w-px before:bg-white/10"
-                                  : ""
-                              }
-                            >
-                              <AwardCard
-                                item={award}
-                                enableHover={pointerCardHoverEnabled}
-                              />
-                            </div>
-                          </SwiperSlide>
-                        );
-                      })}
-                    </DetailsArrowCarousel>
-                  </section>
+                  <DetailsAwardsRow
+                    items={awardItems}
+                    enableHover={pointerCardHoverEnabled}
+                    onOpen={sectionSheetOpener("awards")}
+                  />
                 </AnimatedSection>
               </section>
             )}
@@ -12273,37 +11954,3 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
     </div>
   );
 }
-
-// =============================================================================
-// Componente auxiliar: UsersIconComponent
-// =============================================================================
-/**
- * Componente de icono SVG personalizado para representar el reparto/usuarios
- *
- * Este icono se utiliza en la interfaz para mostrar secciones relacionadas
- * con el elenco y equipo del contenido.
- *
- * @param {Object} props - Propiedades del componente
- * @param {number} [props.size=24] - Tamaño del icono en píxeles
- * @param {string} [props.className] - Clases CSS adicionales para estilizar el icono
- * @returns {JSX.Element} Elemento SVG del icono de usuarios
- */
-const UsersIconComponent = ({ size = 24, className }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-    <circle cx="9" cy="7" r="4" />
-    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-  </svg>
-);

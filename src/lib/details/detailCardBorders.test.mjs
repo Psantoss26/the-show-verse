@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 const detailsClient = readFileSync(
   new URL("../../components/DetailsClient.jsx", import.meta.url),
   "utf8",
 );
+// Filas de tarjetas de la ficha que viven fuera de DetailsClient (Reparto,
+// Recomendaciones, Colección y Premios).
+const sectionsDir = new URL("../../components/details/sections/", import.meta.url);
+const sectionsSource = readdirSync(sectionsDir)
+  .filter((name) => name.endsWith(".jsx"))
+  .map((name) => readFileSync(new URL(name, sectionsDir), "utf8"))
+  .join("\n");
+const castRowSource = readFileSync(new URL("DetailsCastRow.jsx", sectionsDir), "utf8");
 // `AwardCard` se mudó a `@/components/details/AwardCard` para que la ficha de
 // TELÉFONO del DetailModal use la MISMA tarjeta en vez de una copia. Lo que
 // vigila este test —que los premios conserven su elevación al hacer hover—
@@ -17,6 +25,7 @@ const awardCardSource = readFileSync(
 
 test("las tarjetas de las secciones no dibujan contornos al hacer hover", () => {
   assert.doesNotMatch(detailsClient, /hover:after:shadow-\[inset/);
+  assert.doesNotMatch(sectionsSource, /hover:after:shadow-\[inset/);
 });
 
 test("la imagen seleccionada conserva su indicador verde", () => {
@@ -90,9 +99,9 @@ test("reparto e invitados del episodio y episodios de la temporada: el hover de 
   for (const source of [episodeClient, seasonClient]) {
     assert.doesNotMatch(source, /hover:after:shadow-\[inset/);
   }
-  // Mismas tarjetas de persona que «Reparto Principal» de DetailsClient.
+  // Mismas tarjetas de persona que «Reparto Principal» de la ficha.
   const personCard =
     'className="block group relative bg-zinc-900 rounded-card overflow-hidden shadow-md lg:hover:shadow-yellow-900/20 transition-all duration-300"';
-  assert.ok(detailsClient.includes(personCard));
+  assert.ok(castRowSource.includes(personCard));
   assert.equal(episodeClient.split(personCard).length - 1, 2);
 });
