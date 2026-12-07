@@ -90,15 +90,8 @@ function matches(query, ...values) {
 
 const serverSnapshot = () => null;
 
-/** Abre (`id`) o cierra (`null`) la vista lateral de una sección. */
-export function openSectionSheet(store, id) {
-  store?.set(SECTIONS[id] ? id : null);
-}
-
-/** ¿Tiene vista lateral la sección `id`? */
-export function hasSectionSheet(id) {
-  return Boolean(SECTIONS[id]);
-}
+// Viven en un módulo ligero para abrir vistas sin cargar este (va en diferido).
+export { hasSectionSheet, openSectionSheet } from "@/lib/details/sectionSheetIds";
 
 export default function DetailsSectionSheets({ store, data }) {
   const openId = useSyncExternalStore(store.subscribe, store.get, serverSnapshot);

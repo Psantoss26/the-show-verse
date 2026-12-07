@@ -22,6 +22,8 @@ Forma parte de [[app-router-pages]].
 
 Final de la ficha, la temporada y el episodio: el contenedor de las secciones lleva `sv-trim-end` (`globals.css`), que anula el margen inferior de la última sección (su envoltorio, `AnimatedSection` y la sección). Al llegar abajo del todo solo queda el `pb-8` (`lg:pb-12`) del contenedor, más el hueco del navbar inferior en el móvil; las demás secciones conservan su separación.
 
+Carga diferida de la ficha: los modales (tráiler, soundtrack, valoraciones por episodio, comentario de Trakt, enlaces externos y plataformas, añadir a lista, historial de vistos y episodios vistos) y las vistas laterales de sección no van en el JS inicial de `/details/[type]/[id]`. `DetailsClient` los importa de `details/lazyDetailsModals.jsx` con sus mismos nombres: cada uno es un `next/dynamic` sin SSR que se monta la primera vez que se abre y luego sigue montado (así la salida y las siguientes entradas animan igual), y `preloadDetailsModals()` pide sus chunks en reposo, de uno en uno, al montar la ficha. Los títulos de sección abren su vista con `openSectionSheet`/`hasSectionSheet` de `lib/details/sectionSheetIds.js`, que no arrastra el módulo de las vistas (`sectionSheet/DetailsSectionSheets` las re-exporta para sus otros importadores); un test comprueba que los ids coinciden con sus `SECTIONS`.
+
 ## Relacionado
 - [[app-router-pages]]
 - [[Features]]

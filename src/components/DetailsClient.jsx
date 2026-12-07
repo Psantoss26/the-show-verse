@@ -57,7 +57,6 @@ import StreamingProviderLogo from "@/components/details/StreamingProviderLogo";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 // -- Componentes internos del proyecto --
-import EpisodeRatingsModal from "@/components/details/EpisodeRatingsModal";
 import {
   fetchArtworkOverride,
   fetchCommunityArtwork,
@@ -154,10 +153,19 @@ import LiquidButton from "@/components/LiquidButton";
 // -- Autenticacion y APIs de cuenta (TMDb) --
 import { useAuth } from "@/context/AuthContext";
 import TraktCommentCard from "@/components/details/TraktCommentCard";
-import DetailsSectionSheets, {
-  hasSectionSheet,
-  openSectionSheet,
-} from "@/components/details/sectionSheet/DetailsSectionSheets";
+import {
+  AddToListModal,
+  DetailsSectionSheets,
+  EpisodeRatingsModal,
+  ExternalLinksModal,
+  SoundtrackModal,
+  TraktCommentModal,
+  TraktEpisodesWatchedModal,
+  TraktWatchedModal,
+  VideoModal,
+  preloadDetailsModals,
+} from "@/components/details/lazyDetailsModals";
+import { hasSectionSheet, openSectionSheet } from "@/lib/details/sectionSheetIds";
 import { getSoundtrackSourceBadge } from "@/lib/details/soundtrackSource";
 import {
   titleStateKey,
@@ -202,8 +210,6 @@ import { fetchTmdbAwards } from "@/lib/api/tmdbAwards";
 import { formatDashboardAwards } from "@/lib/details/awardsText";
 import StarRating from "./StarRating"; // Componente de puntuacion con estrellas
 import TraktWatchedControl from "@/components/trakt/TraktWatchedControl"; // Boton de marcar visto en Trakt
-import TraktWatchedModal from "@/components/trakt/TraktWatchedModal"; // Modal de historial de visionados
-import TraktEpisodesWatchedModal from "@/components/trakt/TraktEpisodesWatchedModal"; // Modal de episodios vistos
 import { useTraktEpisodesWatched } from "@/lib/hooks/useTraktEpisodesWatched";
 import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
@@ -344,9 +350,6 @@ import DetailActionsRow, { DETAIL_ACTION_DESKTOP_SIZE_CLASS } from "@/components
 
 
 // -- Modales del componente --
-import AddToListModal from "@/components/details/AddToListModal";
-import VideoModal from "@/components/details/VideoModal";
-import SoundtrackModal from "@/components/details/SoundtrackModal";
 import useAmbientSoundtrack from "@/lib/details/useAmbientSoundtrack";
 import { isSoundtrackAutoplayOn, withSoundtrackAutoplay } from "@/lib/soundtrack/autoplayPreference";
 import { getPhoneScores, phoneScoresFor } from "@/lib/ui/phoneScoreboardScores";
@@ -356,9 +359,7 @@ import {
   trackCollectionKeys,
   withSoundtrackFeedback,
 } from "@/lib/soundtrack/soundtrackFeedback";
-import TraktCommentModal from "@/components/details/TraktCommentModal";
 import PosterStack from "@/components/details/PosterStack";
-import ExternalLinksModal from "@/components/details/ExternalLinksModal";
 import SeasonsSection from "@/components/details/SeasonsSection";
 import { buildArtworkSheetTabs } from "@/lib/details/artworkSheetTabs";
 import CardPosterImage from "@/components/CardPosterImage";
@@ -8631,6 +8632,9 @@ export default function DetailsClient({
   // Qué sección está abierta vive fuera del estado de la ficha: abrirla o
   // cerrarla no vuelve a pintar la ficha entera.
   const sectionSheetStore = useMemo(() => createValueStore(null), []);
+  // Modales y vistas laterales van en diferido (lazyDetailsModals): se piden
+  // en reposo para que abrirlos no espere a la red.
+  useEffect(() => preloadDetailsModals(), []);
   const sectionSheetOpener = useCallback(
     (sectionId) => () => openSectionSheet(sectionSheetStore, sectionId),
     [sectionSheetStore],
