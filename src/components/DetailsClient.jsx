@@ -158,15 +158,6 @@ import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { linksWithoutVisibleScores, visibleScoreSources } from "@/lib/details/scoreboardLinks";
 import { SHARED_CHIP_GLASS_BLUR, SHARED_GLASS_FULL_FILTER } from "@/lib/ui/sharedGlassBlur";
-// -- API client de Trakt: estado, visionados, ratings, comentarios, listas, temporadas --
-import {
-  traktSetWatched,
-  traktAddWatchPlay,
-  traktUpdateWatchPlay,
-  traktRemoveWatchPlay,
-  traktSetRating,
-  invalidateTraktGetCache,
-} from "@/lib/api/traktClient";
 
 // Menu lateral/sticky de navegacion por secciones
 import { StickySectionMenu } from "./DetailsSectionMenu";
@@ -230,7 +221,6 @@ import {
 import {
   hasResolvedTraktBootstrap,
   hasMeaningfulTraktSnapshot,
-  normalizeTraktHistoryEntries,
   buildTraktStateFromHistory,
 } from "@/lib/details/traktStatus";
 import { getSeasonNumber, toRatingNumber } from "@/lib/details/seasonNumbers";
@@ -288,6 +278,7 @@ import { useTraktCommunity } from "@/components/details/hooks/useTraktCommunity"
 import { useStreamingAvailability } from "@/components/details/hooks/useStreamingAvailability";
 import { useArtworkSelection } from "@/components/details/hooks/useArtworkSelection";
 import { useTraktItemStatus } from "@/components/details/hooks/useTraktItemStatus";
+import { useTraktHistoryActions } from "@/components/details/hooks/useTraktHistoryActions";
 import { useTraktScoreboard } from "@/components/details/hooks/useTraktScoreboard";
 import { useTraktUsername } from "@/components/details/hooks/useTraktUsername";
 import ListCountPills from "@/components/lists/ListCountPills";
@@ -3113,244 +3104,28 @@ export default function DetailsClient({
     endpointType,
   ]);
 
-  // Alterna el estado de "visto" del contenido completo en Trakt
-  const toggleTraktWatched = async () => {
-    if (!trakt.connected || traktBusy) return;
-    setTraktBusy("watched");
-    try {
-      const next = !trakt.watched;
-      await traktSetWatched({
-        type: traktType,
-        tmdbId: id,
-        watched: next,
-        title,
-        posterPath: basePosterDisplayPath || data?.poster_path || null,
-      });
-      invalidateTraktGetCache({
-        tmdbId: id,
-        traktId: traktResolvedIdRef.current ?? undefined,
-      });
-      setTrakt((prev) => {
-        const optimisticHistory = next
-          ? normalizeTraktHistoryEntries([
-              {
-                id: `temp-${Date.now()}`,
-                watched_at: new Date().toISOString(),
-              },
-              ...(Array.isArray(prev.history) ? prev.history : []),
-            ])
-          : [];
-
-        return buildTraktStateFromHistory({
-          ...prev,
-          watched: next,
-          lastWatchedAt: next ? new Date().toISOString() : null,
-          plays: next ? optimisticHistory.length : 0,
-          history: optimisticHistory,
-        });
-      });
-      setTraktBusy("");
-      confirmMovieTraktStatusInBackground({
-        expectedWatched: next,
-        expectedHistoryEntries: next ? 1 : 0,
-      });
-    } finally {
-      setTraktBusy("");
-    }
-  };
-
-  const pickMutationHistoryId = (payload, fallback = null) => {
-    if (payload?.historyId != null) return payload.historyId;
-    if (payload?.id != null) return payload.id;
-    if (Array.isArray(payload?.ids) && payload.ids[0] != null) {
-      return payload.ids[0];
-    }
-    if (Array.isArray(payload?.result?.ids) && payload.result.ids[0] != null) {
-      return payload.result.ids[0];
-    }
-    return fallback;
-  };
-
-  // Agrega un nuevo visionado (play) con fecha especifica al historial de Trakt
-  const handleTraktAddPlay = async (yyyyMmDd) => {
-    if (!trakt.connected || traktBusy) return;
-    setTraktBusy("history");
-    try {
-      const optimisticIso = `${yyyyMmDd}T12:00:00.000Z`;
-      const prevHistoryLength = normalizeTraktHistoryEntries(
-        trakt.history,
-      ).length;
-      const result = await traktAddWatchPlay({
-        type: traktType,
-        tmdbId: id,
-        watchedAt: yyyyMmDd,
-        title,
-        posterPath: basePosterDisplayPath || data?.poster_path || null,
-      });
-      const optimisticId = pickMutationHistoryId(result, `temp-${Date.now()}`);
-      invalidateTraktGetCache({
-        tmdbId: id,
-        traktId: traktResolvedIdRef.current ?? undefined,
-      });
-      setTrakt((prev) =>
-        buildTraktStateFromHistory({
-          ...prev,
-          watched: true,
-          plays: prevHistoryLength + 1,
-          lastWatchedAt: optimisticIso,
-          history: [
-            {
-              id: optimisticId,
-              watched_at: optimisticIso,
-            },
-            ...(Array.isArray(prev.history) ? prev.history : []),
-          ],
-        }),
-      );
-      setTraktBusy("");
-      confirmMovieTraktStatusInBackground({
-        expectedWatched: true,
-        expectedHistoryEntries: prevHistoryLength + 1,
-      });
-    } finally {
-      setTraktBusy("");
-    }
-  };
-
-  // La entrada de "Continuar viendo" se gestionó desde el modal de historial:
-  // fuera el indicador de progreso y, si se dio por vista, el visionado nuevo
-  // entra en el historial igual que al añadirlo a mano.
-  const handleMovieProgressChange = (event) => {
-    setInProgressPct(null);
-    if (event?.type !== "completed") return;
-    const watchedAtIso = event.historyItem?.watchedAt || new Date().toISOString();
-    const prevHistoryLength = normalizeTraktHistoryEntries(trakt.history).length;
-    invalidateTraktGetCache({
-      tmdbId: id,
-      traktId: traktResolvedIdRef.current ?? undefined,
-    });
-    setTrakt((prev) =>
-      buildTraktStateFromHistory({
-        ...prev,
-        watched: true,
-        plays: prevHistoryLength + 1,
-        lastWatchedAt: watchedAtIso,
-        history: [
-          { id: event.historyItem?.id ?? `temp-${Date.now()}`, watched_at: watchedAtIso },
-          ...(Array.isArray(prev.history) ? prev.history : []),
-        ],
-      }),
-    );
-    confirmMovieTraktStatusInBackground({
-      expectedWatched: true,
-      expectedHistoryEntries: prevHistoryLength + 1,
-    });
-  };
-
-  // Actualiza la fecha de un visionado existente en el historial de Trakt
-  const handleTraktUpdatePlay = async (historyId, yyyyMmDd) => {
-    if (!trakt.connected || traktBusy) return;
-    setTraktBusy("history");
-    try {
-      const optimisticIso = `${yyyyMmDd}T12:00:00.000Z`;
-      const prevHistoryLength = normalizeTraktHistoryEntries(
-        trakt.history,
-      ).length;
-      const result = await traktUpdateWatchPlay({
-        type: traktType,
-        tmdbId: id,
-        historyId,
-        watchedAt: yyyyMmDd,
-        title,
-        posterPath: basePosterDisplayPath || data?.poster_path || null,
-      });
-      const nextHistoryId = pickMutationHistoryId(result, historyId);
-      invalidateTraktGetCache({
-        tmdbId: id,
-        traktId: traktResolvedIdRef.current ?? undefined,
-      });
-      setTrakt((prev) =>
-        buildTraktStateFromHistory({
-          ...prev,
-          plays: prevHistoryLength,
-          history: normalizeTraktHistoryEntries(prev.history).map((entry) =>
-            String(entry.id) === String(historyId)
-              ? {
-                  ...entry,
-                  id: nextHistoryId,
-                  watched_at: optimisticIso,
-                  watchedAt: optimisticIso,
-                }
-              : entry,
-          ),
-        }),
-      );
-      setTraktBusy("");
-      confirmMovieTraktStatusInBackground({
-        expectedWatched: true,
-        expectedHistoryEntries: Math.max(1, prevHistoryLength),
-      });
-    } finally {
-      setTraktBusy("");
-    }
-  };
-
-  // Elimina un visionado del historial de Trakt por su historyId
-  const handleTraktRemovePlay = async (historyId) => {
-    if (!trakt.connected || traktBusy) return;
-    setTraktBusy("history");
-    try {
-      const prevHistoryLength = normalizeTraktHistoryEntries(
-        trakt.history,
-      ).length;
-      const expectedHistoryLength = Math.max(0, prevHistoryLength - 1);
-      await traktRemoveWatchPlay({ historyId });
-      invalidateTraktGetCache({
-        tmdbId: id,
-        traktId: traktResolvedIdRef.current ?? undefined,
-      });
-      setTrakt((prev) =>
-        buildTraktStateFromHistory({
-          ...prev,
-          plays: expectedHistoryLength,
-          history: normalizeTraktHistoryEntries(prev.history).filter(
-            (entry) => String(entry.id) !== String(historyId),
-          ),
-        }),
-      );
-      setTraktBusy("");
-      confirmMovieTraktStatusInBackground({
-        expectedWatched: expectedHistoryLength > 0,
-        expectedHistoryEntries: expectedHistoryLength,
-      });
-    } finally {
-      setTraktBusy("");
-    }
-  };
-
-  // Establece o elimina la puntuacion del usuario en Trakt de forma segura
-  const setTraktRatingSafe = async (valueOrNull) => {
-    if (!trakt.connected || traktBusy) return;
-    setTraktBusy("rating");
-    try {
-      await traktSetRating({
-        type: traktType, // 'movie' | 'show'
-        ids: {
-          tmdb: Number(id),
-          ...(trakt.traktId != null ? { trakt: Number(trakt.traktId) } : {}),
-        },
-        tmdbId: Number(id),
-        traktId: trakt.traktId != null ? Number(trakt.traktId) : undefined,
-        rating: valueOrNull, // puede ser number o null
-      });
-      setTrakt((p) => ({
-        ...p,
-        rating: valueOrNull == null ? null : Number(valueOrNull),
-      }));
-    } finally {
-      setTraktBusy("");
-    }
-  };
+  // Marcar visto, visionados del historial y puntuación en Trakt
+  // (ver useTraktHistoryActions).
+  const {
+    toggleTraktWatched,
+    handleTraktAddPlay,
+    handleMovieProgressChange,
+    handleTraktUpdatePlay,
+    handleTraktRemovePlay,
+    setTraktRatingSafe,
+  } = useTraktHistoryActions({
+    trakt,
+    setTrakt,
+    traktBusy,
+    setTraktBusy,
+    traktType,
+    id,
+    title,
+    posterPath: basePosterDisplayPath || data?.poster_path || null,
+    traktResolvedIdRef,
+    confirmMovieTraktStatusInBackground,
+    setInProgressPct,
+  });
 
   // =====================================================================
   // COLECCION DE PELICULAS
