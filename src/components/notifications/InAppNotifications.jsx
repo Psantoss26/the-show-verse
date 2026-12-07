@@ -37,9 +37,10 @@ import {
 import OptimizedImage from "@/components/OptimizedImage";
 import { useAuth } from "@/context/AuthContext";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
-import { isStackSwipe, orderToastStack } from "@/lib/notifications/toastStack";
+import { orderToastStack, toastSwipeAction } from "@/lib/notifications/toastStack";
 import {
   ALERTS_LOADED_EVENT,
+  ALERTS_MENU_EVENT,
   ALERTS_REFRESH_EVENT,
   alertHref,
   alertLook,
@@ -129,12 +130,14 @@ function posterSrc(toast) {
 const STACK_PEEK = 2;
 const STACK_STEP_PX = 9;
 
-function Toast({ toast, onClose, onOpen, stacked = false, depth = 0, onCycle }) {
+function Toast({ toast, onClose, onDismiss, onOpen, stacked = false, depth = 0, canCycle = false, onCycle }) {
   const reduceMotion = useReducedMotion();
   const [hoverPaused, setHoverPaused] = useState(false);
   // En la pila solo corre el tiempo del de delante; los de atrás esperan su turno.
   const paused = hoverPaused || (stacked && depth > 0);
   const remainingRef = useRef(VISIBLE_MS);
+  // Tras arrastrar, el clic que suelta el dedo no abre el aviso.
+  const draggedRef = useRef(false);
 
   // Se cierra solo; al pasar el ratón o enfocarlo se detiene y luego sigue
   // desde donde iba (la barra inferior se detiene con él).
@@ -216,25 +219,50 @@ function Toast({ toast, onClose, onOpen, stacked = false, depth = 0, onCycle }) 
     x: 0,
   };
 
+  // GESTOS (dedo o ratón): en horizontal se descarta hacia ese lado; en
+  // vertical, con varios avisos apilados, se pasa al siguiente (arriba) o se
+  // vuelve al anterior (abajo). Solo se arrastra el de delante de la pila.
+  const draggable = !behind;
   return (
     <motion.li
       layout={!reduceMotion && !stacked}
       initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.97 }}
       animate={stacked ? stackedPose : { opacity: 1, y: 0, scale: 1, x: 0 }}
-      exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 32, scale: 0.97 }}
+      // La salida sigue el lado del gesto (`custom` de AnimatePresence); sin
+      // gesto (tiempo agotado, botón ×) sale hacia la derecha como siempre.
+      variants={{
+        exit: (dir) => (reduceMotion ? { opacity: 0 } : { opacity: 0, x: (dir || 0) * 420 || 32, scale: 0.97 }),
+      }}
+      exit="exit"
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      // Pila: el de delante se desliza a los lados para pasar al siguiente.
-      drag={stacked && depth === 0 ? "x" : false}
+      drag={draggable ? (canCycle ? true : "x") : false}
+      dragDirectionLock
       dragSnapToOrigin
       dragElastic={0.5}
-      dragConstraints={{ left: 0, right: 0 }}
+      dragConstraints={{ left: 0, right: 0, top: 0, bottom: 0 }}
+      onDragStart={() => {
+        draggedRef.current = true;
+      }}
       onDragEnd={(_, info) => {
-        if (isStackSwipe({ x: info.offset.x, velocityX: info.velocity.x })) onCycle?.();
+        window.setTimeout(() => {
+          draggedRef.current = false;
+        }, 0);
+        const action = toastSwipeAction(
+          { x: info.offset.x, y: info.offset.y, velocityX: info.velocity.x, velocityY: info.velocity.y },
+          { canCycle },
+        );
+        if (action === "dismiss") onDismiss(toast.id, info.offset.x + info.velocity.x * 0.1 < 0 ? -1 : 1);
+        else if (action) onCycle?.(action === "next" ? 1 : -1);
+      }}
+      onClickCapture={(event) => {
+        if (!draggedRef.current) return;
+        event.preventDefault();
+        event.stopPropagation();
       }}
       style={
         stacked
-          ? { zIndex: 10 - depth, touchAction: "pan-y", transformOrigin: "50% 0%" }
-          : undefined
+          ? { zIndex: 10 - depth, touchAction: "none", transformOrigin: "50% 0%" }
+          : { touchAction: "pan-y" }
       }
       aria-hidden={behind ? true : undefined}
       inert={behind ? true : undefined}
@@ -300,6 +328,11 @@ export default function InAppNotifications() {
   // Móvil (<768px): varios avisos se apilan en uno y se deslizan.
   const [isMobile, setIsMobile] = useState(false);
   const [stackOffset, setStackOffset] = useState(0);
+  // Lado hacia el que sale el último aviso descartado con el dedo (-1, 1) o 0.
+  const [exitDir, setExitDir] = useState(0);
+  // Campana abierta: los avisos se quitan y no entran nuevos (lo que llegue ya
+  // se ve en el desplegable).
+  const menuOpenRef = useRef(false);
   const containerRef = useRef(null);
   // Alertas ya enseñadas (por push o por la campana) en esta sesión de la página.
   const shownRef = useRef(new Set());
@@ -308,6 +341,7 @@ export default function InAppNotifications() {
   const openedAtRef = useRef(new Date().toISOString());
 
   const push = useCallback((incoming) => {
+    if (menuOpenRef.current) return;
     toastSeq += 1;
     const toast = { ...incoming, id: `t${toastSeq}` };
     // Mismo `key`: el aviso nuevo sustituye al anterior en vez de apilarse.
@@ -342,10 +376,28 @@ export default function InAppNotifications() {
     setStackOffset(0);
   }, [toasts.length]);
 
-  const cycle = useCallback(() => setStackOffset((o) => o + 1), []);
+  const cycle = useCallback((step = 1) => setStackOffset((o) => o + step), []);
 
   const close = useCallback((id) => {
+    setExitDir(0);
     setToasts((current) => current.filter((t) => t.id !== id));
+  }, []);
+
+  const dismiss = useCallback((id, dir) => {
+    setExitDir(dir);
+    setToasts((current) => current.filter((t) => t.id !== id));
+  }, []);
+
+  // Abrir el desplegable de la campana oculta las emergentes (AlertsMenu avisa
+  // con ALERTS_MENU_EVENT). Las alertas ya están en el desplegable.
+  useEffect(() => {
+    const onMenu = (event) => {
+      const isOpen = Boolean(event.detail?.open);
+      menuOpenRef.current = isOpen;
+      if (isOpen) setToasts([]);
+    };
+    window.addEventListener(ALERTS_MENU_EVENT, onMenu);
+    return () => window.removeEventListener(ALERTS_MENU_EVENT, onMenu);
   }, []);
 
   const open = useCallback(
@@ -494,15 +546,17 @@ export default function InAppNotifications() {
         // Hueco para lo que asoma por debajo del aviso de delante.
         style={stacked ? { paddingBottom: peek * STACK_STEP_PX, "--sv-stack-peek": `${peek * STACK_STEP_PX}px` } : undefined}
       >
-        <AnimatePresence initial={false}>
+        <AnimatePresence initial={false} custom={exitDir}>
           {ordered.map((toast, index) => (
             <Toast
               key={toast.id}
               toast={toast}
               onClose={close}
+              onDismiss={dismiss}
               onOpen={open}
               stacked={stacked}
               depth={stacked ? index : 0}
+              canCycle={stacked}
               onCycle={cycle}
             />
           ))}
@@ -510,7 +564,7 @@ export default function InAppNotifications() {
       </ol>
       {stacked ? (
         <p className="sr-only">
-          {toasts.length} avisos apilados. Desliza el de delante para ver el siguiente.
+          {toasts.length} avisos apilados. Desliza el de delante hacia arriba o hacia abajo para cambiar de aviso, o a un lado para quitarlo.
         </p>
       ) : null}
     </section>

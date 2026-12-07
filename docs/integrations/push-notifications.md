@@ -23,9 +23,20 @@ Todas las ventanas emergentes usan el mismo diseño liquid glass
 
 **Móvil (< 768 px):** con dos o más avisos a la vez se apilan: el más reciente
 va delante y hasta dos más asoman detrás (escalados y desplazados). Deslizar el
-de delante a un lado lo manda al fondo y deja ver el siguiente; solo corre el
-temporizador del que está delante. El orden sale de `orderToastStack` en
-`src/lib/notifications/toastStack.js`. Desde 768 px siguen en columna.
+de delante hacia arriba lo manda al fondo y deja ver el siguiente; hacia abajo
+vuelve el último que se pasó. Solo corre el temporizador del que está delante.
+Desde 768 px siguen en columna.
+
+**Gestos (dedo o ratón, todos los tamaños):** deslizar un aviso a un lado lo
+descarta y sale por ese lado. El gesto vertical solo cambia de aviso cuando
+están apilados. Qué hace cada gesto lo decide `toastSwipeAction` y el orden de
+la pila `orderToastStack`, los dos en `src/lib/notifications/toastStack.js`.
+
+**Campana abierta:** al abrir el desplegable de alertas (`AlertsMenu`) se
+quitan las emergentes, y mientras siga abierto no entra ninguna nueva: lo que
+llegue ya se ve en el desplegable y no reaparece al cerrarlo. La campana lo
+avisa con el evento de ventana `tsv:alerts-menu` (`ALERTS_MENU_EVENT`,
+`detail.open`).
 
 ## Flujo
 

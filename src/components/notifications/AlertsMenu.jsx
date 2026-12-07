@@ -30,6 +30,7 @@ import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { useTranslation } from "@/lib/i18n";
 import {
   ALERTS_LOADED_EVENT,
+  ALERTS_MENU_EVENT,
   ALERTS_REFRESH_EVENT,
   addDismissed,
   alertHref,
@@ -509,6 +510,16 @@ export default function AlertsMenu({
   };
 
   const close = useCallback(() => setOpen(false), []);
+
+  // Con el desplegable abierto se ocultan las ventanas emergentes
+  // (InAppNotifications); al cerrarlo (o desmontarse abierto) vuelven a entrar.
+  useEffect(() => {
+    if (!open) return undefined;
+    const announce = (value) =>
+      window.dispatchEvent(new CustomEvent(ALERTS_MENU_EVENT, { detail: { open: value } }));
+    announce(true);
+    return () => announce(false);
+  }, [open]);
 
   // Cierre al pulsar fuera y con Escape, como el desplegable de Perfil. El panel
   // va por portal, así que se comprueban los dos refs.

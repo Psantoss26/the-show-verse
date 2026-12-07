@@ -11,6 +11,9 @@ const PREFIX = "showverse:alerts";
 // de refresco.
 export const ALERTS_LOADED_EVENT = "tsv:alerts-loaded";
 export const ALERTS_REFRESH_EVENT = "tsv:alerts-refresh";
+// La campana abre o cierra su desplegable (`detail.open`): con él abierto no
+// se enseñan ventanas emergentes.
+export const ALERTS_MENU_EVENT = "tsv:alerts-menu";
 
 export const alertsLastSeenKey = (accountId) => `${PREFIX}:lastSeen:${accountId}`;
 export const alertsDismissedKey = (accountId) => `${PREFIX}:dismissed:${accountId}`;
