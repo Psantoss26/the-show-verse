@@ -220,7 +220,6 @@ import {
 } from "@/lib/details/runtime";
 import {
   hasResolvedTraktBootstrap,
-  hasMeaningfulTraktSnapshot,
   buildTraktStateFromHistory,
 } from "@/lib/details/traktStatus";
 import { getSeasonNumber, toRatingNumber } from "@/lib/details/seasonNumbers";
@@ -279,6 +278,7 @@ import { useStreamingAvailability } from "@/components/details/hooks/useStreamin
 import { useArtworkSelection } from "@/components/details/hooks/useArtworkSelection";
 import { useTraktItemStatus } from "@/components/details/hooks/useTraktItemStatus";
 import { useTraktHistoryActions } from "@/components/details/hooks/useTraktHistoryActions";
+import { useTraktStatusSync } from "@/components/details/hooks/useTraktStatusSync";
 import { useTraktScoreboard } from "@/components/details/hooks/useTraktScoreboard";
 import { useTraktUsername } from "@/components/details/hooks/useTraktUsername";
 import ListCountPills from "@/components/lists/ListCountPills";
@@ -2467,7 +2467,6 @@ export default function DetailsClient({
   const traktUsername = useTraktUsername(backSnapshot, trakt.connected);
 
   const scoreboardLookupTraktId = trakt?.traktId ?? initialTraktId ?? null;
-  const traktBackgroundSyncAtRef = useRef(0);
   const traktResolvedIdRef = useRef(initialTraktId ?? null);
 
   useEffect(() => {
@@ -2713,396 +2712,46 @@ export default function DetailsClient({
     setTraktDeferredReady,
   });
 
-  // Resetear estados de Trakt al cambiar de contenido e hidratar caché local
-  useLayoutEffect(() => {
-    const nextTrakt = buildInitialTraktState();
-    let nextWatchedBySeason = initialWatchedBySeason;
-    let nextWatchedBySeasonLoaded = hasInitialShowWatched;
-    let hydratedStatus = false;
-    let hydratedShowWatched = false;
-
-    if (typeof window !== "undefined") {
-      if (!hasInitialTraktStatus) {
-        try {
-          const cachedStatusRaw = window.localStorage.getItem(
-            traktStatusStorageKey,
-          );
-          const cachedStatus = cachedStatusRaw
-            ? JSON.parse(cachedStatusRaw)
-            : null;
-
-          if (cachedStatus && typeof cachedStatus.connected === "boolean") {
-            const normalizedCachedStatus = buildTraktStateFromHistory({
-              watched: !!cachedStatus.watched,
-              plays: Number(cachedStatus.plays || 0),
-              lastWatchedAt: cachedStatus.lastWatchedAt || null,
-              history: Array.isArray(cachedStatus.history)
-                ? cachedStatus.history
-                : [],
-            });
-            nextTrakt.loading = false;
-            nextTrakt.connected = !!cachedStatus.connected;
-            nextTrakt.found = !!cachedStatus.found;
-            nextTrakt.traktId = cachedStatus.traktId ?? null;
-            nextTrakt.traktUrl = cachedStatus.traktUrl || null;
-            nextTrakt.watched = !!normalizedCachedStatus.watched;
-            nextTrakt.plays = Number(normalizedCachedStatus.plays || 0);
-            nextTrakt.lastWatchedAt =
-              normalizedCachedStatus.lastWatchedAt || null;
-            nextTrakt.rating =
-              typeof cachedStatus.rating === "number"
-                ? cachedStatus.rating
-                : null;
-            nextTrakt.favorite = !!cachedStatus.favorite;
-            nextTrakt.inWatchlist = !!cachedStatus.inWatchlist;
-            nextTrakt.progress = cachedStatus.progress || null;
-            nextTrakt.history = normalizedCachedStatus.history;
-            nextTrakt.error = "";
-            hydratedStatus = true;
-          }
-        } catch {}
-      }
-
-      if (endpointType === "tv" && !hasInitialShowWatched) {
-        try {
-          const cachedWatchedRaw = window.localStorage.getItem(
-            traktShowWatchedStorageKey,
-          );
-          const cachedWatched = cachedWatchedRaw
-            ? JSON.parse(cachedWatchedRaw)
-            : null;
-          const watchedBySeasonCached = cachedWatched?.watchedBySeason;
-
-          if (
-            watchedBySeasonCached &&
-            typeof watchedBySeasonCached === "object" &&
-            !Array.isArray(watchedBySeasonCached)
-          ) {
-            const cachedConnected =
-              typeof cachedWatched?.connected === "boolean"
-                ? cachedWatched.connected
-                : true;
-            const cachedFound =
-              typeof cachedWatched?.found === "boolean"
-                ? cachedWatched.found
-                : true;
-
-            nextWatchedBySeason = watchedBySeasonCached;
-            nextWatchedBySeasonLoaded = true;
-            hydratedShowWatched = true;
-            nextTrakt.loading = false;
-            nextTrakt.connected = cachedConnected;
-            nextTrakt.found = cachedFound;
-            nextTrakt.traktId = cachedWatched?.traktId ?? nextTrakt.traktId;
-
-            const hasAnyWatchedEpisode = Object.values(
-              watchedBySeasonCached,
-            ).some(
-              (episodes) => Array.isArray(episodes) && episodes.length > 0,
-            );
-
-            nextTrakt.watched = hasAnyWatchedEpisode;
-          }
-        } catch {}
-      }
-    }
-
-    setTrakt(nextTrakt);
-    setFavorite(!!nextTrakt.favorite);
-    setWatchlist(!!nextTrakt.inWatchlist);
-    setUserRating(
-      typeof nextTrakt.rating === "number" ? nextTrakt.rating : null,
-    );
-    setTraktWatchedOpen(false);
-    setTraktEpisodesOpen(false);
-    setEpisodeBusyKey("");
-    setTraktBusy("");
-    setActionStateReady(
-      hasInitialActionState || hydratedStatus || hydratedShowWatched,
-    );
-
-    setWatchedBySeason(nextWatchedBySeason);
-    // Mantenemos loaded=true al hidratar desde caché (antes se forzaba a false).
-    // Forzarlo a false desactivaba `preserveTvWatched`, así que el
-    // reloadTraktStatus({ force:true }) inicial sobrescribía `trakt.watched` con
-    // el valor "crudo" del item/status (false en series) y, justo después, la
-    // carga de episodios lo volvía a marcar → el parpadeo
-    // "marcado → desmarcado → marcado". Con loaded=true el % se muestra al
-    // instante y el estado visto se PRESERVA durante la recarga; la
-    // revalidación de episodios sigue corriendo en 2º plano (efecto aparte).
-    setWatchedBySeasonLoaded(nextWatchedBySeasonLoaded);
-    // Sincronizamos los refs YA (no esperamos al efecto de sync) para que el
-    // reloadTraktStatus inicial vea watchedBySeasonLoadedRef=true y preserve el
-    // estado visto aunque su respuesta llegue muy rápido.
-    watchedBySeasonRef.current = nextWatchedBySeason;
-    watchedBySeasonLoadedRef.current = nextWatchedBySeasonLoaded;
-    setHasCachedTraktStatus(hydratedStatus);
-    setHasCachedShowWatched(hydratedShowWatched);
-  }, [
+  // Copia local, carga inicial, resincronización y apertura del historial de
+  // Trakt (ver useTraktStatusSync).
+  const { canOpenMovieTraktModalInstantly, handleOpenTraktWatched } = useTraktStatusSync({
     id,
+    type,
     endpointType,
+    trakt,
+    setTrakt,
+    traktBusy,
+    setTraktBusy,
     buildInitialTraktState,
     hasInitialActionState,
-    initialWatchedBySeason,
-    hasInitialShowWatched,
     hasInitialTraktStatus,
+    hasInitialShowWatched,
+    initialWatchedBySeason,
     traktStatusStorageKey,
     traktShowWatchedStorageKey,
-  ]);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    try {
-      if (trakt?.connected) {
-        window.localStorage.setItem(
-          traktStatusStorageKey,
-          JSON.stringify({
-            connected: !!trakt.connected,
-            found: !!trakt.found,
-            traktId: trakt.traktId ?? null,
-            traktUrl: trakt.traktUrl || null,
-            updatedAt: Date.now(),
-            watched: !!trakt.watched,
-            plays: Number(trakt.plays || 0),
-            lastWatchedAt: trakt.lastWatchedAt || null,
-            rating: typeof trakt.rating === "number" ? trakt.rating : null,
-            favorite: !!trakt.favorite,
-            inWatchlist: !!trakt.inWatchlist,
-            progress: trakt.progress || null,
-            history: Array.isArray(trakt.history) ? trakt.history : [],
-          }),
-        );
-      } else if (trakt?.loading === false) {
-        window.localStorage.removeItem(traktStatusStorageKey);
-      }
-    } catch {}
-  }, [trakt, traktStatusStorageKey]);
-
-  useEffect(() => {
-    if (typeof window === "undefined" || endpointType !== "tv") return;
-
-    try {
-      if (watchedBySeasonLoaded && trakt?.connected) {
-        window.localStorage.setItem(
-          traktShowWatchedStorageKey,
-          JSON.stringify({
-            connected: !!trakt.connected,
-            found: !!trakt.found,
-            traktId: trakt.traktId ?? null,
-            updatedAt: Date.now(),
-            watchedBySeason:
-              watchedBySeason && typeof watchedBySeason === "object"
-                ? watchedBySeason
-                : {},
-          }),
-        );
-      } else if (watchedBySeasonLoaded && !trakt?.connected) {
-        window.localStorage.removeItem(traktShowWatchedStorageKey);
-      }
-    } catch {}
-  }, [
-    endpointType,
+    hasCachedTraktStatus,
+    setHasCachedTraktStatus,
+    hasCachedShowWatched,
+    setHasCachedShowWatched,
     watchedBySeason,
+    setWatchedBySeason,
     watchedBySeasonLoaded,
-    trakt?.connected,
-    traktShowWatchedStorageKey,
-  ]);
-
-  // Recargar estado de Trakt al abrir el modal de historial con datos frescos
-  useEffect(() => {
-    if (!traktWatchedOpen) return;
-    if (endpointType === "movie") {
-      void loadTraktMovieWatched({ force: true });
-      return;
-    }
-    void reloadTraktStatus({ force: true });
-  }, [
+    setWatchedBySeasonLoaded,
+    watchedBySeasonRef,
+    watchedBySeasonLoadedRef,
     traktWatchedOpen,
-    endpointType,
-    loadTraktMovieWatched,
-    reloadTraktStatus,
-  ]);
-
-  // Carga inicial del estado de Trakt para el contenido actual
-  // (visto, rating, historial, watchlist, progreso)
-  useEffect(() => {
-    traktBackgroundSyncAtRef.current = Date.now();
-    const hasUsableInitialState =
-      hasInitialTraktStatus ||
-      hasCachedTraktStatus ||
-      (endpointType === "tv" && (hasInitialShowWatched || hasCachedShowWatched));
-
-    if (endpointType === "movie") {
-      void loadTraktMovieWatched({
-        background: hasUsableInitialState,
-        force: true,
-      });
-      return;
-    }
-
-    // force:true para obtener siempre datos frescos de Trakt en la carga inicial
-    void reloadTraktStatus({ background: hasUsableInitialState, force: true });
-  }, [
-    loadTraktMovieWatched,
-    reloadTraktStatus,
-    endpointType,
-    hasInitialTraktStatus,
-    hasCachedTraktStatus,
-    hasInitialShowWatched,
-    hasCachedShowWatched,
-  ]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const timers = [];
-    let ignoreFirstPageShow = true;
-    const syncNotBefore =
-      Date.now() +
-      (hasInitialTraktStatus ||
-      hasCachedTraktStatus ||
-      (endpointType === "tv" && (hasInitialShowWatched || hasCachedShowWatched))
-        ? 2500
-        : 0);
-
-    const syncTraktState = async ({ force = false } = {}) => {
-      const now = Date.now();
-      if (!force && now < syncNotBefore) return;
-      if (!force && now - traktBackgroundSyncAtRef.current < 2500) return;
-      traktBackgroundSyncAtRef.current = now;
-
-      if (endpointType === "movie") {
-        return loadTraktMovieWatched({ background: true, force });
-      }
-
-      const latest = await reloadTraktStatus({ background: true, force });
-      if (cancelled || !latest?.connected || type !== "tv") return;
-      await loadTraktShowWatched();
-    };
-
-    const handleVisibility = () => {
-      if (document.visibilityState === "visible") {
-        // Forzar recarga cuando el usuario vuelve a la pestaña
-        void syncTraktState({ force: true });
-      }
-    };
-    const handlePageShow = () => {
-      if (ignoreFirstPageShow) {
-        ignoreFirstPageShow = false;
-        return;
-      }
-      // Forzar recarga cuando el usuario navega de vuelta
-      void syncTraktState({ force: true });
-    };
-
-    const handleFocus = () => {
-      // Forzar recarga cuando el usuario enfoca la ventana
-      void syncTraktState({ force: true });
-    };
-
-    window.addEventListener("focus", handleFocus);
-    window.addEventListener("pageshow", handlePageShow);
-    document.addEventListener("visibilitychange", handleVisibility);
-
-    // Si el primer intento llegó antes de que Trakt refrescara la sesión,
-    // reintentamos una o dos veces sin exigir recarga manual.
-    if (
-      endpointType === "tv" &&
-      (trakt.loading ||
-        (!trakt.connected && !trakt.error) ||
-        (trakt.connected && !watchedBySeasonLoaded))
-    ) {
-      [900, 2200].forEach((delay) => {
-        const timer = window.setTimeout(() => {
-          void syncTraktState({ force: true });
-        }, delay);
-        timers.push(timer);
-      });
-    }
-
-    return () => {
-      cancelled = true;
-      timers.forEach((timer) => window.clearTimeout(timer));
-      window.removeEventListener("focus", handleFocus);
-      window.removeEventListener("pageshow", handlePageShow);
-      document.removeEventListener("visibilitychange", handleVisibility);
-    };
-  }, [
+    setTraktWatchedOpen,
+    setTraktEpisodesOpen,
+    setEpisodeBusyKey,
+    setActionStateReady,
+    setFavorite,
+    setWatchlist,
+    setUserRating,
     loadTraktMovieWatched,
     reloadTraktStatus,
     loadTraktShowWatched,
-    type,
-    endpointType,
-    trakt.loading,
-    trakt.connected,
-    trakt.error,
-    watchedBySeasonLoaded,
-    hasInitialTraktStatus,
-    hasCachedTraktStatus,
-    hasInitialShowWatched,
-    hasCachedShowWatched,
-  ]);
-
-  const canOpenMovieTraktModalInstantly = useMemo(() => {
-    if (endpointType !== "movie") return false;
-    if (!trakt?.connected) return false;
-    return (
-      hasInitialTraktStatus ||
-      hasCachedTraktStatus ||
-      hasMeaningfulTraktSnapshot(trakt)
-    );
-  }, [endpointType, trakt, hasInitialTraktStatus, hasCachedTraktStatus]);
-
-  const handleOpenTraktWatched = useCallback(async () => {
-    if (traktBusy) return;
-    const canOpenWhileLoading =
-      endpointType === "movie" && canOpenMovieTraktModalInstantly;
-    if (trakt.loading && !canOpenWhileLoading) return;
-
-    let connected = !!trakt.connected;
-    if (!connected) {
-      const latest =
-        endpointType === "movie"
-          ? await loadTraktMovieWatched({ force: true })
-          : await reloadTraktStatus({ force: true });
-      connected = !!latest?.connected;
-    }
-
-    if (!connected) {
-      window.location.assign(
-        `/login?next=/details/${type}/${id}`,
-      );
-      return;
-    }
-
-    if (endpointType === "movie") {
-      setTraktWatchedOpen(true);
-      // Forzar recarga completa para obtener datos frescos, evitando preservación de estado antiguo
-      void confirmMovieTraktStatus({ force: true });
-      return;
-    }
-
-    if (endpointType === "tv") {
-      if (!watchedBySeasonLoadedRef.current) {
-        await loadTraktShowWatched();
-      }
-      setTraktEpisodesOpen(true);
-    } else {
-      setTraktWatchedOpen(true);
-    }
-  }, [
-    trakt.loading,
-    traktBusy,
-    trakt.connected,
-    loadTraktMovieWatched,
-    reloadTraktStatus,
     confirmMovieTraktStatus,
-    canOpenMovieTraktModalInstantly,
-    loadTraktShowWatched,
-    type,
-    id,
-    endpointType,
-  ]);
+  });
 
   // Marcar visto, visionados del historial y puntuación en Trakt
   // (ver useTraktHistoryActions).
