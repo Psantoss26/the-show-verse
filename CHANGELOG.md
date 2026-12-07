@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha de película o serie (sin cambios visibles): dónde ver el título (plataformas de JustWatch con los cines y el servidor Plex, con sus cachés) sale de la ficha a un hook propio, y sus cálculos pasan a funciones con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): los indicadores de las tarjetas de Recomendaciones y Colección (favorito, pendiente y puntuación con sesión de TMDb, y la nota de IMDb, que se adelanta para las que están en Pendientes) salen de la ficha a un hook propio, con sus cálculos en un módulo con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): los créditos (director de la película, creadores de la serie y reparto de TMDb, con su carga cuando no vienen del servidor) salen de la ficha a un hook propio, y sus cálculos pasan a funciones con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): la carga del marcador de Trakt (nota, votos y estadísticas) y el nombre de usuario de Trakt salen de la ficha a hooks propios, y las decisiones sobre el estado de Trakt del título (cuándo conservar el anterior, cómo combinar la respuesta de serie o película y qué hacer ante un error) pasan a funciones con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)

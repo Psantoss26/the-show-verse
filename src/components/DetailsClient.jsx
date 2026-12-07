@@ -295,19 +295,10 @@ import StreamingHoverOverlay from "@/components/details/StreamingHoverOverlay";
 import DetailsMetaGenresRow, {
   getStatusLabel,
 } from "@/components/details/DetailsMetaGenresRow";
-import { pickPrimaryProvider } from "@/lib/streaming/platformWordmark";
 import { sendEmbeddedDetailsAction } from "@/lib/navigation/embeddedDetails";
-import {
-  createPlatformItem,
-  dedupeStreamingProviders,
-} from "@/lib/streaming/providers";
-import {
-  createCinemaPlatformItems,
-  resolveCinemaStatus,
-} from "@/lib/streaming/cinema";
-import { fetchStreamingAvailability } from "@/lib/streaming/streamingClient";
 import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
 import { useTraktCommunity } from "@/components/details/hooks/useTraktCommunity";
+import { useStreamingAvailability } from "@/components/details/hooks/useStreamingAvailability";
 import { useTraktScoreboard } from "@/components/details/hooks/useTraktScoreboard";
 import { useTraktUsername } from "@/components/details/hooks/useTraktUsername";
 import ListCountPills from "@/components/lists/ListCountPills";
@@ -804,16 +795,27 @@ export default function DetailsClient({
   const [imagesError, setImagesError] = useState("");
   const [activeImagesTab, setActiveImagesTab] = useState(() => restoredValue(backSnapshot, "activeImagesTab", "posters")); // "posters" | "backdrops" | "backgrounds"
 
-  // ====== PROVEEDORES DE STREAMING (JustWatch) ======
-  const [streamingProviders, setStreamingProviders] = useState(() => restoredValue(backSnapshot, "streamingProviders", [])); // Lista de servicios disponibles
-  const [providersLoading, setProvidersLoading] = useState(() => restoredValue(backSnapshot, "providersLoading", true));
-  const [justwatchUrl, setJustwatchUrl] = useState(() => restoredValue(backSnapshot, "justwatchUrl", null)); // URL directa a JustWatch
-  const [cinemaInfo, setCinemaInfo] = useState(() => restoredValue(backSnapshot, "cinemaInfo", null)); // Cines (JustWatch) + estreno en España
-
-  // ====== INTEGRACION CON PLEX ======
-  const [plexAvailable, setPlexAvailable] = useState(() => restoredValue(backSnapshot, "plexAvailable", false)); // Contenido disponible en Plex local
-  const [plexUrl, setPlexUrl] = useState(() => restoredValue(backSnapshot, "plexUrl", null)); // URL para abrir en Plex (web/app)
-  const [plexLoading, setPlexLoading] = useState(() => restoredValue(backSnapshot, "plexLoading", true));
+  // ====== DÓNDE VER: JustWatch, cines y Plex ======
+  const {
+    streamingProviders,
+    providersLoading,
+    justwatchUrl,
+    cinemaInfo,
+    plexAvailable,
+    plexUrl,
+    plexLoading,
+    platformItems,
+    platformModalItems,
+    primaryStreamingProvider,
+  } = useStreamingAvailability({
+    backSnapshot,
+    type,
+    id,
+    endpointType,
+    title,
+    yearIso,
+    imdbId: data.imdb_id,
+  });
 
   // -- Refs y estado para scroll horizontal de la galeria de imagenes --
   const imagesScrollRef = useRef(null);
@@ -5040,277 +5042,6 @@ export default function DetailsClient({
     recAccountStates,
     recImdbRatings,
   });
-
-  // Cargar providers desde JustWatch con caché en sessionStorage
-  useEffect(() => {
-    if (!title || !id) return;
-
-    // v3: solo guarda respuestas frescas del servidor (ver streamingClient).
-    // La v2 pudo guardar copias del service worker o fallos de JustWatch como
-    // «sin plataformas»; cambiar la clave las descarta. Con cines la caché
-    // dura menos: la cartelera cambia cada semana.
-    const cacheKey = `streaming:v3:${endpointType}:${id}`;
-    const CACHE_TTL = 24 * 60 * 60 * 1000; // 24 horas
-    const CINEMA_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 horas
-
-    // Intentar cargar desde caché primero
-    const loadFromCache = () => {
-      try {
-        const cached = sessionStorage.getItem(cacheKey);
-        if (cached) {
-          const { providers, justwatchUrl, cinema, timestamp } = JSON.parse(cached);
-          const age = Date.now() - timestamp;
-
-          if (age < (cinema ? CINEMA_CACHE_TTL : CACHE_TTL)) {
-            setStreamingProviders(providers || []);
-            setJustwatchUrl(justwatchUrl || null);
-            setCinemaInfo(cinema || null);
-            setProvidersLoading(false);
-            return true;
-          }
-        }
-      } catch (error) {
-        console.error("Error loading providers from cache:", error);
-      }
-      return false;
-    };
-
-    // Si hay caché válido, usarlo y terminar
-    if (loadFromCache()) return;
-
-    let cancelled = false;
-
-    // Si no hay caché, hacer la petición
-    const fetchProviders = async () => {
-      setProvidersLoading(true);
-      try {
-        const params = new URLSearchParams({
-          title: title,
-          type: endpointType,
-        });
-
-        if (yearIso) {
-          params.append("year", yearIso);
-        }
-
-        if (data.imdb_id) {
-          params.append("imdbId", data.imdb_id);
-        }
-
-        params.append("tmdbId", id);
-
-        const { data: result, fresh } = await fetchStreamingAvailability(params);
-        if (cancelled) return;
-
-        if (result) {
-          const providers = result.providers || [];
-          const justwatchUrl = result.justwatchUrl || null;
-          const cinema = result.cinema || null;
-
-          setStreamingProviders(providers);
-          setJustwatchUrl(justwatchUrl);
-          setCinemaInfo(cinema);
-
-          // Guardar en caché, solo si es la respuesta real del servidor: una
-          // copia sin conexión se pinta pero no se guarda.
-          if (fresh) {
-            try {
-              sessionStorage.setItem(
-                cacheKey,
-                JSON.stringify({
-                  providers,
-                  justwatchUrl,
-                  cinema,
-                  timestamp: Date.now(),
-                }),
-              );
-            } catch (error) {
-              console.error("Error saving providers to cache:", error);
-            }
-          }
-        }
-      } catch (error) {
-        console.error("Error fetching streaming providers:", error);
-      } finally {
-        if (!cancelled) setProvidersLoading(false);
-      }
-    };
-
-    fetchProviders();
-    return () => {
-      cancelled = true;
-    };
-  }, [title, id, endpointType, yearIso, data.imdb_id]);
-
-  // ====== PLEX: Cargar disponibilidad desde servidor local ======
-  useEffect(() => {
-    if (!title || !id) return;
-
-    // Cambiar clave de caché para forzar recarga con nuevas URLs corregidas
-    const cacheKey = `plex-v13:${endpointType}:${id}`;
-    const CACHE_TTL = 7 * 24 * 60 * 60 * 1000; // 7 días (1 semana)
-
-    // Intentar cargar desde caché primero
-    const loadFromCache = () => {
-      try {
-        const cached = sessionStorage.getItem(cacheKey);
-        if (cached) {
-          const { available, plexUrl, timestamp } = JSON.parse(cached);
-          const age = Date.now() - timestamp;
-
-          if (age < CACHE_TTL) {
-            setPlexAvailable(available || false);
-            setPlexUrl(plexUrl || null);
-            setPlexLoading(false);
-            return true;
-          }
-        }
-      } catch (error) {
-        console.error("Error loading Plex from cache:", error);
-      }
-      return false;
-    };
-
-    // Si hay caché válido, usarlo y terminar
-    if (loadFromCache()) return;
-
-    // Si no hay caché, hacer la petición
-    const fetchPlex = async () => {
-      setPlexLoading(true);
-      try {
-        const params = new URLSearchParams({
-          title: title,
-          type: endpointType,
-          tmdbId: String(id), // <- NUEVO (para slug en Android)
-        });
-
-        if (yearIso) params.append("year", yearIso);
-        if (data.imdb_id) params.append("imdbId", data.imdb_id);
-
-        const response = await fetch(`/api/plex?${params.toString()}`);
-
-        if (response.ok) {
-          const result = await response.json();
-          const available = result.available || false;
-
-          const plexWebUrl = result.plexUrl || null;
-          const plexMobileUrl = result.plexMobileUrl || null; // preplay legacy
-          const plexMobileAltUrl = result.plexMobileAltUrl || null; // preplay alt
-          const plexMobileRawUrl = result.plexMobileRawUrl || null; // preplay raw key
-          const plexPlayUrl = result.plexPlayUrl || null; // play
-          const plexPlayLegacyUrl = result.plexPlayLegacyUrl || null; // play + metadataType
-          const plexPlayRawUrl = result.plexPlayRawUrl || null; // play raw key
-          const plexAndroidIntentUrl = result.plexAndroidIntentUrl || null; // intent preplay
-          const plexAndroidIntentPlayUrl =
-            result.plexAndroidIntentPlayUrl || null; // intent play
-          const plexUniversalUrl = result.plexUniversalUrl || null; // watch.plex.tv Universal Link
-          const plexSlugUrl = result.plexSlugUrl || null; // plex://movie|show/{slug} — ficha detalles
-          const plexAndroidSlugIntentUrl =
-            result.plexAndroidSlugIntentUrl || null; // intent slug Android
-
-          setPlexAvailable(available);
-
-          setPlexUrl({
-            web: plexWebUrl,
-            mobile: plexMobileUrl,
-            mobileAlt: plexMobileAltUrl,
-            mobileRaw: plexMobileRawUrl,
-            play: plexPlayUrl,
-            playLegacy: plexPlayLegacyUrl,
-            playRaw: plexPlayRawUrl,
-            androidIntent: plexAndroidIntentUrl,
-            androidIntentPlay: plexAndroidIntentPlayUrl,
-            universal: plexUniversalUrl,
-            slug: plexSlugUrl,
-            androidSlugIntent: plexAndroidSlugIntentUrl,
-          });
-
-          sessionStorage.setItem(
-            cacheKey,
-            JSON.stringify({
-              available,
-              plexUrl: {
-                web: plexWebUrl,
-                mobile: plexMobileUrl,
-                mobileAlt: plexMobileAltUrl,
-                mobileRaw: plexMobileRawUrl,
-                play: plexPlayUrl,
-                playLegacy: plexPlayLegacyUrl,
-                playRaw: plexPlayRawUrl,
-                androidIntent: plexAndroidIntentUrl,
-                androidIntentPlay: plexAndroidIntentPlayUrl,
-                universal: plexUniversalUrl,
-                slug: plexSlugUrl,
-                androidSlugIntent: plexAndroidSlugIntentUrl,
-              },
-              timestamp: Date.now(),
-            }),
-          );
-        }
-      } catch (error) {
-        console.error("Error fetching Plex availability:", error);
-      } finally {
-        setPlexLoading(false);
-      }
-    };
-
-    fetchPlex();
-  }, [title, id, endpointType, yearIso, data.imdb_id]);
-
-  // ====== COMBINAR PROVIDERS: JustWatch + Plex ======
-  const limitedProviders = useMemo(() => {
-    const providers = Array.isArray(streamingProviders)
-      ? [...streamingProviders]
-      : [];
-
-    // Si Plex está disponible, agregarlo al final
-    if (plexAvailable && plexUrl) {
-      providers.push({
-        provider_id: "plex",
-        provider_name: "Plex",
-        logo_path: "/logo-Plex.png",
-        url: plexUrl, // Objeto con {web, mobile}
-        isPlex: true,
-      });
-    }
-
-    return dedupeStreamingProviders(providers).slice(0, 6);
-  }, [streamingProviders, plexAvailable, plexUrl]);
-
-  const platformItems = useMemo(
-    () =>
-      limitedProviders
-        .map((provider) =>
-          createPlatformItem(provider, {
-            endpointType,
-            justwatchUrl,
-            title,
-          }),
-        )
-        .filter((provider) => provider.icon),
-    [limitedProviders, endpointType, justwatchUrl, title],
-  );
-
-  // Cines: el estado (en cartelera / preventa) se calcula aquí con la fecha de
-  // hoy, no en el servidor, para que la caché no lo deje desfasado.
-  const cinemaStatus = useMemo(
-    () => (type === "movie" ? resolveCinemaStatus(cinemaInfo) : null),
-    [type, cinemaInfo],
-  );
-
-  // Fila de escritorio y modal móvil: primero las cadenas de cine y después
-  // el streaming.
-  const platformModalItems = useMemo(
-    () => [...createCinemaPlatformItems(cinemaStatus), ...platformItems],
-    [cinemaStatus, platformItems],
-  );
-
-  // Plataforma principal del overlay de la portada, según orden de prioridad
-  // (Netflix, Prime, Crunchyroll, HBO Max, Disney+, Movistar+).
-  const primaryStreamingProvider = useMemo(
-    () => pickPrimaryProvider(streamingProviders),
-    [streamingProviders],
-  );
 
   // Refs para gestion de carga de poster (los estados estan definidos al inicio)
   const prevDisplayPosterRef = useRef(null);
