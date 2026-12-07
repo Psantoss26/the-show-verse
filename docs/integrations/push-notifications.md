@@ -25,6 +25,8 @@ Todas las ventanas emergentes usan el mismo diseño liquid glass
 va delante y hasta dos más asoman detrás (escalados y desplazados). Deslizar el
 de delante hacia arriba lo manda al fondo y deja ver el siguiente; hacia abajo
 vuelve el último que se pasó. Solo corre el temporizador del que está delante.
+Al quitar el de delante, deja de ocupar sitio mientras sale (`useIsPresent`),
+para que el siguiente pase delante en su posición y no debajo del que se va.
 Desde 768 px siguen en columna.
 
 **Gestos (dedo o ratón, todos los tamaños):** deslizar un aviso a un lado lo

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "framer-motion";
 import {
   Bell,
   BookmarkMinus,
@@ -132,6 +132,8 @@ const STACK_STEP_PX = 9;
 
 function Toast({ toast, onClose, onDismiss, onOpen, stacked = false, depth = 0, canCycle = false, onCycle }) {
   const reduceMotion = useReducedMotion();
+  // Saliendo (AnimatePresence lo retiene hasta acabar la animación).
+  const isPresent = useIsPresent();
   const [hoverPaused, setHoverPaused] = useState(false);
   // En la pila solo corre el tiempo del de delante; los de atrás esperan su turno.
   const paused = hoverPaused || (stacked && depth > 0);
@@ -211,6 +213,10 @@ function Toast({ toast, onClose, onDismiss, onOpen, stacked = false, depth = 0, 
   );
 
   const behind = stacked && depth > 0;
+  // El de delante de la pila, al salir, deja de ocupar sitio: así el de
+  // detrás pasa delante en su posición y no debajo del que se va (antes
+  // asomaba más abajo y subía al terminar la salida).
+  const leavingStack = stacked && !behind && !isPresent;
   const hidden = behind && depth > STACK_PEEK;
   const stackedPose = {
     opacity: hidden ? 0 : 1 - depth * 0.18,
@@ -273,7 +279,11 @@ function Toast({ toast, onClose, onDismiss, onOpen, stacked = false, depth = 0, 
       // RADIOS CONCÉNTRICOS: 6px del cartel (rounded-md) + 8px de relleno
       // (p-2) = 14px de borde, para que las dos curvas vayan paralelas.
       className={`pointer-events-auto overflow-hidden rounded-[14px] text-white ${
-        behind ? "absolute inset-x-0 top-0 bottom-[var(--sv-stack-peek)]" : "relative"
+        behind
+          ? "absolute inset-x-0 top-0 bottom-[var(--sv-stack-peek)]"
+          : leavingStack
+            ? "absolute inset-x-0 top-0"
+            : "relative"
       } ${LIQUID_GLASS_PANEL}`}
     >
       {/* Reflejo del color de la acción detrás del cartel. */}

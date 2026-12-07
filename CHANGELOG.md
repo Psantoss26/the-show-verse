@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ventanas emergentes de avisos en el móvil: al quitar deslizando a un lado el aviso de delante de la pila, el de detrás pasa delante directamente en su sitio. Antes aparecía más abajo, debajo del que se iba, y subía cuando este terminaba de salir. → [Notificaciones push](docs/integrations/push-notifications.md)
 - Ventanas emergentes de avisos: deslizar un aviso a un lado lo quita (en el móvil y con el ratón en escritorio); en el móvil, con varios avisos apilados, deslizar hacia arriba pasa al siguiente y hacia abajo vuelve al anterior (antes se cambiaba de aviso deslizando a un lado). Al abrir el desplegable de la campana las emergentes se ocultan y no entran nuevas mientras siga abierto. → [Notificaciones push](docs/integrations/push-notifications.md)
 - Modal de episodios vistos: el botón de cada episodio muestra el icono del estado en que está (ojo abierto si está visto, tachado si no), «continuar viendo» se marca en azul cielo para distinguirlo del verde de visto, y las puntuaciones y el progreso ya no desaparecen mientras el modal se cierra. → [Componentes de carpetas](docs/frontend/componentes-carpetas.md)
 - Social: la barra de menú entra solo con fundido, sin subir, con los tiempos de las demás páginas de usuario, en escritorio y en móvil. → [Páginas del App Router](docs/frontend/app-router-pages.md)
