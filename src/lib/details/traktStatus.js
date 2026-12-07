@@ -217,3 +217,42 @@ export function traktStatusAfterError(prev, e, { background, connectedIfTransien
           : e?.message || "Error recargando Trakt",
   };
 }
+
+// Cuentas propias que trae /api/trakt/item/status cuando responde nuestro
+// backend (favorito, pendiente y puntuación). null si respondió Trakt.
+// `rating` se queda en undefined cuando no viene: así no se borra la actual.
+export function backendAccountStates(json) {
+  if (json?.source !== "backend") return null;
+  return {
+    favorite: !!json.favorite,
+    watchlist: !!json.watchlist || !!json.inWatchlist,
+    rating: json.rating,
+  };
+}
+
+// Esperas entre consultas al confirmar el estado de una película tras un
+// cambio (Trakt tarda en reflejar un visionado nuevo).
+export const MOVIE_STATUS_CONFIRM_DELAYS = [0, 800, 1800, 3200];
+
+// ¿El estado leído ya refleja lo esperado? Sin `expectedWatched` basta con una
+// respuesta con algo que enseñar (o que diga que no hay nada); con él, el visto
+// tiene que coincidir. En ambos casos el historial debe tener las entradas
+// pedidas: exactas (`expectedHistoryEntries`) o como mínimo (`minHistoryEntries`).
+export function movieStatusConfirmed(
+  latest,
+  { expectedWatched = null, minHistoryEntries = null, expectedHistoryEntries = null } = {},
+) {
+  const history = normalizeTraktHistoryEntries(latest?.history);
+  const watched = !!latest?.watched || history.length > 0 || Number(latest?.plays || 0) > 0;
+  const hasExpectedHistory =
+    expectedHistoryEntries != null
+      ? history.length === expectedHistoryEntries
+      : minHistoryEntries == null || history.length >= minHistoryEntries;
+
+  if (expectedWatched == null) {
+    const meaningful =
+      watched || !!latest?.lastWatchedAt || latest?.found === false || latest?.connected === false;
+    return hasExpectedHistory && meaningful;
+  }
+  return expectedWatched === watched && hasExpectedHistory;
+}

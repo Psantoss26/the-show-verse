@@ -158,10 +158,8 @@ import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { linksWithoutVisibleScores, visibleScoreSources } from "@/lib/details/scoreboardLinks";
 import { SHARED_CHIP_GLASS_BLUR, SHARED_GLASS_FULL_FILTER } from "@/lib/ui/sharedGlassBlur";
-import { statusRetryDelay } from "@/lib/trakt/statusRetry";
 // -- API client de Trakt: estado, visionados, ratings, comentarios, listas, temporadas --
 import {
-  traktGetItemStatus,
   traktSetWatched,
   traktAddWatchPlay,
   traktUpdateWatchPlay,
@@ -230,17 +228,10 @@ import {
   formatEpisodeRuntimePerEpisode,
 } from "@/lib/details/runtime";
 import {
-  withTimeout,
   hasResolvedTraktBootstrap,
   hasMeaningfulTraktSnapshot,
   normalizeTraktHistoryEntries,
   buildTraktStateFromHistory,
-  keepsPreviousTraktStatus,
-  preservedTraktStatus,
-  tvTraktStatusFrom,
-  movieTraktStatusFrom,
-  classifyTraktStatusError,
-  traktStatusAfterError,
 } from "@/lib/details/traktStatus";
 import { getSeasonNumber, toRatingNumber } from "@/lib/details/seasonNumbers";
 import { pickDefaultHeroLogo } from "@/lib/details/heroLogo";
@@ -296,6 +287,7 @@ import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
 import { useTraktCommunity } from "@/components/details/hooks/useTraktCommunity";
 import { useStreamingAvailability } from "@/components/details/hooks/useStreamingAvailability";
 import { useArtworkSelection } from "@/components/details/hooks/useArtworkSelection";
+import { useTraktItemStatus } from "@/components/details/hooks/useTraktItemStatus";
 import { useTraktScoreboard } from "@/components/details/hooks/useTraktScoreboard";
 import { useTraktUsername } from "@/components/details/hooks/useTraktUsername";
 import ListCountPills from "@/components/lists/ListCountPills";
@@ -1789,6 +1781,7 @@ export default function DetailsClient({
     // Ya se inicializan desde localStorage en el useState inicial
 
     setActiveTab("details");
+    // eslint-disable-next-line react-hooks/immutability -- se llama después de declararse
     setActiveSection(null);
 
     // No activar artworkInitialized aqui - esperar a que initArtwork termine
@@ -2485,25 +2478,6 @@ export default function DetailsClient({
   const scoreboardLookupTraktId = trakt?.traktId ?? initialTraktId ?? null;
   const traktBackgroundSyncAtRef = useRef(0);
   const traktResolvedIdRef = useRef(initialTraktId ?? null);
-  const traktStatusRequestIdRef = useRef(0);
-  // Reintento del estado del título. Un fallo transitorio dejaba los botones
-  // cargando o desmarcados hasta que el usuario pulsaba uno; con esto el estado
-  // acaba llegando siempre, sin intervención: un intento por petición fallida,
-  // con espera creciente (ver `statusRetryDelay`), y se cancela si llega otra
-  // petición más reciente. La comparten `reloadTraktStatus` (series) y
-  // `loadTraktMovieWatched` (películas).
-  //
-  // Antes eran solo tres intentos en ~8s y SOLO en `reloadTraktStatus`: las
-  // películas no reintentaban nunca, y en series una racha de 429/503 (rate
-  // limit del backend al pasar por varios títulos seguidos) agotaba los tres
-  // dentro de la misma ventana. En ambos casos `actionStateReady` no llegaba a
-  // ponerse en true y los botones se quedaban en "cargando" para siempre.
-  const traktStatusRetryRef = useRef({ id: 0, intentos: 0, timer: null });
-  // Referencia a la última versión de `reloadTraktStatus`, para poder
-  // reintentar desde dentro de ella sin crear una dependencia circular.
-  const reloadTraktStatusRef = useRef(null);
-  const loadTraktMovieWatchedRef = useRef(null);
-  const movieWatchedRequestIdRef = useRef(0);
 
   useEffect(() => {
     traktResolvedIdRef.current = trakt?.traktId ?? initialTraktId ?? null;
@@ -2679,339 +2653,28 @@ export default function DetailsClient({
     } catch {}
   }, [syncTrakt]);
 
-  // Recarga el estado de Trakt (visto, rating, historial, watchlist) para el contenido actual
-  const reloadTraktStatus = useCallback(
-    async ({ background = false, force = false } = {}) => {
-      const requestId = traktStatusRequestIdRef.current + 1;
-      traktStatusRequestIdRef.current = requestId;
-
-      if (!background) {
-        setTrakt((p) => ({ ...p, loading: true, error: "" }));
-      }
-
-      try {
-        const json = await withTimeout(
-          traktGetItemStatus({
-            type: traktType,
-            tmdbId: id,
-            traktId: traktResolvedIdRef.current ?? undefined,
-            force,
-          }),
-          endpointType === "movie" ? 9000 : 25000,
-        );
-        const normalizedJson = buildTraktStateFromHistory(json || {});
-
-        if (json?.source === "backend") {
-          setFavorite(!!json.favorite);
-          setWatchlist(!!json.watchlist || !!json.inWatchlist);
-          if (json.rating !== undefined) {
-            setUserRating(json.rating);
-          }
-          setHasBackendSession(true);
-        }
-
-        let nextState = null;
-        setTrakt((prev) => {
-          if (requestId !== traktStatusRequestIdRef.current) {
-            nextState = prev;
-            return prev;
-          }
-
-          // Con force=true no se conserva el estado anterior: datos frescos.
-          if (keepsPreviousTraktStatus(normalizedJson, prev, endpointType, force)) {
-            nextState = preservedTraktStatus(prev, normalizedJson);
-            return nextState;
-          }
-
-          // Visto se deriva de los episodios YA cargados (ref), no de
-          // prev.watched: con la carga en paralelo, item/status puede resolver
-          // antes de que el efecto de sync actualice prev.watched, lo que
-          // revelaría el botón como "no visto" un instante.
-          const watchedFromEpisodes =
-            endpointType === "tv" && watchedBySeasonLoadedRef.current
-              ? Object.values(watchedBySeasonRef.current || {}).some(
-                  (eps) => Array.isArray(eps) && eps.length > 0,
-                )
-              : undefined;
-          nextState = tvTraktStatusFrom(prev, normalizedJson, watchedFromEpisodes);
-          return nextState;
-        });
-        if (requestId === traktStatusRequestIdRef.current) {
-          setActionStateReady(true);
-          // Respuesta buena: se cierra la serie de reintentos.
-          const retry = traktStatusRetryRef.current;
-          if (retry.timer) window.clearTimeout(retry.timer);
-          retry.timer = null;
-          retry.intentos = 0;
-        }
-        return nextState;
-      } catch (e) {
-        // Un 401/403 aquí NO prueba que la cuenta esté desconectada: basta con
-        // que el access token del backend acabara de caducar con el refresco en
-        // vuelo. Tratarlo como desconexión ponía `connected: false` y los
-        // botones de visionado, puntuación, favorito, pendiente y añadir a
-        // lista perdían su estado (y el de reseña desaparecía) al entrar en la
-        // ficha; volvía al pulsar cualquier botón, porque eso fuerza otra
-        // consulta. Ver `classifyTraktStatusError`.
-        const { isTransient } = classifyTraktStatusError(e);
-
-        // REINTENTO: el estado de los botones no puede quedarse sin cargar por
-        // un fallo pasajero. Se reintenta una vez por petición fallida, y solo
-        // si esta sigue siendo la más reciente.
-        if (!isTransient && requestId === traktStatusRequestIdRef.current) {
-          // No se arregla reintentando: botones con el estado que haya en vez
-          // de dejarlos cargando para siempre.
-          setActionStateReady(true);
-        }
-        if (isTransient && requestId === traktStatusRequestIdRef.current) {
-          const retry = traktStatusRetryRef.current;
-          // Cada petición fallida continúa la serie de intentos del título; no
-          // se reinicia el contador, para que una racha de fallos no encadene
-          // reintentos sin fin.
-          if (retry.id !== requestId) {
-            retry.id = requestId;
-            retry.intentos = (retry.intentos || 0) + 1;
-          }
-          if (retry.timer) window.clearTimeout(retry.timer);
-          retry.timer = window.setTimeout(() => {
-            retry.timer = null;
-            if (requestId !== traktStatusRequestIdRef.current) return;
-            reloadTraktStatusRef.current?.({ background: true, force: true });
-          }, statusRetryDelay(retry.intentos));
-        }
-
-        let nextState = null;
-        setTrakt((p) => {
-          if (requestId !== traktStatusRequestIdRef.current) {
-            nextState = p;
-            return p;
-          }
-
-          // Un rechazo de autorización llega hasta aquí SOLO si la cuenta
-          // está conectada de verdad: `traktGetItemStatus` consulta antes
-          // /api/trakt/auth/status (la fuente autoritativa) y, si no lo
-          // estuviera, devuelve `{connected:false}` sin lanzar. Así que aquí
-          // se puede afirmar la conexión en vez de heredar el `false` inicial
-          // del montaje, que era lo que hacía desaparecer el botón de reseña
-          // (`showComments={trakt.connected}`) al entrar en la ficha.
-          nextState = traktStatusAfterError(p, e, {
-            background,
-            connectedIfTransient: p.connected,
-          });
-          return nextState;
-        });
-        return nextState;
-      }
-    },
-    // NOTA: usamos watchedBySeasonLoadedRef.current (no el state) a propósito.
-    // Incluir watchedBySeasonLoaded aquí cambiaba la identidad de la función al
-    // cargar los episodios, lo que re-ejecutaba el efecto de carga inicial y
-    // disparaba un segundo reload no-background → `loading` volvía a true →
-    // parpadeo en el primer acceso. Por eso NO va en las dependencias.
-    [traktType, id, endpointType],
-  );
-
-  useEffect(() => {
-    reloadTraktStatusRef.current = reloadTraktStatus;
-  }, [reloadTraktStatus]);
-
-  // Al cambiar de título (o al salir) se cancela cualquier reintento pendiente:
-  // resolvería sobre una ficha que ya no está en pantalla.
-  useEffect(() => {
-    const retry = traktStatusRetryRef.current;
-    return () => {
-      if (retry.timer) {
-        window.clearTimeout(retry.timer);
-        retry.timer = null;
-      }
-      retry.id = 0;
-      retry.intentos = 0;
-    };
-  }, [traktType, id]);
-
-  const loadTraktMovieWatched = useCallback(
-    async ({ background = false, force = false } = {}) => {
-      if (endpointType !== "movie") {
-        return reloadTraktStatus({ background, force });
-      }
-
-      const requestId = movieWatchedRequestIdRef.current + 1;
-      movieWatchedRequestIdRef.current = requestId;
-
-      if (!background) {
-        setTrakt((prev) => ({ ...prev, loading: true, error: "" }));
-      }
-
-      try {
-        const payload = await withTimeout(
-          traktGetItemStatus({
-            type: traktType,
-            tmdbId: Number(id),
-            traktId: traktResolvedIdRef.current ?? undefined,
-            force,
-          }),
-          8000,
-        );
-        const normalizedPayload = buildTraktStateFromHistory(payload || {});
-
-        if (payload?.source === "backend") {
-          setFavorite(!!payload.favorite);
-          setWatchlist(!!payload.watchlist || !!payload.inWatchlist);
-          if (payload.rating !== undefined) {
-            setUserRating(payload.rating);
-          }
-          setHasBackendSession(true);
-        }
-
-        let nextState = null;
-        setTrakt((prev) => {
-          if (requestId !== movieWatchedRequestIdRef.current) {
-            nextState = prev;
-            return prev;
-          }
-
-          if (keepsPreviousTraktStatus(normalizedPayload, prev, endpointType, force)) {
-            nextState = preservedTraktStatus(prev, normalizedPayload);
-            return nextState;
-          }
-
-          nextState = movieTraktStatusFrom(prev, normalizedPayload);
-          return nextState;
-        });
-
-        if (requestId === movieWatchedRequestIdRef.current) {
-          setActionStateReady(true);
-          const retry = traktStatusRetryRef.current;
-          if (retry.timer) window.clearTimeout(retry.timer);
-          retry.timer = null;
-          retry.intentos = 0;
-        }
-        return nextState;
-      } catch (e) {
-        // Ver la nota del 401/403 en `reloadTraktStatus`.
-        const { isTransient } = classifyTraktStatusError(e);
-
-        // Un error que no se arregla reintentando: se muestran los botones con
-        // el estado que haya en vez de dejarlos cargando para siempre.
-        if (!isTransient && requestId === movieWatchedRequestIdRef.current) {
-          setActionStateReady(true);
-        }
-
-        // Mismo reintento que `reloadTraktStatus` (ver `traktStatusRetryRef`).
-        // Faltaba aquí, que es por donde cargan SIEMPRE las películas.
-        if (isTransient && requestId === movieWatchedRequestIdRef.current) {
-          const retry = traktStatusRetryRef.current;
-          const retryKey = `movie:${requestId}`;
-          if (retry.id !== retryKey) {
-            retry.id = retryKey;
-            retry.intentos = (retry.intentos || 0) + 1;
-          }
-          if (retry.timer) window.clearTimeout(retry.timer);
-          retry.timer = window.setTimeout(() => {
-            retry.timer = null;
-            if (requestId !== movieWatchedRequestIdRef.current) return;
-            loadTraktMovieWatchedRef.current?.({ background: true, force: true });
-          }, statusRetryDelay(retry.intentos));
-        }
-
-        let nextState = null;
-        setTrakt((prev) => {
-          if (requestId !== movieWatchedRequestIdRef.current) {
-            nextState = prev;
-            return prev;
-          }
-
-          // Igual que en `reloadTraktStatus`: un fallo transitorio no prueba
-          // desconexión, y en un montaje nuevo `prev.connected` es false.
-          nextState = traktStatusAfterError(prev, e, {
-            background,
-            connectedIfTransient: prev.connected || hasBackendSessionRef.current,
-          });
-          return nextState;
-        });
-        return nextState;
-      }
-    },
-    [endpointType, id, reloadTraktStatus, traktType],
-  );
-
-  useEffect(() => {
-    loadTraktMovieWatchedRef.current = loadTraktMovieWatched;
-  }, [loadTraktMovieWatched]);
-
-  const confirmMovieTraktStatus = useCallback(
-    async ({
-      expectedWatched = null,
-      minHistoryEntries = null,
-      expectedHistoryEntries = null,
-      force = false,
-      background = false,
-    } = {}) => {
-      if (endpointType !== "movie") {
-        return reloadTraktStatus({ force });
-      }
-
-      const retryDelays = [0, 800, 1800, 3200];
-      let latest = null;
-
-      for (let attempt = 0; attempt < retryDelays.length; attempt++) {
-        if (retryDelays[attempt] > 0) {
-          await new Promise((resolve) =>
-            window.setTimeout(resolve, retryDelays[attempt]),
-          );
-        }
-
-        latest = await loadTraktMovieWatched({
-          background: background || attempt > 0,
-          force: force && attempt === 0,
-        });
-        const latestHistory = normalizeTraktHistoryEntries(latest?.history);
-        const latestWatched =
-          !!latest?.watched ||
-          latestHistory.length > 0 ||
-          Number(latest?.plays || 0) > 0;
-        const hasExpectedHistory =
-          expectedHistoryEntries != null
-            ? latestHistory.length === expectedHistoryEntries
-            : minHistoryEntries == null
-              ? true
-              : latestHistory.length >= minHistoryEntries;
-        const isMeaningfulMovieSnapshot =
-          !!latest?.watched ||
-          latestHistory.length > 0 ||
-          Number(latest?.plays || 0) > 0 ||
-          !!latest?.lastWatchedAt ||
-          latest?.found === false ||
-          latest?.connected === false;
-
-        if (expectedWatched == null) {
-          if (hasExpectedHistory && isMeaningfulMovieSnapshot) return latest;
-          continue;
-        }
-
-        if (expectedWatched === latestWatched && hasExpectedHistory) {
-          return latest;
-        }
-      }
-
-      return latest;
-    },
-    [endpointType, loadTraktMovieWatched, reloadTraktStatus],
-  );
-
-  const confirmMovieTraktStatusInBackground = useCallback(
-    (options = {}) => {
-      void confirmMovieTraktStatus({ ...options, background: true }).catch(
-        (error) => {
-          console.warn(
-            "[DetailsClient] background Trakt status confirmation failed:",
-            error?.message || error,
-          );
-        },
-      );
-    },
-    [confirmMovieTraktStatus],
-  );
+  // Consultas del estado de Trakt del título y su confirmación tras un cambio
+  // (ver useTraktItemStatus).
+  const {
+    reloadTraktStatus,
+    loadTraktMovieWatched,
+    confirmMovieTraktStatus,
+    confirmMovieTraktStatusInBackground,
+  } = useTraktItemStatus({
+    traktType,
+    id,
+    endpointType,
+    setTrakt,
+    setFavorite,
+    setWatchlist,
+    setUserRating,
+    setHasBackendSession,
+    setActionStateReady,
+    hasBackendSessionRef,
+    traktResolvedIdRef,
+    watchedBySeasonRef,
+    watchedBySeasonLoadedRef,
+  });
 
   useEffect(() => {
     let ignore = false;
@@ -4423,6 +4086,7 @@ export default function DetailsClient({
   const setActiveSectionId = useCallback(
     (next) => {
       activeSectionStore.set(next);
+      // eslint-disable-next-line react-hooks/immutability -- la instantánea de vuelta atrás se escribe a propósito
       backSnapshot.live.activeSectionId = activeSectionStore.get();
     },
     [activeSectionStore, backSnapshot],
@@ -4483,6 +4147,7 @@ export default function DetailsClient({
   ]);
 
   const scrollToSection = useCallback(
+    // eslint-disable-next-line react-hooks/immutability -- la instantánea de vuelta atrás se escribe a propósito
     (sid) => {
       const el =
         sectionElsRef.current[sid] || document.getElementById(`section-${sid}`);
@@ -4593,6 +4258,7 @@ export default function DetailsClient({
   );
 
   // Scroll-spy (qué sección está “activa”)
+  // eslint-disable-next-line react-hooks/immutability -- la instantánea de vuelta atrás se escribe a propósito
   useEffect(() => {
     if (typeof window === "undefined") return;
     let raf = 0;
@@ -4814,6 +4480,7 @@ export default function DetailsClient({
   const posterRequestedModeRef = useRef("poster");
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/immutability -- ref escrita en un efecto, no en el render
     posterRequestedModeRef.current = posterViewMode;
   }, [posterViewMode]);
 
@@ -4924,7 +4591,9 @@ export default function DetailsClient({
         };
 
         if (posterViewMode === "preview") {
+          // eslint-disable-next-line react-hooks/immutability -- el efecto corre después de declararse
           const isLowPreloaded = checkIfLoaded(posterLowUrl);
+          // eslint-disable-next-line react-hooks/immutability -- el efecto corre después de declararse
           const isHighPreloaded = checkIfLoaded(posterHighUrl);
 
           if (isLowPreloaded) {

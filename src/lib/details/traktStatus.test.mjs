@@ -17,6 +17,9 @@ import {
   movieTraktStatusFrom,
   classifyTraktStatusError,
   traktStatusAfterError,
+  backendAccountStates,
+  MOVIE_STATUS_CONFIRM_DELAYS,
+  movieStatusConfirmed,
 } from "./traktStatus.js";
 
 const watched = { connected: true, found: true, watched: true, plays: 2 };
@@ -169,4 +172,42 @@ test("estado tras un fallo", () => {
     traktStatusAfterError(prev, { message: "temporalmente no disponible" }, { background: false }).error,
     "",
   );
+});
+
+test("backendAccountStates: solo con respuesta del backend", () => {
+  assert.equal(backendAccountStates({ source: "trakt", favorite: true }), null);
+  assert.equal(backendAccountStates(null), null);
+  assert.deepEqual(backendAccountStates({ source: "backend", favorite: 1, inWatchlist: true, rating: 7 }), {
+    favorite: true,
+    watchlist: true,
+    rating: 7,
+  });
+  // Sin puntuación en la respuesta, undefined: no borra la actual.
+  assert.equal(backendAccountStates({ source: "backend" }).rating, undefined);
+  assert.equal(backendAccountStates({ source: "backend", rating: null }).rating, null);
+});
+
+test("movieStatusConfirmed: sin visto esperado basta una respuesta con contenido", () => {
+  assert.equal(MOVIE_STATUS_CONFIRM_DELAYS[0], 0);
+  assert.equal(movieStatusConfirmed(null), false);
+  assert.equal(movieStatusConfirmed({ connected: true, found: true }), false);
+  assert.equal(movieStatusConfirmed({ found: false }), true);
+  assert.equal(movieStatusConfirmed({ connected: false }), true);
+  assert.equal(movieStatusConfirmed({ lastWatchedAt: "2026-01-01" }), true);
+  assert.equal(movieStatusConfirmed({ plays: 2 }), true);
+});
+
+test("movieStatusConfirmed: visto e historial esperados", () => {
+  const entry = (id) => ({ id, watched_at: `2026-01-0${id}T00:00:00Z` });
+  const two = { history: [entry(1), entry(2)] };
+  assert.equal(movieStatusConfirmed(two, { expectedWatched: true }), true);
+  assert.equal(movieStatusConfirmed(two, { expectedWatched: false }), false);
+  assert.equal(movieStatusConfirmed({ watched: false }, { expectedWatched: false }), true);
+  assert.equal(movieStatusConfirmed(two, { expectedWatched: true, minHistoryEntries: 3 }), false);
+  assert.equal(movieStatusConfirmed(two, { expectedWatched: true, minHistoryEntries: 2 }), true);
+  // Las exactas mandan sobre el mínimo.
+  assert.equal(movieStatusConfirmed(two, { expectedWatched: true, minHistoryEntries: 1, expectedHistoryEntries: 1 }), false);
+  assert.equal(movieStatusConfirmed({ history: [entry(1)] }, { expectedHistoryEntries: 1 }), true);
+  // Entradas sin fecha no cuentan.
+  assert.equal(movieStatusConfirmed({ history: [{ id: 1 }] }, { expectedWatched: true }), false);
 });
