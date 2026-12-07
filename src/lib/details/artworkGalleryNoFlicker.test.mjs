@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const source = await readFile(new URL("../../components/DetailsClient.jsx", import.meta.url), "utf8");
+const read = (path) => readFile(new URL(`../../components/${path}`, import.meta.url), "utf8");
+const source = await read("DetailsClient.jsx");
+const section = await read("details/sections/DetailsArtworkSection.jsx");
+const rowSwap = await read("details/sections/ArtworkRowSwap.jsx");
+const rowFlip = await read("details/hooks/useArtworkRowFlip.js");
 
 // Elegir una imagen en "Portadas y fondos" solo REORDENA la galería (la elegida
 // pasa a la primera posición con la animación FLIP). Si la precarga que oculta
@@ -12,8 +16,9 @@ test("la precarga de la galería depende de qué imágenes hay, no de su orden",
   assert.match(source, /const artworkRowIdentity = useMemo\(/);
   assert.match(source, /\.sort\(\),\s*\]\.join\("\|"\)/, "la identidad ordena las rutas: ignora el orden");
   // El relevo de la fila (ArtworkRowSwap) depende de la identidad.
-  assert.match(source, /identity=\{artworkRowIdentity\}/);
-  assert.match(source, /\}, \[imagesLoading, identity, rowRef\]\);/);
+  assert.match(source, /rowIdentity=\{artworkRowIdentity\}/);
+  assert.match(section, /identity=\{rowIdentity\}/);
+  assert.match(rowSwap, /\}, \[imagesLoading, identity, rowRef\]\);/);
   assert.doesNotMatch(source, /\}, \[imagesLoading, artworkSelection, artworkPreloadCount\]\);/);
 });
 
@@ -22,14 +27,15 @@ test("la precarga de la galería depende de qué imágenes hay, no de su orden",
 // URL la tarjeta volvía a esperar y salía en negro), y el relevo es estado de
 // la fila, no de la ficha entera (su render cortaba la animación).
 test("cambiar de tipo releva la fila sin esqueleto ni tarjetas en negro", () => {
-  assert.match(source, /function ArtworkRowSwap\(/);
-  assert.match(source, /const \[shown, setShown\] = useState\(null\);/);
-  assert.match(source, /artworkCardImage\(rowArtworkSelection, filePath\)/);
+  assert.match(rowSwap, /function ArtworkRowSwap\(/);
+  assert.match(rowSwap, /const \[shown, setShown\] = useState\(null\);/);
+  assert.match(section, /artworkCardImage\(rowSelection, filePath\)/);
   assert.match(source, /\.map\(\(filePath\) => artworkCardImage\(selection, filePath\)\)/);
-  assert.doesNotMatch(source, /setShownArtwork/);
+  assert.doesNotMatch(source + rowSwap, /setShownArtwork/);
 });
 
 test("al elegir una imagen se captura la posición para la animación FLIP", () => {
-  assert.match(source, /if \(!isActive\) captureArtworkFlip\(\);/);
-  assert.match(source, /swiper\.slideTo\?\.\(0, 0\)/);
+  assert.match(section, /if \(!isActive\) captureFlip\(\);/);
+  assert.match(source, /captureFlip=\{captureArtworkFlip\}/);
+  assert.match(rowFlip, /swiper\.slideTo\?\.\(0, 0\)/);
 });

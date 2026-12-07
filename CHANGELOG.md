@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha de película o serie (sin cambios visibles): las filas de Tráiler y vídeos, Banda sonora y Portadas y fondos salen de la ficha a componentes propios; los controles de la galería (filtros, menú de resolución, pestañas) y su animación al elegir una imagen pasan a hooks, y sus cálculos a un módulo con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): las filas de Reparto principal, Recomendaciones, Colección y Premios salen de la ficha a componentes propios, con sus cálculos en un módulo con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): la carga de las notas externas, las valoraciones por episodio, los enlaces externos, los vídeos y el soundtrack sale de la ficha a hooks propios, y sus cálculos a módulos con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): los cálculos sin estado de la ficha (duraciones, estado de Trakt, temporadas, logo del hero, imágenes de «Portadas y fondos», vídeos y premios) pasan a módulos propios con tests, compartidos con la vista previa del dashboard y el modal de episodios vistos, que tenían su propia copia. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)

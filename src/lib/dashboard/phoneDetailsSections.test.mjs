@@ -213,10 +213,13 @@ test("las tarjetas de Duración y Premios reciben su valor", async () => {
 });
 
 test("la galería del panel de teléfono no tiene efectos de hover", async () => {
-  const [phone, details] = await Promise.all([
+  // La galería «Portadas y fondos» de la ficha vive en DetailsArtworkSection.
+  const [phone, ...detailsParts] = await Promise.all([
     read("../../components/dashboard/PhoneDetailsSections.jsx"),
     read("../../components/DetailsClient.jsx"),
+    read("../../components/details/sections/DetailsArtworkSection.jsx"),
   ]);
+  const details = detailsParts.join("\n");
 
   // La vista de TELÉFONO se comporta como un teléfono: sin puntero no hay
   // hover, y en una tablet esos efectos se quedaban pegados tras tocar una

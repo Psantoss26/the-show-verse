@@ -102,3 +102,21 @@ export const videoTypeOptions = (videos) => {
     }
     return [...counts].map(([type, count]) => ({ type, count, label: videoTypeLabel(type === 'Other' ? null : type) }))
 }
+
+// Miniatura de la tarjeta de un vídeo en la ficha: la del sitio (YouTube) o,
+// si no tiene, el fondo o la portada del título; sin ninguno, el marcador.
+export const videoCardImage = (v, fallbackPath) => {
+    const thumb = videoThumbUrl(v)
+    if (thumb) return thumb
+    return fallbackPath ? `https://image.tmdb.org/t/p/w780${fallbackPath}` : '/placeholder.png'
+}
+
+// Los tráileres se marcan en rojo; el resto de tipos, en azul.
+export const isTrailerVideo = (v) => String(v?.type || '').toLowerCase() === 'trailer'
+
+// Fecha de publicación en formato español; vacía si falta o no es válida.
+export const videoPublishedDate = (v) => {
+    if (!v?.published_at) return ''
+    const date = new Date(v.published_at)
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('es-ES')
+}

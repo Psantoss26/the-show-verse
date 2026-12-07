@@ -14,6 +14,15 @@ const sectionsSource = readdirSync(sectionsDir)
   .map((name) => readFileSync(new URL(name, sectionsDir), "utf8"))
   .join("\n");
 const castRowSource = readFileSync(new URL("DetailsCastRow.jsx", sectionsDir), "utf8");
+const artworkSectionSource = readFileSync(
+  new URL("DetailsArtworkSection.jsx", sectionsDir),
+  "utf8",
+);
+const videosRowSource = readFileSync(new URL("DetailsVideosRow.jsx", sectionsDir), "utf8");
+const soundtrackRowSource = readFileSync(
+  new URL("DetailsSoundtrackRow.jsx", sectionsDir),
+  "utf8",
+);
 // `AwardCard` se mudó a `@/components/details/AwardCard` para que la ficha de
 // TELÉFONO del DetailModal use la MISMA tarjeta en vez de una copia. Lo que
 // vigila este test —que los premios conserven su elevación al hacer hover—
@@ -30,7 +39,7 @@ test("las tarjetas de las secciones no dibujan contornos al hacer hover", () => 
 
 test("la imagen seleccionada conserva su indicador verde", () => {
   assert.match(
-    detailsClient,
+    artworkSectionSource,
     /isActive[\s\S]*?after:shadow-\[inset_0_0_0_2px_rgba\(52,211,153,1\)\]/,
   );
 });
@@ -43,18 +52,10 @@ test("premios conserva su elevación y vídeos limita el hover a la imagen", () 
   const awardCard = awardCardSource.slice(
     awardCardSource.indexOf("function AwardCard"),
   );
-  // Las tarjetas de la banda sonora van con `key={track.id}` (antes
-  // `${id}-soundtrack-…`); sin el marcador el corte se iba hasta el final.
-  const soundtrackStart = detailsClient.indexOf("key={track.id}");
-  assert.ok(soundtrackStart > 0, "no se localizan las tarjetas de la banda sonora");
-  const videoCards = detailsClient.slice(
-    detailsClient.indexOf("SECCIÓN: TRÁILER Y VÍDEOS"),
-    soundtrackStart,
-  );
-  const soundtrackCards = detailsClient.slice(
-    soundtrackStart,
-    detailsClient.indexOf('id="section-sentiment"'),
-  );
+  // Vídeos y banda sonora viven en sus filas (DetailsVideosRow y
+  // DetailsSoundtrackRow).
+  const videoCards = videosRowSource;
+  const soundtrackCards = soundtrackRowSource;
 
   assert.match(
     detailsClient,
@@ -74,10 +75,7 @@ test("premios conserva su elevación y vídeos limita el hover a la imagen", () 
 });
 
 test("los iconos centrales de vídeo y música no dibujan aros", () => {
-  const mediaRows = detailsClient.slice(
-    detailsClient.indexOf("SECCIÓN: TRÁILER Y VÍDEOS"),
-    detailsClient.indexOf('id="section-sentiment"'),
-  );
+  const mediaRows = videosRowSource + soundtrackRowSource;
 
   assert.match(mediaRows, /<Play className=/);
   assert.match(mediaRows, /<Music2 className=/);

@@ -23,6 +23,8 @@ import DetailsCastRow from "@/components/details/sections/DetailsCastRow";
 import DetailsRecommendationsRow from "@/components/details/sections/DetailsRecommendationsRow";
 import DetailsCollectionRow from "@/components/details/sections/DetailsCollectionRow";
 import DetailsAwardsRow from "@/components/details/sections/DetailsAwardsRow";
+import DetailsVideosRow from "@/components/details/sections/DetailsVideosRow";
+import DetailsSoundtrackRow from "@/components/details/sections/DetailsSoundtrackRow";
 import { createValueStore } from "@/lib/details/valueStore";
 import useDeferredBelowHero from "@/lib/details/useDeferredBelowHero";
 import {
@@ -51,10 +53,7 @@ const TITLE_LISTS_PAGE_SIZE = 12;
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 
 // -- Carrusel Swiper --
-import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/swiper-bundle.css";
-// Carrusel con flechas COMPARTIDO (mismo componente que usa DetailModal).
-import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import StreamingProviderLogo from "@/components/details/StreamingProviderLogo";
 
 // -- Animaciones con Framer Motion --
@@ -121,10 +120,7 @@ import {
   Link2,
   Award,
   ListVideo,
-  Check,
-  RotateCcw,
   Play,
-  Music2,
   ThumbsUp,
   ThumbsDown,
   Sparkles,
@@ -149,7 +145,6 @@ import {
   preloadDetailsModals,
 } from "@/components/details/lazyDetailsModals";
 import { hasSectionSheet, openSectionSheet } from "@/lib/details/sectionSheetIds";
-import { getSoundtrackSourceBadge } from "@/lib/details/soundtrackSource";
 import {
   titleStateKey,
   useViewerTitleStates,
@@ -268,7 +263,6 @@ import {
 
 // -- Utilidades de video: filtrado, ranking, URLs de embed/thumbnail --
 import {
-  videoThumbUrl,
   normalizePlayableVideos,
 } from "@/lib/details/videos";
 import {
@@ -326,15 +320,10 @@ import { getPhoneScores, phoneScoresFor } from "@/lib/ui/phoneScoreboardScores";
 import PosterStack from "@/components/details/PosterStack";
 import SeasonsSection from "@/components/details/SeasonsSection";
 import { buildArtworkSheetTabs } from "@/lib/details/artworkSheetTabs";
-import {
-  animateArtworkRowHeight,
-  artworkImagesReady,
-  createControlsFlip,
-  fadeOutArtworkRow,
-  placeTabPill,
-  playArtworkRowEntrance,
-  preloadArtworkImages,
-} from "@/lib/details/artworkRowTransition";
+import { getArtworkSlidesPerView, imgResBucket } from "@/lib/details/artworkGallery";
+import useArtworkGalleryControls from "@/components/details/hooks/useArtworkGalleryControls";
+import useArtworkRowFlip from "@/components/details/hooks/useArtworkRowFlip";
+import DetailsArtworkSection from "@/components/details/sections/DetailsArtworkSection";
 import { useExternalLinks } from "@/components/details/hooks/useExternalLinks";
 import StreamingHoverOverlay from "@/components/details/StreamingHoverOverlay";
 import DetailsMetaGenresRow, {
@@ -376,128 +365,6 @@ const SHARED_CHIP_GLASS_LAYER_OPTIONS = {
 // Clave de API de TMDb inyectada como variable de entorno publica
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
-// Fila de «Portadas y fondos» con relevo suave. Al cambiar de tipo de imagen o
-// de filtro (`identity`), la fila que se ve se queda hasta que la nueva tiene
-// sus primeras imágenes descargadas y decodificadas (`preloadImages`, con el
-// mismo `srcset` que la tarjeta: ver `artworkCardImage`); entonces se apaga y
-// la nueva entra en cascada, sin esqueletos ni tarjetas en negro. El esqueleto
-// solo sale la primera vez, cuando aún no hay ninguna fila que enseñar.
-//
-// La fila que se ve es estado de ESTE componente y no de DetailsClient: el
-// relevo vuelve a pintar solo la fila (con la ficha entera eran ~70 ms de
-// render en mitad de la animación). `render(selection, tab, stale)` pinta la
-// fila con la ficha; mientras `stale`, la anterior, sin poder pulsarla (sus
-// tarjetas son de otro tipo de imagen).
-function ArtworkRowSwap({
-  identity,
-  selection,
-  tab,
-  imagesLoading,
-  ready,
-  onReady,
-  rowRef,
-  preloadImages,
-  render,
-}) {
-  const [shown, setShown] = useState(null);
-  // Durante la entrada solo se montan las tarjetas que se ven (y unas pocas
-  // más): montar las 100-140 de golpe eran ~70 ms de render y estilos en
-  // mitad del relevo. El resto, al terminar la entrada.
-  const [mountLimit, setMountLimit] = useState(null);
-  const entranceRef = useRef(null);
-  const latestRef = useRef(null);
-  // Va ANTES del efecto de abajo (los efectos corren en orden): ese lee los
-  // datos de este render sin depender de ellos.
-  useEffect(() => {
-    latestRef.current = { identity, selection, tab, ready, shown, onReady, preloadImages };
-  });
-
-  // SOLO cuando cambia QUÉ imágenes hay, nunca al elegir una: elegir la
-  // reordena (animación FLIP de DetailsClient) con la fila ya a la vista.
-  useEffect(() => {
-    if (typeof window === "undefined" || imagesLoading) return undefined;
-    const latest = latestRef.current;
-    const target = { identity: latest.identity, selection: latest.selection, tab: latest.tab };
-    const images = latest.preloadImages(target.selection);
-
-    let cancelled = false;
-    const commit = async () => {
-      const row = rowRef.current;
-      const current = latestRef.current;
-      // Primera fila (o vuelta atrás con la fila restaurada), o la misma que
-      // ya se ve (p. ej. al volver a la pestaña antes del relevo): sin
-      // transición.
-      if (!current.ready || !row || current.shown?.identity === target.identity) {
-        row?.getAnimations?.().forEach((animation) => animation.cancel());
-        setMountLimit(null);
-        setShown(target);
-        if (!current.ready) current.onReady();
-        return;
-      }
-      const fromHeight = row.getBoundingClientRect().height;
-      await fadeOutArtworkRow(row);
-      if (cancelled) return;
-      entranceRef.current = { identity: target.identity, fromHeight };
-      setMountLimit(images.length + 4);
-      setShown(target);
-    };
-
-    if (!images.length || artworkImagesReady(images)) {
-      commit();
-    } else {
-      preloadArtworkImages(images).then(() => {
-        if (!cancelled) commit();
-      });
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [imagesLoading, identity, rowRef]);
-
-  const stale = ready && !!shown && shown.identity !== identity;
-
-  // Si la nueva tarda (red lenta), la anterior se atenúa: la pestaña ya
-  // cambió y así se ve que está cargando. Con WAAPI, como el apagado que la
-  // sigue, para que una transición CSS no se cruce con él.
-  useEffect(() => {
-    if (!stale) return undefined;
-    const row = rowRef.current;
-    if (!row?.animate) return undefined;
-    const timer = setTimeout(() => {
-      row.animate([{ opacity: 0.55 }], { duration: 260, easing: "ease-out", fill: "forwards" });
-    }, 180);
-    return () => clearTimeout(timer);
-  }, [stale, rowRef]);
-
-  // Entrada de la fila nueva, ya en el DOM y antes de pintarla: cascada de
-  // tarjetas y alto animado (póster ↔ apaisada). La entrada cancela antes el
-  // apagado de la fila; el alto, después.
-  useLayoutEffect(() => {
-    const entrance = entranceRef.current;
-    if (!entrance || stale || entrance.identity !== shown?.identity) return;
-    entranceRef.current = null;
-    const row = rowRef.current;
-    if (!row) return;
-    // Sin `swiper.update()`: Swiper ya se recoloca al montar o al cambiar sus
-    // diapositivas, y aquí solo añadiría otro layout forzado de la ficha.
-    const toHeight = row.getBoundingClientRect().height;
-    playArtworkRowEntrance(row, row.querySelectorAll("[data-artwork-path]"));
-    animateArtworkRowHeight(row, entrance.fromHeight, toHeight);
-  }, [shown, stale, rowRef]);
-
-  useEffect(() => {
-    if (mountLimit == null) return undefined;
-    const timer = setTimeout(() => setMountLimit(null), 700);
-    return () => clearTimeout(timer);
-  }, [mountLimit, shown]);
-
-  return render(
-    stale ? shown.selection : selection,
-    stale ? shown.tab : tab,
-    stale,
-    stale ? null : mountLimit,
-  );
-}
 const DETAILS_ROUTE_TRANSITION_KEY = "showverse:details-route-transition";
 
 // Revelado por posición del bloque secundario en móvil (marcador + pestañas).
@@ -2054,164 +1921,23 @@ export default function DetailsClient({
 
   // =====================================================================
   // FILTROS DE PORTADAS Y FONDOS
-  // Controla la galeria de imagenes con filtros de resolucion e idioma.
+  // Estado de los controles de la galería (ver useArtworkGalleryControls).
   // =====================================================================
 
-  const [imagesResFilter, setImagesResFilter] = useState(() => restoredValue(backSnapshot, "imagesResFilter", "all")); // Filtro de resolucion: all | 720p | 1080p | 2k | 4k
-  const [langES, setLangES] = useState(() => restoredValue(backSnapshot, "langES", true)); // Mostrar imagenes en espanol
-  const [langEN, setLangEN] = useState(() => restoredValue(backSnapshot, "langEN", true)); // Mostrar imagenes en ingles
-  const [artworkPreloadCount, setArtworkPreloadCount] = useState(() => restoredValue(backSnapshot, "artworkPreloadCount", 4)); // Numero de imagenes a precargar antes de mostrar
-
-  // Controla si la fila de artwork esta lista para mostrarse (precarga completada)
-  const [artworkRowReady, setArtworkRowReady] = useState(() => restoredValue(backSnapshot, "artworkRowReady", false));
-
-  // Ref del wrapper de controles de artwork para detectar click fuera
-  const artworkControlsWrapRef = useRef(null);
-  // ¿Hay algo que cerrar? (panel de filtros o menú de resolución; se actualiza
-  // en cada render, ver `resMenuOpen` abajo). El cierre al pulsar fuera escucha
-  // TODOS los `mousedown` de la página: cerrar lo ya cerrado volvía a ejecutar
-  // la ficha entera en cada clic (p. ej. al alternar póster ↔ backdrop, justo
-  // antes del morph).
-  const artworkMenusOpenRef = useRef(false);
-
-  // Cierra el panel de filtros de artwork y el menu de resolucion con Escape
-  // o al hacer click/touch fuera del wrapper
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === "Escape") {
-        setResMenuOpen?.(false);
-      }
-    };
-
-    const onDown = (e) => {
-      if (!artworkMenusOpenRef.current) return;
-      const wrap = artworkControlsWrapRef.current;
-      if (!wrap) return;
-      if (!wrap.contains(e.target)) {
-        setResMenuOpen?.(false);
-      }
-    };
-
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onDown);
-    document.addEventListener("touchstart", onDown, { passive: true });
-
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onDown);
-      document.removeEventListener("touchstart", onDown);
-    };
-  }, []);
-
-  // -- Dropdown de resolucion --
-  const [resMenuOpen, setResMenuOpen] = useState(false);
-  artworkMenusOpenRef.current = resMenuOpen;
-  const resMenuRef = useRef(null);
-
-  // Cierra el menu de resolucion al hacer click fuera
-  useEffect(() => {
-    if (!resMenuOpen) return;
-    const onDown = (e) => {
-      if (!resMenuRef.current) return;
-      if (!resMenuRef.current.contains(e.target)) setResMenuOpen(false);
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, [resMenuOpen]);
-
-  // Cierra el menu de resolucion al cambiar de pestana de imagenes
-  useEffect(() => {
-    setResMenuOpen(false);
-  }, [activeImagesTab]);
-
-  // Barra de filtros de «Portadas y fondos» (escritorio): la pastilla de la
-  // pestaña activa se desliza entre botones y, al cambiar de tipo, los
-  // controles que se mueven (ES/EN solo existe en Portada, Backdrop y Logo) se
-  // deslizan a su sitio en vez de saltar (FLIP: `capture` antes, `play` tras
-  // pintar).
-  const artworkControlsBarRef = useRef(null);
-  const artworkTabsRef = useRef(null);
-  const artworkTabPillRef = useRef(null);
-  const [artworkControlsFlip] = useState(createControlsFlip);
-  const artworkTabPillPlacedRef = useRef(false);
-  const selectArtworkTab = (tab) => {
-    if (tab === activeImagesTab) return;
-    artworkControlsFlip.capture(artworkControlsBarRef.current);
-    // La pastilla sale ya, en el clic: el render de la ficha que sigue (~50 ms)
-    // no la retrasa.
-    placeTabPill(
-      artworkTabPillRef.current,
-      artworkTabsRef.current?.querySelector(`[data-artwork-tab="${tab}"]`),
-    );
-    setActiveImagesTab(tab);
-  };
-  useLayoutEffect(() => {
-    artworkControlsFlip.play(artworkControlsBarRef.current);
-    const tabs = artworkTabsRef.current;
-    const button = tabs?.querySelector(`[data-artwork-tab="${activeImagesTab}"]`);
-    placeTabPill(artworkTabPillRef.current, button, {
-      animate: artworkTabPillPlacedRef.current,
-    });
-    if (button?.offsetWidth) artworkTabPillPlacedRef.current = true;
-  }, [activeImagesTab, artworkControlsFlip]);
-  // La sección se monta al acercarse (después de este efecto) y, oculta en el
-  // móvil (`hidden sm:flex`), mide 0: la pastilla se coloca al montar la barra
-  // y cada vez que cambia de tamaño, sin animar.
-  const artworkTabsObserverRef = useRef(null);
-  const setArtworkTabsNode = useCallback((node) => {
-    artworkTabsRef.current = node;
-    artworkTabsObserverRef.current?.disconnect();
-    artworkTabsObserverRef.current = null;
-    if (!node) return;
-    const place = () => {
-      const button = node.querySelector('[data-artwork-tab][aria-pressed="true"]');
-      placeTabPill(artworkTabPillRef.current, button, { animate: false });
-      if (button?.offsetWidth) artworkTabPillPlacedRef.current = true;
-    };
-    place();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(place);
-    observer.observe(node);
-    artworkTabsObserverRef.current = observer;
-  }, []);
-
-  // -- Utilidades de resolucion de imagen --
-
-  // Devuelve el lado mas largo de una imagen (ancho o alto)
-  const imgLongSide = (img) =>
-    Math.max(Number(img?.width || 0), Number(img?.height || 0));
-
-  // Clasifica la resolucion de una imagen en categorias: 4k, 2k, 1080p, 720p, sd
-  const imgResBucket = (img) => {
-    const long = imgLongSide(img);
-    if (long >= 3840) return "4k";
-    if (long >= 2560) return "2k";
-    if (long >= 1920) return "1080p";
-    if (long >= 1280) return "720p";
-    return "sd";
-  };
-
-  // Formatea las dimensiones de una imagen como "WxH" para mostrar en la UI
-  const imgResLabel = (img) => {
-    const w = Number(img?.width || 0);
-    const h = Number(img?.height || 0);
-    return w > 0 && h > 0 ? `${w}×${h}` : null;
-  };
-
-  // Calcula el numero de slides visibles en el carrusel segun el viewport y tipo de imagen
-  const getArtworkSlidesPerView = (width, isPoster) => {
-    if (isPoster) {
-      if (width >= 1280) return 7;
-      if (width >= 1024) return 6;
-      if (width >= 768) return 5;
-      if (width >= 640) return 4;
-      if (width >= 500) return 3;
-      return 3;
-    }
-    if (width >= 1280) return 6;
-    if (width >= 1024) return 5;
-    return 4;
-  };
+  const artworkControls = useArtworkGalleryControls({
+    backSnapshot,
+    activeImagesTab,
+    setActiveImagesTab,
+  });
+  const {
+    imagesResFilter,
+    langES,
+    langEN,
+    artworkPreloadCount,
+    setArtworkPreloadCount,
+    artworkRowReady,
+    artworkControlsWrapRef,
+  } = artworkControls;
 
   /**
    * Selecciona el mejor backdrop para el modo preview.
@@ -2600,63 +2326,10 @@ export default function DetailsClient({
     }
   }, [isMobileViewport, activeImagesTab]);
 
-  // REORDENACIÓN ANIMADA (FLIP) al elegir una imagen de la galería.
-  //
-  // La seleccionada pasa a ser la primera y el resto se desplaza un hueco. Sin
-  // animación, las tarjetas «saltaban» de sitio y la elegida desaparecía de la
-  // vista si el carrusel estaba desplazado. Al pulsar se fotografía la posición
-  // en pantalla de cada tarjeta (First); tras el re-render con el nuevo orden,
-  // el carrusel vuelve al inicio y se mide otra vez (Last). Cada tarjeta arranca
-  // desplazada a donde estaba (Invert) y se desliza a su sitio (Play). Al medir
-  // en coordenadas de pantalla, la vuelta al inicio del carrusel queda incluida
-  // en el mismo movimiento.
-  const artworkRowRef = useRef(null);
-  const artworkSwiperRef = useRef(null);
-  const artworkFlipRef = useRef(null);
-
-  const captureArtworkFlip = useCallback(() => {
-    const row = artworkRowRef.current;
-    if (!row) return;
-    const rects = new Map();
-    row.querySelectorAll("[data-artwork-path]").forEach((el) => {
-      rects.set(el.dataset.artworkPath, el.getBoundingClientRect());
-    });
-    artworkFlipRef.current = { rects, at: performance.now() };
-  }, []);
-
-  useLayoutEffect(() => {
-    const snapshot = artworkFlipRef.current;
-    if (!snapshot) return;
-    artworkFlipRef.current = null;
-    // Un clic que no cambia el orden (p. ej. la imagen ya activa) no debe
-    // animar un re-render posterior que no tenga nada que ver.
-    if (performance.now() - snapshot.at > 1000) return;
-
-    const swiper = artworkSwiperRef.current;
-    if (swiper && !swiper.destroyed) {
-      swiper.update?.();
-      swiper.slideTo?.(0, 0);
-    }
-
-    const row = artworkRowRef.current;
-    if (!row) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-
-    row.querySelectorAll("[data-artwork-path]").forEach((el) => {
-      const before = snapshot.rects.get(el.dataset.artworkPath);
-      if (!before) return;
-      const after = el.getBoundingClientRect();
-      const dx = before.left - after.left;
-      if (Math.abs(dx) < 1) return;
-      el.animate(
-        [
-          { transform: `translateX(${dx}px)` },
-          { transform: "translateX(0)" },
-        ],
-        { duration: 480, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-      );
-    });
-  }, [artworkSelection.ordered]);
+  // Reordenación animada (FLIP) al elegir una imagen de la galería.
+  const { artworkRowRef, artworkSwiperRef, captureArtworkFlip } = useArtworkRowFlip(
+    artworkSelection.ordered,
+  );
 
   // IDENTIDAD de la fila: qué imágenes hay (pestaña, tamaño y el CONJUNTO de
   // rutas), sin su orden. Elegir una imagen solo la REORDENA —pasa a la
@@ -8897,6 +8570,17 @@ export default function DetailsClient({
     : [];
   const seasonSheetCardItems = [...seasonCardItems, ...specialSeasonCardItems];
 
+  // Elegir una imagen de «Portadas y fondos» (fila de la ficha o vista
+  // lateral): `kind` sale de artworkSelectKind.
+  const selectArtworkImage = (kind, filePath) => {
+    if (kind === "logo") handleSelectLogo(filePath);
+    else if (kind === "mobilePoster") handleSelectMobilePoster(filePath);
+    else if (kind === "poster") handleSelectPoster(filePath);
+    else if (kind === "cardBackdrop") handleSelectCardBackdrop(filePath);
+    else if (kind === "preview") handleSelectPreviewBackdrop(filePath);
+    else handleSelectBackground(filePath);
+  };
+
   // Todo lo que muestran las vistas laterales de las secciones.
   const sectionSheetData = {
     type,
@@ -8913,14 +8597,7 @@ export default function DetailsClient({
     images: {
       tabs: sheetArtworkTabs,
       voteTarget: { type: endpointType, id },
-      onSelect: (kind, filePath) => {
-        if (kind === "logo") handleSelectLogo(filePath);
-        else if (kind === "mobilePoster") handleSelectMobilePoster(filePath);
-        else if (kind === "poster") handleSelectPoster(filePath);
-        else if (kind === "cardBackdrop") handleSelectCardBackdrop(filePath);
-        else if (kind === "preview") handleSelectPreviewBackdrop(filePath);
-        else handleSelectBackground(filePath);
-      },
+      onSelect: selectArtworkImage,
       onReset: () => {
         captureArtworkFlip();
         handleResetArtwork();
@@ -10680,485 +10357,23 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                   >
                     {/* Galería de imágenes: pósters, backdrops y fondos del contenido */}
                     {(type === "movie" || type === "tv") && (
-                      <section
-                        className="mb-16 group/section"
-                        ref={artworkControlsWrapRef}
-                      >
-                        {/* ========== Header de la Sección de Media ========== */}
-                        {/* Incluye título y controles (tabs y filtros) */}
-                        <div className="flex items-start justify-between gap-3 w-full">
-                          {/* Título de la sección - Alineado a la izquierda */}
-                          <SectionTitle
-                            title="Portadas y fondos"
-                            onOpen={sectionSheetOpener("images")}
-                            icon={ImageIcon}
-                            className="!mb-5 sm:!mb-8 !w-auto flex-1 min-w-0 pr-4 sm:pr-6"
-                          />
-
-                          {/* ========== Controles de Filtrado ========== */}
-                          {/* Desktop: Tabs + Filtros en línea | Móvil: Botón que abre modal */}
-                          <div className="self-start shrink-0 flex items-center gap-2 sm:gap-3 h-10 md:h-11">
-                            {/* VERSIÓN DESKTOP: Tabs y filtros visibles */}
-                            <div
-                              ref={artworkControlsBarRef}
-                              className="relative hidden sm:flex items-center gap-3 flex-wrap justify-end h-10 md:h-11"
-                            >
-                              {/* Tabs de tipo de imagen: Portada, Backdrop (con idioma:
-                                  portada en modo backdrop y tarjetas backdrop), Fondo y
-                                  Logo. «Vista previa» (el backdrop de DetailModal) se
-                                  edita desde el botón Editar del propio DetailModal. */}
-                              <div
-                                ref={setArtworkTabsNode}
-                                data-flip-id="tabs"
-                                className="relative flex isolate transform-gpu items-center rounded-2xl p-1 w-fit h-10 md:h-11 bg-black/20 bg-gradient-to-br from-white/10 via-white/5 to-black/40 backdrop-blur-[50px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]"
-                              >
-                                {/* Pastilla de la pestaña activa: se desliza
-                                    (`placeTabPill`), solo transform y ancho. */}
-                                <span
-                                  ref={artworkTabPillRef}
-                                  aria-hidden="true"
-                                  className="pointer-events-none absolute left-0 top-1 bottom-1 rounded-xl bg-white/10 shadow-md opacity-0 transition-[transform,width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                                />
-                                {["posters", "cardBackdrops", "background", "logos"].map(
-                                  (tab) => (
-                                    <button
-                                      key={tab}
-                                      type="button"
-                                      data-artwork-tab={tab}
-                                      aria-pressed={activeImagesTab === tab}
-                                      onClick={() => selectArtworkTab(tab)}
-                                      className={`relative h-8 md:h-9 px-3 rounded-xl text-xs font-semibold transition-colors duration-300
-              ${
-                activeImagesTab === tab
-                  ? "text-white"
-                  : "text-zinc-400 hover:text-white hover:bg-white/5"
-              }`}
-                                      style={{
-                                        WebkitTapHighlightColor: "transparent",
-                                      }}
-                                    >
-                                      {tab === "posters"
-                                        ? "Portada"
-                                        : tab === "cardBackdrops"
-                                          ? "Backdrop"
-                                          : tab === "background"
-                                            ? "Fondo"
-                                            : "Logo"}
-                                    </button>
-                                  ),
-                                )}
-                              </div>
-
-                              {/* Resolución (sin label superior) */}
-                              <div ref={resMenuRef} data-flip-id="res" className="relative">
-                                <button
-                                  type="button"
-                                  onClick={() => setResMenuOpen((v) => !v)}
-                                  className="h-10 md:h-11 inline-flex isolate transform-gpu items-center justify-between gap-2 min-w-[150px]
-            px-3 rounded-2xl transition-all duration-300
-            bg-black/20 bg-gradient-to-br from-white/10 via-white/5 to-black/40 backdrop-blur-[50px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]
-            text-sm text-zinc-200 hover:bg-black/30"
-                                  aria-label="Resolución"
-                                  style={{
-                                    WebkitTapHighlightColor: "transparent",
-                                  }}
-                                >
-                                  <span className="inline-flex items-center gap-2">
-                                    <span className="text-[10px] font-extrabold tracking-wider text-zinc-400/90">
-                                      RES
-                                    </span>
-                                    <span className="font-semibold">
-                                      {imagesResFilter === "all"
-                                        ? "Todas"
-                                        : imagesResFilter === "720p"
-                                          ? "720p"
-                                          : imagesResFilter === "1080p"
-                                            ? "1080p"
-                                            : imagesResFilter === "2k"
-                                              ? "2K"
-                                              : "4K"}
-                                    </span>
-                                  </span>
-                                  <ChevronDown
-                                    className={`w-4 h-4 transition-transform ${resMenuOpen ? "rotate-180" : ""}`}
-                                  />
-                                </button>
-
-                                <AnimatePresence>
-                                  {resMenuOpen && (
-                                    <motion.div
-                                      initial={{
-                                        opacity: 0,
-                                        y: 6,
-                                        scale: 0.98,
-                                      }}
-                                      animate={{ opacity: 1, y: 0, scale: 1 }}
-                                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
-                                      transition={{
-                                        duration: 0.14,
-                                        ease: "easeOut",
-                                      }}
-                                      className="absolute isolate left-0 top-full z-[9999] mt-2 w-full rounded-2xl
-                bg-black/20 bg-gradient-to-br from-white/10 via-white/5 to-black/40 backdrop-blur-[50px] shadow-[0_30px_80px_-15px_rgba(0,0,0,0.9)] overflow-hidden"
-                                    >
-                                      <div className="py-1">
-                                        {[
-                                          { id: "all", label: "Todas" },
-                                          { id: "720p", label: "720p" },
-                                          { id: "1080p", label: "1080p" },
-                                          { id: "2k", label: "2K" },
-                                          { id: "4k", label: "4K" },
-                                        ].map((opt) => {
-                                          const active =
-                                            imagesResFilter === opt.id;
-                                          return (
-                                            <button
-                                              key={opt.id}
-                                              type="button"
-                                              onClick={() => {
-                                                setImagesResFilter(opt.id);
-                                                setResMenuOpen(false);
-                                              }}
-                                              className={`w-full px-3 py-2 text-left text-sm flex items-center justify-between
-                        transition ${active ? "bg-white/10 text-white" : "text-zinc-300 hover:bg-white/5"}`}
-                                            >
-                                              <span className="font-semibold">
-                                                {opt.label}
-                                              </span>
-                                              {active && (
-                                                <Check className="w-4 h-4 text-emerald-300" />
-                                              )}
-                                            </button>
-                                          );
-                                        })}
-                                      </div>
-                                    </motion.div>
-                                  )}
-                                </AnimatePresence>
-                              </div>
-
-                              {/* Idioma (sin label) */}
-                              {activeImagesTab !== "background" &&
-                                activeImagesTab !== "backdrops" && (
-                                <div
-                                  data-flip-id="lang"
-                                  className="flex isolate transform-gpu rounded-2xl p-1 h-10 md:h-11 items-center bg-black/20 bg-gradient-to-br from-white/10 via-white/5 to-black/40 backdrop-blur-[50px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]"
-                                  aria-label="Idioma"
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={() => setLangES((v) => !v)}
-                                    className={`h-8 md:h-9 px-3 rounded-xl text-xs font-semibold transition-all
-                ${langES ? "bg-white/10 text-white shadow-md" : "text-zinc-400 hover:text-white hover:bg-white/10"}`}
-                                    style={{
-                                      WebkitTapHighlightColor: "transparent",
-                                    }}
-                                  >
-                                    ES
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => setLangEN((v) => !v)}
-                                    className={`h-8 md:h-9 px-3 rounded-xl text-xs font-semibold transition-all
-                ${langEN ? "bg-white/10 text-white shadow-md" : "text-zinc-400 hover:text-white hover:bg-white/10"}`}
-                                    style={{
-                                      WebkitTapHighlightColor: "transparent",
-                                    }}
-                                  >
-                                    EN
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-
-                            {/* Restaurar: solo desde 640px. En el móvil la fila del
-                                título queda sin botones; las pestañas, los filtros y
-                                Restaurar están en la vista lateral que abre el título. */}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                captureArtworkFlip();
-                                handleResetArtwork();
-                              }}
-                              className="hidden sm:inline-flex isolate items-center justify-center w-10 h-10 md:w-11 md:h-11 rounded-2xl
-        transition-all bg-black/20 bg-gradient-to-br from-white/10 via-white/5 to-black/40 backdrop-blur-[50px] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] transform-gpu
-        text-red-400 hover:bg-red-500/20 hover:text-red-300 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)]"
-                              aria-label="Restaurar valores por defecto"
-                              style={{ WebkitTapHighlightColor: "transparent" }}
-                            >
-                              <RotateCcw className="w-5 h-5" />
-                            </button>
-                          </div>
-                        </div>
-
-                        {!!imagesError && (
-                          <div className="text-sm text-red-400 mb-3">
-                            {imagesError}
-                          </div>
-                        )}
-
-                        <ArtworkRowSwap
-                          identity={artworkRowIdentity}
-                          selection={artworkSelection}
-                          tab={activeImagesTab}
-                          imagesLoading={imagesLoading}
-                          ready={artworkRowReady}
-                          onReady={() => setArtworkRowReady(true)}
-                          rowRef={artworkRowRef}
-                          preloadImages={artworkRowPreloadImages}
-                          render={(rowArtworkSelection, rowImagesTab, artworkRowStale, rowMountLimit) => {
-                          const {
-                            ordered,
-                            isPoster,
-                            isMobilePosterTab,
-                            isLocalizedPosterTab,
-                            isLogoTab,
-                            isBackdropTab,
-                            aspect,
-                            size,
-                            activePath,
-                          } = rowArtworkSelection;
-
-                          // 2 en móvil y 4 en escritorio para imágenes apaisadas
-                          // (vista previa, fondo y logos).
-                          const isBackdropLike = !isPoster;
-
-                          const breakpoints = isPoster
-                            ? {
-                                500: { slidesPerView: 3, spaceBetween: 14 },
-                                640: { slidesPerView: 4, spaceBetween: 14 },
-                                768: { slidesPerView: 5, spaceBetween: 16 },
-                                1024: { slidesPerView: 6, spaceBetween: 18 },
-                                1280: { slidesPerView: 7, spaceBetween: 18 },
-                              }
-                            : {
-                                0: { slidesPerView: 2, spaceBetween: 12 },
-                                640: { slidesPerView: 3, spaceBetween: 14 },
-                                768: { slidesPerView: 4, spaceBetween: 16 },
-                                1024: { slidesPerView: 4, spaceBetween: 18 },
-                                1280: { slidesPerView: 4, spaceBetween: 20 },
-                              };
-
-                          const loadingCardsCount = Math.max(
-                            1,
-                            Math.min(
-                              ordered?.length || (isPoster ? 7 : 4),
-                              isPoster ? 7 : 4,
-                            ),
-                          );
-
-                          const loadingCarousel = (
-                            <Swiper
-                              key={`${rowImagesTab}-loading`}
-                              spaceBetween={12}
-                              slidesPerView={isBackdropLike ? 2 : 3}
-                              breakpoints={breakpoints}
-                              allowTouchMove={false}
-                              className="pt-3 pb-8"
-                            >
-                              {Array.from({ length: loadingCardsCount }).map(
-                                (_, index) => (
-                                  <SwiperSlide
-                                    key={`${rowImagesTab}-loading-${index}`}
-                                    className="h-full pt-1 pb-3"
-                                  >
-                                    <div
-                                      className={`w-full overflow-hidden rounded-card bg-zinc-900 shadow-md animate-pulse ${aspect}`}
-                                      aria-hidden="true"
-                                    />
-                                  </SwiperSlide>
-                                ),
-                              )}
-                            </Swiper>
-                          );
-
-                          if (
-                            (!ordered || ordered.length === 0) &&
-                            (imagesLoading || !artworkInitialized)
-                          ) {
-                            return (
-                              <div className="relative overflow-x-hidden overflow-y-visible">
-                                {loadingCarousel}
-                              </div>
-                            );
-                          }
-
-                          if (!ordered || ordered.length === 0) {
-                            return (
-                              <div className="text-sm text-zinc-400">
-                                No hay imágenes disponibles con los filtros
-                                actuales.
-                              </div>
-                            );
-                          }
-
-                          return (
-                            <div
-                              ref={artworkRowRef}
-                              aria-busy={artworkRowStale || undefined}
-                              className={`relative overflow-visible ${
-                                artworkRowStale ? "pointer-events-none" : ""
-                              }`}
-                            >
-                              {!artworkRowReady && loadingCarousel}
-
-                              {artworkRowReady && (
-                                <DetailsArrowCarousel
-                                  key={rowImagesTab}
-                                  onSwiper={(swiper) => {
-                                    artworkSwiperRef.current = swiper;
-                                  }}
-                                  spaceBetween={12}
-                                  slidesPerView={isBackdropLike ? 2 : 3}
-                                  breakpoints={breakpoints}
-                                  className="pt-3 pb-8"
-                                  arrowClassName="top-3 bottom-8"
-                                >
-                                  {(rowMountLimit ? ordered.slice(0, rowMountLimit) : ordered).map((img, index) => {
-                                    const filePath = img?.file_path;
-                                    if (!filePath) return null;
-
-                                    const isActive = activePath === filePath;
-                                    const resText = imgResLabel(img);
-                                    const isPriority =
-                                      index < artworkPreloadCount;
-                                    const imgAlt = isPoster
-                                      ? `${isLocalizedPosterTab ? "Portada con idioma" : isMobilePosterTab ? "Portada sin idioma" : rowArtworkSelection.isCardPosterTab ? "Portada de tarjetas" : "Portada"} de ${title}`
-                                      : isLogoTab
-                                        ? `Logo de ${title}`
-                                      : isBackdropTab
-                                        ? `Vista previa de ${title}`
-                                        : `Fondo de ${title}`;
-
-                                    const {
-                                      src: imgSrc,
-                                      srcSet: imgSrcSet,
-                                      sizes: imgSizes,
-                                    } = artworkCardImage(rowArtworkSelection, filePath);
-
-                                    return (
-                                      <SwiperSlide
-                                        key={filePath}
-                                        data-artwork-path={filePath}
-                                        className="h-full pt-1 pb-3"
-                                      >
-                                        <div
-                                          role="button"
-                                          tabIndex={0}
-                                          onClick={() => {
-                                            if (!isActive) captureArtworkFlip();
-                                            if (isLogoTab) {
-                                              handleSelectLogo(filePath);
-                                            } else if (isMobilePosterTab) {
-                                              handleSelectMobilePoster(filePath);
-                                            } else if (rowImagesTab === "posters" || rowImagesTab === "cardPosters")
-                                              handleSelectPoster(filePath);
-                                            else if (rowImagesTab === "cardBackdrops")
-                                              handleSelectCardBackdrop(filePath);
-                                            else if (
-                                              rowImagesTab === "backdrops"
-                                            )
-                                              handleSelectPreviewBackdrop(
-                                                filePath,
-                                              );
-                                            else
-                                              handleSelectBackground(filePath);
-                                          }}
-                                          onKeyDown={(e) => {
-                                            if (
-                                              e.key === "Enter" ||
-                                              e.key === " "
-                                            ) {
-                                              e.preventDefault();
-                                              if (!isActive) captureArtworkFlip();
-                                              if (isLogoTab) {
-                                                handleSelectLogo(filePath);
-                                              } else if (isMobilePosterTab) {
-                                                handleSelectMobilePoster(filePath);
-                                              } else if (rowImagesTab === "posters" || rowImagesTab === "cardPosters")
-                                                handleSelectPoster(filePath);
-                                              else if (rowImagesTab === "cardBackdrops")
-                                                handleSelectCardBackdrop(filePath);
-                                              else if (
-                                                rowImagesTab === "backdrops"
-                                              )
-                                                handleSelectPreviewBackdrop(
-                                                  filePath,
-                                                );
-                                              else
-                                                handleSelectBackground(
-                                                  filePath,
-                                                );
-                                            }
-                                          }}
-                                          // Solo la tarjeta seleccionada dibuja su borde verde. Las
-                                          // demás permanecen limpias, incluso al hacer hover.
-                                          className={`group relative w-full rounded-card overflow-hidden bg-zinc-900 shadow-md cursor-pointer
-                        transition-all duration-300 transform-gpu hover:-translate-y-1
-                        after:pointer-events-none after:absolute after:inset-0 after:z-30 after:rounded-[inherit] after:content-[''] after:transition-shadow after:duration-300
-                        ${
-                          isActive
-                            ? "shadow-[0_0_12px_rgba(16,185,129,0.35)] after:shadow-[inset_0_0_0_2px_rgba(52,211,153,1)] hover:shadow-[0_0_16px_rgba(16,185,129,0.45)]"
-                            : "hover:shadow-yellow-900/20"
-                        }`}
-                                          aria-label="Seleccionar"
-                                          style={{
-                                            WebkitTapHighlightColor:
-                                              "transparent",
-                                          }}
-                                        >
-                                          <div
-                                            className={`relative w-full overflow-hidden ${aspect} ${isLogoTab ? "bg-gradient-to-br from-white/10 via-black/50 to-black/70" : "bg-black/40"}`}
-                                          >
-                                            {/* Relleno de los logos en el
-                                                envoltorio: `sv-crisp-zoom`
-                                                ignora el `p-4` del padre. */}
-                                            <div
-                                              className={`absolute ${isLogoTab ? "inset-4" : "inset-0"}`}
-                                            >
-                                            <OptimizedImage
-                                              src={imgSrc}
-                                              srcSet={imgSrcSet}
-                                              sizes={imgSizes}
-                                              alt={imgAlt}
-                                              loading={
-                                                isPriority ? "eager" : "lazy"
-                                              }
-                                              fetchPriority={
-                                                isPriority ? "high" : undefined
-                                              }
-                                              decoding="async"
-                                              className={`w-full h-full ${isLogoTab ? "object-contain" : "object-cover"} transition-transform duration-500 ease-out
-                            sv-crisp-zoom [--sv-zoom:1.08] group-hover:scale-100`}
-                                            />
-                                            </div>
-                                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
-                                          </div>
-
-                                          {isActive && (
-                                            <div className="absolute top-2 right-2 w-4 h-4 bg-emerald-400 rounded-full shadow-lg shadow-emerald-500/50 ring-2 ring-white/20" />
-                                          )}
-
-                                          {resText && (
-                                            <div className="absolute bottom-2.5 left-2.5 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-1 group-hover:translate-y-0 z-10 pointer-events-none">
-                                              <span className="inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-zinc-300">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 shadow-[0_0_6px_rgba(255,255,255,0.4)]" />
-                                                {resText}
-                                              </span>
-                                            </div>
-                                          )}
-
-                                        </div>
-                                      </SwiperSlide>
-                                    );
-                                  })}
-                                </DetailsArrowCarousel>
-                              )}
-                            </div>
-                          );
-                          }}
-                        />
-                      </section>
+                      <DetailsArtworkSection
+                        controls={artworkControls}
+                        activeImagesTab={activeImagesTab}
+                        title={title}
+                        onOpen={sectionSheetOpener("images")}
+                        error={imagesError}
+                        imagesLoading={imagesLoading}
+                        initialized={artworkInitialized}
+                        rowIdentity={artworkRowIdentity}
+                        selection={artworkSelection}
+                        rowRef={artworkRowRef}
+                        swiperRef={artworkSwiperRef}
+                        preloadImages={artworkRowPreloadImages}
+                        captureFlip={captureArtworkFlip}
+                        onReset={handleResetArtwork}
+                        onSelectImage={selectArtworkImage}
+                      />
                     )}
                   </AnimatedSection>
 
@@ -11171,178 +10386,15 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                     {/* Carrusel de vídeos (tráilers, teasers, clips, etc.) del contenido */}
                     {/* Solo se muestra si hay una API key de TMDb configurada */}
                     {TMDB_API_KEY && (
-                      <section className="mt-6 group/section">
-                        <SectionTitle
-                          title="Tráiler y vídeos"
-                          onOpen={sectionSheetOpener("videos")}
-                          icon={MonitorPlay}
-                        />
-
-                        <div className="rounded-card p-0 mb-10">
-                          {videosLoading && (
-                            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                              {Array.from({ length: 4 }).map((_, index) => (
-                                <div
-                                  key={index}
-                                  className="relative isolate overflow-hidden rounded-card border border-transparent bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu animate-pulse sm:border-white/5"
-                                  aria-hidden="true"
-                                >
-                                  <div className="relative z-10 aspect-video bg-white/5">
-                                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                      <div className="w-14 h-14 rounded-full bg-yellow-400/10" />
-                                    </div>
-                                  </div>
-
-                                  <div className="relative z-10 flex flex-col shrink-0 h-[120px] p-4 w-full">
-                                    <div className="h-4 w-3/4 rounded bg-white/10" />
-                                    <div className="mt-3 flex gap-2">
-                                      <div className="h-5 w-16 rounded-full bg-white/10" />
-                                      <div className="h-5 w-14 rounded-full bg-white/10" />
-                                      <div className="h-5 w-10 rounded-full bg-white/10" />
-                                    </div>
-                                    <div className="mt-auto flex items-center gap-2">
-                                      <div className="h-3 w-14 rounded bg-white/10" />
-                                      <div className="h-3 w-1 rounded-full bg-white/10" />
-                                      <div className="h-3 w-20 rounded bg-white/10" />
-                                    </div>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          {!!videosError && (
-                            <div className="text-sm text-red-400">
-                              {videosError}
-                            </div>
-                          )}
-
-                          {videosResolved &&
-                            !videosLoading &&
-                            !videosError &&
-                            videos.length === 0 && (
-                              <div className="text-sm text-zinc-400">
-                                No hay tráileres o vídeos disponibles en TMDb
-                                para este título.
-                              </div>
-                            )}
-
-                          {videos.length > 0 && (
-                            <DetailsArrowCarousel
-                              spaceBetween={12}
-                              slidesPerView={2}
-                              breakpoints={{
-                                640: { slidesPerView: 2, spaceBetween: 16 },
-                                768: { slidesPerView: 3, spaceBetween: 16 },
-                                1024: { slidesPerView: 4, spaceBetween: 16 },
-                                1280: { slidesPerView: 4, spaceBetween: 16 },
-                              }}
-                              className="pb-2"
-                            >
-                              {videos.slice(0, 20).map((v) => {
-                                const thumb = videoThumbUrl(v);
-                                const fallbackPath =
-                                  displayBackdropPath || displayPosterPath;
-                                const fallback = fallbackPath
-                                  ? `https://image.tmdb.org/t/p/w780${fallbackPath}`
-                                  : "/placeholder.png";
-
-                                return (
-                                  <SwiperSlide
-                                    key={`${v.site}:${v.key}`}
-                                    className="h-full"
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => openVideo(v)}
-                                      aria-label={v.name || "Ver vídeo"}
-                                      className="relative isolate w-full h-full text-left flex flex-col rounded-card overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu transition-all group"
-                                    >
-                                      <div className="relative z-10 aspect-video overflow-hidden">
-                                        <OptimizedImage
-                                          src={thumb || fallback}
-                                          alt={v.name || "Video"}
-                                          className="w-full h-full object-cover transition-transform duration-500 sv-crisp-zoom group-hover:scale-100 motion-reduce:transition-none"
-                                        />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                                        <div className="absolute inset-0 flex items-center justify-center">
-                                          <div
-                                            className="w-14 h-14 rounded-full bg-yellow-400/15 flex scale-100 items-center justify-center transition-transform group-hover:scale-105 backdrop-blur-md motion-reduce:transition-none"
-                                          >
-                                            <Play className="w-7 h-7 text-yellow-200 translate-x-[1px]" />
-                                          </div>
-                                        </div>
-                                      </div>
-
-                                      <div className="relative z-10 flex flex-col shrink-0 h-[120px] p-4 items-start w-full">
-                                        {/* Titulo arriba (1 linea siempre) */}
-                                        <div className="w-full min-h-[22px]">
-                                          <div className="font-bold text-white leading-snug text-sm sm:text-[16px] line-clamp-1 truncate">
-                                            {v.name || "Vídeo"}
-                                          </div>
-                                        </div>
-
-                                        {/* Propiedades debajo, alineadas a la izquierda */}
-                                        <div className="mt-2 flex items-center gap-3 w-full overflow-hidden">
-                                          <div className="flex items-center gap-3 flex-nowrap overflow-x-auto no-scrollbar pb-1">
-                                            {/* Label de Oficial */}
-                                            {v.official && (
-                                              <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-yellow-400">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.8)] animate-pulse" />
-                                                OFFICIAL
-                                              </span>
-                                            )}
-
-                                            {/* Label de Tipo (Trailer, Teaser, etc) */}
-                                            {v.type && (
-                                              <span
-                                                className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-widest ${v.type.toLowerCase() === "trailer" ? "text-red-300" : "text-sky-300"}`}
-                                              >
-                                                <span
-                                                  className={`w-1.5 h-1.5 rounded-full ${v.type.toLowerCase() === "trailer" ? "bg-red-400 shadow-[0_0_6px_rgba(248,113,113,0.8)]" : "bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.8)]"}`}
-                                                />
-                                                {v.type}
-                                              </span>
-                                            )}
-
-                                            {/* Label de Idioma */}
-                                            {v.iso_639_1 && (
-                                              <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-zinc-300">
-                                                <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 shadow-[0_0_6px_rgba(255,255,255,0.4)]" />
-                                                {v.iso_639_1}
-                                              </span>
-                                            )}
-                                          </div>
-                                        </div>
-
-                                        {/* Fuente y fecha abajo, mismo margen izquierdo */}
-                                        <div className="mt-2 pt-0 text-xs text-zinc-400 flex items-center gap-2">
-                                          <span className="font-semibold text-zinc-200">
-                                            {v.site || "—"}
-                                          </span>
-                                          {v.published_at && (
-                                            <>
-                                              <span className="text-zinc-600">
-                                                ·
-                                              </span>
-                                              <span className="shrink-0">
-                                                {new Date(
-                                                  v.published_at,
-                                                ).toLocaleDateString("es-ES")}
-                                              </span>
-                                            </>
-                                          )}
-                                        </div>
-                                      </div>
-                                    </button>
-                                  </SwiperSlide>
-                                );
-                              })}
-                            </DetailsArrowCarousel>
-                          )}
-                        </div>
-                      </section>
+                      <DetailsVideosRow
+                        videos={videos}
+                        loading={videosLoading}
+                        resolved={videosResolved}
+                        error={videosError}
+                        fallbackPath={displayBackdropPath || displayPosterPath}
+                        onOpen={sectionSheetOpener("videos")}
+                        onPlay={openVideo}
+                      />
                     )}
                   </AnimatedSection>
 
@@ -11353,173 +10405,15 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                       (soundtrackLoading ||
                         soundtrackResolved ||
                         soundtrackTracks.length > 0) && (
-                        <section className="mt-2 mb-10 group/section">
-                          <SectionTitle
-                            title="Soundtrack y música"
-                            onOpen={sectionSheetOpener("soundtrack")}
-                            icon={Music2}
-                          />
-
-                          {soundtrackLoading && (
-                            <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
-                              {Array.from({ length: 5 }).map((_, index) => (
-                                <div
-                                  key={index}
-                                  className="relative isolate overflow-hidden rounded-card border border-transparent bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu animate-pulse sm:border-white/5"
-                                  aria-hidden="true"
-                                >
-                                  <div className="relative z-10 aspect-square bg-white/5">
-                                    <div className="absolute inset-0 flex items-center justify-center">
-                                      <div className="w-14 h-14 rounded-full bg-yellow-400/10" />
-                                    </div>
-                                  </div>
-                                  <div className="relative z-10 flex flex-col shrink-0 h-[144px] p-4 w-full">
-                                    <div className="h-4 w-3/4 rounded bg-white/10" />
-                                    <div className="mt-2 h-3 w-1/2 rounded bg-white/10" />
-                                    <div className="mt-3 h-3 w-1/3 rounded bg-white/10" />
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          )}
-
-                          {!soundtrackLoading &&
-                            soundtrackResolved &&
-                            soundtrackTracks.length === 0 && (
-                              // Sin borde en reposo, igual que las tarjetas de pista
-                              // de al lado. Sin anillo de hover: no es interactivo.
-                              <div className="relative isolate overflow-hidden rounded-card bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu p-5 text-sm text-zinc-400">
-                                <div className="relative z-10">
-                                  {soundtrackError ||
-                                    "No se encontraron canciones de Spotify para este título."}
-                                  {soundtrackSpotifySearchUrl && (
-                                    <a
-                                      href={soundtrackSpotifySearchUrl}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="ml-2 font-bold text-yellow-300 hover:text-yellow-200"
-                                    >
-                                      Buscar en Spotify
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-                            )}
-
-                          {soundtrackTracks.length > 0 && (
-                            <DetailsArrowCarousel
-                              spaceBetween={12}
-                              slidesPerView={2}
-                              breakpoints={{
-                                640: { slidesPerView: 2, spaceBetween: 16 },
-                                768: { slidesPerView: 3, spaceBetween: 16 },
-                                1024: { slidesPerView: 4, spaceBetween: 16 },
-                                1280: { slidesPerView: 5, spaceBetween: 16 },
-                              }}
-                              className="pb-2"
-                            >
-                              {soundtrackTracks.map((track) => {
-                                const sourceBadge = getSoundtrackSourceBadge(
-                                  track.source,
-                                );
-
-                                return (
-                                  <SwiperSlide
-                                    key={track.id}
-                                    className="h-full"
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => openSoundtrack(track.id)}
-                                      aria-label={
-                                        track.trackName || "Reproducir música"
-                                      }
-                                      className="relative isolate w-full h-full text-left flex flex-col rounded-card overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu transition-all group"
-                                    >
-                                      <div className="relative z-10 aspect-square overflow-hidden bg-black/40">
-                                        {/* Fondo desenfocado para rellenar los bordes de la portada cuadrada */}
-                                        <OptimizedImage
-                                          src={
-                                            track.artworkUrl ||
-                                            "/placeholder.png"
-                                          }
-                                          alt=""
-                                          loading="lazy"
-                                          decoding="async"
-                                          fetchPriority="low"
-                                          className="absolute inset-0 w-full h-full object-cover opacity-30 blur-xl transform-gpu scale-110"
-                                          aria-hidden="true"
-                                        />
-                                        {/* Portada completa sin recortes */}
-                                        <OptimizedImage
-                                          src={
-                                            track.artworkUrl ||
-                                            "/placeholder.png"
-                                          }
-                                          alt=""
-                                          loading="lazy"
-                                          decoding="async"
-                                          fetchPriority="low"
-                                          className="absolute inset-0 w-full h-full object-contain transition-transform duration-500 sv-crisp-zoom group-hover:scale-100 drop-shadow-2xl motion-reduce:transition-none"
-                                        />
-                                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent pointer-events-none" />
-                                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                                          <div className="w-14 h-14 rounded-full bg-yellow-400/15 flex scale-100 items-center justify-center transition-transform group-hover:scale-105 backdrop-blur-md motion-reduce:transition-none">
-                                            <Music2 className="w-7 h-7 text-yellow-200" />
-                                          </div>
-                                        </div>
-                                      </div>
-
-                                      <div className="relative z-10 flex flex-col shrink-0 h-[144px] p-4 items-start w-full overflow-hidden">
-                                        <div className="w-full h-[40px] sm:h-[44px] mb-1">
-                                          <div
-                                            className="font-bold text-white leading-snug text-sm sm:text-[16px] line-clamp-2"
-                                            title={track.trackName}
-                                          >
-                                            {track.trackName}
-                                          </div>
-                                        </div>
-
-                                        <div className="w-full">
-                                          <div
-                                            className="truncate text-xs font-medium text-zinc-400"
-                                            title={track.artistName}
-                                          >
-                                            {track.artistName}
-                                          </div>
-                                        </div>
-
-                                        <div className="mt-2 flex items-center gap-3 w-full overflow-hidden pb-1">
-                                          <span
-                                            className={`shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-widest ${sourceBadge.textClass}`}
-                                          >
-                                            <span
-                                              className={`w-1.5 h-1.5 rounded-full ${sourceBadge.dotClass}`}
-                                            />
-                                            {sourceBadge.label}
-                                          </span>
-                                        </div>
-
-                                        <div className="mt-2 pt-0 text-xs text-zinc-400 flex items-center gap-2 w-full overflow-hidden">
-                                          <span
-                                            className="font-semibold text-zinc-200 truncate"
-                                            title={
-                                              track.collectionName ||
-                                              "Soundtrack"
-                                            }
-                                          >
-                                            {track.collectionName ||
-                                              "Soundtrack"}
-                                          </span>
-                                        </div>
-                                      </div>
-                                    </button>
-                                  </SwiperSlide>
-                                );
-                              })}
-                            </DetailsArrowCarousel>
-                          )}
-                        </section>
+                        <DetailsSoundtrackRow
+                          tracks={soundtrackTracks}
+                          loading={soundtrackLoading}
+                          resolved={soundtrackResolved}
+                          error={soundtrackError}
+                          spotifySearchUrl={soundtrackSpotifySearchUrl}
+                          onOpen={sectionSheetOpener("soundtrack")}
+                          onPlay={openSoundtrack}
+                        />
                       )}
                   </AnimatedSection>
                 </section>
