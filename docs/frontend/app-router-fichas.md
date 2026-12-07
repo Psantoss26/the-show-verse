@@ -36,6 +36,8 @@ Comunidad de Trakt: `components/details/hooks/useTraktCommunity` carga y guarda 
 
 Hero de la ficha: sus piezas viven en `components/details/hero/`: el título que se compacta un paso medido si no cabe en una fila (`DetailsHeroTitle`), el logo que muestra primero una variante ligera y cambia a la original ya decodificada (`ProgressiveHeroLogo`), su entrada en el móvil al pie de la portada con animación CSS, pieza del relevo desde la vista previa (`MobileHeroLogoReveal`), el fundido entre fondos de escritorio (`useBackdropCrossfade`), el tamaño del fondo de escritorio, w1280 primero y original después (`useDesktopBackgroundSize`), y el permiso para pedir la original solo cuando la página y la imagen ligera están listas (`useDeferredOriginalUpgrade`, que también usa la portada móvil). El menú de secciones fijo (`StickySectionMenu`) es una exportación de `DetailsSectionMenu.jsx`, junto al menú de secciones.
 
+Listas propias: `components/details/hooks/useDetailsUserLists` consulta en silencio, con una sola petición a `/api/lists`, en qué listas está el título para encender el botón de acción, y lleva el selector `AddToListModal`: abrir, añadir, quitar y crear una lista con el título dentro. Devuelve el mapa de pertenencia (que se guarda en `backSnapshot` y se restaura al volver atrás), si el título está en alguna lista, la función que abre el selector y las props del modal, que `DetailsClient` pasa tal cual. Sus cálculos están en `lib/details/userLists.js` con tests: identificador de lista, contador de títulos sin bajar de 0, consulta y respuesta de pertenencia. La vista previa (`DetailModal`) mantiene su propia versión.
+
 ## Relacionado
 - [[app-router-pages]]
 - [[Features]]

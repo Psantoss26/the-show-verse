@@ -7,7 +7,7 @@ const readSource = (path) => readFile(new URL(path, import.meta.url), "utf8");
 test("consulta la pertenencia a listas con una sola petición autenticada", async () => {
   const [detailModal, detailsClient, listsRoute, backendListsRoute] = await Promise.all([
     readSource("../../components/dashboard/DetailModal.jsx"),
-    readSource("../../components/DetailsClient.jsx"),
+    readSource("../../components/details/hooks/useDetailsUserLists.js"),
     readSource("../../app/api/lists/route.js"),
     readSource("../../../backend/src/routes/lists.js"),
   ]);
@@ -24,7 +24,8 @@ test("consulta la pertenencia a listas con una sola petición autenticada", asyn
   assert.doesNotMatch(detailModal, /backendGetListDetails/);
   assert.doesNotMatch(detailModal, /Promise\.all\(\s*lists\.map/);
 
-  assert.match(detailsClient, /fetch\(`\/api\/lists\?\$\{membershipParams\.toString\(\)\}`/);
+  // La ficha consulta desde useDetailsUserLists; la consulta la arma membershipQuery.
+  assert.match(detailsClient, /fetch\(`\/api\/lists\?\$\{membershipQuery\(movieId, endpointType\)\}`/);
   assert.doesNotMatch(detailsClient, /backendGetListDetails/);
   assert.doesNotMatch(detailsClient, /const concurrency = 5/);
 });

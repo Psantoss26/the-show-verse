@@ -235,16 +235,8 @@ import {
   sumCount,
 } from "@/lib/details/formatters";
 
-// -- Gestion de listas de usuario en el backend propio (CRUD) --
-// Migrado desde TMDb v3: "Mis Listas" ahora vive en nuestro backend/BBDD, igual
-// que la página /lists. La auth va por cookie de sesión del backend (no TMDb),
-// por eso ya no se pasan apiKey/sessionId.
-import {
-  fetchUserLists as backendFetchUserLists,
-  createUserList as backendCreateUserList,
-  addMovieToList as backendAddMovieToList,
-  removeMovieFromList as backendRemoveMovieFromList,
-} from "@/lib/api/backendLists";
+// -- Listas propias del usuario (backend propio): pertenencia y modal --
+import { useDetailsUserLists } from "@/components/details/hooks/useDetailsUserLists";
 
 // -- Utilidades de video: filtrado, ranking, URLs de embed/thumbnail --
 import {
@@ -977,24 +969,6 @@ export default function DetailsClient({
     router.push(`/login?next=${encodeURIComponent(destino)}`);
   }, [router]);
 
-  // -- Estado del modal de listas --
-  const [listModalOpen, setListModalOpen] = useState(false);
-  const [listsLoading, setListsLoading] = useState(false);
-  const [listsError, setListsError] = useState("");
-  const [userLists, setUserLists] = useState([]); // Todas las listas del usuario
-  const [listQuery, setListQuery] = useState(""); // Filtro de busqueda en el modal
-
-  // Mapa de pertenencia: { listId: true/false } indica si el título está en cada lista.
-  const [membershipMap, setMembershipMap] = useState(() => restoredValue(backSnapshot, "membershipMap", {}));
-  const [listsPresenceLoading, setListsPresenceLoading] = useState(false);
-  const [busyListId, setBusyListId] = useState(null); // Lista en proceso de modificacion
-
-  // -- Estado para crear nueva lista desde el modal --
-  const [createOpen, setCreateOpen] = useState(false);
-  const [creatingList, setCreatingList] = useState(false);
-  const [newListName, setNewListName] = useState("");
-  const [newListDesc, setNewListDesc] = useState("");
-
   // Ref del wrapper de rating para detectar clicks fuera en movil
   const ratingWrapRef = useRef(null);
 
@@ -1064,20 +1038,6 @@ export default function DetailsClient({
   // logo se ha resuelto y NO existe; durante la carga no se muestra nada (el
   // 99% de los títulos tienen logo, así que evitamos el parpadeo texto→logo).
   const [heroLogoResolved, setHeroLogoResolved] = useState(() => restoredValue(backSnapshot, "heroLogoResolved", false));
-
-  /**
-   * Extrae un ID consistente de una lista (puede venir como objeto o como valor directo).
-   * Soporta formatos de TMDb y Trakt.
-   */
-  const getListId = useCallback((lOrId) => {
-    if (lOrId == null) return null;
-    if (typeof lOrId === "string" || typeof lOrId === "number")
-      return String(lOrId);
-
-    const l = lOrId;
-    const id = l?.id ?? l?._id ?? l?.ids?.tmdb ?? l?.slug ?? l?.name;
-    return id != null ? String(id) : null;
-  }, []);
 
   // Detecta las capacidades del dispositivo: hover (desktop) y viewport movil.
   // Usa matchMedia para reaccionar a cambios en tiempo real (ej. rotar tablet).
@@ -1224,21 +1184,6 @@ export default function DetailsClient({
     return () => document.removeEventListener("pointerdown", onDown);
   }, [supportsHover, mobileClearOpen]);
 
-  // ID numérico del título guardado en la BBDD propia.
-  const movieId = useMemo(() => {
-    const n = Number(id);
-    return Number.isFinite(n) ? n : null;
-  }, [id]);
-
-  // Comprueba si la pelicula esta en alguna lista del usuario
-  const inAnyList = useMemo(() => {
-    const vals = Object.values(membershipMap || {});
-    return vals.some(Boolean);
-  }, [membershipMap]);
-
-  // Indicador visual: la pelicula esta en al menos una lista (y ya se cargo la presencia)
-  const listActive = !listsPresenceLoading && inAnyList;
-
   /**
    * Redirige a login si el usuario no esta autenticado.
    * Devuelve true si se redirigió (para abortar la accion en curso).
@@ -1256,248 +1201,23 @@ export default function DetailsClient({
     return false;
   };
 
-  /**
-   * Carga las listas del usuario desde el backend propio si aun no se han cargado.
-   * Usa un abortRef para cancelar si el componente se desmonta.
-   */
-  const loadListsIfNeeded = async ({ abortRef } = {}) => {
-    if (!canUseLists) return [];
-    if (Array.isArray(userLists) && userLists.length > 0) return userLists;
-
-    const json = await backendFetchUserLists();
-    const lists = Array.isArray(json?.results) ? json.results : [];
-
-    if (abortRef?.current) return [];
-    setUserLists(lists);
-    return lists;
-  };
-
-  /**
-   * Comprueba en cuáles listas está presente el título actual.
-   * Resuelve la presencia con una sola petición autenticada, sin descargar el
-   * contenido completo de cada lista.
-   * @param {Object} options
-   * @param {Array}  options.lists    - Listas a comprobar (si no se pasa, las carga)
-   * @param {boolean} options.silent  - true = no muestra spinner de carga principal
-   * @param {Object} options.abortRef - Referencia para cancelar si se desmonta
-   */
-  const loadPresenceForLists = async ({
-    lists,
-    silent = false,
-    abortRef,
-  } = {}) => {
-    if (!canUseLists || !movieId) return;
-
-    if (!silent) setListsLoading(true);
-    else setListsPresenceLoading(true);
-
-    setListsError("");
-
-    try {
-      const base =
-        Array.isArray(lists) && lists.length
-          ? lists
-          : await loadListsIfNeeded({ abortRef });
-      if (abortRef?.current) return;
-
-      if (base.length === 0) {
-        setMembershipMap({});
-        return;
-      }
-
-      const controller = new AbortController();
-      if (abortRef) abortRef.abortMembership = () => controller.abort();
-      const membershipParams = new URLSearchParams({
-        tmdbId: String(movieId),
-        mediaType: endpointType,
-      });
-      const response = await fetch(`/api/lists?${membershipParams.toString()}`, {
-        cache: "no-store",
-        signal: controller.signal,
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(payload?.error || payload?.message || "Error cargando listas");
-      }
-      if (abortRef?.current) return;
-      const membership = payload?.membership;
-      setMembershipMap(
-        membership && typeof membership === "object" && !Array.isArray(membership)
-          ? membership
-          : {},
-      );
-    } catch (e) {
-      if (!abortRef?.current && e?.name !== "AbortError")
-        setListsError(e?.message || "Error cargando listas");
-    } finally {
-      if (abortRef) delete abortRef.abortMembership;
-      if (!abortRef?.current) {
-        if (!silent) setListsLoading(false);
-        else setListsPresenceLoading(false);
-      }
-    }
-  };
-
-  // Carga la presencia en listas al montar o al cambiar de contenido/sesion.
-  // Se ejecuta en modo silencioso (sin spinner principal).
-  useEffect(() => {
-    const abortRef = { current: false };
-    if (!canUseLists || !movieId) {
-      setMembershipMap({});
-      setListsPresenceLoading(false);
-      return;
-    }
-
-    loadPresenceForLists({ silent: true, abortRef });
-    return () => {
-      abortRef.current = true;
-      abortRef.abortMembership?.();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canUseLists, movieId, endpointType]);
-
-  // Abre el modal de listas: carga listas y presencia
-  const openListsModal = async () => {
-    if (requireLogin()) return;
-    if (!canUseLists || !movieId) return;
-
-    setListModalOpen(true);
-    setListsError("");
-    setListQuery("");
-
-    const abortRef = { current: false };
-    await loadPresenceForLists({ silent: false, abortRef });
-  };
-
-  // Cierra el modal y resetea todos los estados temporales
-  const closeListsModal = () => {
-    setListModalOpen(false);
-    setListQuery("");
-    setListsError("");
-    setCreateOpen(false);
-    setNewListName("");
-    setNewListDesc("");
-  };
-
-  // Agrega el título actual a una lista específica con actualización optimista.
-  const handleAddToSpecificList = async (listId) => {
-    if (!canUseLists || !movieId) return;
-
-    const lid = getListId(listId);
-    if (!lid) return;
-    if (membershipMap?.[lid]) return;
-
-    setBusyListId(lid);
-    setListsError("");
-
-    try {
-      await backendAddMovieToList({
-        listId: lid,
-        movieId,
-        mediaType: endpointType,
-        title: title || undefined,
-        posterPath: data?.poster_path || undefined,
-        voteAverage: data?.vote_average,
-      });
-
-      // Actualizacion optimista: marca como presente antes de confirmar. Solo se
-      // llega aquí cuando NO estaba presente (guard arriba), así que +1 item.
-      setMembershipMap((prev) => ({ ...(prev || {}), [lid]: true }));
-      setUserLists((prev) =>
-        (prev || []).map((l) => {
-          const id = getListId(l);
-          return id === lid
-            ? { ...l, item_count: (l.item_count || 0) + 1 }
-            : l;
-        }),
-      );
-    } catch (e) {
-      setListsError(e?.message || "Error añadiendo a la lista");
-    } finally {
-      setBusyListId(null);
-    }
-  };
-
-  // Quita el título de una lista desde el mismo selector. El estado local y el
-  // contador se actualizan tras confirmar la eliminación en la BBDD para que el
-  // botón de acción y el modal permanezcan sincronizados.
-  const handleRemoveFromSpecificList = async (listId) => {
-    if (!canUseLists || !movieId) return;
-
-    const lid = getListId(listId);
-    if (!lid || !membershipMap?.[lid]) return;
-
-    setBusyListId(lid);
-    setListsError("");
-
-    try {
-      await backendRemoveMovieFromList({
-        listId: lid,
-        movieId,
-        mediaType: endpointType,
-      });
-
-      setMembershipMap((prev) => ({ ...(prev || {}), [lid]: false }));
-      setUserLists((prev) =>
-        (prev || []).map((list) => {
-          const id = getListId(list);
-          return id === lid
-            ? { ...list, item_count: Math.max(0, (list.item_count || 0) - 1) }
-            : list;
-        }),
-      );
-    } catch (e) {
-      setListsError(e?.message || "Error quitando de la lista");
-    } finally {
-      setBusyListId(null);
-    }
-  };
-
-  // Crea una nueva lista propia en el backend y agrega el título actual.
-  const handleCreateListAndAdd = async () => {
-    if (!canUseLists || !movieId) return;
-
-    const n = newListName.trim();
-    if (!n) return;
-
-    setCreatingList(true);
-    setListsError("");
-
-    try {
-      const created = await backendCreateUserList({
-        name: n,
-        description: newListDesc.trim(),
-      });
-
-      const newListId = getListId(created?.list_id);
-      if (!newListId) throw new Error("No se pudo crear la lista");
-
-      await backendAddMovieToList({
-        listId: newListId,
-        movieId,
-        mediaType: endpointType,
-        title: title || undefined,
-        posterPath: data?.poster_path || undefined,
-        voteAverage: data?.vote_average,
-      });
-
-      // Refresca todas las listas del usuario para reflejar la nueva lista
-      const json = await backendFetchUserLists();
-      const lists = Array.isArray(json?.results) ? json.results : [];
-      setUserLists(lists);
-
-      // Marca la pelicula como presente en la nueva lista
-      setMembershipMap((prev) => ({ ...(prev || {}), [newListId]: true }));
-
-      setCreateOpen(false);
-      setNewListName("");
-      setNewListDesc("");
-    } catch (e) {
-      setListsError(e?.message || "Error creando lista");
-    } finally {
-      setCreatingList(false);
-    }
-  };
+  // Listas propias: pertenencia del título y modal de añadir a lista.
+  const {
+    membershipMap,
+    listActive,
+    listsPresenceLoading,
+    openListsModal,
+    listModalProps,
+  } = useDetailsUserLists({
+    backSnapshot,
+    canUseLists,
+    requireLogin,
+    id,
+    endpointType,
+    title,
+    posterPath: data?.poster_path,
+    voteAverage: data?.vote_average,
+  });
 
   // =====================================================================
   // VIDEOS / TRAILERS Y SOUNDTRACK (hooks en components/details/hooks)
@@ -7506,27 +7226,7 @@ export default function DetailsClient({
 
       {/* Modal de añadir a lista - Permite agregar el contenido a listas personalizadas del usuario */}
       {/* Incluye funcionalidad para crear nuevas listas directamente desde el modal */}
-      <AddToListModal
-        open={listModalOpen}
-        onClose={closeListsModal}
-        lists={userLists}
-        loading={listsLoading}
-        error={listsError}
-        query={listQuery}
-        setQuery={setListQuery}
-        membershipMap={membershipMap}
-        busyListId={busyListId}
-        onAddToList={handleAddToSpecificList}
-        onRemoveFromList={handleRemoveFromSpecificList}
-        creating={creatingList}
-        createOpen={createOpen}
-        setCreateOpen={setCreateOpen}
-        newName={newListName}
-        setNewName={setNewListName}
-        newDesc={newListDesc}
-        setNewDesc={setNewListDesc}
-        onCreateList={handleCreateListAndAdd}
-      />
+      <AddToListModal {...listModalProps} />
     </>
   );
 
