@@ -106,3 +106,114 @@ export function isPossiblyStaleEmptyMovieTraktStatus(
   if (nextValue.lastWatchedAt) return false;
   return hasMeaningfulTraktSnapshot(prevValue);
 }
+
+// --- Respuesta de la consulta de estado del título (item/status) ---
+// Lo comparten `reloadTraktStatus` (series) y `loadTraktMovieWatched`
+// (películas) en DetailsClient.
+
+// Si la respuesta nueva no debe pisar el estado que ya hay: degradada o vacía
+// cuando antes había datos. Con `force` siempre manda la respuesta.
+export function keepsPreviousTraktStatus(nextValue, prevValue, endpointType, force) {
+  if (force) return false;
+  return (
+    shouldPreservePreviousTraktStatus(nextValue, prevValue) ||
+    isPossiblyStaleEmptyMovieTraktStatus(nextValue, prevValue, endpointType)
+  );
+}
+
+// Estado conservado: deja de cargar y confirma la conexión, y solo toma de la
+// respuesta el id y la URL de Trakt.
+export function preservedTraktStatus(prev, next) {
+  return {
+    ...prev,
+    loading: false,
+    connected: true,
+    traktId: next.traktId ?? prev.traktId ?? null,
+    traktUrl: next.traktUrl || prev.traktUrl || null,
+    error: "",
+  };
+}
+
+// Estado de una serie a partir de la respuesta. `watchedFromEpisodes` (si no
+// es undefined) sustituye a `watched` cuando los episodios ya están cargados.
+export function tvTraktStatusFrom(prev, next, watchedFromEpisodes) {
+  return {
+    ...prev,
+    loading: false,
+    connected: !!next.connected,
+    found: !!next.found,
+    traktId: next.traktId ?? null,
+    traktUrl: next.traktUrl || prev.traktUrl || null,
+    watched: watchedFromEpisodes === undefined ? !!next.watched : watchedFromEpisodes,
+    plays: Number(next.plays || 0),
+    lastWatchedAt: next.lastWatchedAt || null,
+    rating: typeof next.rating === "number" ? next.rating : null,
+    favorite: !!next.favorite,
+    inWatchlist: !!next.inWatchlist,
+    progress: next.progress || null,
+    history: next.history,
+    error: "",
+  };
+}
+
+// Estado de una película a partir de la respuesta: sin `connected: false`
+// explícito se da por conectada, y la puntuación y el id anteriores se
+// conservan si la respuesta no los trae.
+export function movieTraktStatusFrom(prev, next) {
+  return {
+    ...prev,
+    loading: false,
+    connected: next?.connected !== false,
+    found: !!next?.found,
+    traktId: next?.traktId ?? prev.traktId ?? null,
+    traktUrl: next?.traktUrl || prev.traktUrl || null,
+    watched: !!next?.watched,
+    plays: Number(next?.plays || 0),
+    lastWatchedAt: next?.lastWatchedAt || null,
+    rating: typeof next?.rating === "number" ? next.rating : prev.rating,
+    favorite: !!next?.favorite,
+    inWatchlist: !!next?.inWatchlist,
+    history: Array.isArray(next?.history) ? next.history : [],
+    error: "",
+  };
+}
+
+// Clase de fallo de la consulta. Un 401/403 cuenta como pasajero: puede ser el
+// token del backend caducando con el refresco en vuelo, no una desconexión
+// (esa la marca /api/trakt/auth/status, que es la fuente autoritativa).
+export function classifyTraktStatusError(e) {
+  const message = e?.message || "";
+  const isTimeout = message === "Timeout";
+  const isRateLimit = /rate limit|temporalmente no disponible/i.test(message);
+  const isAuthRejection =
+    typeof e?.status === "number" && (e.status === 401 || e.status === 403);
+  const isTransient =
+    e?.code === "TRAKT_TRANSIENT" ||
+    isTimeout ||
+    isRateLimit ||
+    isAuthRejection ||
+    // HTTP 5xx (gateway timeout, arranques en frío, etc.)
+    (typeof e?.status === "number" && e.status >= 500) ||
+    /aborted|fetch|network|server error|HTTP 5/i.test(message);
+  return { isRateLimit, isAuthRejection, isTransient };
+}
+
+// Estado tras un fallo. Un rechazo de autorización llega hasta aquí solo con
+// la cuenta conectada de verdad, así que se afirma la conexión; un fallo
+// pasajero deja `connectedIfTransient`; cualquier otro, desconectada. En
+// segundo plano no se muestra error.
+export function traktStatusAfterError(prev, e, { background, connectedIfTransient }) {
+  const { isRateLimit, isAuthRejection, isTransient } = classifyTraktStatusError(e);
+  return {
+    ...prev,
+    loading: false,
+    connected: isAuthRejection ? true : isTransient ? connectedIfTransient : false,
+    error: background
+      ? prev.error
+      : isTransient
+        ? ""
+        : isRateLimit
+          ? "Trakt: límite de peticiones alcanzado"
+          : e?.message || "Error recargando Trakt",
+  };
+}

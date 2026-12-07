@@ -178,8 +178,6 @@ import {
   traktAddWatchPlay,
   traktUpdateWatchPlay,
   traktRemoveWatchPlay,
-  traktGetScoreboard,
-  traktGetStats,
   traktSetRating,
   invalidateTraktGetCache,
 } from "@/lib/api/traktClient";
@@ -251,10 +249,14 @@ import {
   withTimeout,
   hasResolvedTraktBootstrap,
   hasMeaningfulTraktSnapshot,
-  shouldPreservePreviousTraktStatus,
   normalizeTraktHistoryEntries,
   buildTraktStateFromHistory,
-  isPossiblyStaleEmptyMovieTraktStatus,
+  keepsPreviousTraktStatus,
+  preservedTraktStatus,
+  tvTraktStatusFrom,
+  movieTraktStatusFrom,
+  classifyTraktStatusError,
+  traktStatusAfterError,
 } from "@/lib/details/traktStatus";
 import { getSeasonNumber, toRatingNumber } from "@/lib/details/seasonNumbers";
 import { pickDefaultHeroLogo } from "@/lib/details/heroLogo";
@@ -318,14 +320,8 @@ import {
 import { fetchStreamingAvailability } from "@/lib/streaming/streamingClient";
 import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
 import { useTraktCommunity } from "@/components/details/hooks/useTraktCommunity";
-import {
-  defaultScoreboard,
-  hasNumericScoreboardStats,
-  hasScoreboardCommunityData,
-  hasUsefulScoreboardData,
-  mergeScoreboardState,
-  parseScoreboardData,
-} from "@/lib/details/traktScoreboard";
+import { useTraktScoreboard } from "@/components/details/hooks/useTraktScoreboard";
+import { useTraktUsername } from "@/components/details/hooks/useTraktUsername";
 import ListCountPills from "@/components/lists/ListCountPills";
 
 // ---------------------------------------------------------------------------
@@ -2613,7 +2609,6 @@ export default function DetailsClient({
 
   // Estado principal de Trakt para este contenido
   const [trakt, setTrakt] = useState(() => restoredValue(backSnapshot, "trakt", buildInitialTraktState));
-  const [traktUsername, setTraktUsername] = useState(() => restoredValue(backSnapshot, "traktUsername", null));
 
   // Ver la nota de `hasBackendSessionRef`: disponibilidad por SESIÓN, no por el
   // resultado de la consulta de estado de este título. Va aquí, después del
@@ -2621,25 +2616,7 @@ export default function DetailsClient({
   const actionsConnected =
     authHydrated && (!!session || trakt?.connected || hasBackendSession);
 
-  useEffect(() => {
-    if (!trakt.connected) {
-      setTraktUsername(null);
-      return;
-    }
-    let ignore = false;
-    fetch("/api/trakt/profile?userOnly=1")
-      .then((res) => res.json())
-      .then((data) => {
-        if (!ignore && data?.user?.username) {
-          setTraktUsername(data.user.username);
-        }
-      })
-      .catch((err) => console.error("Error fetching Trakt username:", err));
-
-    return () => {
-      ignore = true;
-    };
-  }, [trakt.connected]);
+  const traktUsername = useTraktUsername(backSnapshot, trakt.connected);
 
   const scoreboardLookupTraktId = trakt?.traktId ?? initialTraktId ?? null;
   const traktBackgroundSyncAtRef = useRef(0);
@@ -2767,8 +2744,8 @@ export default function DetailsClient({
   }, [reconcileAfterClose]);
 
   // -- Comunidad de Trakt: scoreboard, sentimiento, comentarios, temporadas y
-  // listas (ver useTraktCommunity). Las utilidades del scoreboard, que usa su
-  // carga más abajo, están en lib/details/traktScoreboard.
+  // listas (ver useTraktCommunity). La carga del scoreboard va más abajo, en
+  // useTraktScoreboard.
   const {
     tScoreboard,
     setTScoreboard,
@@ -2876,58 +2853,23 @@ export default function DetailsClient({
             return prev;
           }
 
-          const preserveTvWatched =
-            endpointType === "tv" && watchedBySeasonLoadedRef.current;
-          // Si force=true, no preservar estado anterior para obtener datos frescos
-          const preservePreviousState =
-            !force &&
-            (shouldPreservePreviousTraktStatus(normalizedJson, prev) ||
-              isPossiblyStaleEmptyMovieTraktStatus(
-                normalizedJson,
-                prev,
-                endpointType,
-              ));
-
-          if (preservePreviousState) {
-            nextState = {
-              ...prev,
-              loading: false,
-              connected: true,
-              traktId: normalizedJson.traktId ?? prev.traktId ?? null,
-              traktUrl: normalizedJson.traktUrl || prev.traktUrl || null,
-              error: "",
-            };
+          // Con force=true no se conserva el estado anterior: datos frescos.
+          if (keepsPreviousTraktStatus(normalizedJson, prev, endpointType, force)) {
+            nextState = preservedTraktStatus(prev, normalizedJson);
             return nextState;
           }
 
-          nextState = {
-            ...prev,
-            loading: false,
-            connected: !!normalizedJson.connected,
-            found: !!normalizedJson.found,
-            traktId: normalizedJson.traktId ?? null,
-            traktUrl: normalizedJson.traktUrl || prev.traktUrl || null,
-            watched: preserveTvWatched
-              ? // Derivamos de los episodios YA cargados (ref), no de prev.watched:
-                // con la carga en paralelo, item/status puede resolver antes de que
-                // el efecto de sync actualice prev.watched, lo que revelaría el
-                // botón como "no visto" un instante. Esto lo evita.
-                Object.values(watchedBySeasonRef.current || {}).some(
+          // Visto se deriva de los episodios YA cargados (ref), no de
+          // prev.watched: con la carga en paralelo, item/status puede resolver
+          // antes de que el efecto de sync actualice prev.watched, lo que
+          // revelaría el botón como "no visto" un instante.
+          const watchedFromEpisodes =
+            endpointType === "tv" && watchedBySeasonLoadedRef.current
+              ? Object.values(watchedBySeasonRef.current || {}).some(
                   (eps) => Array.isArray(eps) && eps.length > 0,
                 )
-              : !!normalizedJson.watched,
-            plays: Number(normalizedJson.plays || 0),
-            lastWatchedAt: normalizedJson.lastWatchedAt || null,
-            rating:
-              typeof normalizedJson.rating === "number"
-                ? normalizedJson.rating
-                : null,
-            favorite: !!normalizedJson.favorite,
-            inWatchlist: !!normalizedJson.inWatchlist,
-            progress: normalizedJson.progress || null,
-            history: normalizedJson.history,
-            error: "",
-          };
+              : undefined;
+          nextState = tvTraktStatusFrom(prev, normalizedJson, watchedFromEpisodes);
           return nextState;
         });
         if (requestId === traktStatusRequestIdRef.current) {
@@ -2940,28 +2882,14 @@ export default function DetailsClient({
         }
         return nextState;
       } catch (e) {
-        const isTimeout = e?.message === "Timeout";
-        const isRateLimit = /rate limit|temporalmente no disponible/i.test(
-          e?.message || "",
-        );
         // Un 401/403 aquí NO prueba que la cuenta esté desconectada: basta con
         // que el access token del backend acabara de caducar con el refresco en
         // vuelo. Tratarlo como desconexión ponía `connected: false` y los
         // botones de visionado, puntuación, favorito, pendiente y añadir a
         // lista perdían su estado (y el de reseña desaparecía) al entrar en la
         // ficha; volvía al pulsar cualquier botón, porque eso fuerza otra
-        // consulta. La desconexión real la marca /api/trakt/auth/status, que es
-        // la fuente autoritativa.
-        const isAuthRejection =
-          typeof e?.status === "number" && (e.status === 401 || e.status === 403);
-        const isTransient =
-          e?.code === "TRAKT_TRANSIENT" ||
-          isTimeout ||
-          isRateLimit ||
-          isAuthRejection ||
-          // HTTP 5xx from Vercel (gateway timeout, cold-start failures, etc.)
-          (typeof e?.status === "number" && e.status >= 500) ||
-          /aborted|fetch|network|server error|HTTP 5/i.test(e?.message || "");
+        // consulta. Ver `classifyTraktStatusError`.
+        const { isTransient } = classifyTraktStatusError(e);
 
         // REINTENTO: el estado de los botones no puede quedarse sin cargar por
         // un fallo pasajero. Se reintenta una vez por petición fallida, y solo
@@ -2995,25 +2923,17 @@ export default function DetailsClient({
             return p;
           }
 
-          nextState = {
-            ...p,
-            loading: false,
-            // Un rechazo de autorización llega hasta aquí SOLO si la cuenta
-            // está conectada de verdad: `traktGetItemStatus` consulta antes
-            // /api/trakt/auth/status (la fuente autoritativa) y, si no lo
-            // estuviera, devuelve `{connected:false}` sin lanzar. Así que aquí
-            // se puede afirmar la conexión en vez de heredar el `false` inicial
-            // del montaje, que era lo que hacía desaparecer el botón de reseña
-            // (`showComments={trakt.connected}`) al entrar en la ficha.
-            connected: isAuthRejection ? true : isTransient ? p.connected : false,
-            error: background
-              ? p.error
-              : isTransient
-                ? ""
-                : isRateLimit
-                  ? "Trakt: límite de peticiones alcanzado"
-                  : e?.message || "Error recargando Trakt",
-          };
+          // Un rechazo de autorización llega hasta aquí SOLO si la cuenta
+          // está conectada de verdad: `traktGetItemStatus` consulta antes
+          // /api/trakt/auth/status (la fuente autoritativa) y, si no lo
+          // estuviera, devuelve `{connected:false}` sin lanzar. Así que aquí
+          // se puede afirmar la conexión en vez de heredar el `false` inicial
+          // del montaje, que era lo que hacía desaparecer el botón de reseña
+          // (`showComments={trakt.connected}`) al entrar en la ficha.
+          nextState = traktStatusAfterError(p, e, {
+            background,
+            connectedIfTransient: p.connected,
+          });
           return nextState;
         });
         return nextState;
@@ -3086,48 +3006,12 @@ export default function DetailsClient({
             return prev;
           }
 
-          const preservePreviousState =
-            !force &&
-            (shouldPreservePreviousTraktStatus(normalizedPayload, prev) ||
-              isPossiblyStaleEmptyMovieTraktStatus(
-                normalizedPayload,
-                prev,
-                endpointType,
-              ));
-
-          if (preservePreviousState) {
-            nextState = {
-              ...prev,
-              loading: false,
-              connected: true,
-              traktId: normalizedPayload.traktId ?? prev.traktId ?? null,
-              traktUrl: normalizedPayload.traktUrl || prev.traktUrl || null,
-              error: "",
-            };
+          if (keepsPreviousTraktStatus(normalizedPayload, prev, endpointType, force)) {
+            nextState = preservedTraktStatus(prev, normalizedPayload);
             return nextState;
           }
 
-          nextState = {
-            ...prev,
-            loading: false,
-            connected: normalizedPayload?.connected !== false,
-            found: !!normalizedPayload?.found,
-            traktId: normalizedPayload?.traktId ?? prev.traktId ?? null,
-            traktUrl: normalizedPayload?.traktUrl || prev.traktUrl || null,
-            watched: !!normalizedPayload?.watched,
-            plays: Number(normalizedPayload?.plays || 0),
-            lastWatchedAt: normalizedPayload?.lastWatchedAt || null,
-            rating:
-              typeof normalizedPayload?.rating === "number"
-                ? normalizedPayload.rating
-                : prev.rating,
-            favorite: !!normalizedPayload?.favorite,
-            inWatchlist: !!normalizedPayload?.inWatchlist,
-            history: Array.isArray(normalizedPayload?.history)
-              ? normalizedPayload.history
-              : [],
-            error: "",
-          };
+          nextState = movieTraktStatusFrom(prev, normalizedPayload);
           return nextState;
         });
 
@@ -3140,20 +3024,8 @@ export default function DetailsClient({
         }
         return nextState;
       } catch (e) {
-        const isTimeout = e?.message === "Timeout";
-        const isRateLimit = /rate limit|temporalmente no disponible/i.test(
-          e?.message || "",
-        );
-        // Ver la nota de `isAuthRejection` en `reloadTraktStatus`.
-        const isAuthRejection =
-          typeof e?.status === "number" && (e.status === 401 || e.status === 403);
-        const isTransient =
-          e?.code === "TRAKT_TRANSIENT" ||
-          isTimeout ||
-          isRateLimit ||
-          isAuthRejection ||
-          (typeof e?.status === "number" && e.status >= 500) ||
-          /aborted|fetch|network|server error|HTTP 5/i.test(e?.message || "");
+        // Ver la nota del 401/403 en `reloadTraktStatus`.
+        const { isTransient } = classifyTraktStatusError(e);
 
         // Un error que no se arregla reintentando: se muestran los botones con
         // el estado que haya en vez de dejarlos cargando para siempre.
@@ -3185,24 +3057,12 @@ export default function DetailsClient({
             return prev;
           }
 
-          nextState = {
-            ...prev,
-            loading: false,
-            // Igual que en `reloadTraktStatus`: un fallo transitorio no prueba
-            // desconexión, y en un montaje nuevo `prev.connected` es false.
-            connected: isAuthRejection
-              ? true
-              : isTransient
-                ? prev.connected || hasBackendSessionRef.current
-                : false,
-            error: background
-              ? prev.error
-              : isTransient
-                ? ""
-                : isRateLimit
-                  ? "Trakt: límite de peticiones alcanzado"
-                  : e?.message || "Error recargando Trakt",
-          };
+          // Igual que en `reloadTraktStatus`: un fallo transitorio no prueba
+          // desconexión, y en un montaje nuevo `prev.connected` es false.
+          nextState = traktStatusAfterError(prev, e, {
+            background,
+            connectedIfTransient: prev.connected || hasBackendSessionRef.current,
+          });
           return nextState;
         });
         return nextState;
@@ -3323,176 +3183,17 @@ export default function DetailsClient({
     reloadTraktStatus,
   ]);
 
-  // Carga el scoreboard de Trakt (rating de la comunidad y estadisticas de uso)
-  // La nota/votos se cargan primero; las stats llegan despues sin bloquear el badge.
-  useRestorableEffect(backSnapshot, "scoreboard", () => {
-    let ignore = false;
-
-    const hasNumericStats = hasNumericScoreboardStats;
-    const cacheKey = `tsb_${traktType}_${id}`;
-
-    const persistScoreboardCache = (payload) => {
-      if (!payload?.found || !hasUsefulScoreboardData(payload)) return;
-      try {
-        localStorage.setItem(
-          cacheKey,
-          JSON.stringify({
-            ...payload,
-            loading: false,
-            error: "",
-          }),
-        );
-      } catch {}
-    };
-
-    const load = async () => {
-      const prefetched = parseScoreboardData(initialScoreboard);
-      let workingScoreboard = prefetched?.found ? prefetched : null;
-
-      if (workingScoreboard) {
-        setTScoreboard((prev) => mergeScoreboardState(prev, workingScoreboard));
-      }
-
-      // Si ya tenemos datos completos del prefetch, guardar en cache y salir.
-      if (
-        workingScoreboard?.found &&
-        hasNumericStats(workingScoreboard.stats)
-      ) {
-        setTraktDeferredReady(true);
-        persistScoreboardCache(workingScoreboard);
-        return;
-      }
-
-      // Restaurar cache local aunque solo traiga rating/votos.
-      try {
-        const cached = localStorage.getItem(cacheKey);
-        if (cached) {
-          const parsed = JSON.parse(cached);
-          if (parsed?.found && hasUsefulScoreboardData(parsed)) {
-            const hydrated = {
-              ...parsed,
-              loading: true,
-              error: "",
-            };
-            workingScoreboard = mergeScoreboardState(
-              workingScoreboard || defaultScoreboard,
-              hydrated,
-            );
-            setTScoreboard((prev) => mergeScoreboardState(prev, hydrated));
-          } else {
-            setTScoreboard((p) => ({ ...p, loading: true, error: "" }));
-          }
-        } else if (!workingScoreboard) {
-          setTScoreboard((p) => ({ ...p, loading: true, error: "" }));
-        }
-      } catch {
-        if (!workingScoreboard) {
-          setTScoreboard((p) => ({ ...p, loading: true, error: "" }));
-        }
-      }
-
-      // 1) Cargar primero la parte rápida: rating + votos.
-      const hasCommunityAlready = hasScoreboardCommunityData(workingScoreboard);
-      if (!hasCommunityAlready) {
-        try {
-          const quick = await withTimeout(
-            traktGetScoreboard({
-              type: traktType,
-              tmdbId: id,
-              traktId: scoreboardLookupTraktId || undefined,
-              includeStats: false,
-            }),
-            5000,
-          );
-          if (ignore) return;
-
-          const quickResult = parseScoreboardData(quick) || defaultScoreboard;
-          const hydratedQuick = {
-            ...quickResult,
-            loading: true,
-            error: "",
-          };
-
-          workingScoreboard = mergeScoreboardState(
-            workingScoreboard || defaultScoreboard,
-            hydratedQuick,
-          );
-          setTScoreboard((prev) => mergeScoreboardState(prev, hydratedQuick));
-          persistScoreboardCache(workingScoreboard);
-        } catch {}
-      }
-
-      // 2) Si ya tenemos stats numéricas, no hace falta pedirlas otra vez.
-      if (hasNumericStats(workingScoreboard?.stats)) {
-        setTraktDeferredReady(true);
-        persistScoreboardCache(workingScoreboard);
-        setTScoreboard((prev) => ({
-          ...mergeScoreboardState(prev, workingScoreboard),
-          loading: false,
-          error: "",
-        }));
-        return;
-      }
-
-      // 3) Cargar stats después, con un reintento corto para cold starts en Vercel.
-      const statDelays = [0, 1200];
-      for (let attempt = 0; attempt < statDelays.length; attempt++) {
-        if (ignore) return;
-        if (attempt > 0) {
-          await new Promise((r) => setTimeout(r, statDelays[attempt]));
-          if (ignore) return;
-        }
-        try {
-          const statsR = await withTimeout(
-            traktGetStats({
-              type: traktType,
-              tmdbId: id,
-              traktId: scoreboardLookupTraktId || undefined,
-            }),
-            9000,
-          );
-          if (ignore) return;
-
-          if (statsR?.found && statsR?.stats) {
-            const withStats = {
-              ...(workingScoreboard || defaultScoreboard),
-              found: true,
-              stats: statsR.stats,
-              loading: false,
-              error: "",
-            };
-            workingScoreboard = withStats;
-            setTScoreboard((prev) => mergeScoreboardState(prev, withStats));
-            if (hasNumericStats(withStats.stats)) {
-              setTraktDeferredReady(true);
-              persistScoreboardCache(withStats);
-              return;
-            }
-          }
-        } catch {}
-      }
-
-      // Si las stats no llegan, al menos dejamos rating/votos sin bloquear el resto.
-      if (!ignore) {
-        // Desbloquear datos de comunidad (comentarios, listas, sentimiento)
-        // aunque las stats no hayan llegado — no deben depender de ellas.
-        setTraktDeferredReady(true);
-        setTScoreboard((prev) => ({
-          ...mergeScoreboardState(
-            prev,
-            workingScoreboard || { ...defaultScoreboard, found: false },
-          ),
-          loading: false,
-          error: "",
-        }));
-      }
-    };
-
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [id, traktType, scoreboardLookupTraktId, initialScoreboard], !tScoreboard.loading);
+  // Carga del scoreboard de Trakt (ver useTraktScoreboard).
+  useTraktScoreboard({
+    backSnapshot,
+    id,
+    traktType,
+    scoreboardLookupTraktId,
+    initialScoreboard,
+    tScoreboard,
+    setTScoreboard,
+    setTraktDeferredReady,
+  });
 
   // Resetear estados de Trakt al cambiar de contenido e hidratar caché local
   useLayoutEffect(() => {

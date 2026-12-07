@@ -4,8 +4,8 @@
 // comentarios (filtros, páginas, reseñas propias y sus acciones), temporadas y
 // listas que contienen el título. Datos públicos; los de la comunidad esperan
 // a `traktDeferredReady` para no competir con el scoreboard. La carga del
-// scoreboard sigue en DetailsClient y usa `setTScoreboard` y
-// `setTraktDeferredReady`.
+// scoreboard va en useTraktScoreboard, que DetailsClient llama con
+// `setTScoreboard` y `setTraktDeferredReady`.
 //
 // Los efectos van en el mismo orden que tenían en DetailsClient y los que se
 // restauran al volver atrás usan sus mismas claves de `backSnapshot`.

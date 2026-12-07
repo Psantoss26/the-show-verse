@@ -11,6 +11,12 @@ import {
   normalizeTraktHistoryEntries,
   buildTraktStateFromHistory,
   isPossiblyStaleEmptyMovieTraktStatus,
+  keepsPreviousTraktStatus,
+  preservedTraktStatus,
+  tvTraktStatusFrom,
+  movieTraktStatusFrom,
+  classifyTraktStatusError,
+  traktStatusAfterError,
 } from "./traktStatus.js";
 
 const watched = { connected: true, found: true, watched: true, plays: 2 };
@@ -85,4 +91,82 @@ test("película vista que de pronto llega vacía: posible respuesta atrasada", (
   assert.equal(isPossiblyStaleEmptyMovieTraktStatus(empty, watched, "tv"), false);
   assert.equal(isPossiblyStaleEmptyMovieTraktStatus({ ...empty, plays: 1 }, watched, "movie"), false);
   assert.equal(isPossiblyStaleEmptyMovieTraktStatus(empty, { connected: true }, "movie"), false);
+});
+
+test("conservar el estado anterior: nunca con force", () => {
+  const empty = { connected: true, found: true, watched: false, plays: 0, history: [] };
+  assert.equal(keepsPreviousTraktStatus(empty, watched, "movie", false), true);
+  assert.equal(keepsPreviousTraktStatus(empty, watched, "movie", true), false);
+  assert.equal(keepsPreviousTraktStatus(watched, watched, "movie", false), false);
+});
+
+test("estado conservado: solo id y URL de la respuesta", () => {
+  const prev = { connected: false, loading: true, watched: true, traktId: 5, traktUrl: "a", error: "x" };
+  assert.deepEqual(preservedTraktStatus(prev, { traktId: null, traktUrl: "" }), {
+    connected: true,
+    loading: false,
+    watched: true,
+    traktId: 5,
+    traktUrl: "a",
+    error: "",
+  });
+  assert.equal(preservedTraktStatus(prev, { traktId: 9 }).traktId, 9);
+});
+
+test("estado de serie: visto según episodios si ya están cargados", () => {
+  const prev = { traktUrl: "u", rating: 7, extra: 1 };
+  const next = { connected: true, found: true, watched: false, plays: "3", rating: "8", history: [1] };
+  const out = tvTraktStatusFrom(prev, next, undefined);
+  assert.equal(out.watched, false);
+  assert.equal(out.plays, 3);
+  assert.equal(out.rating, null);
+  assert.equal(out.traktId, null);
+  assert.equal(out.traktUrl, "u");
+  assert.equal(out.progress, null);
+  assert.equal(out.extra, 1);
+  assert.equal(tvTraktStatusFrom(prev, next, true).watched, true);
+});
+
+test("estado de película: conectada salvo false explícito", () => {
+  const prev = { rating: 6, traktId: 4 };
+  const out = movieTraktStatusFrom(prev, { found: true, history: "x" });
+  assert.equal(out.connected, true);
+  assert.equal(out.rating, 6);
+  assert.equal(out.traktId, 4);
+  assert.deepEqual(out.history, []);
+  assert.equal(movieTraktStatusFrom(prev, { connected: false }).connected, false);
+  assert.equal(movieTraktStatusFrom(prev, { rating: 9 }).rating, 9);
+});
+
+test("clase de fallo de la consulta de estado", () => {
+  assert.deepEqual(classifyTraktStatusError(new Error("Timeout")), {
+    isRateLimit: false,
+    isAuthRejection: false,
+    isTransient: true,
+  });
+  assert.equal(classifyTraktStatusError({ status: 403 }).isAuthRejection, true);
+  assert.equal(classifyTraktStatusError({ status: 503 }).isTransient, true);
+  assert.equal(classifyTraktStatusError({ code: "TRAKT_TRANSIENT" }).isTransient, true);
+  assert.equal(classifyTraktStatusError({ message: "Rate limit" }).isRateLimit, true);
+  assert.equal(classifyTraktStatusError({ status: 404, message: "No encontrado" }).isTransient, false);
+  assert.equal(classifyTraktStatusError(null).isTransient, false);
+});
+
+test("estado tras un fallo", () => {
+  const prev = { connected: false, loading: true, error: "antes" };
+  const auth = traktStatusAfterError(prev, { status: 401 }, { background: false, connectedIfTransient: false });
+  assert.equal(auth.connected, true);
+  assert.equal(auth.error, "");
+  const transient = traktStatusAfterError(prev, new Error("Timeout"), { background: false, connectedIfTransient: true });
+  assert.equal(transient.connected, true);
+  assert.equal(transient.loading, false);
+  const hard = traktStatusAfterError(prev, new Error("Roto"), { background: false, connectedIfTransient: true });
+  assert.equal(hard.connected, false);
+  assert.equal(hard.error, "Roto");
+  assert.equal(traktStatusAfterError(prev, {}, { background: false }).error, "Error recargando Trakt");
+  assert.equal(traktStatusAfterError(prev, new Error("Roto"), { background: true }).error, "antes");
+  assert.equal(
+    traktStatusAfterError(prev, { message: "temporalmente no disponible" }, { background: false }).error,
+    "",
+  );
 });
