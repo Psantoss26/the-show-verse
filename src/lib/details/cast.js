@@ -129,3 +129,22 @@ export function mergeEpisodeCast(cast, guestStars, limit = 20) {
   }
   return merged.slice(0, limit);
 }
+
+// Reparto de una película que ya trae el servidor (`credits` va en el append de
+// la ruta); null si no viene o es una serie (el agregado se pide aparte).
+export const ssrMovieCastFrom = (endpointType, data) =>
+  endpointType === "movie" && Array.isArray(data?.credits?.cast) && data.credits.cast.length
+    ? data.credits.cast
+    : null;
+
+// Base del Reparto Principal: el de TMDb si hay, si no el que llega en props.
+export const pickCastBase = (tmdbCast, castData) =>
+  Array.isArray(tmdbCast) && tmdbCast.length
+    ? tmdbCast
+    : Array.isArray(castData)
+      ? castData
+      : [];
+
+// Endpoint de créditos de TMDb: `aggregate` (todas las temporadas) solo en series.
+export const tmdbCreditsUrl = (endpointType, id, apiKey, { aggregate = false } = {}) =>
+  `https://api.themoviedb.org/3/${endpointType}/${id}/${aggregate ? "aggregate_credits" : "credits"}?api_key=${apiKey}`;

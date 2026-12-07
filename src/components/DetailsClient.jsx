@@ -198,13 +198,6 @@ import {
   useSafeTopPx,
 } from "@/hooks/useDetailsStickyTop";
 
-import {
-  buildCastDataForUI,
-  formatCreditNames,
-  getMovieDirectorsFromCrew,
-  normalizeCastFromTmdb,
-} from "@/lib/details/cast";
-
 // -- Utilidades de imagenes TMDb: seleccion inteligente de poster/backdrop --
 import {
   mergeUniqueImages,
@@ -234,6 +227,7 @@ import {
 // -- Listas propias del usuario (backend propio): pertenencia y modal --
 import { useDetailsUserLists } from "@/components/details/hooks/useDetailsUserLists";
 import { useTmdbAccountStates } from "@/components/details/hooks/useTmdbAccountStates";
+import { useDetailsCredits } from "@/components/details/hooks/useDetailsCredits";
 import { traktFlagAfterToggle } from "@/lib/details/tmdbAccountStates";
 
 // -- Utilidades de video: filtrado, ranking, URLs de embed/thumbnail --
@@ -4375,130 +4369,19 @@ export default function DetailsClient({
       ? `$${(data.revenue / 1_000_000).toFixed(1)}M`
       : null;
 
-  // Director (movie) - fallback si data no trae credits
-  const [movieDirector, setMovieDirector] = useState(() => restoredValue(backSnapshot, "movieDirector", () =>
-    formatCreditNames(getMovieDirectorsFromCrew(data?.credits?.crew)),
-  ));
-  const [movieDirectorsCrew, setMovieDirectorsCrew] = useState(() => restoredValue(backSnapshot, "movieDirectorsCrew", () =>
-    getMovieDirectorsFromCrew(data?.credits?.crew),
-  ));
-  const [movieDirectorLoading, setMovieDirectorLoading] = useState(() => restoredValue(backSnapshot, "movieDirectorLoading", false));
-
-  useRestorableEffect(backSnapshot, "movieDirector", () => {
-    const isMovie = type === "movie";
-    if (!isMovie || !id) {
-      setMovieDirectorsCrew([]);
-      setMovieDirector(null);
-      setMovieDirectorLoading(false);
-      return;
-    }
-
-    // 1) CASO A: Si ya vienen credits en "data" (Server Side)
-    const crew = data?.credits?.crew;
-    if (Array.isArray(crew) && crew.length) {
-      const dirsCrew = getMovieDirectorsFromCrew(crew);
-
-      setMovieDirectorsCrew(dirsCrew);
-      // FIX: Actualizamos tambien el string del nombre aqui
-      setMovieDirector(formatCreditNames(dirsCrew));
-      setMovieDirectorLoading(false);
-      return;
-    }
-
-    // 2) CASO B: Si no vienen, pide credits a la API (Client Side Fallback)
-    const ac = new AbortController();
-    let alive = true;
-    setMovieDirectorLoading(true);
-
-    (async () => {
-      try {
-        const res = await fetch(`/api/tmdb/movies/${id}/credits`, {
-          signal: ac.signal,
-          cache: "no-store",
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!alive) return;
-        if (!res.ok) {
-          setMovieDirectorsCrew([]);
-          setMovieDirector(null);
-          setMovieDirectorLoading(false);
-          return;
-        }
-
-        const dirsCrew = getMovieDirectorsFromCrew(json?.crew);
-
-        setMovieDirectorsCrew(dirsCrew);
-        // FIX: Actualizamos tambien el string del nombre tras el fetch
-        setMovieDirector(formatCreditNames(dirsCrew));
-      } catch (e) {
-        if (alive && e?.name !== "AbortError") {
-          setMovieDirectorsCrew([]);
-          setMovieDirector(null);
-        }
-      } finally {
-        if (alive) setMovieDirectorLoading(false);
-      }
-    })();
-
-    return () => {
-      alive = false;
-      ac.abort();
-    };
-  }, [type, id, data?.credits?.crew], !movieDirectorLoading);
-
-  const [tvCreators, setTvCreators] = useState(() => restoredValue(backSnapshot, "tvCreators", () =>
-    Array.isArray(data?.created_by) ? data.created_by : [],
-  ));
-  const [tvCreatorsLoading, setTvCreatorsLoading] = useState(() => restoredValue(backSnapshot, "tvCreatorsLoading", false));
-
-  useRestorableEffect(backSnapshot, "tvCreators", () => {
-    const isTv = type === "tv";
-    if (!isTv || !id) {
-      setTvCreators([]);
-      setTvCreatorsLoading(false);
-      return;
-    }
-
-    // 1) Si ya viene created_by en "data", úsalo
-    const creators = data?.created_by;
-    if (Array.isArray(creators) && creators.length) {
-      setTvCreators(creators);
-      setTvCreatorsLoading(false);
-      return;
-    }
-
-    // 2) Si no viene, pide details a tu API route (ajusta la ruta si difiere)
-    const ac = new AbortController();
-    let alive = true;
-    setTvCreatorsLoading(true);
-
-    (async () => {
-      try {
-        const res = await fetch(`/api/tmdb/tv/${id}`, {
-          signal: ac.signal,
-          cache: "no-store",
-        });
-        const json = await res.json().catch(() => ({}));
-        if (!alive) return;
-        if (!res.ok) {
-          setTvCreators([]);
-          setTvCreatorsLoading(false);
-          return;
-        }
-
-        setTvCreators(Array.isArray(json?.created_by) ? json.created_by : []);
-      } catch (e) {
-        if (alive && e?.name !== "AbortError") setTvCreators([]);
-      } finally {
-        if (alive) setTvCreatorsLoading(false);
-      }
-    })();
-
-    return () => {
-      alive = false;
-      ac.abort();
-    };
-  }, [type, id, data?.created_by], !tvCreatorsLoading);
+  const {
+    movieDirector,
+    movieDirectorsCrew,
+    movieDirectorLoading,
+    tvCreators,
+    tvCreatorsLoading,
+    tmdbCast,
+    tmdbCastLoading,
+    tmdbCastError,
+    castDataForUI,
+    sheetCastForUI,
+    castSectionLoading,
+  } = useDetailsCredits({ backSnapshot, type, id, endpointType, data, castData });
 
   // Menu global (nuevo)
 
@@ -4534,131 +4417,6 @@ export default function DetailsClient({
     if (!Number.isFinite(v) || v <= 0) return null;
     return v.toFixed(1); // punto
   }, [tScoreboard.rating]);
-
-  // =====================================================
-  // CAST: mantener orden TMDb + evitar cast incompleto
-  // =====================================================
-  // PELÍCULAS: el reparto de `/credits` ya viene en los datos del servidor
-  // (`credits` va en el append de la ruta). Se usa desde el primer render: antes
-  // se volvía a pedir a TMDb y la sección se ocultaba mientras tanto, así que el
-  // Reparto Principal aparecía después que el resto de la ficha (y en la
-  // transición Anterior/Siguiente entraba tarde). SERIES: el reparto agregado de
-  // todas las temporadas no viene en el servidor y sí hay que pedirlo; la
-  // sección arranca en carga para no enseñar el de la temporada actual y
-  // sustituirlo después.
-  const ssrMovieCast =
-    endpointType === "movie" && Array.isArray(data?.credits?.cast) && data.credits.cast.length
-      ? data.credits.cast
-      : null;
-  const [tmdbCast, setTmdbCast] = useState(() => restoredValue(backSnapshot, "tmdbCast", () =>
-    ssrMovieCast ? normalizeCastFromTmdb(ssrMovieCast, { isAggregate: false }) : [],
-  ));
-  const [tmdbCastLoading, setTmdbCastLoading] = useState(() => restoredValue(backSnapshot, "tmdbCastLoading", () =>
-    endpointType === "tv" && Boolean(TMDB_API_KEY && id),
-  ));
-  const [tmdbCastError, setTmdbCastError] = useState(() => restoredValue(backSnapshot, "tmdbCastError", ""));
-
-  useRestorableEffect(backSnapshot, "tmdbCast", () => {
-    let ignore = false;
-    const ac = new AbortController();
-
-    const fetchJson = async (url) => {
-      const r = await fetch(url, { signal: ac.signal, cache: "no-store" });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j?.status_message || `TMDb ${r.status}`);
-      return j;
-    };
-
-    const run = async () => {
-      // fallback: si no hay apiKey, nos quedamos con castData
-      if (
-        !TMDB_API_KEY ||
-        !id ||
-        (endpointType !== "tv" && endpointType !== "movie")
-      ) {
-        setTmdbCast([]);
-        setTmdbCastError("");
-        setTmdbCastLoading(false);
-        return;
-      }
-
-      if (ssrMovieCast) {
-        setTmdbCast(normalizeCastFromTmdb(ssrMovieCast, { isAggregate: false }));
-        setTmdbCastError("");
-        setTmdbCastLoading(false);
-        return;
-      }
-
-      setTmdbCastLoading(true);
-      setTmdbCastError("");
-
-      try {
-        if (endpointType === "tv") {
-          // 1) aggregate_credits (lo más parecido a lo que ves en TMDb web)
-          const aggUrl = `https://api.themoviedb.org/3/tv/${id}/aggregate_credits?api_key=${TMDB_API_KEY}`;
-          const agg = await fetchJson(aggUrl);
-          const aggCast = normalizeCastFromTmdb(agg?.cast, {
-            isAggregate: true,
-          });
-
-          // 2) fallback a credits si aggregate viene raro/vacío
-          if (!aggCast.length) {
-            const url = `https://api.themoviedb.org/3/tv/${id}/credits?api_key=${TMDB_API_KEY}`;
-            const j = await fetchJson(url);
-            const c = normalizeCastFromTmdb(j?.cast, { isAggregate: false });
-            if (!ignore) setTmdbCast(c);
-          } else {
-            if (!ignore) setTmdbCast(aggCast);
-          }
-        } else {
-          // movie credits
-          const url = `https://api.themoviedb.org/3/movie/${id}/credits?api_key=${TMDB_API_KEY}`;
-          const j = await fetchJson(url);
-          const c = normalizeCastFromTmdb(j?.cast, { isAggregate: false });
-          if (!ignore) setTmdbCast(c);
-        }
-      } catch (e) {
-        if (!ignore) {
-          setTmdbCast([]);
-          setTmdbCastError(e?.message || "Error cargando reparto en TMDb");
-        }
-      } finally {
-        if (!ignore) setTmdbCastLoading(false);
-      }
-    };
-
-    run();
-    return () => {
-      ignore = true;
-      ac.abort();
-    };
-  }, [id, endpointType], !tmdbCastLoading);
-
-  // Reparto Principal: SOLO los intérpretes, en el orden de TMDb. El director o
-  // los creadores ya salen en la vista lateral de la sección (pestaña
-  // «Equipo»), así que no se repiten delante de los actores.
-  const castDataForUI = useMemo(() => {
-    const base =
-      Array.isArray(tmdbCast) && tmdbCast.length
-        ? tmdbCast
-        : Array.isArray(castData)
-          ? castData
-          : [];
-
-    return buildCastDataForUI({ baseCast: base, creativeCredits: [] });
-  }, [tmdbCast, castData]);
-
-  // Reparto de la vista lateral: solo los intérpretes. El director o los
-  // creadores van en su pestaña «Equipo» (ver details/sectionSheet).
-  const sheetCastForUI = useMemo(() => {
-    const base =
-      Array.isArray(tmdbCast) && tmdbCast.length
-        ? tmdbCast
-        : Array.isArray(castData)
-          ? castData
-          : [];
-    return base.filter((person) => person?.id && person?.name);
-  }, [tmdbCast, castData]);
 
   // Portadas y fondos de la vista lateral: las mismas pestañas que la galería
   // de la ficha (en móvil, Portada y Logo) con la imagen elegida marcada.
@@ -4728,12 +4486,6 @@ export default function DetailsClient({
       sheetArtworkDefaults,
     ],
   );
-
-  const creativeCreditsLoading =
-    (type === "movie" && movieDirectorLoading) ||
-    (type === "tv" && tvCreatorsLoading);
-
-  const castSectionLoading = creativeCreditsLoading || tmdbCastLoading;
 
   // Actividad de las cuentas que sigues con este título, en su modal. Solo con
   // sesión; sin nadie que mostrar, ni botón Actividad ni avatares.
