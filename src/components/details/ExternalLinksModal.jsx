@@ -1,12 +1,12 @@
 'use client'
 
 
+import useClientReady from "@/hooks/useClientReady";
 import OptimizedImage from "@/components/OptimizedImage";
 import { PlexAvailabilityDot } from "@/components/details/StreamingProviderLogo";
 import useModalGuard from "@/hooks/useModalGuard";
 import { useLinksWithWikipedia } from "@/lib/details/useWikipediaLink";
 import { LIQUID_GLASS_PANEL, LIQUID_GLASS_MODAL_HEADER } from "@/lib/ui/liquidGlass";
-import { useEffect, useState } from "react";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import { createPortal } from "react-dom";
 import {
@@ -34,7 +34,7 @@ export default function ExternalLinksModal({
     // { wikidataId, imdbId, type, tmdbId }: añade Wikipedia cuando se resuelve.
     wikipedia = null,
 }) {
-    const [portalReady, setPortalReady] = useState(false)
+    const portalReady = useClientReady()
     const isPlatformsMode = mode === 'platforms'
     const allLinks = useLinksWithWikipedia(links, isPlatformsMode ? null : wikipedia)
     const items = Array.isArray(allLinks) ? allLinks.filter((x) => x?.href) : []
@@ -52,7 +52,6 @@ export default function ExternalLinksModal({
     // DetalleModal crea su propio contexto de apilado. El portal evita que el
     // velo quede por detrás de esa ficha y permite difuminar el viewport entero,
     // igual que los modales de visto, puntuación y tráiler.
-    useEffect(() => setPortalReady(true), [])
 
     // Igual que los modales de las acciones: el cristal y su animación CSS se
     // aplican en el primer frame. Framer Motion los aplicaba después del montaje

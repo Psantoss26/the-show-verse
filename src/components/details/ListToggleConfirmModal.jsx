@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import useClientReady from "@/hooks/useClientReady";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import { createPortal } from "react-dom";
 import { BookmarkMinus, BookmarkPlus, Heart, HeartOff, Trash2, X } from "lucide-react";
@@ -83,8 +83,7 @@ export default function ListToggleConfirmModal({
   onConfirm,
   onClose,
 }) {
-  const [portalReady, setPortalReady] = useState(false);
-  useEffect(() => setPortalReady(true), []);
+  const portalReady = useClientReady();
   useModalGuard({ open, onClose, closeOnBack: true });
 
   // Durante la salida se pinta lo que había al cerrar: el padre suele limpiar

@@ -14,6 +14,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import BaseLiquidButton from "@/components/LiquidButton";
 import StarRating from "@/components/StarRating";
 import TraktWatchedControl from "@/components/trakt/TraktWatchedControl";
+import { useStoreValue } from "@/lib/details/useStoreValue";
 import SoundWaves from "@/components/details/SoundWaves";
 import {
   Play,
@@ -219,6 +220,9 @@ export default function DetailActionsRow({
 
   onEpisodeRatings,
   episodeRatingsOpen = false,
+  // Alternativa a `episodeRatingsOpen` cuando el abierto vive en un almacén
+  // (ficha): así abrir el modal no re-renderiza la página.
+  episodeRatingsOpenStore = null,
 
   combineTrailerSoundtrack,
 
@@ -243,6 +247,10 @@ export default function DetailActionsRow({
 
 }) {
   const serverOnline = useServerOnline();
+  const storedEpisodeRatingsOpen = useStoreValue(episodeRatingsOpenStore, false);
+  const episodeRatingsExpanded = episodeRatingsOpenStore
+    ? storedEpisodeRatingsOpen
+    : episodeRatingsOpen;
 
   // FAVORITO y PENDIENTE piden confirmación antes de cambiar la lista. El clic
   // se corta aquí (como hacen los handlers de DetailModal y de las vistas
@@ -851,7 +859,7 @@ export default function DetailActionsRow({
             title="Valoración de episodios"
             aria-label="Abrir valoración de episodios"
             aria-haspopup="dialog"
-            aria-expanded={episodeRatingsOpen}
+            aria-expanded={episodeRatingsExpanded}
           >
             <BarChart3 className={CHART_ICON_OPTICAL_CLASS} />
           </LiquidButton>

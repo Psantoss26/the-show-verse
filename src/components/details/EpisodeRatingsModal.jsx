@@ -1,4 +1,5 @@
 "use client";
+import useClientReady from "@/hooks/useClientReady";
 import { LIQUID_GLASS_PANEL, LIQUID_GLASS_MODAL_HEADER } from "@/lib/ui/liquidGlass";
 
 import { useEffect, useState } from "react";
@@ -41,7 +42,7 @@ export default function EpisodeRatingsModal({
   initialRatings = null,
   initialTmdbSeasons = EMPTY_ARRAY,
 }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useClientReady();
   const [ratings, setRatings] = useState(null);
   const [tmdbSeasons, setTmdbSeasons] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -50,8 +51,6 @@ export default function EpisodeRatingsModal({
 
   const titleId = `featured-episode-ratings-title-${showId}`;
   const descriptionId = `featured-episode-ratings-description-${showId}`;
-
-  useEffect(() => setMounted(true), []);
 
   useModalGuard({ open, onClose, closeOnBack: true });
 

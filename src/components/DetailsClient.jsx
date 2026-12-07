@@ -26,6 +26,7 @@ import DetailsAwardsRow from "@/components/details/sections/DetailsAwardsRow";
 import DetailsVideosRow from "@/components/details/sections/DetailsVideosRow";
 import DetailsSoundtrackRow from "@/components/details/sections/DetailsSoundtrackRow";
 import { createValueStore } from "@/lib/details/valueStore";
+import { StoreValue } from "@/lib/details/useStoreValue";
 import useDeferredBelowHero from "@/lib/details/useDeferredBelowHero";
 import {
   FollowingActivityModal,
@@ -1169,8 +1170,21 @@ export default function DetailsClient({
     videoModalOpen,
   });
 
-  const [commentModalOpen, setCommentModalOpen] = useState(false);
-  const [episodeRatingsModalOpen, setEpisodeRatingsModalOpen] = useState(false);
+  // Abierto/cerrado de los modales de los botones de acción, fuera del estado
+  // de la ficha: el clic solo re-renderiza el modal (ver useStoreValue), no
+  // la página entera, y el modal aparece en el mismo fotograma.
+  const [actionModalStores] = useState(() => ({
+    comment: createValueStore(false),
+    episodeRatings: createValueStore(false),
+    externalLinks: createValueStore(false),
+    platforms: createValueStore(false),
+    following: createValueStore(false),
+  }));
+  const setCommentModalOpen = actionModalStores.comment.set;
+  const setEpisodeRatingsModalOpen = actionModalStores.episodeRatings.set;
+  const setExternalLinksOpen = actionModalStores.externalLinks.set;
+  const setPlatformsOpen = actionModalStores.platforms.set;
+  const setFollowingOpen = actionModalStores.following.set;
   const [modalHostReady, setModalHostReady] = useState(false);
 
   useEffect(() => {
@@ -3090,9 +3104,8 @@ export default function DetailsClient({
   // URLs directas (no de busqueda) cuando es posible.
   // =====================================================================
 
-  const [externalLinksOpen, setExternalLinksOpen] = useState(false); // Modal de enlaces externos abierto
-  const [platformsOpen, setPlatformsOpen] = useState(false); // Modal de plataformas disponible en móvil
-  const [followingOpen, setFollowingOpen] = useState(false); // Modal de actividad de amigos en móvil
+  // Modales de enlaces externos, plataformas (móvil) y actividad de amigos:
+  // su abierto/cerrado vive en `actionModalStores`.
 
   const isMovie = endpointType === "movie";
 
@@ -4868,51 +4881,71 @@ export default function DetailsClient({
       />
 
       {type === "tv" && (
-        <EpisodeRatingsModal
-          open={episodeRatingsModalOpen}
-          onClose={() => setEpisodeRatingsModalOpen(false)}
-          showId={Number(id)}
-          title={title}
-          initialRatings={ratings}
-          initialTmdbSeasons={data?.seasons || []}
-        />
+        <StoreValue store={actionModalStores.episodeRatings}>
+          {(open) => (
+            <EpisodeRatingsModal
+              open={open}
+              onClose={() => setEpisodeRatingsModalOpen(false)}
+              showId={Number(id)}
+              title={title}
+              initialRatings={ratings}
+              initialTmdbSeasons={data?.seasons || []}
+            />
+          )}
+        </StoreValue>
       )}
 
-      <TraktCommentModal
-        open={commentModalOpen}
-        onClose={() => setCommentModalOpen(false)}
-        onSubmit={handleCommentSubmit}
-        onUpdate={handleCommentUpdate}
-        onDelete={handleCommentDelete}
-        title={title}
-        myComments={myComments}
-      />
+      <StoreValue store={actionModalStores.comment}>
+        {(open) => (
+          <TraktCommentModal
+            open={open}
+            onClose={() => setCommentModalOpen(false)}
+            onSubmit={handleCommentSubmit}
+            onUpdate={handleCommentUpdate}
+            onDelete={handleCommentDelete}
+            title={title}
+            myComments={myComments}
+          />
+        )}
+      </StoreValue>
 
       {/* Modal de enlaces externos - Muestra todos los enlaces a páginas externas */}
       {/* Solo visible en móvil, en desktop se muestran inline */}
-      <ExternalLinksModal
-        open={externalLinksOpen}
-        onClose={() => setExternalLinksOpen(false)}
-        links={detailsExternalLinks}
-        wikipedia={wikipediaQuery}
-      />
+      <StoreValue store={actionModalStores.externalLinks}>
+        {(open) => (
+          <ExternalLinksModal
+            open={open}
+            onClose={() => setExternalLinksOpen(false)}
+            links={detailsExternalLinks}
+            wikipedia={wikipediaQuery}
+          />
+        )}
+      </StoreValue>
 
-      <ExternalLinksModal
-        open={platformsOpen}
-        onClose={() => setPlatformsOpen(false)}
-        links={platformModalItems}
-        mode="platforms"
-      />
+      <StoreValue store={actionModalStores.platforms}>
+        {(open) => (
+          <ExternalLinksModal
+            open={open}
+            onClose={() => setPlatformsOpen(false)}
+            links={platformModalItems}
+            mode="platforms"
+          />
+        )}
+      </StoreValue>
 
       {/* Actividad de tus amigos, con el diseño del de plataformas. La abren
           el botón Actividad (teléfono) y sus avatares junto a las
           estadísticas (escritorio). */}
-      <FollowingActivityModal
-        open={followingOpen}
-        onClose={() => setFollowingOpen(false)}
-        data={followingActivity}
-        mediaType={type}
-      />
+      <StoreValue store={actionModalStores.following}>
+        {(open) => (
+          <FollowingActivityModal
+            open={open}
+            onClose={() => setFollowingOpen(false)}
+            data={followingActivity}
+            mediaType={type}
+          />
+        )}
+      </StoreValue>
 
       {/* Modal de control de visto en Trakt - Para marcar películas como vistas */}
       <TraktWatchedModal
@@ -6015,7 +6048,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                     ? () => setEpisodeRatingsModalOpen(true)
                     : undefined
                 }
-                episodeRatingsOpen={episodeRatingsModalOpen}
+                episodeRatingsOpenStore={actionModalStores.episodeRatings}
                 trakt={{
                   connected: actionsConnected,
                   watched: watchedActionValue,

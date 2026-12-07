@@ -17,6 +17,7 @@
 // salen la imagen y las capas del vídeo (lib/lists/shareList) y la historia
 // llega ya armada por la página.
 
+import useClientReady from "@/hooks/useClientReady";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { fitSharePreviewHeight } from "@/lib/share/sharePreviewFit";
@@ -330,7 +331,7 @@ export default function DetailsShareSheet({
   const story = !prepareKey ? sourceStory : preparing ? null : prepared.story;
   const titleId = useId();
   const closeRef = useRef(null);
-  const [portalReady, setPortalReady] = useState(false);
+  const portalReady = useClientReady();
   // { key, blob, file, objectUrl } de la última imagen generada.
   const [image, setImage] = useState(null);
   const [status, setStatus] = useState("idle"); // idle | loading | ready | error
@@ -351,7 +352,6 @@ export default function DetailsShareSheet({
   const [videoAttempt, setVideoAttempt] = useState(0);
 
   useModalGuard({ open, onClose, closeOnBack: true });
-  useEffect(() => setPortalReady(true), []);
   // Entrada y salida como los demás modales de acción: nace del botón de
   // compartir y vuelve a él. `present` sigue en true durante la salida, así que
   // lo que se vacía al cerrar espera a que acabe (si no, el panel cambiaría de

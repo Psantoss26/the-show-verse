@@ -10,6 +10,7 @@
 // opacidad sobre el panel lo convertiría en raíz de backdrop y aplanaría el
 // cristal mientras dura (ver liquidGlass).
 
+import useClientReady from "@/hooks/useClientReady";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Search, X } from "lucide-react";
@@ -135,8 +136,7 @@ export default function SectionSheet({
 }) {
   const tone = SHEET_ACCENTS[accent] || SHEET_ACCENTS.yellow;
   const titleId = useId();
-  const [portalReady, setPortalReady] = useState(false);
-  useEffect(() => setPortalReady(true), []);
+  const portalReady = useClientReady();
   const { tabsEl, tabsRef, measureRef, shownTabs, isTabActive } = useOverflowTabs({
     tabs,
     activeTab,
