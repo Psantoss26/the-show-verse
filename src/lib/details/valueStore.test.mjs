@@ -31,7 +31,9 @@ test("DetailsClient keeps scroll-driven section state out of its own state", asy
   const source = await readFile(new URL("../../components/DetailsClient.jsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /useState\([^)]*"activeSectionId"/);
   assert.match(source, /createValueStore\(restoredValue\(backSnapshot, "activeSectionId"/);
-  assert.match(source, /useSyncExternalStore\(store\.subscribe, store\.get, store\.get\)/);
+  // El menú que se suscribe al almacén vive junto a DetailsSectionMenu.
+  const menu = await readFile(new URL("../../components/DetailsSectionMenu.jsx", import.meta.url), "utf8");
+  assert.match(menu, /useSyncExternalStore\(store\.subscribe, store\.get, store\.get\)/);
   // `menuCompact` no lo pintaba nadie y su centinela, justo bajo las pestañas,
   // re-renderizaba la ficha al cruzarlo.
   assert.doesNotMatch(source, /setMenuCompact|sentinelRef/);

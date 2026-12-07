@@ -6,6 +6,10 @@ const detailsClient = readFileSync(
   new URL("../../components/DetailsClient.jsx", import.meta.url),
   "utf8",
 );
+// Logo progresivo y mejora diferida a la original: details/hero.
+const heroDir = new URL("../../components/details/hero/", import.meta.url);
+const deferredUpgrade = readFileSync(new URL("useDeferredOriginalUpgrade.js", heroDir), "utf8");
+const progressiveLogo = readFileSync(new URL("ProgressiveHeroLogo.jsx", heroDir), "utf8");
 
 test("el póster LOW permanece opaco mientras HIGH entra por encima", () => {
   const lowLayer = detailsClient.slice(
@@ -50,10 +54,10 @@ test("la versión final del póster apunta a la calidad original", () => {
 });
 
 test("la versión original móvil no compite con la carga crítica", () => {
-  assert.match(detailsClient, /function useDeferredOriginalUpgrade/);
-  assert.match(detailsClient, /window\.addEventListener\("load"/);
-  assert.match(detailsClient, /window\.requestIdleCallback\(approve\)/);
-  assert.match(detailsClient, /connection\.saveData/);
+  assert.match(deferredUpgrade, /function useDeferredOriginalUpgrade/);
+  assert.match(deferredUpgrade, /window\.addEventListener\("load"/);
+  assert.match(deferredUpgrade, /window\.requestIdleCallback\(approve\)/);
+  assert.match(deferredUpgrade, /connection\.saveData/);
   assert.match(
     detailsClient,
     /posterHighUrl && shouldRenderPosterHigh/,
@@ -82,10 +86,7 @@ test("el hero móvil reutiliza la original solo después de quedar en caché", (
 });
 
 test("el logo carga y decodifica la original con prioridad baja", () => {
-  const logoComponent = detailsClient.slice(
-    detailsClient.indexOf("function ProgressiveHeroLogo"),
-    detailsClient.indexOf("// Componente de badge"),
-  );
+  const logoComponent = progressiveLogo;
 
   assert.match(logoComponent, /useDeferredOriginalUpgrade/);
   assert.match(logoComponent, /image\.fetchPriority = "low"/);

@@ -26,7 +26,10 @@ test("DetailsClient waits for client readiness before starting entry animations"
   assert.match(hero, /window\.addEventListener\('scroll', scheduleSync, \{ passive: true \}\)/);
   assert.match(hero, /el\.setAttribute\(MOBILE_REVEAL_ATTR, value\)/);
   assert.doesNotMatch(source, /max-sm:delay-\[70ms\]/);
-  assert.match(source, /function DetailsHeroTitle\(\{ children \}\)/);
-  assert.match(source, /const nextIsCompact = availableWidth > 0 && naturalWidth > availableWidth/);
-  assert.match(source, /text-\[2\.125rem\] md:text-\[2\.75rem\] lg:text-\[3\.35rem\]/);
+  // El título del hero vive en details/hero/DetailsHeroTitle.
+  const heroTitle = await readFile(new URL("./details/hero/DetailsHeroTitle.jsx", import.meta.url), "utf8");
+  assert.match(source, /<DetailsHeroTitle>/);
+  assert.match(heroTitle, /function DetailsHeroTitle\(\{ children \}\)/);
+  assert.match(heroTitle, /const nextIsCompact = availableWidth > 0 && naturalWidth > availableWidth/);
+  assert.match(heroTitle, /text-\[2\.125rem\] md:text-\[2\.75rem\] lg:text-\[3\.35rem\]/);
 });

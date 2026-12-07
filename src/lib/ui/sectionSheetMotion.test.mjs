@@ -51,7 +51,8 @@ test("abrir un panel no cambia la sección marcada en el menú de detrás", () =
   // entrada en el menú), la página de detrás cambiaba mientras el panel entraba.
   const details = read("components/DetailsClient.jsx");
   assert.match(details, /onChange=\{onSectionMenuChange\}/);
-  assert.match(details, /<DetailsSectionMenu items=\{items\} activeId=\{activeId\}/);
+  const menu = read("components/DetailsSectionMenu.jsx");
+  assert.match(menu, /<DetailsSectionMenu items=\{items\} activeId=\{activeId\}/);
   assert.doesNotMatch(details, /sheetId \|\| activeId/);
 });
 

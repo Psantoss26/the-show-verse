@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useLayoutEffect, useState } from "react";
+import React, { useMemo, useRef, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { useDetailsStaticMotion } from "@/components/details/AnimatedSection";
@@ -320,4 +320,17 @@ export default function DetailsSectionMenu({
       </nav>
     </div>
   );
+}
+
+// Menú de secciones con la sección activa suscrita al almacén del scroll-spy:
+// al cambiar de sección se re-renderiza este menú y nada más (ver
+// `activeSectionStore` en DetailsClient).
+// Abrir una vista lateral NO cambia la sección marcada: el menú queda detrás
+// del panel y, si la píldora saltaba a la sección de la vista (o se ocultaba,
+// cuando la vista no tiene entrada propia en el menú: Portadas, Vídeos,
+// Soundtrack, Sentimientos…), se veía la página de detrás alterarse mientras
+// el panel entraba y salía.
+export function StickySectionMenu({ store, items, onChange }) {
+  const activeId = useSyncExternalStore(store.subscribe, store.get, store.get);
+  return <DetailsSectionMenu items={items} activeId={activeId} onChange={onChange} />;
 }

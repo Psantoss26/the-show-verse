@@ -80,7 +80,6 @@ import { isDetailsSequenceTransitionActive } from "@/lib/navigation/detailsSeque
 import { getWarmedSequenceBackdrop } from "@/lib/navigation/detailsSequenceWarmup";
 import {
   PEEK_HANDOFF_PART_ATTR,
-  PEEK_HANDOFF_PENDING_ATTR,
   PEEK_HANDOFF_READY_ATTR,
   isPeekHandoffTarget,
 } from "@/lib/navigation/peekHandoff";
@@ -188,7 +187,15 @@ import {
 } from "@/lib/api/traktClient";
 
 // Menu lateral/sticky de navegacion por secciones
-import DetailsSectionMenu from "./DetailsSectionMenu";
+import { StickySectionMenu } from "./DetailsSectionMenu";
+import DetailsHeroTitle from "@/components/details/hero/DetailsHeroTitle";
+import useDeferredOriginalUpgrade from "@/components/details/hero/useDeferredOriginalUpgrade";
+import ProgressiveHeroLogo from "@/components/details/hero/ProgressiveHeroLogo";
+import MobileHeroLogoReveal from "@/components/details/hero/MobileHeroLogoReveal";
+import useDesktopBackgroundSize from "@/components/details/hero/useDesktopBackgroundSize";
+import useBackdropCrossfade, {
+  BACKDROP_CROSSFADE_MS,
+} from "@/components/details/hero/useBackdropCrossfade";
 import {
   DETAILS_STICKY_TOP_DESKTOP,
   DETAILS_STICKY_TOP_MOBILE,
@@ -403,363 +410,15 @@ const MOBILE_REVEAL_SHOW_AT_PX = 16;
 // 12px por debajo (el `gap-5` de la columna menos su `-top-2`).
 const MOBILE_HERO_FIT_GAP_PX = 20;
 
-// El título del hero mantiene su jerarquía normal cuando cabe en una fila. Si
-// no cabe, se compacta un paso medido para compensar la segunda línea sin
-// convertirlo en un estilo distinto. La medición se hace con una copia invisible
-// sin saltos de línea: el h1 visible sigue usando `text-balance` para repartir
-// bien las palabras cuando finalmente se parte.
-function DetailsHeroTitle({ children }) {
-  const titleRef = useRef(null);
-  const measureRef = useRef(null);
-  const [isCompact, setIsCompact] = useState(false);
-
-  const syncCompactSize = useCallback(() => {
-    const titleNode = titleRef.current;
-    const measureNode = measureRef.current;
-    if (!titleNode || !measureNode) return;
-
-    const availableWidth = titleNode.getBoundingClientRect().width;
-    const naturalWidth = measureNode.getBoundingClientRect().width;
-    const nextIsCompact = availableWidth > 0 && naturalWidth > availableWidth;
-
-    setIsCompact((current) =>
-      current === nextIsCompact ? current : nextIsCompact,
-    );
-  }, []);
-
-  useLayoutEffect(() => {
-    const titleNode = titleRef.current;
-    if (!titleNode) return undefined;
-
-    syncCompactSize();
-    const observer = new ResizeObserver(syncCompactSize);
-    observer.observe(titleNode);
-
-    let cancelled = false;
-    document.fonts?.ready?.then(() => {
-      if (!cancelled) syncCompactSize();
-    });
-
-    return () => {
-      cancelled = true;
-      observer.disconnect();
-    };
-  }, [children, syncCompactSize]);
-
-  return (
-    <h1
-      ref={titleRef}
-      className={`hidden sm:block font-black leading-[1] tracking-tight text-balance text-white drop-shadow-xl mb-3 ${
-        isCompact
-          ? "text-[2.125rem] md:text-[2.75rem] lg:text-[3.35rem]"
-          : "text-4xl md:text-5xl lg:text-6xl"
-      }`}
-    >
-      {children}
-      <span
-        ref={measureRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute invisible whitespace-nowrap text-4xl md:text-5xl lg:text-6xl font-black leading-[1] tracking-tight"
-      >
-        {children}
-      </span>
-    </h1>
-  );
-}
-
-const ORIGINAL_UPGRADE_BLOCKED_CONNECTIONS = new Set([
-  "slow-2g",
-  "2g",
-  "3g",
-]);
-
-function canRequestOriginalWithoutContention() {
-  if (typeof navigator === "undefined") return false;
-  const connection =
-    navigator.connection ||
-    navigator.mozConnection ||
-    navigator.webkitConnection;
-
-  if (!connection) return true;
-  if (connection.saveData) return false;
-  return !ORIGINAL_UPGRADE_BLOCKED_CONNECTIONS.has(connection.effectiveType);
-}
-
-// Autoriza una mejora no crítica solo cuando la página y la imagen ligera ya
-// están listas. En navegadores con requestIdleCallback se espera a un hueco real
-// del hilo principal; el fallback se ejecuta después de `load` y conserva la
-// petición con prioridad de red baja en el elemento que consume el resultado.
-function useDeferredOriginalUpgrade({ path, previewLoaded, enabled = true }) {
-  const [approvedPath, setApprovedPath] = useState(null);
-
-  useEffect(() => {
-    if (!enabled || !path || !previewLoaded || approvedPath === path) {
-      return undefined;
-    }
-
-    let cancelled = false;
-    let idleId = null;
-    let fallbackTimer = null;
-    let scheduled = false;
-    const connection =
-      navigator.connection ||
-      navigator.mozConnection ||
-      navigator.webkitConnection;
-
-    const approve = () => {
-      scheduled = false;
-      if (
-        cancelled ||
-        document.visibilityState !== "visible" ||
-        !canRequestOriginalWithoutContention()
-      ) {
-        return;
-      }
-      setApprovedPath(path);
-    };
-
-    const scheduleWhenIdle = () => {
-      if (
-        cancelled ||
-        scheduled ||
-        document.visibilityState !== "visible" ||
-        !canRequestOriginalWithoutContention()
-      ) {
-        return;
-      }
-
-      scheduled = true;
-      if (typeof window.requestIdleCallback === "function") {
-        // Sin timeout: una página ocupada no debe forzar esta descarga opcional.
-        idleId = window.requestIdleCallback(approve);
-      } else {
-        // Safari no implementa requestIdleCallback. Al llegar aquí `load` ya ha
-        // terminado; el margen adicional evita competir con tareas poscarga.
-        fallbackTimer = window.setTimeout(approve, 1500);
-      }
-    };
-
-    const scheduleAfterLoad = () => {
-      if (document.readyState === "complete") scheduleWhenIdle();
-    };
-
-    if (document.readyState === "complete") {
-      scheduleWhenIdle();
-    } else {
-      window.addEventListener("load", scheduleAfterLoad, { once: true });
-    }
-    document.addEventListener("visibilitychange", scheduleWhenIdle);
-    connection?.addEventListener?.("change", scheduleWhenIdle);
-
-    return () => {
-      cancelled = true;
-      window.removeEventListener("load", scheduleAfterLoad);
-      document.removeEventListener("visibilitychange", scheduleWhenIdle);
-      connection?.removeEventListener?.("change", scheduleWhenIdle);
-      if (idleId != null) window.cancelIdleCallback?.(idleId);
-      if (fallbackTimer != null) window.clearTimeout(fallbackTimer);
-    };
-  }, [approvedPath, enabled, path, previewLoaded]);
-
-  return approvedPath === path;
-}
-
-// Muestra primero una variante ligera del logo y conserva la calidad original
-// como estado final. La original se descarga a baja prioridad después de que
-// w500, la página y el hilo principal estén listos, y se intercambia solo cuando
-// está cargada y decodificada.
-// `onReady`: la primera versión que se pinta ya está cargada Y decodificada
-// (la entrada del logo espera a esto: antes se animaba la caja vacía y el
-// logo aparecía de golpe a mitad). `onFailed`: no hay ninguna que mostrar.
-function ProgressiveHeroLogo({ path, title, onReady, onFailed }) {
-  const [previewPathLoaded, setPreviewPathLoaded] = useState(null);
-  const [previewPathFailed, setPreviewPathFailed] = useState(null);
-  const [originalPathReady, setOriginalPathReady] = useState(null);
-  const previewLoaded = previewPathLoaded === path;
-  const previewFailed = previewPathFailed === path;
-  const useOriginal = originalPathReady === path || previewFailed;
-  const canStartOriginal = useDeferredOriginalUpgrade({
-    path,
-    previewLoaded,
-  });
-
-  useEffect(() => {
-    if (!path || !canStartOriginal || useOriginal) return undefined;
-
-    let cancelled = false;
-    const image = new Image();
-    image.decoding = "async";
-    image.fetchPriority = "low";
-    image.onload = async () => {
-      try {
-        await image.decode?.();
-      } catch {
-        // La imagen cargada sigue siendo válida aunque decode() no esté disponible.
-      }
-      if (!cancelled) setOriginalPathReady(path);
-    };
-    image.src = `https://image.tmdb.org/t/p/original${path}`;
-
-    return () => {
-      cancelled = true;
-    };
-  }, [canStartOriginal, path, useOriginal]);
-
-  if (!path) return null;
-
-  return (
-    <OptimizedImage
-      src={`https://image.tmdb.org/t/p/${useOriginal ? "original" : "w500"}${path}`}
-      alt={title}
-      priority={!useOriginal || previewFailed}
-      unoptimized
-      decoding="async"
-      fetchPriority={useOriginal && !previewFailed ? "low" : "high"}
-      onLoad={(event) => {
-        if (!useOriginal) setPreviewPathLoaded(path);
-        if (useOriginal && !previewFailed) return;
-        const img = event.currentTarget;
-        const done = () => onReady?.(path);
-        if (typeof img.decode === "function") img.decode().then(done, done);
-        else done();
-      }}
-      onError={() => {
-        // Mantiene el fallback que existía: si TMDb no sirve w500, se prueba la
-        // ruta original directamente.
-        if (!useOriginal) setPreviewPathFailed(path);
-        else if (previewFailed) onFailed?.(path);
-      }}
-      className="relative z-10 h-auto max-h-24 w-auto max-w-[85%] object-contain drop-shadow-[0_3px_14px_rgba(0,0,0,0.85)]"
-    />
-  );
-}
-
-// MÓVIL: logo (o título) al pie de la portada, a MOBILE_HERO_FIT_GAP_PX de
-// los botones. Entra con una animación CSS (`sv-mobile-logo-reveal`):
-// opacidad y transform los anima el compositor aunque el hilo principal esté
-// ocupado con la carga. Antes la llevaba framer con `y`/`scale` sueltos, que
-// no pasan a WAAPI y se calculaban fotograma a fotograma en el hilo principal
-// (medido con CPU x4: saltos de 33-83 ms). Espera a que el logo esté
-// decodificado; el estado vive aquí para no re-renderizar la ficha entera a
-// mitad de la entrada.
-//
-// Es pieza del relevo desde la vista previa (`PEEK_HANDOFF_PART_ATTR`): hasta
-// estar decodificado, pendiente, para que la vista previa lo espere.
-function MobileHeroLogoReveal({ path, title, showTitle, animate }) {
-  const [readyPath, setReadyPath] = useState(null);
-  const [failedPath, setFailedPath] = useState(null);
-  const failed = Boolean(path) && failedPath === path;
-  const ready = !path || failed || readyPath === path;
-  return (
-    <div
-      {...{ [PEEK_HANDOFF_PART_ATTR]: "logo" }}
-      {...(ready ? null : { [PEEK_HANDOFF_PENDING_ATTR]: "" })}
-      className={`pointer-events-none absolute inset-x-0 bottom-0 z-[16] flex items-end justify-center px-4 pt-4 pb-2 sm:p-4 ${
-        ready ? (animate ? "sv-mobile-logo-reveal" : "") : "opacity-0"
-      }`}
-    >
-      {path && !failed ? (
-        <ProgressiveHeroLogo
-          path={path}
-          title={title}
-          onReady={setReadyPath}
-          onFailed={setFailedPath}
-        />
-      ) : showTitle || failed ? (
-        <h2 className="relative z-10 max-w-[90%] text-center text-2xl font-black leading-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-          {title}
-        </h2>
-      ) : null}
-    </div>
-  );
-}
-
-// Fondo de escritorio progresivo: mostrar w1280 y decodificar la mejora
-// original fuera del camino crítico de la navegación.
 // Lectura del breakpoint móvil para el estado inicial de `isMobileViewport`
 // (los cambios posteriores los sigue el efecto de capacidades del dispositivo).
 const noopViewportSubscribe = () => () => {};
 const readMobileViewport = () => window.matchMedia?.("(max-width: 640px)")?.matches === true;
 const readMobileViewportOnServer = () => false;
 
-function useDesktopBackgroundSize(path, enabled) {
-  const [previewReady, setPreviewReady] = useState(null);
-  const [originalReady, setOriginalReady] = useState(null);
-  const upgrade = useDeferredOriginalUpgrade({ path, previewLoaded: previewReady === path, enabled });
-  useEffect(() => {
-    if (!enabled || !path || !matchMedia("(min-width: 640px)").matches) return;
-    let cancelled = false;
-    const image = new Image();
-    image.fetchPriority = "high";
-    image.src = `https://image.tmdb.org/t/p/w1280${path}`;
-    image.decode().catch(() => {}).then(() => {
-      if (!cancelled) setPreviewReady(path);
-    });
-    return () => { cancelled = true; };
-  }, [path, enabled]);
-  useEffect(() => {
-    if (!enabled || !path || !upgrade) return;
-    let cancelled = false;
-    const image = new Image();
-    image.fetchPriority = "low";
-    image.src = `https://image.tmdb.org/t/p/original${path}`;
-    image.decode().then(() => {
-      if (!cancelled) setOriginalReady(path);
-    }).catch(() => {});
-    return () => { cancelled = true; };
-  }, [path, enabled, upgrade]);
-  return originalReady === path ? "original" : "w1280";
-}
-
-// Fundido entre fondos de escritorio. Cualquier cambio de imagen (la
-// selección definitiva que sustituye a la provisional, una elegida en
-// «Portadas y fondos») cambiaba el `background-image` en el sitio, de golpe.
-// Devuelve la capa anterior, que se desvanece encima en cuanto la nueva está
-// decodificada. Pasar de w1280 a original es la misma imagen: no funde.
-const BACKDROP_CROSSFADE_MS = 450;
-function useBackdropCrossfade(path, url) {
-  const [fade, setFade] = useState(null);
-  const shown = useRef({ path, url });
-  const latestUrl = useRef(url);
-  useEffect(() => {
-    latestUrl.current = url;
-    if (shown.current.path === path) shown.current = { path, url };
-  }, [path, url]);
-  useEffect(() => {
-    const before = shown.current;
-    shown.current = { path, url: latestUrl.current };
-    if (!before.path || !path || before.path === path || !before.url) return undefined;
-    setFade({ key: path, url: before.url, started: false });
-    let cancelled = false;
-    const start = () => {
-      if (!cancelled) setFade((current) => (current?.key === path ? { ...current, started: true } : current));
-    };
-    const image = new Image();
-    image.src = latestUrl.current;
-    image.decode().then(start, start);
-    return () => { cancelled = true; };
-  }, [path]);
-  const clear = useCallback(() => setFade(null), []);
-  return [fade, clear];
-}
-
-// Componente de badge de estadística con diseño premium optimizado y ultra-compacto (sin tarjeta/fondo)
 // =====================================================================
 // COMPONENTE PRINCIPAL: DetailsClient
 // =====================================================================
-
-// Menú de secciones con la sección activa suscrita al almacén del scroll-spy:
-// al cambiar de sección se re-renderiza este menú y nada más (ver
-// `activeSectionStore` en DetailsClient).
-// Abrir una vista lateral NO cambia la sección marcada: el menú queda detrás
-// del panel y, si la píldora saltaba a la sección de la vista (o se ocultaba,
-// cuando la vista no tiene entrada propia en el menú: Portadas, Vídeos,
-// Soundtrack, Sentimientos…), se veía la página de detrás alterarse mientras
-// el panel entraba y salía.
-function StickySectionMenu({ store, items, onChange }) {
-  const activeId = useSyncExternalStore(store.subscribe, store.get, store.get);
-  return <DetailsSectionMenu items={items} activeId={activeId} onChange={onChange} />;
-}
 
 /**
  * DetailsClient - Componente principal de la pagina de detalle.

@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha de película o serie (sin cambios visibles): las piezas del hero (título que se compacta si no cabe, logo progresivo y su entrada en el móvil, fundido entre fondos de escritorio, tamaño del fondo y mejora diferida a la imagen original) salen de la ficha a componentes y hooks propios, y el menú de secciones fijo pasa al archivo del menú de secciones. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): la carga de la comunidad de Trakt (análisis de sentimientos, comentarios con sus filtros, páginas y reseñas propias, temporadas y listas que contienen el título) sale de la ficha a un hook propio, y el cálculo del marcador de Trakt a un módulo con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): las filas de Tráiler y vídeos, Banda sonora y Portadas y fondos salen de la ficha a componentes propios; los controles de la galería (filtros, menú de resolución, pestañas) y su animación al elegir una imagen pasan a hooks, y sus cálculos a un módulo con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): las filas de Reparto principal, Recomendaciones, Colección y Premios salen de la ficha a componentes propios, con sus cálculos en un módulo con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)

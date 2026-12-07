@@ -34,6 +34,8 @@ Las filas de medios también tienen archivo propio: «Tráiler y vídeos» (`Det
 
 Comunidad de Trakt: `components/details/hooks/useTraktCommunity` carga y guarda el análisis de sentimientos, los comentarios (filtros, páginas con caché por filtro, reseñas propias pedidas aparte y publicar, editar o borrar), las temporadas y las listas que contienen el título, sembrados con lo que trae el servidor y restaurados al volver atrás con las mismas claves de `backSnapshot`. Todo espera a `traktDeferredReady`, que `DetailsClient` activa al terminar la carga del marcador, que sigue en la ficha. El marcador (puntuación, votos, estadísticas y fuentes externas) se lee y se combina con `lib/details/traktScoreboard.js`, con tests: una respuesta vacía o parcial no borra lo que ya se ve, y de ahí salen también los estados iniciales de sentimiento, comentarios y listas.
 
+Hero de la ficha: sus piezas viven en `components/details/hero/`: el título que se compacta un paso medido si no cabe en una fila (`DetailsHeroTitle`), el logo que muestra primero una variante ligera y cambia a la original ya decodificada (`ProgressiveHeroLogo`), su entrada en el móvil al pie de la portada con animación CSS, pieza del relevo desde la vista previa (`MobileHeroLogoReveal`), el fundido entre fondos de escritorio (`useBackdropCrossfade`), el tamaño del fondo de escritorio, w1280 primero y original después (`useDesktopBackgroundSize`), y el permiso para pedir la original solo cuando la página y la imagen ligera están listas (`useDeferredOriginalUpgrade`, que también usa la portada móvil). El menú de secciones fijo (`StickySectionMenu`) es una exportación de `DetailsSectionMenu.jsx`, junto al menú de secciones.
+
 ## Relacionado
 - [[app-router-pages]]
 - [[Features]]
