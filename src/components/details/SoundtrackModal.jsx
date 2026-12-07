@@ -165,7 +165,13 @@ export default function SoundtrackModal({
   const busy = Boolean(pendingAction);
 
   useEffect(() => {
-    if (!open) return;
+    const audio = audioRef.current;
+    // Al cerrar, la música para ya: el <audio> sigue montado mientras dura la
+    // animación de salida (y el modal entero queda montado entre aperturas).
+    if (!open) {
+      audio?.pause();
+      return;
+    }
     const initialTrack =
       trackQueue.find((track) => track.id === initialTrackId) || trackQueue[0];
     setSelectedId(initialTrack?.id || null);
@@ -174,6 +180,8 @@ export default function SoundtrackModal({
     // Silenciar vale solo para esa vez: al volver a abrir, suena.
     setIsMuted(false);
     setOptionsOpen(false);
+    // Reabierto a mitad de la salida: es el mismo <audio>, pausado al cerrar.
+    if (audio?.paused && initialTrack?.previewUrl) audio.play().catch(() => {});
   }, [initialTrackId, open, trackQueue]);
 
   useModalGuard({ open, onClose, closeOnBack: true });

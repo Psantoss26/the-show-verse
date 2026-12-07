@@ -1,6 +1,6 @@
 // Modales y vistas laterales de la ficha en carga diferida: fuera del JS inicial
-// de la página de detalle, montados solo desde su primera apertura y
-// precargados en reposo para que abrirlos no espere a la red.
+// de la página de detalle, precargados en reposo y montados (cerrados) en
+// cuanto llega su chunk, para que la primera apertura anime como las demás.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -24,22 +24,25 @@ const LAZY = [
   ["TraktEpisodesWatchedModal", "@/components/trakt/TraktEpisodesWatchedModal"],
 ];
 
-test("cada modal es un next/dynamic sin SSR que se monta al abrirse por primera vez", async () => {
+test("cada modal es un next/dynamic sin SSR que se monta cerrado al llegar su chunk", async () => {
   const src = await read("./lazyDetailsModals.jsx");
   assert.match(src, /import dynamic from "next\/dynamic"/);
+  assert.match(src, /const Lazy = dynamic\(CHUNKS\[key\], \{ ssr: false \}\)/);
   for (const [name, path] of LAZY) {
     const escaped = path.replace(/[/.]/g, "\\$&");
-    assert.match(
-      src,
-      new RegExp(`dynamic\\(\\(\\) => import\\("${escaped}"\\), \\{ ssr: false \\}\\)`),
-      `${name}: dynamic(() => import("${path}"), { ssr: false })`,
-    );
-    assert.match(src, new RegExp(`export const ${name} = mountOnFirstOpen\\(`), name);
-    // La precarga en reposo pide el mismo módulo (mismo chunk).
-    assert.match(src, new RegExp(`\\(\\) => import\\("${escaped}"\\),\\n`), `precarga de ${name}`);
+    const chunk = src.match(new RegExp(`\\n  (\\w+): \\(\\) => import\\("${escaped}"\\),\\n`));
+    assert.ok(chunk, `${name}: chunk () => import("${path}") en CHUNKS`);
+    assert.match(src, new RegExp(`export const ${name} = mountWhenLoaded\\("${chunk[1]}"\\);`), name);
   }
+  // Se monta al llegar su chunk o al abrirse, y ya no se desmonta.
+  assert.match(src, /if \(\(props\.open \|\| loaded\) && !mounted\) setMounted\(true\)/);
   assert.match(src, /export const DetailsSectionSheets/);
-  assert.match(src, /dynamic\(\(\) => import\("\.\/sectionSheet\/DetailsSectionSheets"\), \{ ssr: false \}\)/);
+  assert.match(src, /sectionSheets: \(\) => import\("\.\/sectionSheet\/DetailsSectionSheets"\)/);
+  assert.match(src, /dynamic\(CHUNKS\.sectionSheets, \{ ssr: false \}\)/);
+  assert.match(src, /useChunkLoaded\("sectionSheets"\)/);
+  // La precarga en reposo pide los mismos módulos y los marca como llegados.
+  assert.match(src, /Object\.entries\(CHUNKS\)/);
+  assert.match(src, /load\(\)\.then\(\(\) => markChunkLoaded\(key\)\)/);
   assert.match(src, /export function preloadDetailsModals\(/);
 });
 

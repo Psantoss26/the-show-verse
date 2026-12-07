@@ -3,78 +3,87 @@
 // Modales y vistas laterales de la ficha (DetailsClient) en carga diferida.
 // Ninguno se ve al abrir la página, así que salen del JS inicial de
 // /details/[type]/[id]: cada uno es un chunk aparte que se pide en reposo
-// (preloadDetailsModals) y se monta la primera vez que se abre. Desde entonces
-// queda montado para que su animación de salida y la de las siguientes
-// aperturas sean las de siempre.
+// (preloadDetailsModals) y se monta, cerrado, en cuanto llega (o al abrirlo si
+// aún no había llegado). Montarlo al abrir hacía que la primera apertura pasara
+// por Suspense: el modal aparecía ~0,4 s tarde y su animación de entrada se
+// perdía en el atasco del montaje. Montado de antemano, abrirlo es un cambio
+// de props como en las siguientes aperturas.
 import dynamic from "next/dynamic";
 import { useState, useSyncExternalStore } from "react";
 
-function mountOnFirstOpen(Lazy) {
-  function MountOnFirstOpen(props) {
+// Chunks ya descargados (por la precarga): sus componentes se montan cerrados.
+const loadedChunks = new Set();
+const chunkListeners = new Set();
+const subscribeChunks = (listener) => {
+  chunkListeners.add(listener);
+  return () => chunkListeners.delete(listener);
+};
+const markChunkLoaded = (key) => {
+  if (loadedChunks.has(key)) return;
+  loadedChunks.add(key);
+  for (const listener of chunkListeners) listener();
+};
+const useChunkLoaded = (key) =>
+  useSyncExternalStore(subscribeChunks, () => loadedChunks.has(key), () => false);
+
+const CHUNKS = {
+  video: () => import("./VideoModal"),
+  soundtrack: () => import("./SoundtrackModal"),
+  episodeRatings: () => import("./EpisodeRatingsModal"),
+  traktComment: () => import("./TraktCommentModal"),
+  externalLinks: () => import("./ExternalLinksModal"),
+  addToList: () => import("./AddToListModal"),
+  traktWatched: () => import("@/components/trakt/TraktWatchedModal"),
+  traktEpisodesWatched: () => import("@/components/trakt/TraktEpisodesWatchedModal"),
+  sectionSheets: () => import("./sectionSheet/DetailsSectionSheets"),
+};
+
+function mountWhenLoaded(key) {
+  const Lazy = dynamic(CHUNKS[key], { ssr: false });
+  function MountWhenLoaded(props) {
+    const loaded = useChunkLoaded(key);
     const [mounted, setMounted] = useState(false);
-    if (props.open && !mounted) setMounted(true);
-    return mounted || props.open ? <Lazy {...props} /> : null;
+    if ((props.open || loaded) && !mounted) setMounted(true);
+    return mounted || props.open || loaded ? <Lazy {...props} /> : null;
   }
-  return MountOnFirstOpen;
+  return MountWhenLoaded;
 }
 
-export const VideoModal = mountOnFirstOpen(
-  dynamic(() => import("./VideoModal"), { ssr: false }),
-);
-export const SoundtrackModal = mountOnFirstOpen(
-  dynamic(() => import("./SoundtrackModal"), { ssr: false }),
-);
-export const EpisodeRatingsModal = mountOnFirstOpen(
-  dynamic(() => import("./EpisodeRatingsModal"), { ssr: false }),
-);
-export const TraktCommentModal = mountOnFirstOpen(
-  dynamic(() => import("./TraktCommentModal"), { ssr: false }),
-);
-export const ExternalLinksModal = mountOnFirstOpen(
-  dynamic(() => import("./ExternalLinksModal"), { ssr: false }),
-);
-export const AddToListModal = mountOnFirstOpen(
-  dynamic(() => import("./AddToListModal"), { ssr: false }),
-);
-export const TraktWatchedModal = mountOnFirstOpen(
-  dynamic(() => import("@/components/trakt/TraktWatchedModal"), { ssr: false }),
-);
-export const TraktEpisodesWatchedModal = mountOnFirstOpen(
-  dynamic(() => import("@/components/trakt/TraktEpisodesWatchedModal"), { ssr: false }),
-);
+export const VideoModal = mountWhenLoaded("video");
+export const SoundtrackModal = mountWhenLoaded("soundtrack");
+export const EpisodeRatingsModal = mountWhenLoaded("episodeRatings");
+export const TraktCommentModal = mountWhenLoaded("traktComment");
+export const ExternalLinksModal = mountWhenLoaded("externalLinks");
+export const AddToListModal = mountWhenLoaded("addToList");
+export const TraktWatchedModal = mountWhenLoaded("traktWatched");
+export const TraktEpisodesWatchedModal = mountWhenLoaded("traktEpisodesWatched");
 
-const SectionSheets = dynamic(() => import("./sectionSheet/DetailsSectionSheets"), { ssr: false });
+const SectionSheets = dynamic(CHUNKS.sectionSheets, { ssr: false });
 const subscribeNone = () => () => {};
 const getNull = () => null;
 
 /**
  * Vistas laterales de sección: se suscribe él mismo al store, así abrir una no
- * vuelve a pintar la ficha, y no monta el módulo hasta la primera apertura.
+ * vuelve a pintar la ficha, y no monta el módulo hasta que llega su chunk o se
+ * abre la primera.
  */
 export const DetailsSectionSheets = function DetailsSectionSheets({ store, data }) {
   const openId = useSyncExternalStore(store?.subscribe ?? subscribeNone, store?.get ?? getNull, getNull);
+  const loaded = useChunkLoaded("sectionSheets");
   const [mounted, setMounted] = useState(false);
-  if (openId && !mounted) setMounted(true);
-  return mounted || openId ? <SectionSheets store={store} data={data} /> : null;
+  if ((openId || loaded) && !mounted) setMounted(true);
+  return mounted || openId || loaded ? <SectionSheets store={store} data={data} /> : null;
 };
 
-const PRELOADS = [
-  () => import("./VideoModal"),
-  () => import("./SoundtrackModal"),
-  () => import("./EpisodeRatingsModal"),
-  () => import("./TraktCommentModal"),
-  () => import("./ExternalLinksModal"),
-  () => import("./AddToListModal"),
-  () => import("@/components/trakt/TraktWatchedModal"),
-  () => import("@/components/trakt/TraktEpisodesWatchedModal"),
-  () => import("./sectionSheet/DetailsSectionSheets"),
-];
+const PRELOADS = Object.entries(CHUNKS).map(([key, load]) => () =>
+  load().then(() => markChunkLoaded(key)),
+);
 
 let preloaded = false;
 
 /**
  * Pide los chunks en reposo, de uno en uno, para que abrir un modal no espere
- * a la red y su animación de entrada salga desde el botón como antes.
+ * a la red ni a montarse y su animación de entrada salga desde el botón.
  */
 export function preloadDetailsModals() {
   if (preloaded || typeof window === "undefined") return () => {};
