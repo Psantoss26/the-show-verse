@@ -175,17 +175,14 @@ import {
 import { getLocalInProgress } from "@/lib/api/progressClient";
 import {
   getImages,
-  getVideos,
   getMediaAccountStates,
   markAsFavorite,
   markInWatchlist,
   getExternalIds,
 } from "@/lib/api/tmdb";
-import { fetchOmdbByImdb } from "@/lib/api/omdb"; // Datos extra de OMDb (RT, MC, premios)
 import { useOfflineTitle } from "@/lib/offline/useOfflineTitle";
 import { cacheAddRating, cacheRemoveRating } from "@/lib/userLists/optimisticListCache";
 import { fetchImdbRatingByImdb } from "@/lib/api/imdbRatings";
-import { fetchTmdbAwards } from "@/lib/api/tmdbAwards";
 import { formatDashboardAwards } from "@/lib/details/awardsText";
 import { useTraktEpisodesWatched } from "@/lib/hooks/useTraktEpisodesWatched";
 import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
@@ -222,14 +219,6 @@ import {
   useSafeTopPx,
 } from "@/hooks/useDetailsStickyTop";
 
-// Cache de datos OMDb en localStorage para evitar peticiones repetidas
-import {
-  pickFresherImdbScore,
-  readOmdbCache,
-  writeOmdbCache,
-  extractOmdbExtraScores,
-  extractOmdbImdbScore,
-} from "@/lib/details/omdbCache";
 import {
   buildCastDataForUI,
   formatCreditNames,
@@ -257,7 +246,6 @@ import {
 
 // -- Funciones de formato: numeros, fechas, HTML, conteos --
 import {
-  slugifyForSeriesGraph,
   formatDateEs,
   formatCountShort,
   stripHtml,
@@ -277,11 +265,7 @@ import {
 
 // -- Utilidades de video: filtrado, ranking, URLs de embed/thumbnail --
 import {
-  uniqBy,
-  isPlayableVideo,
   videoThumbUrl,
-  rankVideo,
-  pickPreferredVideo,
   normalizePlayableVideos,
 } from "@/lib/details/videos";
 import {
@@ -302,9 +286,11 @@ import { formatTraktSentimentList } from "@/lib/details/traktSentiment";
 import { getSeasonNumber, toRatingNumber } from "@/lib/details/seasonNumbers";
 import { pickDefaultHeroLogo } from "@/lib/details/heroLogo";
 import { artworkCardImage } from "@/lib/details/artworkCardImage";
-import { normalizeOmdbAwards } from "@/lib/details/awardsText";
-import { getSeriesGraphSeasonAverages } from "@/lib/details/seriesGraphRatings";
-import { seasonStructuresAlign } from "@/lib/details/episodeRatingsStructure";
+import { useExternalScores } from "@/components/details/hooks/useExternalScores";
+import { useEpisodeRatings } from "@/components/details/hooks/useEpisodeRatings";
+import { useTitleVideos } from "@/components/details/hooks/useTitleVideos";
+import { useSoundtrack } from "@/components/details/hooks/useSoundtrack";
+import { EMPTY_SOUNDTRACK_TRACKS } from "@/lib/details/soundtrack";
 
 // Sección de pestañas (Detalles/Producción/Sinopsis/Premios) compartida con la
 // ficha rápida del dashboard (DetailModal) para que rendericen las MISMAS tarjetas.
@@ -333,15 +319,7 @@ import {
 import DetailActionsRow, { DETAIL_ACTION_DESKTOP_SIZE_CLASS } from "@/components/details/DetailActionsRow";
 
 // -- Modales del componente --
-import useAmbientSoundtrack from "@/lib/details/useAmbientSoundtrack";
-import { isSoundtrackAutoplayOn, withSoundtrackAutoplay } from "@/lib/soundtrack/autoplayPreference";
 import { getPhoneScores, phoneScoresFor } from "@/lib/ui/phoneScoreboardScores";
-import {
-  getSoundtrackFeedback,
-  SOUNDTRACK_EXCLUDE_PARAM,
-  trackCollectionKeys,
-  withSoundtrackFeedback,
-} from "@/lib/soundtrack/soundtrackFeedback";
 import PosterStack from "@/components/details/PosterStack";
 import SeasonsSection from "@/components/details/SeasonsSection";
 import { buildArtworkSheetTabs } from "@/lib/details/artworkSheetTabs";
@@ -359,7 +337,7 @@ import {
   DETAILS_POSTER_ROW_SIZES,
   detailsRowImageLoading,
 } from "@/lib/tmdb/imageSrcSet";
-import { pickExternalIds, withTitleExternalLinks } from "@/lib/details/titleExternalLinks";
+import { useExternalLinks } from "@/components/details/hooks/useExternalLinks";
 import StreamingHoverOverlay from "@/components/details/StreamingHoverOverlay";
 import DetailsMetaGenresRow, {
   getStatusLabel,
@@ -524,8 +502,6 @@ function ArtworkRowSwap({
     stale ? null : mountLimit,
   );
 }
-const SOUNDTRACK_ALGORITHM_VERSION = "soundtrack-ranking-v47";
-const EMPTY_SOUNDTRACK_TRACKS = [];
 const DETAILS_ROUTE_TRANSITION_KEY = "showverse:details-route-transition";
 
 // Revelado por posición del bloque secundario en móvil (marcador + pestañas).
@@ -1447,17 +1423,6 @@ export default function DetailsClient({
     return null;
   };
 
-  /**
-   * Normaliza una URL anadiendo https:// si no tiene protocolo.
-   */
-  const normalizeUrl = (u) => {
-    if (!u) return null;
-    const s = String(u).trim();
-    if (!s) return null;
-    return s.startsWith("http://") || s.startsWith("https://")
-      ? s
-      : `https://${s}`;
-  };
 
   useEffect(() => {
     if (typeof window === "undefined") return undefined;
@@ -2028,33 +1993,54 @@ export default function DetailsClient({
   };
 
   // =====================================================================
-  // VIDEOS / TRAILERS
-  // Carga videos desde TMDb (en espanol e ingles), los fusiona, ordena
-  // por relevancia y permite reproducirlos en un modal.
+  // VIDEOS / TRAILERS Y SOUNDTRACK (hooks en components/details/hooks)
   // =====================================================================
 
-  const [videos, setVideos] = useState(() => restoredValue(backSnapshot, "videos", initialVideos)); // Lista de videos disponibles
-  const [videosLoading, setVideosLoading] = useState(() => restoredValue(backSnapshot, "videosLoading", 
-    () => !!TMDB_API_KEY && initialVideos.length === 0,
-  ));
-  const [videosResolved, setVideosResolved] = useState(() => restoredValue(backSnapshot, "videosResolved", 
-    () => !TMDB_API_KEY || initialVideos.length > 0,
-  ));
-  const [videosError, setVideosError] = useState(() => restoredValue(backSnapshot, "videosError", ""));
-  const [videoModalOpen, setVideoModalOpen] = useState(false);
-  const [activeVideo, setActiveVideo] = useState(null); // Video seleccionado para el modal
-  const [soundtrackModalOpen, setSoundtrackModalOpen] = useState(false);
+  const {
+    videos,
+    videosLoading,
+    videosResolved,
+    videosError,
+    preferredVideo,
+    videoModalOpen,
+    activeVideo,
+    setActiveVideo,
+    openVideo,
+    closeVideo,
+  } = useTitleVideos({ backSnapshot, id, endpointType, initialVideos });
+
+  const {
+    soundtrackModalOpen,
+    setSoundtrackModalOpen,
+    activeSoundtrackId,
+    soundtrackTracks,
+    soundtrackLoading,
+    soundtrackResolved,
+    soundtrackError,
+    soundtrackHidden,
+    soundtrackFeedback,
+    soundtrackSearchQuery,
+    soundtrackSpotifySearchUrl,
+    soundtrackAmbient,
+    soundtrackPendingAction,
+    openSoundtrack,
+    handleSoundtrackAutoplayChange,
+    handleSoundtrackFeedback,
+  } = useSoundtrack({
+    backSnapshot,
+    endpointType,
+    id,
+    title,
+    originalTitle,
+    yearIso,
+    preferences,
+    updatePreference,
+    videoModalOpen,
+  });
+
   const [commentModalOpen, setCommentModalOpen] = useState(false);
   const [episodeRatingsModalOpen, setEpisodeRatingsModalOpen] = useState(false);
   const [modalHostReady, setModalHostReady] = useState(false);
-  const [activeSoundtrackId, setActiveSoundtrackId] = useState(null);
-  const [soundtrackTracks, setSoundtrackTracks] = useState(() => restoredValue(backSnapshot, "soundtrackTracks", []));
-  const [soundtrackLoading, setSoundtrackLoading] = useState(false);
-  const [soundtrackResolved, setSoundtrackResolved] = useState(() => restoredValue(backSnapshot, "soundtrackResolved", false));
-  const [soundtrackError, setSoundtrackError] = useState(() => restoredValue(backSnapshot, "soundtrackError", ""));
-  const soundtrackAbortRef = useRef(null);
-  const soundtrackInFlightRef = useRef(null);
-  const soundtrackLoadedKeyRef = useRef("");
 
   useEffect(() => {
     setModalHostReady(true);
@@ -2063,426 +2049,12 @@ export default function DetailsClient({
   // llegar navegando en el móvil (ver useDeferredBelowHero).
   const belowHeroReady = useDeferredBelowHero();
 
-  // Selecciona automaticamente el mejor video (trailer oficial preferido)
-  const preferredVideo = useMemo(() => pickPreferredVideo(videos), [videos]);
-  // Valoración del soundtrack de este título por el usuario (👍 / 👎 / ocultar
-  // en el reproductor). Los descartes viajan a /api/soundtrack para que busque
-  // otra alternativa; "oculto" apaga todo lo del soundtrack en la ficha.
-  const soundtrackFeedback = useMemo(
-    () => getSoundtrackFeedback(preferences?.uiSettings, endpointType, id),
-    [endpointType, id, preferences?.uiSettings],
-  );
-  const soundtrackHidden = soundtrackFeedback.status === "hidden";
-  const soundtrackExcludeKey = soundtrackFeedback.excluded.join(",");
-  const soundtrackSearchQuery = useMemo(() => {
-    // Oculto: sin consulta no hay botón, ni sección, ni carga.
-    if (!title || soundtrackHidden) return "";
-    return [
-      title,
-      yearIso,
-      endpointType === "tv" ? "series soundtrack" : "movie soundtrack",
-    ]
-      .filter(Boolean)
-      .join(" ");
-  }, [endpointType, soundtrackHidden, title, yearIso]);
-  const soundtrackSpotifySearchUrl = useMemo(() => {
-    if (!soundtrackSearchQuery) return "";
-    return `https://open.spotify.com/search/${encodeURIComponent(soundtrackSearchQuery)}`;
-  }, [soundtrackSearchQuery]);
-  const soundtrackRequestKey = useMemo(
-    () =>
-      [
-        SOUNDTRACK_ALGORITHM_VERSION,
-        endpointType,
-        id,
-        title,
-        originalTitle,
-        yearIso,
-        soundtrackExcludeKey && `x:${soundtrackExcludeKey}`,
-      ]
-        .filter(Boolean)
-        .join("|"),
-    [endpointType, id, originalTitle, soundtrackExcludeKey, title, yearIso],
-  );
-
-  const loadSoundtrack = useCallback(
-    async ({ background = false, force = false } = {}) => {
-      if (!soundtrackSearchQuery) {
-        setSoundtrackTracks([]);
-        setSoundtrackError("");
-        setSoundtrackLoading(false);
-        setSoundtrackResolved(true);
-        return;
-      }
-
-      if (
-        !force &&
-        soundtrackLoadedKeyRef.current === soundtrackRequestKey &&
-        soundtrackResolved
-      ) {
-        return;
-      }
-
-      const inFlight = soundtrackInFlightRef.current;
-      if (!force && inFlight?.key === soundtrackRequestKey) {
-        if (!background) {
-          setSoundtrackLoading(true);
-          try {
-            await inFlight.promise;
-          } catch {
-            // The original request path owns the visible error state.
-          } finally {
-            setSoundtrackLoading(false);
-          }
-        }
-        return inFlight.promise.catch(() => undefined);
-      }
-
-      if (force) {
-        soundtrackAbortRef.current?.abort();
-      }
-
-      const controller = new AbortController();
-      soundtrackAbortRef.current = controller;
-
-      if (!background) {
-        setSoundtrackLoading(true);
-      }
-      setSoundtrackResolved(false);
-      setSoundtrackError("");
-
-      const promise = (async () => {
-        const params = new URLSearchParams({
-          title,
-          type: endpointType,
-          country: "ES",
-          algorithm: SOUNDTRACK_ALGORITHM_VERSION,
-        });
-        if (originalTitle && originalTitle !== title) {
-          params.set("originalTitle", originalTitle);
-        }
-        if (yearIso) params.set("year", yearIso);
-        if (id) params.set("tmdbId", String(id));
-        if (soundtrackExcludeKey) {
-          params.set(SOUNDTRACK_EXCLUDE_PARAM, soundtrackExcludeKey);
-        }
-
-        const response = await fetch(`/api/soundtrack?${params.toString()}`, {
-          signal: controller.signal,
-          priority: background ? "low" : "high",
-        });
-        const payload = await response.json();
-        if (!response.ok) {
-          throw new Error(payload?.error || "No se pudo cargar el soundtrack");
-        }
-        return payload;
-      })();
-
-      soundtrackInFlightRef.current = {
-        key: soundtrackRequestKey,
-        promise,
-      };
-
-      try {
-        const payload = await promise;
-        const normalized = Array.isArray(payload?.tracks) ? payload.tracks : [];
-        const spotifyConfigured = Boolean(payload?.spotifyConfigured);
-        const spotifyActive = payload?.spotifyActive !== false;
-        const spotifyRateLimited = Boolean(payload?.spotifyRateLimited);
-        const retryAfterSecs = Number(payload?.spotifyRetryAfter || 0);
-
-        if (!controller.signal.aborted) {
-          soundtrackLoadedKeyRef.current = soundtrackRequestKey;
-          setSoundtrackTracks(normalized);
-          setSoundtrackError(
-            normalized.length
-              ? ""
-              : soundtrackExcludeKey
-                ? "No quedan más alternativas para este soundtrack."
-                : !spotifyConfigured
-                ? "Spotify no está configurado en el servidor."
-                : spotifyRateLimited
-                  ? retryAfterSecs > 3600
-                    ? `Límite de Spotify alcanzado. Disponible en aprox. ${Math.ceil(retryAfterSecs / 3600)}h.`
-                    : retryAfterSecs > 60
-                      ? `Límite de Spotify alcanzado. Disponible en aprox. ${Math.ceil(retryAfterSecs / 60)} min.`
-                      : "Spotify ha limitado temporalmente las búsquedas. Reinténtalo en breve."
-                  : spotifyActive
-                    ? "No se encontraron canciones de Spotify para este título."
-                    : "Spotify está configurado, pero no se pudo autenticar con la API.",
-          );
-        }
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setSoundtrackTracks([]);
-          setSoundtrackError(
-            error?.message || "No se pudo cargar la música del título.",
-          );
-        }
-      } finally {
-        if (soundtrackInFlightRef.current?.promise === promise) {
-          soundtrackInFlightRef.current = null;
-        }
-        if (!controller.signal.aborted) {
-          if (!background) {
-            setSoundtrackLoading(false);
-          }
-          setSoundtrackResolved(true);
-        }
-      }
-    },
-    [
-      endpointType,
-      id,
-      originalTitle,
-      soundtrackExcludeKey,
-      soundtrackRequestKey,
-      soundtrackResolved,
-      soundtrackSearchQuery,
-      title,
-      yearIso,
-    ],
-  );
-
-  const openSoundtrack = useCallback(
-    (trackId = null) => {
-      setActiveSoundtrackId(trackId);
-      setSoundtrackModalOpen(true);
-      void loadSoundtrack({ background: false });
-    },
-    [loadSoundtrack],
-  );
-
-  // MODO SOUNDTRACK: la banda sonora suena de fondo al entrar en la ficha. Se
-  // pausa con el tráiler o el reproductor completo abiertos (tienen su propio
-  // sonido); en el reproductor se activa o desactiva la reproducción
-  // automática.
-  const soundtrackAmbient = useAmbientSoundtrack({
-    // Oculto en esta ficha: tampoco suena de fondo.
-    tracks: soundtrackHidden ? EMPTY_SOUNDTRACK_TRACKS : soundtrackTracks,
-    // Ajustes > Reproducción automática del soundtrack.
-    enabled: isSoundtrackAutoplayOn(preferences),
-    suspended: soundtrackModalOpen || videoModalOpen,
-    resetKey: `${endpointType}:${id}`,
-  });
-
-  // Interruptor del reproductor del soundtrack: es la MISMA preferencia que
-  // Ajustes, así que los dos siempre dicen lo mismo. Al activarlo se borra
-  // además el silencio local que dejaba el altavoz cuando hacía de interruptor
-  // (versiones anteriores); si no, seguiría sin sonar sin forma de saber por qué.
-  const soundtrackAutoplayPref = isSoundtrackAutoplayOn(preferences);
-  const { setAutoplay: setAmbientAutoplay } = soundtrackAmbient;
-  const handleSoundtrackAutoplayChange = useCallback(
-    (value) => {
-      if (value) setAmbientAutoplay(true);
-      if (value === soundtrackAutoplayPref) return;
-      updatePreference?.({
-        uiSettings: withSoundtrackAutoplay(preferences?.uiSettings, value),
-      });
-    },
-    [preferences?.uiSettings, setAmbientAutoplay, soundtrackAutoplayPref, updatePreference],
-  );
-
-  // 👍 / 👎 / revertir / ocultar del reproductor. Se guarda en la cuenta, por
-  // título. `pending` es la acción cuya búsqueda está en curso (el reproductor
-  // lo dice en su espera y desactiva el botón mientras tanto).
-  const [soundtrackPendingAction, setSoundtrackPendingAction] = useState(null);
-  const handleSoundtrackFeedback = useCallback(
-    (action) => {
-      const current = soundtrackFeedback;
-      let next;
-      if (action === "confirm") {
-        // Pulsar otra vez deja el soundtrack sin valorar.
-        next = { ...current, status: current.status === "confirmed" ? null : "confirmed" };
-      } else if (action === "dislike") {
-        // Apila un rechazo con las colecciones de las que sale el resultado
-        // actual; al cambiar los descartes, el efecto de abajo pide otro.
-        const rejected = trackCollectionKeys(soundtrackTracks).filter(
-          (key) => !current.excluded.includes(key),
-        );
-        if (!rejected.length) return;
-        next = { rejections: [...current.rejections, rejected], status: null };
-      } else if (action === "undo") {
-        // Revertir: quita el último rechazo y vuelve EXACTAMENTE al soundtrack
-        // anterior (es la misma búsqueda de antes y suele estar en caché).
-        if (!current.rejections.length) return;
-        next = { rejections: current.rejections.slice(0, -1), status: null };
-      } else if (action === "reset") {
-        next = { rejections: [], status: null };
-      } else if (action === "hide") {
-        next = { ...current, status: "hidden" };
-        setSoundtrackModalOpen(false);
-      } else {
-        return;
-      }
-      if (action === "dislike" || action === "undo" || action === "reset") {
-        setSoundtrackPendingAction(action);
-        setActiveSoundtrackId(null);
-        setSoundtrackTracks([]);
-        setSoundtrackLoading(true);
-      }
-      updatePreference?.({
-        uiSettings: withSoundtrackFeedback(preferences?.uiSettings, endpointType, id, next),
-      });
-    },
-    [endpointType, id, preferences?.uiSettings, soundtrackFeedback, soundtrackTracks, updatePreference],
-  );
-
-  // Cambiaron los descartes (👎, revertir o volver a empezar): pedir el
-  // soundtrack con la lista nueva, en primer plano si el reproductor está
-  // abierto.
-  const lastSoundtrackExcludeKeyRef = useRef(soundtrackExcludeKey);
-  useEffect(() => {
-    if (lastSoundtrackExcludeKeyRef.current === soundtrackExcludeKey) return;
-    lastSoundtrackExcludeKeyRef.current = soundtrackExcludeKey;
-    if (!soundtrackSearchQuery) {
-      setSoundtrackPendingAction(null);
-      return;
-    }
-    void loadSoundtrack({ background: false, force: true }).finally(() =>
-      setSoundtrackPendingAction(null),
-    );
-  }, [loadSoundtrack, soundtrackExcludeKey, soundtrackSearchQuery]);
-
-  // Abre el modal de video con el video seleccionado
-  const openVideo = (v) => {
-    if (!v) return;
-    setActiveVideo(v);
-    setVideoModalOpen(true);
-  };
-
-  // Cierra el modal de video
-  const closeVideo = () => {
-    setVideoModalOpen(false);
-    setActiveVideo(null);
-  };
-
-  // Resetea el modal de video al cambiar de contenido
-  useRestorableEffect(backSnapshot, "soundtrackReset", () => {
-    setVideoModalOpen(false);
-    setActiveVideo(null);
-    setSoundtrackModalOpen(false);
+  // Los modales de comentario y notas por episodio se cierran al cambiar de
+  // contenido.
+  useRestorableEffect(backSnapshot, "actionModalsReset", () => {
     setCommentModalOpen(false);
     setEpisodeRatingsModalOpen(false);
-    setActiveSoundtrackId(null);
-    setSoundtrackTracks([]);
-    setSoundtrackLoading(false);
-    setSoundtrackResolved(false);
-    setSoundtrackError("");
-    soundtrackLoadedKeyRef.current = "";
-    soundtrackInFlightRef.current = null;
-    soundtrackAbortRef.current?.abort();
-    soundtrackAbortRef.current = null;
   }, [id, endpointType]);
-
-  useEffect(() => {
-    if (
-      !soundtrackSearchQuery ||
-      soundtrackResolved ||
-      soundtrackTracks.length
-    ) {
-      return undefined;
-    }
-
-    let idleId = null;
-    const timer = window.setTimeout(() => {
-      if ("requestIdleCallback" in window) {
-        idleId = window.requestIdleCallback(
-          () => void loadSoundtrack({ background: true }),
-          { timeout: 3500 },
-        );
-      } else {
-        void loadSoundtrack({ background: true });
-      }
-    }, 1400);
-
-    return () => {
-      window.clearTimeout(timer);
-      if (idleId !== null && "cancelIdleCallback" in window) {
-        window.cancelIdleCallback(idleId);
-      }
-    };
-  }, [
-    loadSoundtrack,
-    soundtrackResolved,
-    soundtrackSearchQuery,
-    soundtrackTracks.length,
-  ]);
-
-  useRestorableLayoutEffect(backSnapshot, "videosReset", () => {
-    if (!TMDB_API_KEY || !id) {
-      setVideos(initialVideos);
-      setVideosError("");
-      setVideosLoading(false);
-      setVideosResolved(true);
-      return;
-    }
-
-    setVideos(initialVideos);
-    setVideosError("");
-    setVideosLoading(initialVideos.length === 0);
-    setVideosResolved(initialVideos.length > 0);
-  }, [id, endpointType, initialVideos], videosResolved);
-
-  // Carga los videos de TMDb en espanol e ingles, los fusiona eliminando
-  // duplicados, filtra los reproducibles y los ordena por relevancia.
-  useRestorableEffect(backSnapshot, "videos", () => {
-    let ignore = false;
-
-    // Fetch seguro que devuelve array vacio en caso de error
-    const safeFetchVideos = async (language) => {
-      if (!TMDB_API_KEY) return [];
-      try {
-        const json = await getVideos(endpointType, id, language);
-        return Array.isArray(json?.results) ? json.results : [];
-      } catch {
-        return [];
-      }
-    };
-
-    const load = async () => {
-      if (!TMDB_API_KEY || !id) {
-        setVideos([]);
-        setVideosError("");
-        setVideosLoading(false);
-        setVideosResolved(true);
-        return;
-      }
-
-      setVideosLoading(initialVideos.length === 0);
-      setVideosError("");
-
-      try {
-        const [es, en] = await Promise.all([
-          safeFetchVideos("es-ES"),
-          safeFetchVideos("en-US"),
-        ]);
-        if (ignore) return;
-
-        const merged = uniqBy(
-          [...initialVideos, ...es, ...en],
-          (v) => `${v.site}:${v.key}`,
-        ).filter(isPlayableVideo);
-
-        merged.sort((a, b) => rankVideo(a) - rankVideo(b));
-        setVideos(merged);
-      } catch (e) {
-        if (!ignore && initialVideos.length === 0) {
-          setVideosError(e?.message || "Error cargando vídeos");
-        }
-      } finally {
-        if (!ignore) {
-          setVideosLoading(false);
-          setVideosResolved(true);
-        }
-      }
-    };
-
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [id, endpointType, initialVideos], videosResolved && !videosLoading);
 
   // =====================================================================
   // FILTROS DE PORTADAS Y FONDOS
@@ -6640,216 +6212,10 @@ export default function DetailsClient({
   // TMDb aporta premios detallados para la seccion independiente de carrusel.
   // =====================================================================
 
-  const [extras, setExtras] = useState(() => restoredValue(backSnapshot, "extras", {
-    imdbRating: null,
-    imdbVotes: null,
-    awards: null,
-    awardsDetails: null,
-    rtScore: null,
-    mcScore: null,
-  }));
   const ratingLinks = useRatingLinks({ type: endpointType, tmdbId: id });
   const ratingScores = useRatingScores({ type: endpointType, tmdbId: id });
-  const [externalScoresLoading, setExternalScoresLoading] = useState(() => restoredValue(backSnapshot, "externalScoresLoading", true));
-  // Se recupera el getter (antes descartado). Arranca en `true`: los premios se
-  // piden SIEMPRE al montar, así que desde el primer frame el menú puede
-  // reservar el hueco de "Premios" en estado de carga, en vez de que aparezca
-  // tarde (cuando termina el scraping) y desplace las demás secciones.
-  const [awardsLoading, setAwardsLoading] = useState(() => restoredValue(backSnapshot, "awardsLoading", true));
-  // ID de IMDb resuelto (puede venir directo de TMDb o cargarse via getExternalIds)
-  const [resolvedImdbId, setResolvedImdbId] = useState(() => restoredValue(backSnapshot, "resolvedImdbId", null));
-
-  // Carga datos de OMDb: rating IMDb, votos, RT y Metacritic.
-  // Usa cache en localStorage para evitar peticiones repetidas.
-  useRestorableEffect(backSnapshot, "externalScores", () => {
-    let abort = false;
-
-    const resolveImdbId = async () => {
-      const direct = data?.imdb_id || data?.external_ids?.imdb_id || null;
-      if (direct) return direct;
-
-      try {
-        const ext = await getExternalIds(endpointType, id);
-        return ext?.imdb_id || null;
-      } catch {
-        return null;
-      }
-    };
-
-    const run = async () => {
-      try {
-        setExternalScoresLoading(true);
-        // Reset suave al cambiar de contenido
-        setExtras((prev) => ({
-          ...prev,
-          imdbRating: null,
-          imdbVotes: null,
-          awards: null,
-          rtScore: null,
-          mcScore: null,
-        }));
-
-        // Resetear el imdbId resuelto para este contenido
-        setResolvedImdbId(null);
-
-        const imdbId = await resolveImdbId();
-
-        // Si el effect se cancelo (cambio de contenido), salir
-        if (abort) return;
-
-        // Guardar el imdbId resuelto para usarlo en enlaces y badges
-        setResolvedImdbId(imdbId || null);
-
-        // Sin imdbId no se puede consultar OMDb
-        if (!imdbId) return;
-
-        // Intentar cargar datos desde cache de localStorage
-        const cached = readOmdbCache(imdbId);
-        const hasCachedScores =
-          cached?.imdbRating != null ||
-          cached?.imdbVotes != null ||
-          cached?.rtScore != null ||
-          cached?.mcScore != null;
-        const hasCachedAwards = !!cached?.awardsFetched;
-
-        if (hasCachedScores || hasCachedAwards) {
-          setExtras((prev) => ({
-            ...prev,
-            imdbRating: cached?.imdbRating ?? null,
-            imdbVotes: cached?.imdbVotes ?? null,
-            awards: normalizeOmdbAwards(cached?.awards),
-            rtScore: cached?.rtScore ?? null,
-            mcScore: cached?.mcScore ?? null,
-          }));
-        }
-
-        // Si el cache esta fresco y completo, no hacer peticion de red
-        if (
-          cached?.fresh &&
-          cached?.imdbRating != null &&
-          cached?.imdbVotes != null &&
-          cached?.awardsFetched
-        )
-          return;
-
-        // IMDb carga independiente y con timeout corto: no debe esperar a OMDb/premios.
-        const imdbPromise = (async () => {
-          const imdbDataset = await fetchImdbRatingByImdb(imdbId, {
-            timeoutMs: cached?.imdbRating != null ? 1200 : 5000,
-          });
-          if (abort || !imdbDataset) return;
-
-          const imdbRating =
-            typeof imdbDataset?.rating === "number" ? imdbDataset.rating : null;
-          const votes =
-            typeof imdbDataset?.votes === "number" ? imdbDataset.votes : null;
-
-          if (!Number.isFinite(imdbRating)) return;
-
-          // Dataset de IMDb frente a lo que ya se muestre (caché u OMDb): la
-          // lectura más reciente, no la que llegue la última.
-          setExtras((prev) => ({
-            ...prev,
-            ...pickFresherImdbScore(
-              { imdbRating, imdbVotes: Number.isFinite(votes) ? votes : null },
-              { imdbRating: prev.imdbRating, imdbVotes: prev.imdbVotes },
-            ),
-          }));
-
-          writeOmdbCache(imdbId, {
-            imdbRating,
-            imdbVotes: Number.isFinite(votes) ? votes : null,
-          });
-        })();
-
-        const omdbPromise = (async () => {
-          const omdb = await fetchOmdbByImdb(imdbId);
-          if (abort || !omdb) return;
-
-          const { rtScore, mcScore } = extractOmdbExtraScores(omdb);
-          const {
-            imdbRating: omdbImdbRating,
-            imdbVotes: omdbImdbVotes,
-          } = extractOmdbImdbScore(omdb);
-          const awards = normalizeOmdbAwards(omdb?.Awards);
-
-          setExtras((prev) => ({
-            ...prev,
-            ...pickFresherImdbScore(
-              { imdbRating: prev.imdbRating, imdbVotes: prev.imdbVotes },
-              { imdbRating: omdbImdbRating, imdbVotes: omdbImdbVotes },
-            ),
-            awards,
-            rtScore,
-            mcScore,
-          }));
-
-          writeOmdbCache(imdbId, {
-            awards,
-            awardsFetched: true,
-            rtScore,
-            mcScore,
-            imdbRating: omdbImdbRating,
-            imdbVotes: omdbImdbVotes,
-          });
-        })();
-
-        await Promise.allSettled([imdbPromise, omdbPromise]);
-      } catch {
-        if (!abort) {
-          setExtras((prev) => ({
-            ...prev,
-            imdbRating: null,
-            imdbVotes: null,
-            awards: null,
-            rtScore: null,
-            mcScore: null,
-          }));
-
-          // Resetear el resolvedImdbId si hay error
-          setResolvedImdbId(null);
-        }
-      } finally {
-        if (!abort) setExternalScoresLoading(false);
-      }
-    };
-
-    run();
-    return () => {
-      abort = true;
-    };
-  }, [type, id, data?.imdb_id, data?.external_ids?.imdb_id, endpointType], !externalScoresLoading);
-
-  // Carga premios detallados desde TMDb para la seccion independiente.
-  useRestorableEffect(backSnapshot, "awards", () => {
-    let abort = false;
-
-    setAwardsLoading(true);
-    setExtras((prev) => ({
-      ...prev,
-      awardsDetails: null,
-    }));
-
-    const run = async () => {
-      try {
-        const awardsData = await fetchTmdbAwards(endpointType, id);
-        if (abort) return;
-
-        setExtras((prev) => ({
-          ...prev,
-          awardsDetails: awardsData || null,
-        }));
-      } finally {
-        if (!abort) setAwardsLoading(false);
-      }
-    };
-
-    run();
-
-    return () => {
-      abort = true;
-    };
-  }, [endpointType, id], !awardsLoading);
+  const { extras, externalScoresLoading, awardsLoading, resolvedImdbId } =
+    useExternalScores({ backSnapshot, type, id, endpointType, data });
 
   const handleUnifiedRate = async (value) => {
     if (!authenticated && !hasBackendSession && !session) {
@@ -6920,209 +6286,22 @@ export default function DetailsClient({
     userRating ?? (trakt.connected && trakt.rating ? trakt.rating : null);
 
   // ====== RATINGS DE EPISODIOS (solo TV) ======
-  const [ratings, setRatings] = useState(() => restoredValue(backSnapshot, "ratings", null)); // Ratings por episodio
-  const [ratingsError, setRatingsError] = useState(() => restoredValue(backSnapshot, "ratingsError", null));
-  const [ratingsLoading, setRatingsLoading] = useState(() => restoredValue(backSnapshot, "ratingsLoading", false));
-  const [seasonImdbRatings, setSeasonImdbRatings] = useState(() => restoredValue(backSnapshot, "seasonImdbRatings", {}));
-
-  // Carga los ratings de episodios desde SeriesGraph para series TV.
-  useRestorableEffect(backSnapshot, "episodeRatings", () => {
-    let ignore = false;
-    async function load() {
-      if (type !== "tv") {
-        if (!ignore) {
-          setRatings(null);
-          setRatingsError(null);
-          setRatingsLoading(false);
-        }
-        return;
-      }
-
-      if (!ignore) setRatingsError(null);
-
-      setRatingsLoading(true);
-      try {
-        const res = await fetch(
-          `/api/seriesgraph/episode-ratings?tmdbId=${encodeURIComponent(id)}`,
-          { cache: "no-store" },
-        );
-        const json = await res.json();
-        if (!res.ok) throw new Error(json?.error);
-        if (!ignore) {
-          setRatings(json);
-        }
-      } catch (e) {
-        if (!ignore) setRatingsError(e.message);
-      } finally {
-        if (!ignore) setRatingsLoading(false);
-      }
-    }
-    load();
-    return () => {
-      ignore = true;
-    };
-  }, [id, type], !ratingsLoading);
-
-  const visibleSeasons = useMemo(() => {
-    const regularSeasons = (items) =>
-      (Array.isArray(items) ? items : []).filter((season) => {
-        const seasonNumber = getSeasonNumber(season);
-        return seasonNumber != null && seasonNumber > 0;
-      });
-    // TMDb ya llega con la ficha: no esperar al scoreboard ni a Trakt para
-    // pintar las temporadas. Mantener su estructura al recibir otros datos.
-    const tmdbSeasons = regularSeasons(data?.seasons);
-    return tmdbSeasons.length ? tmdbSeasons : regularSeasons(tSeasons?.items);
-  }, [data?.seasons, tSeasons?.items]);
-
-  const visibleSeasonNumbers = useMemo(
-    () =>
-      visibleSeasons
-        .map((season) => getSeasonNumber(season))
-        .filter((seasonNumber) => seasonNumber != null && seasonNumber > 0),
-    [visibleSeasons],
-  );
-
-  const visibleSeasonNumbersKey = useMemo(
-    () => visibleSeasonNumbers.join(","),
-    [visibleSeasonNumbers],
-  );
-
-  const seriesGraphSeasonRatings = useMemo(() => {
-    // Reparte la media de SeriesGraph por temporada de TMDb. Cubre tanto una
-    // temporada absoluta (One Piece) como varias agrupaciones incompatibles
-    // entre sí (Gintama: 8 temporadas en SeriesGraph y 11 en TMDb).
-    const averages = getSeriesGraphSeasonAverages({
-      ratings,
-      tmdbSeasons: Array.isArray(data?.seasons) ? data.seasons : [],
-    });
-    const map = new Map();
-    averages.forEach((aggregate, seasonNumber) => {
-      if (aggregate?.rating != null) map.set(seasonNumber, aggregate.rating);
-    });
-    return map;
-  }, [ratings, data?.seasons]);
-
-  // SeriesGraph e IMDb pueden agrupar un anime de forma distinta a TMDb
-  // (Gintama: 8 temporadas frente a 11). En ese caso un número de temporada
-  // idéntico no representa el mismo conjunto de episodios.
-  const seriesGraphStructuresMismatch = useMemo(() => {
-    const sgSeasons = Array.isArray(ratings?.seasons) ? ratings.seasons : [];
-    const airedTmdbSeasons = (
-      Array.isArray(data?.seasons) ? data.seasons : []
-    ).filter(
-      (s) =>
-        Number(s?.season_number) > 0 && Number(s?.episode_count) > 0,
-    );
-    if (!sgSeasons.length || !airedTmdbSeasons.length) return false;
-    return !seasonStructuresAlign(sgSeasons, airedTmdbSeasons);
-  }, [ratings, data?.seasons]);
-
-  useRestorableEffect(backSnapshot, "seasonImdbRatings", () => {
-    if (
-      type !== "tv" ||
-      !resolvedImdbId ||
-      !visibleSeasonNumbers.length ||
-      seriesGraphStructuresMismatch
-    ) {
-      setSeasonImdbRatings({});
-      return;
-    }
-
-    let ignore = false;
-    const controller = new AbortController();
-    const cacheKey = `showverse:tv:${id}:season-imdb-ratings:${resolvedImdbId}`;
-    const requested = new Set(visibleSeasonNumbers);
-
-    const readCache = () => {
-      if (typeof window === "undefined") return {};
-      try {
-        const raw = window.sessionStorage.getItem(cacheKey);
-        if (!raw) return {};
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === "object" ? parsed : {};
-      } catch {
-        return {};
-      }
-    };
-
-    const writeCache = (value) => {
-      if (typeof window === "undefined") return;
-      try {
-        window.sessionStorage.setItem(cacheKey, JSON.stringify(value || {}));
-      } catch {}
-    };
-
-    const run = async () => {
-      const cached = readCache();
-      const cachedForVisible = Object.fromEntries(
-        Object.entries(cached).filter(([seasonNumber]) =>
-          requested.has(Number(seasonNumber)),
-        ),
-      );
-
-      if (!ignore) setSeasonImdbRatings(cachedForVisible);
-
-      const missing = visibleSeasonNumbers.filter(
-        (seasonNumber) =>
-          !Object.prototype.hasOwnProperty.call(cached, String(seasonNumber)),
-      );
-      if (!missing.length) return;
-
-      const next = { ...cached };
-      let cursor = 0;
-      const workerCount = Math.min(4, missing.length);
-
-      await Promise.all(
-        Array.from({ length: workerCount }, async () => {
-          while (!ignore && cursor < missing.length) {
-            const seasonNumber = missing[cursor++];
-            try {
-              const params = new URLSearchParams({
-                showId: String(id),
-                imdbId: resolvedImdbId,
-                season: String(seasonNumber),
-              });
-              const res = await fetch(`/api/ratings/season?${params}`, {
-                signal: controller.signal,
-                cache: "no-store",
-              });
-              const data = await res.json().catch(() => ({}));
-              const rating = res.ok ? toRatingNumber(data?.rating) : null;
-              next[seasonNumber] = rating;
-            } catch (error) {
-              if (error?.name === "AbortError") return;
-              next[seasonNumber] = null;
-            }
-          }
-        }),
-      );
-
-      if (ignore) return;
-      writeCache(next);
-      setSeasonImdbRatings(
-        Object.fromEntries(
-          Object.entries(next).filter(([seasonNumber]) =>
-            requested.has(Number(seasonNumber)),
-          ),
-        ),
-      );
-    };
-
-    run();
-
-    return () => {
-      ignore = true;
-      controller.abort();
-    };
-  }, [
+  const {
+    ratings,
+    ratingsError,
+    ratingsLoading,
+    seasonImdbRatings,
+    visibleSeasons,
+    seriesGraphSeasonRatings,
+    seriesGraphStructuresMismatch,
+  } = useEpisodeRatings({
+    backSnapshot,
     type,
     id,
+    tmdbSeasons: data?.seasons,
+    traktSeasons: tSeasons?.items,
     resolvedImdbId,
-    visibleSeasonNumbersKey,
-    visibleSeasonNumbers,
-    seriesGraphStructuresMismatch,
-  ]);
+  });
 
   // =====================================================================
   // HANDLERS DE SELECCION DE ARTWORK
@@ -7401,302 +6580,27 @@ export default function DetailsClient({
 
   const isMovie = endpointType === "movie";
 
-  // URL de SeriesGraph (solo para series TV)
-  const seriesGraphUrl =
-    type === "tv" && data?.id && (data.name || data.original_name)
-      ? `https://seriesgraph.com/show/${data.id}-${slugifyForSeriesGraph(
-          data.original_name || data.name,
-        )}`
-      : null;
-
-  const [traktHomepage, setTraktHomepage] = useState(() => restoredValue(backSnapshot, "traktHomepage", null));
-
-  const tmdbOfficialSiteUrl = useMemo(
-    () => normalizeUrl(data?.homepage),
-    [data?.homepage],
-  );
-  const [officialSiteUrl, setOfficialSiteUrl] = useState(() => restoredValue(backSnapshot, "officialSiteUrl", tmdbOfficialSiteUrl));
-
-  // reset al cambiar de item (deja el de TMDb como fallback)
-  useRestorableEffect(backSnapshot, "officialSiteReset", () => {
-    setOfficialSiteUrl(tmdbOfficialSiteUrl);
-  }, [tmdbOfficialSiteUrl, id]);
-
-  const canLoadOfficialSite = endpointType !== "tv" || traktDeferredReady;
-
-  // pedir official site a Trakt (si existe, pisa el de TMDb)
-  useRestorableEffect(backSnapshot, "officialSite", () => {
-    if (!id) return;
-    if (!canLoadOfficialSite) return;
-
-    const ac = new AbortController();
-
-    (async () => {
-      try {
-        const r = await fetch(
-          `/api/trakt/official-site?type=${endpointType}&tmdbId=${encodeURIComponent(id)}`,
-          {
-            signal: ac.signal,
-            cache: "no-store",
-          },
-        );
-        const j = await r.json().catch(() => ({}));
-        if (!r.ok) return;
-        const u = normalizeUrl(j?.url);
-        if (u) setOfficialSiteUrl(u);
-      } catch {
-        // ignore
-      }
-    })();
-
-    return () => ac.abort();
-  }, [id, endpointType, canLoadOfficialSite]);
-
-  const letterboxdUrl =
-    isMovie && title
-      ? resolvedImdbId
-        ? `https://letterboxd.com/imdb/${encodeURIComponent(resolvedImdbId)}/`
-        : `https://letterboxd.com/search/${encodeURIComponent(title)}/`
-      : null;
-
-  // ====== External links (resolved) ======
-  const [extLinks, setExtLinks] = useState(() => restoredValue(backSnapshot, "extLinks", {
-    justwatch: null,
-    letterboxd: null,
-    loadingJW: false,
-    loadingLB: false,
-    errorJW: "",
-    errorLB: "",
-  }));
-
-  async function fetchResolvedLink(url, { signal } = {}) {
-    const r = await fetch(url, { signal, cache: "no-store" });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j?.error || `Request failed: ${r.status}`);
-    return j?.url || null;
-  }
-
-  const jwCacheKey = useMemo(
-    () => `showverse:jw:${endpointType}:${id}:${(yearIso || "").trim()}`,
-    [endpointType, id, yearIso],
-  );
-
-  // 1) Hidratar desde cache para que el icono salga instantaneo en visitas posteriores
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    try {
-      const cached = window.localStorage.getItem(jwCacheKey);
-      if (cached) {
-        setExtLinks((p) => ({ ...p, justwatch: cached || null }));
-      }
-    } catch {}
-  }, [jwCacheKey]);
-
-  useEffect(() => {
-    // Si no hay title, reseteamos estado y cache
-    if (!title) {
-      setExtLinks((p) => ({
-        ...p,
-        justwatch: null,
-        loadingJW: false,
-        errorJW: "",
-      }));
-      try {
-        if (typeof window !== "undefined")
-          window.localStorage.removeItem(jwCacheKey);
-      } catch {}
-      return;
-    }
-
-    const ac = new AbortController();
-
-    const run = async () => {
-      // Importante: marcamos loading pero NO ponemos justwatch:null (asi no "parpadea")
-      setExtLinks((p) => ({ ...p, loadingJW: true, errorJW: "" }));
-
-      try {
-        const country = "es";
-
-        const watchnow =
-          watchLink &&
-          typeof watchLink === "string" &&
-          !watchLink.includes("themoviedb.org")
-            ? watchLink
-            : null;
-
-        const qs = new URLSearchParams();
-        qs.set("country", country);
-        if (yearIso) qs.set("year", yearIso);
-
-        if (watchnow) qs.set("watchnow", watchnow);
-        else qs.set("title", title);
-
-        const resolved = await fetchResolvedLink(
-          `/api/links/justwatch?${qs.toString()}`,
-          {
-            signal: ac.signal,
-          },
-        );
-
-        if (ac.signal.aborted) return;
-
-        setExtLinks((p) => ({
-          ...p,
-          justwatch: resolved || null,
-          loadingJW: false,
-          errorJW: "",
-        }));
-
-        // Cache: para que en siguientes visitas salga instantaneo
-        try {
-          if (typeof window !== "undefined") {
-            if (resolved) window.localStorage.setItem(jwCacheKey, resolved);
-            else window.localStorage.removeItem(jwCacheKey);
-          }
-        } catch {}
-      } catch (e) {
-        if (ac.signal.aborted) return;
-        setExtLinks((p) => ({
-          ...p,
-          loadingJW: false,
-          errorJW: e?.message || "Error",
-        }));
-
-        // (opcional) si falla, no machacamos cache automáticamente
-        // si quieres limpiar cache al fallar:
-        // try { if (typeof window !== 'undefined') window.localStorage.removeItem(jwCacheKey) } catch {}
-      }
-    };
-
-    run();
-    return () => ac.abort();
-  }, [title, watchLink, yearIso, jwCacheKey]);
-
-  useEffect(() => {
-    if (!title && !resolvedImdbId) {
-      setExtLinks((p) => ({
-        ...p,
-        letterboxd: null,
-        loadingLB: false,
-        errorLB: "",
-      }));
-      return;
-    }
-
-    const ac = new AbortController();
-
-    const run = async () => {
-      setExtLinks((p) => ({ ...p, loadingLB: true, errorLB: "" }));
-
-      try {
-        const qs = new URLSearchParams();
-        if (resolvedImdbId) qs.set("imdb", resolvedImdbId);
-        else if (title) qs.set("title", title);
-
-        const resolved = await fetchResolvedLink(
-          `/api/links/letterboxd?${qs.toString()}`,
-          {
-            signal: ac.signal,
-          },
-        );
-
-        setExtLinks((p) => ({
-          ...p,
-          letterboxd: resolved || null,
-          loadingLB: false,
-        }));
-      } catch (e) {
-        if (ac.signal.aborted) return;
-        setExtLinks((p) => ({
-          ...p,
-          loadingLB: false,
-          errorLB: e?.message || "Error",
-        }));
-      }
-    };
-
-    run();
-    return () => ac.abort();
-  }, [title, resolvedImdbId]);
-
-  const jwHref = justwatchUrl || extLinks.justwatch || null;
-
-  // Ids de TMDb para Instagram y Wikipedia (Facebook y X no se usan).
-  const titleExternalIds = useMemo(
-    () => pickExternalIds(data?.external_ids),
-    [data?.external_ids],
-  );
-  // Wikipedia se resuelve DENTRO del modal de enlaces y del marcador: así su
-  // respuesta no vuelve a pintar la ficha entera a mitad de la entrada.
-  const wikipediaQuery = useMemo(
-    () => ({
-      wikidataId: titleExternalIds.wikidataId,
-      imdbId: resolvedImdbId || titleExternalIds.imdbId,
-      type,
-      tmdbId: id,
-    }),
-    [titleExternalIds, resolvedImdbId, type, id],
-  );
-
-  const externalLinks = useMemo(() => {
-    const items = [];
-
-    if (officialSiteUrl)
-      items.push({
-        id: "web",
-        label: "Web oficial",
-        icon: "/logo-Web.png",
-        href: officialSiteUrl,
-      });
-    if (jwHref)
-      items.push({
-        id: "jw",
-        label: "JustWatch",
-        icon: "/logo-JustWatch.png",
-        href: jwHref,
-      });
-
-    // Letterboxd SOLO movies
-    if (isMovie && letterboxdUrl)
-      items.push({
-        id: "lb",
-        label: "Letterboxd",
-        icon: "/logo-Letterboxd.png",
-        href: letterboxdUrl,
-      });
-
-    if (type === "tv" && seriesGraphUrl)
-      items.push({
-        id: "sg",
-        label: "SeriesGraph",
-        icon: "/logoseriesgraph.png",
-        href: seriesGraphUrl,
-      });
-
-    items.push({
-      id: "fa",
-      label: "FilmAffinity",
-      icon: "/logoFilmaffinity.png",
-      href: filmAffinitySearchUrl,
-    });
-
-    // Instagram oficial (junto a la web). Las fuentes de puntuación (IMDb,
-    // TMDb, Trakt, RT, Metacritic, Letterboxd) se ajustan a lo que enseña el
-    // marcador más abajo (`detailsExternalLinks`). Wikipedia la añaden quienes
-    // pintan los enlaces (ver `wikipediaQuery`).
-    return withTitleExternalLinks(items, {
-      instagramId: titleExternalIds.instagramId,
-    });
-  }, [
-    officialSiteUrl,
-    jwHref,
-    isMovie,
+  const {
+    externalLinks,
+    wikipediaQuery,
     letterboxdUrl,
+    traktHomepage,
+    officialSiteUrl,
+    extLinks,
+  } = useExternalLinks({
+    backSnapshot,
     type,
-    seriesGraphUrl,
+    id,
+    endpointType,
+    data,
+    title,
+    yearIso,
+    watchLink,
+    justwatchUrl,
     filmAffinitySearchUrl,
-    titleExternalIds,
-  ]);
+    resolvedImdbId,
+    traktDeferredReady,
+  });
 
   // ====== Datos meta / características (reorganizadas) ======
   const directorsOrCreators =

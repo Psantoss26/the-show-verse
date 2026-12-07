@@ -3,12 +3,11 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { getSeasonNumber } from "../lib/details/seasonNumbers.js";
+import { selectVisibleSeasons } from "../lib/details/episodeRatings.js";
 
-const source = await readFile(new URL("./DetailsClient.jsx", import.meta.url), "utf8");
 const section = await readFile(new URL("./details/SeasonsSection.jsx", import.meta.url), "utf8");
-// Ejecuta la selección real con Trakt pendiente, fallido y resuelto.
-const selection = source.match(/const visible(?:Trakt)?Seasons = useMemo\(\(\) => \{([\s\S]*?)\n  \}, \[/)[1];
-const selectSeasons = new Function("data", "tSeasons", "getSeasonNumber", selection);
+// Ejecuta la selección real (useEpisodeRatings) con Trakt pendiente, fallido y resuelto.
+const selectSeasons = (data, tSeasons) => selectVisibleSeasons(data?.seasons, tSeasons?.items);
 const tmdb = [{ season_number: 0 }, { season_number: 1, poster_path: "/one.jpg" }, { season_number: 2 }];
 
 test("las temporadas de TMDb aparecen antes de que Trakt responda y sobreviven a errores", () => {
