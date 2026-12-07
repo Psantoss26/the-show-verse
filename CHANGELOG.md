@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Modal de episodios vistos: el botón de cada episodio muestra el icono del estado en que está (ojo abierto si está visto, tachado si no), «continuar viendo» se marca en azul cielo para distinguirlo del verde de visto, y las puntuaciones y el progreso ya no desaparecen mientras el modal se cierra. → [Componentes de carpetas](docs/frontend/componentes-carpetas.md)
 - Social: la barra de menú entra solo con fundido, sin subir, con los tiempos de las demás páginas de usuario, en escritorio y en móvil. → [Páginas del App Router](docs/frontend/app-router-pages.md)
 - Botón «Compartir» de las acciones de las fichas de persona, de lista y de colección: el icono se ve centrado en su círculo (antes quedaba un poco a la derecha, porque dos de sus tres nodos caen de ese lado) con un desplazamiento óptico de 1/24 a la izquierda. → [Componentes de carpetas](docs/frontend/componentes-carpetas.md)
 - Seguridad (sin cambios visibles): las dependencias del frontend y del backend se actualizan a versiones corregidas dentro de su mismo rango (sharp, postcss, nanoid, shell-quote, qs…; Next se mantiene en 16.2.7), y la clave de acceso privado se compara en tiempo constante. El comportamiento de la app no cambia.

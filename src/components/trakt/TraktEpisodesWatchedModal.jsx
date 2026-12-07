@@ -832,10 +832,12 @@ export default function TraktEpisodesWatchedModal({
   const [ratingBusyKey, setRatingBusyKey] = useState(null);
 
   useEffect(() => {
-    if (!open || isMovie || !tmdbId) {
+    if (isMovie || !tmdbId) {
       setEpisodeRatings({});
       return;
     }
+    // Al cerrar no se vacía: el modal sigue visible durante la animación de salida.
+    if (!open) return;
 
     const controller = new AbortController();
     (async () => {
@@ -930,17 +932,19 @@ export default function TraktEpisodesWatchedModal({
 
   // Progreso de reproduccion local ("Continuar viendo") por episodio de ESTA
   // serie: "S{n}E{m}" -> % (1..99). Un episodio con progreso se pinta como
-  // "en curso" (Hourglass + ámbar, el acento de Continuar viendo) en lugar
+  // "en curso" (Hourglass + azul cielo, distinto del verde de visto) en lugar
   // de visto / no visto. Se refresca en cada apertura del modal.
   // Valor: { pct, id } — `id` es la fila de watch_progress, necesaria para
   // quitar el episodio de "Continuar viendo" (DELETE /api/progress?id=).
   const [inProgressByKey, setInProgressByKey] = useState({});
 
   useEffect(() => {
-    if (!open || isMovie || !tmdbId) {
+    if (isMovie || !tmdbId) {
       setInProgressByKey({});
       return;
     }
+    // Al cerrar no se vacía: el modal sigue visible durante la animación de salida.
+    if (!open) return;
 
     let abort = false;
     (async () => {
@@ -2130,8 +2134,8 @@ export default function TraktEpisodesWatchedModal({
                             )}
 
                             {inProgress ? (
-                              <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/20">
-                                <Hourglass className="w-7 h-7 text-emerald-300 drop-shadow-md" />
+                              <div className="absolute inset-0 flex items-center justify-center bg-sky-500/20">
+                                <Hourglass className="w-7 h-7 text-sky-300 drop-shadow-md" />
                               </div>
                             ) : watched && (
                               <div
@@ -2213,7 +2217,7 @@ export default function TraktEpisodesWatchedModal({
                                 }}
                                 className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition shrink-0 ${
                                   inProgress
-                                    ? "text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/20"
+                                    ? "text-sky-300 bg-sky-500/10 hover:bg-sky-500/20"
                                     : watched
                                     ? isRewatchView
                                       ? "text-purple-200 bg-purple-500/10 hover:bg-purple-500/20"
@@ -2237,9 +2241,9 @@ export default function TraktEpisodesWatchedModal({
                                 ) : inProgress ? (
                                   <Hourglass className="w-5 h-5" />
                                 ) : watched ? (
-                                  <EyeOff className="w-5 h-5" />
-                                ) : (
                                   <Eye className="w-5 h-5" />
+                                ) : (
+                                  <EyeOff className="w-5 h-5" />
                                 )}
                               </button>
                               </div>
@@ -2315,7 +2319,7 @@ export default function TraktEpisodesWatchedModal({
                             }
                             className={`w-9 h-9 rounded-lg text-xs font-bold flex items-center justify-center transition ${
                               progressPct != null
-                                ? "bg-emerald-500/20 text-emerald-200 ring-1 ring-inset ring-emerald-400/70"
+                                ? "bg-sky-500/20 text-sky-200 ring-1 ring-inset ring-sky-400/70"
                                 : w
                                 ? isRewatchView
                                   ? "bg-purple-600 text-white"
@@ -2824,7 +2828,7 @@ export default function TraktEpisodesWatchedModal({
                 <span
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                     shownPending.kind === "progress"
-                      ? "bg-emerald-500/15 text-emerald-300"
+                      ? "bg-sky-500/15 text-sky-300"
                       : "bg-emerald-500/15 text-emerald-300"
                   }`}
                   aria-hidden="true"
