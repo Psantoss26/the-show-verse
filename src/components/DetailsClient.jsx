@@ -159,8 +159,6 @@ import { getLocalInProgress } from "@/lib/api/progressClient";
 import {
   getImages,
   getMediaAccountStates,
-  markAsFavorite,
-  markInWatchlist,
   getExternalIds,
 } from "@/lib/api/tmdb";
 import { useOfflineTitle } from "@/lib/offline/useOfflineTitle";
@@ -237,6 +235,8 @@ import {
 
 // -- Listas propias del usuario (backend propio): pertenencia y modal --
 import { useDetailsUserLists } from "@/components/details/hooks/useDetailsUserLists";
+import { useTmdbAccountStates } from "@/components/details/hooks/useTmdbAccountStates";
+import { traktFlagAfterToggle } from "@/lib/details/tmdbAccountStates";
 
 // -- Utilidades de video: filtrado, ranking, URLs de embed/thumbnail --
 import {
@@ -529,11 +529,6 @@ export default function DetailsClient({
   // conservar. El estado de estos botones lo sirve el backend; la conexión con
   // Trakt es otra cosa.
 
-  // -- Estado de favoritos y watchlist (TMDb) --
-  const [favLoading, setFavLoading] = useState(false); // Cargando accion de favorito
-  const [wlLoading, setWlLoading] = useState(false); // Cargando accion de watchlist
-  const [favorite, setFavorite] = useState(() => restoredValue(backSnapshot, "favorite", false)); // Es favorito del usuario
-  const [watchlist, setWatchlist] = useState(() => restoredValue(backSnapshot, "watchlist", false)); // Esta en la watchlist del usuario
   const [hasBackendSession, setHasBackendSession] = useState(() => {
     if (typeof window === "undefined") return false;
     const cookie = document.cookie || "";
@@ -588,16 +583,6 @@ export default function DetailsClient({
     recommendationViewerItems,
     authenticated || hasBackendSession,
     restoredValue(backSnapshot, "recommendationViewerStates", null),
-  );
-
-  // -- Puntuacion del usuario en TMDb --
-  const [userRating, setUserRating] = useState(() => restoredValue(backSnapshot, "userRating", null)); // Rating actual (1-10)
-  const [ratingLoading, setRatingLoading] = useState(false);
-  const [ratingError, setRatingError] = useState("");
-
-  // Indica si se estan cargando los estados de cuenta (favorito, watchlist, rating)
-  const [accountStatesLoading, setAccountStatesLoading] = useState(
-    !authHydrated || (!!session && session !== "showverse"),
   );
 
   // Pestana activa en la seccion de metadatos (details/produccion/sinopsis/premios)
@@ -2428,190 +2413,57 @@ export default function DetailsClient({
   );
 
   // =====================================================================
-  // ESTADOS DE CUENTA (TMDb)
-  // Carga el estado de favorito, watchlist y puntuacion del usuario.
+  // ESTADOS DE CUENTA (TMDb): favorito, pendiente y puntuacion del usuario.
+  // Lo que toca a Trakt se queda aqui y llega al hook como paso extra.
   // =====================================================================
-  useEffect(() => {
-    let cancel = false;
+  const tmdb = useTmdbAccountStates({
+    backSnapshot,
+    type,
+    id,
+    endpointType,
+    session,
+    account,
+    authHydrated,
+    authenticated,
+    requireLogin,
+    title,
+    posterPath: basePosterDisplayPath || data?.poster_path || null,
+  });
+  const {
+    favorite,
+    setFavorite,
+    watchlist,
+    setWatchlist,
+    favLoading,
+    wlLoading,
+    userRating,
+    setUserRating,
+    ratingLoading,
+    setRatingLoading,
+    ratingError,
+    setRatingError,
+    accountStatesLoading,
+  } = tmdb;
 
-    const load = async () => {
-      if (!authHydrated) {
-        setAccountStatesLoading(true);
-        return;
-      }
+  const toggleFavorite = () =>
+    tmdb.toggleFavorite({
+      onSaved: (result, next) => setTrakt((prev) => traktFlagAfterToggle(prev, "favorite", result, next)),
+    });
+  const toggleWatchlist = () =>
+    tmdb.toggleWatchlist({
+      onSaved: (result, next) => setTrakt((prev) => traktFlagAfterToggle(prev, "inWatchlist", result, next)),
+    });
 
-      if (authenticated) {
-        setAccountStatesLoading(false);
-        return;
-      }
-
-      // Sin sesion activa no hay datos de cuenta que cargar
-      if (!session || !account?.id) {
-        setAccountStatesLoading(false);
-        return;
-      }
-
-      setAccountStatesLoading(true);
-
-      try {
-        const st = await getMediaAccountStates(type, id, session);
-        if (cancel) return;
-
-        setFavorite(!!st.favorite);
-        setWatchlist(!!st.watchlist);
-
-        const ratedValue =
-          st?.rated && typeof st.rated.value === "number"
-            ? st.rated.value
-            : null;
-        setUserRating(ratedValue);
-      } catch {
-        // Si falla, al menos dejamos de "cargar" para no bloquear la UI
-      } finally {
-        if (!cancel) setAccountStatesLoading(false);
-      }
-    };
-
-    load();
-    return () => {
-      cancel = true;
-    };
-  }, [type, id, session, account?.id, authHydrated, authenticated]);
-
-  // Alterna el estado de favorito con actualizacion optimista (cambio inmediato + rollback si falla)
-  const toggleFavorite = async () => {
-    if (requireLogin() || favLoading) return;
-    const wasInWatchlist = watchlist;
-    try {
-      setFavLoading(true);
-      const next = !favorite;
-      setFavorite(next);
-      // Un favorito sale de Pendientes (el backend lo quita a la vez).
-      if (next) setWatchlist(false);
-      const result = await markAsFavorite({
-        accountId: account.id,
-        sessionId: session,
-        type,
-        mediaId: id,
-        favorite: next,
-        title,
-        posterPath: basePosterDisplayPath || data?.poster_path || null,
-      });
-      setTrakt((prev) => {
-        if (!prev?.connected) return prev;
-        return {
-          ...prev,
-          favorite: result?.trakt?.synced ? next : !!prev.favorite,
-        };
-      });
-    } catch {
-      setFavorite((v) => !v);
-      setWatchlist(wasInWatchlist);
-    } finally {
-      setFavLoading(false);
-    }
-  };
-
-  // Alterna el estado de watchlist con actualizacion optimista
-  const toggleWatchlist = async () => {
-    if (requireLogin() || wlLoading) return;
-    try {
-      setWlLoading(true);
-      const next = !watchlist;
-      setWatchlist(next);
-      const result = await markInWatchlist({
-        accountId: account.id,
-        sessionId: session,
-        type,
-        mediaId: id,
-        watchlist: next,
-        title,
-        posterPath: basePosterDisplayPath || data?.poster_path || null,
-      });
-      setTrakt((prev) => {
-        if (!prev?.connected) return prev;
-        return {
-          ...prev,
-          inWatchlist: result?.trakt?.synced ? next : !!prev.inWatchlist,
-        };
-      });
-    } catch {
-      setWatchlist((v) => !v);
-    } finally {
-      setWlLoading(false);
-    }
-  };
-
-  /**
-   * Envia una puntuacion a TMDb y opcionalmente sincroniza con Trakt.
-   * @param {number} value - Valor de la puntuacion (1-10)
-   * @param {Object} options
-   * @param {boolean} options.skipSync - true para no sincronizar con Trakt (evita bucles)
-   */
-  const sendTmdbRating = async (value, { skipSync = false } = {}) => {
-    if (requireLogin() || ratingLoading || !TMDB_API_KEY) return;
-    try {
-      setRatingLoading(true);
-      setRatingError("");
-      setUserRating(value);
-
-      const url = `https://api.themoviedb.org/3/${endpointType}/${id}/rating?api_key=${TMDB_API_KEY}&session_id=${session}`;
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json;charset=utf-8" },
-        body: JSON.stringify({ value }),
-      });
-      if (!res.ok) throw new Error("Error al guardar puntuación en TMDb");
-
-      // Alta optimista en Puntuaciones del Perfil: la nota recién puesta aparece
-      // al instante junto al resto (el refresco reescribe con los datos reales).
-      cacheAddRating({
-        type,
-        mediaId: id,
-        title,
-        posterPath: basePosterDisplayPath || data?.poster_path || null,
-        rating: value,
-      });
-
-      // Sincronizacion opcional hacia Trakt conservando el mismo valor que TMDb.
-      if (!skipSync && syncTrakt && trakt.connected) {
-        await setTraktRatingSafe(value);
-      }
-    } catch (err) {
-      setRatingError(err?.message || "Error");
-    } finally {
-      setRatingLoading(false);
-    }
-  };
-
-  // Elimina la puntuacion del usuario en TMDb y opcionalmente sincroniza con Trakt
-  const clearTmdbRating = async ({ skipSync = false } = {}) => {
-    if (requireLogin() || ratingLoading || userRating == null || !TMDB_API_KEY)
-      return;
-    try {
-      setRatingLoading(true);
-      setRatingError("");
-      setUserRating(null);
-
-      const url = `https://api.themoviedb.org/3/${endpointType}/${id}/rating?api_key=${TMDB_API_KEY}&session_id=${session}`;
-      const res = await fetch(url, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json;charset=utf-8" },
-      });
-      if (!res.ok) throw new Error("Error al borrar puntuación en TMDb");
-
-      // Baja optimista: la nota desaparece al instante de Puntuaciones del Perfil.
-      cacheRemoveRating({ type, mediaId: id });
-
-      if (!skipSync && syncTrakt && trakt.connected) {
-        await setTraktRatingSafe(null);
-      }
-    } catch (err) {
-      setRatingError(err?.message || "Error");
-    } finally {
-      setRatingLoading(false);
-    }
-  };
+  // skipSync: true para no sincronizar con Trakt (evita bucles).
+  const syncsToTrakt = (skipSync) => !skipSync && syncTrakt && trakt.connected;
+  const sendTmdbRating = (value, { skipSync = false } = {}) =>
+    tmdb.sendTmdbRating(value, {
+      afterSave: syncsToTrakt(skipSync) ? () => setTraktRatingSafe(value) : undefined,
+    });
+  const clearTmdbRating = ({ skipSync = false } = {}) =>
+    tmdb.clearTmdbRating({
+      afterSave: syncsToTrakt(skipSync) ? () => setTraktRatingSafe(null) : undefined,
+    });
 
   // Envia una puntuacion a Trakt y opcionalmente sincroniza con TMDb
   const sendTraktRating = async (value) => {

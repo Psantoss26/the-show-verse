@@ -38,6 +38,8 @@ Hero de la ficha: sus piezas viven en `components/details/hero/`: el título que
 
 Listas propias: `components/details/hooks/useDetailsUserLists` consulta en silencio, con una sola petición a `/api/lists`, en qué listas está el título para encender el botón de acción, y lleva el selector `AddToListModal`: abrir, añadir, quitar y crear una lista con el título dentro. Devuelve el mapa de pertenencia (que se guarda en `backSnapshot` y se restaura al volver atrás), si el título está en alguna lista, la función que abre el selector y las props del modal, que `DetailsClient` pasa tal cual. Sus cálculos están en `lib/details/userLists.js` con tests: identificador de lista, contador de títulos sin bajar de 0, consulta y respuesta de pertenencia. La vista previa (`DetailModal`) mantiene su propia versión.
 
+Estado de cuenta de TMDb: `components/details/hooks/useTmdbAccountStates` lleva favorito, pendiente y la puntuación del usuario. Con una sesión de TMDb los carga de `account_states` al abrir la ficha; con sesión propia los sirve el backend y la ficha los rellena desde su estado de Trakt con los setters que devuelve el hook. Las acciones cambian el botón al momento y lo deshacen si fallan; marcar favorito saca el título de Pendientes. Lo que toca a Trakt se queda en `DetailsClient` y entra como paso extra: `onSaved` tras favorito o pendiente (con `traktFlagAfterToggle`) y `afterSave` tras poner o borrar la puntuación, solo si la sincronía con Trakt está activa y no viene ya de Trakt (`skipSync`). Favorito, pendiente y puntuación se guardan en `backSnapshot`. Sus cálculos están en `lib/details/tmdbAccountStates.js` con tests.
+
 ## Relacionado
 - [[app-router-pages]]
 - [[Features]]
