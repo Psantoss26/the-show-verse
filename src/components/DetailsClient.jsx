@@ -62,19 +62,15 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   fetchArtworkOverride,
   fetchCommunityArtwork,
-  forgetCommunityArtwork,
   readArtworkPreference,
   readPersistedArtworkOverride,
   rememberCommunityCardArtwork,
   resolveCachedArtworkOverride,
-  retractOwnArtworkVotes,
-  saveArtworkOverride,
-  saveArtworkOverrides,
   shouldSkipRemoteArtwork,
   subscribeCommunityArtwork,
   withoutArtworkVotes,
-  writeArtworkPreference,
 } from "@/lib/artworkApi";
+import { artworkChanges, artworkKindFromGallery, notOwnArtwork } from "@/lib/details/artworkSelection";
 import Link from "next/link";
 import { isDetailsSequenceTransitionActive } from "@/lib/navigation/detailsSequenceTransition";
 import { getWarmedSequenceBackdrop } from "@/lib/navigation/detailsSequenceWarmup";
@@ -299,6 +295,7 @@ import { sendEmbeddedDetailsAction } from "@/lib/navigation/embeddedDetails";
 import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
 import { useTraktCommunity } from "@/components/details/hooks/useTraktCommunity";
 import { useStreamingAvailability } from "@/components/details/hooks/useStreamingAvailability";
+import { useArtworkSelection } from "@/components/details/hooks/useArtworkSelection";
 import { useTraktScoreboard } from "@/components/details/hooks/useTraktScoreboard";
 import { useTraktUsername } from "@/components/details/hooks/useTraktUsername";
 import ListCountPills from "@/components/lists/ListCountPills";
@@ -558,35 +555,25 @@ export default function DetailsClient({
   // Pestana activa en la seccion de metadatos (details/produccion/sinopsis/premios)
   const [activeTab, setActiveTab] = useState(() => restoredValue(backSnapshot, "activeTab", "details"));
 
-  // ====== CLAVES DE LOCALSTORAGE PARA PREFERENCIAS DE IMAGENES ======
-  // Cada clave es unica por tipo de contenido e ID para persistir selecciones del usuario
-  const posterStorageKey = `showverse:${endpointType}:${id}:poster`;
-  const mobilePosterStorageKey = `showverse:${endpointType}:${id}:mobilePoster`;
-  const logoStorageKey = `showverse:${endpointType}:${id}:logo`;
-  const previewBackdropStorageKey = `showverse:${endpointType}:${id}:backdrop`;
-  // Backdrop CON idioma de la portada en modo backdrop y de las tarjetas
-  // backdrop de páginas y dashboards (pestaña «Backdrop»).
-  const cardBackdropStorageKey = `showverse:${endpointType}:${id}:cardBackdrop`;
-  const backgroundStorageKey = `showverse:${endpointType}:${id}:background`;
+  // -- Imágenes elegidas por el usuario («Portadas y fondos») --
+  const {
+    selectedPosterPath,
+    selectedMobilePosterPath,
+    selectedPreviewBackdropPath,
+    selectedCardBackdropPath,
+    selectedBackgroundPath,
+    selectedLogoPath,
+    storageKeys: artworkStorageKeys,
+    artworkPreferenceRevisionRef,
+    applyArtworkSelection,
+    selectArtwork,
+    resetArtworkSelection,
+  } = useArtworkSelection({ backSnapshot, endpointType, id, cacheArtworkOverrides });
+
   // Modo de vista global (poster o preview) - se comparte entre todos los contenidos
   const globalViewModeStorageKey = "showverse:global:posterViewMode";
   const traktStatusStorageKey = `showverse:trakt:status:${endpointType}:${id}`;
   const traktShowWatchedStorageKey = `showverse:trakt:showWatched:${id}`;
-  const artworkPreferenceRevisionRef = useRef(0);
-
-  const persistArtworkPreference = (storageKey, filePath) => {
-    artworkPreferenceRevisionRef.current += 1;
-    writeArtworkPreference(storageKey, filePath);
-  };
-
-  // -- Rutas de imagen seleccionadas por el usuario --
-  const [selectedPosterPath, setSelectedPosterPath] = useState(() => restoredValue(backSnapshot, "selectedPosterPath", null));
-  const [selectedMobilePosterPath, setSelectedMobilePosterPath] =
-    useState(() => restoredValue(backSnapshot, "selectedMobilePosterPath", null));
-  const [selectedPreviewBackdropPath, setSelectedPreviewBackdropPath] =
-    useState(() => restoredValue(backSnapshot, "selectedPreviewBackdropPath", null));
-  const [selectedCardBackdropPath, setSelectedCardBackdropPath] =
-    useState(() => restoredValue(backSnapshot, "selectedCardBackdropPath", null));
 
   // El primer render debe ser determinista para evitar hydration mismatch.
   // La preferencia real del usuario se restaura en cliente justo después.
@@ -605,8 +592,6 @@ export default function DetailsClient({
   // (`id`) para que el siguiente vuelva a entrar con su animación.
   const [posterModeToggledId, setPosterModeToggledId] = useState(null);
   const posterModeToggled = posterModeToggledId === id;
-  // -- Imagen de fondo (background) con transicion suave --
-  const [selectedBackgroundPath, setSelectedBackgroundPath] = useState(() => restoredValue(backSnapshot, "selectedBackgroundPath", null));
 
   // -- Imagenes base: evitan SSR/primer render con un poster provisional --
   const [basePosterPath, setBasePosterPath] = useState(() => restoredValue(backSnapshot, "basePosterPath", null));
@@ -969,36 +954,6 @@ export default function DetailsClient({
   // Logo del título (arte, textless) para la cabecera MÓVIL (sobre la portada),
   // igual que DetailModal. Best-effort; si no hay logo, cae al título de texto.
   const [heroLogoPath, setHeroLogoPath] = useState(() => restoredValue(backSnapshot, "heroLogoPath", null));
-  const [selectedLogoPath, setSelectedLogoPath] = useState(() => restoredValue(backSnapshot, "selectedLogoPath", null));
-  // Rutas elegidas en esta visita, por tipo: cada una pudo ser el voto propio
-  // que trae la más votada leída al entrar (ver `subscribeCommunityArtwork`).
-  const ownArtworkVotesRef = useRef({ key: null, votes: {} });
-  useEffect(() => {
-    const key = `${endpointType}:${id}`;
-    if (ownArtworkVotesRef.current.key !== key) {
-      ownArtworkVotesRef.current = { key, votes: {} };
-    }
-    const { votes } = ownArtworkVotesRef.current;
-    for (const [kind, path] of [
-      ["poster", selectedPosterPath],
-      ["mobilePoster", selectedMobilePosterPath],
-      ["backdrop", selectedPreviewBackdropPath],
-      ["cardBackdrop", selectedCardBackdropPath],
-      ["background", selectedBackgroundPath],
-      ["logo", selectedLogoPath],
-    ]) {
-      if (path) (votes[kind] ??= new Set()).add(path);
-    }
-  }, [
-    endpointType,
-    id,
-    selectedPosterPath,
-    selectedMobilePosterPath,
-    selectedPreviewBackdropPath,
-    selectedCardBackdropPath,
-    selectedBackgroundPath,
-    selectedLogoPath,
-  ]);
   const [titleLogos, setTitleLogos] = useState(() => restoredValue(backSnapshot, "titleLogos", []));
   // ¿Ya terminó el fetch del logo? El título de TEXTO solo se muestra cuando el
   // logo se ha resuelto y NO existe; durante la carga no se muestra nada (el
@@ -1749,14 +1704,9 @@ export default function DetailsClient({
     setArtworkInitialized(false);
     posterSettledRef.current = false;
 
-    const initialPoster = readArtworkPreference(posterStorageKey);
-    const initialMobilePoster = readArtworkPreference(mobilePosterStorageKey);
-    const initialLogo = readArtworkPreference(logoStorageKey);
-    const initialPreviewBackdrop = readArtworkPreference(
-      previewBackdropStorageKey,
+    const localSelection = Object.fromEntries(
+      Object.entries(artworkStorageKeys).map(([kind, key]) => [kind, readArtworkPreference(key)]),
     );
-    const initialCardBackdrop = readArtworkPreference(cardBackdropStorageKey);
-    const initialBackdrop = readArtworkPreference(backgroundStorageKey);
 
     // ¿Toca renunciar a los overrides en esta visita? `isMobileViewport` es
     // estado y todavía vale `false` aquí (se resuelve en un efecto posterior),
@@ -1791,31 +1741,14 @@ export default function DetailsClient({
     // La selección se aplica en el MISMO efecto que abre la puerta: si se
     // abriera antes de aplicarla, se pintaría la imagen por defecto y el
     // override llegaría después -- el parpadeo que este estado evita.
-    const initialFor = (kind, storageKey, localValue) => {
-      if (!persistedOverride) return localValue;
-      const filePath = persistedOverride[kind] || null;
-      // La instantánea manda sobre la copia por título: si el usuario reseteó
-      // la portada en otro dispositivo, esta clave local queda obsoleta.
-      writeArtworkPreference(storageKey, filePath);
-      return filePath;
-    };
-
-    setBaseBackdropPath(initialBackdrop);
-    setBasePosterPath(initialPoster);
-    setSelectedPosterPath(initialFor("poster", posterStorageKey, initialPoster));
-    setSelectedMobilePosterPath(
-      initialFor("mobilePoster", mobilePosterStorageKey, initialMobilePoster),
-    );
-    setSelectedPreviewBackdropPath(
-      initialFor("backdrop", previewBackdropStorageKey, initialPreviewBackdrop),
-    );
-    setSelectedCardBackdropPath(
-      initialFor("cardBackdrop", cardBackdropStorageKey, initialCardBackdrop),
-    );
-    setSelectedBackgroundPath(
-      initialFor("background", backgroundStorageKey, initialBackdrop),
-    );
-    setSelectedLogoPath(initialFor("logo", logoStorageKey, initialLogo));
+    setBaseBackdropPath(localSelection.background);
+    setBasePosterPath(localSelection.poster);
+    // La instantánea manda sobre la copia por título (y la reescribe): si el
+    // usuario reseteó la portada en otro dispositivo, la clave local queda
+    // obsoleta.
+    applyArtworkSelection(persistedOverride || localSelection, {
+      persist: Boolean(persistedOverride),
+    });
     // Nuevo título: solo se vuelve a cerrar la puerta cuando NO hay
     // instantánea que confirme sus overrides. La revalidación remota de más
     // abajo sigue corriendo y sigue siendo la fuente de verdad.
@@ -1867,12 +1800,7 @@ export default function DetailsClient({
     data?.profile_path,
     data?.images?.posters,
     data?.images?.backdrops,
-    posterStorageKey,
-    mobilePosterStorageKey,
-    logoStorageKey,
-    backgroundStorageKey,
-    previewBackdropStorageKey,
-    cardBackdropStorageKey,
+    artworkStorageKeys,
   ]);
 
   // La caché global de preferencias guarda una instantánea COMPLETA de los
@@ -1903,33 +1831,12 @@ export default function DetailsClient({
 
   useLayoutEffect(() => {
     if (cachedArtworkOverride == null) return;
-
-    const restore = (kind, storageKey, setter) => {
-      const filePath = cachedArtworkOverride?.[kind] || null;
-      writeArtworkPreference(storageKey, filePath);
-      setter(filePath);
-    };
-
-    restore("poster", posterStorageKey, setSelectedPosterPath);
-    restore("mobilePoster", mobilePosterStorageKey, setSelectedMobilePosterPath);
-    restore("logo", logoStorageKey, setSelectedLogoPath);
-    restore(
-      "backdrop",
-      previewBackdropStorageKey,
-      setSelectedPreviewBackdropPath,
-    );
-    restore("cardBackdrop", cardBackdropStorageKey, setSelectedCardBackdropPath);
-    restore("background", backgroundStorageKey, setSelectedBackgroundPath);
+    applyArtworkSelection(cachedArtworkOverride);
     setRemoteArtworkChecked(true);
-  }, [
-    cachedArtworkOverride,
-    posterStorageKey,
-    mobilePosterStorageKey,
-    logoStorageKey,
-    previewBackdropStorageKey,
-    cardBackdropStorageKey,
-    backgroundStorageKey,
-  ]);
+    // `applyArtworkSelection` cambia en cada render; escribe con las claves del
+    // título, que vienen en `artworkStorageKeys`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cachedArtworkOverride, artworkStorageKeys]);
 
   // La preferencia remota pertenece al usuario autenticado y es la fuente de
   // verdad entre dispositivos. La caché local solo pinta de inmediato mientras
@@ -1965,36 +1872,11 @@ export default function DetailsClient({
           return;
         }
 
-        const restore = (kind, storageKey, setter) => {
-          const filePath = overrides?.[kind] || null;
-          writeArtworkPreference(storageKey, filePath);
-          setter(filePath);
-        };
-
-        restore("poster", posterStorageKey, setSelectedPosterPath);
-        restore("mobilePoster", mobilePosterStorageKey, setSelectedMobilePosterPath);
-        restore("logo", logoStorageKey, setSelectedLogoPath);
-        restore(
-          "backdrop",
-          previewBackdropStorageKey,
-          setSelectedPreviewBackdropPath,
-        );
-        restore("cardBackdrop", cardBackdropStorageKey, setSelectedCardBackdropPath);
-        restore("background", backgroundStorageKey, setSelectedBackgroundPath);
+        applyArtworkSelection(overrides);
         cacheArtworkOverrides?.({
           type: endpointType,
           id,
-          changes: [
-            { kind: "poster", filePath: overrides?.poster || null },
-            {
-              kind: "mobilePoster",
-              filePath: overrides?.mobilePoster || null,
-            },
-            { kind: "logo", filePath: overrides?.logo || null },
-            { kind: "backdrop", filePath: overrides?.backdrop || null },
-            { kind: "cardBackdrop", filePath: overrides?.cardBackdrop || null },
-            { kind: "background", filePath: overrides?.background || null },
-          ],
+          changes: artworkChanges(overrides),
         });
       } finally {
         if (!cancelled) setRemoteArtworkChecked(true);
@@ -2005,17 +1887,14 @@ export default function DetailsClient({
     return () => {
       cancelled = true;
     };
+    // `applyArtworkSelection` cambia en cada render y la revisión es una ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     artworkOverridesSkipped,
     artworkGalleryReached,
     id,
     endpointType,
-    posterStorageKey,
-    mobilePosterStorageKey,
-    logoStorageKey,
-    previewBackdropStorageKey,
-    cardBackdropStorageKey,
-    backgroundStorageKey,
+    artworkStorageKeys,
     account?.id,
     cacheArtworkOverrides,
   ]);
@@ -2149,7 +2028,7 @@ export default function DetailsClient({
 
       if (!cancelled) {
         const hasSavedPoster = Boolean(
-          readArtworkPreference(posterStorageKey),
+          readArtworkPreference(artworkStorageKeys.poster),
         );
 
         // Respetar selecciones manuales, pero permitir sustituir el poster base
@@ -3973,163 +3852,49 @@ export default function DetailsClient({
   // Cada seleccion se persiste en localStorage y se guarda en la API.
   // =====================================================================
 
-  // Selecciona un poster especifico y lo persiste. Es también la portada de
+  // Elegir una imagen de «Portadas y fondos» (fila de la ficha o vista
+  // lateral): `kind` sale de artworkSelectKind. La portada es también la de
   // las tarjetas de páginas y dashboards (`useOwnCardPoster`).
-  const handleSelectPoster = (filePath) => {
-    // En móvil llega desde «Tarjetas»: no toca la ficha, que pinta otra capa.
-    if (!isMobileViewport) {
+  const selectArtworkImage = (galleryKind, filePath) => {
+    const kind = artworkKindFromGallery(galleryKind);
+    // En móvil la portada llega desde «Tarjetas»: no toca la ficha, que pinta
+    // otra capa. El fondo lo funde useBackdropCrossfade al cambiar su ruta.
+    if (kind === "poster" && !isMobileViewport) {
       setPosterViewMode("poster");
       setPosterLayoutMode("poster");
     }
-    setSelectedPosterPath(filePath);
-    persistArtworkPreference(posterStorageKey, filePath);
-    cacheArtworkOverrides?.({
-      type: endpointType,
-      id,
-      changes: [{ kind: "poster", filePath }],
-    });
-    saveArtworkOverride({ type: endpointType, id, kind: "poster", filePath });
-  };
-
-  // La portada de móvil es independiente de la de escritorio: siempre procede
-  // de la pestaña de pósters neutros y alimenta directamente el hero vertical.
-  const handleSelectMobilePoster = (filePath) => {
-    setSelectedMobilePosterPath(filePath);
-    persistArtworkPreference(mobilePosterStorageKey, filePath);
-    cacheArtworkOverrides?.({
-      type: endpointType,
-      id,
-      changes: [{ kind: "mobilePoster", filePath }],
-    });
-    saveArtworkOverride({
-      type: endpointType,
-      id,
-      kind: "mobilePoster",
-      filePath,
-    });
-  };
-
-  const handleSelectLogo = (filePath) => {
-    setSelectedLogoPath(filePath);
-    persistArtworkPreference(logoStorageKey, filePath);
-    cacheArtworkOverrides?.({
-      type: endpointType,
-      id,
-      changes: [{ kind: "logo", filePath }],
-    });
-    saveArtworkOverride({ type: endpointType, id, kind: "logo", filePath });
-  };
-
-  // Selecciona un backdrop para el modo preview y lo persiste
-  const handleSelectPreviewBackdrop = (filePath) => {
-    setSelectedPreviewBackdropPath(filePath);
-    persistArtworkPreference(previewBackdropStorageKey, filePath);
-    cacheArtworkOverrides?.({
-      type: endpointType,
-      id,
-      changes: [{ kind: "backdrop", filePath }],
-    });
-    saveArtworkOverride({ type: endpointType, id, kind: "backdrop", filePath });
-  };
-
-  // Backdrop CON idioma (pestaña «Backdrop»): la portada en modo backdrop y
-  // las tarjetas backdrop de páginas y dashboards (`useOwnArtwork`).
-  const handleSelectCardBackdrop = (filePath) => {
-    setSelectedCardBackdropPath(filePath);
-    persistArtworkPreference(cardBackdropStorageKey, filePath);
-    cacheArtworkOverrides?.({
-      type: endpointType,
-      id,
-      changes: [{ kind: "cardBackdrop", filePath }],
-    });
-    saveArtworkOverride({ type: endpointType, id, kind: "cardBackdrop", filePath });
-  };
-
-  // Selecciona una imagen de fondo con transicion crossfade suave
-  const handleSelectBackground = (filePath) => {
-    // El fundido lo hace useBackdropCrossfade al cambiar la ruta del fondo.
-    setSelectedBackgroundPath(filePath);
-    persistArtworkPreference(backgroundStorageKey, filePath);
-    cacheArtworkOverrides?.({
-      type: endpointType,
-      id,
-      changes: [{ kind: "background", filePath }],
-    });
-    saveArtworkOverride({
-      type: endpointType,
-      id,
-      kind: "background",
-      filePath,
-    });
+    selectArtwork(kind, filePath);
   };
 
   // Resetea todas las selecciones de artwork a los valores por defecto
   const handleResetArtwork = () => {
-    setSelectedPosterPath(null);
-    setSelectedMobilePosterPath(null);
-    setSelectedPreviewBackdropPath(null);
-    setSelectedCardBackdropPath(null);
-    setSelectedBackgroundPath(null);
-    setSelectedLogoPath(null);
     setPosterViewMode("poster");
     setPosterLayoutMode("poster");
-    persistArtworkPreference(posterStorageKey, null);
-    persistArtworkPreference(mobilePosterStorageKey, null);
-    persistArtworkPreference(previewBackdropStorageKey, null);
-    persistArtworkPreference(cardBackdropStorageKey, null);
-    persistArtworkPreference(backgroundStorageKey, null);
-    persistArtworkPreference(logoStorageKey, null);
-    const resetChanges = [
-      { kind: "poster", filePath: null },
-      { kind: "backdrop", filePath: null },
-      { kind: "cardBackdrop", filePath: null },
-      { kind: "background", filePath: null },
-      { kind: "mobilePoster", filePath: null },
-      { kind: "logo", filePath: null },
-    ];
-    cacheArtworkOverrides?.({
-      type: endpointType,
-      id,
-      changes: resetChanges,
-    });
-    const ownVotes = ownArtworkVotesRef.current.votes;
-    // Al entrar con la selección guardada en este dispositivo, la portada y el
-    // fondo base nacen con ella (ver `artworkReset`): sin devolverlas a las
-    // automáticas, restablecer seguía enseñando la propia hasta recargar.
-    const auto =
-      autoArtworkRef.current.key === `${endpointType}:${id}`
-        ? autoArtworkRef.current
-        : {};
-    const notOwn = (kind, path) =>
-      path && !ownVotes[kind]?.has(path) ? path : null;
-    setBasePosterPath(
-      (prev) =>
-        auto.poster ||
-        notOwn("poster", prev) ||
-        asTmdbPath(data?.poster_path) ||
-        null,
-    );
-    setBaseBackdropPath(
-      (prev) =>
-        auto.backdrop ||
-        notOwn("background", prev) ||
-        asTmdbPath(data?.backdrop_path) ||
-        null,
-    );
-    // Sin esto, la más votada leída al entrar (con el voto propio de una
-    // visita anterior) volvía a pintar la imagen que se acaba de restablecer.
-    retractOwnArtworkVotes({
-      type: endpointType,
-      id,
-      votes: ownVotes,
-    });
-    ownArtworkVotesRef.current = { key: `${endpointType}:${id}`, votes: {} };
-    saveArtworkOverrides({
-      type: endpointType,
-      id,
-      changes: resetChanges,
-    }).then((saved) => {
-      if (saved) forgetCommunityArtwork({ type: endpointType, id });
+    resetArtworkSelection({
+      beforeRetract: (ownVotes) => {
+        // Al entrar con la selección guardada en este dispositivo, la portada
+        // y el fondo base nacen con ella (ver `artworkReset`): sin devolverlas
+        // a las automáticas, restablecer seguía enseñando la propia hasta
+        // recargar.
+        const auto =
+          autoArtworkRef.current.key === `${endpointType}:${id}`
+            ? autoArtworkRef.current
+            : {};
+        setBasePosterPath(
+          (prev) =>
+            auto.poster ||
+            notOwnArtwork(ownVotes, "poster", prev) ||
+            asTmdbPath(data?.poster_path) ||
+            null,
+        );
+        setBaseBackdropPath(
+          (prev) =>
+            auto.backdrop ||
+            notOwnArtwork(ownVotes, "background", prev) ||
+            asTmdbPath(data?.backdrop_path) ||
+            null,
+        );
+      },
     });
   };
 
@@ -5928,17 +5693,6 @@ export default function DetailsClient({
       ]
     : [];
   const seasonSheetCardItems = [...seasonCardItems, ...specialSeasonCardItems];
-
-  // Elegir una imagen de «Portadas y fondos» (fila de la ficha o vista
-  // lateral): `kind` sale de artworkSelectKind.
-  const selectArtworkImage = (kind, filePath) => {
-    if (kind === "logo") handleSelectLogo(filePath);
-    else if (kind === "mobilePoster") handleSelectMobilePoster(filePath);
-    else if (kind === "poster") handleSelectPoster(filePath);
-    else if (kind === "cardBackdrop") handleSelectCardBackdrop(filePath);
-    else if (kind === "preview") handleSelectPreviewBackdrop(filePath);
-    else handleSelectBackground(filePath);
-  };
 
   // Todo lo que muestran las vistas laterales de las secciones.
   const sectionSheetData = {

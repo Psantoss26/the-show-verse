@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
+import { artworkChanges, artworkKindFromGallery } from "../details/artworkSelection.js";
+
 const detailsClientPath = new URL(
   "../../components/DetailsClient.jsx",
   import.meta.url,
@@ -28,7 +30,14 @@ test("la vista previa de backdrop se conserva para DetailModal", async () => {
     readFile(detailModalDataPath, "utf8"),
   ]);
 
-  assert.match(detailsClient, /kind: "backdrop", filePath/);
+  // La ficha guarda la vista previa como `backdrop` (la pestaña «preview» de
+  // la galería) con el resto de elecciones (useArtworkSelection).
+  assert.match(detailsClient, /useArtworkSelection\(/);
+  assert.equal(artworkKindFromGallery("preview"), "backdrop");
+  assert.deepEqual(
+    artworkChanges({ backdrop: "/b.jpg" }).find((change) => change.kind === "backdrop"),
+    { kind: "backdrop", filePath: "/b.jpg" },
+  );
   assert.match(detailModalData, /backdropOverride = artworkPreference\.backdrop/);
 });
 

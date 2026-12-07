@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha de película o serie (sin cambios visibles): las imágenes elegidas en «Portadas y fondos» (portada, portada de móvil, vista previa, fondo con idioma, fondo y logo, con su copia local, su caché y su guardado en la cuenta) y el restablecimiento salen de la ficha a un hook propio, con sus cálculos en un módulo con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): dónde ver el título (plataformas de JustWatch con los cines y el servidor Plex, con sus cachés) sale de la ficha a un hook propio, y sus cálculos pasan a funciones con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): los indicadores de las tarjetas de Recomendaciones y Colección (favorito, pendiente y puntuación con sesión de TMDb, y la nota de IMDb, que se adelanta para las que están en Pendientes) salen de la ficha a un hook propio, con sus cálculos en un módulo con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): los créditos (director de la película, creadores de la serie y reparto de TMDb, con su carga cuando no vienen del servidor) salen de la ficha a un hook propio, y sus cálculos pasan a funciones con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
