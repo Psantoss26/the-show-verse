@@ -1091,6 +1091,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
           ref={filtersRef}
           data-menu-pinned={filtersPinned}
           data-social-toolbar=""
+          data-sv-pinned-bar
           className="relative sticky top-[var(--sv-page-sticky-top)] z-[60] space-y-3 mb-6 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))]"
           // Solo el fundido, con los tiempos de las demás páginas de usuario
           // (Favoritos…): sin movimiento vertical, ni en escritorio ni en móvil.

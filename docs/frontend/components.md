@@ -27,7 +27,7 @@ La raíz de `src/components/` no tiene archivos sueltos: cada componente va en l
 | `dashboard/` | Inicio, Películas y Series: `MainDashboardClient`, `FeaturedHero`, `ContinueWatchingSection`, `DashboardCalendarSection`, filas y `DetailModal`. |
 | `discover/` | Descubrir (`DiscoverClient`). |
 | `assistant/` | Asistente (`WatchNextAssistant`) y su ruleta. |
-| `navigation/` | `Navbar`, `ScrollRestoration`, `PageScrollbar` ([barra de scroll](#barra-de-scroll)), gesto entre páginas de usuario (`MobileUserPageSwipeNavigation`), menús de sección de Historial y En progreso, y capas de ruta. |
+| `navigation/` | `Navbar`, `ScrollRestoration`, `PageScrollbar` ([barra de scroll](#barra-de-scroll)), `PinnedBarsShield` ([barras fijadas](#barras-fijadas)), gesto entre páginas de usuario (`MobileUserPageSwipeNavigation`), menús de sección de Historial y En progreso, y capas de ruta. |
 | `ui/` | Piezas compartidas: `LiquidButton`, `StarRating`, `OptimizedImage`, `CardPosterImage`, desplegables, hojas y tarjetas. |
 | `pwa/` | Service Worker y modo sin conexión: `PwaManager`, `OfflineManager`, `OfflineBanner`, `OfflineQueueBadge`, `OfflineStorageStatus`, `OnlineOnlyForm`. |
 | `integrations/` | Servicios de fondo sin pantalla propia: `NetflixSyncListener`, `UmamiAnalytics`. |
@@ -62,6 +62,12 @@ Una sola barra, fina y sin fondo, en toda la web (reglas en `src/app/globals.css
 - **Táctil:** sin cambios.
 - **Colores forzados** (`forced-colors: active`): se conserva la barra nativa.
 - **Rendimiento:** `PageScrollbar` no escribe en `<html>` al desplazar; solo cambia su propio elemento.
+
+## Barras fijadas
+
+`PinnedBarsShield` (`src/components/navigation/`, montado en `layout.jsx`) es una capa invisible (`z-[29]`) que, mientras hay una barra fijada arriba, cubre desde el borde superior hasta el inferior de la más baja, para que el contenido que pasa por detrás no tenga hover ni clic. Queda por debajo del navbar, de las barras y de la navegación lateral, y no impide desplazar la página.
+
+Toda barra `sticky` nueva que flote sobre el contenido debe llevar el atributo `data-sv-pinned-bar`; `src/lib/ui/pinnedBarsShield.test.mjs` lo comprueba en los archivos que enumera, así que un archivo nuevo con barra se añade ahí. El cálculo del alto está en `src/lib/ui/pinnedBarsShield.js`.
 
 ## Desplegables de menú
 

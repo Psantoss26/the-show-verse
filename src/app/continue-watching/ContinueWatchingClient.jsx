@@ -1330,6 +1330,7 @@ export default function ContinueWatchingClient() {
         <motion.div
           ref={filtersRef}
           data-menu-pinned={filtersPinned}
+          data-sv-pinned-bar
           className={`${fromSibling ? "" : "sv-toolbar-rise "}sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-3 mb-6 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))]`}
           // Solo el fundido: la subida va en CSS (`.sv-toolbar-rise`).
           initial={fromSibling ? false : { opacity: 0 }}

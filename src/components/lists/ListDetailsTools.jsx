@@ -821,6 +821,7 @@ export default function FilterableListItems({
         // retrasaba cada `transform` que ponía Framer, así que la barra se
         // fundía casi quieta y se deslizaba después, ya opaca. Con la cabecera
         // inmersiva móvil no hay entrada: la barra se revela con el scroll.
+        data-sv-pinned-bar
         className={`relative sticky top-[var(--sv-page-sticky-top)] z-[70] mb-4 space-y-1 sm:top-[calc(5rem+var(--sv-safe-top,0px))] ${
           heroReveal
             ? `${MOBILE_REVEAL_BASE} ${MOBILE_REVEAL_ANIMATED} max-sm:![animation:none]`

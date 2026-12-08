@@ -1,6 +1,7 @@
 import "./globals.css";
 import "@fontsource-variable/inter/wght.css";
 import Navbar from "@/components/navigation/Navbar";
+import PinnedBarsShield from "@/components/navigation/PinnedBarsShield";
 import { AuthProvider } from "@/context/AuthContext";
 import { ServerStatusProvider } from "@/context/ServerStatusContext";
 import { SITE_TITLE_SHORT } from "@/lib/pageTitle";
@@ -150,6 +151,8 @@ export default function RootLayout({ children, overlay }) {
           <ServerStatusProvider>
             <ScrollRestoration />
             <Navbar />
+            {/* Sin hover tras las barras fijadas arriba (también en el panel incrustado). */}
+            <PinnedBarsShield />
             <MobileUserPageSwipeNavigation>
               <DesktopSideNavInset
                 data-scroll-restoration-root

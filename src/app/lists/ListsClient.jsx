@@ -2850,6 +2850,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
         <div
           ref={filtersRef}
           data-menu-pinned={filtersPinned}
+          data-sv-pinned-bar
           className={`relative sticky top-[var(--sv-page-sticky-top)] z-[60] space-y-3 mb-6 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))]${statsEntry ? " sv-section-toolbar-in" : ""}`}
         >
           {/* Móvil: barra y desplegable en el mismo envoltorio, como en

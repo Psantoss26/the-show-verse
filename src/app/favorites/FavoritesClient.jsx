@@ -1743,6 +1743,7 @@ function GroupDivider({
       // Fijada bajo el navbar: sus superficies pasan al cristal del
       // navbar (regla `[data-menu-pinned]` en globals.css).
       data-menu-pinned={renderSticky}
+      data-sv-pinned-bar
       className={`sticky z-[60] ${hasPreviousGroup ? "my-4 sm:my-6" : "mt-2 mb-4 sm:mt-0 sm:mb-6"} -mx-2 px-2 sm:mx-0 sm:px-0 ${skipMotion ? "transition-none" : "transition-[top] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)]"} ${GROUP_STICKY_TOP_CLASS}`}
       // Solo opacidad al entrar: trasladar este nodo alteraría la medición
       // del punto de acople. Al retroceder no se anima.
@@ -3573,6 +3574,7 @@ export default function FavoritesClient() {
           ref={filtersRef}
           data-menu-pinned={filtersPinned}
           data-grouped={groupBy !== "none" ? "" : undefined}
+          data-sv-pinned-bar
           className={`${isBackNav ? "" : "sv-toolbar-rise "}sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-1 ${isBackNav ? "transition-none" : "transition-all duration-300"} sm:top-[calc(5rem+var(--sv-safe-top,0px))] ${
             // Con agrupación, el margen de la primera cabecera se funde con
             // este (colapso de márgenes): el hueco hasta ella es solo este.

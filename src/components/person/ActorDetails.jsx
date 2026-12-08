@@ -3449,6 +3449,7 @@ export default function ActorDetails({
           <div ref={sentinelRef} className="h-px w-full" />
           <div
             ref={menuStickyRef}
+            data-sv-pinned-bar
             className="sticky z-30 py-2"
             style={{
               top: STICKY_TOP,

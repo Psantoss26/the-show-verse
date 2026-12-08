@@ -1297,6 +1297,7 @@ export default function DashboardSectionClient({
           ref={filtersRef}
           data-menu-pinned={filtersPinned}
           data-grouped={groupBy !== "none" ? "" : undefined}
+          data-sv-pinned-bar
           className={`relative sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-1 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))] sm:mb-5 lg:mb-6 ${
             groupBy === "none" ? "mb-6" : "mb-2"
           }${isBackNav ? "" : " sv-section-toolbar-in"}`}

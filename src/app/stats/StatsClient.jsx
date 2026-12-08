@@ -1820,6 +1820,7 @@ export default function StatsClient({ connectNext = "/profile" }) {
             </motion.div>
 
             <motion.div
+              data-sv-pinned-bar
               className="sticky top-[var(--sv-page-sticky-top)] z-[60] transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))] lg:hidden"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}

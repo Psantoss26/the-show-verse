@@ -2274,6 +2274,7 @@ export default function InProgressClient({
           ref={filtersRef}
           data-menu-pinned={filtersPinned}
           data-grouped={groupBy !== "none" ? "" : undefined}
+          data-sv-pinned-bar
           className={`${staticHeader ? "" : "sv-toolbar-rise "}sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-3 transition-all duration-300 sm:top-[calc(5rem+var(--sv-safe-top,0px))] sm:mb-6 ${
             groupBy === "none" ? "mb-6" : "mb-2"
           }`}
