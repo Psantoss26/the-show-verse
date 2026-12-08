@@ -9,10 +9,11 @@ const clientPath = new URL("./ContinueWatchingClient.jsx", import.meta.url);
 // el hilo principal cargado (primera visita, app de Android), la entrada de
 // Continuar viendo iba a cámara lenta y a tirones.
 test("la entrada de Continuar viendo no anima transform ni ancho con framer", async () => {
-  // El menú desplegable de los filtros y el modal de añadir siguen en framer.
-  const src = (await readFile(clientPath, "utf8"))
-    .replace("initial={{ opacity: 0, y: 8, scale: 0.98 }}", "")
-    .replace("initial={{ opacity: 0, scale: 0.95 }}", "");
+  // El modal de añadir sigue en framer.
+  const src = (await readFile(clientPath, "utf8")).replace(
+    "initial={{ opacity: 0, scale: 0.95 }}",
+    "",
+  );
   assert.doesNotMatch(src, /initial=\{[^}]*\{[^}]*\b(y|scale):/);
   assert.doesNotMatch(src, /initial=\{\{\s*(width|strokeDashoffset):/);
   assert.doesNotMatch(src, /<motion\.circle/);

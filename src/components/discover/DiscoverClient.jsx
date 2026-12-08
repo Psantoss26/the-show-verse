@@ -8,6 +8,7 @@
 // (MobileOptionsSheet placement="side"): lateral desde 640px, inferior en
 // móvil.
 
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
 import OptimizedImage from "@/components/ui/OptimizedImage";
@@ -15,7 +16,7 @@ import { TitleRow } from "@/components/details/sectionSheet/SectionSheetRows";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { useAuth } from "@/context/AuthContext";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
@@ -563,26 +564,18 @@ function InlineDropdownMenu({ label, valueLabel, icon: Icon, children }) {
 
       {typeof document !== "undefined" &&
         createPortal(
-          <AnimatePresence>
-            {open && menuStyle && (
-              <motion.div
-                ref={menuRef}
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-                className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
-                style={menuStyle}
-              >
-                <div
-                  className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:#3f3f46_transparent]"
-                  style={{ scrollbarWidth: "thin" }}
-                >
-                  {children({ close: () => setOpen(false) })}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+          <DropdownPresence
+            show={open && menuStyle}
+            ref={menuRef}
+            className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
+            style={menuStyle}
+          >
+            <div
+              className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain"
+            >
+              {children({ close: () => setOpen(false) })}
+            </div>
+          </DropdownPresence>,
           document.body,
         )}
     </div>
@@ -2280,7 +2273,7 @@ export default function DiscoverClient() {
               className={`${SHEET_INPUT} pl-10 pr-3`}
             />
           </div>
-          <div className="grid grid-cols-6 gap-2 max-h-[200px] overflow-y-auto p-1 [scrollbar-width:thin]">
+          <div className="grid grid-cols-6 gap-2 max-h-[200px] overflow-y-auto p-1">
             {providersFiltered.length === 0 ? (
               <div className="col-span-6 text-center text-xs text-zinc-500 py-2">
                 Sin resultados

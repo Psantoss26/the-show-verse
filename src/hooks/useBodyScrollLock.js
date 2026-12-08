@@ -18,9 +18,9 @@ import { lockPageScrollStyles } from "@/lib/ui/pageScrollLock";
 // (ver lib/ui/pageScrollLock). También cortamos el
 // scroll-chaining/rebote con `overscroll-behavior: none`.
 //
-// No compensamos el ancho de la scrollbar con padding: <html> lleva
-// `scrollbar-gutter: stable` (globals.css), que reserva el hueco siempre, así
-// que al ocultar la scrollbar la página no "salta".
+// No compensamos el ancho de la scrollbar con padding: la de <html> está oculta
+// (globals.css; la pinta PageScrollbar flotando), así que al bloquear la página
+// no "salta".
 //
 // Usa un CONTADOR global: el scroll solo se restaura cuando se cierran TODOS los
 // modales (un modal puede abrir otro encima; no se debe reactivar antes).

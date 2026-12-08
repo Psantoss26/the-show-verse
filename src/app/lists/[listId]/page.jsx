@@ -5,8 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from "next/navigation";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { useAuth } from '@/context/AuthContext'
-import { AnimatePresence, motion } from 'framer-motion'
 
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import UnifiedListDetailsLayout from '@/components/lists/UnifiedListDetailsLayout'
 import ListDetailsActionRow from '@/components/lists/ListDetailsActionRow'
 import ListProgressAction from '@/components/lists/ListProgressAction'
@@ -152,40 +152,33 @@ function CatalogDropdown({ value, onChange }) {
                 />
             </button>
 
-            <AnimatePresence>
-                {open && (
-                    <motion.div
-                        initial={{ opacity: 0, y: 5, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                        transition={{ duration: 0.1 }}
-                        className="absolute left-0 right-0 top-full z-[100] mt-2 origin-top overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 p-2 shadow-2xl shadow-black backdrop-blur-2xl"
-                    >
-                        <div className="flex flex-col gap-0.5">
-                            {CATS.map((opt) => {
-                                const active = opt.id === value
-                                const I = opt.icon
-                                return (
-                                    <button
-                                        key={opt.id}
-                                        type="button"
-                                        onClick={() => {
-                                            onChange(opt.id)
-                                            setOpen(false)
-                                        }}
-                                        className={`w-full px-3 py-2.5 rounded-lg text-left text-xs sm:text-sm transition flex items-center gap-2
-                      ${active ? 'bg-white/15 text-white' : 'text-zinc-400 hover:bg-white/10 hover:text-white'}`}
-                                    >
-                                        <I className={`w-4 h-4 ${active ? 'text-purple-400' : 'text-zinc-500'}`} />
-                                        <span>{opt.label}</span>
-                                        {active && <Check className="w-3 h-3 text-purple-500 ml-auto" />}
-                                    </button>
-                                )
-                            })}
-                        </div>
-                    </motion.div>
-                )}
-            </AnimatePresence>
+            <DropdownPresence
+              show={open}
+              className="absolute left-0 right-0 top-full z-[100] mt-2 overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 p-2 shadow-2xl shadow-black backdrop-blur-2xl"
+            >
+                <div className="flex flex-col gap-0.5">
+                    {CATS.map((opt) => {
+                        const active = opt.id === value
+                        const I = opt.icon
+                        return (
+                            <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() => {
+                                    onChange(opt.id)
+                                    setOpen(false)
+                                }}
+                                className={`w-full px-3 py-2.5 rounded-lg text-left text-xs sm:text-sm transition flex items-center gap-2
+              ${active ? 'bg-white/15 text-white' : 'text-zinc-400 hover:bg-white/10 hover:text-white'}`}
+                            >
+                                <I className={`w-4 h-4 ${active ? 'text-purple-400' : 'text-zinc-500'}`} />
+                                <span>{opt.label}</span>
+                                {active && <Check className="w-3 h-3 text-purple-500 ml-auto" />}
+                            </button>
+                        )
+                    })}
+                </div>
+            </DropdownPresence>
         </div>
     )
 }
@@ -701,7 +694,7 @@ export default function ListDetailsPage() {
                         </div>
                     )}
 
-                    <div className="sv-scroll max-h-[52vh] overflow-y-auto pr-1">
+                    <div className="max-h-[52vh] overflow-y-auto pr-1">
                         {addCandidates.length ? (
                             <div className={listPosterGridClass}>
                                 {addCandidates.map((item) => {

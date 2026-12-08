@@ -2,6 +2,7 @@
 
 
 import { getPlexLink } from "@/lib/streaming/plexLinks";
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import GroupScoreStats from "@/components/ui/GroupScoreStats";
 import useGroupScoresOnDemand from "@/hooks/useGroupScoresOnDemand";
@@ -16,7 +17,7 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpDown,
   ChevronDown,
@@ -463,30 +464,20 @@ function InlineDropdownMenu({
 
       {typeof document !== "undefined" &&
         createPortal(
-          <AnimatePresence>
-            {open && menuStyle && (
-              <motion.div
-                ref={menuRef}
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-                className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 shadow-2xl backdrop-blur-2xl p-2"
-                style={{
-                  ...menuStyle,
-                }}
-              >
-                <div
-                  className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:#3f3f46_transparent]"
-                  style={{ scrollbarWidth: "thin" }}
-                >
-                  <div className="space-y-1">
-                    {children({ close: () => setOpen(false) })}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+          <DropdownPresence
+            show={open && menuStyle}
+            ref={menuRef}
+            className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 shadow-2xl backdrop-blur-2xl p-2"
+            style={menuStyle}
+          >
+            <div
+              className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain"
+            >
+              <div className="space-y-1">
+                {children({ close: () => setOpen(false) })}
+              </div>
+            </div>
+          </DropdownPresence>,
           document.body,
         )}
     </div>

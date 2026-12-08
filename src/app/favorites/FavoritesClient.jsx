@@ -1,6 +1,7 @@
 // src/app/favorites/FavoritesClient.jsx
 "use client";
 import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
 import { windowFavoriteGroups, favoriteGroupRenderEnd } from "./renderWindow.mjs";
@@ -1501,23 +1502,18 @@ function InlineDropdownMenu({
 
       {typeof document !== "undefined" &&
         createPortal(
-          // Entrada en CSS (`.sv-inline-menu`, globals.css) y cierre al
-          // instante, como los de CreditFilterControls: framer reescribía el
-          // estilo de la caja de cristal en cada fotograma.
-          open && menuStyle ? (
+          <DropdownPresence
+            show={open && menuStyle}
+            ref={menuRef}
+            className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
+            style={menuStyle}
+          >
             <div
-              ref={menuRef}
-              className="sv-inline-menu sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
-              style={menuStyle}
+              className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain"
             >
-              <div
-                className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:#3f3f46_transparent]"
-                style={{ scrollbarWidth: "thin" }}
-              >
-                {children({ close: () => setOpen(false) })}
-              </div>
+              {children({ close: () => setOpen(false) })}
             </div>
-          ) : null,
+          </DropdownPresence>,
           document.body,
         )}
     </div>

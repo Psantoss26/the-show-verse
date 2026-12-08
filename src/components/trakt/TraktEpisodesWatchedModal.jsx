@@ -1755,7 +1755,7 @@ export default function TraktEpisodesWatchedModal({
                     transition={{ duration: 0.16, ease: "easeOut" }}
                     className={`absolute left-0 top-full z-40 mt-1 w-[230px] overflow-hidden ${PAGE_MENU}`}
                   >
-                    <div className="max-h-56 space-y-1 overflow-y-auto sv-scroll">
+                    <div className="max-h-56 space-y-1 overflow-y-auto">
                       {viewMenuItems.map((item) => {
                         const active = item.id === effectiveViewId;
                         return (
@@ -2626,7 +2626,7 @@ export default function TraktEpisodesWatchedModal({
                 </div>
 
                 <div className="p-5 space-y-4">
-                  <div className="max-h-[55vh] overflow-y-auto sv-scroll space-y-2 pr-1">
+                  <div className="max-h-[55vh] overflow-y-auto space-y-2 pr-1">
                     {visibleHistory.length === 0 ? (
                       <div className="text-center py-10 text-zinc-500 text-sm">
                         Aún no hay visionados registrados.

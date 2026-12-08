@@ -94,15 +94,15 @@ let publishedDrawerInset = null;
 // personalizadas se heredan. Medido en la APK de la tablet (SM-X920) con
 // Favoritos abierto (~14.000 elementos): ~115 ms por escritura, y al abrir y al
 // cerrar el panel caía en el fotograma del toque. La variable solo la leen tres
-// piezas del navbar, así que vive en una regla CSS propia con su selector
-// (`drawerInsetRule`): cambiarla recalcula esas tres piezas, ~5 ms. La regla
+// piezas del navbar y la píldora de scroll, así que vive en una regla CSS propia con su selector
+// (`drawerInsetRule`): cambiarla recalcula esas piezas, ~5 ms. La regla
 // alcanza también a las piezas que se monten después.
 //
 // ARRASTRANDO se escribe directamente en esas piezas —el mismo valor, en el
 // propio elemento que la consume, ~1 ms por fotograma—, y en la regla una sola
 // vez al soltar.
 const DRAWER_INSET_CONSUMERS =
-  ".sv-navbar-right-shift, .sv-navbar-bottom-shift, .sv-navbar-touch-shift";
+  ".sv-navbar-right-shift, .sv-navbar-bottom-shift, .sv-navbar-touch-shift, .sv-page-scrollbar";
 let dragInsetTargets = null;
 let insetRule = null;
 
@@ -116,7 +116,7 @@ function drawerInsetRule() {
   return insetRule;
 }
 
-// Propiedades con las que esas tres piezas siguen el hueco (ver globals.css).
+// Propiedades con las que esas piezas siguen el hueco (ver globals.css).
 const DRAWER_INSET_TRANSITIONS = ["transform", "translate", "margin-right"];
 
 // AL ABRIR O CERRAR el navbar se aparta (o vuelve) con el reloj del panel, no

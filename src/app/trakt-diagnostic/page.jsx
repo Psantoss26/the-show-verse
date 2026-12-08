@@ -215,7 +215,7 @@ export default function TraktDiagnosticPage() {
                             Historial ({history.length})
                         </h2>
                         
-                        <div className="space-y-2 max-h-[600px] overflow-y-auto custom-scrollbar">
+                        <div className="space-y-2 max-h-[600px] overflow-y-auto">
                             {history.length === 0 ? (
                                 <div className="text-center py-8 text-zinc-500">
                                     No hay visionados registrados

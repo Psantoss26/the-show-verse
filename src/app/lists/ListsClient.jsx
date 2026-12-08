@@ -1,6 +1,7 @@
 // /src/app/lists/ListsClient.jsx
 "use client";
 
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import Link from "next/link";
 import {
@@ -625,21 +626,14 @@ function Dropdown({ valueLabel, icon: Icon, children, className = "" }) {
         />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.98 }}
-            transition={{ duration: 0.14, ease: "easeOut" }}
-            className="sv-upage-menu absolute right-0 top-full z-[99999] mt-2 w-full rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
-          >
-            <div className="space-y-1">
-              {children({ close: () => setOpen(false) })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <DropdownPresence
+        show={open}
+        className="sv-upage-menu absolute right-0 top-full z-[99999] mt-2 w-full rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
+      >
+        <div className="space-y-1">
+          {children({ close: () => setOpen(false) })}
+        </div>
+      </DropdownPresence>
     </div>
   );
 }
@@ -822,30 +816,20 @@ function InlineDropdownMenu({ label, valueLabel, icon: Icon, children }) {
 
       {typeof document !== "undefined" &&
         createPortal(
-          <AnimatePresence>
-            {open && menuStyle && (
-              <motion.div
-                ref={menuRef}
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-                className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
-                style={{
-                  ...menuStyle,
-                }}
-              >
-                <div
-                  className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:#3f3f46_transparent]"
-                  style={{ scrollbarWidth: "thin" }}
-                >
-                  <div className="space-y-1">
-                    {children({ close: () => setOpen(false) })}
-                  </div>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+          <DropdownPresence
+            show={open && menuStyle}
+            ref={menuRef}
+            className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
+            style={menuStyle}
+          >
+            <div
+              className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain"
+            >
+              <div className="space-y-1">
+                {children({ close: () => setOpen(false) })}
+              </div>
+            </div>
+          </DropdownPresence>,
           document.body,
         )}
     </div>

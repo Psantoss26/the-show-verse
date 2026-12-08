@@ -15,11 +15,7 @@ function block(css, selector) {
 // avance a 40 ms por fotograma: con el hilo principal cargado (primera visita
 // de la sesión, sobre todo en la app de Android) la entrada iba a cámara lenta.
 test("la entrada de En progreso no anima transform ni ancho con framer", async () => {
-  // El menú desplegable de los filtros se queda en framer: no es la entrada.
-  const src = (await readFile(clientPath, "utf8")).replace(
-    "initial={{ opacity: 0, y: 8, scale: 0.98 }}",
-    "",
-  );
+  const src = await readFile(clientPath, "utf8");
   assert.doesNotMatch(src, /initial=\{[^}]*\{[^}]*\b(y|scale):/);
   assert.doesNotMatch(src, /initial=\{\{\s*(width|strokeDashoffset):/);
   assert.doesNotMatch(src, /<motion\.circle/);

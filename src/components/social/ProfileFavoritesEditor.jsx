@@ -458,7 +458,7 @@ export default function ProfileFavoritesEditor({ panelClassName = "" }) {
           {/* En el flujo, no flotando: el recuadro recorta lo que se sale
               (overflow-hidden), así que los resultados empujan las filas. */}
           {results.length > 0 && (
-            <div className="mt-2 max-h-80 w-full overflow-y-auto overscroll-contain rounded-2xl bg-black/40 [scrollbar-width:thin]">
+            <div className="mt-2 max-h-80 w-full overflow-y-auto overscroll-contain rounded-2xl bg-black/40">
               {results.map((result) => {
                 const typeItems = itemsByType[result.mediaType] || [];
                 const alreadyAdded = typeItems.some((item) => keyOf(item) === keyOf(result));

@@ -17,7 +17,6 @@ import { LIQUID_GLASS_MODAL_HEADER, LIQUID_GLASS_PANEL } from '@/lib/ui/liquidGl
 // Campos y etiquetas de los modales de la ficha (CollectionEditModal).
 export const MODAL_FIELD_CLASS = 'mt-2 block w-full rounded-xl bg-black/40 px-4 py-3 text-sm font-normal normal-case tracking-normal text-white placeholder-zinc-600 outline-none transition focus:bg-black/60 focus:ring-2 focus:ring-yellow-500/50'
 export const MODAL_LABEL_CLASS = 'block text-xs font-bold uppercase tracking-wider text-zinc-300'
-const THIN_SCROLLBAR = '[scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin]'
 
 const SIZES = { sm: 'max-w-[440px]', md: 'max-w-xl', lg: 'max-w-3xl' }
 
@@ -81,7 +80,7 @@ export default function ListActionModal({ open, onClose, title, subtitle, footer
                     </button>
                 </div>
 
-                <div className={`sv-modal-scroll-fade min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-2 pb-6 sm:px-8 ${THIN_SCROLLBAR}`}>
+                <div className={`sv-modal-scroll-fade min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pt-2 pb-6 sm:px-8`}>
                     {children}
                 </div>
 

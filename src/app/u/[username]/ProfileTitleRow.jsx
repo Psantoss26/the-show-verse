@@ -24,9 +24,9 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
 import { LogOut, MonitorPlay, MoreHorizontal, RotateCcw, Settings, Share2, UserCheck, UserPlus } from "lucide-react";
 
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 import { useShareAction } from "@/components/details/DetailHeaderBits";
 import LiquidButton from "@/components/ui/LiquidButton";
@@ -339,23 +339,16 @@ function ActionsMenu({ children, open, onOpenChange, buttonProps }) {
       </span>
       {portalReady &&
         createPortal(
-          <AnimatePresence>
-            {open && position ? (
-              <motion.div
-                ref={panelRef}
-                role="menu"
-                aria-label="Acciones de perfil"
-                style={position}
-                initial={{ opacity: 0, y: -6, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -6, scale: 0.98 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className={`fixed z-[99999] origin-top-right overflow-hidden rounded-2xl p-2 text-white ${LIQUID_GLASS_PANEL}`}
-              >
-                {children}
-              </motion.div>
-            ) : null}
-          </AnimatePresence>,
+          <DropdownPresence
+            show={open && position}
+            ref={panelRef}
+            role="menu"
+            aria-label="Acciones de perfil"
+            style={position}
+            className={`fixed z-[99999] overflow-hidden rounded-2xl p-2 text-white ${LIQUID_GLASS_PANEL}`}
+          >
+            {children}
+          </DropdownPresence>,
           document.body,
         )}
     </>

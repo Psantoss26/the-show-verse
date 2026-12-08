@@ -5,6 +5,7 @@ import { useDrawerWidth } from "@/lib/ui/drawerWidthVar";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
 import {
@@ -818,46 +819,38 @@ function ProfileMenuDropdownMenu({ label, valueLabel, icon: Icon, options, value
         <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
       </button>
       {typeof document !== "undefined" && createPortal(
-        <AnimatePresence>
-          {open && menuStyle ? (
-            <motion.div
-              ref={menuRef}
-              initial={{ opacity: 0, y: 8, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 8, scale: 0.98 }}
-              transition={{ duration: 0.16, ease: "easeOut" }}
-              aria-label={label}
-              className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 p-2 shadow-2xl backdrop-blur-2xl"
-              style={{ ...menuStyle, }}
-            >
-              <div
-                className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:#3f3f46_transparent]"
-                style={{ scrollbarWidth: "thin" }}
-              >
-                {options.map(([optionValue, optionLabel]) => {
-                  const active = multiple ? value.includes(optionValue) : value === optionValue;
-                  return (
-                    <button
-                      key={optionValue}
-                      type="button"
-                      aria-pressed={multiple ? active : undefined}
-                      onClick={() => {
-                        onChange(optionValue);
-                        if (!multiple) setOpen(false);
-                      }}
-                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition ${
-                        active ? "bg-white/10 font-bold text-white" : "text-zinc-300 hover:bg-white/5 hover:text-white"
-                      }`}
-                    >
-                      <span className="font-medium">{optionLabel}</span>
-                      <MenuCheckMark active={active} icon={Check} className="text-emerald-400" />
-                    </button>
-                  );
-                })}
-              </div>
-            </motion.div>
-          ) : null}
-        </AnimatePresence>,
+        <DropdownPresence
+          show={open && menuStyle}
+          ref={menuRef}
+          aria-label={label}
+          className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 p-2 shadow-2xl backdrop-blur-2xl"
+          style={menuStyle}
+        >
+          <div
+            className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain"
+          >
+            {options.map(([optionValue, optionLabel]) => {
+              const active = multiple ? value.includes(optionValue) : value === optionValue;
+              return (
+                <button
+                  key={optionValue}
+                  type="button"
+                  aria-pressed={multiple ? active : undefined}
+                  onClick={() => {
+                    onChange(optionValue);
+                    if (!multiple) setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition ${
+                    active ? "bg-white/10 font-bold text-white" : "text-zinc-300 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  <span className="font-medium">{optionLabel}</span>
+                  <MenuCheckMark active={active} icon={Check} className="text-emerald-400" />
+                </button>
+              );
+            })}
+          </div>
+        </DropdownPresence>,
         document.body,
       )}
     </div>
@@ -1837,7 +1830,7 @@ function DiaryGroupedEpisodesModal({ entry, onClose }) {
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </header>
-        <div className="sv-modal-scroll-fade min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-5 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin] sm:px-8 sm:py-6">
+        <div className="sv-modal-scroll-fade min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-5 sm:px-8 sm:py-6">
           {episodes.map((episode, index) => {
             const episodeMeta = getDiaryEpisode(episode);
             const stillPath = episodeMeta

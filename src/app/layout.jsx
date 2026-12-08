@@ -15,6 +15,7 @@ import OfflineBanner from "@/components/pwa/OfflineBanner";
 import ScrollRestoration from "@/components/navigation/ScrollRestoration";
 import OverlayRouteHost from "@/components/navigation/OverlayRouteHost";
 import OutsideEmbed from "@/components/navigation/OutsideEmbed";
+import PageScrollbar from "@/components/navigation/PageScrollbar";
 import DesktopSideNavInset from "@/components/navigation/DesktopSideNavInset";
 import MobileUserPageSwipeNavigation from "@/components/navigation/MobileUserPageSwipeNavigation";
 import MobileTitlePeek from "@/components/preview/MobileTitlePeek";
@@ -161,6 +162,7 @@ export default function RootLayout({ children, overlay }) {
             </MobileUserPageSwipeNavigation>
             <OutsideEmbed>
               <PwaManager />
+              <PageScrollbar />
               {/* Vista previa al mantener pulsada una tarjeta (móvil). */}
               <MobileTitlePeek />
               {/* Notas de RT y Letterboxd pedidas al tocar el enlace de una ficha. */}

@@ -99,33 +99,50 @@
     scrollbar-color: var(--sv-scrollbar-thumb) var(--sv-scrollbar-track);
   }
 
-  @supports not (scrollbar-color: auto) {
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
+  /* Con ratón, la píldora: pista transparente, 4 px a la vista dentro de un
+     canal de 12 px y 6 px al pasar por encima.
 
-    ::-webkit-scrollbar-track,
-    ::-webkit-scrollbar-corner {
-      background: var(--sv-scrollbar-track);
-    }
+     OJO: en Chromium (121+) `scrollbar-width`/`scrollbar-color` ANULAN los
+     `::-webkit-scrollbar`. Por eso donde existen (Chromium, Safari) se vuelven
+     a `auto`; Firefox usa la versión estándar fina. En táctil no se tocan: el
+     navegador superpone su barra y la desvanece. */
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+    @supports selector(::-webkit-scrollbar) {
+      * {
+        scrollbar-width: auto;
+        scrollbar-color: auto;
+      }
 
-    ::-webkit-scrollbar-thumb {
-      min-height: 40px;
-      border: 2px solid transparent;
-      border-radius: 999px;
-      background: var(--sv-scrollbar-thumb);
-      background-clip: padding-box;
-    }
+      ::-webkit-scrollbar {
+        width: 12px;
+        height: 12px;
+      }
 
-    ::-webkit-scrollbar-thumb:hover {
-      background-color: var(--sv-scrollbar-thumb-hover);
-    }
+      ::-webkit-scrollbar-track,
+      ::-webkit-scrollbar-corner {
+        background: var(--sv-scrollbar-track);
+      }
 
-    ::-webkit-scrollbar-button {
-      display: none;
-      width: 0;
-      height: 0;
+      ::-webkit-scrollbar-thumb {
+        min-width: 40px;
+        min-height: 40px;
+        border: 4px solid transparent;
+        border-radius: 999px;
+        background: var(--sv-scrollbar-thumb);
+        background-clip: padding-box;
+      }
+
+      ::-webkit-scrollbar-thumb:hover,
+      ::-webkit-scrollbar-thumb:active {
+        border-width: 3px;
+        background-color: var(--sv-scrollbar-thumb-hover);
+      }
+
+      ::-webkit-scrollbar-button {
+        display: none;
+        width: 0;
+        height: 0;
+      }
     }
   }
 
@@ -172,28 +189,76 @@
   border-radius: 2.9% / 5.16%;
 }
 
-/* Reserva SIEMPRE el hueco de la barra de scroll vertical. Sin esto, al abrir
-   un dashboard la página empieza sin scrollbar (solo el hero) y, al montarse las
-   filas, aparece la barra: el ancho útil se reduce ~15px y el hero —imagen
-   anclada a la derecha (object-right)— da un salto lateral brusco. Reservando el
-   hueco desde el primer pintado, el ancho es constante y no hay salto.
-   En navegadores con scrollbars superpuestas (macOS/móvil) no reserva nada. */
-html {
-  scrollbar-gutter: stable;
+/* La barra de la PÁGINA no es la nativa: con ratón la pinta `PageScrollbar`,
+   flotando sobre el contenido. Se oculta desde el primer pintado, así que no se
+   reserva hueco y el ancho no cambia cuando la página crece. Con colores
+   forzados se conserva la del sistema. */
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  html {
+    scrollbar-width: none;
+  }
 }
 
-/* …pero SOLO donde hay barra de scroll clásica, es decir, donde se navega con
-   ratón. En táctil no hay salto que corregir —el navegador superpone la barra y
-   la desvanece— y reservar el hueco solo resta ancho.
+.sv-page-scrollbar {
+  display: none;
+  position: fixed;
+  top: 8px;
+  right: 0;
+  z-index: 9990;
+  width: 12px;
+  touch-action: none;
+  /* El panel lateral de ficha tapa el borde derecho: la píldora se queda en su
+     canto (ver DetailModalProvider). */
+  translate: calc(-1 * var(--sv-detail-drawer-inset, 0px)) 0;
+  transition: translate 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 
-   Además se apaga la barra del scroller raíz en táctil. El WebView de Android
-   llega a pintarla al cargar o al restaurar la posición de una página (entrar
-   en una ficha, por ejemplo), y en la app se ve como una barra gris encima del
-   contenido que ninguna app nativa muestra. En un navegador móvil la barra ya
-   era superpuesta y efímera, así que no se pierde nada. */
+.sv-page-scrollbar::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 4px;
+  bottom: 0;
+  width: 4px;
+  border-radius: 999px;
+  background: var(--sv-scrollbar-thumb);
+}
+
+.sv-page-scrollbar:hover::before,
+.sv-page-scrollbar[data-dragging]::before {
+  right: 3px;
+  width: 6px;
+  background: var(--sv-scrollbar-thumb-hover);
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  .sv-page-scrollbar:not([hidden]) {
+    display: block;
+  }
+
+  :root[data-sv-modal-open] .sv-page-scrollbar {
+    display: none;
+  }
+}
+
+:root[data-sv-drawer-resizing] .sv-page-scrollbar {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-page-scrollbar {
+    transition: none;
+  }
+}
+
+/* En táctil no hay píldora y además se apaga la barra del scroller raíz. El
+   WebView de Android llega a pintarla al cargar o al restaurar la posición de
+   una página (entrar en una ficha, por ejemplo), y en la app se ve como una
+   barra gris encima del contenido que ninguna app nativa muestra. En un
+   navegador móvil la barra ya era superpuesta y efímera, así que no se pierde
+   nada. */
 @media (pointer: coarse) {
   html {
-    scrollbar-gutter: auto;
     scrollbar-width: none;
   }
 
@@ -274,30 +339,6 @@ body {
     display: none;
   }
 
-  .soundtrack-scrollbar {
-    scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-  }
-
-  .soundtrack-scrollbar::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
-
-  .soundtrack-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .soundtrack-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.16);
-    border-radius: 999px;
-    border: 2px solid rgba(255, 255, 255, 0.05);
-  }
-
-  .soundtrack-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(255, 255, 255, 0.26);
-  }
-
 }
 
 /* Filas (dashboards, ficha, persona) en pantallas táctiles: desplazamiento NATIVO
@@ -370,113 +411,10 @@ body {
   }
 }
 
-/* =========================
-   ShowVerse – Nice scrollbars
-   ========================= */
-.sv-scroll {
-  scrollbar-width: thin;
-  /* Firefox */
-  scrollbar-color: rgba(255, 255, 255, 0.22) rgba(255, 255, 255, 0.06);
-}
-
-/* WebKit (Chrome, Edge, Safari) */
-.sv-scroll::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-.sv-scroll::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 999px;
-  margin: 8px;
-}
-
-.sv-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  border: 3px solid rgba(0, 0, 0, 0);
-  /* “padding” interno */
-  background-clip: padding-box;
-}
-
-.sv-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-/* Opcional: esquinas */
-.sv-scroll::-webkit-scrollbar-corner {
-  background: transparent;
-}
-
-/* Scroll del panel lateral de detalles (details/sectionSheet), integrado en
-   su superficie oscura: barra fina, redondeada, separada del borde y sin
-   flechas.
-
-   OJO: en Chromium (121+) `scrollbar-width`/`scrollbar-color` ANULAN los
-   `::-webkit-scrollbar`, y la capa base se los pone a todo (`*`). Con ellos,
-   en Linux/Windows Chrome pinta la barra nativa con flechas y pegada al borde.
-   Por eso donde existe `::-webkit-scrollbar` (Chromium, Safari) se vuelven a
-   `auto` y manda el diseño propio; Firefox usa la versión estándar fina. */
-.details-sheet-scroll {
-  --details-sheet-thumb: rgba(255, 255, 255, 0.22);
-  --details-sheet-thumb-hover: rgba(255, 255, 255, 0.4);
-  color-scheme: dark;
-  scrollbar-width: thin;
-  scrollbar-color: var(--details-sheet-thumb) transparent;
-}
-
-@supports selector(::-webkit-scrollbar) {
-  .details-sheet-scroll {
-    scrollbar-width: auto;
-    scrollbar-color: auto;
-  }
-
-  .details-sheet-scroll::-webkit-scrollbar {
-    width: 12px;
-  }
-
-  .details-sheet-scroll::-webkit-scrollbar-track,
-  .details-sheet-scroll::-webkit-scrollbar-corner {
-    background: transparent;
-  }
-
-  /* Hueco arriba y abajo: la barra no toca la cabecera ni el canto
-     redondeado del panel. */
-  .details-sheet-scroll::-webkit-scrollbar-track {
-    margin: 10px 0 18px;
-  }
-
-  /* 12px de ancho con 4px de borde transparente = barra visible de 4px,
-     separada del borde del panel. */
-  .details-sheet-scroll::-webkit-scrollbar-thumb {
-    min-height: 48px;
-    border: 4px solid transparent;
-    border-radius: 999px;
-    background: var(--details-sheet-thumb);
-    background-clip: padding-box;
-  }
-
-  .details-sheet-scroll:hover::-webkit-scrollbar-thumb {
-    background-color: rgba(255, 255, 255, 0.3);
-  }
-
-  .details-sheet-scroll::-webkit-scrollbar-thumb:hover,
-  .details-sheet-scroll::-webkit-scrollbar-thumb:active {
-    border-width: 3px;
-    background-color: var(--details-sheet-thumb-hover);
-  }
-
-  .details-sheet-scroll::-webkit-scrollbar-button {
-    display: none;
-    width: 0;
-    height: 0;
-  }
-}
-
-@media (forced-colors: active) {
-  .details-sheet-scroll {
-    scrollbar-color: auto;
-  }
+/* Panel lateral de detalles (details/sectionSheet): hueco arriba y abajo para
+   que la barra no toque la cabecera ni el canto redondeado del panel. */
+.details-sheet-scroll::-webkit-scrollbar-track {
+  margin: 10px 0 18px;
 }
 
 /* =========================
@@ -4632,7 +4570,6 @@ img[data-img-broken] {
    las páginas de usuario. Ocultar la barra en el contenedor padre no afecta al
    documento embebido, así que se aplica aquí sin desactivar su desplazamiento. */
 html:has([data-embedded-details]) {
-  scrollbar-gutter: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }
@@ -5101,25 +5038,38 @@ html[data-details-sequence-transition] .sv-topbar {
   }
 }
 
-/* Menú de los desplegables de filtros (CreditFilterControls: «Portadas y
-   fondos» de la ficha, créditos de ActorDetails). La caja de cristal entra
-   solo con `transform`, que corre en el compositor: con framer (opacity + y +
-   scale fotograma a fotograma desde JS) cada fotograma reescribía su estilo y
-   obligaba a recomponer el árbol de capas entero, con ~160 piezas de cristal
-   debajo en la ficha móvil. Sin `opacity` en la caja, que la deja sin cristal
-   mientras dura (ver «backdrop root»), y sin escala, que además volvía a
-   muestrear el desenfoque en cada fotograma. Lo que se funde es el contenido. */
+/* Desplegables de los botones de menú (`DropdownPresence`): una sola apertura
+   y cierre en todas las páginas. La caja de cristal se despliega desde el botón
+   recortándola (`clip-path`, con margen para no cortar la sombra) y se pliega al
+   cerrar. Sin `opacity` en la caja, que la deja sin cristal mientras dura (ver
+   «backdrop root»), sin escala, que vuelve a muestrear el desenfoque en cada
+   fotograma, y sin animar desde JS, que reescribía su estilo y recomponía el
+   árbol de capas. Lo que se funde es el contenido. */
 .sv-inline-menu {
-  animation: sv-inline-menu-in 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: sv-inline-menu-in 180ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .sv-inline-menu > * {
-  animation: sv-inline-menu-content-in 140ms ease-out backwards;
+  animation: sv-inline-menu-content-in 180ms ease-out backwards;
+}
+.sv-inline-menu[data-closing] {
+  animation: sv-inline-menu-out 130ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.sv-inline-menu[data-closing] > * {
+  animation: sv-inline-menu-content-out 100ms ease-in forwards;
 }
 @keyframes sv-inline-menu-in {
-  from { transform: translate3d(0, 6px, 0); }
+  from { clip-path: inset(-48px -48px 100% -48px round 1rem); }
+  to { clip-path: inset(-48px round 1rem); }
+}
+@keyframes sv-inline-menu-out {
+  from { clip-path: inset(-48px round 1rem); }
+  to { clip-path: inset(-48px -48px 100% -48px round 1rem); }
 }
 @keyframes sv-inline-menu-content-in {
   from { opacity: 0; }
+}
+@keyframes sv-inline-menu-content-out {
+  to { opacity: 0; }
 }
 
 /* Cambio de pestaña en las fichas (DetailsInfoTabs: Detalles · Producción ·
@@ -5234,8 +5184,13 @@ html[data-details-sequence-transition] .sv-topbar {
 }
 @media (prefers-reduced-motion: reduce) {
   .sv-inline-menu,
-  .sv-inline-menu > * {
+  .sv-inline-menu > *,
+  .sv-inline-menu[data-closing],
+  .sv-inline-menu[data-closing] > * {
     animation: none;
+  }
+  .sv-inline-menu[data-closing] {
+    visibility: hidden;
   }
 }
 

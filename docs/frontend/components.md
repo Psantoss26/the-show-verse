@@ -27,7 +27,7 @@ La raíz de `src/components/` no tiene archivos sueltos: cada componente va en l
 | `dashboard/` | Inicio, Películas y Series: `MainDashboardClient`, `FeaturedHero`, `ContinueWatchingSection`, `DashboardCalendarSection`, filas y `DetailModal`. |
 | `discover/` | Descubrir (`DiscoverClient`). |
 | `assistant/` | Asistente (`WatchNextAssistant`) y su ruleta. |
-| `navigation/` | `Navbar`, `ScrollRestoration`, gesto entre páginas de usuario (`MobileUserPageSwipeNavigation`), menús de sección de Historial y En progreso, y capas de ruta. |
+| `navigation/` | `Navbar`, `ScrollRestoration`, `PageScrollbar` ([barra de scroll](#barra-de-scroll)), gesto entre páginas de usuario (`MobileUserPageSwipeNavigation`), menús de sección de Historial y En progreso, y capas de ruta. |
 | `ui/` | Piezas compartidas: `LiquidButton`, `StarRating`, `OptimizedImage`, `CardPosterImage`, desplegables, hojas y tarjetas. |
 | `pwa/` | Service Worker y modo sin conexión: `PwaManager`, `OfflineManager`, `OfflineBanner`, `OfflineQueueBadge`, `OfflineStorageStatus`, `OnlineOnlyForm`. |
 | `integrations/` | Servicios de fondo sin pantalla propia: `NetflixSyncListener`, `UmamiAnalytics`. |
@@ -52,6 +52,26 @@ Las píldoras de cristal que aparecen sobre la tarjeta al pasar el ratón (Favor
 La constante hace crecer la caja del cristal 2 px por arriba y por abajo (`py-0.5`, con `-mb-0.5` para que el contenido no se mueva) y la recorta de vuelta a la píldora con `clip-path: inset(2px 0 round 9999px)`, así que el desfase cae fuera de lo visible. El brillo interior del canto superior se baja esos 2 px para que siga viéndose. Por eso toda píldora que la use debe ir anclada con `bottom-*` y sin `py-*` propio. La sombra exterior quedaría recortada y se quitó (sobre el póster apenas se veía). No lo arreglan ajustar a píxel entero, quitar el transform, la sombra o el degradado, ni usar una máscara. Lo comprueba `src/lib/ui/hoverPillClip.test.mjs`.
 
 Las píldoras **no se desplazan en vertical al aparecer** (nada de `translate-y-*` en reposo ni `group-hover:translate-y-0`): entran solo con fundido y escala. Mientras una píldora sube una fracción de píxel, Chrome pinta su cristal una fila de píxel de dispositivo por debajo del recorte, y bajo el canto inferior se ve una línea de cristal sin tinte que desaparece al acabar. Ajustar el canto a píxel entero no lo evita; quitar el desplazamiento sí. Lo comprueba `src/lib/ui/hoverPillClip.test.mjs`.
+
+## Barra de scroll
+
+Una sola barra, fina y sin fondo, en toda la web (reglas en `src/app/globals.css`).
+
+- **Página, con ratón:** `PageScrollbar` (`src/components/navigation/`, montado en `layout.jsx`) pinta una píldora flotante y la nativa de `<html>` se oculta por CSS, así que no se reserva hueco. Solo la píldora recibe el ratón (se arrastra; no hay pista). No aparece si la página no se desplaza, con un modal abierto ni en la ficha embebida; con el panel lateral acoplado se coloca en su borde izquierdo. La geometría está en `src/lib/ui/floatingScrollbar.js`, con sus tests.
+- **Contenedores internos** (paneles, menús, modales, carruseles con barra visible): heredan el mismo aspecto de la regla global. No añadas `scrollbar-width`, `scrollbar-color` ni clases de barra propias: en Chrome y Safari anulan la regla. Para ocultarla sigue `no-scrollbar`.
+- **Táctil:** sin cambios.
+- **Colores forzados** (`forced-colors: active`): se conserva la barra nativa.
+- **Rendimiento:** `PageScrollbar` no escribe en `<html>` al desplazar; solo cambia el alto y el `transform` de su elemento.
+
+## Desplegables de menú
+
+Todo menú que abre un botón usa `ui/DropdownPresence` como caja. El componente solo se ocupa de la presencia y la animación; la posición, el aspecto y el portal los pone quien lo usa.
+
+- `show`: abierto o cerrado. Al pasar a falso sigue montado hasta que termina la salida, sin admitir pulsaciones ni foco (`inert`), y conserva el último `style` abierto aunque quien lo usa borre la posición.
+- La animación es CSS (`.sv-inline-menu` en `globals.css`; la clase la pone el componente): 180 ms al abrir y 130 ms al cerrar, desplegando la caja con `clip-path` mientras se funde el contenido. La caja no anima `opacity` ni `transform`, que le quitan el cristal o lo vuelven a muestrear en cada fotograma.
+- Con «Reducir movimiento» no hay animación.
+
+No usan este componente las hojas de opciones del móvil, los modales ni el desplegable de notificaciones.
 
 ## Relacionado
 - [[Home]]

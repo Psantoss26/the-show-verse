@@ -3855,14 +3855,9 @@ export default function DetailModal({
       className={`fixed inset-y-0 ${overModal ? "z-[10001]" : "z-[9999]"} flex ${
         isPresent ? "" : "pointer-events-none [&_*]:pointer-events-none "
       }${
-        // `left-0 w-screen` en vez de `inset-x-0` (equivalente a `right-0`):
-        // <html> reserva SIEMPRE el hueco de la scrollbar (`scrollbar-gutter:
-        // stable`, ver globals.css), y ese hueco reduce el viewport que usa
-        // `right: 0` aunque no haya scrollbar real pintada. El resultado era un
-        // margen fantasma de ~15px entre el panel y el borde de la ventana.
-        // `100vw` no se ve afectado por esa reserva, así que el panel llega de
-        // verdad hasta el borde. El modal centrado no ancla a un borde, así que
-        // mantiene `inset-x-0` (sin este desajuste).
+        // El panel lateral ancla a `left-0 w-screen`, que llega al borde de la
+        // ventana aunque el sistema pinte una barra de scroll con hueco
+        // (colores forzados). El modal centrado no ancla a un borde.
         isRightPlacement
           ? "left-0 w-screen justify-end pointer-events-none"
           : "inset-x-0 justify-center"

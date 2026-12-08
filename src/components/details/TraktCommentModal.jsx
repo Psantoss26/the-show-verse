@@ -366,7 +366,7 @@ export default function TraktCommentModal({
         </div>
 
         {/* Scrollable Content */}
-        <div className="sv-modal-scroll-fade flex-1 overflow-y-auto sv-scroll">
+        <div className="sv-modal-scroll-fade flex-1 overflow-y-auto">
           <div className="px-5 py-5 sm:px-6 sm:py-6 space-y-5 sm:space-y-6">
             {/* Escribiendo uno nuevo: el cuadro de texto va arriba. */}
             {mode === "compose" && composer}

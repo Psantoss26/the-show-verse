@@ -5,6 +5,7 @@ import {
   LIQUID_GLASS_PANEL,
   LIQUID_GLASS_SURFACE,
 } from "@/lib/ui/liquidGlass";
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import {
@@ -1654,82 +1655,75 @@ function SearchBar({
 
       {portalHostReady &&
         createPortal(
-          <AnimatePresence>
-            {isPresent && !isMobile && showFilterMenu && filterMenuPosition && (
-              <motion.div
-                ref={filterMenuRef}
-                // Marca para que Navbar sepa que esto es "dentro" de la barra
-                // aunque el portal lo saque del árbol (ver su handler de cierre).
-                data-search-portal=""
-                id={filterMenuId}
-                role="menu"
-                aria-label={t("search_filter_menu", "Filtros de búsqueda")}
-                initial={{ opacity: 0, y: -10, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -10, scale: 0.98 }}
-                transition={{ duration: 0.2, ease: "easeOut" }}
-                style={filterMenuPosition}
-                onClick={(event) => event.stopPropagation()}
-                onKeyDown={(event) => {
-                  if (event.key !== "Escape") return;
-                  setShowFilterMenu(false);
-                  filterButtonRef.current?.focus();
-                }}
-                className={`fixed z-[100000] overflow-hidden rounded-2xl text-white ${LIQUID_GLASS_PANEL}`}
-              >
-                <div className="max-h-[70vh] overflow-y-auto no-scrollbar">
-                  <div className="p-2">
-                    <div className="flex items-center gap-2 px-3 pt-2 pb-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/45 select-none">
-                      <SlidersHorizontal
-                        className="h-3.5 w-3.5 text-emerald-400/80 shrink-0"
-                        aria-hidden="true"
-                      />
-                      <span>{t("search_filter_menu", "Filtrar por")}</span>
-                    </div>
-                    <div className="space-y-1" role="none">
-                      {translatedFilterOptions.map(
-                        ({ id, label, Icon: FilterIcon }) => {
-                          const isActive = activeFilter === id;
-                          return (
-                            <button
-                              key={id}
-                              type="button"
-                              role="menuitemradio"
-                              aria-checked={isActive}
-                              onClick={() => handleFilterSelect(id)}
-                              className={`group flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/80 ${
-                                isActive
-                                  ? "bg-emerald-400/15 text-emerald-200 hover:bg-emerald-400/20 active:bg-emerald-400/25"
-                                  : "text-white/80 hover:bg-white/10 hover:text-white active:bg-white/15"
-                              }`}
-                            >
-                              <FilterIcon
-                                className={`h-4 w-4 shrink-0 transition-colors ${
-                                  isActive
-                                    ? "text-emerald-300"
-                                    : "text-white/45 group-hover:text-amber-300"
-                                }`}
-                                aria-hidden="true"
-                              />
-                              <span className="min-w-0 flex-1 truncate">
-                                {label}
-                              </span>
-                              {isActive && (
-                                <Check
-                                  className="h-4 w-4 shrink-0 text-emerald-300"
-                                  aria-hidden="true"
-                                />
-                              )}
-                            </button>
-                          );
-                        },
-                      )}
-                    </div>
-                  </div>
+          <DropdownPresence
+            show={isPresent && !isMobile && showFilterMenu && filterMenuPosition}
+            ref={filterMenuRef}
+            // Marca para que Navbar sepa que esto es "dentro" de la barra
+            // aunque el portal lo saque del árbol (ver su handler de cierre).
+            data-search-portal=""
+            id={filterMenuId}
+            role="menu"
+            aria-label={t("search_filter_menu", "Filtros de búsqueda")}
+            style={filterMenuPosition}
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => {
+              if (event.key !== "Escape") return;
+              setShowFilterMenu(false);
+              filterButtonRef.current?.focus();
+            }}
+            className={`fixed z-[100000] overflow-hidden rounded-2xl text-white ${LIQUID_GLASS_PANEL}`}
+          >
+            <div className="max-h-[70vh] overflow-y-auto no-scrollbar">
+              <div className="p-2">
+                <div className="flex items-center gap-2 px-3 pt-2 pb-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/45 select-none">
+                  <SlidersHorizontal
+                    className="h-3.5 w-3.5 text-emerald-400/80 shrink-0"
+                    aria-hidden="true"
+                  />
+                  <span>{t("search_filter_menu", "Filtrar por")}</span>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+                <div className="space-y-1" role="none">
+                  {translatedFilterOptions.map(
+                    ({ id, label, Icon: FilterIcon }) => {
+                      const isActive = activeFilter === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={isActive}
+                          onClick={() => handleFilterSelect(id)}
+                          className={`group flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white/80 ${
+                            isActive
+                              ? "bg-emerald-400/15 text-emerald-200 hover:bg-emerald-400/20 active:bg-emerald-400/25"
+                              : "text-white/80 hover:bg-white/10 hover:text-white active:bg-white/15"
+                          }`}
+                        >
+                          <FilterIcon
+                            className={`h-4 w-4 shrink-0 transition-colors ${
+                              isActive
+                                ? "text-emerald-300"
+                                : "text-white/45 group-hover:text-amber-300"
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span className="min-w-0 flex-1 truncate">
+                            {label}
+                          </span>
+                          {isActive && (
+                            <Check
+                              className="h-4 w-4 shrink-0 text-emerald-300"
+                              aria-hidden="true"
+                            />
+                          )}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              </div>
+            </div>
+          </DropdownPresence>,
           document.body,
         )}
 

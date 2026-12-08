@@ -1,6 +1,7 @@
 "use client";
 
 
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import CardDeleteButton from "@/components/ui/CardDeleteButton";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
@@ -1157,28 +1158,18 @@ function InlineDropdownMenu({
 
       {typeof document !== "undefined" &&
         createPortal(
-          <AnimatePresence>
-            {open && menuStyle && (
-              <motion.div
-                ref={menuRef}
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-                className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
-                style={{
-                  ...menuStyle,
-                }}
-              >
-                <div
-                  className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:#3f3f46_transparent]"
-                  style={{ scrollbarWidth: "thin" }}
-                >
-                  {children({ close: () => setOpen(false) })}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>,
+          <DropdownPresence
+            show={open && menuStyle}
+            ref={menuRef}
+            className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-2xl p-2 shadow-2xl"
+            style={menuStyle}
+          >
+            <div
+              className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain"
+            >
+              {children({ close: () => setOpen(false) })}
+            </div>
+          </DropdownPresence>,
           document.body,
         )}
     </div>
@@ -2996,7 +2987,7 @@ function ExpandedGroupPanel({
           </button>
         </header>
 
-        <div className="sv-modal-scroll-fade min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-5 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin] sm:px-8 sm:py-6">
+        <div className="sv-modal-scroll-fade min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-5 sm:px-8 sm:py-6">
           {episodes.map((ep, idx) => {
             const episodeMeta = getEpisodeMeta(ep);
             const localizedMetadata = episodeMeta
@@ -3097,7 +3088,7 @@ function MobileDayTitlesModal({ dayKey, items, onClose }) {
           </button>
         </header>
 
-        <div className="sv-modal-scroll-fade min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-4 [scrollbar-color:rgba(255,255,255,0.18)_transparent] [scrollbar-width:thin] sm:px-6 sm:py-5">
+        <div className="sv-modal-scroll-fade min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain p-4 sm:px-6 sm:py-5">
           <DayItemsList items={items} />
         </div>
       </motion.section>

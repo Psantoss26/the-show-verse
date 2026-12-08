@@ -27,7 +27,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ArrowUpDown,
   CalendarDays,
@@ -55,6 +55,7 @@ import {
   BookmarkPlus,
   X,
 } from "lucide-react";
+import DropdownPresence from "@/components/ui/DropdownPresence";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
@@ -1551,26 +1552,18 @@ function InlineDropdownMenu({ label, valueLabel, icon: Icon, children }) {
 
       {typeof document !== "undefined" &&
         createPortal(
-          <AnimatePresence>
-            {open && menuStyle ? (
-              <motion.div
-                ref={menuRef}
-                initial={{ opacity: 0, y: 8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                transition={{ duration: 0.16, ease: "easeOut" }}
-                className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 p-2 shadow-2xl backdrop-blur-2xl"
-                style={menuStyle}
-              >
-                <div
-                  className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-color:#3f3f46_transparent]"
-                  style={{ scrollbarWidth: "thin" }}
-                >
-                  {children({ close: () => setOpen(false) })}
-                </div>
-              </motion.div>
-            ) : null}
-          </AnimatePresence>,
+          <DropdownPresence
+            show={open && menuStyle}
+            ref={menuRef}
+            className="sv-upage-menu flex flex-col overflow-hidden rounded-2xl bg-black/40 bg-gradient-to-br from-white/10 to-white/5 p-2 shadow-2xl backdrop-blur-2xl"
+            style={menuStyle}
+          >
+            <div
+              className="min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain"
+            >
+              {children({ close: () => setOpen(false) })}
+            </div>
+          </DropdownPresence>,
           document.body,
         )}
     </div>
