@@ -554,7 +554,7 @@ function Top10MobileBackdropCard({
             <OptimizedImage
               src={src}
               alt={movie.title || movie.name}
-              className={`absolute inset-0 h-full w-full transition-transform duration-700 ease-out group-hover/top10:scale-[1.025] motion-reduce:transition-none ${imageClassName}`}
+              className={`absolute inset-0 h-full w-full transition-transform duration-700 ease-out group-hover/top10:scale-[1.025] pointer-fine:will-change-transform motion-reduce:transition-none ${imageClassName}`}
               priority={rank === 1}
               decoding="async"
             />

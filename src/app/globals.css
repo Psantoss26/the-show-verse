@@ -6067,8 +6067,10 @@ html[data-details-sequence-transition] .sv-topbar {
    ratón vuelve a 1: solo se reduce una imagen pintada en grande, nunca se
    amplía. Uso: `sv-crisp-zoom group-hover:scale-100` (y `[--sv-zoom:1.1]`
    para otro acercamiento) dentro de una caja con `relative overflow-hidden`.
-   Sin `transform-gpu` ni `will-change`: fijarían la capa a la escala de reposo
-   y al ampliar se estiraría otra vez.
+   Con ratón, la imagen va SIEMPRE en su propia capa (`will-change`): sin
+   ella Chrome la compone solo mientras dura la transición y al acabar la
+   repinta con otro ajuste de píxel y otro filtro, y se veía recolocarse
+   (medido: miles de píxeles cambian de golpe; con la capa fija, cero).
    Dos reglas: el tamaño y la posición SIN capa, para ganar a `h-full w-full`
    o `absolute inset-0` que ya lleve la imagen; el acercamiento y la escala de
    reposo en `@layer base`, para que `[--sv-zoom:…]` y la `scale-100` del
@@ -6084,6 +6086,12 @@ html[data-details-sequence-transition] .sv-topbar {
   width: calc(var(--sv-zoom) * 100%) !important;
   height: calc(var(--sv-zoom) * 100%) !important;
   max-width: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sv-crisp-zoom {
+    will-change: transform;
+  }
 }
 
 @layer base {

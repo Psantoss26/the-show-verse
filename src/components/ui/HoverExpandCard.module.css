@@ -143,6 +143,16 @@
   }
 }
 
+/* La imagen en su capa antes, durante y después del zoom: si no, Chrome la
+   repinta al acabar la transición y se ve recolocarse. Mismo criterio que la
+   tarjeta: solo con ratón y cerca de la pantalla o ampliada. */
+@media (hover: hover) and (pointer: fine) {
+  [data-sv-near] > .expand .zoom img,
+  .expanded .zoom img {
+    will-change: transform;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .zoom {
     transition: none;

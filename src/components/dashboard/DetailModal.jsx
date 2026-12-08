@@ -448,7 +448,7 @@ function SimilarBackdrop({ rec, onOpen }) {
           alt={recTitle}
           fill
           sizes="(min-width:1024px) 260px, (min-width:640px) 320px, 72vw"
-          className="object-cover transition duration-500 sv-crisp-zoom group-hover:scale-100"
+          className="object-cover transition-transform duration-500 ease-out sv-crisp-zoom [--sv-zoom:1.1] group-hover:scale-100"
           style={CRISP_ZOOM_FILL_STYLE}
           loading="lazy"
         />

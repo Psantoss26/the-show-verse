@@ -75,7 +75,7 @@ export default function ListCoverBackdropCollage({ items = [], alt = "" }) {
         filePath={backdrops[0]}
         size="w780"
         alt={alt}
-        className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-105"
+        className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-105 pointer-fine:will-change-transform"
       />
     );
   }
@@ -87,14 +87,14 @@ export default function ListCoverBackdropCollage({ items = [], alt = "" }) {
           <TmdbImg
             filePath={backdrops[0]}
             alt={alt}
-            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110"
+            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110 pointer-fine:will-change-transform"
           />
         </div>
         <div className="overflow-hidden h-full">
           <TmdbImg
             filePath={backdrops[1]}
             alt={alt}
-            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110"
+            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110 pointer-fine:will-change-transform"
           />
         </div>
       </div>
@@ -108,21 +108,21 @@ export default function ListCoverBackdropCollage({ items = [], alt = "" }) {
           <TmdbImg
             filePath={backdrops[0]}
             alt={alt}
-            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110"
+            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110 pointer-fine:will-change-transform"
           />
         </div>
         <div className="overflow-hidden w-full h-full">
           <TmdbImg
             filePath={backdrops[1]}
             alt={alt}
-            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110"
+            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110 pointer-fine:will-change-transform"
           />
         </div>
         <div className="overflow-hidden w-full h-full">
           <TmdbImg
             filePath={backdrops[2]}
             alt={alt}
-            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110"
+            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110 pointer-fine:will-change-transform"
           />
         </div>
       </div>
@@ -139,7 +139,7 @@ export default function ListCoverBackdropCollage({ items = [], alt = "" }) {
           <TmdbImg
             filePath={p}
             alt={alt}
-            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110"
+            className="w-full h-full object-contain transition-transform duration-700 group-hover:scale-110 pointer-fine:will-change-transform"
           />
         </div>
       ))}
