@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- En ordenador, al abrir un panel lateral (vista previa de un título, temporada o episodio) la barra de scroll de la página se oculta, y vuelve al cerrarlo; antes se quedaba en el borde del panel. → [Componentes](docs/frontend/components.md#barra-de-scroll)
 - En el móvil, al abrir una temporada o un episodio se ve enseguida su portada (el póster de la temporada o las imágenes del episodio) mientras llega la página; antes la pantalla se quedaba en negro, igual que ya no pasaba en películas y series. → [Fichas](docs/frontend/app-router-fichas.md)
 - En el móvil, la portada que se ve al tocar una tarjeta ya no se retrasa la primera vez (películas, series, temporadas y episodios); antes podía aparecer casi a la vez que la página. → [Fichas](docs/frontend/app-router-fichas.md)
 - Con una barra fijada arriba (menú de filtros, cabecera de grupo o menú de secciones), lo que pasa por detrás ya no reacciona al ratón ni al toque desde esa barra hacia arriba, incluidos los huecos junto al menú superior y entre barras; antes las tarjetas seguían con su efecto al pasar por encima. La rueda y el dedo siguen desplazando la página. → [Componentes](docs/frontend/components.md#barras-fijadas)

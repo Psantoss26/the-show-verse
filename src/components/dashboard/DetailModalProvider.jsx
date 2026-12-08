@@ -94,7 +94,7 @@ let publishedDrawerInset = null;
 // personalizadas se heredan. Medido en la APK de la tablet (SM-X920) con
 // Favoritos abierto (~14.000 elementos): ~115 ms por escritura, y al abrir y al
 // cerrar el panel caía en el fotograma del toque. La variable solo la leen tres
-// piezas del navbar y la píldora de scroll, así que vive en una regla CSS propia con su selector
+// piezas del navbar, así que vive en una regla CSS propia con su selector
 // (`drawerInsetRule`): cambiarla recalcula esas piezas, ~5 ms. La regla
 // alcanza también a las piezas que se monten después.
 //
@@ -102,7 +102,7 @@ let publishedDrawerInset = null;
 // propio elemento que la consume, ~1 ms por fotograma—, y en la regla una sola
 // vez al soltar.
 const DRAWER_INSET_CONSUMERS =
-  ".sv-navbar-right-shift, .sv-navbar-bottom-shift, .sv-navbar-touch-shift, .sv-page-scrollbar";
+  ".sv-navbar-right-shift, .sv-navbar-bottom-shift, .sv-navbar-touch-shift";
 let dragInsetTargets = null;
 let insetRule = null;
 
@@ -116,8 +116,23 @@ function drawerInsetRule() {
   return insetRule;
 }
 
+// Con un panel lateral abierto la píldora de scroll de la página se oculta. Va en
+// una segunda regla de la misma hoja, por el mismo motivo: solo recalcula la
+// píldora. Al cerrar vuelve cuando el panel ya ha salido, para no pintarse
+// encima mientras se desliza.
+let scrollbarTimer = 0;
+
+function setDrawerScrollbarHidden(hidden) {
+  window.clearTimeout(scrollbarTimer);
+  const { parentStyleSheet: sheet } = drawerInsetRule();
+  if (!sheet.cssRules[1]) sheet.insertRule(".sv-page-scrollbar {}", 1);
+  const { style } = sheet.cssRules[1];
+  if (hidden) style.setProperty("display", "none", "important");
+  else scrollbarTimer = window.setTimeout(() => style.removeProperty("display"), SHEET_EXIT.duration);
+}
+
 // Propiedades con las que esas piezas siguen el hueco (ver globals.css).
-const DRAWER_INSET_TRANSITIONS = ["transform", "translate", "margin-right"];
+const DRAWER_INSET_TRANSITIONS = ["transform", "margin-right"];
 
 // AL ABRIR O CERRAR el navbar se aparta (o vuelve) con el reloj del panel, no
 // con la transición de 320 ms de su CSS: al cerrar volvía a su sitio antes de
@@ -147,6 +162,7 @@ function publishDrawerInset(width) {
     if (publishedDrawerInset === null) return;
     publishedDrawerInset = null;
     drawerInsetRule().style.removeProperty(DRAWER_INSET_VAR);
+    setDrawerScrollbarHidden(false);
     syncDrawerInsetWithPanel(false);
     return;
   }
@@ -171,7 +187,10 @@ function publishDrawerInset(width) {
   const opening = publishedDrawerInset === null;
   publishedDrawerInset = next;
   drawerInsetRule().style.setProperty(DRAWER_INSET_VAR, value);
-  if (opening) syncDrawerInsetWithPanel(true);
+  if (opening) {
+    setDrawerScrollbarHidden(true);
+    syncDrawerInsetWithPanel(true);
+  }
 }
 
 // REORGANIZACIÓN DE LA PÁGINA AL CAMBIAR EL MARGEN SIN MOVIMIENTO (cambio de

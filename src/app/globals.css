@@ -207,10 +207,6 @@
   z-index: 9990;
   width: 12px;
   touch-action: none;
-  /* El panel lateral de ficha tapa el borde derecho: la píldora se queda en su
-     canto (ver DetailModalProvider). */
-  translate: calc(-1 * var(--sv-detail-drawer-inset, 0px)) 0;
-  transition: translate 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* Oculta mientras la página carga y su alto todavía cambia. */
@@ -222,7 +218,6 @@
 /* Ya asentada: aparece fundida y, si la página crece, cambia de tamaño suave. */
 .sv-page-scrollbar:not([data-settling]) {
   transition:
-    translate 320ms cubic-bezier(0.22, 1, 0.36, 1),
     height 220ms ease-out,
     opacity 180ms ease-out;
 }
@@ -253,10 +248,6 @@
   :root[data-sv-modal-open] .sv-page-scrollbar {
     display: none;
   }
-}
-
-:root[data-sv-drawer-resizing] .sv-page-scrollbar {
-  transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -102,9 +102,20 @@ test("no quedan variantes de barra sueltas", () => {
   assert.deepEqual(offenders, []);
 });
 
-test("la píldora de la página sigue al panel acoplado", () => {
+test("con un panel lateral abierto la píldora de la página se oculta", () => {
   const provider = read("../../components/dashboard/DetailModalProvider.jsx");
-  assert.match(provider, /DRAWER_INSET_CONSUMERS =\s*"[^"]*\.sv-page-scrollbar/);
+  // Por regla CSS propia, no con un atributo en <html> (recalcula el documento).
+  assert.match(provider, /\.sv-page-scrollbar \{\}/);
+  assert.match(provider, /setDrawerScrollbarHidden\(true\)/);
+  assert.match(provider, /setDrawerScrollbarHidden\(false\)/);
+  // Ya no se coloca en el canto del panel.
+  assert.doesNotMatch(provider, /DRAWER_INSET_CONSUMERS =\s*"[^"]*\.sv-page-scrollbar/);
+  assert.doesNotMatch(css, /\.sv-page-scrollbar \{[^}]*--sv-detail-drawer-inset/);
+});
+
+test("mientras la página carga sigue oculta y el tamaño cambia suave", () => {
+  assert.match(css, /\.sv-page-scrollbar\[data-settling\] \{\s*opacity: 0;\s*pointer-events: none;/);
+  assert.match(css, /\.sv-page-scrollbar:not\(\[data-settling\]\) \{\s*transition:[^;]*height/);
 });
 
 test("oculta mientras se asienta; después los cambios de tamaño son suaves", () => {
