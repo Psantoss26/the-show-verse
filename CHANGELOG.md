@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Listas (Mis listas, Comunidad y Colecciones): al volver atrás desde el detalle de una lista o colección con la barra de filtros fijada arriba, la barra ya no parpadea. → [Páginas del App Router](docs/frontend/app-router-pages.md)
 - Ficha de serie: el cambio entre las vistas «Tarjetas» y «Pósters» de «Temporadas» va fluido, también en la app de Android. La sección ya no anima su altura (lo de debajo se desliza a su sitio), las temporadas entran y salen sin desenfoque y el cristal de las tarjetas no parpadea al aparecer. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Ficha de película o serie: las vistas laterales de sección y los modales de los botones de acción (enlaces externos, plataformas, valoración de episodios, comentario, actividad de amigos, compartir) se abren al instante, en el mismo fotograma del clic; antes tardaban un poco, más en equipos lentos. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)
 - Ficha de película o serie (sin cambios visibles): la sincronización del estado de Trakt del título (su copia local para pintarlo al entrar, la recarga al volver a la pestaña o a la ventana, los reintentos de las series cuando la sesión aún no estaba lista y la apertura del historial o de los episodios vistos) sale de la ficha a un hook propio, y la lectura y escritura de la copia pasan a funciones con tests. → [Páginas del App Router (fichas)](docs/frontend/app-router-fichas.md)

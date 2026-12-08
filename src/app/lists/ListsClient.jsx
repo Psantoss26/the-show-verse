@@ -55,6 +55,7 @@ import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 import { requestListArtwork } from "@/lib/tmdb/artworkBatch";
 import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
 import { prefetchListDetails } from "@/lib/lists/detailsPrefetch";
+import { entryAnimationsSettled } from "@/lib/ui/entryAnimationsSettled";
 
 import {
   Loader2,
@@ -2718,7 +2719,22 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
   const headerStatsLoading = !sourceInitialized && statsLists.length === 0;
   // Las tarjetas entran una sola vez, al llegar a la página; al volver atrás
   // salen quietas, como el resto de la cabecera.
-  const [statsEntry] = useState(() => !isBackNav);
+  // Y la entrada se quita al terminar: la página se queda viva en <Activity>
+  // al abrir un detalle, y con las clases puestas, al volver, la entrada de la
+  // barra (más larga que `data-history-restore`) se reanudaba a mitad y la
+  // barra fijada parpadeaba (ver lib/ui/entryAnimationsSettled).
+  const [statsEntry, setStatsEntry] = useState(() => !isBackNav);
+  const headerRef = useRef(null);
+  useEffect(() => {
+    if (!statsEntry) return undefined;
+    let cancelled = false;
+    entryAnimationsSettled([headerRef.current, filtersRef.current]).then(() => {
+      if (!cancelled) setStatsEntry(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [statsEntry]);
 
   const errorUnified =
     source === "personal" ? error : source === "trakt" ? trakt?.error : "";
@@ -2756,7 +2772,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
             limita el avance a 40 ms por fotograma, así que con el hilo ocupado
             montando las listas la cabecera entraba a cámara lenta y a saltos
             (sobre todo en la app). Se decide al montar (`statsEntry`). */}
-        <header className={`mb-6 sm:mb-10${statsEntry ? " sv-section-header-in" : ""}`}>
+        <header ref={headerRef} className={`mb-6 sm:mb-10${statsEntry ? " sv-section-header-in" : ""}`}>
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <UserPageHeading
               eyebrow={source === "collections"
