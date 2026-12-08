@@ -10,6 +10,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { createPortal } from "react-dom";
 import NextImage from "next/image";
 import "./FeaturedHero.css";
 import {
@@ -20,6 +21,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import LiquidButton from "@/components/LiquidButton";
+import { VideoModal } from "@/components/details/lazyDetailsModals";
 import HeroSoundtrackPlayer from "@/components/dashboard/HeroSoundtrackPlayer";
 import EpisodeRatingsModal from "@/components/details/EpisodeRatingsModal";
 import {
@@ -554,6 +556,8 @@ function HeroActionButton({
 /* ====================================================================
  * Slide individual del hero a pantalla completa
  * ==================================================================== */
+const stopHeroEvent = (event) => event.stopPropagation();
+
 function FeaturedSlide({
   movie,
   backdropPath,
@@ -613,6 +617,9 @@ function FeaturedSlide({
   const [showTrailer, setShowTrailer] = useState(false);
   const [trailer, setTrailer] = useState(null);
   const [trailerLoading, setTrailerLoading] = useState(false);
+  // En móvil el tráiler no se reproduce dentro del hero: se abre el mismo
+  // modal de vídeo que en la ficha.
+  const [trailerModalOpen, setTrailerModalOpen] = useState(false);
   const [episodeRatingsOpen, setEpisodeRatingsOpen] = useState(false);
   const [loadedBackdropSrc, setLoadedBackdropSrc] = useState("");
   const [loadedLogoSrc, setLoadedLogoSrc] = useState("");
@@ -885,6 +892,7 @@ function FeaturedSlide({
   useEffect(() => {
     if (isActive) return;
     setShowTrailer(false);
+    setTrailerModalOpen(false);
     setEpisodeRatingsOpen(false);
     onTrailerVisibilityChange?.(false);
     onEpisodeRatingsVisibilityChange?.(false);
@@ -897,6 +905,7 @@ function FeaturedSlide({
   useEffect(() => {
     setShowTrailer(false);
     setTrailer(null);
+    setTrailerModalOpen(false);
     setEpisodeRatingsOpen(false);
     onTrailerVisibilityChange?.(false);
     onEpisodeRatingsVisibilityChange?.(false);
@@ -905,6 +914,14 @@ function FeaturedSlide({
     onEpisodeRatingsVisibilityChange,
     onTrailerVisibilityChange,
   ]);
+
+  // Si la pantalla pasa al layout móvil con el tráiler dentro del hero, se
+  // cierra: ahí solo se ve en el modal.
+  useEffect(() => {
+    if (!isMobile || !showTrailer) return;
+    setShowTrailer(false);
+    onTrailerVisibilityChange?.(false);
+  }, [isMobile, showTrailer, onTrailerVisibilityChange]);
 
   // Carga la mejor pista del soundtrack (preview) del título activo.
   useEffect(() => {
@@ -997,6 +1014,7 @@ function FeaturedSlide({
     const shouldPlay =
       isActive &&
       !showTrailer &&
+      !trailerModalOpen &&
       soundtrackPreferenceReady &&
       soundtrackVisible &&
       !soundtrackMuted &&
@@ -1038,6 +1056,7 @@ function FeaturedSlide({
   }, [
     isActive,
     showTrailer,
+    trailerModalOpen,
     soundtrackMayPlay,
     soundtrackMuted,
     soundtrackPreferenceReady,
@@ -1154,6 +1173,7 @@ function FeaturedSlide({
     if (
       isActive &&
       !showTrailer &&
+      !trailerModalOpen &&
       soundtrackPreferenceReady &&
       soundtrackVisible &&
       !soundtrackMuted &&
@@ -1404,6 +1424,12 @@ function FeaturedSlide({
         setError("No hay trailer disponible.");
         return;
       }
+      if (isMobile) {
+        setTrailer(t);
+        setTrailerModalOpen(true);
+        onTrailerVisibilityChange?.(true);
+        return;
+      }
       const cachedAspect = getCachedTrailerAspect(t.key);
       if (cachedAspect) {
         setTrailerAspect({ key: t.key, value: cachedAspect });
@@ -1420,6 +1446,12 @@ function FeaturedSlide({
     } finally {
       setTrailerLoading(false);
     }
+  };
+
+  // El carrusel sigue parado mientras el modal está abierto.
+  const closeTrailerModal = () => {
+    setTrailerModalOpen(false);
+    onTrailerVisibilityChange?.(false);
   };
 
   const openEpisodeRatings = (event) => {
@@ -2115,6 +2147,29 @@ function FeaturedSlide({
               onInteractionChange={onSoundtrackInteractionChange}
             />
           </div>
+        )}
+
+      {/* Va en <body> (el slide tiene transformaciones) y corta los eventos:
+          por React seguirían subiendo hasta el slide y el carrusel. */}
+      {trailer &&
+        (isMobile || trailerModalOpen) &&
+        createPortal(
+          <div
+            data-detail-modal-layer=""
+            className="contents"
+            onClick={stopHeroEvent}
+            onPointerDown={stopHeroEvent}
+            onPointerMove={stopHeroEvent}
+            onPointerUp={stopHeroEvent}
+            onPointerCancel={stopHeroEvent}
+          >
+            <VideoModal
+              open={trailerModalOpen}
+              onClose={closeTrailerModal}
+              video={trailer}
+            />
+          </div>,
+          document.body,
         )}
 
       {mediaType === "tv" && (

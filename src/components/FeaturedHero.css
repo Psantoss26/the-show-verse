@@ -81,16 +81,6 @@
   height: calc(var(--hero-trailer-w) * 9 / 16 + 2px);
 }
 
-/* Layout móvil (lo contrario de `hero-wide`): el hero es vertical y un
-   "cover" se come los lados del vídeo. Aquí el 16:9 entero ocupa el
-   ancho de la pantalla, centrado sobre el negro del hero. */
-@media not all and (min-width: 40rem) and (min-aspect-ratio: 4 / 5) {
-  .hero-trailer-iframe {
-    width: 100cqw;
-    height: calc(100cqw * 9 / 16);
-  }
-}
-
 /* Solo opacidad y transform: los compone la GPU sin repintar. El
    desenfoque animado sobre una imagen a pantalla completa (y dentro
    de una mascara) era lo que daba tirones, sobre todo en la primera

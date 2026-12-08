@@ -645,7 +645,9 @@ export async function fetchBestTrailer(itemId, mediaType = "movie") {
     const best = pickBestTrailer(results);
 
     if (!best?.key) return null;
-    return { key: best.key, site: best.site, type: best.type };
+    // `name` y `published_at` los muestra el modal de vídeo.
+    const { key, site, type: videoType, name, published_at } = best;
+    return { key, site, type: videoType, name, published_at };
   } catch {
     return null;
   }
