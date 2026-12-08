@@ -24,10 +24,11 @@ test("puntuaciones y progreso no se vacían mientras el modal anima el cierre", 
   }
 });
 
-test("«continuar viendo» usa azul cielo, distinto del verde de visto", () => {
-  // Velo de la miniatura, botón de la fila, casilla del mapa y confirmación.
-  assert.match(modal, /bg-sky-500\/20">\s*<Hourglass/);
-  assert.match(modal, /inProgress\s*\? "text-sky-300 bg-sky-500\/10/);
-  assert.match(modal, /progressPct != null\s*\? "bg-sky-500\/20 text-sky-200/);
-  assert.match(modal, /kind === "progress"\s*\? "bg-sky-500\/15 text-sky-300"/);
+test("«continuar viendo» es verde y destaca la fila entera", () => {
+  assert.doesNotMatch(modal, /sky-\d/);
+  // Fila teñida con borde, que las vistas no llevan.
+  assert.match(modal, /inProgress\s*\? "bg-emerald-500\/\[0\.08\][^"]*ring-1 ring-inset ring-emerald-400\/50/);
+  // Texto y barra con el porcentaje: no depende solo del color.
+  assert.match(modal, /Viendo · \{progressPct\} %/);
+  assert.match(modal, /style=\{\{ width: `\$\{progressPct\}%` \}\}\s*data-episode-progress/);
 });

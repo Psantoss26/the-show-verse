@@ -932,8 +932,8 @@ export default function TraktEpisodesWatchedModal({
 
   // Progreso de reproduccion local ("Continuar viendo") por episodio de ESTA
   // serie: "S{n}E{m}" -> % (1..99). Un episodio con progreso se pinta como
-  // "en curso" (Hourglass + azul cielo, distinto del verde de visto) en lugar
-  // de visto / no visto. Se refresca en cada apertura del modal.
+  // "en curso" (Hourglass en verde, con la fila destacada y su porcentaje) en
+  // lugar de visto / no visto. Se refresca en cada apertura del modal.
   // Valor: { pct, id } — `id` es la fila de watch_progress, necesaria para
   // quitar el episodio de "Continuar viendo" (DELETE /api/progress?id=).
   const [inProgressByKey, setInProgressByKey] = useState({});
@@ -2109,7 +2109,11 @@ export default function TraktEpisodesWatchedModal({
                               openEpisodeDetails(sn, en);
                             }
                           }}
-                          className={`group flex cursor-pointer gap-3 rounded-2xl border-0 bg-white/[0.035] bg-gradient-to-r from-white/[0.055] via-white/[0.03] to-transparent p-2 shadow-none backdrop-blur-xl transition hover:bg-white/[0.075] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-4 sm:p-3 ${
+                          className={`group flex cursor-pointer gap-3 rounded-2xl border-0 bg-gradient-to-r p-2 shadow-none backdrop-blur-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-4 sm:p-3 ${
+                            inProgress
+                              ? "bg-emerald-500/[0.08] from-emerald-500/25 via-emerald-500/10 to-emerald-500/[0.03] ring-1 ring-inset ring-emerald-400/50 hover:bg-emerald-500/[0.14]"
+                              : "bg-white/[0.035] from-white/[0.055] via-white/[0.03] to-transparent hover:bg-white/[0.075]"
+                          } ${
                             isRewatchView
                               ? "focus-visible:outline-purple-300/60"
                               : "focus-visible:outline-emerald-300/60"
@@ -2134,8 +2138,15 @@ export default function TraktEpisodesWatchedModal({
                             )}
 
                             {inProgress ? (
-                              <div className="absolute inset-0 flex items-center justify-center bg-sky-500/20">
-                                <Hourglass className="w-7 h-7 text-sky-300 drop-shadow-md" />
+                              <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/20">
+                                <Hourglass className="w-7 h-7 text-emerald-300 drop-shadow-md" />
+                                <span className="absolute inset-x-0 bottom-0 h-1 bg-black/60" aria-hidden="true">
+                                  <span
+                                    className="block h-full bg-emerald-400"
+                                    style={{ width: `${progressPct}%` }}
+                                    data-episode-progress
+                                  />
+                                </span>
                               </div>
                             ) : watched && (
                               <div
@@ -2161,6 +2172,11 @@ export default function TraktEpisodesWatchedModal({
                                 <p className="text-xs text-zinc-500 mt-0.5">
                                   {formatDate(ep.air_date)}
                                 </p>
+                                {inProgress && (
+                                  <p className="mt-0.5 truncate text-xs font-bold text-emerald-300">
+                                    Viendo · {progressPct} %
+                                  </p>
+                                )}
                               </div>
 
                               <div className="flex shrink-0 items-center gap-1.5">
@@ -2217,7 +2233,7 @@ export default function TraktEpisodesWatchedModal({
                                 }}
                                 className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition shrink-0 ${
                                   inProgress
-                                    ? "text-sky-300 bg-sky-500/10 hover:bg-sky-500/20"
+                                    ? "text-emerald-300 bg-emerald-500/20 hover:bg-emerald-500/30"
                                     : watched
                                     ? isRewatchView
                                       ? "text-purple-200 bg-purple-500/10 hover:bg-purple-500/20"
@@ -2319,7 +2335,7 @@ export default function TraktEpisodesWatchedModal({
                             }
                             className={`w-9 h-9 rounded-lg text-xs font-bold flex items-center justify-center transition ${
                               progressPct != null
-                                ? "bg-sky-500/20 text-sky-200 ring-1 ring-inset ring-sky-400/70"
+                                ? "bg-emerald-500/20 text-emerald-200 ring-2 ring-inset ring-emerald-300"
                                 : w
                                 ? isRewatchView
                                   ? "bg-purple-600 text-white"
@@ -2826,11 +2842,7 @@ export default function TraktEpisodesWatchedModal({
             >
               <div className="flex items-start gap-3">
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                    shownPending.kind === "progress"
-                      ? "bg-sky-500/15 text-sky-300"
-                      : "bg-emerald-500/15 text-emerald-300"
-                  }`}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300"
                   aria-hidden="true"
                 >
                   {shownPending.kind === "progress" ? (
