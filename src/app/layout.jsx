@@ -10,6 +10,7 @@ import UmamiAnalytics from "@/components/integrations/UmamiAnalytics";
 import InAppNotifications from "@/components/notifications/InAppNotifications";
 import AndroidSessionClaim from "@/components/android/AndroidSessionClaim";
 import AndroidBackPaintSignal from "@/components/android/AndroidBackPaintSignal";
+import AndroidGlassWarmup from "@/components/android/AndroidGlassWarmup";
 import OfflineManager from "@/components/pwa/OfflineManager";
 import LetterboxdAutoSync from "@/components/settings/LetterboxdAutoSync";
 import OfflineBanner from "@/components/pwa/OfflineBanner";
@@ -176,6 +177,8 @@ export default function RootLayout({ children, overlay }) {
               <AndroidSessionClaim />
               {/* Transición de atrás de la app de Android: avisa cuando la página anterior ya está pintada. */}
               <AndroidBackPaintSignal />
+              {/* App de Android: compila al arrancar lo que pinta los modales. */}
+              <AndroidGlassWarmup />
               <OfflineBanner />
               <UmamiAnalytics />
             </OutsideEmbed>

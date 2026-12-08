@@ -79,6 +79,14 @@ Todo menú que abre un botón usa `ui/DropdownPresence` como caja. El componente
 
 No usan este componente las hojas de opciones del móvil, los modales ni el desplegable de notificaciones.
 
+## Precalentado del cristal en la app de Android
+
+La GPU del WebView compila los programas de dibujo (pipelines de Vulkan) la primera vez que los necesita, así que el primer modal tras arrancar la app daba un fotograma de 170-430 ms. [`AndroidGlassWarmup`](../../src/components/android/AndroidGlassWarmup.jsx), montado en `layout.jsx`, pinta unos 2,5 s después del arranque una muestra de modal casi transparente (`opacity: 0.01`, `inert`, sin toques) durante 700 ms. Fuera de la app no hace nada.
+
+- La muestra copia el modal «Actividad de amigos» con cuatro filas. En el móvil, con piezas sueltas o con una sola fila no se compilaban los mismos programas: tras cambiarla hay que volver a medir.
+- Medido en el móvil con los cinco modales: de 13-27 compilaciones y un peor fotograma de 174-431 ms a 2-5 compilaciones y 40-85 ms.
+- Si cambia el acabado de los modales (`LIQUID_GLASS_PANEL`, sombras, degradados), la muestra debe seguir el cambio.
+
 ## Relacionado
 - [[Home]]
 - [[Frontend]]
