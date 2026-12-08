@@ -932,7 +932,7 @@ export default function TraktEpisodesWatchedModal({
 
   // Progreso de reproduccion local ("Continuar viendo") por episodio de ESTA
   // serie: "S{n}E{m}" -> % (1..99). Un episodio con progreso se pinta como
-  // "en curso" (Hourglass en verde, con la fila destacada y su porcentaje) en
+  // "en curso" (Hourglass en verde, con la fila destacada y una barra de progreso) en
   // lugar de visto / no visto. Se refresca en cada apertura del modal.
   // Valor: { pct, id } — `id` es la fila de watch_progress, necesaria para
   // quitar el episodio de "Continuar viendo" (DELETE /api/progress?id=).
@@ -2111,7 +2111,7 @@ export default function TraktEpisodesWatchedModal({
                           }}
                           className={`group flex cursor-pointer gap-3 rounded-2xl border-0 bg-gradient-to-r p-2 shadow-none backdrop-blur-xl transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-4 sm:p-3 ${
                             inProgress
-                              ? "bg-emerald-500/[0.08] from-emerald-500/25 via-emerald-500/10 to-emerald-500/[0.03] ring-1 ring-inset ring-emerald-400/50 hover:bg-emerald-500/[0.14]"
+                              ? "bg-emerald-500/[0.08] from-emerald-500/25 via-emerald-500/10 to-emerald-500/[0.03] hover:bg-emerald-500/[0.14]"
                               : "bg-white/[0.035] from-white/[0.055] via-white/[0.03] to-transparent hover:bg-white/[0.075]"
                           } ${
                             isRewatchView
@@ -2138,11 +2138,11 @@ export default function TraktEpisodesWatchedModal({
                             )}
 
                             {inProgress ? (
-                              <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/20">
-                                <Hourglass className="w-7 h-7 text-emerald-300 drop-shadow-md" />
-                                <span className="absolute inset-x-0 bottom-0 h-1 bg-black/60" aria-hidden="true">
+                              <div className="absolute inset-0 flex items-center justify-center bg-emerald-500/20 pb-2 sm:pb-0">
+                                <Hourglass className="h-6 w-6 text-emerald-300 drop-shadow-md sm:h-7 sm:w-7" />
+                                <span className="absolute inset-x-2 bottom-1 h-1 overflow-hidden rounded-full bg-black/60" aria-hidden="true">
                                   <span
-                                    className="block h-full bg-emerald-400"
+                                    className="block h-full rounded-full bg-emerald-400"
                                     style={{ width: `${progressPct}%` }}
                                     data-episode-progress
                                   />
@@ -2172,11 +2172,6 @@ export default function TraktEpisodesWatchedModal({
                                 <p className="text-xs text-zinc-500 mt-0.5">
                                   {formatDate(ep.air_date)}
                                 </p>
-                                {inProgress && (
-                                  <p className="mt-0.5 truncate text-xs font-bold text-emerald-300">
-                                    Viendo · {progressPct} %
-                                  </p>
-                                )}
                               </div>
 
                               <div className="flex shrink-0 items-center gap-1.5">

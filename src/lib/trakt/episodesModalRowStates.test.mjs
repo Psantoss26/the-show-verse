@@ -26,9 +26,15 @@ test("puntuaciones y progreso no se vacían mientras el modal anima el cierre", 
 
 test("«continuar viendo» es verde y destaca la fila entera", () => {
   assert.doesNotMatch(modal, /sky-\d/);
-  // Fila teñida con borde, que las vistas no llevan.
-  assert.match(modal, /inProgress\s*\? "bg-emerald-500\/\[0\.08\][^"]*ring-1 ring-inset ring-emerald-400\/50/);
-  // Texto y barra con el porcentaje: no depende solo del color.
-  assert.match(modal, /Viendo · \{progressPct\} %/);
+  // Fila teñida, que las vistas no llevan, y sin contorno marcado.
+  const fila = modal.match(/inProgress\s*\? "(bg-emerald-500\/\[0\.08\][^"]*)"/)?.[1];
+  assert.ok(fila);
+  assert.doesNotMatch(fila, /ring-|border/);
+  // La barra va separada de los bordes de la miniatura y redondeada.
+  assert.match(modal, /absolute inset-x-2 bottom-1 h-1 overflow-hidden rounded-full/);
+  // En móvil el reloj es menor y se centra en el hueco que deja la barra.
+  assert.match(modal, /pb-2 sm:pb-0">\s*<Hourglass className="h-6 w-6 [^"]*sm:h-7 sm:w-7"/);
+  // Sin fila de texto bajo la fecha: el porcentaje lo da la barra.
+  assert.doesNotMatch(modal, /Viendo · /);
   assert.match(modal, /style=\{\{ width: `\$\{progressPct\}%` \}\}\s*data-episode-progress/);
 });
