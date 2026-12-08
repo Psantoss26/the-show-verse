@@ -713,15 +713,14 @@ export default function ListDetailsPage() {
                                     return (
                                         <div key={`${addMode}-${mediaType}-${id}`} className="relative">
                                             <ListPosterCard href={`/details/${mediaType}/${id}`} title={title} year={year} mediaType={mediaType} posterPath={item?.poster_path || item?.backdrop_path || null} voteAverage={item?.vote_average} disableHover />
-                                            {inList ? <div className="absolute left-2 top-2 z-20 inline-flex items-center gap-1 rounded-md bg-emerald-500/90 px-2 py-0.5 text-[10px] font-bold text-white"><Check className="h-3 w-3" />Añadido</div> : null}
                                             <button data-online-only="true"
                                                 type="button"
-                                                aria-label={`Añadir ${title}`}
+                                                aria-label={inList ? `${title}: añadido` : `Añadir ${title}`}
                                                 disabled={busyId === id || inList}
                                                 onClick={() => handleAdd(item)}
-                                                className="absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/40 text-white shadow-lg backdrop-blur transition hover:bg-purple-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                                className={`absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full text-white shadow-lg backdrop-blur transition disabled:cursor-not-allowed ${inList ? 'bg-emerald-500/90' : 'bg-black/40 hover:bg-purple-600 disabled:opacity-50'}`}
                                             >
-                                                {busyId === id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-5 w-5" />}
+                                                {busyId === id ? <Loader2 className="h-4 w-4 animate-spin" /> : inList ? <Check className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
                                             </button>
                                         </div>
                                     )

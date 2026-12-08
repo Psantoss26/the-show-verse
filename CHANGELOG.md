@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Mis listas, modal «Añadir títulos»: un título ya añadido se marca con una ✓ verde en el sitio del botón «+», en lugar de la etiqueta «Añadido», que se solapaba con él. → [Listas](docs/features/listas.md)
 - Mis listas, modal «Añadir títulos» del detalle de una lista: las tarjetas de resultados ya no tienen efecto al pasar el ratón; antes subían por encima del botón «+» y no se podía añadir el título. → [Listas](docs/features/listas.md)
 - Código de la interfaz (sin cambios visibles): los componentes sueltos de `src/components/` (ficha, Inicio, Descubrir, asistente, navegación, piezas compartidas, modo sin conexión e integraciones) pasan a la carpeta de su sección. → [Componentes](docs/frontend/components.md)
 - Ficha de película o serie (sin cambios visibles): el menú de secciones fijado (desplazamiento a cada sección, sección activa y vistas laterales) sale de la ficha a un hook propio. → [Fichas en el App Router](docs/frontend/app-router-fichas.md)

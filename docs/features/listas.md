@@ -29,7 +29,8 @@ Cada lista se ve como tarjeta con mosaico de portadas o en filas.
 - Ordenar, filtrar y cambiar de vista.
 - Desde la ficha de un título se añade a cualquier lista con «Añadir a lista».
 - «Añadir títulos» (listas propias): busca o recorre un catálogo y añade con el botón «+» de cada
-  portada. Esas tarjetas no tienen efecto al pasar el ratón, para que no tapen el botón.
+  portada. Esas tarjetas no tienen efecto al pasar el ratón, para que no tapen el botón. Si el
+  título ya está en la lista, el botón se ve en verde con una ✓.
 
 Las listas públicas, los «me gusta» y «Tus amigos» se explican en [[comunidad]].
 
