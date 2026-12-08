@@ -85,3 +85,8 @@ export function pickEpisodeBackdrop({
   if (differs(showBackdropPath)) return showBackdropPath;
   return stillPath || showBackdropPath || null;
 }
+
+// URL con la que se pinta cada banda (EpisodeStillStack).
+export function episodeStillSrc(path) {
+  return path ? `https://image.tmdb.org/t/p/w780${path}` : null;
+}

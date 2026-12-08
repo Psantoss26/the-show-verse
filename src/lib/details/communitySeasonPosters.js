@@ -12,7 +12,7 @@
 // un valor (el del SSR) lo conserve.
 
 import { useEffect, useState } from "react";
-import { useSeededCommunityPoster } from "@/lib/details/seasonPosterSeeds";
+import { useSeededCommunityPoster } from "./seasonPosterSeeds.js";
 
 const BATCH_WINDOW_MS = 16;
 const MAX_PER_REQUEST = 100;

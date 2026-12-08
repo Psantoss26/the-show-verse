@@ -18,6 +18,7 @@
 //   mientras tanto se veían las bandas vacías y los bordes de cada imagen.
 
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { episodeStillSrc } from "@/lib/details/episodeHeroStills";
 
 export const EPISODE_STILL_SEAM_PX = 56;
 
@@ -27,10 +28,6 @@ export const EPISODE_STILL_SEAM_PX = 56;
 const STACK_REVEAL_CAP_MS = 2500;
 
 const SEAM_MASK = `linear-gradient(to bottom, transparent 0px, #000 ${EPISODE_STILL_SEAM_PX}px)`;
-
-export function episodeStillSrc(path) {
-  return path ? `https://image.tmdb.org/t/p/w780${path}` : null;
-}
 
 // Estado de carga conjunto de las bandas. `ready` = todas descargadas y
 // decodificadas (o fallidas), o el tope tras la primera.

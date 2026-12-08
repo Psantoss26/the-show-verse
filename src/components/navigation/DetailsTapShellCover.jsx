@@ -2,7 +2,12 @@
 
 import { useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { DETAILS_MOBILE_COVER_PROPS, MobileHeroCover } from "@/components/details/MobileDetailsHero";
+import EpisodeStillStack, { useEpisodeStillStackLoad } from "@/components/details/EpisodeStillStack";
+import {
+  DETAILS_MOBILE_COVER_PROPS,
+  MobileHeroCover,
+  SEASON_MOBILE_COVER_PROPS,
+} from "@/components/details/MobileDetailsHero";
 import { DETAILS_TAP_SHELL_POSTER_IN_MS } from "@/lib/navigation/detailsTapShell";
 
 // La portada de la ficha dentro de la capa instantánea (lib/navigation/
@@ -12,7 +17,26 @@ import { DETAILS_TAP_SHELL_POSTER_IN_MS } from "@/lib/navigation/detailsTapShell
 // de la barra de notificaciones de la app), en su sitio exacto
 // (`--mobile-cover-top` / `--mobile-cover-h` recordados de la última ficha con
 // esta pantalla). Así, al llegar la ficha, su portada está justo debajo y la
-// capa solo se funde: nada se mueve ni cambia de tamaño.
+// capa solo se funde: nada se mueve ni cambia de tamaño. Temporada y episodio
+// van igual, con las props de SU cabecera.
+
+// Las bandas del episodio, como las monta EpisodeDetailsClient (ya decodificadas
+// por la predicción).
+function EpisodeCover({ stills }) {
+  const load = useEpisodeStillStackLoad(stills);
+  return (
+    <MobileHeroCover
+      detached
+      src={null}
+      lowSrc={null}
+      ready={load.ready}
+      animate={false}
+      collage={<EpisodeStillStack load={load} />}
+      topEdge={{ src: load.sources[0], height: `calc(var(--mobile-cover-h) / ${load.sources.length})` }}
+    />
+  );
+}
+
 export default function DetailsTapShellCover({ cover }) {
   const ref = useRef(null);
 
@@ -40,14 +64,19 @@ export default function DetailsTapShellCover({ cover }) {
         "--mobile-cover-h": `${cover.height}px`,
       }}
     >
-      <MobileHeroCover
-        detached
-        lowSrc={cover.src}
-        ready
-        animate={false}
-        collage={null}
-        {...DETAILS_MOBILE_COVER_PROPS}
-      />
+      {cover.kind === "episode" ? (
+        <EpisodeCover stills={cover.stills} />
+      ) : (
+        <MobileHeroCover
+          detached
+          src={cover.src}
+          lowSrc={cover.lowSrc}
+          ready
+          animate={false}
+          collage={null}
+          {...(cover.kind === "season" ? SEASON_MOBILE_COVER_PROPS : DETAILS_MOBILE_COVER_PROPS)}
+        />
+      )}
     </div>,
     cover.node,
   );

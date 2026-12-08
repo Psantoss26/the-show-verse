@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { detailsMobileHeroTarget, mobileHeroImageUrl, resolveMobileHeroPoster } from "./mobileHeroPrediction.js";
+import { detailsMobileHeroTarget, mobileHeroImageUrl, resolveMobileHeroPoster, resolveSeasonHeroPoster } from "./mobileHeroPrediction.js";
 import { pickMobileHeroPosterPath } from "./tmdbImages.js";
 
 const details = {
@@ -36,11 +36,13 @@ test("si una fuente falla no se adivina", () => {
   assert.equal(resolveMobileHeroPoster({ selected: "/mine.jpg", community: {}, details: null }), "/mine.jpg");
 });
 
-test("solo fichas de película o serie del mismo origen", () => {
+test("solo fichas del mismo origen: título, temporada o episodio", () => {
   const origin = "https://tsv.test";
   assert.deepEqual(detailsMobileHeroTarget("/details/movie/550", origin), { type: "movie", id: "550" });
   assert.deepEqual(detailsMobileHeroTarget("https://tsv.test/details/tv/1399/", origin), { type: "tv", id: "1399" });
-  assert.equal(detailsMobileHeroTarget("/details/tv/1399/season/1", origin), null);
+  assert.deepEqual(detailsMobileHeroTarget("/details/tv/1399/season/1", origin), { type: "season", id: "1399", season: "1" });
+  assert.deepEqual(detailsMobileHeroTarget("/details/tv/1399/season/0/episode/3", origin), { type: "episode", id: "1399", season: "0", episode: "3" });
+  assert.equal(detailsMobileHeroTarget("/details/movie/550/season/1", origin), null);
   assert.equal(detailsMobileHeroTarget("/details/person/31", origin), null);
   assert.equal(detailsMobileHeroTarget("https://otro.test/details/movie/550", origin), null);
 });
@@ -48,4 +50,19 @@ test("solo fichas de película o serie del mismo origen", () => {
 test("la URL es la w500 que pide la ficha", () => {
   assert.equal(mobileHeroImageUrl("/x.jpg"), "https://image.tmdb.org/t/p/w500/x.jpg");
   assert.equal(mobileHeroImageUrl(null), null);
+});
+
+test("temporada: la propia, la más votada, la de la escalera de idioma y la de TMDb", () => {
+  const all = { custom: "/mine.jpg", community: "/voted.jpg", ladder: { poster: "/ladder.jpg" }, posterPath: "/tmdb.jpg" };
+  assert.equal(resolveSeasonHeroPoster(all), "/mine.jpg");
+  assert.equal(resolveSeasonHeroPoster({ ...all, custom: null }), "/voted.jpg");
+  assert.equal(resolveSeasonHeroPoster({ ...all, custom: null, community: null }), "/ladder.jpg");
+  assert.equal(resolveSeasonHeroPoster({ ...all, custom: null, community: null, ladder: { poster: null } }), "/tmdb.jpg");
+});
+
+test("temporada: con una fuente caída o sin póster propio no se adivina", () => {
+  assert.equal(resolveSeasonHeroPoster({ community: undefined, ladder: { poster: "/ladder.jpg" } }), null);
+  assert.equal(resolveSeasonHeroPoster({ community: null, ladder: undefined, posterPath: "/tmdb.jpg" }), null);
+  // Sin póster de temporada la página usa el de la serie, que aquí no se tiene.
+  assert.equal(resolveSeasonHeroPoster({ community: null, ladder: { poster: null }, posterPath: null }), null);
 });

@@ -33,7 +33,7 @@
 // Solo tras un toque táctil reciente: en escritorio la ficha llega desde el
 // panel con su View Transition y precarga, y no hay que taparla.
 
-import { prefetchDetailsMobileHero } from "../details/mobileHeroPrediction.js";
+import { detailsMobileHeroTarget, prefetchDetailsMobileHero } from "../details/mobileHeroPrediction.js";
 import { viewportKey } from "./peekHandoff.js";
 
 const TOUCH_MAX_AGE_MS = 1200;
@@ -168,7 +168,7 @@ let nextFetchId = 1;
 const fadingNodes = new Set();
 
 // La portada que pinta la capa, para navigation/DetailsTapShellCover:
-// `{ id, node, src, top, height }` o null.
+// `{ id, node, kind, lowSrc, src, stills, top, height }` o null.
 let shellCover = null;
 const coverListeners = new Set();
 let coverPreload = null;
@@ -195,13 +195,19 @@ export function registerDetailsTapShellCoverPreload(load) {
 }
 
 // Dónde pinta la ficha su portada con esta pantalla: borde superior
-// (`--mobile-cover-top`) y alto (`--mobile-cover-h`), en px. Sin medida previa,
-// lo de una ficha de título sin ajustes: bajo la franja de la barra de
+// (`--mobile-cover-top`) y alto (`--mobile-cover-h`), en px, aparte para título,
+// temporada y episodio (sus botones no ocupan lo mismo). Sin medida de esa clase
+// vale la de un título; sin ninguna, bajo la franja de la barra de
 // notificaciones (0 si no hay) y 2:3 del ancho, que es el mínimo de la ficha.
-function readCoverGeometry() {
+export function coverGeometryKey(viewport, kind) {
+  return kind === "season" || kind === "episode" ? `${viewport}:${kind}` : viewport;
+}
+
+function readCoverGeometry(kind) {
   try {
     const all = JSON.parse(window.localStorage.getItem(COVER_GEOMETRY_KEY) || "{}");
-    const known = all[viewportKey()];
+    const viewport = viewportKey();
+    const known = all[coverGeometryKey(viewport, kind)] || all[viewport];
     if (known && known.height > 0) return known;
   } catch {
     // Sin almacenamiento: la estimación.
@@ -212,7 +218,7 @@ function readCoverGeometry() {
 
 // Se mide con la portada de la ficha ya pintada y sin scroll: su caja (sin el
 // sobrebarrido, que es un transform) y el `top` resuelto de su envoltorio.
-function rememberCoverGeometry(box) {
+function rememberCoverGeometry(box, kind) {
   try {
     if (window.scrollY !== 0) return;
     const wrapper = box.closest(".sv-hero-scroll-out");
@@ -220,7 +226,7 @@ function rememberCoverGeometry(box) {
     const height = box.offsetHeight;
     if (!Number.isFinite(top) || !(height > 0)) return;
     const all = JSON.parse(window.localStorage.getItem(COVER_GEOMETRY_KEY) || "{}");
-    const key = viewportKey();
+    const key = coverGeometryKey(viewportKey(), kind);
     if (all[key]?.top === top && all[key]?.height === height) return;
     all[key] = { top, height };
     window.localStorage.setItem(COVER_GEOMETRY_KEY, JSON.stringify(all));
@@ -291,7 +297,7 @@ function fadeShell(cover) {
   node.style.pointerEvents = "none";
   // La portada de la capa está en el mismo sitio que la de la ficha: basta
   // fundirla encima. Se recuerda dónde ha quedado para la próxima.
-  if (cover) rememberCoverGeometry(cover);
+  if (cover) rememberCoverGeometry(cover, detailsMobileHeroTarget(current.target)?.type);
   const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   fadingNodes.add(node);
   const done = () => {
@@ -347,7 +353,7 @@ function predictShellPoster(id, target) {
     if (!result || !shell || shell.id !== id || shell.fading || shell.poster) return;
     if (readyCover()) return;
     shell.poster = true;
-    setShellCover({ id, node: shell.node, src: result.src, ...readCoverGeometry() });
+    setShellCover({ id, node: shell.node, ...result, ...readCoverGeometry(result.kind) });
   });
 }
 

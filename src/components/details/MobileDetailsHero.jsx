@@ -1147,6 +1147,19 @@ export const DETAILS_MOBILE_COVER_PROPS = Object.freeze({
     shadeLeadPx: 40,
 })
 
+// Pie del póster de una temporada en móvil: franja de difuminado más corta que
+// la de la ficha (56 px) y velo de los botones que sube menos sobre la imagen.
+// Con 12/8 px se veía el corte horizontal en pósters claros; la franja entra con
+// smootherstep (ver MobileHeroCover), casi nada en su parte alta, para que se
+// integre sin desenfocar el texto impreso del póster. Sin oscurecido adaptativo:
+// el póster es la imagen entera y no lleva el logo encima. Lo comparten
+// SeasonDetailsClient y la capa de toque (navigation/DetailsTapShellCover).
+export const SEASON_MOBILE_COVER_PROPS = Object.freeze({
+    blurredUnderlay: true,
+    edgeBandPx: 44,
+    shadeLeadPx: 32,
+})
+
 // `contrastScale` (0…1): rebaja el oscurecido medido. La ficha lo usa algo por
 // debajo de 1: con pósters claros el máximo dejaba un pie oscuro muy intenso.
 // `inPanel`: la portada de la ficha de teléfono del drawer (`usePanelHeroFit`).
