@@ -206,14 +206,19 @@ export default function ListPosterCard({
     fetch(href, { priority: "low" }).catch(() => {});
   };
 
+  // Sin hover tampoco se sube de capa: al pasar el ratón, la tarjeta taparía
+  // los controles que quien la usa pinta encima (p. ej. «añadir»).
+  const raiseOnHover = disableHover ? "" : "hover:z-[50]";
+  const raiseOnFocus = disableHover ? "" : "focus:z-[50]";
+
   if (!href) {
-    return <div className="group/card relative z-0 block w-full select-none hover:z-[50]">{content}</div>;
+    return <div className={`group/card relative z-0 block w-full select-none ${raiseOnHover}`}>{content}</div>;
   }
 
   return (
     <Link
       href={href}
-      className="group/card relative z-0 block w-full select-none hover:z-[50] focus:z-[50] focus:outline-none focus-visible:rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+      className={`group/card relative z-0 block w-full select-none ${raiseOnHover} ${raiseOnFocus} focus:outline-none focus-visible:rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300`}
       draggable={false}
       onClick={handleClick}
       onMouseEnter={handlePrefetch}
