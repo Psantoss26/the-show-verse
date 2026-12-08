@@ -40,6 +40,12 @@ llegue ya se ve en el desplegable y no reaparece al cerrarlo. La campana lo
 avisa con el evento de ventana `tsv:alerts-menu` (`ALERTS_MENU_EVENT`,
 `detail.open`).
 
+**Atrás con la campana abierta:** en pantallas táctiles (gesto de atrás de
+Android, botón atrás de la APK) cierra solo el desplegable y la página no
+cambia. En la app, el panel acompaña al dedo durante el gesto, como los modales
+de la ficha (`useModalGuard` con `closeOnBack`, ver
+[lib-hooks](../frontend/lib/lib-hooks.md)).
+
 ## Flujo
 
 1. Un cambio que puede generar una alerta termina bien:

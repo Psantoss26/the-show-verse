@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- App de Android y pantallas táctiles: el gesto o botón de atrás con el desplegable de notificaciones abierto lo cierra sin cambiar de página, como en los modales de la ficha. → [Notificaciones](docs/integrations/push-notifications.md)
 - Ficha: al ir a un episodio o a una lista desde los modales de valoraciones por episodio, episodios vistos o añadir a lista, y volver atrás, el modal sigue abierto como estaba, sin volver a animarse. → [Fichas en el App Router](docs/frontend/app-router-fichas.md)
 - Listas (Mis listas, Comunidad y Colecciones): al volver atrás desde el detalle de una lista o colección con la barra de filtros fijada arriba, la barra ya no parpadea. → [Páginas del App Router](docs/frontend/app-router-pages.md)
 - Ficha de serie: el cambio entre las vistas «Tarjetas» y «Pósters» de «Temporadas» va fluido, también en la app de Android. La sección ya no anima su altura (lo de debajo se desliza a su sitio), las temporadas entran y salen sin desenfoque y el cristal de las tarjetas no parpadea al aparecer. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)

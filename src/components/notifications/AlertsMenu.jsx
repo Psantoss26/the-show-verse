@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { createPortal } from "react-dom";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useHeldWhileOpen from "@/hooks/useHeldWhileOpen";
+import useModalGuard from "@/hooks/useModalGuard";
 import {
   Activity,
   Bell,
@@ -510,6 +511,17 @@ export default function AlertsMenu({
   };
 
   const close = useCallback(() => setOpen(false), []);
+
+  // Atrás (gesto de Android, botón de la APK) cierra el desplegable y no cambia
+  // de página, igual que los modales de la ficha; el panel sigue al dedo
+  // (useActionModalMotion lo marca para modalBackGesture).
+  useModalGuard({
+    open,
+    onClose: close,
+    closeOnBack: true,
+    closeOnEsc: false,
+    lockScroll: false,
+  });
 
   // Con el desplegable abierto se ocultan las ventanas emergentes
   // (InAppNotifications); al cerrarlo (o desmontarse abierto) vuelven a entrar.

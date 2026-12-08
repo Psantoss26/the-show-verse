@@ -49,3 +49,14 @@ test("AlertsMenu usa el borde derecho del ancla para posicionar el panel", async
     "AlertsMenu debe alinear a la derecha usando el ancla",
   );
 });
+
+test("Atrás cierra el desplegable de alertas, como los modales de la ficha", async () => {
+  const alertsMenu = await readFile(ALERTS_MENU, "utf8");
+
+  // Entrada de historial propia (modalBackEntry) sin bloquear el scroll; Escape
+  // lo sigue gestionando el menú, que además devuelve el foco a la campana.
+  assert.match(
+    alertsMenu,
+    /useModalGuard\(\{\s*open,\s*onClose: close,\s*closeOnBack: true,\s*closeOnEsc: false,\s*lockScroll: false,?\s*\}\)/,
+  );
+});
