@@ -80,7 +80,7 @@ lo verifique, el dominio tiene que servir la huella del certificado.
    ```
 3. Comprueba que se sirve como JSON en
    `https://theshowverse.com/.well-known/assetlinks.json` y sin redirecciones.
-   `middleware.js` no lo bloquea (`.json` está exento del gate), pero verifícalo
+   `src/proxy.js` no lo bloquea (`.json` está exento del gate), pero verifícalo
    igualmente desde fuera de tu red.
 4. En el dispositivo, tras desplegar la web:
    ```bash

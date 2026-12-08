@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Limpieza del repositorio (sin cambios visibles): se quitan la ruta `/api/artwork` y `artwork-overrides.json` (las portadas elegidas viven en las preferencias de la cuenta), los restos de Dredd/Apiary, ocho dependencias sin uso y estilos muertos; el acceso privado pasa de `middleware.js` a `src/proxy.js`, la convención de Next.js 16. → [Arquitectura](docs/architecture/overview.md)
 - Mis listas, modal «Añadir títulos»: un título ya añadido se marca con una ✓ verde en el sitio del botón «+», en lugar de la etiqueta «Añadido», que se solapaba con él. → [Listas](docs/features/listas.md)
 - Mis listas, modal «Añadir títulos» del detalle de una lista: las tarjetas de resultados ya no tienen efecto al pasar el ratón; antes subían por encima del botón «+» y no se podía añadir el título. → [Listas](docs/features/listas.md)
 - Código de la interfaz (sin cambios visibles): los componentes sueltos de `src/components/` (ficha, Inicio, Descubrir, asistente, navegación, piezas compartidas, modo sin conexión e integraciones) pasan a la carpeta de su sección. → [Componentes](docs/frontend/components.md)

@@ -50,7 +50,7 @@ Es una arquitectura de tres capas: clientes, una web Next.js que hace de BFF (Ba
   ┌─ NAS · Docker Compose ─────────────────────────────┐   ┌─ APIs externas ─┐
   │  ┌──────────────────────────────────────────────┐  │   │ TMDB            │
   │  │ web · Next.js 16 (SSR + BFF)                 │──┼──►│ Trakt           │
-  │  │ páginas, 172 rutas /api, middleware, OG      │  │   │ OMDb (IMDb, RT) │
+  │  │ páginas, 216 rutas /api, proxy, OG           │  │   │ OMDb (IMDb, RT) │
   │  └───────────┬──────────────────────────────────┘  │   │ Plex            │
   │              ▼                                     │   │ Spotify         │
   │  ┌──────────────────────────┐                      │   │ JustWatch       │
@@ -68,11 +68,11 @@ Es una arquitectura de tres capas: clientes, una web Next.js que hace de BFF (Ba
 
 Los clientes nunca hablan directamente con el backend ni con las APIs externas: todo pasa por las rutas `/api` de Next.js.
 
-- **Web Next.js (BFF):** renderiza las páginas con SSR y expone 172 rutas `/api`. Estas rutas hacen de proxy autenticado hacia Fastify, agregan y cachean llamadas a TMDB, Trakt, OMDb y otras fuentes, y ocultan las claves de API al navegador.
+- **Web Next.js (BFF):** renderiza las páginas con SSR y expone 216 rutas `/api`. Estas rutas hacen de proxy autenticado hacia Fastify, agregan y cachean llamadas a TMDB, Trakt, OMDb y otras fuentes, y ocultan las claves de API al navegador.
 - **Backend Fastify:** es la fuente de verdad de los datos del usuario (biblioteca, historial, valoraciones, listas, social, logros). Calcula los dashboards y las recomendaciones, y envía las notificaciones push.
 - **Datos:** PostgreSQL guarda todo. Redis respalda el rate limiting y, si se cae, la API sigue funcionando con memoria.
 - **Despliegue:** un push a `main` lanza GitHub Actions en un runner self-hosted dentro del NAS. Primero pasa los tests del backend y después reconstruye las imágenes Docker. Al arrancar, el backend aplica las migraciones de Drizzle.
-- **Acceso privado:** el middleware de Next.js bloquea los dispositivos no autorizados con una cookie de acceso (hash SHA-256). Deja pasar los bots de vista previa de enlaces (WhatsApp, Telegram…) para que las tarjetas compartidas se vean bien.
+- **Acceso privado:** el proxy de Next.js (`src/proxy.js`) bloquea los dispositivos no autorizados con una cookie de acceso (hash SHA-256). Deja pasar los bots de vista previa de enlaces (WhatsApp, Telegram…) para que las tarjetas compartidas se vean bien.
 
 ## Stack tecnológico
 
@@ -80,14 +80,14 @@ Cada tecnología está elegida para un trabajo concreto; esta tabla es la respue
 
 | Capa | Tecnología | Para qué se usa |
 | --- | --- | --- |
-| Framework web | Next.js 16 (App Router, salida standalone) | SSR de fichas y perfiles, rutas API como BFF, middleware, imágenes OG |
+| Framework web | Next.js 16 (App Router, salida standalone) | SSR de fichas y perfiles, rutas API como BFF, proxy, imágenes OG |
 | UI | React 19 | Componentes cliente con hooks propios para sesión, navegación y datos |
 | Estilos | Tailwind CSS 4 + CSS Modules | Utilidades para toda la UI; CSS Modules en piezas aisladas como el recap |
 | Animación | Framer Motion 12 | Transiciones de página, modales, tarjetas pop-out, entradas escalonadas |
 | Gráficos | Recharts 3 | Estadísticas del perfil (barras, líneas, distribuciones) |
 | Grafo | d3-force | Vista "neuronal" del perfil: grafo de títulos, géneros y personas |
-| Carruseles | Swiper 12, react-slick | Filas del dashboard y galerías de imágenes |
-| Calendario | react-calendar, react-day-picker, date-fns | Calendario de estrenos y selección de fechas de visionado |
+| Carruseles | Swiper 12 | Filas del dashboard y galerías de imágenes |
+| Calendario | date-fns y componentes propios | Calendario de estrenos y selección de fechas de visionado |
 | Iconos | lucide-react | Iconografía coherente en toda la app |
 | API propia | Fastify 5 (Node.js, ESM) | Backend REST: auth, biblioteca, historial, social, dashboards, niveles, push |
 | Validación | Zod | Esquemas de entrada de los endpoints |
@@ -212,7 +212,7 @@ En una entrevista, lo interesante es cómo se protegen las claves y la cuota: ni
 - **Rotación tolerante a concurrencia:** al rotar, el refresh token usado no se borra; se le deja una ventana de gracia de 60 s. Así, las 10 o 20 peticiones simultáneas que lanza el dashboard al volver no se pisan y la sesión no se cierra sola.
 - **Coalescer de refrescos en el BFF:** si varias rutas proxy intentan refrescar el mismo token a la vez, comparten una sola llamada y reciben el mismo token nuevo.
 - **Contraseñas:** bcrypt. **Entrada:** validación con Zod. **HTTP:** Helmet, CORS con lista de orígenes y rate limiting de 200 peticiones por minuto por usuario o IP, en Redis con fallback a memoria y respuesta 429 correcta.
-- **Perímetro:** Cloudflare Tunnel (sin puertos abiertos en casa), WAF y un gate de acceso por dispositivo en el middleware de Next.js.
+- **Perímetro:** Cloudflare Tunnel (sin puertos abiertos en casa), WAF y un gate de acceso por dispositivo en el proxy de Next.js.
 
 ### Rendimiento
 

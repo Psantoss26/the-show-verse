@@ -26,7 +26,7 @@ Android. Está autoalojada en un NAS y se publica en theshowverse.com.
          Cloudflare: DNS, TLS, WAF y túnel saliente (sin puertos abiertos)
                                ▼
  ┌─ NAS · Docker Compose (deploy/nas/docker-compose.yml) ───────────────────┐
- │  web       Next.js 16: SSR, rutas /api (BFF), middleware, imágenes OG    │──► TMDb, Trakt, OMDb,
+ │  web       Next.js 16: SSR, rutas /api (BFF), proxy, imágenes OG         │──► TMDb, Trakt, OMDb,
  │     │ http://backend:3001                                                │    Plex, Spotify,
  │     ▼                                                                    │    JustWatch, Letterboxd,
  │  backend   Fastify 5: datos del usuario, dashboards, social, push        │    FilmAffinity, IA
@@ -46,7 +46,7 @@ Android. Está autoalojada en un NAS y se publica en theshowverse.com.
 - **Datos:** PostgreSQL guarda todo (esquema en `backend/src/db/schema.js`,
   migraciones de Drizzle que el backend aplica al arrancar). Redis respalda el rate
   limiting; si cae, el backend sigue con memoria.
-- **Acceso privado:** `middleware.js` (raíz del repo) solo deja entrar a dispositivos con
+- **Acceso privado:** `src/proxy.js` (el antiguo middleware de Next) solo deja entrar a dispositivos con
   la cookie de acceso (hash SHA-256 de la clave). Deja pasar a los bots de vista previa
   de enlaces para que las tarjetas compartidas se vean.
 

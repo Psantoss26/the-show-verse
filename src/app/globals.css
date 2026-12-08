@@ -370,13 +370,6 @@ body {
   }
 }
 
-.react-day-picker {
-  --rdp-accent-color: #2563eb;
-  --rdp-background-color: #1f1f1f;
-  --rdp-cell-size: 44px;
-  font-family: 'Inter', sans-serif;
-}
-
 /* =========================
    ShowVerse – Nice scrollbars
    ========================= */

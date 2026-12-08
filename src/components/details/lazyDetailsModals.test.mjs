@@ -56,10 +56,15 @@ test("la ficha ya no importa los modales de forma estática", async () => {
     );
   }
   assert.match(src, /from "@\/components\/details\/lazyDetailsModals"/);
-  assert.match(src, /from "@\/lib\/details\/sectionSheetIds"/);
   assert.match(src, /preloadDetailsModals\(\)/);
+  // Las vistas laterales se abren desde el hook de navegación por secciones.
+  assert.match(src, /useSectionNavigation/);
+  const nav = await read("./hooks/useSectionNavigation.js");
+  assert.match(nav, /from "@\/lib\/details\/sectionSheetIds"/);
   // Ningún import estático del módulo pesado de las vistas laterales.
-  assert.doesNotMatch(src, /from "@\/components\/details\/sectionSheet\/DetailsSectionSheets"/);
+  for (const code of [src, nav]) {
+    assert.doesNotMatch(code, /from "@\/components\/details\/sectionSheet\/DetailsSectionSheets"/);
+  }
 });
 
 test("las vistas laterales se abren por id sin cargar su módulo", () => {

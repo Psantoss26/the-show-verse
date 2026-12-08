@@ -1,4 +1,4 @@
-// src/middleware.js
+// src/proxy.js
 import { NextResponse } from 'next/server'
 
 // Clientes que montan la VISTA PREVIA de un enlace compartido (chats, redes).
@@ -14,7 +14,7 @@ const ACCESS_ROUTE = '/api/private-access'
 //   - /api/health: sonda de monitorización/uptime (no expone contenido).
 //   - Rutas de la extensión: van autenticadas por su propio token (Bearer
 //     syncToken), no por la cookie del dispositivo, y se llaman sin cookies
-//     (credentials: "omit"); sin exención el middleware devolvería 404 antes de
+//     (credentials: "omit"); sin exención el proxy devolvería 404 antes de
 //     llegar a la ruta.
 // Las rutas de auth (/api/auth/*) NO se eximen a propósito: el bloqueo es por
 // dispositivo, no por login. Un dispositivo AUTORIZADO las usa con normalidad
@@ -122,7 +122,7 @@ function shareRewritePath(pathname) {
     return null
 }
 
-export async function middleware(req) {
+export async function proxy(req) {
     const { pathname } = req.nextUrl
     const ua = req.headers.get('user-agent') || ''
 
@@ -161,7 +161,7 @@ export async function middleware(req) {
 }
 
 export const config = {
-    // El middleware solo necesita ejecutarse para:
+    // El proxy solo necesita ejecutarse para:
     //  - rutas de página (gate de acceso privado + reescritura para bots en /details/*)
     //  - rutas /api/* (gate de acceso privado)
     // NO debe ejecutarse para recursos internos de Next ni assets estáticos:

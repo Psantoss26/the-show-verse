@@ -18,6 +18,17 @@ docs
 *.backup
 *.sql.gz
 .playwright-mcp
-se-*.jpeg
-bigger-icons.jpeg
-disney-wordmark.jpeg
+# Herramientas locales de agentes y editores (varios GB en un build desde el PC):
+.claude
+.codex
+.agents
+.superpowers
+.gstack
+.specify
+specs
+graphify-out
+.obsidian
+.vscode
+.idea
+coverage
+*.tsbuildinfo

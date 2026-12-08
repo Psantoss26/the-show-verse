@@ -13,7 +13,7 @@ Puntos clave de la configuración (`next.config.ts`):
 - `output: "standalone"` para autoalojar en Docker en el NAS (ver [[03-nas-selfhosting]], [[02-docker]]).
 - Optimización de imágenes de Next **desactivada** (`images.unoptimized: true`): los pósters/backdrops ya llegan pre-dimensionados desde el CDN de TMDb (`image.tmdb.org`), así que se sirven directos vía `<img>`/`OptimizedImage` en vez de pasar por `/_next/image` (menos CPU en el NAS).
 
-`middleware.js` (raíz del repo) aplica, en este orden, a casi toda ruta de página y API:
+`src/proxy.js` (la convención `proxy` de Next.js 16, antes `middleware.js`; corre en Node) aplica, en este orden, a casi toda ruta de página y API:
 1. **Gate de acceso privado**: si `SHOWVERSE_PRIVATE_ACCESS_KEY` está definida (y, si `SHOWVERSE_PRIVATE_ACCESS_HOSTS` tiene valor, el host coincide con alguno), exige una cookie `showverse_device_access` válida; si no, responde 404. Las rutas de la extensión Netflix (`/api/netflix/extension-sync`, `/api/netflix/extension-import`, `/api/netflix/extension-progress`) y auth básicas quedan exentas porque se autentican con Bearer token propio.
 2. **Rewrite para bots/crawlers** (WhatsApp, Facebook, Twitter, Slack, Discord, Telegram, LinkedIn, Google, Bing): `/details/{movie|tv|person}/[id]` se reescribe a `/s/{movie|tv|person}/[id]` (ver [[app-router-pages]]) para servirles HTML con metadatos OG/Twitter sin cargar el bundle de React completo.
 
