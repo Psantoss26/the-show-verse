@@ -34,6 +34,7 @@ import {
   ListVideo,
   ListTree,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import ListShowcaseCard, { listShowcasePosterUrls } from "@/components/lists/ListShowcaseCard";
 import { requestListArtwork } from "@/lib/tmdb/artworkBatch";
 import { useOwnCardPostersVersion } from "@/lib/hooks/useOwnCardPoster";
@@ -849,7 +850,7 @@ function ProfileMenuDropdownMenu({ label, valueLabel, icon: Icon, options, value
                       }`}
                     >
                       <span className="font-medium">{optionLabel}</span>
-                      {active ? <Check className="h-4 w-4 text-emerald-400" aria-hidden="true" /> : null}
+                      <MenuCheckMark active={active} icon={Check} className="text-emerald-400" />
                     </button>
                   );
                 })}

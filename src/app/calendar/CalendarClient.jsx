@@ -33,7 +33,6 @@ import {
   ChevronRight,
   ChevronDown,
   Calendar as CalendarIcon,
-  CheckCircle2,
   Film,
   MonitorPlay,
   SlidersHorizontal,
@@ -47,6 +46,7 @@ import {
   LayoutGrid,
   Grid3x3,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 
@@ -808,7 +808,7 @@ function DropdownMenuItem({ active, onClick, children }) {
       }`}
     >
       <span className="font-medium">{children}</span>
-      {active && <CheckCircle2 className="w-4 h-4 text-yellow-500" />}
+      <MenuCheckMark active={active} className="text-yellow-500" />
     </button>
   );
 }

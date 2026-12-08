@@ -33,7 +33,6 @@ import {
   CalendarDays,
   Flame,
   Globe2,
-  CheckCircle2,
   ChevronDown,
   Eye,
   Filter,
@@ -56,6 +55,7 @@ import {
   BookmarkPlus,
   X,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 
 import OptimizedImage from "@/components/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
@@ -1607,7 +1607,7 @@ function DropdownMenuItem({ active, onClick, children, count = null }) {
           </span>
         ) : null}
       </span>
-      {active ? <CheckCircle2 className="h-4 w-4 shrink-0 text-pink-500" /> : null}
+      <MenuCheckMark active={active} className="text-pink-500" />
     </button>
   );
 }

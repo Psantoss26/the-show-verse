@@ -12,6 +12,7 @@
 import { Swiper, SwiperSlide } from "swiper/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, ImageIcon, RotateCcw } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import OptimizedImage from "@/components/OptimizedImage";
 import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
@@ -171,7 +172,7 @@ export default function DetailsArtworkSection({
                         transition ${active ? "bg-white/10 text-white" : "text-zinc-300 hover:bg-white/5"}`}
                           >
                             <span className="font-semibold">{opt.label}</span>
-                            {active && <Check className="w-4 h-4 text-emerald-300" />}
+                            <MenuCheckMark active={active} icon={Check} className="text-emerald-300" />
                           </button>
                         );
                       })}

@@ -34,6 +34,7 @@ import {
   LogOut,
   SlidersHorizontal,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 
 import {
   traktAuthStatus,
@@ -1204,11 +1205,7 @@ function DropdownMenuItem({ active, onClick, children }) {
       {/* El hueco de la marca se reserva SIEMPRE: el menú mide lo que su
           contenido (`max-content`), y así su ancho no cambia según qué opción
           esté elegida ni el texto queda pegado al icono. */}
-      {active ? (
-        <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-500" />
-      ) : (
-        <span aria-hidden="true" className="w-4 h-4 shrink-0" />
-      )}
+      <MenuCheckMark active={active} className="text-emerald-500" />
     </button>
   );
 }

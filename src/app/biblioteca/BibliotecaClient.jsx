@@ -19,7 +19,6 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpDown,
-  CheckCircle2,
   ChevronDown,
   Clapperboard,
   Film,
@@ -38,6 +37,7 @@ import {
   Grid3x3,
   LayoutGrid,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import LiquidButton from "@/components/LiquidButton";
 import { useAuth } from "@/context/AuthContext";
 import { useTranslation } from "@/lib/i18n";
@@ -510,7 +510,7 @@ function DropdownMenuItem({ active, onClick, children }) {
         ${active ? "bg-white/10 text-white font-bold" : "text-zinc-300 hover:bg-white/5 hover:text-white"}`}
     >
       <span className="font-medium">{children}</span>
-      {active && <CheckCircle2 className="w-4 h-4 text-amber-500" />}
+      <MenuCheckMark active={active} className="text-amber-500" />
     </button>
   );
 }

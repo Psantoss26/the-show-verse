@@ -67,7 +67,6 @@ import {
   LayoutGrid,
   StretchHorizontal,
   Rows,
-  CheckCircle2,
   ChevronDown,
   X,
   Layers,
@@ -81,6 +80,7 @@ import {
   Eye,
   Globe,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import PageStatCard from "@/components/ui/PageStatCard";
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
@@ -664,7 +664,7 @@ function DropdownMenuItem({ active, onClick, children }) {
       }`}
     >
       <span className="font-medium">{children}</span>
-      {active && <CheckCircle2 className="w-4 h-4 text-purple-500" />}
+      <MenuCheckMark active={active} className="text-purple-500" />
     </button>
   );
 }

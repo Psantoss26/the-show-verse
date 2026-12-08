@@ -33,7 +33,6 @@ import {
   Film,
   ChevronDown,
   ChevronUp,
-  CheckCircle2,
   ArrowUpDown,
   Grid2X2,
   LayoutGrid,
@@ -49,6 +48,7 @@ import {
   LogOut,
   MonitorPlay,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import LiquidButton from "@/components/LiquidButton";
 import { useHydrationReady } from "@/lib/hooks/useHydrationReady";
 import {
@@ -1433,10 +1433,8 @@ function DropdownMenuItem({ active, onClick, children, progress = null }) {
           esté elegida ni el texto queda pegado al icono. */}
       {progress ? (
         <GroupingProgress progress={progress} ringClassName="h-4 w-4 text-blue-500" />
-      ) : active ? (
-        <CheckCircle2 className="w-4 h-4 shrink-0 text-blue-500" />
       ) : (
-        <span aria-hidden="true" className="w-4 h-4 shrink-0" />
+        <MenuCheckMark active={active} className="text-blue-500" />
       )}
     </button>
   );

@@ -2808,6 +2808,103 @@ body {
   }
 }
 
+/* Marca ✓ de la opción elegida en los desplegables de ajustes y filtros
+   (MenuCheckMark en escritorio, SheetOption en la hoja móvil y los filtros
+   avanzados). Siempre montada: aparece con un fundido y un escalado con un
+   pelín de rebote, y se va con un fundido rápido. Solo opacity y transform
+   del icono (sin cristal debajo que aplanar). */
+.sv-menu-check {
+  display: inline-flex;
+  flex-shrink: 0;
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 120ms ease-out,
+    transform 160ms ease-in;
+}
+
+.sv-menu-check[data-on="true"],
+.sv-sheet-option[aria-pressed="true"] .sv-menu-check {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 160ms ease-out,
+    transform 260ms cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+/* Píldora de la hoja de opciones (SheetOption). El fondo blanco de la elegida
+   es una capa por debajo del contenido que se funde sobre el degradado de
+   cristal (que no se interpola: cambiarlo por `bg-white` lo quitaba de golpe
+   y el blanco llegaba después). El texto cambia de color a la vez. */
+.sv-sheet-option {
+  position: relative;
+  isolation: isolate;
+  /* `scale` (active:scale-* de Tailwind v4) y los colores del degradado (el
+     hover, propiedades registradas que sí se interpolan). */
+  transition:
+    color 200ms ease-out,
+    scale 150ms ease-out,
+    transform 150ms ease-out,
+    --tw-gradient-from 150ms ease-out,
+    --tw-gradient-to 150ms ease-out;
+}
+
+.sv-sheet-option::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.sv-sheet-option[aria-pressed="true"]::before {
+  opacity: 1;
+}
+
+.sv-sheet-option > svg {
+  transition: color 200ms ease-out;
+}
+
+/* Hueco de la ✓: plegado a ancho 0 (y sin el `gap` de la píldora) mientras no
+   está elegida, y se abre a la vez que la marca aparece: la píldora crece y
+   sus vecinas se apartan deslizándose en lugar de saltar. */
+.sv-sheet-option-check {
+  display: grid;
+  grid-template-columns: 0fr;
+  margin-left: -0.375rem;
+  transition:
+    grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sv-sheet-option[aria-pressed="true"] .sv-sheet-option-check {
+  grid-template-columns: 1fr;
+  margin-left: 0;
+}
+
+.sv-sheet-option-check > .sv-menu-check {
+  min-width: 0;
+  width: auto;
+  overflow: clip;
+  overflow-clip-margin: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-menu-check,
+  .sv-menu-check[data-on="true"],
+  .sv-sheet-option[aria-pressed="true"] .sv-menu-check,
+  .sv-sheet-option,
+  .sv-sheet-option::before,
+  .sv-sheet-option > svg,
+  .sv-sheet-option-check {
+    transition: none;
+  }
+}
+
 /* Sección de los filtros avanzados que llega después de abrir el panel
    (LateEnter en AdvancedFilters.jsx): se despliega de alto 0 a su tamaño,
    también el hueco con la sección siguiente (margin de `space-y-5`), y su

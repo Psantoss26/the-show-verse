@@ -18,7 +18,6 @@ import { motion } from "framer-motion";
 import {
   ArrowUpDown,
   Bookmark,
-  CheckCircle2,
   ChevronDown,
   Eye,
   Film,
@@ -34,6 +33,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import { usePageTitle } from "@/lib/hooks/usePageTitle";
 import { deriveSectionLabel } from "@/lib/dashboard/sectionLabel";
 import {
@@ -542,11 +542,7 @@ function DropdownMenuItem({ active, onClick, children }) {
     >
       <span className="font-medium whitespace-nowrap">{children}</span>
       {/* Hueco de la marca siempre reservado: el menú mide lo que su contenido. */}
-      {active ? (
-        <CheckCircle2 className="w-4 h-4 shrink-0 text-amber-400" />
-      ) : (
-        <span aria-hidden="true" className="w-4 h-4 shrink-0" />
-      )}
+      <MenuCheckMark active={active} className="text-amber-400" />
     </button>
   );
 }

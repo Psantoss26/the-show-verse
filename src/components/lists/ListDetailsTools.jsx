@@ -8,7 +8,6 @@ import { LIQUID_GLASS_SURFACE } from "@/lib/ui/liquidGlass";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpDown,
-  CheckCircle2,
   ChevronDown,
   Filter,
   Grid3X3,
@@ -19,6 +18,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import ListPosterCard, {
   PosterRevealGroupContext,
   listPosterGridClass,
@@ -253,7 +253,7 @@ function DropdownMenuItem({ active, onClick, children }) {
       }`}
     >
       <span className="font-medium">{children}</span>
-      {active ? <CheckCircle2 className="h-4 w-4 text-purple-400" /> : null}
+      <MenuCheckMark active={active} className="text-purple-400" />
     </button>
   );
 }

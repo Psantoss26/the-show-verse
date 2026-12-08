@@ -20,9 +20,9 @@ import {
   ArrowUpDown,
   Briefcase,
   Calendar,
-  CheckCircle2,
   ChevronDown,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 
 // Acento: verde en la ficha de un actor; amarillo en las de títulos
@@ -252,11 +252,7 @@ function DropdownMenuItem({ active, onClick, children, count = null }) {
       </span>
       {/* Hueco de la marca siempre reservado (como en Favoritos): el ancho
           del menú no cambia según la opción elegida. */}
-      {active ? (
-        <CheckCircle2 className={`w-4 h-4 shrink-0 ${tone.icon}`} />
-      ) : (
-        <span aria-hidden="true" className="w-4 h-4 shrink-0" />
-      )}
+      <MenuCheckMark active={active} className={tone.icon} />
     </button>
   );
 }

@@ -517,16 +517,21 @@ export function SheetOption({ active, onClick, children, icon: Icon, media = nul
         });
       }
     : undefined;
+  // Encender/apagar es fluido (`.sv-sheet-option`, globals.css): el blanco es
+  // una capa que se funde sobre el cristal (el degradado no se interpola: al
+  // cambiar de fondo desaparecía de golpe y el blanco llegaba después), y la
+  // marca ✓ está siempre montada con su hueco plegado a 0, que se abre a la
+  // vez que ella aparece: la píldora y sus vecinas se deslizan en vez de
+  // saltar 22 px.
+  const hasCheck = !Icon && !trailing;
   return (
     <button
       type="button"
       onClick={handleClick}
       disabled={disabled}
       aria-pressed={shownActive ? "true" : "false"}
-      className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full px-3.5 text-[13px] font-bold transition active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 ${
-        shownActive
-          ? "bg-white text-zinc-950 shadow-lg"
-          : "bg-gradient-to-br from-white/10 to-white/5 text-zinc-200 shadow-lg hover:from-white/15 hover:to-white/10"
+      className={`sv-sheet-option inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full bg-gradient-to-br from-white/10 to-white/5 px-3.5 text-[13px] font-bold shadow-lg active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 ${
+        shownActive ? "text-zinc-950" : "text-zinc-200 hover:from-white/15 hover:to-white/10"
       } ${className}`}
     >
       {Icon ? (
@@ -536,7 +541,13 @@ export function SheetOption({ active, onClick, children, icon: Icon, media = nul
       <span className="min-w-0 truncate">{children}</span>
       {count != null ? <CountBadge tone={shownActive ? "onLight" : "glass"}>{count}</CountBadge> : null}
       {trailing}
-      {shownActive && !Icon && !trailing ? <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" /> : null}
+      {hasCheck ? (
+        <span className="sv-sheet-option-check" aria-hidden="true">
+          <span className="sv-menu-check h-4 w-4">
+            <CheckCircle2 className="h-4 w-4" />
+          </span>
+        </span>
+      ) : null}
     </button>
   );
 }

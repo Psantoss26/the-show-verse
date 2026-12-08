@@ -71,6 +71,7 @@ import {
   Hash,
   Wallet,
 } from "lucide-react";
+import MenuCheckMark from "@/components/ui/MenuCheckMark";
 
 /* =========================
    Helpers & Hooks
@@ -605,11 +606,7 @@ function DropdownItem({ active, onClick, children }) {
         ${active ? "bg-white/10 text-white font-bold" : "text-zinc-300 hover:bg-white/5 hover:text-white"}`}
     >
       <span className="font-medium whitespace-nowrap">{children}</span>
-      {active ? (
-        <CheckCircle2 className="w-4 h-4 shrink-0 text-orange-500" />
-      ) : (
-        <span aria-hidden="true" className="w-4 h-4 shrink-0" />
-      )}
+      <MenuCheckMark active={active} className="text-orange-500" />
     </button>
   );
 }
