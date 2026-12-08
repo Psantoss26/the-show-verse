@@ -296,7 +296,6 @@ export default function AddToListModal(props) {
                   >
                     <Link
                       href={`/lists/${encodeURIComponent(id)}`}
-                      onClick={onClose}
                       aria-label={`Abrir lista ${l?.name || "Sin nombre"}`}
                       className="group/list min-w-0 flex-1 p-4 pr-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white/70"
                     >

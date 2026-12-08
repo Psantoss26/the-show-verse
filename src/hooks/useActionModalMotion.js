@@ -17,6 +17,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { BACK_PANEL_ATTR, takeBackGesture } from "@/lib/navigation/modalBackGesture";
+import { isScreenReveal } from "@/lib/navigation/screenReveal";
 import { ORIGIN_MAX_AGE_MS, buildModalMotion } from "@/lib/ui/actionModalMotion";
 
 // ---- Origen: el último botón pulsado ------------------------------------
@@ -124,6 +125,12 @@ export default function useActionModalMotion(open, { anchor = "center", exitOrig
       if (!open) setPresent(false);
       return undefined;
     }
+
+    // VOLVER ATRÁS a una pantalla que seguía montada (OverlayRouteHost la
+    // oculta en <Activity> y al revelarla React repite este efecto): el modal
+    // ya estaba abierto, así que aparece tal cual, en reposo, sin entrar otra
+    // vez desde el botón.
+    if (open && isScreenReveal()) return undefined;
 
     const plan = buildModalMotion({
       phase: open ? "enter" : "exit",

@@ -1315,10 +1315,11 @@ export default function TraktEpisodesWatchedModal({
   const openEpisodeDetails = useCallback(
     (sn, en) => {
       if (!tmdbId || mediaType !== "tv") return;
-      onClose?.();
+      // Sin cerrar el modal: la pantalla de la ficha sigue montada (oculta) y
+      // al volver atrás aparece con el modal abierto, como se dejó.
       router.push(`/details/tv/${tmdbId}/season/${sn}/episode/${en}`);
     },
-    [router, tmdbId, mediaType, onClose],
+    [router, tmdbId, mediaType],
   );
 
   if (!actionMotion.present) return null;

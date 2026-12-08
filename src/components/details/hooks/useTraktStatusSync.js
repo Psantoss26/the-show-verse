@@ -13,6 +13,7 @@
 // Los setters y refs que llegan son estables: no entran en las dependencias.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { isScreenReveal } from "@/lib/navigation/screenReveal";
 import { hasMeaningfulTraktSnapshot } from "@/lib/details/traktStatus";
 import {
   hasUsableInitialTraktState,
@@ -116,8 +117,14 @@ export function useTraktStatusSync({
     setFavorite(!!nextTrakt.favorite);
     setWatchlist(!!nextTrakt.inWatchlist);
     setUserRating(typeof nextTrakt.rating === "number" ? nextTrakt.rating : null);
-    setTraktWatchedOpen(false);
-    setTraktEpisodesOpen(false);
+    // Al VOLVER ATRÁS a la ficha (pantalla revelada, ver screenReveal) este
+    // efecto se repite con el mismo título: los modales que se dejaron
+    // abiertos al navegar (p. ej. del de episodios vistos a un episodio)
+    // siguen abiertos.
+    if (!isScreenReveal()) {
+      setTraktWatchedOpen(false);
+      setTraktEpisodesOpen(false);
+    }
     setEpisodeBusyKey("");
     setTraktBusy("");
     setActionStateReady(hasInitialActionState || hydratedStatus || hydratedShowWatched);
