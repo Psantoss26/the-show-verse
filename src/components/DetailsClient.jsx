@@ -57,7 +57,7 @@ import "swiper/swiper-bundle.css";
 import StreamingProviderLogo from "@/components/details/StreamingProviderLogo";
 
 // -- Animaciones con Framer Motion --
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 
 // -- Componentes internos del proyecto --
 import {
@@ -282,6 +282,8 @@ import { useTraktHistoryActions } from "@/components/details/hooks/useTraktHisto
 import { useTraktStatusSync } from "@/components/details/hooks/useTraktStatusSync";
 import { useTraktScoreboard } from "@/components/details/hooks/useTraktScoreboard";
 import { useTraktUsername } from "@/components/details/hooks/useTraktUsername";
+import { usePosterFloat } from "@/components/details/hooks/usePosterFloat";
+import { POSTER_OVERSCAN } from "@/lib/details/posterFloat";
 import ListCountPills from "@/components/lists/ListCountPills";
 
 // ---------------------------------------------------------------------------
@@ -4267,22 +4269,12 @@ export default function DetailsClient({
   const posterChromeReady =
     remoteArtworkChecked || Boolean(posterLowUrl);
 
-  // ====== Poster 3D Tilt / Shine ======
-  const posterWrapRef = useRef(null);
-  const posterCardRef = useRef(null);
-  const posterShineRef = useRef(null);
-  const posterRafRef = useRef(0);
-  const prefersReducedMotion = useReducedMotion();
-  const [poster3dEnabled, setPoster3dEnabled] = useState(false);
-  const posterTiltRef = useRef(null); // El recuadro completo que se inclina
-  const posterAnimRafRef = useRef(0); // Un solo rAF
-  const posterTargetRef = useRef({ rx: 0, ry: 0, s: 1 });
-  const posterStateRef = useRef({ rx: 0, ry: 0, s: 1 });
-  const posterLastInputRef = useRef(0);
-
-  const POSTER_MAX = 12; // grados
-  const POSTER_SCALE = 1.06; // escala al hover
-  const POSTER_OVERSCAN = 1.02; // Minimo para no perder nitidez
+  // ====== Portada: flotación 3D en escritorio ======
+  const {
+    tiltRef: posterTiltRef,
+    poster3dEnabled,
+    prefersReducedMotion,
+  } = usePosterFloat({ isMobileViewport, restartKey: displayPosterPath });
   // Capas de portada de ESCRITORIO (ver el render): mismo overscan que la
   // cadena de imágenes, para que la inclinación 3D no enseñe bordes.
   const desktopCoverLayers = posterModeHydrated && !isMobileViewport;
@@ -4290,132 +4282,10 @@ export default function DetailsClient({
     () => ({ transform: `scale(${POSTER_OVERSCAN})` }),
     [],
   );
-  const IDLE_DELAY = 220; // ms sin interacción => idle
-
   // LOW y HIGH comparten encuadre durante el fundido; el movimiento lo lleva
   // el marco para no superponer dos zooms al llegar la imagen original.
   const posterLowEntranceScale = POSTER_OVERSCAN;
   const posterHighEntranceScale = POSTER_OVERSCAN;
-
-  // Overscan
-  const posterImgOverscan = poster3dEnabled ? 1.12 : 1;
-
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setPoster3dEnabled(false);
-      return;
-    }
-
-    if (typeof window === "undefined") return;
-
-    // `(hover: hover) and (pointer: fine)` por sí solo detecta "hay ratón", no
-    // "es un dispositivo de escritorio": en el drawer lateral embebido
-    // (`/embed/details/...` dentro de un `<iframe>`) el viewport es estrecho
-    // como el de un móvil, pero el navegador SIGUE teniendo ratón, así que el
-    // media query daba `true` y el póster/logo quedaban inclinándose y
-    // flotando solos -- un efecto que en un móvil táctil real nunca ocurre
-    // (ahí `hover: hover` no matchea). Con `isMobileViewport` se replica el
-    // mismo criterio que ya usa `pointerCardHoverEnabled` para el resto de
-    // tarjetas: el hero se queda fijo y estático siempre que el viewport sea
-    // de tipo móvil, tenga ratón o no.
-    const media = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const update = () => setPoster3dEnabled(media.matches && !isMobileViewport);
-
-    update();
-    media.addEventListener?.("change", update);
-    return () => media.removeEventListener?.("change", update);
-  }, [prefersReducedMotion, isMobileViewport]);
-
-  const setPosterTargetFromPointer = useCallback(
-    (clientX, clientY) => {
-      if (!poster3dEnabled) return;
-
-      const wrapper = posterWrapRef.current;
-      if (!wrapper) return;
-
-      const rect = wrapper.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-
-      const x = clientX - rect.left;
-      const y = clientY - rect.top;
-
-      const cx = rect.width / 2;
-      const cy = rect.height / 2;
-
-      const rx = ((y - cy) / cy) * -POSTER_MAX;
-      const ry = ((x - cx) / cx) * POSTER_MAX;
-
-      posterTargetRef.current = { rx, ry, s: POSTER_SCALE };
-      posterLastInputRef.current =
-        typeof performance !== "undefined" ? performance.now() : Date.now();
-    },
-    [poster3dEnabled],
-  );
-
-  const resetPosterTarget = useCallback(() => {
-    posterTargetRef.current = { rx: 0, ry: 0, s: 1 };
-    posterLastInputRef.current =
-      typeof performance !== "undefined" ? performance.now() : Date.now();
-  }, []);
-
-  // Animacion 3D continua: idle automático cuando no hay interacción
-  useEffect(() => {
-    if (!poster3dEnabled) {
-      posterStateRef.current = { rx: 0, ry: 0, s: 1 };
-      if (posterTiltRef.current) posterTiltRef.current.style.transform = "none";
-      return;
-    }
-
-    const el = posterTiltRef.current;
-    if (!el) return;
-
-    let mounted = true;
-    let startedAt = null;
-    let previousTime = null;
-
-    const loop = (t) => {
-      if (!mounted) return;
-
-      const now =
-        t ??
-        (typeof performance !== "undefined" ? performance.now() : Date.now());
-      // ÚNICA animación: flotación 3D continua. No se inclina siguiendo al
-      // puntero (eso dejaba la portada "clavada" en un ángulo fijo al parar el
-      // ratón). Los clics los recibe la capa FIJA (fuera del marco).
-      startedAt ??= now;
-      const seconds = (now - startedAt) / 1000;
-      const delta = previousTime === null ? 0 : Math.min(now - previousTime, 50);
-      previousTime = now;
-      // Ease into the float without an arbitrary initial angle or a sudden zoom.
-      const progress = Math.min(seconds / 0.8, 1);
-      const strength = progress * progress * (3 - 2 * progress);
-      const target = {
-        rx: Math.sin(seconds * 1.05) * 5.5 * strength,
-        ry: Math.sin(seconds * 0.9) * 8.5 * strength,
-        s: 1 + (1.03 - 1 + Math.sin(seconds * 1.6) * 0.01) * strength,
-      };
-      const cur = posterStateRef.current;
-      const easing = 1 - Math.exp(-delta / 110);
-      cur.rx += (target.rx - cur.rx) * easing;
-      cur.ry += (target.ry - cur.ry) * easing;
-      cur.s += (target.s - cur.s) * easing;
-
-      el.style.transform =
-        `translateZ(0px) rotateX(${cur.rx.toFixed(3)}deg) rotateY(${cur.ry.toFixed(3)}deg) ` +
-        `scale3d(${cur.s.toFixed(4)}, ${cur.s.toFixed(4)}, ${cur.s.toFixed(4)})`;
-
-      posterAnimRafRef.current = requestAnimationFrame(loop);
-    };
-
-    posterAnimRafRef.current = requestAnimationFrame(loop);
-
-    return () => {
-      mounted = false;
-      if (posterAnimRafRef.current)
-        cancelAnimationFrame(posterAnimRafRef.current);
-      posterAnimRafRef.current = 0;
-    };
-  }, [poster3dEnabled, displayPosterPath]);
 
   const isDataLoading =
     (!!session && accountStatesLoading) ||
@@ -5298,14 +5168,7 @@ export default function DetailsClient({
                   "Ver en <plataforma>" tampoco debe aparecer, igual que en un
                   móvil táctil real. */}
               <div
-                ref={posterWrapRef}
-                onPointerMove={(e) =>
-                  setPosterTargetFromPointer(e.clientX, e.clientY)
-                }
-                onPointerLeave={() => {
-                  resetPosterTarget();
-                  setIsPosterHovered(false);
-                }}
+                onPointerLeave={() => setIsPosterHovered(false)}
                 // Solo ratón en escritorio, el único sitio donde se pintan las
                 // flechas que dependen de este estado. En móvil el dedo que
                 // empieza a deslizar sobre la portada disparaba enter/leave y
@@ -5319,7 +5182,6 @@ export default function DetailsClient({
                 onPointerDown={(e) => {
                   // mejora tactil (evita pérdidas de tracking)
                   e.currentTarget.setPointerCapture?.(e.pointerId);
-                  setPosterTargetFromPointer(e.clientX, e.clientY);
                 }}
                 className={`relative ${pointerCardHoverEnabled ? "group/still" : ""}`}
                 style={{

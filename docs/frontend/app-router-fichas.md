@@ -60,6 +60,8 @@ Acciones del historial de Trakt: `components/details/hooks/useTraktHistoryAction
 
 Sincronización del estado de Trakt: `components/details/hooks/useTraktStatusSync` reinicia `trakt` y los episodios vistos al cambiar de título y los rellena con la copia de `localStorage` (estado del título y, en series, episodios vistos por temporada), que vuelve a guardar en cada cambio y borra cuando se sabe que no hay sesión. La primera carga va en segundo plano si ya había algo que pintar (del servidor o de la copia) y, en ese caso, el resto de sincronizaciones esperan 2,5 s. Al volver a la pestaña, a la ventana o a la página con el botón atrás se fuerza otra consulta (como mucho una cada 2,5 s), y en series se reintenta a los 0,9 y 2,2 s si la sesión de Trakt aún no estaba lista. También abre el historial (películas, sin esperar si ya hay estado) o los episodios vistos (series), y manda a `/login` si no hay sesión. Los cálculos están en `lib/details/traktStatusCache.js` con tests: lectura y escritura de la copia, si hay estado inicial usable y cuándo reintentar en series.
 
+Flotación de la portada: `components/details/hooks/usePosterFloat` hace oscilar en 3D el marco de la portada del hero solo en escritorio con ratón (`(hover: hover) and (pointer: fine)` y sin `isMobileViewport`, para que el drawer embebido no flote) y sin «reducir movimiento». El bucle de `requestAnimationFrame` escribe el `transform` directamente en el marco, sin estado de React, y se reinicia al cambiar de portada volviendo a recta con suavidad. La portada no sigue al puntero. Cada fotograma y el overscan de las capas (`POSTER_OVERSCAN`) están en `lib/details/posterFloat.js` con tests.
+
 ## Relacionado
 - [[app-router-pages]]
 - [[Features]]

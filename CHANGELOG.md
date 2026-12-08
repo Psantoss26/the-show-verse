@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha de película o serie (sin cambios visibles): la flotación 3D de la portada en escritorio sale de la ficha a un hook propio, y se quita el código que seguía al puntero sobre la portada, que ya no tenía efecto. → [Fichas en el App Router](docs/frontend/app-router-fichas.md)
 - Desplegables de ajustes, filtros y filtros avanzados: al elegir una opción, su fondo y la ✓ de la derecha aparecen y se van con una transición suave en lugar de saltar, en escritorio y en el móvil (también en la app de Android); en el móvil la píldora elegida crece sin empujar de golpe a las de al lado. → [Filtros de las páginas de usuario](docs/features/paginas-de-usuario-filtros.md)
 - App de Android y pantallas táctiles: el gesto o botón de atrás con el desplegable de notificaciones abierto lo cierra sin cambiar de página, como en los modales de la ficha. → [Notificaciones](docs/integrations/push-notifications.md)
 - Ficha: al ir a un episodio o a una lista desde los modales de valoraciones por episodio, episodios vistos o añadir a lista, y volver atrás, el modal sigue abierto como estaba, sin volver a animarse. → [Fichas en el App Router](docs/frontend/app-router-fichas.md)
