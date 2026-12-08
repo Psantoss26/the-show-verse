@@ -8,7 +8,7 @@ Explorador de películas y series con filtros avanzados, sobre el catálogo de T
 
 ## Página
 
-- `/discover` (`src/app/discover/page.jsx` → `src/components/DiscoverClient.jsx`).
+- `/discover` (`src/app/discover/page.jsx` → `src/components/discover/DiscoverClient.jsx`).
 - Al pulsar una tarjeta se abre la ficha rápida (`DetailModal`) como panel lateral
   desde la derecha, igual que en Favoritos (`DetailModalProvider placement="right"`).
 

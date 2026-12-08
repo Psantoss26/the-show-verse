@@ -1,4 +1,4 @@
-// /src/components/FeaturedHero.jsx
+// /src/components/dashboard/FeaturedHero.jsx
 "use client";
 
 import {
@@ -20,7 +20,7 @@ import {
   ChevronRight,
   ChevronDown,
 } from "lucide-react";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import { VideoModal } from "@/components/details/lazyDetailsModals";
 import HeroSoundtrackPlayer from "@/components/dashboard/HeroSoundtrackPlayer";
 import EpisodeRatingsModal from "@/components/details/EpisodeRatingsModal";

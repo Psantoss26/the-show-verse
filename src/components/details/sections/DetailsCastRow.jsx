@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { SwiperSlide } from "swiper/react";
 import { Users } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
 import { detailsRowImageLoading } from "@/lib/tmdb/imageSrcSet";

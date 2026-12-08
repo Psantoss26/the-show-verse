@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Layers, MonitorPlay, Pencil, Play } from "lucide-react";
-import BaseLiquidButton from "@/components/LiquidButton";
-import StarRating from "@/components/StarRating";
+import BaseLiquidButton from "@/components/ui/LiquidButton";
+import StarRating from "@/components/ui/StarRating";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { isSubrouteHref, navigateSubrouteHolding } from "@/lib/navigation/subrouteHoldTransition";
 import { prefetchSubrouteFull } from "@/lib/navigation/useWarmSubrouteNeighbors";

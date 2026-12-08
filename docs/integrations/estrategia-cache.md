@@ -83,7 +83,7 @@ Cómo funciona:
 Archivos principales:
 - `src/app/details/[type]/[id]/page.jsx`
 - `src/app/details/tv/[id]/page.jsx`
-- `src/components/DetailsClient.jsx`
+- `src/components/details/DetailsClient.jsx`
 - `src/lib/trakt/scoreboardCached.js`
 - `src/lib/trakt/scoreboard.js`
 - `src/app/api/scoreboard/public/route.js`
@@ -162,8 +162,8 @@ Archivos principales:
 - `src/app/details/tv/[id]/season/[season]/page.jsx`
 - `src/app/details/tv/[id]/season/[season]/episode/[episode]/page.jsx`
 - `src/lib/api/ratingsCached.js`
-- `src/components/SeasonDetailsClient.jsx`
-- `src/components/EpisodeDetailsClient.jsx`
+- `src/components/details/SeasonDetailsClient.jsx`
+- `src/components/details/EpisodeDetailsClient.jsx`
 
 Cómo funciona:
 - Las páginas de temporada y episodio usan `revalidate = 3600`.
@@ -250,7 +250,7 @@ Capas:
 ## 8. Discover, Lists, Calendar e Historial
 
 Archivos principales:
-- `src/components/DiscoverClient.jsx`
+- `src/components/discover/DiscoverClient.jsx`
 - `src/app/lists/page.jsx` (servidor) y `src/app/lists/ListsClient.jsx`
 - `src/app/calendar/page.jsx`
 - `src/app/history/HistoryClient.jsx`

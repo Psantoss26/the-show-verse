@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const navbarPath = new URL("../../components/Navbar.jsx", import.meta.url);
+const navbarPath = new URL("../../components/navigation/Navbar.jsx", import.meta.url);
 
 // Recorta el JSX del panel desplegable de Perfil.
 function profileDropdownBlock(navbar) {

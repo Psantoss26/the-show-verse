@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
 const detailsClient = readFileSync(
-  new URL("../../components/DetailsClient.jsx", import.meta.url),
+  new URL("../../components/details/DetailsClient.jsx", import.meta.url),
   "utf8",
 );
 // Filas de tarjetas de la ficha que viven fuera de DetailsClient (Reparto,
@@ -87,11 +87,11 @@ test("los iconos centrales de vídeo y música no dibujan aros", () => {
 
 test("reparto e invitados del episodio y episodios de la temporada: el hover de la ficha, sin contorno", () => {
   const episodeClient = readFileSync(
-    new URL("../../components/EpisodeDetailsClient.jsx", import.meta.url),
+    new URL("../../components/details/EpisodeDetailsClient.jsx", import.meta.url),
     "utf8",
   );
   const seasonClient = readFileSync(
-    new URL("../../components/SeasonDetailsClient.jsx", import.meta.url),
+    new URL("../../components/details/SeasonDetailsClient.jsx", import.meta.url),
     "utf8",
   );
   for (const source of [episodeClient, seasonClient]) {

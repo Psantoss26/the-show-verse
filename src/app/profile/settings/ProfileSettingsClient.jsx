@@ -1,10 +1,10 @@
 "use client";
 
 import SectionEyebrow from "@/components/ui/SectionEyebrow";
-import OnlineOnlyForm from "@/components/OnlineOnlyForm";
+import OnlineOnlyForm from "@/components/pwa/OnlineOnlyForm";
 import Link from "next/link";
 import { useServerOnline } from "@/context/ServerStatusContext";
-import OfflineStorageStatus from "@/components/OfflineStorageStatus";
+import OfflineStorageStatus from "@/components/pwa/OfflineStorageStatus";
 import AccountDangerZone from "@/components/settings/AccountDangerZone";
 import useFitViewportPage from "@/hooks/useFitViewportPage";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";

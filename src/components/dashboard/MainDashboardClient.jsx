@@ -1,4 +1,4 @@
-// /src/components/MainDashboardClient.jsx
+// /src/components/dashboard/MainDashboardClient.jsx
 "use client";
 
 import SectionEyebrow from "@/components/ui/SectionEyebrow";
@@ -40,7 +40,7 @@ import Link from "next/link";
 import NextImage from "next/image";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import PosterImage from "@/components/dashboard/DashboardPosterImage";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import {
   Play,
   X,
@@ -88,9 +88,9 @@ import DetailActionsRow from "@/components/details/DetailActionsRow";
 import DetailsMetaGenresRow from "@/components/details/DetailsMetaGenresRow";
 import { DetailsRatingsBadges } from "@/components/details/DetailsScoreboardPanel";
 import EpisodeRatingsModal from "@/components/details/EpisodeRatingsModal";
-import FeaturedHero from "@/components/FeaturedHero";
-import ContinueWatchingSection from "@/components/ContinueWatchingSection";
-import DashboardCalendarSection from "@/components/DashboardCalendarSection";
+import FeaturedHero from "@/components/dashboard/FeaturedHero";
+import ContinueWatchingSection from "@/components/dashboard/ContinueWatchingSection";
+import DashboardCalendarSection from "@/components/dashboard/DashboardCalendarSection";
 import DashboardBackdropRow from "@/components/dashboard/DashboardBackdropRow";
 import { useCardArtworkState } from "@/lib/hooks/useOwnCardPoster";
 import {

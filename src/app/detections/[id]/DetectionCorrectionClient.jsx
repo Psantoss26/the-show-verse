@@ -26,7 +26,7 @@ import {
   X,
 } from "lucide-react";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { useAuth } from "@/context/AuthContext";
 import { notifyDetectionCorrected } from "@/lib/android/appBridge";
 import { searchProgressTitles } from "@/lib/api/progressClient";

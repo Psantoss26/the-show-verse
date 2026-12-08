@@ -61,7 +61,7 @@ import {
   Users,
 } from "lucide-react";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
 import CommentLikeButton from "@/components/community/CommentLikeButton";
 import PosterStack from "@/components/details/PosterStack";
@@ -72,7 +72,7 @@ import { buildCastDataForUI } from "@/lib/details/cast";
 import DetailsSectionSheets, { openSectionSheet } from "@/components/details/sectionSheet/DetailsSectionSheets";
 import { createValueStore } from "@/lib/details/valueStore";
 import { buildArtworkSheetTabs } from "@/lib/details/artworkSheetTabs";
-import CardPosterImage from "@/components/CardPosterImage";
+import CardPosterImage from "@/components/ui/CardPosterImage";
 import { tmdbSrcSet } from "@/lib/tmdb/imageSrcSet";
 import {
   LIQUID_GLASS_BAR,
@@ -84,7 +84,7 @@ import { traktGetComments, traktGetLists } from "@/lib/api/traktClient";
 import { stripHtml, formatDateTimeEs } from "@/lib/details/formatters";
 import { useOwnArtwork } from "@/lib/hooks/useOwnCardPoster";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
-import DetailsSectionMenu from "@/components/DetailsSectionMenu";
+import DetailsSectionMenu from "@/components/details/DetailsSectionMenu";
 import DetailsArrowCarousel, {
   SwiperSlide,
 } from "@/components/details/DetailsArrowCarousel";

@@ -8,7 +8,7 @@ const modalPath = new URL(
 );
 // Las listas propias de la ficha viven en su hook; DetailsClient solo pasa sus
 // props a <AddToListModal>.
-const detailsPath = new URL("../../components/DetailsClient.jsx", import.meta.url);
+const detailsPath = new URL("../../components/details/DetailsClient.jsx", import.meta.url);
 const listsHookPath = new URL(
   "../../components/details/hooks/useDetailsUserLists.js",
   import.meta.url,

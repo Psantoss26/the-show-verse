@@ -1,4 +1,4 @@
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 
 // Los logos proceden de proveedores distintos (TMDb, JustWatch y Plex) y no
 // todos comparten la misma proporción interna. Esta celda fija su huella visual

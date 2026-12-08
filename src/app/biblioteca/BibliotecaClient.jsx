@@ -2,7 +2,7 @@
 
 
 import { getPlexLink } from "@/lib/streaming/plexLinks";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import GroupScoreStats from "@/components/ui/GroupScoreStats";
 import useGroupScoresOnDemand from "@/hooks/useGroupScoresOnDemand";
 import { getScoreItemKey, readScoreCache } from "@/lib/userLists/listScoreCache";
@@ -38,7 +38,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import { useAuth } from "@/context/AuthContext";
 import { useTranslation } from "@/lib/i18n";
 import {

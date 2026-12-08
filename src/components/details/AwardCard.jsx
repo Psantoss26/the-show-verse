@@ -10,7 +10,7 @@
 // la primera corrección a una etiqueta o a un color dejaría las dos superficies
 // distintas.
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 
 function awardResultLabel(result) {
   if (result === "winner") return "Ganador";

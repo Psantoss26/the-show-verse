@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const logoUrl = new URL("./StreamingProviderLogo.jsx", import.meta.url);
-const detailsUrl = new URL("../DetailsClient.jsx", import.meta.url);
+const detailsUrl = new URL("./DetailsClient.jsx", import.meta.url);
 const modalUrl = new URL("../dashboard/DetailModal.jsx", import.meta.url);
 
 test("las plataformas de la ficha y del modal usan una celda visual única", async () => {

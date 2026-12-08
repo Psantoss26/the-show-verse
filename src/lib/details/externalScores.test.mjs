@@ -54,7 +54,7 @@ test("el reset deja intactos los premios detallados", () => {
 });
 
 test("la ficha usa el hook de notas externas", async () => {
-  const src = await readFile(new URL("../../components/DetailsClient.jsx", import.meta.url), "utf8");
+  const src = await readFile(new URL("../../components/details/DetailsClient.jsx", import.meta.url), "utf8");
   assert.match(src, /useExternalScores\(\{/);
   assert.doesNotMatch(src, /fetchOmdbByImdb/);
   assert.doesNotMatch(src, /fetchTmdbAwards/);

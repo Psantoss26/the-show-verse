@@ -6,8 +6,8 @@ import { LIQUID_GLASS_DETAIL_SURFACE } from "@/lib/ui/liquidGlass";
 import DashboardPreviewGlass from "@/components/dashboard/DashboardPreviewGlass";
 import RowNavGlass from "@/components/dashboard/RowNavGlass";
 
-import OptimizedImage from "@/components/OptimizedImage";
-import FeaturedHero from "@/components/FeaturedHero";
+import OptimizedImage from "@/components/ui/OptimizedImage";
+import FeaturedHero from "@/components/dashboard/FeaturedHero";
 import { useRef, useEffect, useMemo, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import RowEdgeFade from "@/components/ui/RowEdgeFade";
@@ -60,7 +60,7 @@ import { useEngineRows } from "@/components/dashboard/useEngineRows";
 // FUENTE ÚNICA con Inicio: misma fila póster + preview al hover (Row) y fila
 // backdrop, más el provider del modal rápido. Reutilizamos los componentes de
 // MainDashboard para que el diseño sea idéntico.
-import { Row as SharedRow } from "@/components/MainDashboardClient";
+import { Row as SharedRow } from "@/components/dashboard/MainDashboardClient";
 import DashboardBackdropRow, {
   BackdropPreviewCard,
 } from "@/components/dashboard/DashboardBackdropRow";
@@ -82,7 +82,7 @@ import DashboardRankNumber from "@/components/dashboard/DashboardRankNumber";
 import { fetchOmdbByImdb } from "@/lib/api/omdb";
 import { fetchImdbRatingByImdb } from "@/lib/api/imdbRatings";
 import { formatDashboardAwards } from "@/lib/details/awardsText";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import {
   getCachedTrailerAspect,
   getTrailerContentAspect,

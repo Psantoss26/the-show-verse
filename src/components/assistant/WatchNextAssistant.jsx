@@ -34,7 +34,7 @@ import {
   Trash2,
   Zap,
 } from "lucide-react";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import PosterTile from "@/components/social/PosterTile";
 import { TitleRow } from "@/components/details/sectionSheet/SectionSheetRows";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";

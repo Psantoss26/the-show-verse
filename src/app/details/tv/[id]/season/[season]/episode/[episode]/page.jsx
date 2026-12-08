@@ -1,4 +1,4 @@
-import EpisodeDetailsClient from "@/components/EpisodeDetailsClient";
+import EpisodeDetailsClient from "@/components/details/EpisodeDetailsClient";
 import { getShareData, shareMetadata } from "@/lib/share/shareMeta";
 import { pickEpisodeBackdrop, pickEpisodeHeroStills } from "@/lib/details/episodeHeroStills";
 

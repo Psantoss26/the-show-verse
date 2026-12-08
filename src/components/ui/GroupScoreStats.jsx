@@ -40,7 +40,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Plus, RotateCw, Star } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { ProgressRing } from "@/components/ui/GroupingProgress";
 
 const SOURCES = {

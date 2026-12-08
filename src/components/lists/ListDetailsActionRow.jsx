@@ -1,7 +1,7 @@
 "use client";
 
 import { useServerOnline } from "@/context/ServerStatusContext";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import {
   DETAIL_ACTION_DESKTOP_SIZE_CLASS,
   DETAIL_ACTION_ITEM_SIZING_CLASS,

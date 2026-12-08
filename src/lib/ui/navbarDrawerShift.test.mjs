@@ -52,7 +52,7 @@ test('el provider publica el ancho del drawer en una regla para el navbar', asyn
 })
 
 test('el navbar publica el hueco libre como tope', async () => {
-  const navbar = await read('../../components/Navbar.jsx')
+  const navbar = await read('../../components/navigation/Navbar.jsx')
 
   assert.match(navbar, new RegExp(`"${MAX_VAR}"`))
   // En <html>, no en el header: la ficha de teléfono acoplada del drawer
@@ -96,7 +96,7 @@ test('el arrastre del tirador desactiva la transición', async () => {
 
 test("en tablet la barra INFERIOR también se aparta del drawer", async () => {
   const [navbar, css] = await Promise.all([
-    read("../../components/Navbar.jsx"),
+    read("../../components/navigation/Navbar.jsx"),
     read("../../app/globals.css"),
   ])
 

@@ -10,7 +10,7 @@ import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { isServerReachable } from "@/lib/offline/client";
 import { motion, useReducedMotion } from "framer-motion";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
 import { useAuth } from "@/context/AuthContext";
 import PosterTile from "@/components/social/PosterTile";

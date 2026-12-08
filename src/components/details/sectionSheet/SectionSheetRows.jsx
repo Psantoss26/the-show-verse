@@ -6,7 +6,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ImageOff, ListVideo, Music2, Play, ThumbsUp, User } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
 import { getSoundtrackSourceBadge } from "@/lib/details/soundtrackSource";
 import { videoThumbUrl, videoTypeLabel } from "@/lib/details/videos";

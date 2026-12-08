@@ -18,9 +18,9 @@ test("solo las rutas de temporada y episodio publican anterior/siguiente", () =>
 
 test("temporadas y episodios publican los destinos de sus flechas y el gesto global los usa", async () => {
   const [season, episode, navigation] = await Promise.all([
-    readFile(new URL("../../components/SeasonDetailsClient.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../../components/EpisodeDetailsClient.jsx", import.meta.url), "utf8"),
-    readFile(new URL("../../components/MobileUserPageSwipeNavigation.jsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/details/SeasonDetailsClient.jsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/details/EpisodeDetailsClient.jsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/navigation/MobileUserPageSwipeNavigation.jsx", import.meta.url), "utf8"),
   ]);
 
   assert.match(

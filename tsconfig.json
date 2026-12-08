@@ -35,7 +35,7 @@
     ".next/types/**/*.ts",
     "src/app/search/page.jsx",
     "src/app/page.jsx",
-    "src/components/Navbar.jsx",
+    "src/components/navigation/Navbar.jsx",
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [

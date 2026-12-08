@@ -37,7 +37,7 @@ import {
 } from "@/components/details/DetailAtoms";
 import AwardsPanel from "@/components/details/AwardsPanel";
 import { translateGenre } from "@/lib/details/formatters";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { PlexAvailabilityDot } from "@/components/details/StreamingProviderLogo";
 import { ExternalLinkButton } from "@/components/details/DetailHeaderBits";
 import { getStatusLabel } from "@/components/details/DetailsMetaGenresRow";

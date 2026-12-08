@@ -4,7 +4,7 @@ import test from "node:test";
 
 test("el buscador móvil aplica el mismo velo difuminado que los modales de ficha", async () => {
   const navbar = await readFile(
-    new URL("../../components/Navbar.jsx", import.meta.url),
+    new URL("../../components/navigation/Navbar.jsx", import.meta.url),
     "utf8",
   );
   const mobileSearch = navbar.slice(

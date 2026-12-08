@@ -5,9 +5,9 @@ import { loadProfileCharts } from "@/lib/profile/loadProfileCharts";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
-import DetailsSectionMenu from "@/components/DetailsSectionMenu";
+import DetailsSectionMenu from "@/components/details/DetailsSectionMenu";
 import {
   Children,
   useRef,
@@ -52,7 +52,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, FreeMode } from "swiper/modules";
 import "swiper/swiper-bundle.css";
 
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from "@/lib/offline/useOfflineRouter";

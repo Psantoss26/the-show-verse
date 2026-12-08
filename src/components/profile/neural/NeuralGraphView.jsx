@@ -27,7 +27,7 @@ import {
   Tv,
   X,
 } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
 import { ProfileMenuDropdown } from "@/app/u/[username]/ProfileSection";

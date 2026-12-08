@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
-import ActorDetails from "@/components/ActorDetails";
+import ActorDetails from "@/components/person/ActorDetails";
 import { getActorDetailsFull, getActorKnownFor } from "@/lib/api/tmdb";
 import { buildActorCollageTitles } from "@/lib/actor/collageTitles";
 import { getActorCollagePosters } from "@/lib/tmdb/actorCollagePosters";

@@ -21,7 +21,7 @@ import { prefetchDetailsMobileHero } from "../details/mobileHeroPrediction.js";
 const IDLE_TIMEOUT_MS = 4000;
 let chunksWarmed = false;
 
-const loadDetailsPage = () => import("@/components/DetailsPageLoader");
+const loadDetailsPage = () => import("@/components/details/DetailsPageLoader");
 
 export function warmDetailsChunks() {
   if (chunksWarmed || typeof window === "undefined") return () => {};

@@ -583,7 +583,7 @@ sirven por [`src/app/api/dashboard/sections/[section]/route.js`](../../src/app/a
 | --------------------------------------------- | ---------------------------------------- |
 | `app/api/dashboard/[surface]/route.js`        | Proxy al backend (auth opcional)         |
 | `components/dashboard/useEngineRows.js`       | Hook + `toTmdbShape`                      |
-| `components/MainDashboardClient.jsx`          | Inicio + componente `Row` (hover+flechas)|
+| `components/dashboard/MainDashboardClient.jsx`          | Inicio + componente `Row` (hover+flechas)|
 | `app/movies/MoviesPageClient.jsx`             | Superficie `movies`                      |
 | `app/series/SeriesPageClient.jsx`             | Superficie `series`                      |
 | `app/api/dashboard/sections/[section]/route.js`| "Ver todo" (⚠️ aún con Trakt)           |

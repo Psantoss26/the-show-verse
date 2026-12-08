@@ -20,14 +20,14 @@ test("DetailsClient waits for client readiness before starting entry animations"
   assert.match(source, /ref=\{heroScoreboardRef\}/);
   assert.match(source, /window\.addEventListener\("scroll", scheduleActions, \{ passive: true \}\)/);
   assert.match(source, /window\.requestAnimationFrame\(\(\) => \{\s*frame = 0;\s*syncActions\(\);/);
-  const hero = await readFile(new URL("./details/MobileDetailsHero.jsx", import.meta.url), "utf8");
+  const hero = await readFile(new URL("./MobileDetailsHero.jsx", import.meta.url), "utf8");
   assert.match(hero, /const revealLine = readBottomNavTop\(\)/);
   assert.match(hero, /trigger\.getBoundingClientRect\(\)\.top <= revealLine/);
   assert.match(hero, /window\.addEventListener\('scroll', scheduleSync, \{ passive: true \}\)/);
   assert.match(hero, /el\.setAttribute\(MOBILE_REVEAL_ATTR, value\)/);
   assert.doesNotMatch(source, /max-sm:delay-\[70ms\]/);
   // El título del hero vive en details/hero/DetailsHeroTitle.
-  const heroTitle = await readFile(new URL("./details/hero/DetailsHeroTitle.jsx", import.meta.url), "utf8");
+  const heroTitle = await readFile(new URL("./hero/DetailsHeroTitle.jsx", import.meta.url), "utf8");
   assert.match(source, /<DetailsHeroTitle>/);
   assert.match(heroTitle, /function DetailsHeroTitle\(\{ children \}\)/);
   assert.match(heroTitle, /const nextIsCompact = availableWidth > 0 && naturalWidth > availableWidth/);

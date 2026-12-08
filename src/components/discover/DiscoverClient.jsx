@@ -1,7 +1,7 @@
 "use client";
 
 
-// /src/components/DiscoverClient.jsx
+// /src/components/discover/DiscoverClient.jsx
 // Descubrir: misma disposición que Favoritos (fondo de manchas del color de la
 // página, cabecera con tres tarjetas, barra fijada con buscador y filtros
 // rápidos, modos de vista e imagen). Los filtros avanzados van en una hoja
@@ -10,7 +10,7 @@
 
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { TitleRow } from "@/components/details/sectionSheet/SectionSheetRows";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";

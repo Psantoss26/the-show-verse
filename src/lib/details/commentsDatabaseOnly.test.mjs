@@ -3,10 +3,10 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const paths = {
-  client: new URL("../../components/DetailsClient.jsx", import.meta.url),
+  client: new URL("../../components/details/DetailsClient.jsx", import.meta.url),
   // Publicar/editar/borrar comentarios vive en el hook de la comunidad de Trakt.
   community: new URL("../../components/details/hooks/useTraktCommunity.js", import.meta.url),
-  loader: new URL("../../components/DetailsPageLoader.jsx", import.meta.url),
+  loader: new URL("../../components/details/DetailsPageLoader.jsx", import.meta.url),
   detailPage: new URL("../../app/details/[type]/[id]/page.jsx", import.meta.url),
   tvPage: new URL("../../app/details/tv/[id]/page.jsx", import.meta.url),
 };

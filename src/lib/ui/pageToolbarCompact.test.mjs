@@ -189,7 +189,7 @@ test("el historial muestra el calendario lateral O su botón, nunca los dos", as
 test("el buscador y el selector de sección también ceden", async () => {
   const [css, nav] = await Promise.all([
     read("../../app/globals.css"),
-    read("../../components/HistorySectionNav.jsx"),
+    read("../../components/navigation/HistorySectionNav.jsx"),
   ]);
 
   // El buscador ocupa el hueco sobrante (`flex-1`), así que es lo primero que

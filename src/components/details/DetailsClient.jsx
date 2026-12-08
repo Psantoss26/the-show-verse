@@ -1,4 +1,4 @@
-// src/components/DetailsClient.jsx
+// src/components/details/DetailsClient.jsx
 // ---------------------------------------------------------------------------
 // Componente principal de detalle de pelicula/serie.
 // Renderiza toda la pagina de detalle: poster, backdrop, metadatos,
@@ -9,7 +9,7 @@
 "use client";
 
 import AdSlot from "@/components/billing/AdSlot";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { CoverLayer, ProgressiveCover } from "@/components/details/CoverCrossfade";
 // Premios y encabezados de sección viven en `@/components/details`: la ficha de
 // TELÉFONO del DetailModal muestra las MISMAS secciones y no puede partir de

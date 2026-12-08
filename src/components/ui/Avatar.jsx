@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 
 // Inicial de respaldo de una foto de perfil: la primera letra del primer valor
 // con contenido (nombre visible antes que usuario), en mayúscula. Se recorre en

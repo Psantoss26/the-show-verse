@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { getSeasonNumber } from "../lib/details/seasonNumbers.js";
-import { selectVisibleSeasons } from "../lib/details/episodeRatings.js";
+import { getSeasonNumber } from "../../lib/details/seasonNumbers.js";
+import { selectVisibleSeasons } from "../../lib/details/episodeRatings.js";
 
-const section = await readFile(new URL("./details/SeasonsSection.jsx", import.meta.url), "utf8");
+const section = await readFile(new URL("./SeasonsSection.jsx", import.meta.url), "utf8");
 // Ejecuta la selección real (useEpisodeRatings) con Trakt pendiente, fallido y resuelto.
 const selectSeasons = (data, tSeasons) => selectVisibleSeasons(data?.seasons, tSeasons?.items);
 const tmdb = [{ season_number: 0 }, { season_number: 1, poster_path: "/one.jpg" }, { season_number: 2 }];

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { BookmarkPlus, Eye, Heart, ImageOff } from "lucide-react";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";

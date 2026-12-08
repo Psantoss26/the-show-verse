@@ -5,7 +5,7 @@ import test from "node:test";
 import { artworkChanges, artworkKindFromGallery } from "../details/artworkSelection.js";
 
 const detailsClientPath = new URL(
-  "../../components/DetailsClient.jsx",
+  "../../components/details/DetailsClient.jsx",
   import.meta.url,
 );
 const detailModalDataPath = new URL(
@@ -13,13 +13,13 @@ const detailModalDataPath = new URL(
   import.meta.url,
 );
 const dashboardCardPaths = [
-  new URL("../../components/MainDashboardClient.jsx", import.meta.url),
+  new URL("../../components/dashboard/MainDashboardClient.jsx", import.meta.url),
   new URL(
     "../../components/dashboard/DashboardBackdropRow.jsx",
     import.meta.url,
   ),
-  new URL("../../components/ContinueWatchingSection.jsx", import.meta.url),
-  new URL("../../components/FeaturedHero.jsx", import.meta.url),
+  new URL("../../components/dashboard/ContinueWatchingSection.jsx", import.meta.url),
+  new URL("../../components/dashboard/FeaturedHero.jsx", import.meta.url),
   new URL("../../app/movies/MoviesPageClient.jsx", import.meta.url),
   new URL("../../app/series/SeriesPageClient.jsx", import.meta.url),
 ];

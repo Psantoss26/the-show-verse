@@ -88,7 +88,7 @@ test("peticiones por temporada: concurrencia limitada, fallos a null, abortos si
 });
 
 test("la ficha usa el hook en lugar del bloque en línea", async () => {
-  const src = await readFile(new URL("../../components/DetailsClient.jsx", import.meta.url), "utf8");
+  const src = await readFile(new URL("../../components/details/DetailsClient.jsx", import.meta.url), "utf8");
   assert.match(src, /useEpisodeRatings\(\{/);
   assert.doesNotMatch(src, /\/api\/seriesgraph\/episode-ratings/);
   assert.doesNotMatch(src, /\/api\/ratings\/season\?/);

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const actorDetailsPath = new URL(
-  "../../components/ActorDetails.jsx",
+  "../../components/person/ActorDetails.jsx",
   import.meta.url,
 );
 const actorPagePath = new URL(

@@ -89,7 +89,7 @@ test("lista de enlaces: orden, filtros por tipo e Instagram", () => {
 });
 
 test("la ficha usa el hook de enlaces externos", async () => {
-  const src = await readFile(new URL("../../components/DetailsClient.jsx", import.meta.url), "utf8");
+  const src = await readFile(new URL("../../components/details/DetailsClient.jsx", import.meta.url), "utf8");
   assert.match(src, /useExternalLinks\(\{/);
   assert.doesNotMatch(src, /\/api\/links\/justwatch/);
   assert.doesNotMatch(src, /const normalizeUrl = /);

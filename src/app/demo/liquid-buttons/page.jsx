@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import { Heart, Star, Bookmark, Play, Share2 } from "lucide-react";
 import { usePageTitle } from "@/lib/hooks/usePageTitle";
 

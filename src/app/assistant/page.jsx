@@ -2,7 +2,7 @@
 // Asistente («Qué ver con IA») a pantalla completa. Los títulos recomendados abren la ficha
 // rápida (DetailModal) como drawer desde la derecha, igual que en las páginas
 // de usuario.
-import WatchNextAssistant from "@/components/WatchNextAssistant";
+import WatchNextAssistant from "@/components/assistant/WatchNextAssistant";
 import DetailModalProvider from "@/components/dashboard/DetailModalProvider";
 
 export const metadata = {

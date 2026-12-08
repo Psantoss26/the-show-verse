@@ -8,7 +8,7 @@ import {
   sanitizeMobileBottomNav,
 } from "../ui/mobileBottomNav.js";
 
-const navbarPath = new URL("../../components/Navbar.jsx", import.meta.url);
+const navbarPath = new URL("../../components/navigation/Navbar.jsx", import.meta.url);
 
 // La barra inferior ya no se escribe enlace a enlace en el Navbar: la eligen
 // las preferencias (`getMobileBottomNavItems`) y el Navbar pinta esa lista.

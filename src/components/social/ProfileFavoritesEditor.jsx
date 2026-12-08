@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Link from "next/link";
 import { Search, Plus, Loader2, ImageOff, Check, Film, Tv, Lock } from "lucide-react";
 import CardDeleteButton from "@/components/ui/CardDeleteButton";

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const assistantPath = new URL("../../components/WatchNextAssistant.jsx", import.meta.url);
+const assistantPath = new URL("../../components/assistant/WatchNextAssistant.jsx", import.meta.url);
 const cssPath = new URL("../../app/globals.css", import.meta.url);
 
 function block(css, selector) {

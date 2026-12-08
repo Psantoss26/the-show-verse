@@ -4,7 +4,7 @@ aliases: [Liquid Buttons, LiquidButton]
 ---
 # Liquid Buttons
 
-`src/components/LiquidButton.jsx` es el botón redondo de la app. Tiene dos variantes:
+`src/components/ui/LiquidButton.jsx` es el botón redondo de la app. Tiene dos variantes:
 
 - **`liquidGlass`** (botones de acción de las fichas): cristal con estados en CSS, sin
   canvas ni renders de React al mover el puntero.
@@ -19,7 +19,7 @@ Demo con todos los colores en `/demo/liquid-buttons` (`src/app/demo/liquid-butto
 ## Uso
 
 ```jsx
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 
 <LiquidButton
   onClick={handleClick}

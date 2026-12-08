@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const navbarPath = new URL("../../components/Navbar.jsx", import.meta.url);
+const navbarPath = new URL("../../components/navigation/Navbar.jsx", import.meta.url);
 const scoreboardPath = new URL(
   "../../components/details/DetailsScoreboardPanel.jsx",
   import.meta.url,
@@ -24,7 +24,7 @@ const awardsPanelPath = new URL(
   import.meta.url,
 );
 const detailsClientPath = new URL(
-  "../../components/DetailsClient.jsx",
+  "../../components/details/DetailsClient.jsx",
   import.meta.url,
 );
 const detailModalPath = new URL(
@@ -36,7 +36,7 @@ const detailPanelMotionPath = new URL(
   import.meta.url,
 );
 const sectionMenuPath = new URL(
-  "../../components/DetailsSectionMenu.jsx",
+  "../../components/details/DetailsSectionMenu.jsx",
   import.meta.url,
 );
 

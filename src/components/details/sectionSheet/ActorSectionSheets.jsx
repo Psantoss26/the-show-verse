@@ -22,7 +22,7 @@ import {
   Trophy,
   Tv as TvIcon,
 } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import MobileOptionsSheet, { SheetAction, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
 import SectionSheet, { SHEET_CONTROL, SectionSheetEmpty, SectionSheetPresence, useSheetPresence } from "./SectionSheet";
 import { TitleList, creditRole, matches, plural, useSheetImdbScores } from "./TitleSheetList";

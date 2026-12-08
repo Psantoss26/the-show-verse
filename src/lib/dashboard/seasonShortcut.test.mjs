@@ -85,7 +85,7 @@ test("desde Continuar viendo, el episodio ofrece «Ver serie» en el mismo panel
 
 test("la fila Continuar viendo marca sus episodios y el Calendario no", async () => {
   const source = await readFile(
-    new URL("../../components/ContinueWatchingSection.jsx", import.meta.url),
+    new URL("../../components/dashboard/ContinueWatchingSection.jsx", import.meta.url),
     "utf8",
   );
   const helper = source.match(/function previewItemFor\(show, mode\) \{[\s\S]*?\n\}/)?.[0];

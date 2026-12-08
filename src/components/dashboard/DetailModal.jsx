@@ -33,7 +33,7 @@ import Link from "next/link";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import NextImage from "next/image";
 import { createPortal } from "react-dom";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import {
   X,
   Play,
@@ -95,7 +95,7 @@ import {
   removeMovieFromList as backendRemoveMovieFromList,
 } from "@/lib/api/backendLists";
 import useTmdbLists from "@/lib/hooks/useTmdbLists";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import {
   emitDrawerResize,
   isDrawerResizeActive,

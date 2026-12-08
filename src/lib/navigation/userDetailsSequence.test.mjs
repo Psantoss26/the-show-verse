@@ -57,7 +57,7 @@ test("FeaturedHero: guardar su orden y olvidarlo al abrir otro título", async (
     delete globalThis.window;
   }
 
-  const hero = await readFile(new URL("../../components/FeaturedHero.jsx", import.meta.url), "utf8");
+  const hero = await readFile(new URL("../../components/dashboard/FeaturedHero.jsx", import.meta.url), "utf8");
   assert.match(hero, /sequence: list\.map\(\(entry\) => dashboardDetailHref\(entry\)\)/);
   const provider = await readFile(new URL("../../components/dashboard/DetailModalProvider.jsx", import.meta.url), "utf8");
   assert.match(provider, /saveUserDetailsSequence\(opts\.sequence, dashboardDetailHref\(item\)\)/);

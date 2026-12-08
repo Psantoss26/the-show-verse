@@ -2,7 +2,7 @@
 
 
 import CardDeleteButton from "@/components/ui/CardDeleteButton";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo, startTransition } from "react";
 import { useDrawerWidth } from "@/lib/ui/drawerWidthVar";
@@ -40,7 +40,7 @@ import {
   traktAuthStatus,
   traktGetHistory,
 } from "@/lib/api/traktClient";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import FlipReorder from "@/components/ui/FlipReorder";
 import useCardEntrance from "@/hooks/useCardEntrance";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
@@ -51,7 +51,7 @@ import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
 import useModalGuard from "@/hooks/useModalGuard";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
-import HistorySectionNav from "@/components/HistorySectionNav";
+import HistorySectionNav from "@/components/navigation/HistorySectionNav";
 import { useSiblingToolbarShift } from "@/lib/hooks/useSiblingToolbarShift";
 import { useSiblingArrival } from "@/lib/hooks/useSiblingArrival";
 import { useStatCardsHandoff } from "@/lib/hooks/useStatCardsHandoff";

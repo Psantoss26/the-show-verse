@@ -5,7 +5,7 @@ import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
 import { windowFavoriteGroups, favoriteGroupRenderEnd } from "./renderWindow.mjs";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import {
   useEffect,
@@ -50,7 +50,7 @@ import {
   MonitorPlay,
 } from "lucide-react";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import { useHydrationReady } from "@/lib/hooks/useHydrationReady";
 import {
   useIsHistoryNavigation,

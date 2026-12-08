@@ -34,7 +34,7 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { COMMENT_TABS, DEFAULT_COMMENT_TAB, normalizeCommentFilters } from "@/lib/details/commentFilters";
 import { tmdbSrcSet } from "@/lib/tmdb/imageSrcSet";
 import {

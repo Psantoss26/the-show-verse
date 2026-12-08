@@ -11,11 +11,11 @@ const componentPath = path.resolve(
 );
 const liquidButtonPath = path.resolve(
   currentDirectory,
-  "../../components/LiquidButton.jsx",
+  "../../components/ui/LiquidButton.jsx",
 );
 const starRatingPath = path.resolve(
   currentDirectory,
-  "../../components/StarRating.jsx",
+  "../../components/ui/StarRating.jsx",
 );
 const watchedControlPath = path.resolve(
   currentDirectory,
@@ -95,9 +95,9 @@ test("all detail action variants use the shared liquid glass surface", async () 
 test("dashboard hover preview cards use size='md' with proportional intermediate 46px button, number, and gap scaling to preserve lateral margins", async () => {
   const [actions, continueWatching, backdropRow, mainDashboard] = await Promise.all([
     readFile(componentPath, "utf8"),
-    readFile(path.resolve(currentDirectory, "../../components/ContinueWatchingSection.jsx"), "utf8"),
+    readFile(path.resolve(currentDirectory, "../../components/dashboard/ContinueWatchingSection.jsx"), "utf8"),
     readFile(path.resolve(currentDirectory, "../../components/dashboard/DashboardBackdropRow.jsx"), "utf8"),
-    readFile(path.resolve(currentDirectory, "../../components/MainDashboardClient.jsx"), "utf8"),
+    readFile(path.resolve(currentDirectory, "../../components/dashboard/MainDashboardClient.jsx"), "utf8"),
   ]);
 
   // DetailActionsRow defaults to size="md" (intermediate 46px scale)

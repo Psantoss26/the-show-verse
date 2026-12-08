@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import useDeferredOriginalUpgrade from "./useDeferredOriginalUpgrade";
 
 // Muestra primero una variante ligera del logo y conserva la calidad original

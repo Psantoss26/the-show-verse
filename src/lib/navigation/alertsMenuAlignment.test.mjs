@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const NAVBAR = new URL("../../components/Navbar.jsx", import.meta.url);
+const NAVBAR = new URL("../../components/navigation/Navbar.jsx", import.meta.url);
 const ALERTS_MENU = new URL("../../components/notifications/AlertsMenu.jsx", import.meta.url);
 
 test("Navbar pasa el ancla del menú de perfil al desplegable de alertas en escritorio", async () => {

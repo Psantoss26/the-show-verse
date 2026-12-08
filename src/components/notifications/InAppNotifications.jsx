@@ -34,7 +34,7 @@ import {
   UserRound,
   X as XIcon,
 } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { useAuth } from "@/context/AuthContext";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { orderToastStack, toastSwipeAction } from "@/lib/notifications/toastStack";

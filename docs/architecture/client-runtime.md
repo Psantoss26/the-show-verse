@@ -15,7 +15,7 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
   siempre a la red primero; sin red (o con el NAS caído) sirve la última copia buena.
   Las escrituras no se guardan para después: se bloquean y se avisa de que se está
   sin conexión.
-- **Dónde:** `public/sw.js` (el worker), `src/components/PwaManager.jsx` (registro y
+- **Dónde:** `public/sw.js` (el worker), `src/components/pwa/PwaManager.jsx` (registro y
   actualización), `src/lib/offline/` (puente con el worker, comprobación de conexión,
   preparación de la cuenta para usarla sin red, router y título sin conexión). Más
   detalle en [[lib-offline]] y en [[estrategia-cache]].
@@ -58,7 +58,7 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
 - **Dónde:** `src/lib/ui/sharedGlassBlur.js` (radio, filtro y atributo),
   `src/lib/hooks/useSharedGlassBlur.js` (qué piezas entran en la capa y su recorte),
   la clase `.sv-shared-glass-layer` de `src/app/globals.css` (solo se pinta con
-  `html[data-android-app]`). Lo usa `src/components/DetailsClient.jsx`.
+  `html[data-android-app]`). Lo usa `src/components/details/DetailsClient.jsx`.
 - **A tener en cuenta:** una pieza solo entra en la capa si está quieta, visible y no
   dentro de algo `sticky` o `fixed`; las que se animan conservan su propio desenfoque
   hasta terminar.

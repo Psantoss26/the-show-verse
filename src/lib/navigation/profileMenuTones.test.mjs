@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const navbarPath = new URL("../../components/Navbar.jsx", import.meta.url);
+const navbarPath = new URL("../../components/navigation/Navbar.jsx", import.meta.url);
 
 // Color de cada sección. NO se elige aquí: es el que esas mismas secciones ya
 // usan en el menú móvil y en la barra inferior. El test existe para que sigan

@@ -5,7 +5,7 @@ import { useDrawerWidth } from "@/lib/ui/drawerWidthVar";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
 import {
   BookmarkPlus,

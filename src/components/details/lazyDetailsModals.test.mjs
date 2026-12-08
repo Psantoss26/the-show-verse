@@ -47,7 +47,7 @@ test("cada modal es un next/dynamic sin SSR que se monta cerrado al llegar su ch
 });
 
 test("la ficha ya no importa los modales de forma estática", async () => {
-  const src = await read("../DetailsClient.jsx");
+  const src = await read("./DetailsClient.jsx");
   for (const [name] of [...LAZY, ["DetailsSectionSheets"]]) {
     assert.doesNotMatch(
       src,

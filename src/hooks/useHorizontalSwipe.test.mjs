@@ -57,9 +57,9 @@ test("las pestañas móviles usan la misma captura táctil fiable que Perfil", a
   const [swipeHook, infoTabs, detailsClient, seasonDetails, episodeDetails] = await Promise.all([
     readSource("./useHorizontalSwipe.js"),
     readSource("../components/details/DetailsInfoTabs.jsx"),
-    readSource("../components/DetailsClient.jsx"),
-    readSource("../components/SeasonDetailsClient.jsx"),
-    readSource("../components/EpisodeDetailsClient.jsx"),
+    readSource("../components/details/DetailsClient.jsx"),
+    readSource("../components/details/SeasonDetailsClient.jsx"),
+    readSource("../components/details/EpisodeDetailsClient.jsx"),
   ]);
 
   assert.match(swipeHook, /onTouchStartCapture/);

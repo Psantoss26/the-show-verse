@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import DetailsClient from "@/components/DetailsClient";
+import DetailsClient from "@/components/details/DetailsClient";
 import { SeasonPosterSeedsProvider } from "@/lib/details/seasonPosterSeeds";
 import {
   restoredValue,

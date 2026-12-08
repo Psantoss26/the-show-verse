@@ -2,7 +2,7 @@
 "use client";
 
 import { canonicalDetailsHref } from "@/lib/navigation/embeddedDetails";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { useCallback, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Star, Share2, Check } from "lucide-react";

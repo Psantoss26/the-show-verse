@@ -1,6 +1,6 @@
 "use client";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
 import { tmdbSrcSet } from "@/lib/tmdb/imageSrcSet";
 

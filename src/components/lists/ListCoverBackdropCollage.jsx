@@ -12,7 +12,7 @@
 
 import { useEffect, useState } from "react";
 import { ListVideo } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 
 export function TmdbImg({ filePath, size = "w780", alt, className = "" }) {
   const [failed, setFailed] = useState(false);

@@ -16,7 +16,7 @@ import {
 } from "@/lib/api/progressClient";
 import { detectionPlatformLabel } from "@/lib/api/detectionsClient";
 import { platformIcon } from "@/lib/notifications/alerts";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { cacheAddHistory, clearWatchDerivedCaches } from "@/lib/userLists/optimisticListCache";
 import {
   X,

@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const detailsClient = readFileSync(
-  new URL("../../components/DetailsClient.jsx", import.meta.url),
+  new URL("../../components/details/DetailsClient.jsx", import.meta.url),
   "utf8",
 );
 // Logo progresivo y mejora diferida a la original: details/hero.

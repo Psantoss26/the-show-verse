@@ -13,7 +13,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, ImageIcon, RotateCcw } from "lucide-react";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
 import ArtworkRowSwap from "@/components/details/sections/ArtworkRowSwap";

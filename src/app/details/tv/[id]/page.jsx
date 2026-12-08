@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import DetailsPageLoader from "@/components/DetailsPageLoader";
+import DetailsPageLoader from "@/components/details/DetailsPageLoader";
 import MobilePosterPreload from "@/components/details/MobilePosterPreload";
 import RatingScoresPreload from "@/components/details/RatingScoresPreload";
 import { getDetails } from "@/lib/api/tmdb";

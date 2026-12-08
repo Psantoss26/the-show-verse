@@ -1,7 +1,7 @@
 'use client'
 
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Link from 'next/link'
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { AnimatePresence, motion } from 'framer-motion'

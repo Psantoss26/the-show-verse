@@ -16,7 +16,7 @@ La pantalla de detalle de una película o serie, y sus subpantallas.
 | `/details/person/[id]` | Persona (reparto o equipo). |
 
 - Los datos de TMDb se piden en el servidor (ISR) y la ficha se pinta con
-  `src/components/DetailsClient.jsx`. Lo que depende del usuario o es caro de obtener
+  `src/components/details/DetailsClient.jsx`. Lo que depende del usuario o es caro de obtener
   se pide después desde el cliente (ver el flujo en [[overview]]).
 - Abierta desde otra página, la ficha va como capa encima (`@overlay`) y al volver la
   página de origen sigue tal cual. En el móvil, al tocar una tarjeta aparece al
@@ -49,7 +49,7 @@ La pantalla de detalle de una película o serie, y sus subpantallas.
 
 ## Código
 
-- `src/app/details/**/page.jsx` (rutas), `src/components/DetailsClient.jsx` (ficha),
+- `src/app/details/**/page.jsx` (rutas), `src/components/details/DetailsClient.jsx` (ficha),
   `src/components/details/` (piezas: marcador, acciones, episodios, premios,
   compartir…), `src/lib/details/` (datos y utilidades).
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const navbarPath = new URL("../../components/Navbar.jsx", import.meta.url);
+const navbarPath = new URL("../../components/navigation/Navbar.jsx", import.meta.url);
 
 test("el navbar móvil deja el asistente en el menú y ya no enlaza Recomendaciones", async () => {
   const navbar = await readFile(navbarPath, "utf8");

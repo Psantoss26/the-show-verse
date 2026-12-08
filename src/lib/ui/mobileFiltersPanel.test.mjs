@@ -12,7 +12,7 @@ const panel = read("components/ui/MobileFiltersPanel.jsx");
 // mobileOptionsSheet.test.mjs); la vista teléfono del drawer ya no tiene
 // controles en «Portadas y fondos» (están en su vista lateral).
 const PAGES = [
-  "components/ActorDetails.jsx",
+  "components/person/ActorDetails.jsx",
 ];
 
 test("los desplegables en el sitio usan el panel común", () => {

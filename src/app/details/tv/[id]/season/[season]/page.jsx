@@ -1,4 +1,4 @@
-import SeasonDetailsClient from "@/components/SeasonDetailsClient";
+import SeasonDetailsClient from "@/components/details/SeasonDetailsClient";
 import { getShareData, shareMetadata } from "@/lib/share/shareMeta";
 import { pickByLanguageLadder } from "@/lib/tmdb/imageLanguageLadder";
 import { getStreamingProviders } from "@/lib/api/justwatch";

@@ -7,7 +7,7 @@
 // una lista se vea igual en los dos sitios.
 
 import { useEffect, useMemo, useState } from 'react'
-import OptimizedImage from '@/components/OptimizedImage'
+import OptimizedImage from '@/components/ui/OptimizedImage'
 import { buildPosterCollageTargets } from '@/lib/lists/posterCollage'
 import { posterShelfLayout } from '@/lib/lists/coverBackdrop'
 import { fetchTmdbImages } from '@/lib/tmdb/imageRequests'

@@ -30,7 +30,7 @@ function orderOf(source, prefix) {
 test("el panel de teléfono tiene las MISMAS secciones que la ficha móvil", async () => {
   const [phone, details] = await Promise.all([
     read("../../components/dashboard/PhoneDetailsSections.jsx"),
-    read("../../components/DetailsClient.jsx"),
+    read("../../components/details/DetailsClient.jsx"),
   ]);
 
   // En la ficha completa los ids son `section-<id>`; en el panel llevan el
@@ -61,7 +61,7 @@ test("las piezas compartidas no se reimplementan en el panel", async () => {
   // el sitio menos visible.
   assert.match(phone, /from "@\/components\/details\/SectionTitle"/);
   assert.match(phone, /from "@\/components\/details\/AwardCard"/);
-  assert.match(phone, /from "@\/components\/DetailsSectionMenu"/);
+  assert.match(phone, /from "@\/components\/details\/DetailsSectionMenu"/);
   assert.doesNotMatch(phone, /function SectionTitle\(/);
   assert.doesNotMatch(phone, /function AwardCard\(/);
 });
@@ -216,7 +216,7 @@ test("la galería del panel de teléfono no tiene efectos de hover", async () =>
   // La galería «Portadas y fondos» de la ficha vive en DetailsArtworkSection.
   const [phone, ...detailsParts] = await Promise.all([
     read("../../components/dashboard/PhoneDetailsSections.jsx"),
-    read("../../components/DetailsClient.jsx"),
+    read("../../components/details/DetailsClient.jsx"),
     read("../../components/details/sections/DetailsArtworkSection.jsx"),
   ]);
   const details = detailsParts.join("\n");
@@ -337,7 +337,7 @@ test("acoplado, la página se reorganiza en directo durante el arrastre", async 
 test("el teléfono lleva los enlaces a su botón de la fila y los quita de la barra", async () => {
   const [modal, details, panel] = await Promise.all([
     read("../../components/dashboard/DetailModal.jsx"),
-    read("../../components/DetailsClient.jsx"),
+    read("../../components/details/DetailsClient.jsx"),
     read("../../components/details/DetailsScoreboardPanel.jsx"),
   ]);
 
@@ -416,7 +416,7 @@ test("la ficha de teléfono ocupa el alto entero y no se redimensiona", async ()
 
 test("en tablet la barra táctil también se aparta del drawer", async () => {
   const [navbar, css] = await Promise.all([
-    read("../../components/Navbar.jsx"),
+    read("../../components/navigation/Navbar.jsx"),
     read("../../app/globals.css"),
   ]);
 

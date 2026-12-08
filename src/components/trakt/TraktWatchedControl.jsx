@@ -2,7 +2,7 @@
 "use client";
 
 import { Eye, EyeOff, Hourglass } from "lucide-react";
-import LiquidButton from "../LiquidButton";
+import LiquidButton from "../ui/LiquidButton";
 
 export default function TraktWatchedControl({
   connected,

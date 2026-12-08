@@ -8,7 +8,7 @@
 import Link from "next/link";
 import { ImageOff, Play, Star, UserPlus } from "lucide-react";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { PersonNameLine } from "@/components/social/PersonActivity";
 import Avatar from "@/components/ui/Avatar";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";

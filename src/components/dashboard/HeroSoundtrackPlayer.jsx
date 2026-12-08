@@ -1,6 +1,6 @@
 "use client";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import {
   Music2,
   Pause,

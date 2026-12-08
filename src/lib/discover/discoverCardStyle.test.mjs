@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";
 
-const sourceUrl = new URL("../../components/DiscoverClient.jsx", import.meta.url);
+const sourceUrl = new URL("../../components/discover/DiscoverClient.jsx", import.meta.url);
 
 async function discoverCardSource() {
   const source = await readFile(sourceUrl, "utf8");

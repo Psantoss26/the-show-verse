@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const clientSource = await readFile(
-  new URL("../../components/DetailsClient.jsx", import.meta.url),
+  new URL("../../components/details/DetailsClient.jsx", import.meta.url),
   "utf8",
 );
 // La carga de comentarios (página, filtros y tamaño) vive en el hook de la

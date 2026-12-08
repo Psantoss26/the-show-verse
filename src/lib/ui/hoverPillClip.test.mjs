@@ -8,7 +8,7 @@ import { LIQUID_GLASS_HOVER_PILL_CLIP } from "./liquidGlass.js";
 // clip-path, el backdrop-filter se pinta ~1 px más grande mientras anima el
 // zoom del póster y el canto superior parpadea al acabar (ver liquidGlass.js).
 const INDICATORS = [
-  ["components/DiscoverClient.jsx", "function DiscoverHoverIndicator"],
+  ["components/discover/DiscoverClient.jsx", "function DiscoverHoverIndicator"],
   ["components/details/RecommendationHoverIndicator.jsx", "export default function RecommendationHoverIndicator"],
   ["components/lists/ListPosterCard.jsx", "function ListDetailsHoverIndicator"],
   ["app/calendar/CalendarClient.jsx", "function CalendarHoverIndicator"],

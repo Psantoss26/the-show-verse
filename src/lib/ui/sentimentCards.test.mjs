@@ -7,7 +7,7 @@ import test from "node:test";
 // las mantiene atadas: son la misma pieza vista en dos sitios, y que una se
 // quede atrás es exactamente lo que había pasado (el modal conservaba contorno,
 // cristal propio y un tinte más flojo).
-const FICHA = new URL("../../components/DetailsClient.jsx", import.meta.url);
+const FICHA = new URL("../../components/details/DetailsClient.jsx", import.meta.url);
 const MODAL = new URL("../../components/dashboard/DetailModal.jsx", import.meta.url);
 
 function tarjeta(source, color) {

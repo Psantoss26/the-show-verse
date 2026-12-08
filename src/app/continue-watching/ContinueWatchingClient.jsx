@@ -3,7 +3,7 @@
 import CardDeleteButton from "@/components/ui/CardDeleteButton";
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, memo } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -51,8 +51,8 @@ import {
   cacheAddHistory,
   clearWatchDerivedCaches,
 } from "@/lib/userLists/optimisticListCache";
-import LiquidButton from "@/components/LiquidButton";
-import HistorySectionNav from "@/components/HistorySectionNav";
+import LiquidButton from "@/components/ui/LiquidButton";
+import HistorySectionNav from "@/components/navigation/HistorySectionNav";
 import { useSiblingToolbarShift } from "@/lib/hooks/useSiblingToolbarShift";
 import { useSiblingArrival } from "@/lib/hooks/useSiblingArrival";
 import { useStatCardsHandoff } from "@/lib/hooks/useStatCardsHandoff";

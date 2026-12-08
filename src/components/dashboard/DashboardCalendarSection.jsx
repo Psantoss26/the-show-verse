@@ -6,7 +6,7 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import { differenceInCalendarDays } from "date-fns";
 
-import ContinueWatchingSection from "@/components/ContinueWatchingSection";
+import ContinueWatchingSection from "@/components/dashboard/ContinueWatchingSection";
 import { fetchUpcomingEpisodes } from "@/lib/api/calendarEpisodes";
 
 const EMPTY_ARRAY = [];

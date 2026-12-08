@@ -20,7 +20,7 @@ La copia representa la última información descargada en ese navegador. No pued
 | `public/sw.js` | Documentos, recursos y lecturas API; copias privadas por cuenta, paginación local y bloqueo de escrituras. |
 | `src/lib/offline/prepare.js` | Preparación completa de colecciones, estados de tarjetas y documentos personales. |
 | `src/lib/offline/useOfflineTitle.js` | Preparación de los detalles visitados y sus consultas asociadas. |
-| `src/components/OfflineManager.jsx` | Preparación, navegación entre documentos guardados y bloqueo de controles de edición. |
+| `src/components/pwa/OfflineManager.jsx` | Preparación, navegación entre documentos guardados y bloqueo de controles de edición. |
 | `src/context/ServerStatusContext.jsx` | Sondeo de salud del frontend y backend; recuperación automática. |
 | `src/lib/offline/syncQueue.js` | Compatibilidad con consumidores antiguos; descarta la cola antigua y exige conexión para modificar datos. |
 

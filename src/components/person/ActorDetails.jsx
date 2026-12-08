@@ -1,7 +1,7 @@
 // ActorDetails.jsx
 "use client";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import {
   Children,
   createElement,
@@ -62,7 +62,7 @@ import {
 } from "@/lib/actor/filmographyProgress";
 import { buildActorShare } from "@/lib/actor/shareActor";
 import { sendEmbeddedDetailsAction } from "@/lib/navigation/embeddedDetails";
-import DetailsSectionMenu from "./DetailsSectionMenu";
+import DetailsSectionMenu from "../details/DetailsSectionMenu";
 import DetailsInfoTabs from "@/components/details/DetailsInfoTabs";
 import useDetailsStickyTop from "@/hooks/useDetailsStickyTop";
 import { careerRange, formatCareerRange } from "@/lib/actor/careerRange";

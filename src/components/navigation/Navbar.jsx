@@ -6,7 +6,7 @@ import {
   LIQUID_GLASS_SURFACE,
 } from "@/lib/ui/liquidGlass";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import {
   useCallback,
   useEffect,
@@ -70,10 +70,10 @@ import {
   Menu,
   PartyPopper,
 } from "lucide-react";
-import NetflixSyncListener from "@/components/NetflixSyncListener";
+import NetflixSyncListener from "@/components/integrations/NetflixSyncListener";
 import AlertsMenu, { AlertsMenuBoot } from "@/components/notifications/AlertsMenu";
 import TodayNavbarEntry from "@/components/today/TodayNavbarEntry";
-import OfflineBanner from "@/components/OfflineBanner";
+import OfflineBanner from "@/components/pwa/OfflineBanner";
 import useBodyScrollLock from "@/hooks/useBodyScrollLock";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useHeldWhileOpen from "@/hooks/useHeldWhileOpen";

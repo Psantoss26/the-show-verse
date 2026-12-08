@@ -1,7 +1,7 @@
-// /src/components/EpisodeDetailsClient.jsx
+// /src/components/details/EpisodeDetailsClient.jsx
 "use client";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import {
   useMemo,
   useEffect,

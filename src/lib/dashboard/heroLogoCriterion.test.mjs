@@ -10,9 +10,9 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "
 test("ficha, ficha rápida y destacado usan el mismo orden de idiomas del logo", () => {
   assert.match(read("lib/dashboard/media.js"), /export const HERO_LOGO_LANGS = Object\.freeze\(\["en", null, "es"\]\)/);
   for (const file of [
-    "components/FeaturedHero.jsx",
+    "components/dashboard/FeaturedHero.jsx",
     "components/dashboard/useDetailModalData.js",
-    "components/DetailsClient.jsx",
+    "components/details/DetailsClient.jsx",
   ]) {
     const source = read(file);
     assert.match(source, /HERO_LOGO_LANGS/, file);
@@ -21,7 +21,7 @@ test("ficha, ficha rápida y destacado usan el mismo orden de idiomas del logo",
 });
 
 test("el destacado antepone el logo propio y el más votado, y escucha los votos", () => {
-  const hero = read("components/FeaturedHero.jsx");
+  const hero = read("components/dashboard/FeaturedHero.jsx");
   assert.match(hero, /useOwnArtwork\(activeMediaType, activeMovie\?\.id, "logo"\)/);
   assert.match(hero, /ownLogo \|\| activeAssets\.communityLogo \|\| activeAssets\.logo/);
   assert.match(hero, /subscribeCommunityArtwork\(/);

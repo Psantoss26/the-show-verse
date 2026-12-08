@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const read = (path) => readFile(new URL(`../../components/${path}`, import.meta.url), "utf8");
-const source = await read("DetailsClient.jsx");
+const source = await read("details/DetailsClient.jsx");
 const section = await read("details/sections/DetailsArtworkSection.jsx");
 const rowSwap = await read("details/sections/ArtworkRowSwap.jsx");
 const rowFlip = await read("details/hooks/useArtworkRowFlip.js");

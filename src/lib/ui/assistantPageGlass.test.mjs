@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const assistantPath = new URL("../../components/WatchNextAssistant.jsx", import.meta.url);
+const assistantPath = new URL("../../components/assistant/WatchNextAssistant.jsx", import.meta.url);
 const pagePath = new URL("../../app/assistant/page.jsx", import.meta.url);
 
 test("la página del asistente usa el cristal compartido y LiquidButton", async () => {
   const assistant = await readFile(assistantPath, "utf8");
 
   assert.match(assistant, /import \{ LIQUID_GLASS_BAR, LIQUID_GLASS_PANEL \} from "@\/lib\/ui\/liquidGlass"/);
-  assert.match(assistant, /import LiquidButton from "@\/components\/LiquidButton"/);
+  assert.match(assistant, /import LiquidButton from "@\/components\/ui\/LiquidButton"/);
   // La receta a mano del panel antiguo no vuelve.
   assert.doesNotMatch(assistant, /backdrop-blur-3xl|bg-black\/45/);
   // Ya no es un modal.

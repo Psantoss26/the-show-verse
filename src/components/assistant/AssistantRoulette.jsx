@@ -20,7 +20,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { useReducedMotion } from "framer-motion";
 import { ArrowLeft, Dices, Film, Shuffle, Star, Tv, X } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { mediaTypeOfRecommendation, useLadderPosters } from "./useLadderPoster";

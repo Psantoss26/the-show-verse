@@ -38,7 +38,7 @@ function PanelGlass() {
 }
 
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
@@ -52,7 +52,7 @@ import {
 } from "@/lib/api/progressClient";
 import FadePresence from "@/components/ui/FadePresence";
 import { offlineMutationFetch } from "@/lib/offline/syncQueue";
-import StarRating from "@/components/StarRating";
+import StarRating from "@/components/ui/StarRating";
 import {
   playSeasonEntrance,
   playSeasonExit,

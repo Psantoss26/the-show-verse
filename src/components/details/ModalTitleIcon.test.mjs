@@ -14,7 +14,7 @@ const MODALS = [
   ["./DetailsShareSheet.jsx", /<ModalTitleIcon icon=\{Share2\} tone="neutral"/],
   ["./TraktCommentModal.jsx", /<ModalTitleIcon icon=\{MessageSquare\} tone="orange"/],
   ["./AddToListModal.jsx", /<ModalTitleIcon icon=\{ListVideo\} tone="purple"/],
-  ["../StarRating.jsx", /<ModalTitleIcon icon=\{Star\} tone="yellow"/],
+  ["../ui/StarRating.jsx", /<ModalTitleIcon icon=\{Star\} tone="yellow"/],
   ["../trakt/TraktWatchedModal.jsx", /<ModalTitleIcon icon=\{Eye\} tone="green"/],
   // Aquí las props van en varias líneas (lleva además className row-span-*).
   ["../trakt/TraktEpisodesWatchedModal.jsx", /<ModalTitleIcon\s+icon=\{Eye\}\s+tone="green"/],

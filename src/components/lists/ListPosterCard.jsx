@@ -1,7 +1,7 @@
 "use client";
 
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Link from "next/link";
 import { createContext, useContext, useState } from "react";
 import { Film, ImageOff, MonitorPlay } from "lucide-react";

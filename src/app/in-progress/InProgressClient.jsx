@@ -1,7 +1,7 @@
 "use client";
 
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo } from "react";
 import Link from "next/link";
@@ -36,8 +36,8 @@ import {
   traktGetCompleted,
 } from "@/lib/api/traktClient";
 import { usePageTitle } from "@/lib/hooks/usePageTitle";
-import LiquidButton from "@/components/LiquidButton";
-import WatchingSectionNav from "@/components/WatchingSectionNav";
+import LiquidButton from "@/components/ui/LiquidButton";
+import WatchingSectionNav from "@/components/navigation/WatchingSectionNav";
 import { useAuth } from "@/context/AuthContext";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { setLocalStorageItem } from "@/lib/storage/localStorageBudget";

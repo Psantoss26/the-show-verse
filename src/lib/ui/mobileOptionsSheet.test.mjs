@@ -21,7 +21,7 @@ const PAGES = [
   "app/social/SocialClient.jsx",
   "app/u/[username]/ProfileSection.jsx",
   "app/watchlist/WatchlistClient.jsx",
-  "components/ActorDetails.jsx",
+  "components/person/ActorDetails.jsx",
   // DetailsClient ya no: «Portadas y fondos» no tiene botones en la fila del
   // título en el móvil (sus filtros están en la vista lateral, ver
   // SECTION_SHEETS).
@@ -87,7 +87,7 @@ test("las páginas abren su menú móvil en la hoja común, que se puede cerrar"
     assert.match(source, /<MobileOptionsSheet\s[^>]*?onClose=/s, page);
     // Ya no hay desplegable en el sitio en el menú móvil de la página (Actor
     // lo conserva solo en escritorio).
-    if (page !== "components/ActorDetails.jsx") {
+    if (page !== "components/person/ActorDetails.jsx") {
       assert.doesNotMatch(source, /<MobileFiltersPanel\b/, page);
     }
   }

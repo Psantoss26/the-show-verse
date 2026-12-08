@@ -14,12 +14,12 @@ test("en el teléfono el panel ocupa siempre la pantalla completa", () => {
   const sheet = read("components/details/sectionSheet/SectionSheet.jsx");
   assert.match(sheet, /className=\{`fixed inset-0 z-\[10000\]/);
   assert.doesNotMatch(sheet, /data-sv-sheet-anchor|anchorTop|window\.scrollBy/);
-  assert.doesNotMatch(read("components/DetailsClient.jsx"), /data-sv-sheet-(anchor|keep)/);
+  assert.doesNotMatch(read("components/details/DetailsClient.jsx"), /data-sv-sheet-(anchor|keep)/);
   assert.doesNotMatch(read("app/globals.css"), /data-sv-sheet-anchored/);
 });
 
 test("con un panel abierto la barra superior conserva su cristal", () => {
-  assert.equal(read("components/Navbar.jsx").match(/data-sv-sheet-keep=""/g)?.length, 1);
+  assert.equal(read("components/navigation/Navbar.jsx").match(/data-sv-sheet-keep=""/g)?.length, 1);
   const css = read("app/globals.css");
   assert.match(css, /body > :not\(\[data-detail-modal-layer\], \.sv-inline-menu, \[data-sv-sheet-keep\]\)/);
   assert.match(css, /:not\(\[data-sv-sheet-keep\], \[data-sv-sheet-keep\] \*\)/);
@@ -49,9 +49,9 @@ test("entrada y salida: una sola definición, solo transform en el panel", () =>
 test("abrir un panel no cambia la sección marcada en el menú de detrás", () => {
   // Si la píldora saltaba a la sección del panel (o se ocultaba si no tenía
   // entrada en el menú), la página de detrás cambiaba mientras el panel entraba.
-  const details = read("components/DetailsClient.jsx");
+  const details = read("components/details/DetailsClient.jsx");
   assert.match(details, /onChange=\{onSectionMenuChange\}/);
-  const menu = read("components/DetailsSectionMenu.jsx");
+  const menu = read("components/details/DetailsSectionMenu.jsx");
   assert.match(menu, /<DetailsSectionMenu items=\{items\} activeId=\{activeId\}/);
   assert.doesNotMatch(details, /sheetId \|\| activeId/);
 });

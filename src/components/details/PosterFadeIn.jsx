@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 
 // Póster que aparece con fundido cuando su imagen YA está descargada y

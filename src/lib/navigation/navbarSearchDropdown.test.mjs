@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const NAVBAR = new URL("../../components/Navbar.jsx", import.meta.url);
+const NAVBAR = new URL("../../components/navigation/Navbar.jsx", import.meta.url);
 
 test("pulsar un resultado no repliega la barra de búsqueda", async () => {
   const navbar = await readFile(NAVBAR, "utf8");

@@ -25,7 +25,7 @@ import {
   UserPlus,
   X as XIcon,
 } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { useTranslation } from "@/lib/i18n";

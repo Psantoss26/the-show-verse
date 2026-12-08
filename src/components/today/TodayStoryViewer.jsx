@@ -28,7 +28,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Eye, LayoutGrid, Pause, Play, Sparkles, X } from "lucide-react";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useModalGuard from "@/hooks/useModalGuard";

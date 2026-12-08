@@ -1,4 +1,4 @@
-import DiscoverClient from '@/components/DiscoverClient'
+import DiscoverClient from '@/components/discover/DiscoverClient'
 import DetailModalProvider from '@/components/dashboard/DetailModalProvider'
 
 export const metadata = {

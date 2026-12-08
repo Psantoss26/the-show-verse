@@ -8,7 +8,7 @@ import test from "node:test";
 // a medias (sin cristal, con bordes) por una restauración parcial.
 test("la temporada tiene una sola vista de episodios, sin selector", async () => {
   const source = await readFile(
-    new URL("../../components/SeasonDetailsClient.jsx", import.meta.url),
+    new URL("../../components/details/SeasonDetailsClient.jsx", import.meta.url),
     "utf8",
   );
 

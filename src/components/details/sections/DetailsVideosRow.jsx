@@ -6,7 +6,7 @@
 
 import { SwiperSlide } from "swiper/react";
 import { MonitorPlay, Play } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
 import {

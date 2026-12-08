@@ -2,7 +2,7 @@
 
 
 import useClientReady from "@/hooks/useClientReady";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { PlexAvailabilityDot } from "@/components/details/StreamingProviderLogo";
 import useModalGuard from "@/hooks/useModalGuard";
 import { useLinksWithWikipedia } from "@/lib/details/useWikipediaLink";

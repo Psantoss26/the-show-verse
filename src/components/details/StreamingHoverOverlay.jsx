@@ -1,6 +1,6 @@
 "use client";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { Play as PlayIcon, CheckCheck } from "lucide-react";
 import { platformWordmark } from "@/lib/streaming/platformWordmark";
 

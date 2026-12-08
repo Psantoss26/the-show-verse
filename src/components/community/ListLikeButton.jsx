@@ -10,7 +10,7 @@
 import { useServerOnline } from "@/context/ServerStatusContext";
 import { useState } from "react";
 import { Heart, Loader2 } from "lucide-react";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import ListToggleConfirmModal from "@/components/details/ListToggleConfirmModal";
 
 export default function ListLikeButton({

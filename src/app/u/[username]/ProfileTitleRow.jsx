@@ -29,7 +29,7 @@ import { LogOut, MonitorPlay, MoreHorizontal, RotateCcw, Settings, Share2, UserC
 
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 import { useShareAction } from "@/components/details/DetailHeaderBits";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import { openSyncPanel, useSyncStatus } from "@/lib/android/appBridge";
 import { useFollowToggle } from "@/components/social/FollowButton";
 import { useRouter } from "@/lib/offline/useOfflineRouter";

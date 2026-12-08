@@ -5,7 +5,7 @@ import test from "node:test";
 import { combineTopRatedItems } from "./topRated.js";
 
 const dashboardClient = readFileSync(
-  new URL("../../components/MainDashboardClient.jsx", import.meta.url),
+  new URL("../../components/dashboard/MainDashboardClient.jsx", import.meta.url),
   "utf8",
 );
 

@@ -4,7 +4,7 @@ import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import useGroupScoresOnDemand from "@/hooks/useGroupScoresOnDemand";
 import GroupScoreStats from "@/components/ui/GroupScoreStats";
 import GroupSurface from "@/components/ui/GroupSurface";
@@ -49,7 +49,7 @@ import {
   MonitorPlay,
 } from "lucide-react";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import { useHydrationReady } from "@/lib/hooks/useHydrationReady";
 import {
   useIsHistoryNavigation,

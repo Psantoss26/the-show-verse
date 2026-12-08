@@ -1,5 +1,5 @@
 "use client";
-import OnlineOnlyForm from "@/components/OnlineOnlyForm";
+import OnlineOnlyForm from "@/components/pwa/OnlineOnlyForm";
 import { LIQUID_GLASS_PANEL, LIQUID_GLASS_MODAL_HEADER } from "@/lib/ui/liquidGlass";
 
 import { useEffect, useMemo, useState, useRef } from "react";

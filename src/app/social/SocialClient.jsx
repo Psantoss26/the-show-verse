@@ -57,7 +57,7 @@ import {
 } from "lucide-react";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
 import { useAuth } from "@/context/AuthContext";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";

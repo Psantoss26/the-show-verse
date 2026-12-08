@@ -45,7 +45,7 @@ test("las rutas personales del navbar se reconocen para capturar su orden de tí
 
 test("la captura global replica el gesto de Perfil, también en fichas de usuario, y cede a gestos propios", async () => {
   const [navigation, layout, lists, detailsTabs, traktEpisodesModal] = await Promise.all([
-    readFile(new URL("../../components/MobileUserPageSwipeNavigation.jsx", import.meta.url), "utf8"),
+    readFile(new URL("../../components/navigation/MobileUserPageSwipeNavigation.jsx", import.meta.url), "utf8"),
     readFile(new URL("../../app/layout.jsx", import.meta.url), "utf8"),
     readFile(new URL("../../app/lists/ListsClient.jsx", import.meta.url), "utf8"),
     readFile(new URL("../../components/details/DetailsInfoTabs.jsx", import.meta.url), "utf8"),
@@ -76,7 +76,7 @@ test("la captura global replica el gesto de Perfil, también en fichas de usuari
   );
 
   const detailsClient = await readFile(
-    new URL("../../components/DetailsClient.jsx", import.meta.url),
+    new URL("../../components/details/DetailsClient.jsx", import.meta.url),
     "utf8",
   );
   assert.match(detailsClient, /ref=\{heroSecondaryTriggerRef\}\s+data-details-mobile-secondary-trigger/);

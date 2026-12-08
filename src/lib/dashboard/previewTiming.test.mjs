@@ -10,8 +10,8 @@ import {
 } from "./previewTiming.js";
 
 const dashboardPreviewSources = [
-  new URL("../../components/MainDashboardClient.jsx", import.meta.url),
-  new URL("../../components/ContinueWatchingSection.jsx", import.meta.url),
+  new URL("../../components/dashboard/MainDashboardClient.jsx", import.meta.url),
+  new URL("../../components/dashboard/ContinueWatchingSection.jsx", import.meta.url),
   new URL(
     "../../components/dashboard/DashboardBackdropRow.jsx",
     import.meta.url,

@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const FICHA = new URL("../../components/DetailsClient.jsx", import.meta.url);
-const SEASON = new URL("../../components/SeasonDetailsClient.jsx", import.meta.url);
-const EPISODE = new URL("../../components/EpisodeDetailsClient.jsx", import.meta.url);
+const FICHA = new URL("../../components/details/DetailsClient.jsx", import.meta.url);
+const SEASON = new URL("../../components/details/SeasonDetailsClient.jsx", import.meta.url);
+const EPISODE = new URL("../../components/details/EpisodeDetailsClient.jsx", import.meta.url);
 const PANEL = new URL(
   "../../components/details/DetailsScoreboardPanel.jsx",
   import.meta.url,

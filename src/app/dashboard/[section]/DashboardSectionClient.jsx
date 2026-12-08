@@ -3,7 +3,7 @@
 
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import {
   useCallback,
   useDeferredValue,
@@ -45,7 +45,7 @@ import { pickByLanguageLadder } from "@/lib/tmdb/imageLanguageLadder";
 import { pickLadderPoster } from "@/lib/details/tmdbImages";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
-import LiquidButton from "@/components/LiquidButton";
+import LiquidButton from "@/components/ui/LiquidButton";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import HoverExpandCard, { HOVER_OVERLAY_SHOW } from "@/components/ui/HoverExpandCard";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";

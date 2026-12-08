@@ -73,7 +73,7 @@ import {
   useScrollRevealProps,
   useTopResetRevealProps,
 } from "@/lib/hooks/useHasScrolled";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 // Fila de acciones + fila meta/géneros + puntuaciones COMPARTIDAS con
 // DetailsClient/DetailModal: misma UI que la ficha rápida del dashboard.
 import DetailActionsRow from "@/components/details/DetailActionsRow";

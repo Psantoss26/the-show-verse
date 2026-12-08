@@ -6,7 +6,7 @@
 
 import { SwiperSlide } from "swiper/react";
 import { ImageOff, Layers } from "lucide-react";
-import CardPosterImage from "@/components/CardPosterImage";
+import CardPosterImage from "@/components/ui/CardPosterImage";
 import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
 import { titleStateKey } from "@/components/social/useViewerTitleStates";

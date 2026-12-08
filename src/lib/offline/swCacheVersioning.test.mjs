@@ -36,7 +36,7 @@ test("el SW saca el nombre de sus cachés de la URL con la que se registra", asy
 });
 
 test("PwaManager registra el SW con el sello de build", async () => {
-  const source = await read("src/components/PwaManager.jsx");
+  const source = await read("src/components/pwa/PwaManager.jsx");
 
   assert.match(
     source,
@@ -51,7 +51,7 @@ test("PwaManager registra el SW con el sello de build", async () => {
 });
 
 test("PwaManager no recarga el documento cuando el SW toma el control", async () => {
-  const source = await read("src/components/PwaManager.jsx");
+  const source = await read("src/components/pwa/PwaManager.jsx");
 
   assert.doesNotMatch(
     source,

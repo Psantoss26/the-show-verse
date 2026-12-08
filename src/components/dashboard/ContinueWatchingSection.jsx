@@ -1,4 +1,4 @@
-// /src/components/ContinueWatchingSection.jsx
+// /src/components/dashboard/ContinueWatchingSection.jsx
 "use client";
 
 import SectionEyebrow from "@/components/ui/SectionEyebrow";
@@ -36,8 +36,8 @@ import { fetchOmdbByImdb } from "@/lib/api/omdb";
 import { fetchImdbRatingByImdb } from "@/lib/api/imdbRatings";
 import { formatDashboardAwards } from "@/lib/details/awardsText";
 import { getBackendItemStatus } from "@/lib/api/itemStatus";
-import LiquidButton from "@/components/LiquidButton";
-import OptimizedImage from "@/components/OptimizedImage";
+import LiquidButton from "@/components/ui/LiquidButton";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import usePreviewAutoTrailer from "@/hooks/usePreviewAutoTrailer";
 import { loadYouTubeIframeApi, prefetchPreviewTrailer } from "@/lib/dashboard/previewTrailer";
 import usePreviewMorph from "@/lib/dashboard/usePreviewMorph";

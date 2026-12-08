@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const seasonDetailsSource = await readFile(
-  new URL("../../components/SeasonDetailsClient.jsx", import.meta.url),
+  new URL("../../components/details/SeasonDetailsClient.jsx", import.meta.url),
   "utf8",
 );
 

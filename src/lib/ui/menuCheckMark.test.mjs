@@ -22,7 +22,7 @@ const MENUS = [
   "app/social/SocialClient.jsx",
   "app/u/[username]/ProfileSection.jsx",
   "app/watchlist/WatchlistClient.jsx",
-  "components/DiscoverClient.jsx",
+  "components/discover/DiscoverClient.jsx",
   "components/details/CreditFilterControls.jsx",
   "components/details/sections/DetailsArtworkSection.jsx",
   "components/lists/ListDetailsTools.jsx",

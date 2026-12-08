@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 
-import EpisodeRatingsGrid from "@/components/EpisodeRatingsGrid";
+import EpisodeRatingsGrid from "@/components/details/EpisodeRatingsGrid";
 import { getDetails } from "@/lib/api/tmdb";
 import useModalGuard from "@/hooks/useModalGuard";
 

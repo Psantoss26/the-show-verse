@@ -11,10 +11,27 @@ Casi todos son Client Components (`"use client"`); consumen `useAuth()` de [[Fro
 
 El detalle de cada carpeta está en su propio documento:
 
-- [[componentes-raiz|Componentes de la raíz]]. Layout global, dashboards y clientes de las páginas grandes (`src/components/*.jsx`).
+- [[componentes-raiz|Componentes de layout y de página]]. Layout global, dashboards y clientes de las páginas grandes, cada uno en la carpeta de su sección.
 - [[componentes-ficha|Componentes de la ficha]]. Piezas de la ficha de título, temporada y episodio (`src/components/details/`).
 - [[componentes-modales|Modales de la ficha]]. Modales de la ficha: banda sonora, enlaces, listas, comentarios, tráiler y valoraciones.
 - [[componentes-carpetas|Componentes por carpeta]]. Carpetas `auth/`, `dashboard/`, `lists/`, `social/`, `trakt/` y `ui/`.
+
+## Mapa de carpetas
+
+La raíz de `src/components/` no tiene archivos sueltos: cada componente va en la carpeta de su sección o, si se usa en toda la app, en `ui/`. Sus tests (`*.test.mjs`) y su CSS van junto a él.
+
+| Carpeta | Qué contiene |
+|---|---|
+| `details/` | Ficha de película o serie (`DetailsClient`, `DetailsPageLoader`, `DetailsSectionMenu`), temporada y episodio (`SeasonDetailsClient`, `EpisodeDetailsClient`, `EpisodeRatingsGrid`) y sus piezas, hooks y modales. |
+| `person/` | Ficha de persona (`ActorDetails`). |
+| `dashboard/` | Inicio, Películas y Series: `MainDashboardClient`, `FeaturedHero`, `ContinueWatchingSection`, `DashboardCalendarSection`, filas y `DetailModal`. |
+| `discover/` | Descubrir (`DiscoverClient`). |
+| `assistant/` | Asistente (`WatchNextAssistant`) y su ruleta. |
+| `navigation/` | `Navbar`, `ScrollRestoration`, gesto entre páginas de usuario (`MobileUserPageSwipeNavigation`), menús de sección de Historial y En progreso, y capas de ruta. |
+| `ui/` | Piezas compartidas: `LiquidButton`, `StarRating`, `OptimizedImage`, `CardPosterImage`, desplegables, hojas y tarjetas. |
+| `pwa/` | Service Worker y modo sin conexión: `PwaManager`, `OfflineManager`, `OfflineBanner`, `OfflineQueueBadge`, `OfflineStorageStatus`, `OnlineOnlyForm`. |
+| `integrations/` | Servicios de fondo sin pantalla propia: `NetflixSyncListener`, `UmamiAnalytics`. |
+| `auth/`, `billing/`, `community/`, `level/`, `lists/`, `notifications/`, `preview/`, `profile/`, `recap/`, `settings/`, `social/`, `today/`, `trakt/`, `userLists/`, `android/` | Cada una, su sección (ver [[componentes-carpetas]]). |
 
 ## Radio de las tarjetas (`rounded-card`)
 

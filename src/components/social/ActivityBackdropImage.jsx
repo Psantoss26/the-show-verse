@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ImageOff } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
 import { PosterShelf, useCoverArtImages } from "@/components/lists/listCoverArt";
 import { useAuth } from "@/context/AuthContext";

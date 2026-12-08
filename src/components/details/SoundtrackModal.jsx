@@ -2,7 +2,7 @@
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { useEffect, useMemo, useState, useRef } from "react";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import {

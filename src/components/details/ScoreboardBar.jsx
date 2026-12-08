@@ -1,7 +1,7 @@
 // src/components/details/ScoreboardBar.jsx
 "use client";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import {
   Loader2,

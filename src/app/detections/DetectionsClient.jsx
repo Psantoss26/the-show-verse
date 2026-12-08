@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertCircle, ChevronRight, Film, Loader2, Radar, Tv } from "lucide-react";
 
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import DetectionSummary from "./DetectionSummary";
 import { useAuth } from "@/context/AuthContext";
 import { detectionPlatformLabel, fetchRecentDetections } from "@/lib/api/detectionsClient";

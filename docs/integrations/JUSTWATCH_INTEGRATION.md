@@ -30,7 +30,7 @@ Endpoint API de Next.js que:
 - Cache de 24 horas (s-maxage=86400)
 - Validación de parámetros
 
-### 3. **src/components/DetailsClient.jsx** (MODIFICADO)
+### 3. **src/components/details/DetailsClient.jsx** (MODIFICADO)
 
 Cambios realizados:
 

@@ -1,5 +1,5 @@
 // /src/app/page.jsx
-import MainDashboardClient from "@/components/MainDashboardClient";
+import MainDashboardClient from "@/components/dashboard/MainDashboardClient";
 
 import {
   fetchTopRatedMovies,

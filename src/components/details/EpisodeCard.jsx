@@ -12,7 +12,7 @@
 
 import Link from "next/link";
 import { CalendarDays, CheckCircle2, Circle, Clock, ImageOff } from "lucide-react";
-import OptimizedImage from "@/components/OptimizedImage";
+import OptimizedImage from "@/components/ui/OptimizedImage";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { LIQUID_GLASS_CARD } from "@/lib/ui/liquidGlass";
 import { tmdbSrcSet } from "@/lib/tmdb/imageSrcSet";

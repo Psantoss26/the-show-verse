@@ -36,7 +36,7 @@ terminar la entrada y se suelta al empezar la salida. Los valores viven en
 
 ## Código
 
-- `src/components/Navbar.jsx`: campo, peticiones y carga incremental.
+- `src/components/navigation/Navbar.jsx`: campo, peticiones y carga incremental.
 - `src/lib/ui/mobileSearchMotion.js`: movimiento del overlay móvil.
 - `src/lib/search/`: `ranking.js` (peso de lo conocido), `fuzzy.js` (coincidencia
   aproximada), `history.js` (historial en `localStorage`), `titleMatching.js` y
