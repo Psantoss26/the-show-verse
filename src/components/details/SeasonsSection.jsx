@@ -13,10 +13,18 @@
 // recuerda en el navegador.
 //
 // Cambio de vista animado (Web Animations API, sin Framer: ver FadePresence):
-// la vista actual se apaga, la sección pasa de su altura a la de la nueva
-// vista sin saltos y las temporadas de la nueva entran en cascada. El selector
-// cambia al momento; la vista pintada (`shownView`) cambia al terminar la
-// salida. Con movimiento reducido el cambio es directo.
+// las temporadas de la vista actual se apagan, la nueva entra en cascada y lo
+// que hay debajo se desliza a su sitio. El selector cambia al momento; la
+// vista pintada (`shownView`) cambia al terminar la salida. Con movimiento
+// reducido el cambio es directo.
+//
+// Todo en el compositor, para que vaya fluido en la app de Android:
+// - La sección toma su alto nuevo de una vez; lo de debajo se mueve con el
+//   FLIP de tabPanelFlip.js. Animar `height` recolocaba y repintaba la ficha
+//   entera en cada fotograma.
+// - Se funde cada temporada (seasonsViewSwap.js), no el contenedor: con
+//   `opacity` en un antepasado, el cristal de las tarjetas se queda sin fondo
+//   y sale de la capa de cristal compartida. Sin `filter: blur()`.
 
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SwiperSlide } from "swiper/react";
@@ -27,6 +35,13 @@ import SeasonCard, { SeasonPosterCard } from "@/components/details/SeasonCard";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { LIQUID_GLASS_BAR } from "@/lib/ui/liquidGlass";
 import { detailsRowImageLoading } from "@/lib/tmdb/imageSrcSet";
+import {
+  SEASON_ITEM_SELECTOR,
+  seasonEnterKeyframes,
+  seasonExitKeyframes,
+  seasonFadeTargets,
+} from "@/lib/details/seasonsViewSwap";
+import { flipCandidates, flipShifts, playFlip, readTops } from "@/lib/ui/tabPanelFlip";
 
 const VIEW_KEY = "showverse:details:seasonsView";
 const VIEWS = [
@@ -40,7 +55,6 @@ const MOBILE_QUERY = "(max-width: 640px)";
 const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 const EASE_IN = "cubic-bezier(0.4, 0, 1, 1)";
 const EXIT_MS = 160;
-const HEIGHT_MS = 360;
 const ENTER_MS = 380;
 const ENTER_STAGGER_MS = 35;
 // Solo escalonan las primeras: las que quedan fuera de la fila o de la
@@ -115,9 +129,10 @@ export default function SeasonsSection({
   const [expanded, setExpanded] = useState(false);
   const wrapperRef = useRef(null);
   const contentRef = useRef(null);
-  // Cambio en curso: altura de partida y animaciones vivas (para cortarlas si
-  // se vuelve a pulsar antes de que acabe).
-  const transitionRef = useRef({ token: 0, fromHeight: null, animations: [] });
+  // Cambio en curso: posiciones de partida de lo que hay debajo (para el FLIP),
+  // fundidos vivos y desplazamientos vivos (para cortarlos si se vuelve a
+  // pulsar antes de que acabe).
+  const transitionRef = useRef({ token: 0, topsBefore: null, fades: [], flips: [] });
 
   const seriesSignature = items.map((s) => s.seasonId ?? s.seasonNumber ?? s.key).join(",");
 
@@ -134,64 +149,67 @@ export default function SeasonsSection({
     setShownView(next);
   }, [isMobile, items.length, seriesSignature]);
 
-  function stopTransition() {
+  // Corta el cambio en curso. Encadenando cambios, los desplazamientos siguen:
+  // la medida siguiente incluye su `translate` y el nuevo FLIP arranca desde
+  // donde se ve cada cosa.
+  function stopTransition({ keepFlips = false } = {}) {
     const current = transitionRef.current;
     current.token += 1;
-    current.fromHeight = null;
-    current.animations.forEach((animation) => animation.cancel());
-    current.animations = [];
-    if (wrapperRef.current) wrapperRef.current.style.overflow = "";
+    current.topsBefore = null;
+    current.fades.forEach((animation) => animation.cancel());
+    current.fades = [];
+    if (!keepFlips) {
+      current.flips.forEach((animation) => animation.cancel());
+      current.flips = [];
+    }
   }
 
-  // Entrada de la vista nueva: corre antes de pintar, así que el primer
-  // fotograma ya sale con las temporadas ocultas y la altura de partida.
-  useLayoutEffect(() => {
-    const current = transitionRef.current;
-    const wrapper = wrapperRef.current;
-    const content = contentRef.current;
-    if (current.fromHeight == null || !wrapper || !content) return;
-    const fromHeight = current.fromHeight;
-    current.fromHeight = null;
-    // La salida dejó el contenido a opacidad 0 y la altura fija (`fill: forwards`).
-    current.animations.forEach((animation) => animation.cancel());
-    current.animations = [];
-
-    const toHeight = content.getBoundingClientRect().height;
+  // Funde las temporadas de la vista pintada. `startOpacity` (salida): la
+  // opacidad con que se veía cada pieza al cortar un fundido a medias, para
+  // que la salida arranque desde ahí y no salte a 1.
+  function fadeItems(content, { enter, startOpacity = null }) {
     const animations = [];
-    if (Math.abs(toHeight - fromHeight) > 1) {
-      // Mientras cambia de altura se recorta (el carrusel de pósters es
-      // `overflow-visible`); al terminar vuelve a su altura natural.
-      wrapper.style.overflow = "hidden";
-      animations.push(
-        wrapper.animate([{ height: `${fromHeight}px` }, { height: `${toHeight}px` }], {
-          duration: HEIGHT_MS,
-          easing: EASE_OUT,
-        }),
-      );
-    }
-    content.querySelectorAll("[data-season-item]").forEach((item, index) => {
-      animations.push(
-        item.animate(
-          [
-            { opacity: 0, transform: "translateY(10px) scale(0.96)", filter: "blur(4px)" },
-            { opacity: 1, transform: "none", filter: "blur(0px)" },
-          ],
-          {
+    content.querySelectorAll(SEASON_ITEM_SELECTOR).forEach((item, index) => {
+      const targets = seasonFadeTargets(item);
+      const isWholeItem = targets.length === 1 && targets[0] === item;
+      const keyframes = enter ? seasonEnterKeyframes(isWholeItem) : seasonExitKeyframes(isWholeItem);
+      const options = enter
+        ? {
             duration: ENTER_MS,
             delay: Math.min(index, ENTER_STAGGER_MAX) * ENTER_STAGGER_MS,
             easing: EASE_OUT,
             fill: "backwards",
-          },
-        ),
-      );
+          }
+        : { duration: EXIT_MS, easing: EASE_IN, fill: "forwards" };
+      for (const target of targets) {
+        const from = startOpacity?.get(target);
+        const frames = from == null ? keyframes : [{ ...keyframes[0], opacity: from }, ...keyframes.slice(1)];
+        animations.push(target.animate(frames, options));
+      }
     });
-    current.animations = animations;
+    return animations;
+  }
+
+  // Entrada de la vista nueva: corre antes de pintar, así que el primer
+  // fotograma ya sale con las temporadas ocultas y lo de debajo donde estaba.
+  useLayoutEffect(() => {
+    const current = transitionRef.current;
+    const wrapper = wrapperRef.current;
+    const content = contentRef.current;
+    const before = current.topsBefore;
+    if (!before || !wrapper || !content) return;
+    current.topsBefore = null;
+    // La salida dejó las temporadas a opacidad 0 (`fill: forwards`), pero ya
+    // no están en el DOM; los desplazamientos anteriores ya están medidos.
+    current.fades.forEach((animation) => animation.cancel());
+    current.flips.forEach((animation) => animation.cancel());
+
+    current.flips = playFlip(flipShifts(before, readTops(before.keys()), window.innerHeight));
+    current.fades = fadeItems(content, { enter: true });
     const token = current.token;
-    Promise.all(animations.map((animation) => animation.finished))
+    Promise.all(current.fades.map((animation) => animation.finished))
       .then(() => {
-        if (transitionRef.current.token !== token) return;
-        transitionRef.current.animations = [];
-        wrapper.style.overflow = "";
+        if (transitionRef.current.token === token) transitionRef.current.fades = [];
       })
       .catch(() => {
         // Cancelada por otro cambio: ese limpia.
@@ -207,33 +225,28 @@ export default function SeasonsSection({
       stopTransition();
       setShownView(next);
     } else {
-      // Salida: la vista actual (o la que estaba entrando) se apaga en su sitio.
-      const wrapper = wrapperRef.current;
-      const fromHeight = wrapper.getBoundingClientRect().height;
-      stopTransition();
-      wrapper.style.overflow = "hidden";
-      const exit = content.animate(
-        [
-          { opacity: 1, transform: "none", filter: "blur(0px)" },
-          { opacity: 0, transform: "scale(0.98)", filter: "blur(4px)" },
-        ],
-        { duration: EXIT_MS, easing: EASE_IN, fill: "forwards" },
-      );
-      // Durante la salida la altura no se mueve.
-      const hold = wrapper.animate([{ height: `${fromHeight}px` }, { height: `${fromHeight}px` }], {
-        duration: EXIT_MS,
-        fill: "forwards",
-      });
+      // Salida: las temporadas de la vista actual (o de la que estaba
+      // entrando) se apagan en su sitio.
+      let startOpacity = null;
+      if (transitionRef.current.fades.length) {
+        startOpacity = new Map();
+        content.querySelectorAll(SEASON_ITEM_SELECTOR).forEach((item) => {
+          for (const target of seasonFadeTargets(item)) {
+            startOpacity.set(target, Number(getComputedStyle(target).opacity));
+          }
+        });
+      }
+      stopTransition({ keepFlips: true });
+      const exit = fadeItems(content, { enter: false, startOpacity });
       const current = transitionRef.current;
-      current.animations = [exit, hold];
+      current.fades = exit;
       const token = current.token;
-      exit.finished
+      Promise.all(exit.map((animation) => animation.finished))
         .then(() => {
-          if (transitionRef.current.token !== token) return;
-          // Altura de partida para la entrada. La salida (opacidad 0) y la
-          // altura fija siguen aplicadas hasta que las cancele el efecto de
-          // entrada, en el mismo fotograma en que pinta la vista nueva.
-          transitionRef.current.fromHeight = fromHeight;
+          const wrapper = wrapperRef.current;
+          if (transitionRef.current.token !== token || !wrapper) return;
+          // Posiciones de partida para el FLIP, con la vista vieja aún puesta.
+          transitionRef.current.topsBefore = readTops(flipCandidates(wrapper));
           setShownView(next);
           // Vuelta a la vista que se estaba apagando: no cambia `shownView`,
           // pero la entrada tiene que correr igual.
@@ -312,7 +325,9 @@ export default function SeasonsSection({
           <Loader2 className="animate-spin text-white/50" aria-label="Cargando temporadas" />
         </div>
       ) : (
-      <div ref={wrapperRef}>
+      // `relative z-[1]`: lo que hay debajo sube o baja con el FLIP y, mientras,
+      // las temporadas nuevas se pintan por encima (el menú sticky va en z-30).
+      <div ref={wrapperRef} className="relative z-[1]">
       <div ref={contentRef}>
       {shownView === "posters" ? (
         <DetailsArrowCarousel
@@ -364,7 +379,7 @@ export default function SeasonsSection({
             ))}
           </div>
           {hiddenCount > 0 ? (
-            <div className="mt-5 flex justify-center">
+            <div data-season-item className="mt-5 flex justify-center">
               <button
                 type="button"
                 onClick={() => setExpanded((value) => !value)}
