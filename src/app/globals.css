@@ -213,6 +213,20 @@
   transition: translate 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Oculta mientras la página carga y su alto todavía cambia. */
+.sv-page-scrollbar[data-settling] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Ya asentada: aparece fundida y, si la página crece, cambia de tamaño suave. */
+.sv-page-scrollbar:not([data-settling]) {
+  transition:
+    translate 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 220ms ease-out,
+    opacity 180ms ease-out;
+}
+
 .sv-page-scrollbar::before {
   content: "";
   position: absolute;
@@ -246,7 +260,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sv-page-scrollbar {
+  .sv-page-scrollbar,
+  .sv-page-scrollbar:not([data-settling]) {
     transition: none;
   }
 }
