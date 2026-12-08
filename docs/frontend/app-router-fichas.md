@@ -62,6 +62,8 @@ Sincronización del estado de Trakt: `components/details/hooks/useTraktStatusSyn
 
 Flotación de la portada: `components/details/hooks/usePosterFloat` hace oscilar en 3D el marco de la portada del hero solo en escritorio con ratón (`(hover: hover) and (pointer: fine)` y sin `isMobileViewport`, para que el drawer embebido no flote) y sin «reducir movimiento». El bucle de `requestAnimationFrame` escribe el `transform` directamente en el marco, sin estado de React, y se reinicia al cambiar de portada volviendo a recta con suavidad. La portada no sigue al puntero. Cada fotograma y el overscan de las capas (`POSTER_OVERSCAN`) están en `lib/details/posterFloat.js` con tests.
 
+Menú de secciones: `components/details/hooks/useSectionNavigation` lleva el menú fijado bajo la barra (altura `STICKY_TOP` de `useDetailsStickyTop` más `--sv-safe-top`, y la altura del menú con un `ResizeObserver`), la sección activa y la vista lateral abierta, ambas en almacenes de `lib/details/valueStore` para que el scroll-spy y los paneles no repinten la ficha (la sección activa y la altura del menú se guardan en la instantánea de volver atrás). Al pulsar una sección se desplaza hasta ella y, si las secciones de encima la empujan mientras baja, corrige al acabar cada desplazamiento (como mucho dos veces, nunca contra el scroll del usuario). Con una vista lateral abierta, una sección con vista cambia de panel y otra lo cierra y desplaza. El desplazamiento del menú, la sección activa según el scroll y cuándo corregir están en `lib/details/sectionNav.js` con tests.
+
 ## Relacionado
 - [[app-router-pages]]
 - [[Features]]

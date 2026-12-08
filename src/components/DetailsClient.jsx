@@ -139,7 +139,6 @@ import {
   VideoModal,
   preloadDetailsModals,
 } from "@/components/details/lazyDetailsModals";
-import { hasSectionSheet, openSectionSheet } from "@/lib/details/sectionSheetIds";
 import { useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import CommentFilterBar from "@/components/details/CommentFilterBar";
@@ -170,11 +169,6 @@ import useDesktopBackgroundSize from "@/components/details/hero/useDesktopBackgr
 import useBackdropCrossfade, {
   BACKDROP_CROSSFADE_MS,
 } from "@/components/details/hero/useBackdropCrossfade";
-import {
-  DETAILS_STICKY_TOP_DESKTOP,
-  DETAILS_STICKY_TOP_MOBILE,
-  useSafeTopPx,
-} from "@/hooks/useDetailsStickyTop";
 
 // -- Utilidades de imagenes TMDb: seleccion inteligente de poster/backdrop --
 import {
@@ -282,6 +276,7 @@ import { useTraktHistoryActions } from "@/components/details/hooks/useTraktHisto
 import { useTraktStatusSync } from "@/components/details/hooks/useTraktStatusSync";
 import { useTraktScoreboard } from "@/components/details/hooks/useTraktScoreboard";
 import { useTraktUsername } from "@/components/details/hooks/useTraktUsername";
+import { useSectionNavigation } from "@/components/details/hooks/useSectionNavigation";
 import { usePosterFloat } from "@/components/details/hooks/usePosterFloat";
 import { POSTER_OVERSCAN } from "@/lib/details/posterFloat";
 import ListCountPills from "@/components/lists/ListCountPills";
@@ -3480,56 +3475,26 @@ export default function DetailsClient({
     awardsLoading,
   ]);
 
-  // Menú global (scroll + sticky + spy). Los dos valores salen de
-  // `useDetailsStickyTop`, que es donde viven para que esta ficha y la de actor
-  // no puedan volver a separarse (aquí se usa `isMobileViewport`, que ya existe
-  // para otras diez cosas, en vez de montar una segunda media query).
-  // Más `--sv-safe-top`: con la barra de notificaciones visible en la app de
-  // Android la barra superior acaba más abajo (ver `useSafeTopPx`).
-  const safeTopPx = useSafeTopPx();
-  const STICKY_TOP = (isMobileViewport
-    ? DETAILS_STICKY_TOP_MOBILE
-    : DETAILS_STICKY_TOP_DESKTOP) + safeTopPx;
-
-  const menuStickyRef = useRef(null);
-  const sectionElsRef = useRef({});
-  const pendingSectionRef = useRef(null);
-  const pendingSectionTimerRef = useRef(null);
-  const pendingScrollEndCleanupRef = useRef(null);
-
-  const [menuH, setMenuH] = useState(() => restoredValue(backSnapshot, "menuH", 0));
-
-  // SECCIÓN ACTIVA del menú sticky, FUERA del estado de la ficha.
-  //
-  // La cambia el scroll-spy mientras el usuario arrastra. Como estado de este
-  // componente, cada cambio re-renderizaba la ficha ENTERA (miles de nodos) en
-  // mitad del gesto, y el desplazamiento iba a tirones al cruzar las pestañas y
-  // el arranque de las secciones. En un almacén externo solo se actualiza el
-  // menú (StickySectionMenu). La instantánea de "volver atrás" se anota aquí
-  // mismo, porque ya no pasa por un render de la ficha.
-  const activeSectionStore = useMemo(
-    () => createValueStore(restoredValue(backSnapshot, "activeSectionId", null)),
-    [backSnapshot],
-  );
-  // Vista lateral de una sección (details/sectionSheet), al pulsar su título.
-  // Qué sección está abierta vive fuera del estado de la ficha: abrirla o
-  // cerrarla no vuelve a pintar la ficha entera.
-  const sectionSheetStore = useMemo(() => createValueStore(null), []);
+  // Menú de secciones fijado: altura, sección activa (scroll-spy),
+  // desplazamiento a una sección y vista lateral de cada sección.
+  const {
+    STICKY_TOP,
+    menuStickyRef,
+    menuH,
+    activeSectionStore,
+    sectionSheetStore,
+    sectionSheetOpener,
+    registerSection,
+    onSectionMenuChange,
+  } = useSectionNavigation({
+    backSnapshot,
+    isMobileViewport,
+    sectionItems,
+    contentTopRef,
+  });
   // Modales y vistas laterales van en diferido (lazyDetailsModals): se piden
   // en reposo para que abrirlos no espere a la red.
   useEffect(() => preloadDetailsModals(), []);
-  const sectionSheetOpener = useCallback(
-    (sectionId) => () => openSectionSheet(sectionSheetStore, sectionId),
-    [sectionSheetStore],
-  );
-  const setActiveSectionId = useCallback(
-    (next) => {
-      activeSectionStore.set(next);
-      // eslint-disable-next-line react-hooks/immutability -- la instantánea de vuelta atrás se escribe a propósito
-      backSnapshot.live.activeSectionId = activeSectionStore.get();
-    },
-    [activeSectionStore, backSnapshot],
-  );
 
   const priorityCastResolved = !castSectionLoading;
   const priorityRecommendationsResolved = priorityCastResolved;
@@ -3538,25 +3503,6 @@ export default function DetailsClient({
   const canRenderRecommendations = priorityCastResolved;
   const canRenderCollection = priorityRecommendationsResolved && !!collectionId;
   const canRenderLowerPrioritySections = priorityCollectionResolved;
-
-  const registerSection = useCallback(
-    (sid) => (el) => {
-      if (el) sectionElsRef.current[sid] = el;
-    },
-    [],
-  );
-
-  useEffect(() => {
-    if (!menuStickyRef.current) return;
-    const el = menuStickyRef.current;
-
-    const update = () => setMenuH(el.getBoundingClientRect().height || 0);
-    update();
-
-    const ro = new ResizeObserver(() => update());
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
 
   // Recupera los overrides a los que se había renunciado (móvil + red externa)
   // en cuanto "Portadas y fondos" se acerca a pantalla: allí hay que poder ver
@@ -3584,209 +3530,6 @@ export default function DetailsClient({
     // entonces la ref está vacía y no hay nada que observar.
     canRenderLowerPrioritySections,
   ]);
-
-  const scrollToSection = useCallback(
-    // eslint-disable-next-line react-hooks/immutability -- la instantánea de vuelta atrás se escribe a propósito
-    (sid) => {
-      const el =
-        sectionElsRef.current[sid] || document.getElementById(`section-${sid}`);
-      if (!el) return;
-
-      const offset = STICKY_TOP + (menuH || 0) + 10;
-      const y = window.scrollY + el.getBoundingClientRect().top - offset;
-
-      if (pendingScrollEndCleanupRef.current) {
-        pendingScrollEndCleanupRef.current();
-        pendingScrollEndCleanupRef.current = null;
-      }
-      if (pendingSectionTimerRef.current) {
-        window.clearTimeout(pendingSectionTimerRef.current);
-        pendingSectionTimerRef.current = null;
-      }
-
-      pendingSectionRef.current = sid;
-      setActiveSectionId(sid);
-
-      const releasePending = () => {
-        if (pendingSectionRef.current === sid) {
-          pendingSectionRef.current = null;
-          setActiveSectionId((prev) => (prev === sid ? prev : sid));
-        }
-        if (pendingSectionTimerRef.current) {
-          window.clearTimeout(pendingSectionTimerRef.current);
-          pendingSectionTimerRef.current = null;
-        }
-        if (pendingScrollEndCleanupRef.current) {
-          pendingScrollEndCleanupRef.current();
-          pendingScrollEndCleanupRef.current = null;
-        }
-      };
-
-      // Las secciones de ENCIMA pueden terminar de pintarse mientras la página
-      // baja (rejillas, imágenes, bloques diferidos) y empujar el destino: con
-      // un solo scrollTo el usuario se quedaba a cientos de píxeles de la
-      // sección. Al acabar cada desplazamiento se vuelve a medir y, si se ha
-      // movido, se corrige (como mucho dos veces; en el final de la página no
-      // se puede subir más y no se insiste).
-      const settle = (attempt) => {
-        if (pendingScrollEndCleanupRef.current) {
-          pendingScrollEndCleanupRef.current();
-          pendingScrollEndCleanupRef.current = null;
-        }
-        if (pendingSectionTimerRef.current) {
-          window.clearTimeout(pendingSectionTimerRef.current);
-          pendingSectionTimerRef.current = null;
-        }
-        if (pendingSectionRef.current !== sid) return;
-        const drift = el.getBoundingClientRect().top - offset;
-        const atBottom =
-          window.scrollY + window.innerHeight >=
-          document.documentElement.scrollHeight - 2;
-        if (attempt < 2 && Math.abs(drift) > 24 && !(drift > 0 && atBottom)) {
-          arm(attempt + 1);
-          window.scrollTo({
-            top: Math.max(0, window.scrollY + drift),
-            behavior: "smooth",
-          });
-          return;
-        }
-        releasePending();
-      };
-
-      const arm = (attempt) => {
-        const onEnd = () => settle(attempt);
-        // Si el usuario toma el control (rueda, toque, teclado), se acabó
-        // corregir: no se pelea con su scroll.
-        const onUser = () => releasePending();
-        const userEvents = ["wheel", "touchstart", "keydown"];
-        window.addEventListener("scrollend", onEnd, { once: true });
-        userEvents.forEach((type) =>
-          window.addEventListener(type, onUser, { once: true, passive: true }),
-        );
-        pendingScrollEndCleanupRef.current = () => {
-          window.removeEventListener("scrollend", onEnd);
-          userEvents.forEach((type) => window.removeEventListener(type, onUser));
-        };
-        pendingSectionTimerRef.current = window.setTimeout(onEnd, 1800);
-      };
-
-      arm(0);
-
-      window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
-    },
-    [menuH, STICKY_TOP, setActiveSectionId],
-  );
-
-  // Menú de secciones con una vista lateral abierta: una sección con vista
-  // cambia de panel; otra cierra el panel y desplaza la página cuando ya no
-  // está bloqueada.
-  const onSectionMenuChange = useCallback(
-    (sid) => {
-      if (!sectionSheetStore.get()) {
-        scrollToSection(sid);
-        return;
-      }
-      if (hasSectionSheet(sid)) {
-        openSectionSheet(sectionSheetStore, sid);
-        return;
-      }
-      sectionSheetStore.set(null);
-      requestAnimationFrame(() => scrollToSection(sid));
-    },
-    [sectionSheetStore, scrollToSection],
-  );
-
-  // Scroll-spy (qué sección está “activa”)
-  // eslint-disable-next-line react-hooks/immutability -- la instantánea de vuelta atrás se escribe a propósito
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    let raf = 0;
-    let geometryDirty = true;
-    let positions = [];
-
-    const getSectionElements = () =>
-      (sectionItems || [])
-        .map((x) => x?.id)
-        .filter(Boolean)
-        .map((sid) => ({
-          id: sid,
-          el:
-            sectionElsRef.current[sid] ||
-            document.getElementById(`section-${sid}`),
-        }))
-        .filter((item) => item.el);
-
-    const updateActiveSection = () => {
-      raf = 0;
-      // Cache document coordinates, never measure every section per scroll
-      // frame. ResizeObserver invalidates them when async content or the
-      // expanding scoreboard changes layout.
-      if (geometryDirty) {
-        geometryDirty = false;
-        const scrollY = window.scrollY;
-        positions = getSectionElements().map(({ id, el }) => ({
-          id, top: scrollY + el.getBoundingClientRect().top,
-        }));
-      }
-      if (!positions.length) return;
-
-      const offset = STICKY_TOP + (menuH || 0) + 10;
-      const pendingId = pendingSectionRef.current;
-
-      if (pendingId) {
-        setActiveSectionId((prev) => (prev === pendingId ? prev : pendingId));
-        return;
-      }
-
-      const probeY = window.scrollY + offset + 16;
-      let next = positions[0].id;
-
-      for (const { id, top } of positions) {
-        if (top <= probeY) next = id;
-        else break;
-      }
-
-      setActiveSectionId((prev) => (prev === next ? prev : next));
-    };
-
-    const requestUpdate = () => {
-      if (raf) return;
-      raf = window.requestAnimationFrame(updateActiveSection);
-    };
-
-    const invalidateGeometry = () => {
-      geometryDirty = true;
-      requestUpdate();
-    };
-    const observer = new ResizeObserver(invalidateGeometry);
-    const container = contentTopRef.current;
-    if (container) observer.observe(container);
-    const observeSections = () => {
-      getSectionElements().forEach(({ el }) => observer.observe(el));
-      invalidateGeometry();
-    };
-    const mutations = new MutationObserver(observeSections);
-    if (container) mutations.observe(container, { childList: true, subtree: true });
-    observeSections();
-    window.addEventListener("scroll", requestUpdate, { passive: true });
-    window.addEventListener("resize", invalidateGeometry);
-
-    return () => {
-      observer.disconnect();
-      mutations.disconnect();
-      if (raf) window.cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", requestUpdate);
-      window.removeEventListener("resize", invalidateGeometry);
-      if (pendingSectionTimerRef.current) {
-        window.clearTimeout(pendingSectionTimerRef.current);
-        pendingSectionTimerRef.current = null;
-      }
-      if (pendingScrollEndCleanupRef.current) {
-        pendingScrollEndCleanupRef.current();
-        pendingScrollEndCleanupRef.current = null;
-      }
-    };
-  }, [sectionItems, menuH, STICKY_TOP, setActiveSectionId]);
 
   useEffect(() => {
     if (!Array.isArray(sectionItems) || sectionItems.length === 0) return;

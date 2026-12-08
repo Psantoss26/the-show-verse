@@ -30,7 +30,14 @@ test("notifies subscribers only when the value actually changes", () => {
 test("DetailsClient keeps scroll-driven section state out of its own state", async () => {
   const source = await readFile(new URL("../../components/DetailsClient.jsx", import.meta.url), "utf8");
   assert.doesNotMatch(source, /useState\([^)]*"activeSectionId"/);
-  assert.match(source, /createValueStore\(restoredValue\(backSnapshot, "activeSectionId"/);
+  // La navegación por secciones vive en su hook (useSectionNavigation).
+  const nav = await readFile(
+    new URL("../../components/details/hooks/useSectionNavigation.js", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(nav, /useState\([^)]*"activeSectionId"/);
+  assert.match(nav, /createValueStore\(restoredValue\(backSnapshot, "activeSectionId"/);
+  assert.match(source, /useSectionNavigation\(/);
   // El menú que se suscribe al almacén vive junto a DetailsSectionMenu.
   const menu = await readFile(new URL("../../components/DetailsSectionMenu.jsx", import.meta.url), "utf8");
   assert.match(menu, /useSyncExternalStore\(store\.subscribe, store\.get, store\.get\)/);
