@@ -3,7 +3,10 @@
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 
-import { computePinnedShieldHeight } from "@/lib/ui/pinnedBarsShield";
+import {
+  computePinnedShieldClip,
+  computePinnedShieldHeight,
+} from "@/lib/ui/pinnedBarsShield";
 
 // Cuánto tarda en asentarse el `top` de las cabeceras de grupo (180 ms).
 const SETTLE_MS = 250;
@@ -27,7 +30,8 @@ export default function PinnedBarsShield() {
 
     let frame = 0;
     let timer = 0;
-    let applied = 0;
+    let appliedHeight = 0;
+    let appliedClip = "";
 
     const measure = () => {
       frame = 0;
@@ -37,13 +41,19 @@ export default function PinnedBarsShield() {
         if (!bar.offsetHeight) continue;
         const style = window.getComputedStyle(bar);
         if (style.position !== "sticky") continue;
-        const { top, bottom } = bar.getBoundingClientRect();
-        bars.push({ top, bottom, stickyTop: Number.parseFloat(style.top) });
+        const { top, bottom, left, right } = bar.getBoundingClientRect();
+        bars.push({ top, bottom, left, right, stickyTop: Number.parseFloat(style.top) });
       }
       const height = computePinnedShieldHeight(bars, window.scrollY);
-      if (height === applied) return;
-      applied = height;
-      shield.style.height = `${height}px`;
+      const clip = computePinnedShieldClip(bars, shield.clientWidth, height);
+      if (height !== appliedHeight) {
+        appliedHeight = height;
+        shield.style.height = `${height}px`;
+      }
+      if (clip !== appliedClip) {
+        appliedClip = clip;
+        shield.style.clipPath = clip;
+      }
     };
 
     const schedule = () => {

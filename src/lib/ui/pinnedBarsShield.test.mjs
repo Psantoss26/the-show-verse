@@ -2,7 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { computePinnedShieldHeight } from "./pinnedBarsShield.js";
+import {
+  computePinnedShieldClip,
+  computePinnedShieldHeight,
+} from "./pinnedBarsShield.js";
 
 const toolbar = { top: 80, bottom: 124, stickyTop: 80 };
 const group = { top: 136, bottom: 184, stickyTop: 136 };
@@ -41,6 +44,20 @@ test("ignora las barras ya empujadas fuera y las que no tienen `top`", () => {
       500,
     ),
     0,
+  );
+});
+
+test("el escudo deja un hueco por cada barra fijada", () => {
+  const bar = (top, bottom, stickyTop) => ({ top, bottom, left: 8, right: 382, stickyTop });
+  assert.equal(computePinnedShieldClip([], 390, 0), "");
+  assert.equal(
+    computePinnedShieldClip([bar(56, 100, 56)], 390, 100),
+    'path(evenodd, "M0 0H390V100H0ZM8 56H382V100H8Z")',
+  );
+  // Una barra aún sin fijar no abre hueco.
+  assert.equal(
+    computePinnedShieldClip([bar(56, 100, 56), bar(300, 350, 112)], 390, 100),
+    'path(evenodd, "M0 0H390V100H0ZM8 56H382V100H8Z")',
   );
 });
 

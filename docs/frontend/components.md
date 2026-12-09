@@ -65,7 +65,7 @@ Una sola barra, fina y sin fondo, en toda la web (reglas en `src/app/globals.css
 
 ## Barras fijadas
 
-`PinnedBarsShield` (`src/components/navigation/`, montado en `layout.jsx`) es una capa invisible (`z-[29]`) que, mientras hay una barra fijada arriba, cubre desde el borde superior hasta el inferior de la más baja, para que el contenido que pasa por detrás no tenga hover ni clic. Queda por debajo del navbar, de las barras y de la navegación lateral, y no impide desplazar la página.
+`PinnedBarsShield` (`src/components/navigation/`, montado en `layout.jsx`) es una capa invisible (`z-[29]`) que, mientras hay una barra fijada arriba, cubre desde el borde superior hasta el inferior de la más baja, para que el contenido que pasa por detrás no tenga hover ni clic. Queda por debajo del navbar, de las barras y de la navegación lateral, y no impide desplazar la página. Las barras viven en el contexto de apilamiento de la página (`z-10`), por debajo de la capa, así que el escudo lleva un `clip-path` con un hueco por cada barra fijada para que reciban el puntero y el toque.
 
 Toda barra `sticky` nueva que flote sobre el contenido debe llevar el atributo `data-sv-pinned-bar`; `src/lib/ui/pinnedBarsShield.test.mjs` lo comprueba en los archivos que enumera, así que un archivo nuevo con barra se añade ahí. El cálculo del alto está en `src/lib/ui/pinnedBarsShield.js`.
 
