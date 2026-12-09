@@ -16,7 +16,7 @@ package com.theshowverse.sync
  * la web pintaba la buena. Ahora ese desplazamiento se detecta comparando las
  * URL y las fotos bajan con sus entradas.
  */
-class FotosHistorial<T>(private val maximo: Int) {
+class FotosHistorial<T>(private val maximo: Int, private val tope: Int = TOPE_WEBVIEW) {
 
     /** El historial del WebView: URL de cada entrada y posición actual. */
     data class Historial(val urls: List<String>, val indice: Int) {
@@ -101,12 +101,20 @@ class FotosHistorial<T>(private val maximo: Int) {
      */
     private fun desplazadoUno(antes: Historial, nuevo: Historial): Boolean {
         val a = antes.indice
+        // Solo puede pasar con el historial lleno. Sin esa condición, la
+        // navegación de Next (entrada nueva con la misma URL y luego
+        // `replaceState` a la otra página) parecía un desplazamiento y se
+        // borraba la foto recién guardada: al volver siempre salía el velo liso.
+        if (nuevo.urls.size < tope) return false
         if (a < 1 || antes.urls.size != nuevo.urls.size || a >= antes.urls.size) return false
         if (nuevo.urls[a - 1] != antes.urls[a]) return false
         return (0 until a - 1).all { nuevo.urls[it] == antes.urls[it + 1] }
     }
 
     companion object {
+        /** Entradas que guarda como mucho el historial del WebView. */
+        const val TOPE_WEBVIEW = 50
+
         fun sinFragmento(url: String) = url.substringBefore('#')
         fun ruta(url: String) = sinFragmento(url).substringBefore('?')
     }

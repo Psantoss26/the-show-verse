@@ -49,6 +49,21 @@ class FotosHistorialTest {
     }
 
     @Test
+    fun laNavegacionDeNextConEntradaRepetidaConservaLaFoto() {
+        // Así lo cuenta el WebView al tocar una tarjeta: primero una entrada
+        // nueva con la misma URL y después `replaceState` a la ficha. Con el
+        // historial sin llenar no es un desplazamiento por el tope.
+        empezar("/favorites")
+        val e = web.estado()
+        fotos.tocado("foto ${e.urlActual}", e.indice, e.urlActual)
+        web.ir("$base/favorites")
+        fotos.cambio(web.estado())
+        web.reemplazar("$base/details/movie/4476")
+        fotos.cambio(web.estado())
+        assertEquals("foto $base/favorites", fotos.anterior(web.estado()))
+    }
+
+    @Test
     fun conElHistorialLlenoLasFotosBajanConSusEntradas() {
         empezar("/0")
         repeat(60) { tocarEIr("/p$it") }
