@@ -217,7 +217,15 @@ respuesta 404/422 del resolutor queda además medida en el backend
 Cada dispositivo tiene una vinculación independiente, asociada al usuario de
 The Show Verse. Compartir un correo de Netflix no transfiere la vinculación entre
 usuarios. Cambiar de cuenta elimina los pendientes de la vinculación anterior.
-La desconexión global de ajustes revoca todos los dispositivos.
+La extensión del navegador (`browser:<usuario>:<dispositivo>`) y la app Android
+(`mobile:<usuario>:<dispositivo>`) guardan filas `netflix` distintas: vincular o
+volver a vincular una no revoca la otra. «Desconectar» en la tarjeta de la
+extensión llama a `/netflix/disconnect` con `scope: "browser"` y solo borra las
+vinculaciones de navegador (también las antiguas sin prefijo); la app se
+desvincula desde su propio panel. Sin `scope` (o con `"all"`) se revocan todos
+los dispositivos. Si el servidor rechaza el token de la app (401), la app lo
+olvida y se muestra sin vincular, en lugar de seguir como vinculada sin enviar
+nada. Lo comprueba `backend/src/routes/netflixDevices.integration.test.js`.
 
 ## Activación
 

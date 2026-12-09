@@ -168,8 +168,15 @@ class ProgressWorker(context: Context, params: WorkerParameters) : Worker(contex
                 prefs.addLog("No se pudo sincronizar un evento (HTTP ${response.status}).")
                 ProgressOutbox.remove(prefs, eventId)
             } else {
-                if (response.status == 401 || response.status == 403) {
+                if (response.status == 401) {
+                    // El backend solo responde 401 cuando el token no existe o se
+                    // revocó; un 403 (proxy, WAF) no debe desvincular la app.
                     prefs.addLog("Vinculación caducada o revocada: vuelve a vincular la app.")
+                    prefs.dropRevokedToken(token)
+                    return@synchronized Result.success()
+                }
+                if (response.status == 403) {
+                    prefs.addLog("El servidor rechazó la sincronización (HTTP 403).")
                     return@synchronized Result.success()
                 }
                 return@synchronized Result.retry()

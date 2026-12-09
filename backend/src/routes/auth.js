@@ -41,7 +41,7 @@ import {
 } from '../lib/rewatchCompletion.js';
 import { enqueueLetterboxdWatch } from '../lib/letterboxdPush.js';
 import { getRuntimeSeconds, isPlausibleRuntime } from '../lib/tmdbRuntime.js';
-import { eq, and, gt, lt, ne, or, isNull, sql, desc } from 'drizzle-orm';
+import { eq, and, gt, lt, ne, or, isNull, sql, desc, notLike } from 'drizzle-orm';
 
 const BCRYPT_ROUNDS = 12;
 const EMAIL_CHANGE_TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -1844,16 +1844,22 @@ export default async function authRoutes(fastify) {
   // ──────────────────────────────────────────────
   // POST /netflix/disconnect — Desconectar Netflix
   // ──────────────────────────────────────────────
+  // `scope: 'browser'` (la tarjeta de la extensión) solo borra las vinculaciones
+  // de navegador, también las antiguas sin prefijo `browser:`: las de la app de
+  // Android (`mobile:`, sincronización y envío a Letterboxd) siguen. Sin
+  // scope, o con 'all', se borran todas, como antes.
   fastify.post('/netflix/disconnect', { preHandler: fastify.requireAuth }, async (req, reply) => {
-    await db
-      .delete(connectedAccounts)
-      .where(
-        and(
-          eq(connectedAccounts.userId, req.user.id),
-          eq(connectedAccounts.provider, 'netflix')
-        )
-      );
+    const parsed = z.object({ scope: z.enum(['browser', 'all']).optional() }).safeParse(req.body || {});
+    if (!parsed.success) return reply.status(400).send({ error: 'Invalid scope' });
+    const conditions = [
+      eq(connectedAccounts.userId, req.user.id),
+      eq(connectedAccounts.provider, 'netflix'),
+    ];
+    if (parsed.data.scope === 'browser') {
+      conditions.push(notLike(connectedAccounts.providerUid, 'mobile:%'));
+    }
+    await db.delete(connectedAccounts).where(and(...conditions));
 
-    return reply.send({ disconnected: true });
+    return reply.send({ disconnected: true, scope: parsed.data.scope || 'all' });
   });
 }

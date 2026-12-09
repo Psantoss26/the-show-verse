@@ -2216,10 +2216,15 @@ function ProfileSettingsClient() {
 
 
   const handleDisconnectNetflix = async () => {
-    if (!confirm("¿Quieres desvincular la sincronización de streaming de todos tus dispositivos?")) return;
+    if (!confirm("¿Quieres desconectar la extensión de tus navegadores? La app de Android sigue vinculada.")) return;
     setSaving(true);
     try {
-      const res = await fetch("/api/netflix/disconnect", { method: "POST" });
+      // Solo la extensión: la app de Android tiene su propia vinculación.
+      const res = await fetch("/api/netflix/disconnect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scope: "browser" }),
+      });
       if (res.ok) {
         document.dispatchEvent(new CustomEvent("request-netflix-unbind"));
         void sendNetflixExtensionMessage({ action: "clearSyncConfig" });

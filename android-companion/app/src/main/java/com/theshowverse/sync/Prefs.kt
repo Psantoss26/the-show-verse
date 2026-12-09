@@ -199,6 +199,18 @@ class Prefs(context: Context) {
         if (next.add(pkg)) prefs.edit().putStringSet(KEY_ANCHORED, next).apply()
     }
 
+    /**
+     * El servidor rechazó el token de sincronización (se borró su vinculación,
+     * por ejemplo al desconectarlo todo desde la web): la app deja de mostrarse
+     * como vinculada para que se vea que hay que volver a vincularla. El token
+     * de Letterboxd es otra vinculación y se queda. Solo se borra si sigue
+     * siendo el token rechazado: si entretanto se volvió a vincular, el nuevo
+     * se conserva.
+     */
+    fun dropRevokedToken(rejected: String) {
+        if (token == rejected) prefs.edit().remove(KEY_TOKEN).commit()
+    }
+
     fun clearPairing() {
         prefs.edit().remove(KEY_TOKEN).remove(KEY_ORIGIN).remove(KEY_PENDING_PROGRESS)
             .remove(KEY_LB_TOKEN).remove(KEY_LB_ORIGIN).remove(KEY_LB_RESULT).apply()

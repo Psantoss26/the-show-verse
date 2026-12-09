@@ -10,8 +10,11 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request) {
   try {
+    // `scope: "browser"` desde la tarjeta de la extensión: no toca la app de Android.
+    const body = await request.json().catch(() => ({}));
     const backend = await backendFetchJson(request, "/v1/auth/netflix/disconnect", {
       method: "POST",
+      body: JSON.stringify(body?.scope ? { scope: body.scope } : {}),
     });
 
     if (!backend.ok) {

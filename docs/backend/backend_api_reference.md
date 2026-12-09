@@ -134,7 +134,7 @@ Las rutas `sync`/`progress` se autentican con el **token de sincronizacion** del
 | `POST` | `/v1/auth/netflix/sync` | Token | Registra un visionado detectado |
 | `POST` | `/v1/auth/netflix/sync/batch` | Token | Registra varios visionados de una vez |
 | `POST` | `/v1/auth/netflix/progress` | Token | Progreso de reproduccion; al cruzar el 90% registra un play (ver `lib/rewatchCompletion.js`) |
-| `POST` | `/v1/auth/netflix/disconnect` | Si | Revoca el token |
+| `POST` | `/v1/auth/netflix/disconnect` | Si | Revoca vinculaciones: `scope: "browser"` solo las de la extension; sin `scope` o `"all"`, todas (tambien la app Android) |
 
 ## Datos privados de usuario
 
