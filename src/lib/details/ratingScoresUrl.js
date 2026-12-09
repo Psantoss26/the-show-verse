@@ -7,9 +7,7 @@
 // EXACTAMENTE la misma, parámetros y orden incluidos.
 
 export function ratingScoreSourcesFor(type) {
-  if (type === "movie") return ["rt", "mc", "lb"];
-  if (type === "tv") return ["rt", "mc"];
-  return [];
+  return type === "movie" || type === "tv" ? ["rt", "mc"] : [];
 }
 
 export function ratingScoresUrl(type, tmdbId, source) {

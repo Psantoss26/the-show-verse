@@ -5744,7 +5744,7 @@ html[data-details-sequence-transition] .sv-topbar {
    quedan con TODO lo que sobra, en vez de dejar un hueco vacío a la derecha de
    las puntuaciones. Si no cabe, cede antes el marcador (y `useFitScoresZoom`
    escala las puntuaciones, como antes) mientras los bloques guardan su mínimo. */
-/* Holgura tras la última puntuación (Letterboxd) antes del borde del panel:
+/* Holgura tras la última puntuación antes del borde del panel:
    el reparto cambia con margen y la nota no queda pegada al canto. */
 /* TOPE: los bloques nunca pasan de la MITAD de la fila (menos medio hueco,
    gap-3), aunque al marcador le sobre sitio. Lo que sobra por encima de esa

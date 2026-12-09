@@ -178,7 +178,7 @@ test("el marcador del teléfono deja fuera Rotten Tomatoes y Metacritic", async 
   // insignias opcionales (RT, Metacritic) que no estén elegidas.
   assert.match(scores, /const DEFAULT_LIST = \["tmdb", "trakt", "imdb"\];/);
   assert.match(panel, /phoneScores \?\? DEFAULT_PHONE_SCORES\.movie/);
-  assert.match(panel, /\(phone && !onPhone\(name\)\) \|\| deskOff \? "hidden" : "hidden sm:block"/);
+  assert.match(panel, /phone && !onPhone\(name\) \? "hidden" : "hidden sm:block"/);
 });
 
 test("las filas de portadas muestran TRES tarjetas completas", async () => {

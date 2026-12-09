@@ -6,7 +6,7 @@
 // puntuaciones que no están en él. Se arrastran sobre el marcador para
 // añadirlas (en un hueco) o sustituir una (encima de ella); las del marcador se
 // arrastran para reordenarlas o, sacándolas fuera, quitarlas. Película y serie
-// tienen cada una su lista (Letterboxd solo existe en películas).
+// tienen cada una su lista.
 //
 // Mismo esquema de arrastre que el editor de la barra inferior móvil
 // (MobileBottomNavEditor en ProfileSettingsClient): eventos de puntero con
@@ -58,7 +58,6 @@ const SAMPLE_SCORES = {
   imdb: { value: "8.5", sub: "2.1M" },
   rt: { value: "9.1", sub: "250K+" },
   mc: { value: "8.9", sub: "3.4K" },
-  lb: { value: "8.8", sub: "1.2M" },
 };
 
 const SCATTER = [
@@ -468,7 +467,6 @@ export default function PhoneScoresEditor({ isOpen, onClose, value, onSave, t })
                     imdb={SAMPLE_SCORES.imdb}
                     rt={SAMPLE_SCORES.rt}
                     mc={SAMPLE_SCORES.mc}
-                    lb={isTv ? null : SAMPLE_SCORES.lb}
                     phoneScores={list}
                     phoneAddSlotAt={addSlotAt}
                   />

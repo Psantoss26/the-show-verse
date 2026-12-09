@@ -4,8 +4,6 @@
 // películas y otra para series, cada una de 1 a 4 puntuaciones y en el orden
 // que el usuario las colocó en el editor. Por defecto TMDb, Trakt e IMDb.
 //
-// Letterboxd solo tiene películas: nunca entra en la lista de series.
-//
 // Formato antiguo (lista única, con "rtTv" = Rotten Tomatoes solo en series):
 // se convierte al leerlo.
 export const PHONE_SCORES_KEY = "phoneScores";
@@ -18,7 +16,6 @@ export const PHONE_SCORE_OPTIONS = [
   { key: "imdb", label: "IMDb", logo: "/logo-IMDb.png" },
   { key: "rt", label: "Rotten Tomatoes", logo: "/logo-RottenTomatoes.png" },
   { key: "mc", label: "Metacritic", logo: "/logo-Metacritic.png" },
-  { key: "lb", label: "Letterboxd", logo: "/logo-Letterboxd.png", moviesOnly: true },
 ];
 
 const KEYS = new Set(PHONE_SCORE_OPTIONS.map((option) => option.key));

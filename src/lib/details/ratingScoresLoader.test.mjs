@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { clearRatingScoreCache, isRatingScoreSource, loadRatingScore } from "./ratingScoresLoader.js";
 
 const RT_HTML = `<script data-json="mediaScorecard">{"audienceScore":{"scorePercent":"91%","bandedRatingCount":"250,000+ Ratings"}}</script>`;
-const LINKS = { rt: "https://www.rottentomatoes.com/m/x", mc: "https://www.metacritic.com/movie/x/", lb: "https://letterboxd.com/film/x/" };
+const LINKS = { rt: "https://www.rottentomatoes.com/m/x", mc: "https://www.metacritic.com/movie/x/" };
 
 test("cada fuente responde por su cuenta: Rotten Tomatoes no espera a Metacritic", async () => {
   clearRatingScoreCache();
@@ -21,18 +21,6 @@ test("cada fuente responde por su cuenta: Rotten Tomatoes no espera a Metacritic
   assert.equal(await mc, null);
 });
 
-test("Letterboxd arranca sin esperar a los enlaces de Wikidata", async () => {
-  clearRatingScoreCache();
-  let started = false;
-  const never = new Promise(() => {});
-  const pending = loadRatingScore({ type: "movie", tmdbId: "2", source: "lb" }, {
-    getLinks: () => never,
-    fetchLetterboxd: async ({ webUrl }) => { started = true; assert.ok(webUrl instanceof Promise); return { audienceScore: 4 }; },
-  });
-  assert.deepEqual(await pending, { audienceScore: 4 });
-  assert.equal(started, true);
-});
-
 test("una segunda petición del mismo título y fuente sale de la caché", async () => {
   clearRatingScoreCache();
   let pages = 0;
@@ -45,10 +33,12 @@ test("una segunda petición del mismo título y fuente sale de la caché", async
   assert.equal(pages, 1);
 });
 
-test("fuentes válidas: Letterboxd solo en películas; Wikidata caído no se guarda", async () => {
+test("fuentes válidas: solo rt y mc, y Wikidata caído no se guarda", async () => {
   assert.equal(isRatingScoreSource("tv", "lb"), false);
+  assert.equal(isRatingScoreSource("movie", "lb"), false);
+  assert.equal(isRatingScoreSource("tv", "mc"), true);
   assert.equal(isRatingScoreSource("movie", "imdb"), false);
-  assert.equal(await loadRatingScore({ type: "tv", tmdbId: "1", source: "lb" }, { getLinks: () => assert.fail() }), null);
+  assert.equal(await loadRatingScore({ type: "movie", tmdbId: "1", source: "lb" }, { getLinks: () => assert.fail() }), null);
   clearRatingScoreCache();
   let calls = 0;
   const deps = { getLinks: async () => { calls += 1; throw new Error("wikidata"); }, fetchImpl: () => assert.fail() };

@@ -240,7 +240,6 @@ import {
 } from "@/components/details/MobileDetailsHero";
 import useRatingLinks, { useRatingScores } from "@/lib/details/useRatingLinks";
 import { audienceScoreBadge } from "@/lib/details/ratingScores";
-import { letterboxdScoreBadge } from "@/lib/details/letterboxdScore";
 import { buildShareCardPayload } from "@/lib/details/shareCard";
 import {
   buildTmdbHref,
@@ -4106,12 +4105,6 @@ export default function DetailsClient({
   const scoreboardMc =
     audienceScoreBadge(ratingScores.mc, ratingLinks.mc) ??
     (phoneScores.includes("mc") && !ratingScores.settled.mc ? { pending: true } : null);
-  // Letterboxd: media de sus miembros sobre 10 (solo películas).
-  const scoreboardLb =
-    letterboxdScoreBadge(ratingScores.lb, ratingScores.lb?.url || ratingLinks.lb) ??
-    (endpointType === "movie" && phoneScores.includes("lb") && !ratingScores.settled.lb
-      ? { pending: true }
-      : null);
 
   // Enlaces (modal y menú «…» del marcador): sin las fuentes que ya enseña el
   // marcador, que enlazan desde su insignia, y con las que no enseña. El
@@ -4128,7 +4121,6 @@ export default function DetailsClient({
       imdb: scoreboardImdb,
       rt: scoreboardRt,
       mc: scoreboardMc,
-      lb: scoreboardLb,
     },
   });
   const scoreboardVisibleKey = [...scoreboardVisibleSources].sort().join(",");
@@ -4138,7 +4130,7 @@ export default function DetailsClient({
     imdb: scoreboardImdb.href,
     rt: ratingLinks.rt,
     mc: ratingLinks.mc,
-    lb: isMovie ? ratingScores.lb?.url || ratingLinks.lb || letterboxdUrl : null,
+    lb: isMovie ? ratingLinks.lb || letterboxdUrl : null,
   };
   const ratingSourceLinksKey = JSON.stringify(ratingSourceLinks);
   const detailsExternalLinks = useMemo(
@@ -5836,7 +5828,6 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 imdb={scoreboardImdb}
                 rt={scoreboardRt}
                 mc={scoreboardMc}
-                lb={scoreboardLb}
                 // Móvil: las puntuaciones que eligió el usuario en Ajustes.
                 phoneScores={phoneScores}
                 externalLinks={isBackdropPoster ? scoreboardExternalLinks : null}

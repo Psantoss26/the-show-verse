@@ -152,7 +152,6 @@ import {
 import TilesLayoutFlip from "@/components/details/TilesLayoutFlip";
 import useRatingLinks, { useRatingScores } from "@/lib/details/useRatingLinks";
 import { audienceScoreBadge } from "@/lib/details/ratingScores";
-import { letterboxdScoreBadge } from "@/lib/details/letterboxdScore";
 import {
   buildTmdbHref,
   buildTraktHref,
@@ -2942,17 +2941,12 @@ export default function DetailModal({
   // aquí porque los enlaces se ajustan a las que se ven.
   const scoreboardRt = optionalScoreBadge(ratingScores.rt, ratingLinks.rt, audienceScoreBadge, "rt");
   const scoreboardMc = optionalScoreBadge(ratingScores.mc, ratingLinks.mc, audienceScoreBadge, "mc");
-  // Letterboxd solo tiene películas: en series ni reserva hueco.
-  const scoreboardLb =
-    mediaType === "movie"
-      ? optionalScoreBadge(ratingScores.lb, ratingScores.lb?.url || ratingLinks.lb, letterboxdScoreBadge, "lb")
-      : null;
 
   // Enlaces (modal y menú «…» del marcador): sin las fuentes que ya enseña el
   // marcador, que enlazan desde su insignia, y con las que no enseña, como en
   // la ficha completa (lib/details/scoreboardLinks.js). En la vista teléfono
   // mandan las «Puntuaciones en el móvil»; en la ancha, TMDb, Trakt e IMDb más
-  // RT / Metacritic / Letterboxd desde `sm`. Los episodios se quedan como
+  // RT / Metacritic desde `sm`. Los episodios se quedan como
   // estaban: su marcador es el del episodio.
   const scoreboardWide = useMediaQuery("(min-width: 640px)");
   const scoreboardVisibleKey = isEpisode
@@ -2968,7 +2962,6 @@ export default function DetailModal({
             imdb: scoreboardImdb,
             rt: scoreboardRt,
             mc: scoreboardMc,
-            lb: scoreboardLb,
           },
         }),
       ]
@@ -2980,7 +2973,7 @@ export default function DetailModal({
     imdb: scoreboardImdb.href,
     rt: ratingLinks.rt,
     mc: ratingLinks.mc,
-    lb: isMovie ? ratingScores.lb?.url || ratingLinks.lb || letterboxdHref : null,
+    lb: isMovie ? ratingLinks.lb || letterboxdHref : null,
   });
   const detailsExternalLinks = useMemo(
     () =>
@@ -3442,7 +3435,6 @@ export default function DetailModal({
       // y con hueco reservado mientras se leen las fichas.
       rt={scoreboardRt}
       mc={scoreboardMc}
-      lb={scoreboardLb}
       mobileScoresOnly={phoneLayout}
       phoneScores={isEpisode ? null : phoneScores}
       // En tablet la ventana supera `sm` aunque el drawer sea

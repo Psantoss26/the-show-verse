@@ -4,14 +4,13 @@ import { isRatingScoreSource, loadRatingScore, RATING_SCORE_SOURCES } from "@/li
 
 export const runtime = "nodejs";
 
-// Notas del público de Rotten Tomatoes (Popcornmeter), Metacritic (User Score)
-// y Letterboxd (`lb`, solo películas: media 0–5 y valoraciones), ver
-// lib/details/ratingScoresLoader.js.
+// Notas del público de Rotten Tomatoes (Popcornmeter) y Metacritic (User
+// Score), ver lib/details/ratingScoresLoader.js.
 //
-// `source=rt|mc|lb` → { [source]: nota | null }: UNA fuente por petición, para
+// `source=rt|mc` → { [source]: nota | null }: UNA fuente por petición, para
 // que cada insignia llegue en cuanto responde su ficha (el cliente pide las
-// tres a la vez, ver lib/details/useRatingLinks.js). Sin `source`, las tres
-// juntas { rt, mc, lb } como antes.
+// dos a la vez, ver lib/details/useRatingLinks.js). Sin `source`, las dos
+// juntas { rt, mc }.
 const OK_HEADERS = { "Cache-Control": "public, max-age=3600, s-maxage=43200, stale-while-revalidate=86400" };
 
 export async function GET(request) {

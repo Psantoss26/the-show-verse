@@ -17,9 +17,7 @@
 //   traktPublic: { value, sub } | null         (badge Trakt público sin conexión)
 //   imdb:        { value, sub, href } | null    (badge IMDb)
 //   rt:          { value, sub, href } | null          (badge Rotten Tomatoes, solo >= sm)
-//   mc:          { value, sub, href } | null          (badge Metacritic, solo >= sm;
-//                                                     no se pinta si hay `lb`)
-//   lb:          { value, sub, href } | null  (badge Letterboxd sobre 10, solo >= sm)
+//   mc:          { value, sub, href } | null          (badge Metacritic, solo >= sm)
 //   phoneScores: string[] | null  (puntuaciones del marcador de teléfono,
 //                                  ajuste «Puntuaciones en el móvil», ya
 //                                  filtradas para el tipo del título con
@@ -117,7 +115,7 @@ function TraktStatBadge({
 }
 
 // ---------------------------------------------------------------------------
-// A. RATINGS - Fila de badges de puntuaciones (TMDb, Trakt, IMDb, RT, Metacritic, Letterboxd)
+// A. RATINGS - Fila de badges de puntuaciones (TMDb, Trakt, IMDb, RT, Metacritic)
 //    Markup VERBATIM del bloque original; los datos vienen por props.
 // ---------------------------------------------------------------------------
 export function DetailsRatingsBadges({
@@ -128,7 +126,6 @@ export function DetailsRatingsBadges({
   imdb = null,
   rt = null,
   mc = null,
-  lb = null,
   // Dentro de un carril que se desplaza (ver `compactToolbar`), la fila tiene
   // que medir lo que miden sus insignias. Sin esto es un contenedor de bloque
   // que ocupa el ancho del carril, sus hijos se reparten menos espacio del que
@@ -154,7 +151,7 @@ export function DetailsRatingsBadges({
 }) {
   // Ya filtradas por tipo (`phoneScoresFor`): aquí solo se consultan.
   // La que no tenga nota (ni se espere) cede su puesto a TMDb.
-  const phoneAvailable = { tmdb, trakt: trakt || traktPublic, imdb, rt, mc, lb };
+  const phoneAvailable = { tmdb, trakt: trakt || traktPublic, imdb, rt, mc };
   const phonePicked = phoneScoresWithFallback(
     phoneScores ?? DEFAULT_PHONE_SCORES.movie,
     (name) => !!phoneAvailable[name],
@@ -164,12 +161,11 @@ export function DetailsRatingsBadges({
   // en la ficha, desde `sm`, siguen. Las elegidas no llevan envoltorio.
   const phoneOffWrap = (name, node) =>
     spread && !onPhone(name) ? <div className={styles.phoneOff}>{node}</div> : node;
-  // Envoltorio de RT / Metacritic / Letterboxd: solo desde `sm`, salvo las
+  // Envoltorio de RT / Metacritic: solo desde `sm`, salvo las
   // elegidas para el marcador de teléfono (`.phoneOn`, que las muestra en
-  // `phone-sb` aunque `.optionalScore` las retire por ancho). `deskOff`:
-  // Metacritic con Letterboxd presente solo se ve en el teléfono.
-  const optionalWrapClass = (name, deskOff = false) =>
-    `${(phone && !onPhone(name)) || deskOff ? "hidden" : "hidden sm:block"} ${styles.optionalScore} ${onPhone(name) ? styles.phoneOn : ""}`;
+  // `phone-sb` aunque `.optionalScore` las retire por ancho)..
+  const optionalWrapClass = (name) =>
+    `${phone && !onPhone(name) ? "hidden" : "hidden sm:block"} ${styles.optionalScore} ${onPhone(name) ? styles.phoneOn : ""}`;
   // ORDEN ELEGIDO en el teléfono (el del editor de Ajustes): las insignias van
   // en el DOM en orden fijo; las elegidas se envuelven en `.phoneSlot`, que
   // fuera del teléfono es `display: contents` (no existe para el flex) y en el
@@ -192,7 +188,6 @@ export function DetailsRatingsBadges({
     ["imdb", imdb],
     ["rt", rt],
     ["mc", mc],
-    ["lb", lb],
   ].filter(([name, score]) => score && onPhone(name)).length + (addSlotAt != null ? 1 : 0);
   const isPendingScore = (score) =>
     !!score && score.pending === true && score.value == null;
@@ -223,7 +218,7 @@ export function DetailsRatingsBadges({
   // el envoltorio invisible). Su `.phoneOff` de dentro ya la escondía, pero el
   // envoltorio seguía siendo un ítem flex vacío que `justify-evenly` contaba
   // como uno más: en el drawer, TMDb sin elegir y aún sin nota abría un hueco
-  // a la izquierda y la primera puntuación (Letterboxd) nacía desplazada hasta
+  // a la izquierda y la primera puntuación nacía desplazada hasta
   // que llegaba TMDb.
   const scoreSlot = (name, score, render, placeholder = { value: "0.0", sub: "00 k" }) => {
     if (!score) return null;
@@ -365,14 +360,12 @@ export function DetailsRatingsBadges({
       )}
 
       {/* Badge de Metacritic - mismo criterio que Rotten Tomatoes, con la
-          nota de los usuarios (User Score). Si hay Letterboxd (o se está
-          esperando), Letterboxd ocupa su sitio: en películas manda Letterboxd
-          y Metacritic queda para series y películas sin nota allí. */}
+          nota de los usuarios (User Score). */}
       {scoreSlot(
         "mc",
-        lb && !onPhone("mc") ? null : mc,
+        mc,
         (score) => (
-          <div className={optionalWrapClass("mc", !!lb)}>
+          <div className={optionalWrapClass("mc")}>
             <CompactBadge
               logo="/logo-Metacritic.png"
               phone={phone}
@@ -386,35 +379,6 @@ export function DetailsRatingsBadges({
             />
           </div>
         ),
-      )}
-
-      {/* Badge de Letterboxd - en el hueco de Metacritic, con su propia
-          Solo películas; su media 0–5 llega ya sobre 10
-          (`letterboxdScoreBadge`), como las demás. */}
-      {scoreSlot(
-        "lb",
-        lb,
-        (score) => (
-          <div className={optionalWrapClass("lb")}>
-            <CompactBadge
-              logo="/logo-Letterboxd.png"
-              phone={phone}
-              large={onPhone("lb")}
-              // Es el icono de la app: un cuadrado oscuro que se funde con el
-              // marcador, y lo que se ve son los puntos (74 % del ancho del
-              // PNG). Se amplía para que los puntos midan lo que los demás
-              // logos; el hover mantiene su +10 %.
-              logoClassName="scale-[1.35] group-hover:!scale-[1.485]"
-              value={score.value}
-              sub={score.sub}
-              href={score.href}
-              disableHoverLift
-              roomy={roomy}
-              tooltip={score.href ? "Ver en Letterboxd" : "Letterboxd"}
-            />
-          </div>
-        ),
-        { value: "0.0", sub: "00 k" },
       )}
 
       {addSlotAt != null ? (
@@ -1019,7 +983,6 @@ export default function DetailsScoreboardPanel({
   imdb = null,
   rt = null,
   mc = null,
-  lb = null,
   stats = null,
   statItems = null,
   showFavoritedStat = true,
@@ -1094,10 +1057,10 @@ export default function DetailsScoreboardPanel({
   // cuenta lo que de verdad se va a ver.
   const hasVisibleScore = (score) =>
     !!score && !(score.pending === true && score.value == null);
-  const hasRatings = [tmdb, trakt, traktPublic, imdb, rt, mc, lb].some(
+  const hasRatings = [tmdb, trakt, traktPublic, imdb, rt, mc].some(
     hasVisibleScore,
   );
-  const hasPendingRatings = [tmdb, trakt, traktPublic, imdb, rt, mc, lb].some(Boolean);
+  const hasPendingRatings = [tmdb, trakt, traktPublic, imdb, rt, mc].some(Boolean);
   const hasStats = Object.values(stats || {}).some(
     (v) => typeof v === "number",
   );
@@ -1230,7 +1193,6 @@ export default function DetailsScoreboardPanel({
               imdb={imdb}
               rt={rt}
               mc={mc}
-              lb={lb}
               compact={compactToolbar}
               phone={phoneLayout}
               spread={mobileScoresOnly}

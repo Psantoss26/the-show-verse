@@ -9,7 +9,7 @@ const pending = new Map();
 
 // `path`: /api/links/ratings (URL de las fichas) o
 // /api/links/ratings/scores (nota y votos del público leídos de esas fichas).
-// Misma forma { rt, mc, lb } (lb = Letterboxd, solo películas).
+// Misma forma { rt, mc, lb } (`lb`: solo el ENLACE de Letterboxd de /api/links/ratings; las notas no la traen).
 function load(path, key) {
   const cacheKey = `${path}?${key}`;
   const hit = cache.get(cacheKey);
@@ -50,11 +50,11 @@ export default function useRatingLinks(options) {
   return useRatingSource("/api/links/ratings", options);
 }
 
-// --- Notas del público (rt, mc, lb) ---------------------------------------
+// --- Notas del público (rt, mc) ---------------------------------------
 //
 // Una petición POR FUENTE (/api/links/ratings/scores?…&source=rt), lanzadas a
 // la vez: cada insignia se pinta en cuanto llega la suya. Antes era una sola
-// respuesta y Rotten Tomatoes y Letterboxd esperaban a Metacritic.
+// respuesta y Rotten Tomatoes esperaba a Metacritic.
 //
 // Las peticiones salen en el RENDER (son idempotentes: caché + en vuelo), no
 // en un efecto: en la ficha móvil el efecto llega tarde tras hidratar
@@ -106,10 +106,9 @@ export function prefetchRatingScores({ type, tmdbId }) {
   for (const [source, url] of scoreUrls(type, tmdbId)) loadScore(url, source).catch(() => {});
 }
 
-// { rt, mc, lb, ready, settled }: rt y mc { audienceScore, audienceCount,
-// audienceCountBanded } | null (ver lib/details/ratingScores.js); lb
-// { audienceScore (0–5), audienceCount, url, source } | null (ver
-// lib/details/letterboxdScore.js). `settled[fuente]` dice si ya se sabe la
+// { rt, mc, ready, settled }: { audienceScore, audienceCount,
+// audienceCountBanded } | null (ver lib/details/ratingScores.js).
+// `settled[fuente]` dice si ya se sabe la
 // respuesta de esa fuente, para reservar el hueco de su insignia mientras no;
 // `ready`, si se saben todas.
 export function useRatingScores({ type, tmdbId, enabled = true }) {
@@ -133,9 +132,9 @@ export function useRatingScores({ type, tmdbId, enabled = true }) {
     }
     return () => { active = false; };
   }, [urls]);
-  const result = { rt: null, mc: null, lb: null, ready: true, settled: { rt: true, mc: true, lb: true } };
+  const result = { rt: null, mc: null, ready: true, settled: { rt: true, mc: true } };
   // Sin título aún (o desactivado): nada sabido, como antes (`ready` falso).
-  if (!id) return { ...result, ready: false, settled: { rt: false, mc: false, lb: false } };
+  if (!id) return { ...result, ready: false, settled: { rt: false, mc: false } };
   for (const [source, url] of urls) {
     const hit = cachedScore(url) || arrived[url];
     result[source] = hit ? hit.value : null;

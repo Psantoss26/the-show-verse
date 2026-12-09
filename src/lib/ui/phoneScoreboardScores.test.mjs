@@ -26,15 +26,15 @@ test("por defecto: TMDb, Trakt e IMDb en películas y series", () => {
 });
 
 test("respeta el orden elegido en cada tipo", () => {
-  const prefs = { uiSettings: { [PHONE_SCORES_KEY]: { movie: ["lb", "tmdb"], tv: ["rt", "imdb"] } } };
-  assert.deepEqual(phoneScoresFor(getPhoneScores(prefs), "movie"), ["lb", "tmdb"]);
+  const prefs = { uiSettings: { [PHONE_SCORES_KEY]: { movie: ["mc", "tmdb"], tv: ["rt", "imdb"] } } };
+  assert.deepEqual(phoneScoresFor(getPhoneScores(prefs), "movie"), ["mc", "tmdb"]);
   assert.deepEqual(phoneScoresFor(getPhoneScores(prefs), "tv"), ["rt", "imdb"]);
 });
 
-test("descarta claves desconocidas, duplicados, Letterboxd en series y el exceso sobre 4", () => {
+test("descarta claves desconocidas (también «lb», que ya no existe), duplicados y el exceso sobre 4", () => {
   assert.equal(PHONE_SCORES_MAX, 4);
   assert.deepEqual(
-    sanitizePhoneScores({ movie: ["tmdb", "tmdb", "foo", "imdb", "rt", "mc", "lb"], tv: ["lb", "mc"] }),
+    sanitizePhoneScores({ movie: ["tmdb", "tmdb", "foo", "lb", "imdb", "rt", "mc"], tv: ["lb", "mc"] }),
     { movie: ["tmdb", "imdb", "rt", "mc"], tv: ["mc"] },
   );
 });
@@ -47,17 +47,17 @@ test("lista vacía o inválida vuelve a la de por defecto (por tipo)", () => {
 
 test("convierte el formato antiguo de lista única (rtTv = solo series)", () => {
   assert.deepEqual(sanitizePhoneScores(["tmdb", "trakt", "imdb", "rtTv", "lb"]), {
-    movie: ["tmdb", "trakt", "imdb", "lb"],
+    movie: ["tmdb", "trakt", "imdb"],
     tv: ["tmdb", "trakt", "imdb", "rt"],
   });
   assert.deepEqual(sanitizePhoneScores(["imdb", "rt"]), { movie: ["imdb", "rt"], tv: ["imdb", "rt"] });
 });
 
-test("Letterboxd solo se ofrece para películas", () => {
-  assert.equal(isPhoneScoreAllowed("lb", "movie"), true);
+test("Letterboxd ya no se ofrece como puntuación", () => {
+  assert.equal(isPhoneScoreAllowed("lb", "movie"), false);
   assert.equal(isPhoneScoreAllowed("lb", "tv"), false);
-  assert.ok(!phoneScoreOptionsFor("tv").some((o) => o.key === "lb"));
-  assert.equal(phoneScoreOptionsFor("movie").length, 6);
+  assert.ok(!phoneScoreOptionsFor("movie").some((o) => o.key === "lb"));
+  assert.equal(phoneScoreOptionsFor("movie").length, 5);
 });
 
 test("placePhoneScore inserta si hay hueco, sustituye si está llena y mueve si ya estaba", () => {
@@ -66,13 +66,13 @@ test("placePhoneScore inserta si hay hueco, sustituye si está llena y mueve si 
   const full = ["tmdb", "trakt", "imdb", "rt"];
   assert.deepEqual(placePhoneScore(full, "mc", 0, "movie"), ["mc", "trakt", "imdb", "rt"]);
   assert.deepEqual(placePhoneScore(full, "rt", 0, "movie"), ["rt", "tmdb", "trakt", "imdb"]);
-  assert.deepEqual(placePhoneScore(DEFAULT, "lb", 0, "tv"), DEFAULT);
+  assert.deepEqual(placePhoneScore(DEFAULT, "lb", 0, "movie"), DEFAULT);
 });
 
 test("replacePhoneScore cambia una por otra que no estaba", () => {
-  assert.deepEqual(replacePhoneScore(DEFAULT, "trakt", "lb", "movie"), ["tmdb", "lb", "imdb"]);
+  assert.deepEqual(replacePhoneScore(DEFAULT, "trakt", "mc", "movie"), ["tmdb", "mc", "imdb"]);
   assert.deepEqual(replacePhoneScore(DEFAULT, "trakt", "imdb", "movie"), DEFAULT);
-  assert.deepEqual(replacePhoneScore(DEFAULT, "trakt", "lb", "tv"), DEFAULT);
+  assert.deepEqual(replacePhoneScore(DEFAULT, "trakt", "lb", "movie"), DEFAULT);
 });
 
 test("removePhoneScore no deja la lista vacía", () => {

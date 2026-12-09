@@ -1,22 +1,22 @@
 // src/lib/details/ratingScoresLoader.js
 //
-// Nota del público de UNA fuente (rt | mc | lb) por identidad TMDb. Solo
+// Nota del público de UNA fuente (rt | mc) por identidad TMDb. Solo
 // servidor: la usa /api/links/ratings/scores. Cada fuente se pide y se guarda
 // por separado para que el cliente reciba cada insignia en cuanto su ficha
-// responde: antes las tres iban en una sola respuesta y Rotten Tomatoes y
-// Letterboxd esperaban a Metacritic, la más lenta (~0,6 s más en frío, su
-// página pesa ~630 KB).
+// responde: antes iban en una sola respuesta y Rotten Tomatoes esperaba a
+// Metacritic, la más lenta (su página pesa ~630 KB).
+//
+// Letterboxd ya no está: Cloudflare bloquea la lectura de su ficha desde el
+// servidor (el reto devuelve 403 y la ficha no responde) y sin credenciales de
+// su API no hay otra vía.
 //
 // Las URL salen SIEMPRE de Wikidata por identidad TMDb (getRatingLinks),
 // nunca del cliente: la ruta solo puede pedir fichas de esos sitios.
-// Letterboxd con credenciales de API no espera a Wikidata: recibe el enlace
-// como promesa y solo lo usa si tiene que caer a la ficha web.
 
 import { getRatingLinks } from "./ratingLinksCache.js";
 import { parseMetacriticScores, parseRottenTomatoesScores } from "./ratingScores.js";
-import { fetchLetterboxdScore } from "./letterboxdScore.js";
 
-export const RATING_SCORE_SOURCES = ["rt", "mc", "lb"];
+export const RATING_SCORE_SOURCES = ["rt", "mc"];
 
 const CACHE_TTL_MS = 12 * 60 * 60 * 1000;
 const EMPTY_TTL_MS = 60 * 60 * 1000;
@@ -35,7 +35,7 @@ export function clearRatingScoreCache() {
 }
 
 export function isRatingScoreSource(type, source) {
-  return source === "rt" || source === "mc" || (source === "lb" && type === "movie");
+  return (type === "movie" || type === "tv") && (source === "rt" || source === "mc");
 }
 
 async function readPage(url, parse, fetchImpl) {
@@ -59,14 +59,10 @@ async function readPage(url, parse, fetchImpl) {
 const defaults = {
   getLinks: getRatingLinks,
   fetchImpl: (...args) => fetch(...args),
-  fetchLetterboxd: fetchLetterboxdScore,
 };
 
 async function fetchSource({ type, tmdbId, source }, deps) {
   const links = deps.getLinks({ type, tmdbId });
-  if (source === "lb") {
-    return deps.fetchLetterboxd({ tmdbId, webUrl: links.then((value) => value.lb) });
-  }
   const { rt, mc } = await links;
   return source === "rt"
     ? readPage(rt, parseRottenTomatoesScores, deps.fetchImpl)

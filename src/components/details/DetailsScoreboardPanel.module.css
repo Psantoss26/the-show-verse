@@ -112,7 +112,7 @@
 }
 
 /* PUNTUACIONES ELEGIDAS para el marcador de teléfono (`phoneScores`, ajuste
-   «Puntuaciones en el móvil»). `.phoneOn`: RT / Metacritic / Letterboxd
+   «Puntuaciones en el móvil»). `.phoneOn`: RT / Metacritic
    elegidas, que se ven aunque `.optionalScore` las retire por ancho (esa regla
    es para la barra de escritorio con botones). `.phoneOff`: TMDb / Trakt /
    IMDb no elegidas, que se retiran solo en el teléfono. `.phoneSlot`: envoltorio

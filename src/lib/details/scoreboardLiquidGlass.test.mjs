@@ -246,20 +246,19 @@ test("la barra cede por partes al estrecharse, en un orden definido", async () =
 
   // 1º los botones pierden su etiqueta...
   assert.match(css, /@container detail-score-actions \(width < 22rem\)/);
-  // ...y 2º se retiran RT y Metacritic o Letterboxd (la que ocupe su hueco).
+  // ...y 2º se retiran RT y Metacritic.
   assert.match(
     css,
     /@container detail-scoreboard \(width < 40rem\)[\s\S]*?\.optionalScore \{\s*\n\s*display: none;/,
   );
-  // Aplicado a Rotten Tomatoes, Metacritic y Letterboxd, y solo a ellas: la
-  // clase vive en `optionalWrapClass`, que solo usan esas tres.
+  // Aplicado a Rotten Tomatoes y Metacritic, y solo a ellas: la
+  // clase vive en `optionalWrapClass`, que solo usan esas dos.
   assert.equal((panel.match(/styles\.optionalScore\b/g) || []).length, 1);
   assert.match(panel, /const optionalWrapClass = [\s\S]*?styles\.optionalScore/);
   assert.deepEqual(
     [...panel.matchAll(/optionalWrapClass\("(\w+)"/g)].map((m) => m[1]),
-    ["rt", "mc", "lb"],
+    ["rt", "mc"],
   );
-  // Letterboxd sustituye a Metacritic: nunca salen las dos (salvo en el
-  // marcador del teléfono, si el usuario eligió Metacritic en Ajustes).
-  assert.match(panel, /scoreSlot\(\s*"mc",\s*lb && !onPhone\("mc"\) \? null : mc,/);
+  // Metacritic se ve siempre que haya nota (ya no cede su hueco a nadie).
+  assert.match(panel, /scoreSlot\(\s*"mc",\s*mc,/);
 });

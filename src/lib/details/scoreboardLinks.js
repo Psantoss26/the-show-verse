@@ -1,5 +1,5 @@
 // Enlaces de la ficha frente a su marcador de puntuaciones: cada fuente de
-// puntuación (TMDb, Trakt, IMDb, Rotten Tomatoes, Metacritic, Letterboxd)
+// puntuación (TMDb, Trakt, IMDb, Rotten Tomatoes, Metacritic)
 // enlaza a su web desde su insignia, así que el modal de Enlaces solo lleva
 // las que el marcador NO enseña. En el móvil son las del ajuste «Puntuaciones
 // en el móvil» (con el mismo relevo a TMDb que pinta el marcador); desde `sm`,
@@ -14,15 +14,14 @@ const SCORE_SOURCES = [
   { key: "imdb", label: "IMDb", icon: "/logo-IMDb.png" },
   { key: "rt", label: "Rotten Tomatoes", icon: "/logo-RottenTomatoes.png" },
   { key: "mc", label: "Metacritic", icon: "/logo-Metacritic.png" },
-  { key: "lb", label: "Letterboxd", icon: "/logo-Letterboxd.png" },
 ];
 
 /**
  * Fuentes que pinta el marcador. `available`: las insignias que recibe
- * DetailsScoreboardPanel ({ tmdb, trakt, imdb, rt, mc, lb }; una pendiente
+ * DetailsScoreboardPanel ({ tmdb, trakt, imdb, rt, mc }; una pendiente
  * cuenta, porque reserva su hueco). `phoneScores`: ya filtradas por tipo
- * (`phoneScoresFor`). `optional`: si la barra ancha enseña también RT,
- * Metacritic y Letterboxd (no con portada backdrop, `.fitAllScores`, ni por
+ * (`phoneScoresFor`). `optional`: si la barra ancha enseña también RT
+ * y Metacritic (no con portada backdrop, `.fitAllScores`, ni por
  * debajo de `sm` sin marcador de teléfono).
  */
 export function visibleScoreSources({ phone, phoneScores = null, available = {}, optional = true }) {
@@ -33,9 +32,7 @@ export function visibleScoreSources({ phone, phoneScores = null, available = {},
   const visible = new Set(["tmdb", "trakt", "imdb"]);
   if (!optional) return visible;
   if (has("rt")) visible.add("rt");
-  if (has("lb")) visible.add("lb");
-  // Con Letterboxd, Metacritic le cede su hueco en la barra de escritorio.
-  else if (has("mc")) visible.add("mc");
+  if (has("mc")) visible.add("mc");
   return visible;
 }
 

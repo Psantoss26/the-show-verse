@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ratingScoreSourcesFor, ratingScoresTargetFromPath, ratingScoresUrl } from "./ratingScoresUrl.js";
 
 test("una URL estable por fuente; Letterboxd solo en películas", () => {
-  assert.deepEqual(ratingScoreSourcesFor("movie"), ["rt", "mc", "lb"]);
+  assert.deepEqual(ratingScoreSourcesFor("movie"), ["rt", "mc"]);
   assert.deepEqual(ratingScoreSourcesFor("tv"), ["rt", "mc"]);
   assert.deepEqual(ratingScoreSourcesFor("person"), []);
   assert.equal(ratingScoresUrl("movie", 27205, "rt"), "/api/links/ratings/scores?type=movie&tmdbId=27205&source=rt");

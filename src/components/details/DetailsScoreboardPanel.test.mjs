@@ -21,7 +21,7 @@ test("una puntuación pendiente no elegida para el teléfono no deja un ítem fl
   // El envoltorio invisible del hueco reservado es el ítem flex de la fila
   // repartida (`justify-evenly`). Si una puntuación NO elegida (p. ej. TMDb)
   // sigue pendiente, ese envoltorio tiene que retirarse con `.phoneOff`; si no,
-  // cuenta como un hueco más y desplaza la primera puntuación (Letterboxd)
+  // cuenta como un hueco más y desplaza la primera puntuación
   // hasta que llega la nota.
   assert.match(
     source,
