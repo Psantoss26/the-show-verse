@@ -172,6 +172,12 @@ class AtrasPredictivo(
     private var esperandoPagina = false
     private val tiempoAgotado = Runnable { revelarPagina() }
 
+    /**
+     * Un dedo ha tocado la web durante la transición: en cuanto la página esté
+     * pintada se quita todo sin fundido (ver [alTocar]).
+     */
+    private var tocadoEnTransicion = false
+
     /** La web ha avisado alguna vez: manda [paginaPintada] y vale la pena esperarla. */
     private var webAvisa = false
 
@@ -188,6 +194,15 @@ class AtrasPredictivo(
      * será la que se vea al volver.
      */
     fun alTocar() {
+        // Durante la transición de atrás el velo (foto de la página) y la
+        // captura tapan la web, pero el toque pasa a ella: el desplazamiento
+        // ocurría debajo de la foto y solo se veía al quitarse, casi un segundo
+        // después, como un scroll con retardo. Un toque las quita ya (la web
+        // está pintada) o en cuanto pinte, sin fundido.
+        if (enTransicion != null || esperandoPagina || velo.visibility == View.VISIBLE) {
+            alTocarEnTransicion()
+            return
+        }
         if (capturandoToque || enGesto || enTransicion != null || pendiente) return
         if (vista.scaleX != 1f || vista.translationX != 0f) return
         val ahora = historial()
@@ -197,6 +212,16 @@ class AtrasPredictivo(
             capturandoToque = false
             if (bitmap != null) fotos.tocado(bitmap, ahora.indice, ahora.urlActual)
         }
+    }
+
+    private fun alTocarEnTransicion() {
+        // La captura de la página que se va desliza encima: fuera ya.
+        animador?.end()
+        if (esperandoPagina) {
+            tocadoEnTransicion = true
+            return
+        }
+        terminarTransicion()
     }
 
     /** El historial de la web ha cambiado (también por `pushState` y `replaceState`). */
@@ -389,6 +414,7 @@ class AtrasPredictivo(
         val bitmap = captura ?: return sinCaptura()
         captura = null
         enTransicion = bitmap
+        tocadoEnTransicion = false
 
         // La captura, donde estaba la web; debajo, el velo tapa la web entera,
         // que vuelve a su tamaño (no hace falta repintarla) y navega atrás.
@@ -444,6 +470,10 @@ class AtrasPredictivo(
         if (!esperandoPagina) return
         esperandoPagina = false
         principal.removeCallbacks(tiempoAgotado)
+        if (tocadoEnTransicion) {
+            terminarTransicion()
+            return
+        }
         velo.animate()
             .alpha(0f)
             .setDuration(DURACION_VELO_MS)
@@ -453,6 +483,7 @@ class AtrasPredictivo(
 
     /** Si hay una transición a medias, la lleva al final al instante. */
     private fun terminarTransicion() {
+        tocadoEnTransicion = false
         if (esperandoPagina) {
             esperandoPagina = false
             principal.removeCallbacks(tiempoAgotado)
