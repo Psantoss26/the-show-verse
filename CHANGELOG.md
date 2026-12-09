@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- En el móvil, las páginas de detalle de listas y colecciones ya no cambian el marcador de golpe: antes se veía un instante pequeño y solo con las estadísticas, y al llegar las notas de TMDb e IMDb crecía y movía el contenido. Ahora deja el hueco de las notas reservado mientras cargan. → [Listas](docs/features/listas.md)
 - En el móvil, al deslizar entre fichas de títulos los botones de acción (tráiler, valoración, listas…), también en temporadas y episodios, se pueden pulsar nada más abrirse la ficha y abren su modal; antes no respondían al toque hasta que terminaba de cargar la portada, varios segundos en la app de Android. → [Fichas](docs/frontend/app-router-fichas.md)
 - App de Android: los modales de los botones de acción de la ficha (valoración de episodios, episodios vistos…) entran igual la primera vez que las siguientes; antes el primero que se abría perdía parte de la animación. → [Componentes](docs/frontend/components.md#precalentado-del-cristal-en-la-app-de-android)
 - App de Android: el primer modal que se abre tras arrancar la app (comentario, historial, plataformas, enlaces o actividad de amigos) entra fluido; antes se quedaba un instante parado y a tirones, porque la GPU preparaba en ese momento el dibujo del cristal. Ahora lo prepara unos segundos después de abrir la app. → [Componentes](docs/frontend/components.md#precalentado-del-cristal-en-la-app-de-android)

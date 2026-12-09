@@ -11,7 +11,7 @@ import FilterableListItems from '@/components/lists/ListDetailsTools'
 import ListLikeButton from '@/components/community/ListLikeButton'
 import { useAuth } from '@/context/AuthContext'
 import { usePageTitle } from '@/lib/hooks/usePageTitle'
-import { ratingSummaryBadge } from '@/lib/lists/ratingSummary'
+import { ratingSummaryBadge, reserveRatingSlot } from '@/lib/lists/ratingSummary'
 import useListImdbRatings from '@/hooks/useListImdbRatings'
 import {
     communityListPreviewFromIndex,
@@ -370,7 +370,7 @@ export default function TraktListDetailsClient({ username, listId }) {
         : state.imdbRatingItems.length > 0
             ? state.imdbRatingItems
             : items
-    const { ratingsByKey: imdbRatings, summary: imdbSummary, requestRating: requestImdbRating } = useListImdbRatings(imdbRatingItems, { totalCount: listItemCount })
+    const { ratingsByKey: imdbRatings, summary: imdbSummary, requestRating: requestImdbRating, pending: imdbPending } = useListImdbRatings(imdbRatingItems, { totalCount: listItemCount })
 
     const firstPoster = items.find((item) => item?.posterPath)?.posterPath
     const firstBackdrop = firstPoster
@@ -461,8 +461,8 @@ export default function TraktListDetailsClient({ username, listId }) {
                 { icon: ExternalLink, label: 'FUENTE', value: 'Comunidad', tooltip: 'Lista de la comunidad', hideOnPhone: true },
             ]}
             scoreboardRatings={{
-                tmdb: ratingSummaryBadge(state.ratingSummary),
-                imdb: ratingSummaryBadge(imdbSummary),
+                tmdb: reserveRatingSlot(ratingSummaryBadge(state.ratingSummary), itemsPending),
+                imdb: reserveRatingSlot(ratingSummaryBadge(imdbSummary), itemsPending || imdbPending),
             }}
             showTopBar={false}
             heroActions={

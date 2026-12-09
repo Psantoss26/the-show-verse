@@ -23,7 +23,7 @@ import {
 } from '@/lib/lists/detailsInitialState'
 import { useIsHistoryNavigation } from '@/lib/hooks/useIsHistoryNavigation'
 import { useRevealSkippedEffect, useRevealSkippedLayoutEffect } from '@/lib/navigation/useRevealSkippedEffect'
-import { ratingSummaryBadge, summarizeListRatings } from '@/lib/lists/ratingSummary'
+import { ratingSummaryBadge, reserveRatingSlot, summarizeListRatings } from '@/lib/lists/ratingSummary'
 import useListImdbRatings from '@/hooks/useListImdbRatings'
 import { buildListShareCard, buildListShareStory, normalizeListShareItem } from '@/lib/lists/shareList'
 
@@ -244,7 +244,7 @@ export default function ListDetailsPage() {
     }, [isBackNav, listId])
 
     const items = Array.isArray(data?.items) ? data.items : []
-    const { ratingsByKey: imdbRatings, summary: imdbSummary, requestRating: requestImdbRating } = useListImdbRatings(items, { totalCount: items.length })
+    const { ratingsByKey: imdbRatings, summary: imdbSummary, requestRating: requestImdbRating, pending: imdbPending } = useListImdbRatings(items, { totalCount: items.length })
     // La edición solo se habilita cuando el backend confirma que esta lista
     // pertenece a la sesión actual. Así una caché antigua no expone controles
     // de gestión al abrir una lista desde otro perfil.
@@ -569,8 +569,8 @@ export default function ListDetailsPage() {
                     : { icon: data?.public ? Globe2 : LockKeyhole, label: 'VISIBILIDAD', value: visibility, tooltip: `Lista ${visibility.toLowerCase()}` },
             ]}
             scoreboardRatings={{
-                tmdb: ratingSummaryBadge(averageRating),
-                imdb: ratingSummaryBadge(imdbSummary),
+                tmdb: reserveRatingSlot(ratingSummaryBadge(averageRating), loading),
+                imdb: reserveRatingSlot(ratingSummaryBadge(imdbSummary), loading || imdbPending),
             }}
             showTopBar={false}
             heroActions={(

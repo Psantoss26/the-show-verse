@@ -18,3 +18,17 @@ test('summarizeListRatings does not invent a score when no title has one', () =>
   assert.equal(summarizeListRatings([{ vote_average: 0 }, {}]), null)
   assert.equal(ratingSummaryBadge(null), null)
 })
+
+test('reserveRatingSlot keeps the badge when there is one', async () => {
+  const { reserveRatingSlot } = await import('./ratingSummary.js')
+  const badge = { value: '7.8', sub: '2/4' }
+  assert.equal(reserveRatingSlot(badge, true), badge)
+  assert.equal(reserveRatingSlot(badge, false), badge)
+})
+
+test('reserveRatingSlot reserves an invisible slot while the score is on its way', async () => {
+  const { reserveRatingSlot } = await import('./ratingSummary.js')
+  assert.deepEqual(reserveRatingSlot(null, true), { pending: true })
+  // Sin nada en camino, «sin dato» sigue siendo null: no se reserva hueco.
+  assert.equal(reserveRatingSlot(null, false), null)
+})

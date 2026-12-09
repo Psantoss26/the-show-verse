@@ -27,6 +27,10 @@ Cada lista se ve como tarjeta con mosaico de portadas o en filas.
 
 - Cabecera con portada, descripción y progreso (cuántos títulos ha visto el usuario).
 - Ordenar, filtrar y cambiar de vista.
+- En el móvil, el marcador de la cabecera (media TMDb, media IMDb y estadísticas) reserva el hueco de
+  cada nota mientras se calcula, para que no crezca ni mueva el contenido al llegar. La lógica está
+  en `reserveRatingSlot` (`src/lib/lists/ratingSummary.js`) y el hook `useListImdbRatings` indica
+  con `pending` si faltan notas por resolver.
 - Desde la ficha de un título se añade a cualquier lista con «Añadir a lista».
 - «Añadir títulos» (listas propias): busca o recorre un catálogo y añade con el botón «+» de cada
   portada. Esas tarjetas no tienen efecto al pasar el ratón, para que no tapen el botón. Si el

@@ -25,3 +25,14 @@ export function ratingSummaryBadge(summary) {
     sub: total > coverage ? `${coverage}/${total}` : String(coverage),
   }
 }
+
+/**
+ * Hueco de una puntuación que aún no ha llegado. El marcador móvil de las
+ * listas y colecciones se monta con lo que recibe: sin esto nacía solo con la
+ * fila de stats (pequeño) y se ensanchaba al llegar la media de TMDb o la de
+ * IMDb. `{ pending: true }` hace que el panel reserve su sitio invisible.
+ */
+export function reserveRatingSlot(badge, pending) {
+  if (badge) return badge
+  return pending ? { pending: true } : null
+}

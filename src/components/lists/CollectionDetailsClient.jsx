@@ -28,7 +28,7 @@ import {
     getCollectionDetailsCacheKey,
     resolveCollectionDetailsInitialState,
 } from '@/lib/lists/detailsInitialState'
-import { ratingSummaryBadge, summarizeListRatings } from '@/lib/lists/ratingSummary'
+import { ratingSummaryBadge, reserveRatingSlot, summarizeListRatings } from '@/lib/lists/ratingSummary'
 import useListImdbRatings from '@/hooks/useListImdbRatings'
 import { useIsHistoryNavigation } from '@/lib/hooks/useIsHistoryNavigation'
 import { fetchTmdbImages } from '@/lib/tmdb/imageRequests'
@@ -317,7 +317,7 @@ export default function CollectionDetailsClient({ collectionId }) {
         return parts.reduce((sum, movie) => sum + (movie.runtime || 0), 0)
     }, [parts])
     const averageRating = useMemo(() => summarizeListRatings(parts), [parts])
-    const { ratingsByKey: imdbRatings, summary: imdbSummary, requestRating: requestImdbRating } = useListImdbRatings(parts, {
+    const { ratingsByKey: imdbRatings, summary: imdbSummary, requestRating: requestImdbRating, pending: imdbPending } = useListImdbRatings(parts, {
         totalCount: parts.length,
     })
 
@@ -451,8 +451,8 @@ export default function CollectionDetailsClient({ collectionId }) {
                 { icon: ExternalLink, label: 'FUENTE', value: 'TMDb', tooltip: 'Datos de TMDb', hideOnPhone: true },
             ]}
             scoreboardRatings={{
-                tmdb: ratingSummaryBadge(averageRating),
-                imdb: ratingSummaryBadge(imdbSummary),
+                tmdb: reserveRatingSlot(ratingSummaryBadge(averageRating), state.loading),
+                imdb: reserveRatingSlot(ratingSummaryBadge(imdbSummary), state.loading || imdbPending),
             }}
             showTopBar={false}
             heroActions={<ListDetailsActionRow onEdit={() => setEditing(true)} editLabel="Editar colección" externalHref={tmdbUrl} externalLabel="Ver colección en TMDb" favoriteAction={(

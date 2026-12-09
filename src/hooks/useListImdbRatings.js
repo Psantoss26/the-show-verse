@@ -119,6 +119,8 @@ export default function useListImdbRatings(items, { totalCount, limit } = {}) {
   })
   // Títulos fuera de la muestra cuya nota se pidió al pasar por encima.
   const [hoverRatings, setHoverRatings] = useState({})
+  // Muestra cuya petición ya terminó (con o sin nota, o con error).
+  const [settledKey, setSettledKey] = useState(null)
 
   useEffect(() => {
     loadPersistentCache()
@@ -140,6 +142,9 @@ export default function useListImdbRatings(items, { totalCount, limit } = {}) {
       .catch(() => {
         // La puntuación es un enriquecimiento no crítico: la lista sigue
         // navegable y un render posterior puede reintentarla.
+      })
+      .finally(() => {
+        if (!cancelled) setSettledKey(sampleKey)
       })
 
     return () => {
@@ -196,5 +201,14 @@ export default function useListImdbRatings(items, { totalCount, limit } = {}) {
     [sampleRatings, sample, totalCount],
   )
 
-  return { ratingsByKey, summary, sampledCount: sample.length, requestRating }
+  // La nota de IMDb sigue EN CAMINO: hay títulos en la muestra sin resolver y
+  // su petición no ha terminado. Se deriva en el propio render (no en el
+  // efecto) para que el hueco exista desde el mismo fotograma en que llegan
+  // los títulos; las páginas lo reservan con `reserveRatingSlot`.
+  const pending =
+    sample.length > 0 &&
+    settledKey !== sampleKey &&
+    sample.some((item) => !resolvedKeys.has(item.key))
+
+  return { ratingsByKey, summary, sampledCount: sample.length, requestRating, pending }
 }
