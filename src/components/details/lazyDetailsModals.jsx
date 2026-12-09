@@ -9,6 +9,7 @@
 // perdía en el atasco del montaje. Montado de antemano, abrirlo es un cambio
 // de props como en las siguientes aperturas.
 import dynamic from "next/dynamic";
+import { ensurePressTracker } from "@/hooks/useActionModalMotion";
 import { useState, useSyncExternalStore } from "react";
 
 // Chunks ya descargados (por la precarga): sus componentes se montan cerrados.
@@ -88,6 +89,9 @@ let preloaded = false;
 export function preloadDetailsModals() {
   if (preloaded || typeof window === "undefined") return () => {};
   preloaded = true;
+  // El botón pulsado es el origen de la animación: su rastreador debe existir
+  // antes del primer clic, no cuando monte el primer modal.
+  ensurePressTracker();
   let cancelled = false;
   let handle = null;
   const idle = window.requestIdleCallback

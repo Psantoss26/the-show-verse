@@ -86,6 +86,7 @@ La GPU del WebView compila los programas de dibujo (pipelines de Vulkan) la prim
 - La muestra copia el modal «Actividad de amigos» con cuatro filas. En el móvil, con piezas sueltas o con una sola fila no se compilaban los mismos programas: tras cambiarla hay que volver a medir.
 - Medido en el móvil con los cinco modales: de 13-27 compilaciones y un peor fotograma de 174-431 ms a 2-5 compilaciones y 40-85 ms.
 - Si cambia el acabado de los modales (`LIQUID_GLASS_PANEL`, sombras, degradados), la muestra debe seguir el cambio.
+- La muestra no cubre todos los modales (valoración de episodios, episodios vistos), así que además, en la app, [`useActionModalMotion`](../../src/hooks/useActionModalMotion.js) deja la entrada en su primer fotograma y la arranca cuando el panel ya se ha pintado (dos `requestAnimationFrame`, con un temporizador de 120 ms de respaldo). Un primer fotograma lento ya no se come el arranque de la animación. El rastreador del botón pulsado se instala al precargar los modales de la ficha, no al montar el primero.
 
 ## Relacionado
 - [[Home]]

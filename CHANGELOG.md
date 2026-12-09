@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- App de Android: los modales de los botones de acción de la ficha (valoración de episodios, episodios vistos…) entran igual la primera vez que las siguientes; antes el primero que se abría perdía parte de la animación. → [Componentes](docs/frontend/components.md#precalentado-del-cristal-en-la-app-de-android)
 - App de Android: el primer modal que se abre tras arrancar la app (comentario, historial, plataformas, enlaces o actividad de amigos) entra fluido; antes se quedaba un instante parado y a tirones, porque la GPU preparaba en ese momento el dibujo del cristal. Ahora lo prepara unos segundos después de abrir la app. → [Componentes](docs/frontend/components.md#precalentado-del-cristal-en-la-app-de-android)
 - En ordenador, al abrir un panel lateral (vista previa de un título, temporada o episodio) la barra de scroll de la página se oculta, y vuelve al cerrarlo; antes se quedaba en el borde del panel. → [Componentes](docs/frontend/components.md#barra-de-scroll)
 - En el móvil, al abrir una temporada o un episodio se ve enseguida su portada (el póster de la temporada o las imágenes del episodio) mientras llega la página; antes la pantalla se quedaba en negro, igual que ya no pasaba en películas y series. → [Fichas](docs/frontend/app-router-fichas.md)

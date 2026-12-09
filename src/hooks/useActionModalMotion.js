@@ -17,6 +17,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { BACK_PANEL_ATTR, takeBackGesture } from "@/lib/navigation/modalBackGesture";
+import { isAndroidApp } from "@/lib/android/appBridge";
 import { isScreenReveal } from "@/lib/navigation/screenReveal";
 import { ORIGIN_MAX_AGE_MS, buildModalMotion } from "@/lib/ui/actionModalMotion";
 
@@ -33,7 +34,22 @@ function recordPress(event) {
   if (el) lastPress = { el, time: performance.now() };
 }
 
-function ensurePressTracker() {
+// Llama a `fn` cuando el navegador ya ha pintado el fotograma del montaje (dos
+// rAF); con la página oculta rAF no corre, así que un temporizador lo asegura.
+const FIRST_PAINT_FALLBACK_MS = 120;
+function startAfterFirstPaint(fn) {
+  let done = false;
+  const run = () => {
+    if (done) return;
+    done = true;
+    window.clearTimeout(timer);
+    fn();
+  };
+  const timer = window.setTimeout(run, FIRST_PAINT_FALLBACK_MS);
+  requestAnimationFrame(() => requestAnimationFrame(run));
+}
+
+export function ensurePressTracker() {
   if (trackerInstalled || typeof document === "undefined") return;
   trackerInstalled = true;
   document.addEventListener("pointerdown", recordPress, true);
@@ -156,6 +172,23 @@ export default function useActionModalMotion(open, { anchor = "center", exitOrig
       anims.push(backdrop.animate(keyframes, plan.backdrop.options));
     }
     runningRef.current = anims;
+
+    // APK: el primer modal que se abre trae un primer fotograma lento (la GPU
+    // compila programas y rasteriza el cristal y la lista por primera vez) y
+    // el reloj de WAAPI ya corre durante él: la entrada «salta» a mitad de
+    // camino. Se deja la animación en su primer fotograma y se arranca cuando
+    // el panel ya se ha pintado, así dura y se ve igual la primera vez que la
+    // décima.
+    if (open && anims.length && isAndroidApp()) {
+      for (const a of anims) a.pause();
+      startAfterFirstPaint(() => {
+        if (cancelled) return;
+        for (const a of anims) {
+          a.currentTime = 0;
+          a.play();
+        }
+      });
+    }
 
     if (!open) {
       Promise.all(anims.map((a) => a.finished))
