@@ -3399,10 +3399,20 @@ html[data-android-app] [data-details-transition-part="content"] :is(
   );
 }
 
+/* El desenfoque leve va en CINCO pasadas de 1.118px (suman 2.5px: las
+   sigmas se suman en cuadratura) y no en un `blur(2.5px)`. Skia, cuando la
+   sigma pasa de 4 píxeles del dispositivo (2.5px × DPR 3 ≈ 7.4), reduce la
+   imagen a la mitad antes de desenfocar, y esa rejilla queda fija mientras
+   el contenido se desplaza: en la APK del OnePlus el texto que pasaba bajo
+   esta franja, aún casi legible, se deformaba y temblaba al hacer scroll
+   lento (hasta 20 niveles de gris de error por píxel desplazado). Cada
+   pasada de 1.118px se queda por debajo de 4 hasta DPR 3.5, así que no
+   reduce nada: medido en el móvil, error 0 y el mismo aspecto (diferencia
+   máxima de 3 niveles). */
 .sv-topbar-glass-soft {
   inset: 0 0 -34px 0;
-  -webkit-backdrop-filter: blur(2.5px) saturate(130%);
-  backdrop-filter: blur(2.5px) saturate(130%);
+  -webkit-backdrop-filter: blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) saturate(130%);
+  backdrop-filter: blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) saturate(130%);
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0,
@@ -3432,7 +3442,7 @@ html[data-android-app] [data-details-transition-part="content"] :is(
 }
 
 [data-sv-upage-bg] .sv-topbar-glass-soft {
-  backdrop-filter: blur(2.5px);
+  backdrop-filter: blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px);
 }
 
 /* Móvil y tablet: las barras de menú fijas (páginas de usuario, menú de
