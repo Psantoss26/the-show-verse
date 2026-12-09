@@ -650,14 +650,40 @@ self.addEventListener("message", (event) => {
           paths.add(url.pathname + url.search);
         }
       }
+      // Más las fichas de TODOS los títulos visitados por la cuenta (índice
+      // estable de META, ver prepareTitle): una ficha cuya copia se perdió
+      // vuelve a guardarse en la siguiente copia en vez de faltar para siempre.
+      const meta = await caches.open(META_CACHE);
+      const prefix = absolute("/__offline/title/");
+      for (const request of await meta.keys()) {
+        if (!request.url.startsWith(prefix)) continue;
+        const [mediaType, id] = request.url.slice(prefix.length).split("/");
+        if (!["movie", "tv"].includes(mediaType) || !/^\d+$/.test(id || "")) continue;
+        const mark = await (await meta.match(request))?.json().catch(() => null);
+        if (mark?.owner === owner) paths.add(`/details/${mediaType}/${id}`);
+      }
       result = { paths: [...paths] };
     }
     if (message?.type === "PRUNE_BUILDS") {
-      // Caller sends this only after ALL previously saved routes were refreshed.
+      // SOLO LO QUE YA TIENE RELEVO. La copia puede haber guardado parte de las
+      // páginas con el worker del build anterior (un despliegue a mitad de la
+      // copia, o una copia reanudada): borrar ese build entero se llevaba fichas
+      // sin copia en el actual, que además dejaban de figurar en OFFLINE_ROUTES
+      // y no se recuperaban nunca. Se quita de cada build anterior lo que ya está
+      // en este; el build queda borrado, con su JavaScript, solo si se vacía.
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) =>
-        (k.startsWith("showverse-shell-") || k.startsWith("showverse-assets-")) && k !== SHELL_CACHE && k !== ASSET_CACHE,
-      ).map((k) => caches.delete(k)));
+      const current = new Set((await (await caches.open(SHELL_CACHE)).keys()).map((request) => request.url));
+      // Un worker que aún no ha cedido el sitio no poda un build POSTERIOR al
+      // suyo: las versiones son marcas de tiempo del despliegue.
+      const newer = (name) => Number(name.slice("showverse-shell-".length)) > Number(VERSION);
+      for (const name of keys.filter((k) => k.startsWith("showverse-shell-") && k !== SHELL_CACHE && !newer(k))) {
+        const cache = await caches.open(name);
+        for (const request of await cache.keys()) if (current.has(request.url)) await cache.delete(request);
+        if (!(await cache.keys()).length) await caches.delete(name);
+      }
+      const shells = new Set((await caches.keys()).filter((k) => k.startsWith("showverse-shell-")));
+      await Promise.all((await caches.keys()).filter((k) => k.startsWith("showverse-assets-") && k !== ASSET_CACHE
+        && !shells.has(k.replace("showverse-assets-", "showverse-shell-"))).map((k) => caches.delete(k)));
     }
     event.ports?.[0]?.postMessage(result);
   })().catch(() => event.ports?.[0]?.postMessage({ ok: false })));

@@ -195,6 +195,73 @@ test('al reanudar una copia interrumpida no se vuelve a descargar lo ya guardado
   assert.equal(descargas, 2);
 });
 
+// UN DESPLIEGUE A MITAD DE LA COPIA NO PUEDE BORRAR FICHAS. Medido en la
+// tablet: 467 títulos visitados y solo 69 fichas guardadas. La copia guardaba
+// la mitad de las páginas con el worker viejo y la otra mitad con el nuevo (o
+// reanudaba dando por hechas las del build anterior); al terminar sin fallos,
+// PRUNE_BUILDS borraba entera la caché del build anterior, con páginas que no
+// tenían copia en el actual. Desaparecían también de OFFLINE_ROUTES y ninguna
+// copia posterior las recuperaba.
+test('PRUNE_BUILDS conserva las páginas que aún no tienen copia en el build actual', async () => {
+  const a = worker('build-a'); await mismaCuenta(a);
+  a.network(() => html('Ficha (a)'));
+  await a.save('/details/movie/1');
+  await a.save('/details/movie/2');
+  await (await caches(a).open('showverse-assets-build-a')).put(`${origin}/_next/static/a.js`, new Response('a'));
+
+  const b = worker('build-b', a.stores); await mismaCuenta(b);
+  b.network(() => html('Ficha (b)'));
+  await b.save('/details/movie/1');
+  await b.message({ type: 'PRUNE_BUILDS' });
+
+  assert.equal(await b.has('/details/movie/2'), true, 'la ficha 2 solo estaba en el build anterior y se ha borrado');
+  assert.ok(b.stores.has('showverse-assets-build-a'), 'la ficha 2 se queda sin su JavaScript');
+  assert.ok((await b.message({ type: 'OFFLINE_ROUTES' })).paths.includes('/details/movie/2'));
+});
+
+test('PRUNE_BUILDS sí borra un build cuyas páginas ya están todas en el actual', async () => {
+  const a = worker('build-a'); await mismaCuenta(a);
+  a.network(() => html('Ficha (a)'));
+  await a.save('/details/movie/1');
+  const b = worker('build-b', a.stores); await mismaCuenta(b);
+  b.network(() => html('Ficha (b)'));
+  await b.save('/details/movie/1');
+  // Copia del build anterior que la retirada por ruta no llegó a quitar.
+  const [clave] = b.stores.get('showverse-shell-build-b').keys();
+  await (await caches(a).open('showverse-shell-build-a')).put(clave, html('Ficha (a)'));
+  await (await caches(a).open('showverse-assets-build-a')).put(`${origin}/_next/static/a.js`, new Response('a'));
+  await b.message({ type: 'PRUNE_BUILDS' });
+  assert.equal(b.stores.has('showverse-shell-build-a'), false);
+  assert.equal(b.stores.has('showverse-assets-build-a'), false);
+});
+
+test('el worker viejo no poda las copias de un build posterior', async () => {
+  const nuevo = worker('2000'); await mismaCuenta(nuevo);
+  nuevo.network(() => html('Ficha (nuevo)'));
+  await nuevo.save('/details/movie/1');
+  const viejo = worker('1000', nuevo.stores); await mismaCuenta(viejo);
+  const [clave] = nuevo.stores.get('showverse-shell-2000').keys();
+  await (await caches(viejo).open('showverse-shell-1000')).put(clave, html('Ficha (viejo)'));
+  await viejo.message({ type: 'PRUNE_BUILDS' });
+  assert.ok(nuevo.stores.get('showverse-shell-2000')?.has(clave), 'el worker viejo ha borrado la copia del build nuevo');
+});
+
+// TODO TÍTULO VISITADO VUELVE A LA COPIA. Las fichas que ya se perdieron (o que
+// se pierdan por cualquier otro motivo) se recuperan desde el índice estable de
+// títulos visitados de META, que no depende del build.
+test('OFFLINE_ROUTES incluye las fichas de los títulos visitados por la cuenta', async () => {
+  const a = worker('build-a'); await mismaCuenta(a);
+  const meta = await caches(a).open('showverse-offline-meta-v1');
+  const mark = (owner) => new Response(JSON.stringify({ owner, build: 'build-viejo', at: 1 }), { headers: { 'Content-Type': 'application/json' } });
+  await meta.put(`${origin}/__offline/title/tv/1399`, mark('alice'));
+  await meta.put(`${origin}/__offline/title/movie/550`, mark('alice'));
+  await meta.put(`${origin}/__offline/title/movie/13`, mark('bob'));
+  const { paths } = await a.message({ type: 'OFFLINE_ROUTES' });
+  assert.ok(paths.includes('/details/tv/1399'), 'un título visitado sin copia no vuelve a guardarse');
+  assert.ok(paths.includes('/details/movie/550'));
+  assert.equal(paths.includes('/details/movie/13'), false, 'títulos de otra cuenta');
+});
+
 // Acceso a la API de cachés compartida desde fuera del worker.
 function caches(sw) {
   return {
