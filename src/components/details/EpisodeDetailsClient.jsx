@@ -1927,7 +1927,7 @@ export default function EpisodeDetailsClient({
               <div
                 ref={heroActionRowRef}
                 className={
-                  !animateMobileEntry ? "" : mobileCoverReady ? MOBILE_ACTIONS_ENTRY_ANIMATION : "max-sm:invisible"
+                  !animateMobileEntry ? "" : mobileCoverReady ? MOBILE_ACTIONS_ENTRY_ANIMATION : "max-sm:opacity-0"
                 }
               >
               <SubrouteDetailsActionRow

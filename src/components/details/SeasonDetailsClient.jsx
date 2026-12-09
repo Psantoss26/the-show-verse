@@ -1748,7 +1748,7 @@ export default function SeasonDetailsClient({
               <div
                 ref={heroActionRowRef}
                 className={
-                  !animateMobileEntry ? "" : mobileCoverReady ? MOBILE_ACTIONS_ENTRY_ANIMATION : "max-sm:invisible"
+                  !animateMobileEntry ? "" : mobileCoverReady ? MOBILE_ACTIONS_ENTRY_ANIMATION : "max-sm:opacity-0"
                 }
               >
               {/* MÓVIL: sin rótulo visible (el póster ya lo lleva). */}
