@@ -697,7 +697,7 @@ export default function DetailsClient({
   const [inProgressPct, setInProgressPct] = useState(() => restoredValue(backSnapshot, "inProgressPct", null));
   // Se resuelve con un fetch real (`/api/progress`), así que no está listo en
   // el primer render. Mientras no lo está, la fila de acciones móvil se
-  // mantiene con `max-sm:invisible` (ver el render): invisible pero SIN salir
+  // mantiene con `max-sm:opacity-0` (ver el render): invisible pero SIN salir
   // del flujo, para que `mobileActionRowRef`/ResizeObserver sigan midiendo su
   // alto real y no descoloquen el póster. Así no aparece primero en la
   // posición "sin progreso" para saltar en cuanto se resuelve la barra.
@@ -5596,7 +5596,11 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 mobileActionsWaitForScroll ||
                 (detailsEntryReady && currentLowLoaded && inProgressChecked)
                   ? ""
-                  : "max-sm:invisible"
+                  // Transparente, NO `invisible`: `visibility:hidden` dejaba los
+                  // botones sin respuesta al toque hasta que bajaba la portada
+                  // (varios segundos tras deslizar a otro título en la APK).
+                  // Sigue en el flujo y los botones se pueden pulsar ya.
+                  : "max-sm:opacity-0"
               }`}
             >
               {/* En MÓVIL este FadeIn no se mueve (los `!` ganan a su estilo

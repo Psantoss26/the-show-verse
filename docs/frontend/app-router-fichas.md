@@ -64,6 +64,8 @@ Flotación de la portada: `components/details/hooks/usePosterFloat` hace oscilar
 
 Menú de secciones: `components/details/hooks/useSectionNavigation` lleva el menú fijado bajo la barra (altura `STICKY_TOP` de `useDetailsStickyTop` más `--sv-safe-top`, y la altura del menú con un `ResizeObserver`), la sección activa y la vista lateral abierta, ambas en almacenes de `lib/details/valueStore` para que el scroll-spy y los paneles no repinten la ficha (la sección activa y la altura del menú se guardan en la instantánea de volver atrás). Al pulsar una sección se desplaza hasta ella y, si las secciones de encima la empujan mientras baja, corrige al acabar cada desplazamiento (como mucho dos veces, nunca contra el scroll del usuario). Con una vista lateral abierta, una sección con vista cambia de panel y otra lo cierra y desplaza. El desplazamiento del menú, la sección activa según el scroll y cuándo corregir están en `lib/details/sectionNav.js` con tests.
 
+Fila de acciones en móvil: mientras la ficha no está lista (portada ligera cargada y progreso comprobado) la fila se oculta con `max-sm:opacity-0`, no con `invisible`. Sigue en el flujo para que se mida su alto, y los botones reciben toques desde el primer momento; `visibility:hidden` los dejaba sin respuesta varios segundos al deslizar entre fichas en la app de Android.
+
 ## Relacionado
 - [[app-router-pages]]
 - [[Features]]
