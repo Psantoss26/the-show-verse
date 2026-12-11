@@ -33,7 +33,7 @@ import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
 import SeasonCard, { SeasonPosterCard } from "@/components/details/SeasonCard";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
-import { LIQUID_GLASS_BAR } from "@/lib/ui/liquidGlass";
+import { LIQUID_GLASS_CARD } from "@/lib/ui/liquidGlass";
 import { detailsRowImageLoading } from "@/lib/tmdb/imageSrcSet";
 import {
   SEASON_ITEM_SELECTOR,
@@ -289,9 +289,9 @@ export default function SeasonsSection({
         <div
           role="group"
           aria-label="Vista de las temporadas"
-          className={`relative isolate flex shrink-0 items-center gap-1 overflow-hidden rounded-full p-1 ${modalLayout ? "" : "self-start"} ${LIQUID_GLASS_BAR}`}
+          className={`relative isolate flex shrink-0 items-center gap-1 overflow-hidden rounded-full p-1 ${modalLayout ? "" : "self-start"} ${LIQUID_GLASS_CARD}`}
         >
-          {/* Mismo selector solo de iconos que el de episodios de SeasonDetails. */}
+          {/* Sin la elevación de la barra: su sombra de 40 px asomaba como un difuminado bajo esta píldora tan pequeña. */}
           <LiquidGlassOpticalLayers />
           {VIEWS.map((option) => {
             const Icon = option.icon;
