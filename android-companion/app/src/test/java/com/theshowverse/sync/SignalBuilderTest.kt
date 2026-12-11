@@ -337,4 +337,35 @@ class SignalBuilderTest {
         assertEquals(1, sig.season)
         assertEquals(1, sig.episode)
     }
+
+    @Test
+    fun aSeasonMarkerIsNeverTheSeriesName() {
+        // El marcador en el subtítulo, el artista o la pista de la ficha no es la
+        // serie, pero sus números sí valen.
+        val subtitle = SignalBuilder.build(
+            RawMetadata(
+                packageName = "com.netflix.mediaclient",
+                title = "El regreso",
+                displaySubtitle = "T4 · E1",
+            ),
+            "Netflix",
+        )
+        assertNull(subtitle.showName)
+        assertNull(subtitle.movieTitle)
+        assertEquals(4, subtitle.season)
+        assertEquals(1, subtitle.episode)
+
+        val artistAndHint = SignalBuilder.build(
+            RawMetadata(
+                packageName = "com.netflix.mediaclient",
+                title = "El regreso",
+                artist = "T4",
+                displaySubtitle = "T4:E1",
+            ),
+            "Netflix",
+            hintShowName = "T4",
+        )
+        assertNull(artistAndHint.showName)
+        assertEquals(1, artistAndHint.episode)
+    }
 }

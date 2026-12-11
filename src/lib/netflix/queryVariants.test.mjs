@@ -5,6 +5,7 @@ import {
   cleanSearchTitle,
   stripEditionSuffix,
   beforeColon,
+  isEpisodeMarkerOnly,
   buildQueryVariants,
   showNameFromTab,
   isBarePlatformName,
@@ -185,4 +186,32 @@ test("buildRankedQueryVariants marca de qué texto sale cada consulta", () => {
   const cut = variants.find((v) => v.query === "Animales fantásticos");
   assert.ok(cut);
   assert.equal(cut.source, "Animales fantásticos: Los secretos de Dumbledore");
+});
+
+// Fallo real: un episodio de Netflix lanzado desde «Seguir viendo» se detectó como
+// el título «T4», recortado del marcador «T4:E1».
+test("un marcador de temporada/episodio nunca se busca como serie", () => {
+  const marker = /^(?:(?:T|S|E|Temp|Ep)\.?\s*\d+[\s:·.,x-]*)+$/i;
+  for (const input of [
+    { mainTitle: "El regreso", isSeries: true, weakCandidates: ["T4:E1 - El regreso"] },
+    { mainTitle: "El regreso", isSeries: true, weakCandidates: ["T4 · E1", "T4:E1"] },
+    { showName: "T4", mainTitle: "El regreso" },
+    { mainTitle: "El regreso", isSeries: true, weakCandidates: ["Temp. 4: Ep. 1"] },
+    { showName: "S4:", mainTitle: "El regreso", isSeries: true },
+  ]) {
+    const queries = buildRankedQueryVariants(input).map((v) => v.query);
+    assert.deepEqual(queries.filter((q) => marker.test(q)), [], JSON.stringify(input));
+    assert.ok(queries.includes("El regreso"), JSON.stringify(queries));
+  }
+});
+
+test("isEpisodeMarkerOnly distingue marcadores de títulos", () => {
+  for (const t of ["T4", "t4:", "S4 E1", "T4:E1", "T4 · E1", "E12", "Temporada 4", "Ep. 3", "4x05",
+    "Temp. 4", "Cap. 1", "T4:Cap. 1", "T4 • E1", "T4/E1", "Épisode 1", "Episódio 1",
+    "Stagione 4", "4.ª temporada"]) {
+    assert.equal(isEpisodeMarkerOnly(t), true, t);
+  }
+  for (const t of ["T2 Trainspotting", "S1m0ne", "Se7en", "E.T.", "The 100", "1923", "", null]) {
+    assert.equal(isEpisodeMarkerOnly(t), false, String(t));
+  }
 });

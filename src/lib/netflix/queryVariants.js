@@ -78,6 +78,23 @@ export function isBarePlatformName(value) {
   return PLATFORM_NAME_SET.has(normalizePlatformName(value));
 }
 
+// Un marcador de temporada/episodio suelto: "T4", "S4 E1", "Temporada 4", "4x05".
+const EPISODE_MARKER =
+  "(?:(?:temporada|temp|season|saison|staffel|stagione|t|s)\\s*\\.?\\s*\\d{1,3}" +
+  "|(?:episodio|epis[óo]dio|[ée]pisode|cap[ií]tulo|cap|chapter|folge|ep|e)\\s*\\.?\\s*\\d{1,4}" +
+  "|\\d{1,2}\\s*\\.?\\s*[ªº]\\s*temporada" +
+  "|\\d{1,2}x\\d{2,3})";
+const EPISODE_MARKER_ONLY_RE = new RegExp(
+  `^[\\s([]*(?:${EPISODE_MARKER}[\\s:·•/.,|)\\]\\-–—]*)+$`,
+  "i",
+);
+
+// ¿La cadena son SOLO marcadores de temporada/episodio, sin ningún nombre? Netflix
+// los publica sueltos en "Seguir viendo", y "T4" acababa buscándose como serie.
+export function isEpisodeMarkerOnly(value) {
+  return EPISODE_MARKER_ONLY_RE.test(String(value || "").trim());
+}
+
 // Quita sufijos de edición / formato / año que hacen fallar la búsqueda en TMDb
 // ("(2021)", "[4K]", "- Edición extendida", ": Director's Cut", "– VOSE").
 export function stripEditionSuffix(value) {
@@ -214,6 +231,10 @@ export function buildRankedQueryVariants({
   const add = ({ value, strong }, options, source = null) => {
     const c = cleanSearchTitle(value, options);
     if (!c || c.length < 2 || isBarePlatformName(c)) return;
+    // Un marcador solo se busca si es el título ÍNTEGRO que la app da para algo
+    // que no parece serie (hay películas llamadas "T2"). Recortado de otro texto,
+    // en una serie o en un campo de relleno, es el número del episodio.
+    if (isEpisodeMarkerOnly(c) && (seriesLike || source || !strong)) return;
     if (seen.has(c)) return;
     seen.add(c);
     // `source` (solo en las consultas RECORTADAS): el texto de la ficha del que

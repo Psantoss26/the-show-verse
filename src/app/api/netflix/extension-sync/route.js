@@ -31,6 +31,7 @@ import {
   buildRankedQueryVariants,
   cleanSearchTitle,
   isBarePlatformName,
+  isEpisodeMarkerOnly,
 } from "@/lib/netflix/queryVariants";
 
 export const runtime = "nodejs";
@@ -446,7 +447,7 @@ export async function POST(request) {
       season: seasonIn,
       episode: episodeIn,
       // Señales enriquecidas (PlaybackSignal) — opcionales, con retrocompat.
-      showName,
+      showName: showNameIn,
       episodeName,
       // Título de una PELÍCULA según el cliente. Su presencia (sin ningún campo de
       // serie) es la clasificación que ya hizo el reproductor y el servidor debe
@@ -492,6 +493,8 @@ export async function POST(request) {
       // mandan: entonces se deduce de si hay posición/duración de reproducción.
       detectionKind,
     } = payload;
+    // Apps ya instaladas mandan a veces "T4" como nombre de la serie: se ignora.
+    const showName = isEpisodeMarkerOnly(showNameIn) ? undefined : showNameIn;
     const durationSecNum = Number(durationSec);
     const safeDurationSec = Number.isFinite(durationSecNum) && durationSecNum > 0
       ? durationSecNum
@@ -636,11 +639,6 @@ export async function POST(request) {
       weakCandidates: [notifText, notifSubText, subTitle, seasonEpisodeText],
       isSeries: isTv,
     });
-    if (!rankedVariants.length) {
-      await reportDiscard("empty_title");
-      return respond({ error: "Empty title after cleanup" }, { status: 422 });
-    }
-
     // 2b. Lo aprendido de las correcciones del usuario (y las globales con
     // consenso) para lo que identifica este contenido, y el título que ya se
     // conoce para su id en la plataforma (ver contentIdMatch.js). El id vale
@@ -699,6 +697,12 @@ export async function POST(request) {
       await reportDiscard("not_a_title");
       return respond({ error: "Not a title", reason: "not_a_title" }, { status: 422 });
     }
+    // Sin nada que buscar (todo eran marcadores, como "Capítulo 3") aún pueden
+    // identificarlo el id ya conocido, una corrección o los textos de pantalla.
+    if (!rankedVariants.length && !contentMatch && !override && !screenTitles?.length) {
+      await reportDiscard("empty_title");
+      return respond({ error: "Empty title after cleanup" }, { status: 422 });
+    }
     // Búsqueda sin los títulos que el usuario ya dijo que NO son este.
     const searchCandidates = async (searchQuery, type) => {
       const results = await searchTmdbCandidates(backendRequest, searchQuery, type);
@@ -716,7 +720,7 @@ export async function POST(request) {
     let resolvedTitle = "";
     let posterPath = "";
     let confidence = null;
-    let query = rankedVariants[0].query;
+    let query = rankedVariants[0]?.query || triggerText || "";
 
     // 3. Resolver contra el proxy backend y, si falla o no devuelve resultados,
     // contra TMDb directamente (es-ES + en-US). Cuando no hay números de episodio
@@ -935,7 +939,7 @@ export async function POST(request) {
     const screenQueries = (Array.isArray(screenTitles) ? screenTitles : [])
       .filter((t) => typeof t === "string" && t.trim().length >= 2 && t.length <= 120)
       .map((t) => cleanSearchTitle(t))
-      .filter((t) => t && t.length >= 2 && !isBarePlatformName(t))
+      .filter((t) => t && t.length >= 2 && !isBarePlatformName(t) && !isEpisodeMarkerOnly(t))
       .filter((t, i, all) => all.indexOf(t) === i)
       .slice(0, 5);
     if (!resolution && isTv && !showName && screenQueries.length && (episodeName || subTitle)) {

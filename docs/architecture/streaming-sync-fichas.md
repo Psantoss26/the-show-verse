@@ -353,6 +353,18 @@ serie («Marco») solo la acepta cuando ese episodio existe en ella con ese nomb
 Netflix a algunos episodios («Iván (N.° 88)» en *The Blacklist*) se quita antes de
 compararlo con TMDb.
 
+### Un marcador no es un título
+
+Al abrir el reproductor directamente desde «Seguir viendo», Netflix solo da textos
+como «T4:E1» o «T4 · E1», y al trocearlos salía «T4» como nombre de serie. Lo que
+son solo marcadores de temporada/episodio (`isEpisodeMarkerOnly`) se descarta:
+
+- **App:** no vale como título de la tarjeta pulsada, ni como serie desde el
+  artista, el álbum, el subtítulo o la ficha recordada; sus números sí se leen.
+- **Servidor:** no se busca en TMDb en series, ni recortado de otro texto, ni desde
+  campos de relleno, y se ignora si llega como `showName`. Una película con ese
+  nombre («T2») sigue buscándose cuando es su título íntegro.
+
 ## Apps sin sesión multimedia (Prime Video, Disney+)
 
 La sincronización del móvil se apoya en la MediaSession que publica cada app.

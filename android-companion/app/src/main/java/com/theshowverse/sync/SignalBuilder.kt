@@ -32,6 +32,10 @@ object SignalBuilder {
 
     private fun String?.clean(): String? = this?.replace(Regex("\\s+"), " ")?.trim()?.ifEmpty { null }
 
+    /** El texto, salvo que sea solo un marcador de temporada/episodio. */
+    private fun String?.asName(): String? =
+        this?.takeUnless { ScreenHeuristics.isEpisodeMarkerOnly(it) }
+
     // Marcador de temporada/episodio AL PRINCIPIO ("T1:E1 - ", "S1 E1 ·",
     // "Temporada 1 Episodio 1:", "Episodio 5 -"). Sirve para decidir si un subtítulo
     // es realmente el nombre de la SERIE o solo el episodio con su marcador delante.
@@ -124,8 +128,11 @@ object SignalBuilder {
         val artist = raw.artist.clean()
         val album = raw.album.clean()
         val subtitle = raw.displaySubtitle.clean()
-        val hint = hintShowName.clean()
-        val hasArtistAlbum = artist != null || album != null
+        // Un «T4» suelto es el número del episodio, nunca el nombre de la serie.
+        // El álbum original se sigue usando para leer la temporada.
+        val hint = hintShowName.clean().asName()
+        val seriesFromSession = artist.asName() ?: album.asName()
+        val hasArtistAlbum = seriesFromSession != null
 
         // Temporada/episodio. Se separan las fuentes en dos grupos porque no valen
         // lo mismo para CLASIFICAR:
@@ -177,6 +184,7 @@ object SignalBuilder {
         val subtitleIsSeries = !subtitleIsEpisode && !hasArtistAlbum &&
             !subtitle.isNullOrBlank() &&
             !title.isNullOrBlank() &&
+            !ScreenHeuristics.isEpisodeMarkerOnly(subtitle) &&
             !subtitle.equals(title, ignoreCase = true) &&
             subtitleCore != null &&
             !subtitleCore.equals(title, ignoreCase = true) &&
@@ -191,7 +199,7 @@ object SignalBuilder {
             TitleMatch.hintIsUsable(
                 hint = hint,
                 episodeTitle = title,
-                seriesFromSession = if (hasArtistAlbum) (artist ?: album) else null,
+                seriesFromSession = seriesFromSession,
             )
 
         // Nombre de la SERIE, por prioridad:
@@ -203,8 +211,8 @@ object SignalBuilder {
         // está reproduciendo AHORA, mientras que la pista es un recuerdo de otra
         // pantalla y puede haber quedado desfasada.
         val showTitle: String? = when {
-            hasArtistAlbum -> artist ?: album
-            subtitleIsEpisode -> title
+            hasArtistAlbum -> seriesFromSession
+            subtitleIsEpisode -> title.asName()
             subtitleIsSeries -> subtitle
             hintUsable -> hint
             else -> null

@@ -579,4 +579,19 @@ class ScreenHeuristicsTest {
         assertFalse(ScreenHeuristics.isLikelyTitle("LO MEJOR DE 2025"))
         assertTrue(ScreenHeuristics.isLikelyTitle("El mejor verano de mi vida"))
     }
+
+    // Netflix, «Seguir viendo»: la descripción se trocea por «·» y comas, y el
+    // marcador suelto («T4») pasaba por el título de la serie.
+    @Test
+    fun unMarcadorDeEpisodioNoEsElTituloDeLaTarjeta() {
+        assertNull(ScreenHeuristics.clickedTitle(listOf("T4 · E1")))
+        assertNull(ScreenHeuristics.clickedTitle(listOf("T4, E1, Reanudar")))
+        assertNull(ScreenHeuristics.clickedTitle(listOf("Reproducir", "T4")))
+        assertEquals("Dark", ScreenHeuristics.clickedTitle(listOf("T4 · E1", "Dark")))
+        for (marker in listOf("T4", "T4:", "S4", "E12", "4x05", "Temp. 4", "Cap. 1", "T4 • E1", "T4/E1", "4.ª temporada")) {
+            assertFalse(marker, ScreenHeuristics.isLikelyTitle(marker))
+        }
+        assertTrue(ScreenHeuristics.isLikelyTitle("T2 Trainspotting"))
+        assertTrue(ScreenHeuristics.isLikelyTitle("Se7en"))
+    }
 }

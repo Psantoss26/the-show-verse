@@ -34,6 +34,20 @@ object ScreenHeuristics {
             "^(?:t|s)\\s*\\d{1,3}\\s*[:·|,-]?\\s*e(?:p\\.?)?\\s*\\d{1,4}\\b",
     )
 
+    private const val EPISODE_MARKER =
+        "(?:(?:temporada|temp|season|saison|staffel|stagione|t|s)\\s*\\.?\\s*\\d{1,3}" +
+            "|(?:episodio|epis[óo]dio|[ée]pisode|cap[ií]tulo|cap|chapter|folge|ep|e)\\s*\\.?\\s*\\d{1,4}" +
+            "|\\d{1,2}\\s*\\.?\\s*[ªº]\\s*temporada" +
+            "|\\d{1,2}x\\d{2,3})"
+    private val EPISODE_MARKER_ONLY_RE = Regex(
+        "^[\\s(\\[]*(?:$EPISODE_MARKER[\\s:·•/.,|)\\]\\-–—]*)+$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** ¿Solo marcadores de temporada/episodio («T4», «T4 · E1»), sin ningún nombre? */
+    fun isEpisodeMarkerOnly(text: String?): Boolean =
+        text != null && EPISODE_MARKER_ONLY_RE.matches(text.trim())
+
     /** Normaliza para comparar: minúsculas, sin puntos/puntos suspensivos finales
      *  ("Cargando…" → "cargando") ni espacios de más. */
     private fun norm(text: String): String =
@@ -537,6 +551,7 @@ object ScreenHeuristics {
         if (t.split(WHITESPACE).count { w -> w.any { it.isLetterOrDigit() } } > 10) return false
         if (t == t.uppercase() && PRIME_BADGE_RE.containsMatchIn(l)) return false // «EL MEJOR SUSPENSE»
         if (!t.any { it.isLetter() }) return false
+        if (isEpisodeMarkerOnly(t)) return false               // «T4», «T4 · E1»
         if (isPlayLabel(t) || isDetailSignal(t)) return false
         if (EPISODE_ROW_RE.containsMatchIn(l)) return false // fila de episodio
         if (NUMBERED_ROW_RE.containsMatchIn(l)) return false // «5. Pastorcito alpino»
