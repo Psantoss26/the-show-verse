@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Con ratón, en las páginas de usuario, Descubrir, Calendario, dashboards, filmografías y Social: al ampliar una tarjeta ya no se marca una línea clara en su borde inferior cuando la tarjeta de debajo es clara o blanca. Pasaba con la escala de pantalla al 125 % o 150 %. → [Componentes](docs/frontend/components.md#fondo-de-la-tarjeta-ampliada-hoverexpandcard)
 - Ficha de serie, sección Temporadas: el selector de vista (tarjetas / carrusel) ya no tiene una zona difuminada por debajo; era la sombra exterior del cristal. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Sincronización de Netflix: un episodio abierto desde «Seguir viendo» ya no puede registrarse como un título llamado «T4», recortado del número de temporada y episodio («T4:E1»). Un marcador así no se toma nunca por el nombre de la serie; si no se sabe cuál es, no se registra nada. El servidor lo corrige también para las apps ya instaladas. → [Detección](docs/architecture/streaming-sync-fichas.md#un-marcador-no-es-un-título)
 - App de Android y móvil: el texto que pasa por debajo del borde difuminado de la barra superior al desplazarse despacio tiembla menos; antes ese desenfoque se calculaba sobre una imagen reducida cuya rejilla no se movía con el contenido. El aspecto del cristal no cambia. Queda un temblor leve en la parte más desenfocada de la barra. → [Componentes raíz](docs/frontend/componentes-raiz.md)

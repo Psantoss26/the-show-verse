@@ -45,6 +45,10 @@ La imagen se maqueta ya ampliada y en reposo se reduce a su caja (`src/app/globa
 
 Para que no se recoloque al terminar la transición, con ratón la imagen lleva `will-change: transform` fijo: sin él Chrome la compone solo mientras se anima y al acabar la repinta con otro ajuste de píxel. Lo hacen `.sv-crisp-zoom`, la imagen de `HoverExpandCard` (solo en tarjetas cercanas a la pantalla o ampliadas) y, con `pointer-fine:will-change-transform`, los demás zooms de imagen (mosaicos de listas y top 10). Un zoom de imagen nuevo necesita lo mismo. Sin ratón no se pone: cada capa cuesta memoria en móvil y tablet.
 
+## Fondo de la tarjeta ampliada (`HoverExpandCard`)
+
+La capa `.shadow` de `HoverExpandCard.module.css` va justo debajo de la tarjeta ampliada, con la misma caja, transformación y radio, y lleva `background-color: #000`. Con escala de pantalla fraccionaria (125 %, 150 %) el canto inferior de la tarjeta ampliada cae a medio píxel y esa fila queda semitransparente. El `box-shadow` no se pinta bajo su propia caja, así que sin ese fondo una tarjeta clara de debajo asomaba como una línea en el borde. No hay que quitarlo. Lo comprueba `src/components/ui/HoverExpandCard.test.mjs`.
+
 ## Píldora indicadora del hover (`LIQUID_GLASS_HOVER_PILL_CLIP`)
 
 Las píldoras de cristal que aparecen sobre la tarjeta al pasar el ratón (Favoritos, Pendientes, Biblioteca, Calendario, Descubrir, En progreso, Continuar viendo, Listas, dashboards, recomendaciones de la ficha y Social) llevan `LIQUID_GLASS_HOVER_PILL_CLIP` (`src/lib/ui/liquidGlass.js`) y no llevan `shadow-xl`. Mientras la tarjeta anima su hover, Chrome pinta el `backdrop-filter` de la píldora ~1 px más arriba que su caja: por arriba sobraba una fila (línea oscura sobre la imagen) y por abajo faltaba otra (la última fila enseñaba el póster sin desenfocar). Al acabar la animación todo volvía a su sitio de golpe y los cantos parpadeaban.
