@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- App de Android: el destacado del inicio se desplaza con más fluidez en tablets y equipos menos potentes; sus botones y etiquetas de cristal comparten ahora un solo desenfoque en vez de uno cada uno (en la tablet de prueba, el tiempo de dibujo de cada fotograma baja de unos 29 ms a 16–21 ms). El aspecto no cambia. → [Ejecución en el cliente](docs/architecture/client-runtime.md#cristal-compartido-app-de-android)
 - Con ratón, en las páginas de usuario, Descubrir, Calendario, dashboards, filmografías y Social: al ampliar una tarjeta ya no se marca una línea clara en su borde inferior cuando la tarjeta de debajo es clara o blanca. Pasaba con la escala de pantalla al 125 % o 150 %. → [Componentes](docs/frontend/components.md#fondo-de-la-tarjeta-ampliada-hoverexpandcard)
 - Ficha de serie, sección Temporadas: el selector de vista (tarjetas / carrusel) ya no tiene una zona difuminada por debajo; era la sombra exterior del cristal. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Sincronización de Netflix: un episodio abierto desde «Seguir viendo» ya no puede registrarse como un título llamado «T4», recortado del número de temporada y episodio («T4:E1»). Un marcador así no se toma nunca por el nombre de la serie; si no se sabe cuál es, no se registra nada. El servidor lo corrige también para las apps ya instaladas. → [Detección](docs/architecture/streaming-sync-fichas.md#un-marcador-no-es-un-título)

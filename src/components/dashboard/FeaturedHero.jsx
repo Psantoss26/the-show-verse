@@ -65,6 +65,13 @@ import {
 } from "@/lib/artworkApi";
 import { useOwnArtwork } from "@/lib/hooks/useOwnCardPoster";
 import usePixelSnappedTop from "@/hooks/usePixelSnappedTop";
+import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
+import {
+  SHARED_CHIP_GLASS_BLUR,
+  SHARED_CHIP_GLASS_LAYER_OPTIONS,
+  SHARED_GLASS_FULL_FILTER,
+  SHARED_GLASS_LAYER_OPTIONS,
+} from "@/lib/ui/sharedGlassBlur";
 
 import {
   buildImg,
@@ -700,6 +707,17 @@ function FeaturedSlide({
       : "off";
 
   const infoPanelRef = useRef(null);
+  // Desenfoque compartido de los botones y las etiquetas de cristal (solo app
+  // de Android), como en la columna de info de la ficha: ver
+  // useSharedGlassBlur. Medido en una tablet de 90 Hz con el destacado en
+  // pantalla: cada pieza de cristal es una pasada más sobre el fondo y con
+  // las 9 del bloque el dibujo de cada fotograma no cabía en su periodo.
+  // Las capas cuelgan del slide, fuera del bloque, que va con `zoom`.
+  const slideRef = useRef(null);
+  const sharedGlassLayerRef = useRef(null);
+  const sharedChipGlassLayerRef = useRef(null);
+  useSharedGlassBlur(slideRef, sharedGlassLayerRef, [heroStatusKey(movie)], SHARED_GLASS_LAYER_OPTIONS);
+  useSharedGlassBlur(slideRef, sharedChipGlassLayerRef, [heroStatusKey(movie)], SHARED_CHIP_GLASS_LAYER_OPTIONS);
   // Círculos de acción en píxel entero (arriba e izquierda): Chrome coloca el
   // icono SVG en píxel entero y el círculo en su posición real, así que con la
   // fila en y = 581,45 los iconos se veían hasta 1 px bajos. La referencia es
@@ -1615,6 +1633,7 @@ function FeaturedSlide({
 
   return (
     <div
+      ref={slideRef}
       className={`hero-slide relative w-full h-full bg-black hero-wide:bg-transparent cursor-pointer hero-wide:absolute hero-wide:inset-0 hero-wide:h-full hero-wide:w-full hero-wide:block select-none ${
         entranceReady ? "hero-slide-ready" : ""
       } ${staticEntrance ? "hero-slide-static" : ""}`}
@@ -1844,6 +1863,20 @@ function FeaturedSlide({
           degradado. Layout ancho: bloque de ancho fijo de referencia anclado a
           la esquina inferior izquierda y escalado con --hero-ui-scale (ver
           .hero-info-panel en los estilos). */}
+      {/* Capas del cristal compartido: justo debajo del bloque (mismo z-10,
+          antes en el DOM), encima del fondo y sus sombras. */}
+      <div
+        ref={sharedGlassLayerRef}
+        aria-hidden="true"
+        className="sv-shared-glass-layer"
+        style={{ backdropFilter: SHARED_GLASS_FULL_FILTER, zIndex: 10 }}
+      />
+      <div
+        ref={sharedChipGlassLayerRef}
+        aria-hidden="true"
+        className="sv-shared-glass-layer"
+        style={{ backdropFilter: SHARED_CHIP_GLASS_BLUR, zIndex: 10 }}
+      />
       <div ref={infoPanelRef} className="hero-info-panel absolute bottom-[calc(7.8rem+var(--sv-safe-bottom,0px))] left-0 right-0 z-10 w-full px-7 pb-3 pt-12">
         <div className="hero-info-inner flex max-w-full flex-col items-center text-center hero-wide:block hero-wide:text-left">
             {/* Solo el logo del título; no se muestra el título en texto. */}

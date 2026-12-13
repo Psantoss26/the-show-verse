@@ -77,8 +77,9 @@ export function useSharedGlassBlur(rootRef, layerRef, deps = [], options) {
 //   - `group`: valor del atributo de las piezas compartidas, para enganchar
 //     varias capas a la misma raíz (la ficha: cristal de 7 px y etiquetas de
 //     6 px) sin que una se lleve las piezas de la otra.
-// Lo usan la columna de info de la ficha (arriba) y las barras de filtros
-// fijas de las páginas de usuario (useStickyToolbarGlassBlur).
+// Lo usan la columna de info de la ficha (arriba), el destacado del inicio y
+// las barras de filtros fijas de las páginas de usuario
+// (useStickyToolbarGlassBlur).
 // Al compartir, la pieza suelta su `backdrop-filter`; si lleva
 // `transition-all` (los controles de las barras de filtros), ese cambio es una
 // transición. No es movimiento: contarla como tal la sacaba de la capa, al
@@ -204,7 +205,11 @@ export function attachSharedGlassBlur(
         if (shared) el.removeAttribute(SHARED_GLASS_ATTR);
         continue;
       }
-      pieces.push({ el, shared, rect, radius: getComputedStyle(el).borderTopLeftRadius });
+      // El radio calculado no lleva el `zoom` de los antepasados (el bloque
+      // del destacado del inicio va con zoom); el rectángulo, sí.
+      const zoom = el.currentCSSZoom ?? 1;
+      const radius = `${Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) * zoom}px`;
+      pieces.push({ el, shared, rect, radius });
     }
 
     if (!pieces.length) {

@@ -53,12 +53,14 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
 ## Cristal compartido (app de Android)
 
 - **Qué hace:** en la app de Android, las piezas de cristal de una columna de la ficha
-  comparten un único desenfoque en lugar de uno cada una. La WebView va mucho más
+  y las del destacado del inicio comparten un único desenfoque en lugar de uno cada una. La WebView va mucho más
   fluida con un `backdrop-filter` que con decenas.
 - **Dónde:** `src/lib/ui/sharedGlassBlur.js` (radio, filtro y atributo),
   `src/lib/hooks/useSharedGlassBlur.js` (qué piezas entran en la capa y su recorte),
   la clase `.sv-shared-glass-layer` de `src/app/globals.css` (solo se pinta con
-  `html[data-android-app]`). Lo usa `src/components/details/DetailsClient.jsx`.
+  `html[data-android-app]`). Lo usan `src/components/details/DetailsClient.jsx` y
+  `src/components/dashboard/FeaturedHero.jsx`. El radio se corrige con `currentCSSZoom`
+  para que el desenfoque mida lo mismo en páginas con `zoom`.
 - **A tener en cuenta:** una pieza solo entra en la capa si está quieta, visible y no
   dentro de algo `sticky` o `fixed`; las que se animan conservan su propio desenfoque
   hasta terminar.

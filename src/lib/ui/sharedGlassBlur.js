@@ -34,6 +34,24 @@ export const SHARED_GLASS_FULL_FILTER = "blur(7px) brightness(1.06) saturate(1.9
  */
 export const SHARED_CHIP_GLASS_BLUR = "blur(6px)";
 
+/**
+ * Opciones de useSharedGlassBlur para las dos capas de una zona con la fila
+ * de acciones de la ficha (DetailActionsRow) y sus etiquetas: la columna de
+ * info de la ficha y el bloque de información del destacado del inicio.
+ */
+export const SHARED_GLASS_LAYER_OPTIONS = {
+  filter: SHARED_GLASS_FULL_FILTER,
+  exact: true,
+  group: "full",
+};
+
+export const SHARED_CHIP_GLASS_LAYER_OPTIONS = {
+  selector: '[class*="backdrop-blur-[6px]"]',
+  blur: SHARED_CHIP_GLASS_BLUR,
+  exact: true,
+  group: "chip",
+};
+
 /** Atributo de las piezas cuyo desenfoque lo pone la capa compartida. */
 export const SHARED_GLASS_ATTR = "data-sv-glass-shared";
 

@@ -157,7 +157,12 @@ import { useTraktEpisodesWatched } from "@/lib/hooks/useTraktEpisodesWatched";
 import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { linksWithoutVisibleScores, visibleScoreSources } from "@/lib/details/scoreboardLinks";
-import { SHARED_CHIP_GLASS_BLUR, SHARED_GLASS_FULL_FILTER } from "@/lib/ui/sharedGlassBlur";
+import {
+  SHARED_CHIP_GLASS_BLUR,
+  SHARED_CHIP_GLASS_LAYER_OPTIONS,
+  SHARED_GLASS_FULL_FILTER,
+  SHARED_GLASS_LAYER_OPTIONS,
+} from "@/lib/ui/sharedGlassBlur";
 
 // Menu lateral/sticky de navegacion por secciones
 import { StickySectionMenu } from "./DetailsSectionMenu";
@@ -283,20 +288,6 @@ import ListCountPills from "@/components/lists/ListCountPills";
 // ---------------------------------------------------------------------------
 // CONSTANTES GLOBALES
 // ---------------------------------------------------------------------------
-
-// Capas del cristal compartido de la columna de info (app de Android): ver
-// useSharedGlassBlur y SHARED_GLASS_FULL_FILTER.
-const SHARED_GLASS_LAYER_OPTIONS = {
-  filter: SHARED_GLASS_FULL_FILTER,
-  exact: true,
-  group: "full",
-};
-const SHARED_CHIP_GLASS_LAYER_OPTIONS = {
-  selector: '[class*="backdrop-blur-[6px]"]',
-  blur: SHARED_CHIP_GLASS_BLUR,
-  exact: true,
-  group: "chip",
-};
 
 // Clave de API de TMDb inyectada como variable de entorno publica
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
