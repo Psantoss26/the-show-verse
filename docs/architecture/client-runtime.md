@@ -20,7 +20,7 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
   preparación de la cuenta para usarla sin red, router y título sin conexión). Más
   detalle en [[lib-offline]] y en [[estrategia-cache]].
 - **Cómo se activa:** solo en producción. `PwaManager` registra `/sw.js?v=<build>` (la
-  versión la inyecta `next.config.ts` como `NEXT_PUBLIC_SW_BUILD`); en desarrollo
+  versión la inyecta `next.config.mjs` como `NEXT_PUBLIC_SW_BUILD`); en desarrollo
   desregistra cualquier worker que quede.
 - **A tener en cuenta:**
   - Nunca guardar como copia una respuesta de error: envenenaría la caché del cliente.

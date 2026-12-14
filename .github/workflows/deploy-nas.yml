@@ -71,9 +71,9 @@ jobs:
       # Purga el caché de Cloudflare tras desplegar.
       #
       # El edge guardaba el HTML de builds anteriores (ver el bloque `headers()`
-      # de next.config.ts) y lo servía durante días: el documento viejo pedía
+      # de next.config.mjs) y lo servía durante días: el documento viejo pedía
       # chunks `/_next/static/…` que ya no existen en la imagen nueva, así que la
-      # página no hidrataba nunca. La cabecera de next.config.ts evita que eso
+      # página no hidrataba nunca. La cabecera de next.config.mjs evita que eso
       # vuelva a ocurrir de aquí en adelante, pero un objeto YA cacheado sigue en
       # el edge hasta que expira su TTL (un año) o se purga: por eso este paso.
       #

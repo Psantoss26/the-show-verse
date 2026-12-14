@@ -69,7 +69,7 @@ un `eval` global del runtime de Turbopack, sin `require`. Si se reevalúa la
 plantilla de la ruta (`next/dist/esm/build/templates/app-page.js`, que hace
 `require('path')`), la ruta queda rota hasta reiniciar.
 
-Ajuste: `next.config.ts` lleva `experimental.turbopackServerFastRefresh: false`,
+Ajuste: `next.config.mjs` lleva `experimental.turbopackServerFastRefresh: false`,
 así que un cambio de servidor recompila la ruta en vez de inyectarse. Se lee al
 arrancar: tras cambiarlo hay que reiniciar `npm run dev`. Con un servidor ya
 roto, `touch` del `page.jsx` de la ruta también la recompila.

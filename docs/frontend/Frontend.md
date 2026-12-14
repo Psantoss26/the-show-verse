@@ -9,7 +9,7 @@ tags: [area/frontend, type/indice]
 
 El frontend es una única app **Next.js 16** (`^16.2.7`, App Router) con **React 19** (`^19.2.1`), en `src/app` y `src/components`. Sirve tanto las páginas (React Server/Client Components) como las API routes internas (`src/app/api/**`), que actúan de BFF hacia TMDb, Trakt, Plex, JustWatch, Spotify, IMDb/OMDb y el backend propio (`backend/`, Node/Fastify, ver [[backend_api_reference]]).
 
-Puntos clave de la configuración (`next.config.ts`):
+Puntos clave de la configuración (`next.config.mjs`):
 - `output: "standalone"` para autoalojar en Docker en el NAS (ver [[03-nas-selfhosting]], [[02-docker]]).
 - Optimización de imágenes de Next **desactivada** (`images.unoptimized: true`): los pósters/backdrops ya llegan pre-dimensionados desde el CDN de TMDb (`image.tmdb.org`), así que se sirven directos vía `<img>`/`OptimizedImage` en vez de pasar por `/_next/image` (menos CPU en el NAS).
 

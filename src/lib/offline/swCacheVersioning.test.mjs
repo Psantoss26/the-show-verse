@@ -61,7 +61,7 @@ test("PwaManager no recarga el documento cuando el SW toma el control", async ()
 });
 
 test("next.config expone el sello al cliente", async () => {
-  const source = await read("next.config.ts");
+  const source = await read("next.config.mjs");
 
   assert.match(source, /NEXT_PUBLIC_SW_BUILD/);
   assert.match(

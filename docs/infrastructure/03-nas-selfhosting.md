@@ -136,7 +136,7 @@ retiraron):
   `AdminClient.jsx`.
 - **Visitas** → Umami (páginas vistas, visitantes, países, dispositivos,
   referencias). El script y el envío salen por el propio dominio
-  (`/u-stats/script.js`, `/u-stats/api/send`; rewrites de `next.config.ts` hacia
+  (`/u-stats/script.js`, `/u-stats/api/send`; rewrites de `next.config.mjs` hacia
   `http://umami:3000`), así que los bloqueadores no lo cortan. Con sesión, la
   visita lleva el id y el usuario (`umami.identify`). Solo en builds de
   producción con `NEXT_PUBLIC_UMAMI_WEBSITE_ID`.

@@ -150,7 +150,7 @@ services:
   # Umami: estadísticas de visitas (páginas, visitantes, países, dispositivos)
   # autoalojadas. Usa su propia base `umami` en el mismo postgres, con un rol
   # propio que crea `umami-db-init` (idempotente). NO publica puertos: la web la
-  # alcanza por la red interna (rewrites /u-stats/* de next.config.ts) y el
+  # alcanza por la red interna (rewrites /u-stats/* de next.config.mjs) y el
   # panel se abre por el túnel (stats.theshowverse.com → http://umami:3000)
   # tras Cloudflare Access. Secretos en deploy/nas/.env (UMAMI_*), sin ':?'
   # para que una variable ausente no rompa el resto del stack.

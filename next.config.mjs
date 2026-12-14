@@ -1,5 +1,3 @@
-import type { NextConfig } from "next";
-
 // SELLO DE BUILD PARA EL SERVICE WORKER.
 //
 // El SW nombraba sus cachés con una constante escrita a mano (`VERSION = "v2"`).
@@ -22,7 +20,8 @@ const SW_BUILD =
   process.env.SOURCE_COMMIT?.slice(0, 12) ||
   String(Date.now());
 
-const nextConfig: NextConfig = {
+/** @type {import("next").NextConfig} */
+const nextConfig = {
   env: {
     NEXT_PUBLIC_SW_BUILD: SW_BUILD,
   },

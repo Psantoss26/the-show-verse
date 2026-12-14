@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 
 // Estadísticas de visitas con Umami, autoalojado en el NAS (ver
 // docs/infrastructure/03-nas-selfhosting.md). El script sale del propio dominio
-// por los rewrites /u-stats/* de next.config.ts. Solo en producción y con
+// por los rewrites /u-stats/* de next.config.mjs. Solo en producción y con
 // NEXT_PUBLIC_UMAMI_WEBSITE_ID en el build.
 //
 // Con sesión, la visita se asocia al usuario (umami.identify) para ver en el

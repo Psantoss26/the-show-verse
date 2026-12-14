@@ -16,7 +16,7 @@ Imágenes, Dockerfiles y contextos de build del proyecto.
 ## Web — `deploy/nas/Dockerfile.web`
 
 Multi-stage `deps → builder → runner` con **salida standalone** de Next.js
-(`output: "standalone"` en `next.config.ts`): la imagen final solo lleva
+(`output: "standalone"` en `next.config.mjs`): la imagen final solo lleva
 `server.js`, el `node_modules` mínimo y los estáticos.
 
 - **Args de build** (`NEXT_PUBLIC_*` se hornean en el bundle del cliente):

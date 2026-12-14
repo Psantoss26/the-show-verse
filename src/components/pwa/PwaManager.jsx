@@ -15,7 +15,7 @@ const SW_DISABLED_KEY = "showverse:sw:disabled";
 //      install/activate, así que las cachés del build anterior seguían vivas.
 //   2. El propio SW lee este `v` para nombrar sus cachés, de forma que `activate`
 //      se lleve las del build anterior en vez de acumularlas.
-// Ver el porqué completo en public/sw.js. Lo inyecta next.config.ts.
+// Ver el porqué completo en public/sw.js. Lo inyecta next.config.mjs.
 const SW_URL = `/sw.js?v=${process.env.NEXT_PUBLIC_SW_BUILD || "dev"}`;
 
 async function clearShowVerseCaches() {
