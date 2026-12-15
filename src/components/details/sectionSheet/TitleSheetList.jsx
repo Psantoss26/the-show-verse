@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { TitleRow } from "./SectionSheetRows";
 import useCardPoster from "@/lib/hooks/useCardPoster";
 import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
+import useStagedCount from "@/hooks/useStagedCount";
 import { getScoreItemKey, readScoreCache } from "@/lib/userLists/listScoreCache";
 
 export function plural(count, one, many) {
@@ -81,6 +82,9 @@ export function TitleList({
   triggerIndex,
   onTriggerVisible,
 }) {
+  const shownCount = useStagedCount(items.length);
+  // La fila del aviso puede no estar montada aún: al llegar, se observa.
+  const triggerMounted = triggerIndex < shownCount;
   const triggerRef = useRef(null);
   useEffect(() => {
     const el = triggerRef.current;
@@ -95,11 +99,11 @@ export function TitleList({
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [triggerIndex, onTriggerVisible]);
+  }, [triggerIndex, triggerMounted, onTriggerVisible]);
 
   return (
     <ul className="space-y-2">
-      {items.map((item, index) => {
+      {items.slice(0, shownCount).map((item, index) => {
         const scoreKey = getScoreItemKey(item);
         // Aún sin pedir: «…», no «—» (sin nota).
         const pending = index >= requestedCount || imdbLoading;

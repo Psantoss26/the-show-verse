@@ -244,9 +244,21 @@ const MAX_EPISODES_RENDER = 120;
 const MOVIE_BUSY_KEY = "MOVIE";
 const SHOW_BUSY_KEY = "SHOW";
 
-export default function TraktEpisodesWatchedModal({
+/**
+ * Cada apertura empieza con el estado limpio, pero la instancia nueva se monta
+ * al acabar de CERRAR la anterior (cerrada no pinta nada). Al pulsar el botón
+ * solo hay que pintar el modal, y la ficha no se repinta por ello.
+ */
+export default function TraktEpisodesWatchedModal(props) {
+  const [session, setSession] = useState(0);
+  const onExited = useCallback(() => setSession((n) => n + 1), []);
+  return <EpisodesWatchedSession key={session} {...props} onExited={onExited} />;
+}
+
+function EpisodesWatchedSession({
   open,
   onClose,
+  onExited,
 
   mediaType = "tv",
   tmdbId,
@@ -343,6 +355,11 @@ export default function TraktEpisodesWatchedModal({
   const panelRef = useRef(null);
   // Entrada desde el botón pulsado y salida de vuelta a él (ver useActionModalMotion).
   const actionMotion = useActionModalMotion(open);
+  const wasPresentRef = useRef(false);
+  useEffect(() => {
+    if (wasPresentRef.current && !actionMotion.present) onExited();
+    wasPresentRef.current = actionMotion.present;
+  }, [actionMotion.present, onExited]);
   const setPanelNode = useCallback((node) => {
     panelRef.current = node;
     actionMotion.panelRef.current = node;

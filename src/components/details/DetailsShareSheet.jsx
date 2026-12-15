@@ -56,6 +56,9 @@ import { createStoryVideo, detectStoryVideoFormat } from "@/lib/share/storyVideo
 import { LIQUID_GLASS_PANEL, LIQUID_GLASS_MODAL_HEADER } from "@/lib/ui/liquidGlass";
 import styles from "./DetailsShareSheet.module.css";
 
+// Espera antes de preguntar por el vídeo: más que la entrada de la hoja.
+const VIDEO_CHECK_DELAY_MS = 600;
+
 // De dónde sale cada cosa según lo que se comparte.
 const SHARE_KINDS = {
   details: {
@@ -511,15 +514,20 @@ export default function DetailsShareSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, cardKey, attempt]);
 
-  // ¿Sabe este navegador codificar vídeo? Se pregunta una vez, al abrir.
+  // ¿Sabe este navegador codificar vídeo? Se pregunta una vez, al abrir, pero
+  // con la hoja ya quieta: carga y ejecuta el codificador, y a la vez que la
+  // entrada la cortaba la primera vez.
   useEffect(() => {
     if (!open || !sourceStory || videoFormat !== undefined) return undefined;
     let cancelled = false;
-    detectStoryVideoFormat().then((format) => {
-      if (!cancelled) setVideoFormat(format);
-    });
+    const timer = window.setTimeout(() => {
+      detectStoryVideoFormat().then((format) => {
+        if (!cancelled) setVideoFormat(format);
+      });
+    }, VIDEO_CHECK_DELAY_MS);
     return () => {
       cancelled = true;
+      window.clearTimeout(timer);
     };
   }, [open, sourceStory, videoFormat]);
 

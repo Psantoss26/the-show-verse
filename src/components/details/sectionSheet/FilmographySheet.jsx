@@ -14,6 +14,8 @@ import Link from "next/link";
 import { Briefcase, Check, Film, ImageOff, Layers3, RotateCcw, SlidersHorizontal, Tv as TvIcon } from "lucide-react";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import useCardPoster from "@/lib/hooks/useCardPoster";
+import useStagedCount from "@/hooks/useStagedCount";
+import { takeFromGroups } from "@/lib/ui/stagedList";
 import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
 import SectionSheet, { SHEET_CONTROL, SectionSheetEmpty } from "./SectionSheet";
 import { buildFilmography, filmographyRoleLabel } from "@/lib/actor/filmography";
@@ -123,6 +125,9 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
     ? tab
     : allDepartments[0]?.key;
   const current = departments.find((department) => department.key === activeKey) || null;
+  const shownCount = useStagedCount(
+    current ? current.years.reduce((sum, group) => sum + group.items.length, 0) : 0,
+  );
 
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Fuera de lo de partida (el primer rol y todos los tipos): un punto en el
@@ -192,7 +197,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
           // Cerca del borde izquierdo, con algo de aire: en móvil el relleno
           // del panel (20px hasta el año); en escritorio, 4px menos que él.
           <ol className="pt-3 sm:-ml-1" aria-label={`Filmografía: ${current.label}`}>
-            {current.years.map((group) => (
+            {takeFromGroups(current.years, shownCount).map((group) => (
               <li
                 key={group.year ?? group.undated}
                 // Columna del año justa para «2028» y poco hueco hasta la línea.

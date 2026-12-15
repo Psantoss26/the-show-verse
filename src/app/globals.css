@@ -5022,7 +5022,7 @@ html[data-details-sequence-transition] .sv-topbar {
   }
 }
 
-/* VISTA LATERAL ABIERTA EN MÓVIL (`data-sv-sheet-open`, SectionSheet): el
+/* VISTA LATERAL ABIERTA EN MÓVIL (`data-sv-covered`, lib/ui/coveredPage): el
    panel ocupa toda la pantalla y la ficha de debajo solo se ve a través de su
    propio desenfoque. Aun así seguía componiendo ~300 capas (128 de ellas con
    `backdrop-filter`), y cada toque dentro del panel —abrir un desplegable,
@@ -5030,8 +5030,10 @@ html[data-details-sequence-transition] .sv-topbar {
    en el móvil parpadeaba toda la pantalla. Mientras el panel está abierto, la
    página tapada no desenfoca ni promueve capas, y sus animaciones se pausan (no
    se anulan: al cerrar no vuelven a empezar). Bajo 16px de desenfoque no se
-   nota la diferencia. Solo a los hijos de <body> que no son capas de modal ni
-   menús (`.sv-inline-menu` va en un portal propio). La barra superior
+   nota la diferencia. La marca va en cada elemento con cristal o animación,
+   nunca en un universal colgado de <html>: eso recalculaba el estilo de toda
+   la ficha al acabar la entrada (200-280 ms con CPU de móvil). Quedan fuera
+   las capas de modal y los menús. La barra superior
    (`data-sv-sheet-keep`) sí conserva su cristal: sin él la zona superior
    —barra y franja de la barra de notificaciones— cambiaba de aspecto.
    SOLO el cristal y las animaciones, NO las capas: la regla quitaba también
@@ -5045,13 +5047,10 @@ html[data-details-sequence-transition] .sv-topbar {
    perdidos al abrir. Medido en la APK (OnePlus, 120 Hz) con la grabación de
    pantalla: con la regla entera, en 9 de 9 aperturas; solo con el cristal, en
    ninguna, y los toques dentro del panel tampoco hacen parpadear la pantalla. */
-@media (max-width: 639.98px) {
-  :root[data-sv-sheet-open] body > :not([data-detail-modal-layer], .sv-inline-menu, [data-sv-sheet-keep]),
-  :root[data-sv-sheet-open] body > :not([data-detail-modal-layer], .sv-inline-menu) :not([data-sv-sheet-keep], [data-sv-sheet-keep] *) {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
-    animation-play-state: paused !important;
-  }
+[data-sv-covered] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  animation-play-state: paused !important;
 }
 
 /* Desplegables de los botones de menú (`DropdownPresence`): una sola apertura

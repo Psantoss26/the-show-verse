@@ -60,6 +60,7 @@ import { videoTypeOptions } from "@/lib/details/videos";
 import { DropdownItem, InlineDropdown } from "@/components/details/CreditFilterControls";
 import MobileOptionsSheet, { SheetAction, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
 import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
+import useStagedCount from "@/hooks/useStagedCount";
 import useArtworkVoteCounts from "@/lib/hooks/useArtworkVoteCounts";
 import { getScoreItemKey, readScoreCache } from "@/lib/userLists/listScoreCache";
 
@@ -168,6 +169,7 @@ function CastSheet({ meta, data, onClose, tab, setTab, query, setQuery }) {
   const cast = Array.isArray(data.cast) ? data.cast : [];
   const crew = useCrew({ type: data.type, tmdbId: data.tmdbId, enabled: activeTab === "crew", creators: data.creators });
   const filteredCast = cast.filter((person) => matches(query, person.name, person.character));
+  const shownCount = useStagedCount(filteredCast.length);
   const crewGroups = (crew.groups || [])
     .map((group) => ({
       ...group,
@@ -193,7 +195,7 @@ function CastSheet({ meta, data, onClose, tab, setTab, query, setQuery }) {
       {activeTab === "cast" ? (
         filteredCast.length ? (
           <ul className="space-y-2">
-            {filteredCast.map((person) => (
+            {filteredCast.slice(0, shownCount).map((person) => (
               <li key={person.id}>
                 <PersonRow
                   person={person}
@@ -258,6 +260,7 @@ function RecommendationsSheet({ meta, data, onClose, query, setQuery }) {
     parallelBatches: 2,
   });
   const filtered = items.filter((item) => matches(query, item.title, item.name));
+  const shownCount = useStagedCount(filtered.length);
   return (
     <SectionSheet
       open
@@ -269,7 +272,7 @@ function RecommendationsSheet({ meta, data, onClose, query, setQuery }) {
     >
       {filtered.length ? (
         <ul className="space-y-2">
-          {filtered.map((item) => (
+          {filtered.slice(0, shownCount).map((item) => (
             <li key={`${item.media_type || data.type}-${item.id}`}>
               <TitleRow
                 item={item}
@@ -311,6 +314,7 @@ function CollectionSheet({ meta, data, onClose }) {
     batchSize: 6,
     parallelBatches: 2,
   });
+  const shownCount = useStagedCount(items.length);
   return (
     <SectionSheet
       open
@@ -335,7 +339,7 @@ function CollectionSheet({ meta, data, onClose }) {
     >
       {items.length ? (
         <ul className="space-y-2">
-          {items.map((item) => (
+          {items.slice(0, shownCount).map((item) => (
             <li key={item.id}>
               <TitleRow
                 item={item}
@@ -373,6 +377,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
       : null;
   const activeTab = tab || "all";
   const visible = activeTab === "winner" ? winners : activeTab === "nominee" ? nominees : items;
+  const shownCount = useStagedCount(visible.length);
   return (
     <SectionSheet
       open
@@ -386,7 +391,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
     >
       {visible.length ? (
         <ul className="space-y-2">
-          {visible.map((item) => (
+          {visible.slice(0, shownCount).map((item) => (
             <li key={item.id}>
               <AwardRow item={item} />
             </li>
@@ -574,6 +579,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
   // Mientras tanto se ve la anterior (sin poder pulsarla: es de otro tipo).
   // Si ya es la misma, la de este render: trae el orden y la elegida al día.
   const gridImages = gridStale ? shownGrid.images : images;
+  const shownCount = useStagedCount(gridImages.length);
   const gridCurrent = gridStale ? shownGrid.current : current;
   const gridIsPoster = gridCurrent?.aspect === "poster";
   const gridIsLogo = gridCurrent?.aspect === "logo";
@@ -667,7 +673,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
             aria-busy={gridStale || undefined}
             className={`grid gap-2.5 sm:gap-3 ${gridIsPoster ? "grid-cols-3" : "grid-cols-2"} ${gridStale ? "pointer-events-none" : ""}`}
           >
-            {gridImages.map((image) => {
+            {gridImages.slice(0, shownCount).map((image) => {
               const active = image.file_path === gridCurrent.activePath;
               const card = sheetCardImage(image, { isPoster: gridIsPoster, isLogo: gridIsLogo });
               const resolution = image.width && image.height ? `${image.width}×${image.height}` : null;
@@ -892,6 +898,7 @@ function VideosSheet({ meta, data, onClose, tab, setTab }) {
       : videos.filter((video) =>
           showFolded ? foldedTypes.includes(video?.type || "Other") : (video?.type || "Other") === activeTab,
         );
+  const shownCount = useStagedCount(visible.length);
   return (
     <SectionSheet
       open
@@ -907,7 +914,7 @@ function VideosSheet({ meta, data, onClose, tab, setTab }) {
     >
       {visible.length ? (
         <ul className="space-y-2">
-          {visible.map((video) => (
+          {visible.slice(0, shownCount).map((video) => (
             <li key={video.id || video.key}>
               <VideoRow
                 video={video}
@@ -930,6 +937,7 @@ function VideosSheet({ meta, data, onClose, tab, setTab }) {
 function SoundtrackSheet({ meta, data, onClose, query, setQuery }) {
   const tracks = Array.isArray(data.soundtrack) ? data.soundtrack : [];
   const filtered = tracks.filter((track) => matches(query, track.trackName, track.artistName, track.collectionName));
+  const shownCount = useStagedCount(filtered.length);
   return (
     <SectionSheet
       open
@@ -941,7 +949,7 @@ function SoundtrackSheet({ meta, data, onClose, query, setQuery }) {
     >
       {filtered.length ? (
         <ul className="space-y-2">
-          {filtered.map((track) => (
+          {filtered.slice(0, shownCount).map((track) => (
             <li key={track.id}>
               <TrackRow
                 track={track}
@@ -996,11 +1004,12 @@ function SentimentSheet({ meta, data, onClose }) {
 
 function SeasonsSheet({ meta, data, onClose }) {
   const seasons = Array.isArray(data.seasons) ? data.seasons : [];
+  const shownCount = useStagedCount(seasons.length);
   return (
     <SectionSheet open onClose={onClose} title={meta.title} icon={meta.icon} subtitle={plural(seasons.length, "temporada", "temporadas")}>
       {seasons.length ? (
         <ul className="space-y-3">
-          {seasons.map(({ key, onClick, ...season }) => (
+          {seasons.slice(0, shownCount).map(({ key, onClick, ...season }) => (
             <li key={key}>
               <SeasonCard
                 {...season}
@@ -1200,6 +1209,7 @@ function ListsSheet({ meta, data, onClose, query, setQuery }) {
   const state = lists.state || {};
   const items = Array.isArray(state.items) ? state.items : [];
   const filtered = items.filter((row) => matches(query, (row?.list || row)?.name, (row?.user || row?.list?.user)?.username));
+  const shownCount = useStagedCount(filtered.length);
   return (
     <SectionSheet
       open
@@ -1215,7 +1225,7 @@ function ListsSheet({ meta, data, onClose, query, setQuery }) {
         </div>
       ) : filtered.length ? (
         <ul className="space-y-2">
-          {filtered.map((row, index) => {
+          {filtered.slice(0, shownCount).map((row, index) => {
             const list = row?.list || row || {};
             return (
               <li key={String(list.id || `${list.name}-${index}`)}>

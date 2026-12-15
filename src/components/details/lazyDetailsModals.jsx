@@ -10,6 +10,7 @@
 // de props como en las siguientes aperturas.
 import dynamic from "next/dynamic";
 import { ensurePressTracker } from "@/hooks/useActionModalMotion";
+import { runPreloadQueue } from "@/lib/ui/preloadQueue";
 import { useState, useSyncExternalStore } from "react";
 
 // Chunks ya descargados (por la precarga): sus componentes se montan cerrados.
@@ -27,16 +28,17 @@ const markChunkLoaded = (key) => {
 const useChunkLoaded = (key) =>
   useSyncExternalStore(subscribeChunks, () => loadedChunks.has(key), () => false);
 
+// En el orden en que se precargan: primero los que más se abren.
 const CHUNKS = {
+  traktEpisodesWatched: () => import("@/components/trakt/TraktEpisodesWatchedModal"),
+  traktWatched: () => import("@/components/trakt/TraktWatchedModal"),
+  sectionSheets: () => import("./sectionSheet/DetailsSectionSheets"),
+  episodeRatings: () => import("./EpisodeRatingsModal"),
+  addToList: () => import("./AddToListModal"),
+  externalLinks: () => import("./ExternalLinksModal"),
   video: () => import("./VideoModal"),
   soundtrack: () => import("./SoundtrackModal"),
-  episodeRatings: () => import("./EpisodeRatingsModal"),
   traktComment: () => import("./TraktCommentModal"),
-  externalLinks: () => import("./ExternalLinksModal"),
-  addToList: () => import("./AddToListModal"),
-  traktWatched: () => import("@/components/trakt/TraktWatchedModal"),
-  traktEpisodesWatched: () => import("@/components/trakt/TraktEpisodesWatchedModal"),
-  sectionSheets: () => import("./sectionSheet/DetailsSectionSheets"),
 };
 
 function mountWhenLoaded(key) {
@@ -83,8 +85,11 @@ const PRELOADS = Object.entries(CHUNKS).map(([key, load]) => () =>
 let preloaded = false;
 
 /**
- * Pide los chunks en reposo, de uno en uno, para que abrir un modal no espere
- * a la red ni a montarse y su animación de entrada salga desde el botón.
+ * Pide los chunks a partir del primer rato de reposo, para que abrir un modal no
+ * espere a la red ni a montarse y su animación de entrada salga desde el botón.
+ * Seguidos y de dos en dos: esperando reposo entre uno y otro, los últimos
+ * tardaban muchos segundos; todos juntos, el que se pulsa compite por la red
+ * con los demás y llega más tarde (runPreloadQueue).
  */
 export function preloadDetailsModals() {
   if (preloaded || typeof window === "undefined") return () => {};
@@ -92,24 +97,22 @@ export function preloadDetailsModals() {
   // El botón pulsado es el origen de la animación: su rastreador debe existir
   // antes del primer clic, no cuando monte el primer modal.
   ensurePressTracker();
-  let cancelled = false;
   let handle = null;
   const idle = window.requestIdleCallback
     ? (cb) => window.requestIdleCallback(cb, { timeout: 4000 })
     : (cb) => window.setTimeout(cb, 1500);
   const cancelIdle = window.cancelIdleCallback ?? window.clearTimeout;
-  const next = (i) => {
-    if (cancelled || i >= PRELOADS.length) return;
-    handle = idle(() => {
-      handle = null;
-      PRELOADS[i]().catch(() => {}).finally(() => next(i + 1));
+  handle = idle(() => {
+    handle = null;
+    runPreloadQueue(PRELOADS).then((failed) => {
+      // Sin red: la próxima ficha lo vuelve a intentar.
+      if (failed) preloaded = false;
     });
-  };
-  next(0);
+  });
   return () => {
-    cancelled = true;
-    if (handle != null) cancelIdle(handle);
-    // Si se desmonta antes de acabar, la próxima ficha retoma la precarga.
+    if (handle == null) return;
+    cancelIdle(handle);
+    // Se desmonta antes de pedirlos: los pedirá la próxima ficha.
     preloaded = false;
   };
 }

@@ -15,6 +15,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffe
 import { createPortal } from "react-dom";
 import { Search, X } from "lucide-react";
 import useModalGuard from "@/hooks/useModalGuard";
+import { holdPageCover } from "@/lib/ui/coveredPage";
 import { LIQUID_GLASS_MODAL_HEADER, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { placeTabPill } from "@/lib/details/artworkRowTransition";
 import {
@@ -164,21 +165,19 @@ export default function SectionSheet({
   useModalGuard({ open: isOpen, onClose: close, closeOnBack: true });
 
   // Entrada y salida con WAAPI (en el compositor; solo transform y el
-  // velo). Al terminar la entrada se marca la página tapada
-  // (`data-sv-sheet-open`, globals.css): en el teléfono deja de componer su
-  // cristal y pausa sus animaciones. Se marca al acabar y se desmarca al
-  // empezar a salir: hacerlo en el primer fotograma recalculaba los estilos de
-  // toda la ficha justo cuando arrancaba el deslizamiento (tirón de entrada).
+  // velo). Al terminar la entrada se tapa la página (lib/ui/coveredPage): en
+  // el teléfono deja de componer su cristal y pausa sus animaciones. Se
+  // destapa al empezar a salir.
   const instant = Boolean(presence?.instant);
   useLayoutEffect(() => {
     if (!present) return undefined;
     const panel = layerRef.current?.querySelector("[data-sv-sheet-panel]");
     const scrim = scrimRef.current;
     if (!panel) return undefined;
-    const root = document.documentElement;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     const animations = [];
     let cancelled = false;
+    let releaseCover = null;
     const run = (el, frames, timing, direction) => {
       if (!el?.animate) return null;
       const animation = el.animate(frames, { ...timing, direction, fill: "both" });
@@ -187,7 +186,7 @@ export default function SectionSheet({
     };
     if (isOpen) {
       const markCovered = () => {
-        if (!cancelled) root.setAttribute("data-sv-sheet-open", "");
+        if (!cancelled) releaseCover = holdPageCover();
       };
       if (reduce || instant) {
         markCovered();
@@ -198,7 +197,6 @@ export default function SectionSheet({
         else markCovered();
       }
     } else {
-      root.removeAttribute("data-sv-sheet-open");
       const done = () => {
         if (cancelled) return;
         setPresent(false);
@@ -215,6 +213,8 @@ export default function SectionSheet({
     }
     return () => {
       cancelled = true;
+      // Al cerrar, al cambiar de panel o al desmontar sin salida.
+      releaseCover?.();
       // `fill: both` sostiene el estado final solo mientras viva la animación:
       // al cancelarla (abrir a mitad de una salida) vuelve al estilo base.
       for (const animation of animations) animation.cancel();
@@ -223,10 +223,6 @@ export default function SectionSheet({
     // sentido (abrir/cerrar) y que el panel exista.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, present, portalReady]);
-  // Al desmontar sin salida (otra página, cambio de panel). De layout: al
-  // cambiar de un panel a otro, el nuevo marca la página en su efecto de
-  // layout y una limpieza pasiva del viejo, que corre después, la desmarcaba.
-  useLayoutEffect(() => () => document.documentElement.removeAttribute("data-sv-sheet-open"), []);
 
   if (!present || !portalReady) return null;
 

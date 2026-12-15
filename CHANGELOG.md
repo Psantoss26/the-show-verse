@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Fichas de películas, series y personas: los paneles de las secciones (Reparto, Filmografía, Portadas…) se abren con menos tirones la primera vez, sobre todo en el móvil, y los modales de los botones de acción, como el de episodios vistos, están listos antes tras cargar la ficha. En las listas largas las primeras filas salen al momento y el resto se añade con el panel ya abierto. El aspecto no cambia. → [Rutas de fichas](docs/frontend/app-router-fichas.md)
 - App de Android: el destacado del inicio se desplaza con más fluidez en tablets y equipos menos potentes; sus botones y etiquetas de cristal comparten ahora un solo desenfoque en vez de uno cada uno (en la tablet de prueba, el tiempo de dibujo de cada fotograma baja de unos 29 ms a 16–21 ms). El aspecto no cambia. → [Ejecución en el cliente](docs/architecture/client-runtime.md#cristal-compartido-app-de-android)
 - Con ratón, en las páginas de usuario, Descubrir, Calendario, dashboards, filmografías y Social: al ampliar una tarjeta ya no se marca una línea clara en su borde inferior cuando la tarjeta de debajo es clara o blanca. Pasaba con la escala de pantalla al 125 % o 150 %. → [Componentes](docs/frontend/components.md#fondo-de-la-tarjeta-ampliada-hoverexpandcard)
 - Ficha de serie, sección Temporadas: el selector de vista (tarjetas / carrusel) ya no tiene una zona difuminada por debajo; era la sombra exterior del cristal. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)

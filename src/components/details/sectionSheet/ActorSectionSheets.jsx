@@ -25,6 +25,7 @@ import {
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import MobileOptionsSheet, { SheetAction, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
 import SectionSheet, { SHEET_CONTROL, SectionSheetEmpty, SectionSheetPresence, useSheetPresence } from "./SectionSheet";
+import useStagedCount from "@/hooks/useStagedCount";
 import { TitleList, creditRole, matches, plural, useSheetImdbScores } from "./TitleSheetList";
 import TitleProgressSheet from "./TitleProgressSheet";
 import FilmographySheet from "./FilmographySheet";
@@ -263,6 +264,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
       : null;
   const activeTab = tab || "all";
   const visible = activeTab === "winner" ? winners : activeTab === "nominee" ? nominees : items;
+  const shownCount = useStagedCount(visible.length);
   return (
     <SectionSheet
       open
@@ -277,7 +279,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
     >
       {visible.length ? (
         <ul className="space-y-2">
-          {visible.map((item) => (
+          {visible.slice(0, shownCount).map((item) => (
             <li key={item.id}>
               <AwardRow item={item} />
             </li>
@@ -297,6 +299,7 @@ const IMAGE_LINK =
 
 function PhotosSheet({ meta, data, onClose }) {
   const photos = Array.isArray(data.photos) ? data.photos : [];
+  const shownCount = useStagedCount(photos.length);
   return (
     <SectionSheet
       open
@@ -308,7 +311,7 @@ function PhotosSheet({ meta, data, onClose }) {
     >
       {photos.length ? (
         <ul className="grid grid-cols-3 gap-2.5 sm:gap-3">
-          {photos.map((image) => (
+          {photos.slice(0, shownCount).map((image) => (
             <li key={image.file_path}>
               <a
                 href={`https://image.tmdb.org/t/p/original${image.file_path}`}
@@ -358,6 +361,7 @@ function imageAspect(image) {
 
 function TaggedSheet({ meta, data, onClose }) {
   const images = useMemo(() => (Array.isArray(data.tagged) ? data.tagged : []), [data.tagged]);
+  const shownCount = useStagedCount(images.length);
   return (
     <SectionSheet
       open
@@ -370,7 +374,7 @@ function TaggedSheet({ meta, data, onClose }) {
       {images.length ? (
         // Dos columnas tipo mosaico: cada imagen con su proporción, sin recortes.
         <ul className="columns-2 gap-2.5 sm:gap-3">
-          {images.map((image) => {
+          {images.slice(0, shownCount).map((image) => {
             const title = image?.media?.title || image?.media?.name || "";
             return (
               <li key={image.file_path} className="mb-2.5 break-inside-avoid sm:mb-3">
