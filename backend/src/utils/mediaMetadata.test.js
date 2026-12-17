@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  hydrateMediaRow,
+  LIST_ROW_METADATA_FIELDS,
   resolveMediaMetadata,
+  USER_LIST_METADATA_BLOCKING_AGE_MS,
   USER_LIST_METADATA_MAX_AGE_MS,
   USER_LIST_METADATA_REFRESH_BUDGET_MS,
 } from './mediaMetadata.js';
@@ -17,6 +20,7 @@ const staleRafaHit = {
 };
 const userListOptions = {
   maxAgeMs: USER_LIST_METADATA_MAX_AGE_MS,
+  blockingAgeMs: USER_LIST_METADATA_BLOCKING_AGE_MS,
   refreshBudgetMs: USER_LIST_METADATA_REFRESH_BUDGET_MS,
 };
 
@@ -125,4 +129,52 @@ test('respeta la concurrencia al refrescar muchas fichas', async () => {
   const map = await resolveMediaMetadata(rows, { ...userListOptions, refreshConcurrency: 4 }, d.deps);
   assert.equal(map.size, 30);
   assert.ok(peak <= 4, `pico ${peak}`);
+});
+
+// La primera carga del día de Favoritos tardaba 4 s: casi todas las copias
+// pasaban de 24 h y la petición esperaba a TMDb hasta agotar el plazo.
+test('una copia de ayer se sirve sin esperar a TMDb y se renueva en segundo plano', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const yesterday = {
+    ...staleRafaHit,
+    data: { vote_average: 8.3 },
+    fetchedAt: new Date(NOW - 30 * 60 * 60 * 1000).toISOString(),
+  };
+  const d = deps({
+    hits: [yesterday],
+    fetchMetadata: async () => { await gate; return { vote_average: 8.36 }; },
+  });
+  const started = Date.now();
+  const map = await resolveMediaMetadata([RAFA], { ...userListOptions, refreshBudgetMs: 2000 }, d.deps);
+  assert.ok(Date.now() - started < 500, 'no debe agotar el plazo');
+  assert.equal(map.get('tv:279884').vote_average, 8.3);
+  release();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(d.writes[0]?.data.vote_average, 8.36);
+});
+
+test('lo que se espera pasa delante de lo que se renueva en segundo plano', async () => {
+  const d = deps({
+    hits: [{ ...staleRafaHit, fetchedAt: new Date(NOW - 30 * 60 * 60 * 1000).toISOString() }],
+    fetchMetadata: async () => ({ vote_average: 7 }),
+  });
+  await resolveMediaMetadata(
+    [RAFA, { mediaType: 'movie', tmdbId: 1 }],
+    { ...userListOptions, refreshConcurrency: 1 },
+    d.deps,
+  );
+  assert.equal(d.fetches[0], 'movie:1');
+});
+
+test('los campos que se leen de la caché bastan para la fila de la lista', () => {
+  // Proxy que apunta qué campos del metadato usa `hydrateMediaRow`.
+  const used = new Set();
+  const metadata = new Proxy({}, { get: (_, field) => { used.add(field); return undefined; } });
+  for (const mediaType of ['movie', 'tv']) {
+    hydrateMediaRow({ mediaType, tmdbId: 1 }, new Map([[`${mediaType}:1`, metadata]]));
+  }
+  for (const field of used) {
+    assert.ok(LIST_ROW_METADATA_FIELDS.includes(field), `falta ${String(field)}`);
+  }
 });

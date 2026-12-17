@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm';
+import { inArray, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { tmdbCache } from '../db/schema.js';
 
@@ -31,14 +31,59 @@ function cacheKeyToCanonical(cacheKey) {
  * al estrenarse con 9,1 y 18 votos, seguía en 9–9,5 con 8,4 reales).
  */
 export const USER_LIST_METADATA_MAX_AGE_MS = 24 * 60 * 60 * 1000;
-// Espera máxima del refresco dentro de la petición; lo que no llegue a tiempo
+// Hasta esta edad, una copia caducada se sirve ya y se renueva en segundo plano:
+// en un mes la nota apenas se mueve, y esperar a TMDb dejaba la primera carga de
+// cada día parada 4 s (casi todas las copias pasan de 24 h a la vez). Las más
+// antiguas, como la de Rafa, se siguen esperando.
+export const USER_LIST_METADATA_BLOCKING_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+// Espera máxima de ese refresco dentro de la petición; lo que no llegue a tiempo
 // termina en segundo plano y la siguiente carga ya lo trae al día.
 export const USER_LIST_METADATA_REFRESH_BUDGET_MS = 4000;
 const DEFAULT_REFRESH_CONCURRENCY = 12;
 
-async function readCacheHits(keys) {
+/**
+ * Campos del metadato que usa `hydrateMediaRow`. Las claves `tmdb:` guardan la
+ * ficha entera (créditos, vídeos…): para 350 títulos son decenas de MB que el
+ * servidor leía y parseaba para quedarse con esto.
+ */
+export const LIST_ROW_METADATA_FIELDS = [
+  'title',
+  'original_title',
+  'name',
+  'original_name',
+  'poster_path',
+  'backdrop_path',
+  'release_date',
+  'first_air_date',
+  'genres',
+  'overview',
+  'vote_average',
+  'runtime',
+  'number_of_seasons',
+  'number_of_episodes',
+  'seasons',
+  'status',
+  'networks',
+];
+
+// `jsonb_each` descomprime el JSON una sola vez; un `data->campo` por campo lo
+// haría una vez por cada uno.
+function pickedData(fields) {
+  const names = sql.join(fields.map((field) => sql`${field}`), sql`, `);
+  return sql`case when jsonb_typeof(${tmdbCache.data}) = 'object' then (
+    select jsonb_object_agg(field.key, field.value)
+    from jsonb_each(${tmdbCache.data}) as field
+    where field.key in (${names})
+  ) end`;
+}
+
+async function readCacheHits(keys, fields) {
   return db
-    .select({ cacheKey: tmdbCache.cacheKey, data: tmdbCache.data, fetchedAt: tmdbCache.fetchedAt })
+    .select({
+      cacheKey: tmdbCache.cacheKey,
+      data: fields?.length ? pickedData(fields) : tmdbCache.data,
+      fetchedAt: tmdbCache.fetchedAt,
+    })
     .from(tmdbCache)
     .where(inArray(tmdbCache.cacheKey, keys));
 }
@@ -113,6 +158,7 @@ export async function resolveMediaMetadata(rows = [], options = {}, deps = {}) {
   const getTmdbId = options.getTmdbId || ((row) => row.tmdbId);
   const fetchMissing = options.fetchMissing !== false;
   const maxAgeMs = Number(options.maxAgeMs) > 0 ? Number(options.maxAgeMs) : null;
+  const blockingAgeMs = Number(options.blockingAgeMs) > 0 ? Number(options.blockingAgeMs) : null;
   const budgetMs = Number(options.refreshBudgetMs) > 0 ? Number(options.refreshBudgetMs) : null;
   const concurrency = Number(options.refreshConcurrency) > 0
     ? Number(options.refreshConcurrency)
@@ -123,7 +169,7 @@ export async function resolveMediaMetadata(rows = [], options = {}, deps = {}) {
 
   if (!keys.length) return new Map();
 
-  const hits = await readCache(keys);
+  const hits = await readCache(keys, options.fields);
 
   // Una misma ficha puede estar bajo varias claves (`bare:`, `tmdb:`, sin
   // prefijo): gana la copia más reciente.
@@ -149,14 +195,19 @@ export async function resolveMediaMetadata(rows = [], options = {}, deps = {}) {
     const stale = staleBefore != null && map.has(key) && fetchedAtByKey.get(key) < staleBefore;
     if (!map.has(key) || stale) {
       queued.add(key);
-      missing.push({ type, id, stale });
+      const background =
+        stale && blockingAgeMs != null && fetchedAtByKey.get(key) >= now - blockingAgeMs;
+      missing.push({ type, id, stale, background });
     }
   }
+  // Lo que se espera va delante en la cola.
+  missing.sort((a, b) => Number(a.background) - Number(b.background));
 
   if (fetchMissing && missing.length > 0) {
     // Cada respuesta se apunta en `map` al llegar; si TMDb falla, queda la
     // copia vieja. Lo que no estaba en caché se espera siempre; las copias
-    // caducadas, como mucho `refreshBudgetMs` (luego siguen en segundo plano).
+    // caducadas, como mucho `refreshBudgetMs` (luego siguen en segundo plano),
+    // y las que no pasan de `blockingAgeMs` no se esperan.
     const limit = createLimiter(concurrency);
     const refresh = ({ type, id }) => limit(async () => {
       try {
@@ -172,7 +223,7 @@ export async function resolveMediaMetadata(rows = [], options = {}, deps = {}) {
     await Promise.all([
       Promise.all(pending.filter(({ entry }) => !entry.stale).map(({ promise }) => promise)),
       waitAtMost(
-        Promise.all(pending.filter(({ entry }) => entry.stale).map(({ promise }) => promise)),
+        Promise.all(pending.filter(({ entry }) => entry.stale && !entry.background).map(({ promise }) => promise)),
         budgetMs,
       ),
     ]);
@@ -192,8 +243,13 @@ export async function resolveMediaMetadata(rows = [], options = {}, deps = {}) {
  * serie en emisión o la nota media. Sin ella, cualquier copia vale, por
  * antigua que sea.
  *
+ * `blockingAgeMs`: las copias caducadas más recientes que esto se devuelven
+ * tal cual y se renuevan en segundo plano, para la siguiente carga.
+ *
  * `refreshBudgetMs`: espera máxima a TMDb; lo que falte sigue en segundo
  * plano. `refreshConcurrency`: peticiones a la vez (12 por defecto).
+ *
+ * `fields`: campos del metadato que se leen de la caché (todos por defecto).
  */
 export async function getMediaMetadataMap(rows = [], options = {}) {
   return resolveMediaMetadata(rows, options);

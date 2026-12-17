@@ -9,6 +9,8 @@ import { eq, and, desc, inArray } from 'drizzle-orm';
 import {
   getMediaMetadataMap,
   hydrateMediaRow,
+  LIST_ROW_METADATA_FIELDS,
+  USER_LIST_METADATA_BLOCKING_AGE_MS,
   USER_LIST_METADATA_MAX_AGE_MS,
   USER_LIST_METADATA_REFRESH_BUDGET_MS,
 } from '../utils/mediaMetadata.js';
@@ -59,7 +61,9 @@ export default async function watchlistRoutes(fastify) {
     const tmdbIds = [...new Set(items.map((item) => item.tmdbId).filter(Boolean))];
     const [metadataByKey, ratings] = await Promise.all([
       getMediaMetadataMap(items, {
+        fields: LIST_ROW_METADATA_FIELDS,
         maxAgeMs: USER_LIST_METADATA_MAX_AGE_MS,
+        blockingAgeMs: USER_LIST_METADATA_BLOCKING_AGE_MS,
         refreshBudgetMs: USER_LIST_METADATA_REFRESH_BUDGET_MS,
       }),
       tmdbIds.length
