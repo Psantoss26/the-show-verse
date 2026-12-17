@@ -152,6 +152,60 @@ async function mapWithConcurrency(values, worker, concurrency = PROFILE_ENGLISH_
   return results;
 }
 
+// Pide a TMDb la portada de un título y la guarda. `undefined` si TMDb falla.
+async function refreshEnglishPoster(db, item) {
+  const apiKey = process.env.TMDB_API_KEY;
+  let posterPath;
+  try {
+    // La ficha (`original_language` para la escalera) y la galería
+    // `/images` SIN filtro de idioma, por separado: pedidas juntas con
+    // `append_to_response=images`, TMDb las devuelve a veces filtradas
+    // solo al inglés.
+    const base = `https://api.themoviedb.org/3/${item.mediaType}/${item.tmdbId}`;
+    const [details, images] = await Promise.all([
+      fetch(`${base}?api_key=${apiKey}`, { signal: AbortSignal.timeout(8000) }),
+      fetch(`${base}/images?api_key=${apiKey}`, { signal: AbortSignal.timeout(8000) }),
+    ]);
+    if (!details.ok || !images.ok) return undefined;
+    const [payload, gallery] = await Promise.all([details.json(), images.json()]);
+    posterPath = pickLadderPosterPath(gallery?.posters, payload?.original_language);
+  } catch {
+    // Se conserva el póster de historial si TMDb no está disponible.
+    return undefined;
+  }
+
+  const fetchedAt = new Date();
+  const expiresAt = new Date(fetchedAt.getTime() + PROFILE_ENGLISH_POSTER_TTL_MS);
+  profileEnglishPosterMemory.set(titleKey(item.mediaType, item.tmdbId), { posterPath, expiresAt });
+  await db
+    .insert(tmdbCache)
+    .values({
+      cacheKey: profileEnglishPosterCacheKey(item.mediaType, item.tmdbId),
+      data: { posterPath },
+      fetchedAt,
+      expiresAt,
+    })
+    .onConflictDoUpdate({
+      target: tmdbCache.cacheKey,
+      set: { data: { posterPath }, fetchedAt, expiresAt },
+    })
+    .catch(() => {});
+  return posterPath;
+}
+
+// Portadas que ya se están renovando en segundo plano, para no repetirlas si
+// llega otra carga antes de que TMDb responda.
+const refreshingEnglishPosters = new Set();
+
+function refreshEnglishPostersInBackground(db, items) {
+  const keyOf = (item) => titleKey(item.mediaType, item.tmdbId);
+  const queued = items.filter((item) => !refreshingEnglishPosters.has(keyOf(item)));
+  for (const item of queued) refreshingEnglishPosters.add(keyOf(item));
+  mapWithConcurrency(queued, (item) => refreshEnglishPoster(db, item)
+    .catch(() => undefined)
+    .finally(() => refreshingEnglishPosters.delete(keyOf(item))));
+}
+
 export async function resolveEnglishPosterPaths(db, items) {
   const entries = [...new Map(
     (items || [])
@@ -162,6 +216,7 @@ export async function resolveEnglishPosterPaths(db, items) {
 
   const now = new Date();
   const resolved = new Map();
+  const expired = new Map();
   const cacheKeys = entries.map((item) => profileEnglishPosterCacheKey(item.mediaType, item.tmdbId));
   for (const item of entries) {
     const key = titleKey(item.mediaType, item.tmdbId);
@@ -179,8 +234,13 @@ export async function resolveEnglishPosterPaths(db, items) {
       const posterPath = row?.data?.posterPath;
       const expiresAt = new Date(row.expiresAt);
       const hasPosterDecision = Object.hasOwn(row?.data || {}, 'posterPath');
-      if (!entry || Number.isNaN(expiresAt.getTime()) || expiresAt <= now || !hasPosterDecision) continue;
+      if (!entry || Number.isNaN(expiresAt.getTime()) || !hasPosterDecision) continue;
       const key = titleKey(entry.mediaType, entry.tmdbId);
+      if (expiresAt <= now) {
+        // Una portada caducada sigue valiendo; un «no hay portada», no.
+        if (posterPath && !resolved.has(key)) expired.set(key, posterPath);
+        continue;
+      }
       resolved.set(key, posterPath);
       profileEnglishPosterMemory.set(key, { posterPath, expiresAt });
     }
@@ -188,51 +248,20 @@ export async function resolveEnglishPosterPaths(db, items) {
     // La caché es una optimización: un fallo de lectura no bloquea el perfil.
   }
 
-  const apiKey = process.env.TMDB_API_KEY;
-  if (!apiKey) return resolved;
-  const missing = entries.filter((item) => !resolved.has(titleKey(item.mediaType, item.tmdbId)));
-  const expiresAt = new Date(now.getTime() + PROFILE_ENGLISH_POSTER_TTL_MS);
-  await mapWithConcurrency(missing, async (item) => {
-    const key = titleKey(item.mediaType, item.tmdbId);
-    let posterPath = null;
-    let settled = false;
-    try {
-      // La ficha (`original_language` para la escalera) y la galería
-      // `/images` SIN filtro de idioma, por separado: pedidas juntas con
-      // `append_to_response=images`, TMDb las devuelve a veces filtradas
-      // solo al inglés.
-      const base = `https://api.themoviedb.org/3/${item.mediaType}/${item.tmdbId}`;
-      const [details, images] = await Promise.all([
-        fetch(`${base}?api_key=${apiKey}`, { signal: AbortSignal.timeout(8000) }),
-        fetch(`${base}/images?api_key=${apiKey}`, { signal: AbortSignal.timeout(8000) }),
-      ]);
-      if (details.ok && images.ok) {
-        const [payload, gallery] = await Promise.all([details.json(), images.json()]);
-        posterPath = pickLadderPosterPath(gallery?.posters, payload?.original_language);
-        settled = true;
-      }
-    } catch {
-      // Se conserva el póster de historial si TMDb no está disponible.
-    }
-    if (!settled) return null;
+  const unresolved = entries.filter((item) => !resolved.has(titleKey(item.mediaType, item.tmdbId)));
+  for (const [key, posterPath] of expired) {
+    if (!resolved.has(key)) resolved.set(key, posterPath);
+  }
+  if (!process.env.TMDB_API_KEY) return resolved;
 
-    resolved.set(key, posterPath);
-    profileEnglishPosterMemory.set(key, { posterPath, expiresAt });
-    await db
-      .insert(tmdbCache)
-      .values({
-        cacheKey: profileEnglishPosterCacheKey(item.mediaType, item.tmdbId),
-        data: { posterPath },
-        fetchedAt: now,
-        expiresAt,
-      })
-      .onConflictDoUpdate({
-        target: tmdbCache.cacheKey,
-        set: { data: { posterPath }, fetchedAt: now, expiresAt },
-      })
-      .catch(() => {});
-    return posterPath;
+  // Las caducadas ya van en la respuesta: esperar a TMDb por ellas retrasaba el
+  // Perfil hasta 1,7 s. Solo se espera por los títulos sin portada guardada.
+  const isExpired = (item) => expired.has(titleKey(item.mediaType, item.tmdbId));
+  await mapWithConcurrency(unresolved.filter((item) => !isExpired(item)), async (item) => {
+    const posterPath = await refreshEnglishPoster(db, item);
+    if (posterPath !== undefined) resolved.set(titleKey(item.mediaType, item.tmdbId), posterPath);
   });
+  refreshEnglishPostersInBackground(db, unresolved.filter(isExpired));
 
   return resolved;
 }
@@ -350,6 +379,17 @@ function ratingDistribution(values) {
   return distribution;
 }
 
+// Solo los géneros de cada ficha: la ficha entera (créditos, vídeos…) son
+// decenas de MB para un historial largo.
+export async function getGenresByCacheKey(db, cacheKeys) {
+  if (!cacheKeys.length) return new Map();
+  const rows = await db
+    .select({ cacheKey: tmdbCache.cacheKey, genres: sql`${tmdbCache.data}->'genres'` })
+    .from(tmdbCache)
+    .where(inArray(tmdbCache.cacheKey, cacheKeys));
+  return new Map(rows.map(({ cacheKey, genres }) => [cacheKey, { genres }]));
+}
+
 // Métricas públicas ya agregadas. El perfil social nunca recibe eventos de
 // visionado individuales: solo los conjuntos necesarios para las gráficas.
 async function buildPublicProfileAnalytics(db, targetId, ratingValues) {
@@ -368,13 +408,7 @@ async function buildPublicProfileAnalytics(db, targetId, ratingValues) {
     .limit(PROFILE_ANALYTICS_HISTORY_LIMIT);
 
   const cacheKeys = [...new Set(history.flatMap((row) => mediaCacheKeys(row.mediaType, row.tmdbId)))];
-  const cachedRows = cacheKeys.length
-    ? await db
-        .select({ cacheKey: tmdbCache.cacheKey, data: tmdbCache.data })
-        .from(tmdbCache)
-        .where(inArray(tmdbCache.cacheKey, cacheKeys))
-    : [];
-  const metadata = new Map(cachedRows.map((row) => [row.cacheKey, row.data || {}]));
+  const metadata = await getGenresByCacheKey(db, cacheKeys);
 
   const now = new Date();
   const months = new Map();

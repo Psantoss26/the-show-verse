@@ -22,7 +22,10 @@ import {
   applyListPreviewItems,
   activityListRef,
   PROFILE_FAVORITES_MAX,
+  getGenresByCacheKey,
+  resolveEnglishPosterPaths,
 } from './userProfile.js';
+import { tmdbCache } from '../db/schema.js';
 
 test('English poster decisions use a versioned cache namespace', () => {
   assert.equal(
@@ -487,4 +490,99 @@ test('datos de las tarjetas de sección: nota media a un decimal y ceros sin dat
     mapSectionHighlights({ reviewLikes: null, favoritesAverage: null }),
     { reviewLikes: 0, favoritesAverage: null, watchlistThisMonth: 0, activityThisMonth: 0, ratingsAverage: null },
   );
+});
+
+// `tmdb_cache` guarda la ficha entera (créditos, vídeos…): para el historial del
+// Perfil eran 48 MB leídos y parseados solo para contar géneros.
+test('los géneros del Perfil se leen sin traer la ficha entera de la caché', async () => {
+  let fields;
+  const genres = [{ id: 18, name: 'Drama' }];
+  const db = {
+    select: (selected) => {
+      fields = selected;
+      return queryRows([{ cacheKey: 'tmdb:tv:1', genres }, { cacheKey: 'tmdb:movie:2', genres: null }]);
+    },
+  };
+  const map = await getGenresByCacheKey(db, ['tmdb:tv:1', 'tmdb:movie:2']);
+  assert.ok(!Object.values(fields).includes(tmdbCache.data));
+  assert.deepEqual(map.get('tmdb:tv:1'), { genres });
+  // La fila existe aunque no tenga géneros: no se busca en otra clave.
+  assert.deepEqual(map.get('tmdb:movie:2'), { genres: null });
+  assert.equal((await getGenresByCacheKey(null, [])).size, 0);
+});
+
+// Portadas del Perfil: caché en `rows`; TMDb responde cuando se abre `release`.
+function posterScenario(t, { tmdbId, data, expiresAt, ok = true }) {
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.TMDB_API_KEY;
+  process.env.TMDB_API_KEY = 'test';
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const calls = [];
+  const writes = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    await gate;
+    return {
+      ok,
+      json: async () => (String(url).includes('/images')
+        ? { posters: [{ iso_639_1: 'en', file_path: '/nueva.jpg' }] }
+        : { original_language: 'en' }),
+    };
+  };
+  t.after(() => {
+    release();
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.TMDB_API_KEY;
+    else process.env.TMDB_API_KEY = originalKey;
+  });
+  const db = {
+    select: () => queryRows([{
+      cacheKey: profileEnglishPosterCacheKey('movie', tmdbId), data, expiresAt,
+    }]),
+    insert: () => ({
+      values: (row) => ({ onConflictDoUpdate: async () => { writes.push(row); } }),
+    }),
+  };
+  return { db, calls, writes, release, items: [{ mediaType: 'movie', tmdbId }] };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const pending = Symbol('pendiente');
+const orPending = (promise) => Promise.race([promise, settle().then(() => pending)]);
+const YESTERDAY = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
+test('una portada caducada se sirve sin esperar a TMDb y se renueva en segundo plano', async (t) => {
+  const s = posterScenario(t, { tmdbId: 910001, data: { posterPath: '/vieja.jpg' }, expiresAt: YESTERDAY });
+  const first = await orPending(resolveEnglishPosterPaths(s.db, s.items));
+  assert.notEqual(first, pending, 'no debe esperar a TMDb');
+  assert.equal(first.get('movie:910001'), '/vieja.jpg');
+
+  // Otra carga mientras se renueva no repite la petición.
+  await resolveEnglishPosterPaths(s.db, s.items);
+  assert.equal(s.calls.length, 2);
+
+  s.release();
+  await settle();
+  assert.equal(s.writes[0]?.data.posterPath, '/nueva.jpg');
+  // La respuesta ya entregada no cambia; la siguiente trae la nueva.
+  assert.equal(first.get('movie:910001'), '/vieja.jpg');
+  assert.equal((await resolveEnglishPosterPaths(s.db, s.items)).get('movie:910001'), '/nueva.jpg');
+});
+
+test('una portada caducada que era nula sí espera a TMDb', async (t) => {
+  const s = posterScenario(t, { tmdbId: 910002, data: { posterPath: null }, expiresAt: YESTERDAY });
+  const request = resolveEnglishPosterPaths(s.db, s.items);
+  assert.equal(await orPending(request), pending);
+  s.release();
+  assert.equal((await request).get('movie:910002'), '/nueva.jpg');
+});
+
+test('si TMDb falla al renovar, la portada caducada se sigue sirviendo', async (t) => {
+  const s = posterScenario(t, { tmdbId: 910003, data: { posterPath: '/vieja.jpg' }, expiresAt: YESTERDAY, ok: false });
+  s.release();
+  await resolveEnglishPosterPaths(s.db, s.items);
+  await settle();
+  assert.equal(s.writes.length, 0);
+  assert.equal((await resolveEnglishPosterPaths(s.db, s.items)).get('movie:910003'), '/vieja.jpg');
 });
