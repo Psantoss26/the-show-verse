@@ -8,7 +8,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { isServerReachable } from "@/lib/offline/client";
-import { motion, useReducedMotion } from "framer-motion";
+import { useReducedMotion } from "framer-motion";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
@@ -553,19 +553,6 @@ function SidebarActivityText({ item, isSelf = false }) {
 
 // Revelado "punto a punto" del timeline de actividad lateral: la línea se dibuja
 // de arriba abajo mientras cada punto y su fila entran escalonados (no de golpe).
-const activityTimelineContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.13, delayChildren: 0.06 } },
-};
-const activityTimelineRow = {
-  hidden: { opacity: 0, x: -6 },
-  visible: { opacity: 1, x: 0, transition: { duration: 0.4, ease: [0.22, 1, 0.36, 1] } },
-};
-const activityTimelineDot = {
-  hidden: { scale: 0, opacity: 0 },
-  visible: { scale: 1, opacity: 1, transition: { type: "spring", stiffness: 480, damping: 20 } },
-};
-
 // Última actividad pintada en el lateral, por usuario. Solo se escribe en el
 // cliente (en un efecto).
 const sidebarActivityCache = new Map();
@@ -624,18 +611,15 @@ function ActivitySidebarPreview({ username, onOpen, isSelf = false }) {
           ))}
         </ol>
       ) : items.length ? (
-        <motion.ol
-          className="relative ml-1 space-y-3.5 py-1"
-          role="list"
-          variants={activityTimelineContainer}
-          initial={animate ? "hidden" : false}
-          animate="visible"
-        >
-          {items.map((item) => (
-            <motion.li key={item.id} className="relative pl-4" variants={activityTimelineRow}>
-              <motion.span
-                variants={activityTimelineDot}
-                className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-400/90 ring-4 ring-black shadow-[0_0_8px_rgba(52,211,153,0.4)]"
+        <ol className="relative ml-1 space-y-3.5 py-1" role="list">
+          {items.map((item, index) => (
+            <li
+              key={item.id}
+              className={`relative pl-4${animate ? " sv-activity-row-in" : ""}`}
+              style={animate ? { "--sv-enter-delay": `${60 + index * 130}ms` } : undefined}
+            >
+              <span
+                className={`absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-emerald-400/90 ring-4 ring-black shadow-[0_0_8px_rgba(52,211,153,0.4)]${animate ? " sv-activity-dot-in" : ""}`}
                 aria-hidden="true"
               />
               {/* Una sola línea (truncada): altura fija por item → el esqueleto la
@@ -646,17 +630,15 @@ function ActivitySidebarPreview({ username, onOpen, isSelf = false }) {
               <time dateTime={item.createdAt} className="mt-0.5 block text-[11px] font-semibold leading-4 text-zinc-400">
                 {relativeSidebarActivityTime(item.createdAt)}
               </time>
-            </motion.li>
+            </li>
           ))}
           {/* Línea vertical que se "dibuja" de arriba abajo acompañando a los puntos. */}
-          <motion.span
+          <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-0 top-0 bottom-0 w-px origin-top bg-white/15"
-            initial={animate ? { scaleY: 0 } : false}
-            animate={{ scaleY: 1 }}
-            transition={{ duration: Math.max(0.4, items.length * 0.13 + 0.25), ease: [0.22, 1, 0.36, 1] }}
+            className={`pointer-events-none absolute left-0 top-0 bottom-0 w-px origin-top bg-white/15${animate ? " sv-activity-line-in" : ""}`}
+            style={animate ? { "--sv-enter-duration": `${Math.max(400, items.length * 130 + 250)}ms` } : undefined}
           />
-        </motion.ol>
+        </ol>
       ) : (
         <button
           type="button"
@@ -730,16 +712,16 @@ function StarRatingHistogram({ histogram }) {
                 </span>
                 {/* Envoltorio que anima el crecimiento (scaleY desde la base); el
                     <span> interior conserva el hover (scale-x) sin conflicto. */}
-                <motion.span
-                  className="block w-full origin-bottom"
-                  style={{ height: `${Math.max(5, (item.value / max) * 100)}%` }}
-                  initial={animate ? { scaleY: 0 } : false}
-                  animate={{ scaleY: 1 }}
-                  transition={{ duration: 0.55, delay: animate ? 0.28 + index * 0.045 : 0, ease: [0.22, 1, 0.36, 1] }}
+                <span
+                  className={`block w-full origin-bottom${animate ? " sv-star-bar-in" : ""}`}
+                  style={{
+                    height: `${Math.max(5, (item.value / max) * 100)}%`,
+                    ...(animate ? { "--sv-enter-delay": `${280 + index * 45}ms` } : null),
+                  }}
                   aria-hidden="true"
                 >
                   <span className={`block h-full w-full rounded-t-sm bg-gradient-to-t from-slate-500/85 to-slate-300/90 transition-transform duration-200 group-hover:scale-x-110 group-hover:from-emerald-500/80 group-hover:to-emerald-300 group-focus-visible:scale-x-110 group-focus-visible:from-emerald-500/80 group-focus-visible:to-emerald-300 ${isSelected ? "scale-x-110 from-emerald-500/80 to-emerald-300" : ""}`} />
-                </motion.span>
+                </span>
               </button>
             </li>
           );

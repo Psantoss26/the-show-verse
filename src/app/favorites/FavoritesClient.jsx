@@ -141,6 +141,7 @@ import {
 import { useTitleMetaMap } from "@/lib/tmdb/titleMetaBatch";
 import useUserDetailsSequenceSource from "@/lib/navigation/useUserDetailsSequenceSource";
 import { useOwnCardImage } from "@/lib/hooks/useOwnCardPoster";
+import { entryAnimationsSettled } from "@/lib/ui/entryAnimationsSettled";
 import { GROUP_STICKY_TOP_CLASS } from "@/lib/ui/groupStickyTop";
 
 // Tamaño de TMDb de los pósteres de las tarjetas: el mayor estándar (`w780`),
@@ -2104,7 +2105,6 @@ export default function FavoritesClient() {
   const { t } = useTranslation();
   const isBackNav = useIsHistoryNavigation();
   const reduceMotion = useReducedMotion();
-  const skipStatsAnimation = isBackNav || reduceMotion;
   // Read each persistent cache only once on mount. These JSON.parse and build
   // Maps from localStorage; calling them several times (favorites x3,
   // providers x2) blocked the first render and added a perceptible delay to the
@@ -2293,6 +2293,22 @@ export default function FavoritesClient() {
   const advancedNeeds = getAdvancedFilterNeeds(advancedFilters);
   const filtersRef = useRef(null);
   const { isPinned: filtersPinned } = useStickyToolbarState(filtersRef);
+  // La entrada (cabecera, cifras y barra) va en CSS: con framer, que anima en JS
+  // y avanza como mucho 40 ms por fotograma, la primera visita de la sesión iba
+  // a cámara lenta. Las clases se quitan al terminar (ver entryAnimationsSettled).
+  const [pageEntry, setPageEntry] = useState(() => !isBackNav);
+  const headerRef = useRef(null);
+  // Hasta que la sesión está lista no hay cabecera que esperar.
+  useEffect(() => {
+    if (!pageEntry || !headerRef.current) return undefined;
+    let cancelled = false;
+    entryAnimationsSettled([headerRef.current, filtersRef.current]).then(() => {
+      if (!cancelled) setPageEntry(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pageEntry, hydrated, session, account]);
   const tmdbLogoutInFlightRef = useRef(false);
 
   // Cierre de sesión con confirmación (común a las páginas de usuario, ver
@@ -3241,11 +3257,13 @@ export default function FavoritesClient() {
   useEffect(() => {
     if (listLoading) {
       setCanExpandRender(false);
-      return;
+      return undefined;
     }
+    // Montar más tarjetas durante la entrada le quitaba fotogramas.
+    if (pageEntry) return undefined;
     const t = window.setTimeout(() => setCanExpandRender(true), 450);
     return () => window.clearTimeout(t);
-  }, [listLoading]);
+  }, [listLoading, pageEntry]);
 
   // Grow the render window up to the full list during idle time, so the rest of
   // the cards appear shortly after the (cheap, fast) first paint.
@@ -3440,31 +3458,19 @@ export default function FavoritesClient() {
         className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-8 lg:py-12"
       >
         {/* Header */}
-        <motion.header
-          className="mb-6 sm:mb-10"
-          initial={isBackNav ? false : { opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={
-            isBackNav ? { duration: 0 } : { duration: 0.5, ease: "easeOut" }
-          }
-        >
+        <header ref={headerRef} className={`mb-6 sm:mb-10${pageEntry ? " sv-section-header-in" : ""}`}>
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <UserPageHeading
               eyebrow="COLECCIÓN"
               title="Favoritos"
               accent="red"
-              animate={!isBackNav && !reduceMotion}
+              animate={pageEntry && !reduceMotion}
               description="Tu colección personal de películas y series favoritas."
               actions={
                 <div className="flex items-center gap-2">
-                  <motion.div
-                    initial={isBackNav ? false : { opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={
-                      isBackNav
-                        ? { duration: 0 }
-                        : { duration: 0.4, delay: 0.3 }
-                    }
+                  <div
+                    className={pageEntry ? "sv-section-action-in" : undefined}
+                    style={pageEntry ? { "--sv-enter-delay": "300ms" } : undefined}
                   >
                     <LiquidButton
                       onClick={() => window.location.reload()}
@@ -3479,16 +3485,11 @@ export default function FavoritesClient() {
                         className={`w-5 h-5 ${loading ? "animate-spin" : ""}`}
                       />
                     </LiquidButton>
-                  </motion.div>
+                  </div>
 
-                  <motion.div
-                    initial={isBackNav ? false : { opacity: 0, scale: 0.8 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={
-                      isBackNav
-                        ? { duration: 0 }
-                        : { duration: 0.4, delay: 0.4 }
-                    }
+                  <div
+                    className={pageEntry ? "sv-section-action-in" : undefined}
+                    style={pageEntry ? { "--sv-enter-delay": "400ms" } : undefined}
                   >
                     <LiquidButton
                       onClick={() => setShowLogoutModal(true)}
@@ -3508,24 +3509,17 @@ export default function FavoritesClient() {
                       onClose={() => setShowLogoutModal(false)}
                       onBeforeLogout={prepareTmdbLogout}
                     />
-                  </motion.div>
+                  </div>
                 </div>
               }
             />
 
-              <motion.div
-                className="flex gap-2 md:gap-4 w-full lg:w-auto justify-center lg:justify-end"
-                initial={skipStatsAnimation ? false : { opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={
-                  skipStatsAnimation ? { duration: 0 } : { duration: 0.5, delay: 0.3 }
-                }
+              <div
+                className={`flex gap-2 md:gap-4 w-full lg:w-auto justify-center lg:justify-end${pageEntry ? " sv-section-stats-in" : ""}`}
               >
-                <motion.div
-                  className="min-w-0 flex-1 lg:flex-none"
-                  initial={skipStatsAnimation ? false : { opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={skipStatsAnimation ? { duration: 0 } : { duration: 0.4, delay: 0.5 }}
+                <div
+                  className={`min-w-0 flex-1 lg:flex-none${pageEntry ? " sv-section-stat-in" : ""}`}
+                  style={pageEntry ? { "--sv-enter-delay": "500ms" } : undefined}
                 >
                   <PageStatCard
                     loading={loading}
@@ -3535,12 +3529,10 @@ export default function FavoritesClient() {
                     colorClass="text-red-400"
                     iconClassName="fill-red-400"
                   />
-                </motion.div>
-                <motion.div
-                  className="min-w-0 flex-1 lg:flex-none"
-                  initial={skipStatsAnimation ? false : { opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={skipStatsAnimation ? { duration: 0 } : { duration: 0.4, delay: 0.6 }}
+                </div>
+                <div
+                  className={`min-w-0 flex-1 lg:flex-none${pageEntry ? " sv-section-stat-in" : ""}`}
+                  style={pageEntry ? { "--sv-enter-delay": "600ms" } : undefined}
                 >
                   <PageStatCard
                     loading={loading}
@@ -3549,12 +3541,10 @@ export default function FavoritesClient() {
                     icon={Film}
                     colorClass="text-sky-400"
                   />
-                </motion.div>
-                <motion.div
-                  className="min-w-0 flex-1 lg:flex-none"
-                  initial={skipStatsAnimation ? false : { opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={skipStatsAnimation ? { duration: 0 } : { duration: 0.4, delay: 0.7 }}
+                </div>
+                <div
+                  className={`min-w-0 flex-1 lg:flex-none${pageEntry ? " sv-section-stat-in" : ""}`}
+                  style={pageEntry ? { "--sv-enter-delay": "700ms" } : undefined}
                 >
                   <PageStatCard
                     loading={loading}
@@ -3564,29 +3554,22 @@ export default function FavoritesClient() {
                     colorClass="text-purple-400"
                     iconClassName="text-purple-400"
                   />
-                </motion.div>
-              </motion.div>
+                </div>
+              </div>
           </div>
-        </motion.header>
+        </header>
 
         {/* Filters */}
-        <motion.div
+        <div
           ref={filtersRef}
           data-menu-pinned={filtersPinned}
           data-grouped={groupBy !== "none" ? "" : undefined}
           data-sv-pinned-bar
-          className={`${isBackNav ? "" : "sv-toolbar-rise "}sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-1 ${isBackNav ? "transition-none" : "transition-all duration-300"} sm:top-[calc(5rem+var(--sv-safe-top,0px))] ${
+          className={`${pageEntry ? "sv-section-toolbar-in " : ""}sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-1 ${isBackNav ? "transition-none" : "transition-all duration-300"} sm:top-[calc(5rem+var(--sv-safe-top,0px))] ${
             // Con agrupación, el margen de la primera cabecera se funde con
             // este (colapso de márgenes): el hueco hasta ella es solo este.
             groupBy === "none" ? "mb-6 sm:mb-5 lg:mb-6" : "mb-2 sm:mb-3"
           }`}
-          // Solo el fundido: la subida va en CSS (`.sv-toolbar-rise`), que
-          // en móvil la quita si hay agrupación.
-          initial={isBackNav ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={
-            isBackNav ? { duration: 0 } : { duration: 0.4, delay: 0.5 }
-          }
         >
           {/* Mobile: search + toggle */}
           <div className="relative z-10 flex gap-2 lg:hidden">
@@ -4103,7 +4086,7 @@ export default function FavoritesClient() {
               </button>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         <AdvancedFiltersPanel
           controller={advancedSheet}

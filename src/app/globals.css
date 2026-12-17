@@ -1008,12 +1008,10 @@ html:not([data-avatar-boot]) .alerts-boot {
    porcentaje cambia al llegar el detalle de la API, y que el `hover` de las
    tarjetas de logro recupere su transform. */
 @keyframes sv-level-bar-fill {
+  /* Con `transform` y no con `width`: así la mueve el compositor aunque la
+     página esté ocupada. El carril recorta (`overflow-hidden`). */
   from {
-    width: 0%;
-  }
-
-  to {
-    width: var(--sv-level-bar-width, 0%);
+    transform: translateX(-100%);
   }
 }
 
@@ -1783,6 +1781,55 @@ body {
   animation: sv-section-aside-in 500ms ease-out 400ms backwards;
 }
 
+/* Grupos de Pendientes: suben uno tras otro. */
+.sv-section-group-in {
+  animation: sv-section-stats-in 400ms ease-out var(--sv-enter-delay, 0ms)
+    backwards;
+}
+
+/* Lateral del Perfil: la actividad (filas, puntos y la línea que se dibuja) y
+   las barras de «Puntuaciones», que crecen desde su base. El punto rebota un
+   poco al aparecer, como el muelle que tenía. */
+@keyframes sv-activity-row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+@keyframes sv-activity-dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0);
+  }
+}
+
+@keyframes sv-section-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.sv-activity-row-in {
+  animation: sv-activity-row-in 400ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--sv-enter-delay, 0ms) backwards;
+}
+
+.sv-activity-dot-in {
+  animation: sv-activity-dot-in 400ms cubic-bezier(0.34, 1.56, 0.64, 1)
+    var(--sv-enter-delay, 0ms) backwards;
+}
+
+.sv-activity-line-in {
+  animation: sv-section-grow-y var(--sv-enter-duration, 900ms)
+    cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.sv-star-bar-in {
+  animation: sv-section-grow-y 550ms cubic-bezier(0.22, 1, 0.36, 1)
+    var(--sv-enter-delay, 0ms) backwards;
+}
+
 /* Columna lateral del Perfil: mismos tiempos, pero solo fundido. Se vuelve a
    montar cada vez que se regresa al resumen y el deslizamiento lateral se veía
    como un salto. */
@@ -1881,6 +1928,11 @@ body {
   .sv-section-card-rise,
   .sv-section-card-grow,
   .sv-section-label-in,
+  .sv-section-group-in,
+  .sv-activity-row-in,
+  .sv-activity-dot-in,
+  .sv-activity-line-in,
+  .sv-star-bar-in,
   .sv-section-aside-in,
   .sv-profile-aside-in {
     animation: none;
@@ -4976,6 +5028,11 @@ html[data-details-sequence-transition] .sv-topbar {
   .sv-section-card-rise,
   .sv-section-card-grow,
   .sv-section-label-in,
+  .sv-section-group-in,
+  .sv-activity-row-in,
+  .sv-activity-dot-in,
+  .sv-activity-line-in,
+  .sv-star-bar-in,
   .sv-section-aside-in,
   .sv-profile-aside-in,
   .sv-phone-actions-reveal > * > *,
