@@ -72,6 +72,25 @@ test('listas de usuario en la comunidad: publicar, sincronizar y retirar', {
     assert.ok(!forOwner.results.some((entry) => entry.list.id === row.id));
   });
 
+  await t.test('de las importadas de Trakt solo salen las populares y apropiadas', async () => {
+    const { discoverListsPage, getListsForTitle } = await import('../community/store.js');
+    const mark = randomUUID();
+    const row = (name, likes, itemCount = 20) => ({ source: 'trakt', name: `${name} ${mark}`, likes, itemCount, privacy: 'public' });
+    const created = await db.insert(communityLists)
+      .values([row('Pixar', 5000), row('Impopular', 3), row('Sexflix', 5000), row('Vacía', 5000, 1), row('Cine erótico', 5000)])
+      .returning({ id: communityLists.id, name: communityLists.name });
+    try {
+      await db.insert(communityListItems).values(created.map((l) => ({ listId: l.id, tmdbId: 999999901, mediaType: 'movie', posterPath: '/m.jpg' })));
+      const { results, totals } = await discoverListsPage({ query: mark, limit: 60 });
+      assert.deepEqual(results.map((entry) => entry.list.name), [`Pixar ${mark}`]);
+      assert.equal(totals.lists, 1);
+      const forTitle = await getListsForTitle({ tmdbId: 999999901, mediaType: 'movie' });
+      assert.deepEqual(forTitle.map((entry) => entry.list.name), [`Pixar ${mark}`]);
+    } finally {
+      for (const l of created) await db.delete(communityLists).where(eq(communityLists.id, l.id));
+    }
+  });
+
   await t.test('editar la lista resincroniza la copia (y conserva los me gusta)', async () => {
     const before = await communityRow(list.id);
     await db.update(communityLists).set({ likes: 7 }).where(eq(communityLists.id, before.id));

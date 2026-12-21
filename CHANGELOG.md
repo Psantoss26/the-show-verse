@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Listas de la comunidad: de las que vienen de Trakt solo se guardan y se muestran las populares, y se descartan las que tienen un título inapropiado (sexo, palabrotas o piratería), tanto en Listas como en la sección de listas de cada ficha. Las publicadas por usuarios de la app siguen saliendo todas. → [Comunidad](docs/features/comunidad.md#listas-de-la-comunidad)
 - Continuar viendo: al quitar un título o marcarlo como visto desde el modal de visionados de su ficha, abierta sobre la página, desaparece de la lista al momento; antes seguía ahí hasta recargar. → [Continuar viendo](docs/features/paginas-de-usuario-seguimiento.md#continuar-viendo-en-progreso-y-completadas)
 - Continuar viendo: al añadir un título a mano, el buscador da los mismos resultados y en el mismo orden que la búsqueda general (solo películas y series): encuentra títulos en español y en inglés, tolera erratas y permite cargar más resultados. Además, el campo ya no muestra dos «x» para borrar el texto. → [Búsqueda](docs/features/busqueda.md)
 - Fichas y vista previa: al marcar como visto (o quitar) desde el modal de visionados un título que estaba en «Continuar viendo», su botón cambia al momento: deja el reloj de arena y muestra el número de visionados. En la vista previa se quedaba «en curso» hasta volver a abrirla y, en la ficha de un episodio, podía salir como no visto hasta cerrar el modal. → [Vista previa y fichas](docs/frontend/app-router-fichas.md)

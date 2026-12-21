@@ -276,7 +276,7 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | `GET` | `/v1/community/seasons/artwork?ids=1,2,3` | No | Poster mas votado de varias temporadas (id de TMDb de la temporada, hasta 100): `{ posters: { [id]: "/x.jpg" } }`, solo las que tienen votos. Mismos votos (`artwork_votes`, `media_type = season`): cada eleccion de «Editar portada» de la temporada |
 | `GET` | `/v1/community/{type}/{tmdbId}/lists` | Opcional | Listas de la comunidad que contienen el titulo |
 | `GET` | `/v1/community/{type}/{tmdbId}/following` | Si | "Tus amigos": que han hecho con este titulo las cuentas que sigues |
-| `GET` | `/v1/community/lists/discover` | Opcional | Descubrir listas de la comunidad |
+| `GET` | `/v1/community/lists/discover` | Opcional | Descubrir listas de la comunidad: las publicadas por usuarios y, de las importadas de Trakt, solo las populares y con un nombre apropiado (ver [[comunidad]]); el mismo filtro se aplica a `/v1/community/{type}/{tmdbId}/lists` |
 | `GET` | `/v1/community/lists/{id}` | Opcional | Detalle de una lista de la comunidad (`?page=&limit=`). `hasMore` dice si queda otra página. `list.item_count` (aquí y en el índice) son los títulos guardados, no el total de la lista en Trakt: la importación copia como mucho 150 por lista. Se recalcula al importar, al borrar títulos sin póster y al abrir una lista que no cuadra; `npm run community:sync-item-counts -- --apply` corrige todas de una vez |
 | `POST`/`DELETE` | `/v1/community/lists/{id}/like` | Si | Me gusta en una lista |
 | `GET` | `/v1/community/collections/likes` | Opcional | Me gusta de colecciones (sagas TMDb) |

@@ -4,7 +4,8 @@ import { titleCommunityState, titleComments, titleSentiment } from '../db/schema
 import { and, eq, sql } from 'drizzle-orm';
 import { seedDecision, nextRetryDate, SEEDING_TIMEOUT_MS } from './state.js';
 import { resolveTraktId, getComments, getListsContaining, getUserListItems, getSentiments } from './trakt.js';
-import { normalizeTraktList, posterUrl } from './normalize.js';
+import { posterUrl } from './normalize.js';
+import { selectTraktListsToImport, TRAKT_LIST_CANDIDATES } from './listQuality.js';
 import { collectTitleComments } from './commentsFetch.js';
 import { buildHeuristicSentiment } from './sentiment.js';
 import { translateManyToEs } from './translate.js';
@@ -132,14 +133,13 @@ export async function runSeed({ tmdbId, mediaType }) {
       });
     }
 
-    // Copy up to 12 lists that contain this title (las que enseña la ficha) (best-effort: a list-copy failure must not
+    // Copy up to 12 lists that contain this title (las que enseña la ficha), solo
+    // las populares y apropiadas (listQuality.js) (best-effort: a list-copy failure must not
     // fail the whole seed — comments/sentiment already succeeded by this point). Slower than
     // the rest (fetches list items + hydrates preview posters), so it runs last before ready.
     try {
-      const { items: listItems } = await getListsContaining({ type: mediaType, traktId: resolved.traktId, tab: 'popular', page: 1, limit: 12 });
-      for (const raw of listItems) {
-        const listRow = normalizeTraktList(raw);
-        if (!listRow) continue;
+      const { items: listItems } = await getListsContaining({ type: mediaType, traktId: resolved.traktId, tab: 'popular', page: 1, limit: TRAKT_LIST_CANDIDATES });
+      for (const listRow of selectTraktListsToImport(listItems)) {
         // preview posters (best-effort): first 5 items of the list
         let members = [];
         if (listRow.ownerUsername && listRow.slug) {

@@ -20,6 +20,7 @@ import { buildRatingSummary, hydrateListRatings, isMissingVoteAverageColumn } fr
 import { mergeListItemRatings } from '../utils/listRatingMerge.js';
 import { selectCommunityImdbSummarySample } from './listImdbSummarySample.js';
 import { checkTmdbPosters, posterItemKey } from './posterlessItems.js';
+import { visibleCommunityListSql } from './listQuality.js';
 
 const communityListItemFields = {
   id: communityListItems.id,
@@ -518,7 +519,7 @@ export async function getListsForTitle({ tmdbId, mediaType, limit = 12, viewerId
     })
     .from(communityListItems)
     .innerJoin(communityLists, eq(communityListItems.listId, communityLists.id))
-    .where(and(eq(communityListItems.tmdbId, Number(tmdbId)), eq(communityListItems.mediaType, mediaType)))
+    .where(and(eq(communityListItems.tmdbId, Number(tmdbId)), eq(communityListItems.mediaType, mediaType), visibleCommunityListSql))
     .orderBy(desc(communityLists.likes))
     .limit(Math.min(Number(limit) || 10, 20));
   const previews = await readListPreviews(rows.map((row) => row.id), 5).catch(() => new Map());
@@ -639,7 +640,8 @@ export async function discoverListsPage({ sort = 'items_desc', page = 1, limit =
            AND ${userLists.userId} = ${viewerId}
       )`
     : undefined;
-  const where = and(discoverNameFilter(query), notOwnedByViewer);
+  // De las importadas de Trakt, solo las populares y apropiadas (listQuality.js).
+  const where = and(visibleCommunityListSql, discoverNameFilter(query), notOwnedByViewer);
   // Las listas de los usuarios de la app se ordenan como las demás, con el
   // criterio elegido (antes iban siempre delante). El id desempata: con un
   // orden estable, ninguna lista se repite ni se salta entre páginas.
