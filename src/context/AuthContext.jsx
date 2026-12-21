@@ -696,3 +696,21 @@ export const useAuth = () => {
   }
   return ctx;
 };
+
+// SESIÓN PARA LA BARRA, sin esperar a la página. El proveedor restaura al
+// usuario guardado EN TRANSICIÓN (ver arriba), que no termina hasta que la
+// página hidrata: en un móvil, varios segundos en los que la barra no tenía
+// historias, alertas ni perfil que pulsar. La barra está fuera del <Suspense>
+// de la página, así que puede leer lo guardado en un estado PROPIO y urgente
+// sin que React rehaga nada de la página. En cuanto el contexto está listo,
+// manda él.
+export const useNavbarAuth = () => {
+  const auth = useAuth();
+  const [cachedAccount, setCachedAccount] = useState(null);
+  useLayoutEffect(() => {
+    setCachedAccount(toCompatAccount(readAuthUserCache()));
+  }, []);
+  return auth.hydrated || !cachedAccount
+    ? auth
+    : { ...auth, account: cachedAccount, hydrated: true };
+};

@@ -13,7 +13,8 @@
 //   - El cartel es solo la portada: ni el ratón ni el toque abren una vista
 //     previa; tocarlo cuenta como cualquier otro toque (atrás o adelante).
 //   - El recuadro de quien hizo la acción (su foto y lo que hizo) abre su
-//     perfil; el resto de gestos (deslizar, arrastrar) también valen sobre él.
+//     perfil, y el título de la cabecera, su ficha. La historia no se cierra:
+//     atrás vuelve a ella donde estaba, quieta (TodayStoryHost). El resto de gestos (deslizar, arrastrar) también valen sobre él.
 //   - Cada fotograma mostrado se marca como visto (seenStories).
 //   - Al pasar a otra historia (toque, flechas, teclado, deslizar o el paso
 //     automático) lo nuevo entra desde el lado hacia el que se va: el cartel y
@@ -28,12 +29,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Eye, LayoutGrid, Pause, Play, Sparkles, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, LayoutGrid, Loader2, Pause, Play, Sparkles, X } from "lucide-react";
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useModalGuard from "@/hooks/useModalGuard";
+import { useAppPullToRefreshLock } from "@/lib/android/appBridge";
 import { relativeTime } from "@/lib/notifications/alerts";
 import { firstUnseenIndex } from "@/lib/today/seenStories";
 import { storySummaryLines } from "@/lib/today/stories";
@@ -248,10 +250,24 @@ function FrameBody({ frame, media, onProfileClick }) {
   );
 }
 
-export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onClose }) {
+// `leaving`: se ha pulsado un enlace y su página está cargando (la historia
+// espera a la vista, en pausa). `suspended`: ya se está en esa página; el visor
+// sigue montado pero oculto, para reaparecer al volver sin rehacer nada.
+export default function TodayStoryViewer({
+  groups,
+  startIndex,
+  suspended = false,
+  leaving = false,
+  seen,
+  onSeen,
+  onClose,
+  onLeave,
+}) {
   const open = startIndex != null && groups.length > 0;
+  const active = open && !suspended;
+  const halted = suspended || leaving;
   const [groupIndex, setGroupIndex] = useState(startIndex ?? 0);
-  const [frameIndex, setFrameIndex] = useState(0);
+  const [frameIndex, setFrameIndex] = useState(() => firstUnseenIndex(groups[startIndex], seen));
   const [paused, setPaused] = useState(false);
   // Sentido del último paso («forward» | «back»); null al abrir. Se reinicia
   // en el render (no en un efecto): el visor sigue montado mientras está
@@ -272,7 +288,10 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
 
   const { present, closing, panelRef, backdropRef } = useActionModalMotion(open, { buildMotion: buildStoryMotion });
 
-  useModalGuard({ open, onClose });
+  // Atrás (gesto de Android, botón de la app) cierra las historias, no la página.
+  useModalGuard({ open: active, onClose, closeOnBack: true });
+  // En la app, arrastrar hacia abajo cierra el visor; no recarga la página.
+  useAppPullToRefreshLock(active);
 
   // Al abrir, se empieza por el primer fotograma sin ver del grupo elegido.
   useEffect(() => {
@@ -358,7 +377,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
   }, [frame]);
 
   useEffect(() => {
-    if (!frame || paused || closing) return undefined;
+    if (!frame || paused || halted || closing) return undefined;
     let raf = 0;
     let last = performance.now();
     const tick = (now) => {
@@ -374,10 +393,10 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [frame, paused, closing, goFrame]);
+  }, [frame, paused, halted, closing, goFrame]);
 
   useEffect(() => {
-    if (!open) return undefined;
+    if (!active) return undefined;
     const onKey = (event) => {
       if (event.key === "ArrowRight") goFrame(1);
       else if (event.key === "ArrowLeft") goFrame(-1);
@@ -388,7 +407,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, goFrame]);
+  }, [active, goFrame]);
 
   // ---- Arrastre para cerrar ----------------------------------------------
   // El visor sigue al dedo hacia abajo (transform en línea sobre el panel y
@@ -533,7 +552,8 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     goFrame(event.clientX - rect.left < rect.width / 3 ? -1 : 1);
   };
 
-  const onProfileClick = (event) => {
+  // Enlace al perfil o a la ficha: la historia no se cierra, espera a la vuelta.
+  const onLinkClick = (event) => {
     if (gestureRef.current) {
       gestureRef.current = false;
       event.preventDefault();
@@ -541,7 +561,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     }
     // Con Ctrl, Cmd o Mayús se abre aparte y la historia sigue.
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    onClose();
+    onLeave(event);
   };
 
   const onPointerCancel = (event) => {
@@ -562,7 +582,12 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[220] flex items-center justify-center ${closing ? "pointer-events-none" : ""}`}
+      // Oculto con `visibility`, no con `display`: al volver a mostrarlo, las
+      // animaciones CSS de sus piezas no se repiten.
+      className={`fixed inset-0 z-[220] flex items-center justify-center ${closing ? "pointer-events-none" : ""} ${
+        suspended ? "invisible" : ""
+      }`}
+      inert={suspended}
       role="dialog"
       aria-modal="true"
       aria-label={`Historias: ${media?.title || ""}`}
@@ -651,7 +676,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
             el resto de botones no cuenta como «siguiente historia» (antes
             avanzaba y parecía que la X no respondía). */}
         <div data-story-part="top" className="relative z-10 flex items-center gap-3 px-3 pt-3" data-story-control>
-          <TitleLink media={media} className="flex min-w-0 flex-1 items-center gap-2.5" data-story-control onClick={onClose}>
+          <TitleLink media={media} className="flex min-w-0 flex-1 items-center gap-2.5" data-story-control onClick={onLinkClick}>
             <Poster media={media} size="w92" className="h-10 w-7 rounded" />
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold text-white">{media?.title}</span>
@@ -665,9 +690,9 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
             data-story-control
             onClick={() => setPaused((value) => !value)}
             className="rounded-full p-2 text-white hover:bg-white/10"
-            aria-label={paused ? "Reanudar" : "Pausar"}
+            aria-label={leaving ? "Abriendo la página" : paused ? "Reanudar" : "Pausar"}
           >
-            {paused ? <Play className="h-5 w-5 fill-current" /> : <Pause className="h-5 w-5 fill-current" />}
+            {leaving ? <Loader2 className="h-5 w-5 animate-spin" /> : paused ? <Play className="h-5 w-5 fill-current" /> : <Pause className="h-5 w-5 fill-current" />}
           </button>
           {/* Página completa de Hoy (como el botón de cuadrícula de Trakt):
               cierra las historias y deja ver la vista Actividad de Social. */}
@@ -711,7 +736,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
           </div>
           <div data-story-part="body" className="h-[126px] shrink-0 overflow-hidden">
             <StoryEnter key={frame.key} dir={dir} enterClass="sv-story-body">
-              <FrameBody frame={frame} media={media} onProfileClick={onProfileClick} />
+              <FrameBody frame={frame} media={media} onProfileClick={onLinkClick} />
             </StoryEnter>
           </div>
         </div>

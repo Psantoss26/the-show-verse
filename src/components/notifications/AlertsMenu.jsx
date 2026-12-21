@@ -360,7 +360,7 @@ function AlertsBellIcon({ variant, unread = 0 }) {
  */
 export function AlertsMenuBoot({ variant = "desktop", heroNavMode = false }) {
   return (
-    <div className="alerts-boot relative" aria-hidden="true">
+    <div className="alerts-boot relative" aria-hidden="true" data-nav-tap="alerts">
       <span className={alertsButtonClass({ variant, heroNavMode })}>
         <AlertsBellIcon variant={variant} />
       </span>
@@ -698,6 +698,7 @@ export default function AlertsMenu({
       <button
         ref={buttonRef}
         type="button"
+        data-nav-tap="alerts"
         onClick={toggle}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}

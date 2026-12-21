@@ -3,6 +3,8 @@ import "@fontsource-variable/inter/wght.css";
 import Navbar from "@/components/navigation/Navbar";
 import PinnedBarsShield from "@/components/navigation/PinnedBarsShield";
 import { AuthProvider } from "@/context/AuthContext";
+import TodayStoryHost from "@/components/today/TodayStoryHost";
+import { EARLY_NAV_TAP_SCRIPT } from "@/lib/navigation/earlyNavTap";
 import { ServerStatusProvider } from "@/context/ServerStatusContext";
 import { SITE_TITLE_SHORT } from "@/lib/pageTitle";
 import PwaManager from "@/components/pwa/PwaManager";
@@ -109,6 +111,12 @@ export default function RootLayout({ children, overlay }) {
           id="android-app-boot"
           dangerouslySetInnerHTML={{ __html: ANDROID_APP_BOOT_SCRIPT }}
         />
+        {/* Toques en la barra superior antes de hidratar: se apuntan aquí y
+            Navbar los repite al estar lista (ver earlyNavTap.js). */}
+        <script
+          id="early-nav-tap"
+          dangerouslySetInnerHTML={{ __html: EARLY_NAV_TAP_SCRIPT }}
+        />
         {/* Limpieza del antiguo modo ligero (retirado en noviembre de 2026):
             borra lo que guardó en este dispositivo. Se puede quitar cuando
             ya no queden navegadores con esas claves. */}
@@ -169,6 +177,8 @@ export default function RootLayout({ children, overlay }) {
               <PageScrollbar />
               {/* Vista previa al mantener pulsada una tarjeta (móvil). */}
               <MobileTitlePeek />
+              {/* Historias de «Hoy»: por encima de las páginas, para volver a ellas con atrás. */}
+              <TodayStoryHost />
               {/* Notas de RT y Letterboxd pedidas al tocar el enlace de una ficha. */}
               <RatingScoresPrefetch />
               <InAppNotifications />

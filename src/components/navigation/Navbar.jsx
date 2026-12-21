@@ -34,7 +34,7 @@ import {
   MOBILE_SEARCH_VEIL,
 } from "@/lib/ui/mobileSearchMotion";
 import "@/app/globals.css";
-import { useAuth } from "@/context/AuthContext";
+import { useNavbarAuth } from "@/context/AuthContext";
 import UserAvatar, { UserAvatarBoot } from "@/components/auth/UserAvatar";
 import Avatar from "@/components/ui/Avatar";
 import { useTranslation } from "@/lib/i18n";
@@ -87,6 +87,7 @@ import MobileOptionsSheet, {
   SheetOptionGroup,
 } from "@/components/ui/MobileOptionsSheet";
 import { useAppPullToRefreshLock } from "@/lib/android/appBridge";
+import { replayEarlyNavTap } from "@/lib/navigation/earlyNavTap";
 import {
   fetchNextSearchBatch,
   searchResultKey,
@@ -1715,7 +1716,7 @@ export default function Navbar() {
 }
 
 function NavbarContent() {
-  const { account, hydrated, preferences } = useAuth();
+  const { account, hydrated, preferences } = useNavbarAuth();
   const { t } = useTranslation();
   const currentPathname = usePathname();
   const router = useRouter();
@@ -2600,6 +2601,14 @@ function NavbarContent() {
     currentPathname || "/",
   )}`;
   const profileAuthLoading = !hydrated;
+  // Repite el toque hecho en la barra antes de hidratar. Cuando ya se sabe la
+  // sesión, para que el botón de alertas (no su marcador) esté puesto; en otra
+  // tarea, para no pisar un clic que React esté atendiendo ahora mismo.
+  useEffect(() => {
+    if (!hydrated) return undefined;
+    const timer = window.setTimeout(replayEarlyNavTap, 0);
+    return () => window.clearTimeout(timer);
+  }, [hydrated]);
 
   // Con la búsqueda (móvil/tablet) o el menú lateral abiertos, la página de
   // debajo NO se desplaza. Antes solo se ponía `overflow: hidden` en <body>,
@@ -2825,8 +2834,8 @@ function NavbarContent() {
                 queda pegada al contenido, no escondida entre los extremos.
                 El ancho es lo único que se anima, así que la barra no salta. */}
             {/* «HOY», como en Trakt: caras de quien tiene historias y cuántas
-                quedan sin ver. Lleva a la vista «Hoy» de Social. */}
-            {account ? <TodayNavbarEntry /> : null}
+                quedan sin ver. Abre las historias sobre la página actual. */}
+            {account ? <TodayNavbarEntry account={account} /> : null}
 
             <div
               ref={desktopSearchRef}
@@ -2849,6 +2858,7 @@ function NavbarContent() {
               ) : (
                 <button
                   type="button"
+                  data-nav-tap="search"
                   onClick={() => setDesktopSearchOpen(true)}
                   className="grid h-10 w-10 place-items-center rounded-full text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                   aria-label={t("search_input_label", "Buscar en The Show Verse")}
@@ -3054,6 +3064,7 @@ function NavbarContent() {
             <button
               ref={tabletMenuButtonRef}
               type="button"
+              data-nav-tap="menu"
               onClick={() => {
                 // En la app de Android la barra sigue a la vista con la
                 // búsqueda abierta: el menú la sustituye.
@@ -3075,6 +3086,7 @@ function NavbarContent() {
             {/* MÓVIL: la búsqueda abre el overlay a pantalla completa. */}
             <button
               type="button"
+              data-nav-tap="search"
               // Alterna: en la app de Android este botón sigue visible sobre
               // la búsqueda abierta y la cierra.
               onClick={() => setShowMobileSearch((open) => !open)}
@@ -3171,7 +3183,7 @@ function NavbarContent() {
             ref={mobileRightRef}
             className={`sv-topbar-end flex flex-shrink-0 origin-right items-center gap-2 pr-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${mobileTopControlScaleClass}`}
           >
-            {account ? <TodayNavbarEntry variant="mobile" /> : null}
+            {account ? <TodayNavbarEntry account={account} variant="mobile" /> : null}
             {/* TABLET: la barra se despliega EN LÍNEA, como en escritorio, y
                 crece hacia la izquierda. El ancho deja libres el menú y el resto
                 de este grupo; el logo y las secciones se apartan mientras está
@@ -3191,6 +3203,7 @@ function NavbarContent() {
               ) : (
                 <button
                   type="button"
+                  data-nav-tap="search"
                   onClick={() => setTabletSearchOpen(true)}
                   className="grid h-11 w-11 place-items-center rounded-full text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] transition-transform duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
                   aria-label="Buscar"

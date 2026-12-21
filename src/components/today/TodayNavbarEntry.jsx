@@ -7,31 +7,36 @@
 //     hasta 3 personas con historias, «Hoy» y un contador con las sin ver. Mientras quede alguna, un brillo recorre el
 //     borde de vez en cuando (sv-today-shine en globals.css).
 //   - Móvil: un círculo con dos carteles inclinados y el contador en la esquina.
-// Lleva a la vista «Hoy» de Social abriendo el reproductor en la primera
-// historia sin ver (/social?story=…). Sin historias no se pinta.
+// Abre el reproductor en la primera historia sin ver SOBRE LA PÁGINA ACTUAL,
+// sin navegar: antes era un enlace a /social?story=… y el toque no daba señales
+// hasta que el servidor respondía con esa página. El visor ya está cargado
+// (TodayStoryHost, en el layout) y los datos ya están aquí: no espera a la red.
+// Sin historias no se pinta.
 //
 // Los datos son los de la vista «Hoy» (Siguiendo, hoy), con la petición
 // compartida de todayFeedClient: la barra está montada dos veces y la página
-// también los usa.
+// también los usa. Al arrancar sale con la última respuesta guardada en el
+// dispositivo (lastTodayFeed) mientras llega la nueva.
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import Avatar from "@/components/ui/Avatar";
-import { useAuth } from "@/context/AuthContext";
 import { LIQUID_GLASS_BAR } from "@/lib/ui/liquidGlass";
+import { readLastToday, writeLastToday } from "@/lib/today/lastTodayFeed";
 import { SEEN_STORIES_EVENT, hasUnseenFrames, readSeenStories } from "@/lib/today/seenStories";
 import { prepareActions, toStoryGroups, toTitleStories } from "@/lib/today/stories";
+import { openStories } from "@/lib/today/storySessions";
 import { fetchTodayFeed, peekTodayFeed } from "@/lib/today/todayFeedClient";
 import { displayName, tmdbImage } from "./todayUi";
 
 const MAX_FACES = 3;
 const MAX_POSTERS = 2;
 
-function useTodayGroups(enabled) {
+function useTodayGroups(accountId) {
+  const enabled = Boolean(accountId);
   const pathname = usePathname();
   const [data, setData] = useState(() => peekTodayFeed("following", "today"));
   const [seen, setSeen] = useState({});
@@ -42,11 +47,16 @@ function useTodayGroups(enabled) {
     const fresh = peekTodayFeed("following", "today");
     if (fresh) {
       setData(fresh);
+      writeLastToday(accountId, fresh);
       return undefined;
     }
+    // Lo guardado de la última vez, mientras llega lo nuevo.
+    const saved = readLastToday(accountId);
+    if (saved) setData((current) => current || saved);
     let vigente = true;
     fetchTodayFeed("following", "today")
       .then((json) => {
+        writeLastToday(accountId, json);
         if (vigente) setData(json);
       })
       .catch(() => {
@@ -55,7 +65,7 @@ function useTodayGroups(enabled) {
     return () => {
       vigente = false;
     };
-  }, [enabled, pathname]);
+  }, [enabled, accountId, pathname]);
 
   useEffect(() => {
     if (!enabled) return undefined;
@@ -89,7 +99,7 @@ function useTodayGroups(enabled) {
       }
     }
     const target = unseen[0] || groups[0];
-    return { unseen: unseen.length, faces, posters, href: `/social?story=${encodeURIComponent(target.key)}` };
+    return { unseen: unseen.length, faces, posters, groups, start: groups.indexOf(target) };
   }, [enabled, data, seen]);
 }
 
@@ -110,7 +120,7 @@ function HoverSheen() {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 rounded-[inherit] bg-transparent transition-colors duration-200 group-hover:bg-white/[0.08]"
+      className="pointer-events-none absolute inset-0 rounded-[inherit] bg-transparent transition-colors duration-200 group-hover:bg-white/[0.08] group-active:bg-white/20"
     />
   );
 }
@@ -167,11 +177,13 @@ function Faces({ users }) {
   );
 }
 
-export default function TodayNavbarEntry({ variant = "desktop" }) {
-  const { account } = useAuth();
-  const entry = useTodayGroups(Boolean(account?.id));
+export default function TodayNavbarEntry({ account, variant = "desktop" }) {
+  const entry = useTodayGroups(account?.id);
   if (!entry) return null;
+  return <TodayPill entry={entry} variant={variant} onOpen={() => openStories(entry.groups, entry.start)} />;
+}
 
+function TodayPill({ entry, variant, onOpen }) {
   const label = entry.unseen
     ? `Actividad: ${entry.unseen} ${entry.unseen === 1 ? "historia sin ver" : "historias sin ver"}`
     : "Actividad: historias de la gente que sigues";
@@ -188,11 +200,13 @@ export default function TodayNavbarEntry({ variant = "desktop" }) {
 
   if (variant === "mobile") {
     return (
-      <Link
-        href={entry.href}
-        prefetch={false}
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-haspopup="dialog"
         aria-label={label}
-        className={`relative grid h-10 w-10 shrink-0 place-items-center rounded-full text-white ${pillSurface}`}
+        // Diana mayor que el círculo (la barra lo encoge al compactarse).
+        className={`relative grid h-10 w-10 shrink-0 cursor-pointer touch-manipulation place-items-center rounded-full text-white after:absolute after:-inset-1 after:content-[''] ${pillSurface}`}
       >
         <LiquidGlassOpticalLayers />
         <HoverSheen />
@@ -212,16 +226,17 @@ export default function TodayNavbarEntry({ variant = "desktop" }) {
           </span>
         ))}
         <Badge count={entry.unseen} className="absolute -right-1.5 -top-1.5 h-[18px] min-w-[18px] px-1" />
-      </Link>
+      </button>
     );
   }
 
   return (
-    <Link
-      href={entry.href}
-      prefetch={false}
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
       aria-label={label}
-      className={`relative inline-flex h-10 shrink-0 items-center gap-2 rounded-full text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70 ${
+      className={`relative inline-flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full text-sm text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70 ${
         entry.faces.length ? "pl-[5px]" : "pl-3.5"
       } ${entry.unseen ? "pr-2.5" : "pr-3.5"} ${pillSurface}`}
     >
@@ -235,6 +250,6 @@ export default function TodayNavbarEntry({ variant = "desktop" }) {
       ) : null}
       <span className="relative font-bold [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">Actividad</span>
       <Badge count={entry.unseen} className="relative" />
-    </Link>
+    </button>
   );
 }

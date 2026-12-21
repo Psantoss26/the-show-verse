@@ -24,7 +24,6 @@ import { useAuth } from "@/context/AuthContext";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import TodayFeed from "@/components/today/TodayFeed";
 import TodayPersonDrawer from "@/components/today/TodayPersonDrawer";
-import TodayStoryViewer from "@/components/today/TodayStoryViewer";
 import {
   ColumnHeading,
   StoryRail,
@@ -34,7 +33,8 @@ import {
   TodayFollows,
   TodayMostActive,
 } from "@/components/today/TodayParts";
-import { hasUnseenFrames, readSeenStories, writeSeenStories } from "@/lib/today/seenStories";
+import { SEEN_STORIES_EVENT, hasUnseenFrames, readSeenStories } from "@/lib/today/seenStories";
+import { openStories } from "@/lib/today/storySessions";
 import { fetchTodayFeed, peekTodayFeed, rememberTodayFeed } from "@/lib/today/todayFeedClient";
 import {
   isQuietDay,
@@ -83,7 +83,6 @@ export default function TodayClient({
   });
   const [errors, setErrors] = useState({});
   const [seen, setSeen] = useState({});
-  const [storyStart, setStoryStart] = useState(null);
   const [person, setPerson] = useState(null);
   const inFlight = useRef(new Set());
 
@@ -99,7 +98,12 @@ export default function TodayClient({
     // Lo visto desde otra pestaña también apaga los aros.
     const sync = () => setSeen(readSeenStories());
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    // Y lo que se va viendo en el visor (TodayStoryHost).
+    window.addEventListener(SEEN_STORIES_EVENT, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(SEEN_STORIES_EVENT, sync);
+    };
   }, []);
 
   // Lo que llegó del RSC sirve también a la píldora «Hoy» del navbar.
@@ -197,27 +201,15 @@ export default function TodayClient({
     [personId],
   );
 
-  // Se escribe FUERA del actualizador de estado: writeSeenStories avisa a la
-  // píldora del navbar, y hacerlo dentro sería actualizarla en mitad de este
-  // render.
-  const seenRef = useRef(seen);
-  seenRef.current = seen;
-  const markSeen = useCallback((frameKey) => {
-    if (seenRef.current[frameKey]) return;
-    const next = writeSeenStories({ ...seenRef.current, [frameKey]: Date.now() });
-    seenRef.current = next;
-    setSeen(next);
-  }, []);
-
   const openStory = useCallback(
     (storyKey) => {
       const index = derived.storyGroups.findIndex((g) => g.key === storyKey);
-      setStoryStart(index < 0 ? 0 : index);
+      openStories(derived.storyGroups, index);
     },
     [derived.storyGroups],
   );
 
-  // ?story=<título> (la píldora «Hoy» del navbar) abre el reproductor en esa
+  // ?story=<título> (un enlace a una historia) abre el reproductor en esa
   // historia; sin clave válida, en la primera con algo sin ver. Después se quita
   // de la URL para que recargar no la vuelva a abrir.
   //
@@ -238,7 +230,7 @@ export default function TodayClient({
       let index = groups.findIndex((g) => g.key === storyParam);
       if (index < 0) index = Math.max(0, groups.findIndex((g) => hasUnseenFrames(g, current)));
       setSeen(current);
-      setStoryStart(index);
+      openStories(groups, index);
     }
     const url = new URL(window.location.href);
     url.searchParams.delete("story");
@@ -340,7 +332,7 @@ export default function TodayClient({
             {/* Historias en círculos solo en móvil; en escritorio, como en
                 Trakt, se abren desde la destacada o desde cada cartel. */}
             <div {...enter(0, "lg:hidden")}>
-              <StoryRail groups={derived.storyGroups} seen={seen} onOpen={setStoryStart} />
+              <StoryRail groups={derived.storyGroups} seen={seen} onOpen={(index) => openStories(derived.storyGroups, index)} />
             </div>
 
             {/* Tres columnas con sus títulos alineados arriba (ColumnHeading). */}
@@ -351,7 +343,7 @@ export default function TodayClient({
                   action={
                     <button
                       type="button"
-                      onClick={() => setStoryStart(0)}
+                      onClick={() => openStories(derived.storyGroups, 0)}
                       className="-my-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1 py-1 text-xs font-bold uppercase tracking-widest text-zinc-400 transition-colors hover:text-pink-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70"
                     >
                       Reproducir todo
@@ -426,13 +418,6 @@ export default function TodayClient({
         )}
       </div>
 
-      <TodayStoryViewer
-        groups={derived.storyGroups}
-        startIndex={storyStart}
-        seen={seen}
-        onSeen={markSeen}
-        onClose={() => setStoryStart(null)}
-      />
       <TodayPersonDrawer
         person={person}
         actions={derived.prepared}
