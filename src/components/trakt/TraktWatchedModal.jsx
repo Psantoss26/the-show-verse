@@ -11,7 +11,6 @@ import {
   completeLocalProgress,
   dismissLocalProgress,
   findLocalProgress,
-  forgetContinueWatchingEntry,
   getLocalInProgress,
 } from "@/lib/api/progressClient";
 import { detectionPlatformLabel } from "@/lib/api/detectionsClient";
@@ -274,7 +273,6 @@ export default function TraktWatchedModal({
       );
       return;
     }
-    forgetContinueWatchingEntry(id);
     clearWatchDerivedCaches();
     // Igual que en "Continuar viendo": el alta optimista del Historial solo sabe
     // de títulos, así que los episodios se verán al recargar el Historial.

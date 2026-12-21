@@ -34,10 +34,18 @@ terminar la entrada y se suelta al empezar la salida. Los valores viven en
 4. Se quitan los resultados vacíos (sin imagen y casi sin votos), salvo que no quede
    ningún otro.
 
+## Añadir título en Continuar viendo
+
+El modal «Añadir título» de `/continue-watching` usa el mismo motor con el filtro
+general y muestra solo las películas y series, en el mismo orden. «Más resultados» pide
+las páginas siguientes. Ver [[paginas-de-usuario-seguimiento]].
+
 ## Código
 
-- `src/components/navigation/Navbar.jsx`: campo, peticiones y carga incremental.
+- `src/components/navigation/Navbar.jsx`: campo, desplegable, filtros y usuarios.
 - `src/lib/ui/mobileSearchMotion.js`: movimiento del overlay móvil.
+- `src/lib/search/tmdbSearch.js`: motor común (peticiones a TMDb, orden, erratas y páginas
+  siguientes).
 - `src/lib/search/`: `ranking.js` (peso de lo conocido), `fuzzy.js` (coincidencia
   aproximada), `history.js` (historial en `localStorage`), `titleMatching.js` y
   `titleNames.js` (nombres alternativos y en otros idiomas).

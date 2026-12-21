@@ -46,6 +46,15 @@ export const traktStateWithPlay = (prev, { id, watchedAt, plays }) =>
     history: [{ id, watched_at: watchedAt }, ...historyOf(prev)],
   });
 
+// Una entrada de «Continuar viendo» dada por vista: `historyItem` es el
+// visionado que ha creado el servidor.
+export const traktStateWithCompletedProgress = (prev, historyItem) =>
+  traktStateWithPlay(prev, {
+    id: historyItem?.id ?? `temp-${Date.now()}`,
+    watchedAt: historyItem?.watchedAt || new Date().toISOString(),
+    plays: Math.max(Number(prev?.plays || 0), historyOf(prev).length) + 1,
+  });
+
 // Un visionado que cambia de fecha (Trakt puede darle otro id).
 export const traktStateWithUpdatedPlay = (prev, { historyId, nextHistoryId, watchedAt, plays }) =>
   buildTraktStateFromHistory({

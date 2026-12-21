@@ -44,11 +44,12 @@ import {
   completeLocalProgress,
   dismissLocalProgress,
   getLocalInProgress,
-  searchProgressTitles,
+  normalizeProgressSearchResults,
 } from "@/lib/api/progressClient";
 import { watchProgressRefresh } from "@/lib/api/progressRefresh";
 import { usePageTitle } from "@/lib/hooks/usePageTitle";
 import {
+  LIST_CHANGED_EVENT,
   cacheAddHistory,
   clearWatchDerivedCaches,
 } from "@/lib/userLists/optimisticListCache";
@@ -67,6 +68,11 @@ import {
   normalizeSearchText,
   titleMatchesQuery,
 } from "@/lib/search/titleMatching";
+import {
+  fetchNextSearchBatch,
+  searchResultKey,
+  searchTmdb,
+} from "@/lib/search/tmdbSearch";
 import { useTitleNameSearch } from "@/lib/search/useTitleNameSearch";
 import {
   buildImg,
@@ -1096,13 +1102,32 @@ export default function ContinueWatchingClient() {
     window.localStorage.setItem("showverse:cw:posterImageMode", posterImageMode);
   }, [imageModeHydrated, posterImageMode]);
 
+  // Entradas quitadas en esta visita: una lectura pedida antes de quitarlas y
+  // que conteste después no debe volver a pintarlas.
+  const removedIdsRef = useRef(new Set());
+
+  // Una entrada deja de estar en curso (quitada o dada por vista), aquí o desde
+  // el modal de visionados de la ficha abierta encima: sale al momento.
+  useEffect(() => {
+    const onListChanged = (event) => {
+      const { listTypes, progressId } = event.detail || {};
+      if (!listTypes?.includes("continue-watching") || !progressId) return;
+      removedIdsRef.current.add(progressId);
+      setItems((cur) =>
+        Array.isArray(cur) ? cur.filter((x) => x.progressId !== progressId) : cur,
+      );
+    };
+    window.addEventListener(LIST_CHANGED_EVENT, onListChanged);
+    return () => window.removeEventListener(LIST_CHANGED_EVENT, onListChanged);
+  }, []);
+
   const load = useCallback(async () => {
     try {
       // `throwOnError`: sin él, un fallo de red devolvía `[]` y el `catch` de
       // abajo NUNCA saltaba. La página se vaciaba y —lo peor— guardaba ese
       // vacío en la caché, así que al volver tampoco había nada que pintar.
       const rows = await getLocalInProgress({ throwOnError: true });
-      const mapped = mapRows(rows);
+      const mapped = mapRows(rows).filter((x) => !removedIdsRef.current.has(x.progressId));
       setItems(mapped);
       writeCache(mapped);
     } catch {
@@ -1118,21 +1143,12 @@ export default function ContinueWatchingClient() {
   }, []);
 
   // Quita una entrada de "Continuar viendo": borra en el backend
-  // (DELETE /api/progress?id=) y, si va bien, la elimina del estado y la caché.
+  // (DELETE /api/progress?id=) y, si va bien, `onListChanged` la saca de la lista.
   // Mismo gesto/UX que el borrado del Historial.
   const handleRemove = useCallback(async (progressId) => {
     if (!progressId) return;
     setBusyId(progressId);
-    const ok = await dismissLocalProgress(progressId);
-    if (ok) {
-      setItems((cur) => {
-        const next = (Array.isArray(cur) ? cur : []).filter(
-          (x) => x.progressId !== progressId,
-        );
-        writeCache(next);
-        return next;
-      });
-    }
+    await dismissLocalProgress(progressId);
     setBusyId(null);
   }, []);
 
@@ -1144,13 +1160,6 @@ export default function ContinueWatchingClient() {
     setBusyId(progressId);
     const historyItem = await completeLocalProgress(progressId);
     if (historyItem) {
-      setItems((cur) => {
-        const next = (Array.isArray(cur) ? cur : []).filter(
-          (x) => x.progressId !== progressId,
-        );
-        writeCache(next);
-        return next;
-      });
       clearWatchDerivedCaches();
       // El alta optimista del Historial solo sabe de títulos, no de episodios:
       // las series se verán al recargar el Historial.
@@ -1672,6 +1681,10 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
+  // Páginas siguientes de la búsqueda en curso (como «Más resultados» del Navbar).
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const searchSessionRef = useRef(null);
   const [error, setError] = useState("");
   const [addingKey, setAddingKey] = useState("");
   // Título elegido: se pasa a configurar progreso inicial, plataforma y (serie)
@@ -1701,6 +1714,9 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
   useEffect(() => {
     const trimmed = query.trim();
     setError("");
+    setHasMore(false);
+    setLoadingMore(false);
+    searchSessionRef.current = null;
     if (trimmed.length < 2) {
       setResults([]);
       setSearching(false);
@@ -1711,14 +1727,21 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
     const timer = window.setTimeout(async () => {
       setSearching(true);
       try {
-        const nextResults = await searchProgressTitles(trimmed, {
+        // Mismo motor que la búsqueda general, sin personas ni colecciones.
+        const { items, remote } = await searchTmdb({
+          query: trimmed,
           signal: controller.signal,
         });
-        setResults(nextResults.slice(0, 20));
+        remote.endpoints = remote.endpoints.filter(
+          (endpoint) => endpoint.path !== "/search/person",
+        );
+        searchSessionRef.current = { remote, signal: controller.signal };
+        setResults(normalizeProgressSearchResults(items));
+        setHasMore(remote.endpoints.length > 0);
       } catch (searchError) {
         if (searchError?.name !== "AbortError") {
           setResults([]);
-          setError(searchError?.message || "No se pudieron buscar títulos");
+          setError("No se pudieron buscar títulos");
         }
       } finally {
         if (!controller.signal.aborted) setSearching(false);
@@ -1730,6 +1753,37 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
       controller.abort();
     };
   }, [query]);
+
+  const loadMore = async () => {
+    const session = searchSessionRef.current;
+    if (!session || loadingMore) return;
+    setError("");
+    setLoadingMore(true);
+    try {
+      const known = new Set(results.map(searchResultKey));
+      let fresh = [];
+      // Una página puede no traer nada nuevo: se sigue, con un tope de rondas.
+      for (
+        let round = 0;
+        round < 3 && fresh.length === 0 && session.remote.endpoints.length > 0;
+        round += 1
+      ) {
+        const batch = await fetchNextSearchBatch(session.remote, session.signal);
+        fresh = normalizeProgressSearchResults(batch).filter(
+          (item) => !known.has(searchResultKey(item)),
+        );
+      }
+      if (searchSessionRef.current !== session) return;
+      setResults((prev) => [...prev, ...fresh]);
+      setHasMore(session.remote.endpoints.length > 0);
+    } catch {
+      if (searchSessionRef.current === session) {
+        setError("No se pudieron cargar más resultados");
+      }
+    } finally {
+      if (searchSessionRef.current === session) setLoadingMore(false);
+    }
+  };
 
   const handleSelect = (item) => {
     const key = `${item.media_type}:${item.id}`;
@@ -1865,7 +1919,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Título de la película o serie..."
               autoComplete="off"
-              className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-10 pr-11 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-white/20 focus:bg-black/60"
+              className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-10 pr-11 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-white/20 focus:bg-black/60 [&::-webkit-search-cancel-button]:appearance-none"
             />
             {searching ? (
               <Loader2
@@ -2013,6 +2067,23 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
                 );
               })}
             </ul>
+          )}
+
+          {hasMore && !searching && (
+            <button
+              type="button"
+              onClick={loadMore}
+              disabled={loadingMore || Boolean(addingKey)}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.02] py-3 text-sm font-semibold text-zinc-300 transition hover:bg-white/[0.06] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:opacity-60"
+            >
+              {loadingMore && (
+                <Loader2
+                  className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                  aria-hidden="true"
+                />
+              )}
+              Más resultados
+            </button>
           )}
           </>
           )}

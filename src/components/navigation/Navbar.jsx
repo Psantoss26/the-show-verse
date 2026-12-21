@@ -87,28 +87,20 @@ import MobileOptionsSheet, {
   SheetOptionGroup,
 } from "@/components/ui/MobileOptionsSheet";
 import { useAppPullToRefreshLock } from "@/lib/android/appBridge";
-import { fuzzySimilarity, tokenFuzzyMatches } from "@/lib/search/fuzzy";
 import {
-  isEmptySearchResult,
-  isWeakSearchResultSet,
-  searchReachScore,
-  withoutEmptySearchResults,
-} from "@/lib/search/ranking";
+  fetchNextSearchBatch,
+  searchResultKey,
+  searchTmdb,
+} from "@/lib/search/tmdbSearch";
 import {
   addSearchHistory,
   clearSearchHistory,
   readSearchHistory,
   removeSearchHistory,
 } from "@/lib/search/history";
-import {
-  getPrimarySearchTitle,
-  getTitleCandidates,
-  normalizeSearchText,
-} from "@/lib/search/titleMatching";
+import { getPrimarySearchTitle } from "@/lib/search/titleMatching";
 import { getMobileBottomNavItems, hidesAppNavigation, showsDesktopSideNav } from "@/lib/ui/mobileBottomNav";
 
-// Búsqueda tolerante a erratas: por debajo de esta longitud de consulta el fuzzy
-// es ruido (todo "se parece"), así que se mantiene el comportamiento por substring.
 // Destinos del desplegable del PERFIL. Siguen el mismo orden que el subconjunto
 // equivalente del menú móvil/tablet; las recomendaciones y la IA quedan al final
 // como un bloque separado.
@@ -162,42 +154,9 @@ const MOBILE_BOTTOM_NAV_ACTIVE_ICON_CLASSES = {
   watchlist: "fill-sky-400 text-sky-300",
 };
 
-const FUZZY_MIN_QUERY_LEN = 4;
-// Similitud mínima [0,1] para dar puntos fuzzy (~1-2 letras de diferencia).
-const FUZZY_MIN_SIMILARITY = 0.7;
-// Prefix-fallback: TMDB NO tolera erratas, pero SÍ busca por prefijo. Si una
-// consulta (≥ esta longitud) no devuelve nada, se reintenta con un prefijo
-// recortado (la errata suele ir al final) y el fuzzy re-rankea el resultado real.
-const SEARCH_FALLBACK_MIN_LEN = 5;
 // Resultados por página del desplegable. Las flechas del pie recorren las
 // siguientes páginas y, al agotar lo ya cargado, piden más a TMDb.
 const SEARCH_RESULTS_PAGE_SIZE = 8;
-// Páginas de TMDb que la búsqueda inicial ya trae de cada endpoint; la carga
-// incremental continúa a partir de la siguiente.
-// Solo la primera página de cada tipo al escribir: TMDb ya ordena por
-// relevancia y popularidad, así que lo representativo llega en ella. Antes se
-// pedía también la 2 y `/search/multi` (16 peticiones por búsqueda, ahora 8);
-// el resto llega con «Más resultados».
-const SEARCH_INITIAL_TMDB_PAGES = {
-  "/search/movie": 1,
-  "/search/tv": 1,
-  "/search/person": 1,
-  "/search/collection": 1,
-};
-// Endpoints que se siguen paginando para cada filtro. `/search/multi` no hace
-// falta: sus resultados ya salen de los tres primeros.
-const SEARCH_MORE_ENDPOINTS = {
-  all: ["/search/movie", "/search/tv", "/search/person"],
-  movies: ["/search/movie"],
-  series: ["/search/tv"],
-  people: ["/search/person"],
-  collections: ["/search/collection"],
-  users: [],
-};
-// Relevancia mínima de título (fuzzy) para conservar un candidato del fallback,
-// y así no colar ruido del prefijo corto (que puede devolver cientos de títulos).
-const FALLBACK_TITLE_MIN_SIMILARITY = 0.6;
-const SEARCH_LANGUAGES = ["es-ES", "en-US"];
 const SEARCH_FILTER_OPTIONS = [
   {
     id: "all",
@@ -256,10 +215,6 @@ const PROFILE_TRIGGER_SHELL =
 const PROFILE_TRIGGER_CHEVRON =
   "h-[18px] w-[18px] shrink-0 text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)]";
 
-function isActorOrDirector(item) {
-  return ["Acting", "Directing"].includes(item?.known_for_department);
-}
-
 function normalizeUserSearchResult(user) {
   if (!user?.username) return null;
   return {
@@ -270,107 +225,6 @@ function normalizeUserSearchResult(user) {
   };
 }
 
-function scoreSearchResult(item, normalizedQuery) {
-  const titles = getTitleCandidates(item);
-  if (!titles.length || !normalizedQuery) return 0;
-
-  const queryTokens = normalizedQuery.split(" ").filter(Boolean);
-  let bestTitleScore = 0;
-
-  for (const candidate of titles) {
-    const title = normalizeSearchText(candidate);
-    if (!title) continue;
-
-    let titleScore = 0;
-    if (title === normalizedQuery) titleScore += 10000;
-    else if (title.startsWith(normalizedQuery)) titleScore += 7000;
-    // Palabra entera dentro del título («nolan» en «christopher nolan») vale
-    // casi como empezar por ella; un trozo suelto de palabra, menos.
-    else if (` ${title} `.includes(` ${normalizedQuery} `)) titleScore += 6500;
-    else if (title.includes(normalizedQuery)) titleScore += 5000;
-    else if (normalizedQuery.length >= FUZZY_MIN_QUERY_LEN) {
-      // Sin coincidencia por substring: puntuación tolerante a erratas para que
-      // un título en cualquiera de los dos idiomas siga apareciendo arriba.
-      const sim = fuzzySimilarity(normalizedQuery, title);
-      if (sim >= FUZZY_MIN_SIMILARITY) titleScore += sim * 5000;
-    }
-
-    const titleTokens = title.split(" ").filter(Boolean);
-    const matchedTokens = queryTokens.filter((token) =>
-      token.length >= FUZZY_MIN_QUERY_LEN
-        ? tokenFuzzyMatches(token, titleTokens)
-        : title.includes(token),
-    );
-    if (queryTokens.length) {
-      titleScore += (matchedTokens.length / queryTokens.length) * 3000;
-    }
-
-    bestTitleScore = Math.max(bestTitleScore, titleScore);
-  }
-
-  // Votos y popularidad (ver `searchReachScore`): sin ellos, la coincidencia
-  // exacta de un título vacío ganaba a uno conocido que empieza por la consulta.
-  return bestTitleScore + searchReachScore(item);
-}
-
-function normalizeSearchResult(item, fallbackMediaType = null) {
-  if (!item?.id) return null;
-  const mediaType = item.media_type || fallbackMediaType;
-  if (!["movie", "tv", "person"].includes(mediaType)) return null;
-  return { ...item, media_type: mediaType };
-}
-
-function addLocalizedSearchTitles(item) {
-  if (!item?._search_language) return item;
-  const lang = item._search_language.startsWith("en")
-    ? "en"
-    : item._search_language.startsWith("es")
-      ? "es"
-      : "";
-  if (!lang) return item;
-  return {
-    ...item,
-    [`title_${lang}`]: item.title || item[`title_${lang}`],
-    [`name_${lang}`]: item.name || item[`name_${lang}`],
-  };
-}
-
-function dedupeSearchResults(results) {
-  const seen = new Set();
-  const byKey = new Map();
-  const out = [];
-  for (const item of results) {
-    const normalized = addLocalizedSearchTitles(normalizeSearchResult(item));
-    if (!normalized) continue;
-    const key = `${normalized.media_type}:${normalized.id}`;
-    if (seen.has(key)) {
-      const existing = byKey.get(key);
-      for (const field of [
-        "title_es",
-        "name_es",
-        "title_en",
-        "name_en",
-        "original_title",
-        "original_name",
-      ]) {
-        if (!existing[field] && normalized[field]) {
-          existing[field] = normalized[field];
-        }
-      }
-      continue;
-    }
-    seen.add(key);
-    byKey.set(key, normalized);
-    out.push(normalized);
-  }
-  return out;
-}
-
-/**
- * Una página de un endpoint de búsqueda de TMDb en todos los idiomas de
- * búsqueda. Cada resultado lleva `_search_language` para el emparejado de
- * títulos, igual que en la búsqueda inicial.
- */
 // Portada de un resultado del desplegable (la misma URL que pinta la fila).
 // Sin portada no hay URL: la fila pinta un hueco del mismo tamaño (antes pedía
 // `/default-poster.png`, que no existe; la imagen rota medía 0 px y la fila
@@ -397,43 +251,6 @@ function preloadSearchPosters(items) {
     Promise.all(loads),
     new Promise((resolve) => setTimeout(resolve, SEARCH_PAGE_PRELOAD_MAX_MS)),
   ]);
-}
-
-async function fetchTmdbSearchPage(path, query, page, signal) {
-  const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-  const payloads = await Promise.all(
-    SEARCH_LANGUAGES.map(async (language) => {
-      const params = new URLSearchParams({
-        api_key: apiKey || "",
-        language,
-        query,
-        page: String(page),
-        include_adult: "false",
-      });
-      const res = await fetch(
-        `https://api.themoviedb.org/3${path}?${params.toString()}`,
-        { signal },
-      );
-      if (!res.ok) return { language, payload: { results: [] } };
-      return { language, payload: await res.json() };
-    }),
-  );
-  return {
-    totalPages: Math.max(
-      0,
-      ...payloads.map(({ payload }) => Number(payload?.total_pages) || 0),
-    ),
-    items: payloads.flatMap(({ language, payload }) =>
-      (payload?.results || []).map((item) => ({
-        ...item,
-        _search_language: language,
-      })),
-    ),
-  };
-}
-
-function searchResultKey(item) {
-  return `${item?.media_type}:${item?.id}`;
 }
 
 /* ====================================================================
@@ -824,9 +641,7 @@ function SearchBar({
 
     setIsSearching(true);
     setCompletedSearch(null);
-    const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
     const trimmedQuery = query.trim();
-    const normalizedQuery = normalizeSearchText(trimmedQuery);
     const controller = new AbortController();
 
     const searchTimer = setTimeout(async () => {
@@ -863,206 +678,18 @@ function SearchBar({
           return;
         }
 
-        // Motor de fetch+ensamblado, reutilizable para la consulta original y para
-        // el prefijo del fallback. El scoring es SIEMPRE contra la consulta original
-        // normalizada, así el fuzzy elige el título correcto aunque hayamos buscado
-        // por prefijo.
-        const fetchAndAssemble = async (searchQuery) => {
-          const buildSearchUrl = (path, page = 1, language = "es-ES") => {
-            const params = new URLSearchParams({
-              api_key: apiKey || "",
-              language,
-              query: searchQuery,
-              page: String(page),
-              include_adult: "false",
-            });
-            return `https://api.themoviedb.org/3${path}?${params.toString()}`;
-          };
-
-          const fetchJson = async (path, page = 1, language = "es-ES") => {
-            const res = await fetch(buildSearchUrl(path, page, language), {
-              signal: controller.signal,
-            });
-            if (!res.ok) return { results: [] };
-            return res.json();
-          };
-
-          const totalPages = {};
-          const fetchResults = async (path, page = 1) => {
-            const payloads = await Promise.all(
-              SEARCH_LANGUAGES.map((language) =>
-                fetchJson(path, page, language).then((payload) => ({
-                  language,
-                  payload,
-                })),
-              ),
-            );
-            if (page === 1) {
-              totalPages[path] = Math.max(
-                0,
-                ...payloads.map(
-                  ({ payload }) => Number(payload?.total_pages) || 0,
-                ),
-              );
-            }
-            return payloads.flatMap(({ language, payload }) =>
-              (payload.results || []).map((item) => ({
-                ...item,
-                _search_language: language,
-              })),
-            );
-          };
-
-          const [movieRaw, tvRaw, personRaw, collRaw] = await Promise.all([
-            ["all", "movies"].includes(activeFilter)
-              ? fetchResults("/search/movie")
-              : Promise.resolve([]),
-            ["all", "series"].includes(activeFilter)
-              ? fetchResults("/search/tv")
-              : Promise.resolve([]),
-            ["all", "people"].includes(activeFilter)
-              ? fetchResults("/search/person")
-              : Promise.resolve([]),
-            ["all", "collections"].includes(activeFilter)
-              ? fetchResults("/search/collection")
-              : Promise.resolve([]),
-          ]);
-
-          const movieResults = movieRaw
-            .map((item) => normalizeSearchResult(item, "movie"))
-            .filter(Boolean);
-          const tvResults = tvRaw
-            .map((item) => normalizeSearchResult(item, "tv"))
-            .filter(Boolean);
-          const personResults = personRaw
-            .map((item) => normalizeSearchResult(item, "person"))
-            .filter(Boolean);
-
-          const items = withoutEmptySearchResults(
-            dedupeSearchResults([
-              ...movieResults,
-              ...tvResults,
-              ...personResults,
-            ]),
-          ).sort(
-            (a, b) =>
-              scoreSearchResult(b, normalizedQuery) -
-                scoreSearchResult(a, normalizedQuery) ||
-              (b.popularity || 0) - (a.popularity || 0),
-          );
-
-          const seenCollections = new Set();
-          const collResults = collRaw
-            .filter((collection) => {
-              if (!collection?.id || seenCollections.has(collection.id)) {
-                return false;
-              }
-              seenCollections.add(collection.id);
-              return true;
-            })
-            .map((collection) => ({
-              ...collection,
-              media_type: "collection",
-              title: collection.name,
-            }));
-
-          return { items, collResults, totalPages };
-        };
-
         const userResultsPromise =
           activeFilter === "all" ? fetchUserResults() : Promise.resolve([]);
-        let { items, collResults, totalPages } =
-          await fetchAndAssemble(trimmedQuery);
-        let usedPrefixFallback = false;
-        if (activeFilter === "people") {
-          items = items.filter(isActorOrDirector);
-        }
-
-        // Sin resultados y consulta con cuerpo: TMDB no tolera erratas pero SÍ busca
-        // por prefijo. Reintentamos con un prefijo recortado (la errata suele ir al
-        // final) y conservamos solo candidatos con relevancia fuzzy real respecto a
-        // la consulta ORIGINAL (para no colar el ruido de un prefijo corto).
-        //
-        // También cuando lo que hay es todo desconocido (ningún título con
-        // votos de verdad): con «interstelar» TMDb solo daba dos títulos
-        // vacíos de nombre parecido y nunca se buscaba «Interstellar». En ese
-        // caso lo del prefijo se SUMA a lo que había, y el orden decide.
-        const weakResults = items.length > 0 && isWeakSearchResultSet(items);
-        if (
-          activeFilter !== "collections" &&
-          (items.length === 0 || weakResults) &&
-          normalizedQuery.length >= SEARCH_FALLBACK_MIN_LEN
-        ) {
-          const prefix = trimmedQuery
-            .slice(0, Math.max(4, trimmedQuery.length - 2))
-            .trim();
-          if (prefix.length >= 4 && prefix !== trimmedQuery) {
-            const alt = await fetchAndAssemble(prefix);
-            const isRelevant = (it) => {
-              const titles = getTitleCandidates(it)
-                .map((title) => normalizeSearchText(title))
-                .filter(Boolean);
-              return titles.some((title) => {
-                if (
-                  title.includes(normalizedQuery) ||
-                  title.startsWith(normalizedQuery)
-                ) {
-                  return true;
-                }
-                if (
-                  fuzzySimilarity(normalizedQuery, title) >=
-                  FALLBACK_TITLE_MIN_SIMILARITY
-                ) {
-                  return true;
-                }
-                const titleTokens = title.split(" ").filter(Boolean);
-                return normalizedQuery
-                  .split(" ")
-                  .filter((tok) => tok.length >= FUZZY_MIN_QUERY_LEN)
-                  .some((tok) => tokenFuzzyMatches(tok, titleTokens));
-              });
-            };
-            const filtered = alt.items
-              .filter(isRelevant)
-              .filter(
-                (item) =>
-                  activeFilter !== "people" || isActorOrDirector(item),
-              );
-            if (filtered.length) {
-              if (weakResults) {
-                items = dedupeSearchResults([...items, ...filtered]).sort(
-                  (a, b) =>
-                    scoreSearchResult(b, normalizedQuery) -
-                    scoreSearchResult(a, normalizedQuery),
-                );
-              } else {
-                items = filtered;
-                collResults = alt.collResults;
-              }
-              usedPrefixFallback = true;
-            }
-          }
-        }
-
-        const sortedCollections = collResults
-          .slice()
-          .sort(
-            (a, b) =>
-              scoreSearchResult(b, normalizedQuery) -
-              scoreSearchResult(a, normalizedQuery),
-          );
+        const { items, collections: sortedCollections, remote } =
+          await searchTmdb({
+            query: trimmedQuery,
+            filter: activeFilter,
+            signal: controller.signal,
+          });
         const userResults = await userResultsPromise;
 
-        let nextResults =
-          activeFilter === "all"
-            ? items.filter(
-                (item) =>
-                  item.media_type !== "person" || isActorOrDirector(item),
-              )
-            : items;
-        if (activeFilter === "people") {
-          nextResults = items.filter(isActorOrDirector);
-        } else if (activeFilter === "collections") {
+        let nextResults = items;
+        if (activeFilter === "collections") {
           nextResults = sortedCollections;
         } else if (activeFilter === "all" && userResults.length > 0) {
           const TOP_MULTI = 3;
@@ -1078,26 +705,8 @@ function SearchBar({
         pendingCollectionRef.current =
           activeFilter === "all" ? sortedCollections[0] || null : null;
 
-        // Qué endpoints admiten más páginas. Con el fallback por prefijo no se
-        // sigue paginando: sus resultados se filtran por parecido con la
-        // consulta original y las páginas siguientes serían casi todo ruido.
-        const moreEndpoints = usedPrefixFallback
-          ? []
-          : (SEARCH_MORE_ENDPOINTS[activeFilter] || [])
-              .map((path) => ({
-                path,
-                nextPage: (SEARCH_INITIAL_TMDB_PAGES[path] || 1) + 1,
-                totalPages: totalPages[path] || 0,
-              }))
-              .filter((endpoint) => endpoint.nextPage <= endpoint.totalPages);
-        remoteSearchRef.current = {
-          key: `${activeFilter}|${trimmedQuery}`,
-          query: trimmedQuery,
-          normalizedQuery,
-          filter: activeFilter,
-          endpoints: moreEndpoints,
-        };
-        setRemoteHasMore(moreEndpoints.length > 0);
+        remoteSearchRef.current = remote;
+        setRemoteHasMore(remote.endpoints.length > 0);
 
         setResults(nextResults);
         setShowDropdown(true);
@@ -1156,70 +765,8 @@ function SearchBar({
     setLoadingMore(true);
     try {
       for (let round = 0; round < 3 && remote.endpoints.length > 0; round += 1) {
-        const pages = await Promise.all(
-          remote.endpoints.map(async (endpoint) => ({
-            endpoint,
-            page: await fetchTmdbSearchPage(
-              endpoint.path,
-              remote.query,
-              endpoint.nextPage,
-              controller.signal,
-            ),
-          })),
-        );
+        const batch = await fetchNextSearchBatch(remote, controller.signal);
         if (!isCurrent()) return 0;
-
-        const media = [];
-        const collections = [];
-        for (const { endpoint, page } of pages) {
-          if (endpoint.path === "/search/collection") {
-            collections.push(
-              ...page.items.map((collection) => ({
-                ...collection,
-                media_type: "collection",
-                title: collection.name,
-              })),
-            );
-          } else {
-            const fallbackType =
-              endpoint.path === "/search/movie"
-                ? "movie"
-                : endpoint.path === "/search/tv"
-                  ? "tv"
-                  : "person";
-            media.push(
-              ...page.items
-                .map((item) => normalizeSearchResult(item, fallbackType))
-                .filter(Boolean),
-            );
-          }
-          endpoint.nextPage += 1;
-          if (page.totalPages) endpoint.totalPages = page.totalPages;
-        }
-        remote.endpoints = remote.endpoints.filter(
-          (endpoint) => endpoint.nextPage <= endpoint.totalPages,
-        );
-
-        const seenCollections = new Set();
-        const batch = [
-          ...dedupeSearchResults(media).filter(
-            (item) =>
-              !isEmptySearchResult(item) &&
-              (item.media_type !== "person" || isActorOrDirector(item)),
-          ),
-          ...collections.filter((collection) => {
-            if (!collection?.id || seenCollections.has(collection.id)) {
-              return false;
-            }
-            seenCollections.add(collection.id);
-            return true;
-          }),
-        ].sort(
-          (a, b) =>
-            scoreSearchResult(b, remote.normalizedQuery) -
-              scoreSearchResult(a, remote.normalizedQuery) ||
-            (b.popularity || 0) - (a.popularity || 0),
-        );
 
         const known = new Set(resultsRef.current.map(searchResultKey));
         const fresh = batch.filter((item) => !known.has(searchResultKey(item)));

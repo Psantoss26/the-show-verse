@@ -7,6 +7,7 @@ import {
   optimisticPlayIso,
   pickMutationHistoryId,
   traktStateAfterToggle,
+  traktStateWithCompletedProgress,
   traktStateWithPlay,
   traktStateWithUpdatedPlay,
   traktStateWithoutPlay,
@@ -95,4 +96,17 @@ test("borrar visionado: fuera del historial; el último deja la ficha sin ver", 
   assert.equal(none.watched, false);
   assert.equal(none.plays, 0);
   assert.equal(none.lastWatchedAt, null);
+});
+
+test("completar «Continuar viendo»: suma el visionado que devuelve el servidor", () => {
+  const item = { id: "nuevo", watchedAt: "2026-12-01T20:00:00.000Z" };
+  const next = traktStateWithCompletedProgress(prev, item);
+  assert.equal(next.watched, true);
+  assert.equal(next.plays, 3);
+  assert.equal(next.history[0].id, "nuevo");
+  assert.equal(next.lastWatchedAt, item.watchedAt);
+
+  const first = traktStateWithCompletedProgress({ plays: 0, history: [] }, item);
+  assert.equal(first.watched, true);
+  assert.equal(first.plays, 1);
 });

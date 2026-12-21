@@ -2,6 +2,8 @@
 // streaming por la extensión del navegador y la app Android). Alimenta la fila
 // "Continuar viendo" junto con el progreso de Trakt.
 
+import { notifyContinueWatchingRemoved } from "../userLists/optimisticListCache.js";
+
 /**
  * Devuelve el contenido en curso del usuario (películas y episodios) tal cual lo
  * expone el backend: filas de watch_progress. Nunca lanza (devuelve [] si falla).
@@ -45,7 +47,7 @@ export async function getLocalInProgress({ throwOnError = false } = {}) {
 export const CONTINUE_WATCHING_CACHE_KEY = "showverse:continue-watching:page:v2";
 
 /** Quita una entrada (por id de watch_progress) de la caché de "Continuar viendo". */
-export function forgetContinueWatchingEntry(progressId) {
+function forgetContinueWatchingEntry(progressId) {
   if (typeof window === "undefined" || !progressId) return;
   try {
     const raw = window.localStorage.getItem(CONTINUE_WATCHING_CACHE_KEY);
@@ -61,6 +63,15 @@ export function forgetContinueWatchingEntry(progressId) {
   } catch {
     /* modo privado / cuota */
   }
+}
+
+// La entrada ya no está en el servidor: fuera de la caché y de la página
+// "Continuar viendo" si está montada, se quite desde donde se quite (la propia
+// página, el modal de visionados o el de episodios, también dentro de una ficha
+// embebida: EmbeddedDetailsBridge reenvía el aviso).
+function progressEntryRemoved(progressId) {
+  forgetContinueWatchingEntry(progressId);
+  notifyContinueWatchingRemoved(progressId);
 }
 
 /**
@@ -83,6 +94,7 @@ export async function dismissLocalProgress(id) {
       method: "DELETE",
       credentials: "include",
     });
+    if (res.ok) progressEntryRemoved(id);
     return res.ok;
   } catch {
     return false;
@@ -101,6 +113,7 @@ export async function completeLocalProgress(id) {
       credentials: "include",
     });
     if (!res.ok) return null;
+    progressEntryRemoved(id);
     const json = await res.json().catch(() => null);
     return json?.item || null;
   } catch {

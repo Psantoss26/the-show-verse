@@ -52,6 +52,7 @@ import DetailsScoreboardPanel, {
   ScoreboardPillRow,
 } from "@/components/details/DetailsScoreboardPanel";
 import { ActionShareButton, ScoreboardTile } from "@/components/details/DetailHeaderBits";
+import { traktStateWithCompletedProgress } from "@/lib/details/traktHistoryMutations";
 import { buildShareCardPayload } from "@/lib/details/shareCard";
 import EpisodeCard from "@/components/details/EpisodeCard";
 import ExternalLinksModal from "@/components/details/ExternalLinksModal";
@@ -1346,6 +1347,14 @@ export default function EpisodeDetailsClient({
     async (event) => {
       setInProgressPct(null);
       if (event?.type !== "completed") return;
+      // El botón enseña ya el visionado nuevo. Se descarta la consulta de vistos
+      // que hubiera en vuelo: es anterior y lo volvería a dejar sin ver.
+      traktRequestIdRef.current += 1;
+      setTrakt((prev) => ({ ...prev, loading: false, watched: true }));
+      setEpisodePlays((prev) => {
+        const next = traktStateWithCompletedProgress(prev, event.historyItem);
+        return { plays: next.plays, history: next.history, lastWatchedAt: next.lastWatchedAt };
+      });
       try {
         const json = await traktGetEpisodePlays({
           tmdbId: Number(showId),

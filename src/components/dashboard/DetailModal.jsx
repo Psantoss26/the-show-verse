@@ -241,6 +241,7 @@ import { useCardArtworkState } from "@/lib/hooks/useOwnCardPoster";
 import { PEEK_OVER_PAGE_Z } from "@/lib/ui/pageModal";
 import { CRISP_ZOOM_FILL_STYLE } from "@/lib/ui/crispZoom";
 import { useContinueWatchingPercent } from "@/hooks/useContinueWatchingPercent";
+import { traktStateWithCompletedProgress } from "@/lib/details/traktHistoryMutations";
 
 function normalizeUrl(url) {
   if (!url) return null;
@@ -640,7 +641,7 @@ export default function DetailModal({
   const showFollowingActivity = hasFollowingActivity(followingActivity);
   // «Continuar viendo»: película o episodio a medias → el botón de visionado
   // pasa a «en curso» (reloj de arena ámbar con el %), como en sus fichas.
-  const continueWatchingPct = useContinueWatchingPercent({
+  const [continueWatchingPct, clearContinueWatchingPct] = useContinueWatchingPercent({
     enabled: !!session && (isEpisode || mediaType === "movie"),
     tmdbId: isEpisode ? (item?.showId ?? item?.id) : item?.id,
     mediaType: isEpisode ? "tv" : mediaType,
@@ -1465,6 +1466,18 @@ export default function DetailModal({
       plays: nextPlays,
     }));
     return plays;
+  };
+
+  // La entrada de «Continuar viendo» se gestionó desde el modal de historial:
+  // el botón deja «en curso» y, si se dio por vista, enseña ya el visionado
+  // nuevo sin esperar a la recarga, que lo confirma después.
+  const handleEpisodeProgressChange = (event) => {
+    clearContinueWatchingPct();
+    if (event?.type !== "completed") return;
+    const next = traktStateWithCompletedProgress(episodePlays, event.historyItem);
+    setEpisodePlays({ plays: next.plays, history: next.history });
+    setEpWatch((s) => ({ ...s, watched: true, plays: next.plays }));
+    void refreshEpisodePlays().catch(() => {});
   };
 
   const openEpisodePlays = async () => {
@@ -2310,10 +2323,11 @@ export default function DetailModal({
     setUserRating(rating);
   };
 
-  const refreshTraktStatus = async (force = false) => {
+  // `silent`: sin spinner, cuando el botón ya enseña el cambio y solo se confirma.
+  const refreshTraktStatus = async (force = false, { silent = false } = {}) => {
     if (!item) return;
     try {
-      setTraktStatusLoading(true);
+      if (!silent) setTraktStatusLoading(true);
       const st = await traktGetItemStatus({
         type: traktType,
         tmdbId: item.id,
@@ -2372,6 +2386,14 @@ export default function DetailModal({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item, traktType]);
+
+  // Igual que `handleEpisodeProgressChange`, para películas.
+  const handleMovieProgressChange = (event) => {
+    clearContinueWatchingPct();
+    if (event?.type !== "completed") return;
+    setTraktStatus((prev) => traktStateWithCompletedProgress(prev, event.historyItem));
+    void refreshTraktStatus(true, { silent: true });
+  };
 
   const openTraktWatched = (event) => {
     stopNestedModalOpeningEvent(event);
@@ -3612,9 +3634,7 @@ export default function DetailModal({
         // Su entrada de "Continuar viendo", si la hay; al darla por vista entra
         // en el historial y se refresca el estado.
         progressTarget={mediaType === "movie" && item?.id ? { tmdbId: Number(item.id), mediaType: "movie" } : null}
-        onProgressChange={(event) => {
-          if (event?.type === "completed") void refreshTraktStatus(true);
-        }}
+        onProgressChange={handleMovieProgressChange}
       />
 
       {/* Historial de visionados del episodio: el mismo gestor que usa
@@ -3641,9 +3661,7 @@ export default function DetailModal({
               }
             : null
         }
-        onProgressChange={(event) => {
-          if (event?.type === "completed") void refreshEpisodePlays().catch(() => {});
-        }}
+        onProgressChange={handleEpisodeProgressChange}
       />
 
       {/* Visto en Trakt (SERIES) — modal de EPISODIOS vistos: temporadas,

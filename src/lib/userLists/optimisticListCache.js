@@ -28,7 +28,7 @@ import {
   recordPendingListChange,
 } from "./pendingListAdditions.js";
 import { historyEntryMatchesTarget } from "./historyCacheSnapshot.js";
-import { setLocalStorageItem } from "@/lib/storage/localStorageBudget";
+import { setLocalStorageItem } from "../storage/localStorageBudget.js";
 
 function recordProfilePending(
   listType,
@@ -221,6 +221,11 @@ function emitListChanged(listTypes, detail) {
   } catch {
     // Un fallo al notificar nunca debe romper la mutación.
   }
+}
+
+/** Una entrada de «Continuar viendo» (id de watch_progress) deja la lista. */
+export function notifyContinueWatchingRemoved(progressId) {
+  emitListChanged(["continue-watching"], { added: false, progressId: String(progressId) });
 }
 
 // ── API pública ───────────────────────────────────────────────────────────────
