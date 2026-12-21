@@ -136,7 +136,6 @@ const FRAME_QUIET = "text-xs font-semibold text-zinc-400";
 
 function FrameBody({ frame, media, onProfileClick }) {
   const [revealed, setRevealed] = useState(false);
-  useEffect(() => setRevealed(false), [frame.key]);
 
   if (frame.type === "for-you") {
     const { item } = frame;
@@ -735,9 +734,10 @@ export default function TodayStoryViewer({
           </StoryEnter>
           </div>
           <div data-story-part="body" className="h-[126px] shrink-0 overflow-hidden">
-            <StoryEnter key={frame.key} dir={dir} enterClass="sv-story-body">
-              <FrameBody frame={frame} media={media} onProfileClick={onLinkClick} />
-            </StoryEnter>
+            {/* Sin animación de entrada (antes fundido + desplazamiento): al
+                cambiar de título el recuadro quedaba en blanco un instante y
+                parpadeaba. `key` reinicia el estado de la reseña sin parpadeo. */}
+            <FrameBody key={frame.key} frame={frame} media={media} onProfileClick={onLinkClick} />
           </div>
         </div>
       </div>
