@@ -80,22 +80,20 @@ function canAnimate(el) {
 // superior. El panel nace y vuelve bajo el botón (su borde superior no se
 // mueve) en vez de encogerse hasta el centro del botón, encima de la barra.
 //
-// `exitOrigin(openedEl)`: elige al cerrar a qué elemento vuelve el panel (null:
-// a ninguno). Para visores que cambian de contenido mientras están abiertos
-// (historias: vuelven al aro de la historia que se ve, no al que se pulsó).
+// `buildMotion`: otro plan de movimiento con la misma forma que el de
+// `buildModalMotion` (visor de historias: buildStoryMotion). Puede llevar
+// `parts`, piezas de dentro del panel con su propia animación de entrada
+// (`{ selector, keyframes, options }`). Tiene que ser una función estable.
 //
 // Si al cerrar el panel o el fondo llevan `transform`/`opacity` en línea (un
 // arrastre que sigue al dedo), la salida parte de ahí y no salta al reposo.
-export default function useActionModalMotion(open, { anchor = "center", exitOrigin = null } = {}) {
+export default function useActionModalMotion(open, { anchor = "center", buildMotion = buildModalMotion } = {}) {
   const [present, setPresent] = useState(!!open);
   const panelRef = useRef(null);
   const backdropRef = useRef(null);
   const originElRef = useRef(null);
   const runningRef = useRef([]);
-  const exitOriginRef = useRef(exitOrigin);
-  useLayoutEffect(() => {
-    exitOriginRef.current = exitOrigin;
-  });
+  const partsRef = useRef([]);
 
   // Estado derivado: al abrir se monta en el mismo render (sin esperar a un
   // efecto), para que el efecto de abajo ya encuentre el panel en el DOM.
@@ -121,11 +119,20 @@ export default function useActionModalMotion(open, { anchor = "center", exitOrig
     // interrumpe reabriendo): la nueva animación parte de ahí, sin saltos.
     const currentTransform =
       panel && runningRef.current.length ? getComputedStyle(panel).transform : null;
+    // Lo mismo con la opacidad al reabrir a mitad de una salida.
+    const interrupted = open && runningRef.current.length > 0;
+    const currentOpacity = interrupted && panel ? Number(getComputedStyle(panel).opacity) : null;
+    const currentBackdropOpacity = interrupted && backdrop ? Number(getComputedStyle(backdrop).opacity) : null;
     for (const a of runningRef.current) a.cancel();
     runningRef.current = [];
+    // Las piezas a medio entrar siguen su curso si se cierra: van dentro del
+    // panel, que ya se marcha, y cortarlas daría un salto.
+    if (open) {
+      for (const a of partsRef.current) a.cancel();
+      partsRef.current = [];
+    }
 
     if (open) originElRef.current = recentOriginElement() ?? originElRef.current;
-    else if (exitOriginRef.current) originElRef.current = exitOriginRef.current(originElRef.current) ?? null;
 
     // Posición dejada en línea por un arrastre (p. ej. deslizar para cerrar).
     const inlineTransform = !open ? panel?.style.transform || null : null;
@@ -148,13 +155,14 @@ export default function useActionModalMotion(open, { anchor = "center", exitOrig
     // vez desde el botón.
     if (open && isScreenReveal()) return undefined;
 
-    const plan = buildModalMotion({
+    const plan = buildMotion({
       phase: open ? "enter" : "exit",
       panelRect: rectOf(panel),
       originRect: rectOf(originElRef.current),
       viewport: { width: window.innerWidth, height: window.innerHeight },
       reducedMotion: prefersReducedMotion(),
       anchor,
+      fromDrag: !!inlineTransform,
     });
 
     const anims = [];
@@ -165,13 +173,24 @@ export default function useActionModalMotion(open, { anchor = "center", exitOrig
       else if (inlineTransform) keyframes[0].transform = inlineTransform;
       anims.push(panel.animate(keyframes, plan.panel.options));
     }
-    if (plan.panelFade) anims.push(panel.animate(plan.panelFade.keyframes, plan.panelFade.options));
+    if (plan.panelFade) {
+      const keyframes = plan.panelFade.keyframes.map((k) => ({ ...k }));
+      if (currentOpacity !== null) keyframes[0].opacity = currentOpacity;
+      anims.push(panel.animate(keyframes, plan.panelFade.options));
+    }
     if (plan.backdrop && canAnimate(backdrop)) {
       const keyframes = plan.backdrop.keyframes.map((k) => ({ ...k }));
       if (inlineOpacity !== null && inlineOpacity !== "") keyframes[0].opacity = Number(inlineOpacity);
+      else if (currentBackdropOpacity !== null) keyframes[0].opacity = currentBackdropOpacity;
       anims.push(backdrop.animate(keyframes, plan.backdrop.options));
     }
     runningRef.current = anims;
+    // Al reabrir a mitad de una salida las piezas ya están en su sitio.
+    const parts = interrupted ? [] : (plan.parts ?? []).flatMap(({ selector, keyframes, options }) =>
+      [...panel.querySelectorAll(selector)].map((el) => el.animate(keyframes, options)),
+    );
+    if (parts.length) partsRef.current = parts;
+    const starting = [...anims, ...parts];
 
     // APK: el primer modal que se abre trae un primer fotograma lento (la GPU
     // compila programas y rasteriza el cristal y la lista por primera vez) y
@@ -179,11 +198,11 @@ export default function useActionModalMotion(open, { anchor = "center", exitOrig
     // camino. Se deja la animación en su primer fotograma y se arranca cuando
     // el panel ya se ha pintado, así dura y se ve igual la primera vez que la
     // décima.
-    if (open && anims.length && isAndroidApp()) {
-      for (const a of anims) a.pause();
+    if (open && starting.length && isAndroidApp()) {
+      for (const a of starting) a.pause();
       startAfterFirstPaint(() => {
         if (cancelled) return;
-        for (const a of anims) {
+        for (const a of starting) {
           a.currentTime = 0;
           a.play();
         }
@@ -219,8 +238,9 @@ export default function useActionModalMotion(open, { anchor = "center", exitOrig
   // Al desmontar el componente entero, nada sigue animando.
   useLayoutEffect(
     () => () => {
-      for (const a of runningRef.current) a.cancel();
+      for (const a of [...runningRef.current, ...partsRef.current]) a.cancel();
       runningRef.current = [];
+      partsRef.current = [];
     },
     [],
   );

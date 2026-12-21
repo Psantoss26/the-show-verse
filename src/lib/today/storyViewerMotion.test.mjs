@@ -3,28 +3,25 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
+  buildStoryMotion,
   DRAG_START_PX,
   dragDismissFrame,
   dragGestureKind,
-  pickStoryExitOrigin,
   shouldDismissDrag,
 } from "./storyViewerMotion.js";
 
-test("el arrastre hacia abajo baja y encoge el visor y apaga el fondo", () => {
+test("el arrastre hacia abajo baja el visor sin encogerlo y apaga el fondo", () => {
   const f = dragDismissFrame(200, 800);
   assert.equal(f.translateY, 200);
-  assert.ok(f.scale < 1 && f.scale >= 0.8);
   assert.ok(f.backdropOpacity < 1 && f.backdropOpacity >= 0);
-  assert.match(f.transform, /^translate3d\(0px, 200px, 0\) scale\(0\.\d+\)$/);
+  assert.match(f.transform, /^translate3d\(0px, 200px, 0\)$/);
 });
 
 test("hacia arriba no se mueve (resistencia) y nada pasa de sus topes", () => {
   const up = dragDismissFrame(-120, 800);
   assert.equal(up.translateY, 0);
-  assert.equal(up.scale, 1);
   assert.equal(up.backdropOpacity, 1);
   const far = dragDismissFrame(5000, 800);
-  assert.equal(far.scale, 0.8);
   assert.equal(far.backdropOpacity, 0);
 });
 
@@ -44,24 +41,45 @@ test("se cierra al pasar la distancia o con un tirón rápido; si no, vuelve", (
   assert.equal(shouldDismissDrag({ dy: 140, velocity: -0.8, viewportHeight: 800 }), false);
 });
 
-test("la salida vuelve a lo que se pulsó si sigue en la misma historia", () => {
-  const opened = { id: "card" };
-  const ring = { id: "ring" };
-  const find = (key) => (key === "b" ? ring : null);
-  assert.equal(pickStoryExitOrigin({ openedKey: "a", currentKey: "a", openedEl: opened, findRing: find }), opened);
-  // Otra historia: a su aro del carril, si lo hay; si no, sin origen.
-  assert.equal(pickStoryExitOrigin({ openedKey: "a", currentKey: "b", openedEl: opened, findRing: find }), ring);
-  assert.equal(pickStoryExitOrigin({ openedKey: "a", currentKey: "c", openedEl: opened, findRing: find }), null);
-  // Sin elemento pulsado (apertura sin toque), el aro de la historia actual.
-  assert.equal(pickStoryExitOrigin({ openedKey: "b", currentKey: "b", openedEl: null, findRing: find }), ring);
+const viewport = { width: 1000, height: 800 };
+const panelRect = { left: 300, top: 40, width: 400, height: 720 };
+
+test("la salida baja el visor entero fuera de la pantalla, sin encoger ni fundirse", () => {
+  const m = buildStoryMotion({ phase: "exit", panelRect, viewport });
+  const to = m.panel.keyframes.at(-1).transform;
+  assert.ok(Number(to.match(/, (\d+)px, 0\)$/)[1]) >= viewport.height - panelRect.top);
+  assert.doesNotMatch(JSON.stringify(m), /scale/);
+  assert.equal(m.panelFade, null);
+  assert.equal(m.panel.options.fill, "forwards");
+  assert.equal(m.backdrop.keyframes.at(-1).opacity, 0);
+  // Tras un arrastre arranca lanzada; desde parado, suave.
+  const drag = buildStoryMotion({ phase: "exit", panelRect, viewport, fromDrag: true });
+  assert.notEqual(drag.panel.options.easing, m.panel.options.easing);
 });
 
-test("el visor usa la entrada y salida compartidas y marca los aros", () => {
+test("la entrada sube el visor y trae sus piezas escalonadas", () => {
+  const m = buildStoryMotion({ phase: "enter", panelRect, viewport });
+  assert.match(m.panel.keyframes[0].transform, /^translate3d\(0px, 96px, 0\)$/);
+  assert.doesNotMatch(JSON.stringify(m), /scale/);
+  const delays = m.parts.map((p) => p.options.delay);
+  assert.deepEqual(delays, [...delays].sort((a, b) => a - b));
   const viewer = readFileSync(new URL("../../components/today/TodayStoryViewer.jsx", import.meta.url), "utf8");
-  assert.match(viewer, /useActionModalMotion\(open, \{ exitOrigin/);
+  for (const p of m.parts) assert.ok(viewer.includes(p.selector.slice(1, -1)), p.selector);
+});
+
+test("con movimiento reducido solo hay fundidos", () => {
+  for (const phase of ["enter", "exit"]) {
+    const m = buildStoryMotion({ phase, panelRect, viewport, reducedMotion: true });
+    assert.equal(m.panel, null);
+    assert.equal(m.parts, undefined);
+    assert.ok(m.panelFade && m.backdrop);
+  }
+});
+
+test("el visor usa su propio movimiento con el hook de los modales", () => {
+  const viewer = readFileSync(new URL("../../components/today/TodayStoryViewer.jsx", import.meta.url), "utf8");
+  assert.match(viewer, /useActionModalMotion\(open, \{ buildMotion: buildStoryMotion \}\)/);
   assert.match(viewer, /ref=\{panelRef\}/);
   assert.match(viewer, /ref=\{backdropRef\}/);
   assert.doesNotMatch(viewer, /if \(!open \|\| !group/);
-  const parts = readFileSync(new URL("../../components/today/TodayParts.jsx", import.meta.url), "utf8");
-  assert.match(parts, /data-story-ring=\{group\.key\}/);
 });

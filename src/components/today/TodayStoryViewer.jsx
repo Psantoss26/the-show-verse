@@ -17,13 +17,13 @@
 //     automático) lo nuevo entra desde el lado hacia el que se va: el cartel y
 //     los fondos si cambia el título, el pie si solo cambia el fotograma
 //     (`.sv-story-*` en globals.css). Al abrir no se anima.
-//   - ENTRADA Y SALIDA del visor: las de los modales de acción
-//     (useActionModalMotion). Nace de lo pulsado (aro, tarjeta, píldora «Hoy»)
-//     mientras el fondo negro se funde, y al cerrar vuelve a lo pulsado o al
-//     aro de la historia que se ve (storyViewerMotion.js). Deslizar hacia
-//     abajo sigue al dedo y, al soltar, cierra desde ahí o vuelve a su sitio.
+//   - ENTRADA Y SALIDA del visor (buildStoryMotion en storyViewerMotion.js,
+//     con el hook de los modales de acción): sube con el cartel, la cabecera y
+//     el pie escalonados, y al cerrar baja entero, sin encoger, hasta salir de
+//     la pantalla. Deslizar hacia abajo es esa misma salida con el dedo; al
+//     soltar, sigue desde ahí o vuelve a su sitio.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Eye, LayoutGrid, Pause, Play, Sparkles, X } from "lucide-react";
@@ -37,9 +37,9 @@ import { firstUnseenIndex } from "@/lib/today/seenStories";
 import { storySummaryLines } from "@/lib/today/stories";
 import { LIST_ROW_SURFACE } from "@/lib/ui/listRowSurface";
 import {
+  buildStoryMotion,
   dragDismissFrame,
   dragGestureKind,
-  pickStoryExitOrigin,
   shouldDismissDrag,
 } from "@/lib/today/storyViewerMotion";
 import { feedMarks } from "./TodayMarks";
@@ -112,21 +112,7 @@ const HOLD_MS = 220;
 const SWIPE_PX = 60;
 const SNAP_BACK_MS = 280;
 const SNAP_BACK_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
-const REST_TRANSFORM = "translate3d(0px, 0px, 0) scale(1)";
-
-// Lo que abre cada historia lleva `data-story-ring` con su clave: los aros
-// del carril (móvil) y las tarjetas del feed. Vale el primero que se vea.
-function findStoryRing(key) {
-  if (typeof document === "undefined") return null;
-  const escaped = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(key) : String(key).replace(/"/g, '\\"');
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  for (const el of document.querySelectorAll(`[data-story-ring="${escaped}"]`)) {
-    const r = el.getBoundingClientRect();
-    if (r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh) return el;
-  }
-  return null;
-}
+const REST_TRANSFORM = "translate3d(0px, 0px, 0)";
 
 const FOR_YOU_REASON = {
   new_episode: "Nuevo episodio",
@@ -260,28 +246,16 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
   const barRef = useRef(null);
   const elapsedRef = useRef(0);
   const pointerRef = useRef(null);
-  // Historia que se abrió y la que se ve: deciden a qué vuelve la salida.
-  const openedKeyRef = useRef(null);
-  const currentKeyRef = useRef(null);
 
-  const exitOrigin = useCallback(
-    (openedEl) =>
-      pickStoryExitOrigin({
-        openedKey: openedKeyRef.current,
-        currentKey: currentKeyRef.current,
-        openedEl,
-        findRing: findStoryRing,
-      }),
-    [],
-  );
-  const { present, closing, panelRef, backdropRef } = useActionModalMotion(open, { exitOrigin });
+  const { present, closing, panelRef, backdropRef } = useActionModalMotion(open, { buildMotion: buildStoryMotion });
 
   useModalGuard({ open, onClose });
 
   // Al abrir, se empieza por el primer fotograma sin ver del grupo elegido.
   useEffect(() => {
     if (startIndex == null) return;
-    openedKeyRef.current = groups[startIndex]?.key ?? null;
+    // Reabierto a mitad de un cierre arrastrando: ya no va levantado.
+    panelRef.current?.removeAttribute("data-lifted");
     setGroupIndex(startIndex);
     setFrameIndex(firstUnseenIndex(groups[startIndex], seen));
     setPaused(false);
@@ -292,9 +266,6 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
   // Durante la salida se sigue pintando la última historia vista.
   const group = present ? groups[groupIndex] : null;
   const frame = group?.frames[frameIndex] || null;
-  useLayoutEffect(() => {
-    currentKeyRef.current = group?.key ?? null;
-  }, [group]);
 
   const goGroup = useCallback(
     (delta) => {
@@ -402,7 +373,11 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
   // ahí) o vuelve a su sitio con un muelle corto.
   const applyDrag = (dy) => {
     const f = dragDismissFrame(dy, window.innerHeight);
-    if (panelRef.current) panelRef.current.style.transform = f.transform;
+    if (panelRef.current) {
+      panelRef.current.style.transform = f.transform;
+      // Levantada, la hoja enseña sus esquinas de arriba redondeadas (móvil).
+      panelRef.current.toggleAttribute("data-lifted", f.translateY > 0);
+    }
     if (backdropRef.current) backdropRef.current.style.opacity = String(f.backdropOpacity);
   };
 
@@ -414,10 +389,16 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     if (panel) panel.style.transform = "";
     if (backdrop) backdrop.style.opacity = "";
     if (fromTransform && typeof panel.animate === "function") {
-      panel.animate([{ transform: fromTransform }, { transform: REST_TRANSFORM }], {
+      const back = panel.animate([{ transform: fromTransform }, { transform: REST_TRANSFORM }], {
         duration: SNAP_BACK_MS,
         easing: SNAP_BACK_EASING,
       });
+      back.onfinish = () => {
+        // Salvo que ya se esté arrastrando otra vez.
+        if (!panel.style.transform) panel.removeAttribute("data-lifted");
+      };
+    } else {
+      panel?.removeAttribute("data-lifted");
     }
     if (fromOpacity && typeof backdrop.animate === "function") {
       backdrop.animate([{ opacity: Number(fromOpacity) }, { opacity: 1 }], {
@@ -557,12 +538,14 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
       {/* Tamaño según la pantalla: en ordenador, todo el alto que haya (hasta
           1100 px) y el ancho justo para que el cartel 2:3 lo llene (alto menos
           ~244 px de barras, cabecera y pie, por 2/3, más el margen lateral). */}
-      {/* Panel: nace de lo pulsado y vuelve ahí (useActionModalMotion). */}
-      <div ref={panelRef} className="relative h-full w-full md:h-[min(96vh,1100px)] md:w-[calc((min(96vh,1100px)-244px)*2/3+32px)] md:max-w-[calc(100vw-180px)]">
+      {/* Panel: la hoja que sube al abrir y baja al cerrar (buildStoryMotion).
+          `data-story-part` marca las piezas que entran escalonadas. */}
+      <div ref={panelRef} className="group/story relative h-full w-full md:h-[min(96vh,1100px)] md:w-[calc((min(96vh,1100px)-244px)*2/3+32px)] md:max-w-[calc(100vw-180px)]">
       {/* Flechas laterales: una historia cada vez, también dentro del mismo
           título (antes saltaban de título). */}
       <button
         type="button"
+        data-story-part="side"
         onClick={() => goFrame(-1)}
         className="absolute -left-16 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20 md:block"
         aria-label="Historia anterior"
@@ -571,6 +554,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
       </button>
       <button
         type="button"
+        data-story-part="side"
         onClick={() => goFrame(1)}
         className="absolute -right-16 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20 md:block"
         aria-label="Historia siguiente"
@@ -578,7 +562,9 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
         <ChevronRight className="h-6 w-6" />
       </button>
       <div
-        className="relative flex h-full w-full touch-none select-none flex-col overflow-hidden bg-zinc-950 md:rounded-3xl md:shadow-2xl"
+        className={`relative flex h-full w-full touch-none select-none flex-col overflow-hidden bg-zinc-950 group-data-[lifted]/story:rounded-t-3xl md:rounded-3xl md:shadow-2xl ${
+          closing ? "rounded-t-3xl" : ""
+        }`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -601,7 +587,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/90" />
 
         {/* Barras de progreso: una por fotograma del grupo */}
-        <div className="relative z-10 flex gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+        <div data-story-part="top" className="relative z-10 flex gap-1 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
           {group.frames.map((f, i) => (
             <span key={f.key} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25">
               <span
@@ -616,7 +602,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
         {/* La cabecera entera es zona de controles: un toque que roza la X o
             el resto de botones no cuenta como «siguiente historia» (antes
             avanzaba y parecía que la X no respondía). */}
-        <div className="relative z-10 flex items-center gap-3 px-3 pt-3" data-story-control>
+        <div data-story-part="top" className="relative z-10 flex items-center gap-3 px-3 pt-3" data-story-control>
           <TitleLink media={media} className="flex min-w-0 flex-1 items-center gap-2.5" data-story-control onClick={onClose}>
             <Poster media={media} size="w92" className="h-10 w-7 rounded" />
             <span className="min-w-0">
@@ -665,7 +651,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
               el cartel se encaja en él SIEMPRE a 2:3 (el ancho es el menor entre
               el ancho del hueco y dos tercios de su alto), así se ve entero y
               nunca recortado. */}
-          <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
+          <div data-story-part="poster" className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
           <StoryEnter
             key={mediaKey}
             dir={dir}
@@ -675,7 +661,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
             <Poster media={media} size="w500" className="absolute inset-0 h-full w-full" />
           </StoryEnter>
           </div>
-          <div className="h-[126px] shrink-0 overflow-hidden">
+          <div data-story-part="body" className="h-[126px] shrink-0 overflow-hidden">
             <StoryEnter key={frame.key} dir={dir} enterClass="sv-story-body">
               <FrameBody frame={frame} media={media} />
             </StoryEnter>

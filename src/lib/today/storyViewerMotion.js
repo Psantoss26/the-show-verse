@@ -1,17 +1,19 @@
 // src/lib/today/storyViewerMotion.js
 // Movimiento de entrada y salida del visor de historias (TodayStoryViewer).
 //
-// La entrada y la salida son las de los modales de acción
-// (useActionModalMotion): el visor nace de lo que se pulsó (el aro del carril,
-// la tarjeta del feed, la píldora «Hoy» del navbar) y vuelve ahí al cerrar.
-// Aquí va lo propio de las historias, puro para probarlo con node --test:
+// El visor es una hoja a pantalla completa y NUNCA cambia de tamaño (los
+// modales de acción nacen del botón y encogen al cerrar; aquí no):
 //
-//   - A qué vuelve al cerrar (pickStoryExitOrigin): si se sigue en la historia
-//     abierta, a lo que se pulsó; si se ha pasado a otra, a SU aro del carril;
-//     sin aro, a ninguno (el hook hace la salida corta hacia abajo).
-//   - Deslizar hacia abajo para cerrar SIGUE AL DEDO (dragDismissFrame): baja,
-//     encoge y apaga el fondo; al soltar decide shouldDismissDrag, y la salida
-//     parte de donde quedó el visor (el hook lee su transform en línea).
+//   - ENTRADA (buildStoryMotion "enter"): el fondo se funde, la hoja sube un
+//     tramo corto y sus piezas llegan escalonadas: primero el cartel, luego la
+//     cabecera (baja) y el pie (sube). Cada pieza se marca con
+//     `data-story-part`.
+//   - SALIDA ("exit"): la hoja baja entera, a su tamaño, hasta salir por abajo
+//     mientras el fondo se apaga y deja ver la página.
+//   - ARRASTRE hacia abajo (dragDismissFrame): es la misma salida llevada con
+//     el dedo. Al soltar decide shouldDismissDrag, y la salida sigue desde ahí
+//     (el hook lee su transform en línea) con una curva que arranca rápida, para
+//     no frenar al dedo.
 //
 // Solo transform y opacity: corren en el compositor, también en la WebView.
 
@@ -23,7 +25,6 @@ const DISMISS_MIN_PX = 90;
 /** Tirón rápido (px/ms) que cierra aunque la distancia sea corta. */
 const FLING_VELOCITY = 0.5;
 const FLING_MIN_PX = 24;
-const MIN_SCALE = 0.8;
 
 const round = (value, digits) => {
   const f = 10 ** digits;
@@ -45,13 +46,11 @@ export function dragDismissFrame(dy, viewportHeight) {
   const height = Math.max(1, viewportHeight || 1);
   const translateY = Math.max(0, dy);
   const progress = translateY / height;
-  const scale = round(Math.max(MIN_SCALE, 1 - progress * 0.35), 4);
   const backdropOpacity = round(Math.max(0, Math.min(1, 1 - progress * 1.6)), 3);
   return {
     translateY,
-    scale,
     backdropOpacity,
-    transform: `translate3d(0px, ${round(translateY, 2)}px, 0) scale(${scale})`,
+    transform: `translate3d(0px, ${round(translateY, 2)}px, 0)`,
   };
 }
 
@@ -63,8 +62,66 @@ export function shouldDismissDrag({ dy, velocity = 0, viewportHeight }) {
   return dy >= FLING_MIN_PX && velocity >= FLING_VELOCITY;
 }
 
-/** Elemento al que vuelve el visor al cerrar (o null: salida sin origen). */
-export function pickStoryExitOrigin({ openedKey, currentKey, openedEl, findRing }) {
-  if (currentKey != null && currentKey === openedKey && openedEl) return openedEl;
-  return (currentKey != null && findRing?.(currentKey)) || null;
+const ENTER_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+/** Desde parado (X, Esc) arranca suave; tras un arrastre, ya lanzada. */
+const EXIT_EASING = "cubic-bezier(0.4, 0, 0.3, 1)";
+const EXIT_DRAG_EASING = "cubic-bezier(0.32, 0.72, 0.3, 1)";
+const REST = "translate3d(0px, 0px, 0)";
+const ENTER_MS = 460;
+const EXIT_MS = 380;
+const REDUCED_MS = 140;
+/** Subida de la hoja al entrar: fracción del alto, con tope. */
+const ENTER_RISE_FRACTION = 0.12;
+const ENTER_RISE_MAX_PX = 110;
+/** Margen extra al salir, para que tampoco asome la sombra. */
+const EXIT_MARGIN_PX = 40;
+
+const fade = (entering, duration, easing = "linear") => ({
+  keyframes: entering ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
+  options: { duration, easing, fill: entering ? "none" : "forwards" },
+});
+
+// `backwards`: cada pieza espera su turno ya en su punto de partida.
+const part = (name, from, to, duration, delay) => ({
+  selector: `[data-story-part="${name}"]`,
+  keyframes: [from, to],
+  options: { duration, delay, easing: ENTER_EASING, fill: "backwards" },
+});
+
+/**
+ * Plan de una fase (`enter` | `exit`) con la forma de `buildModalMotion`, más
+ * `parts`: las piezas de dentro del panel que entran escalonadas.
+ */
+export function buildStoryMotion({ phase, panelRect, viewport, reducedMotion = false, fromDrag = false }) {
+  const entering = phase === "enter";
+  if (reducedMotion) {
+    return { panel: null, panelFade: fade(entering, REDUCED_MS), backdrop: fade(entering, REDUCED_MS) };
+  }
+  const height = viewport?.height || 0;
+  if (!entering) {
+    const distance = Math.round(height - (panelRect?.top || 0) + EXIT_MARGIN_PX);
+    return {
+      panel: {
+        keyframes: [{ transform: REST }, { transform: `translate3d(0px, ${distance}px, 0)` }],
+        options: { duration: EXIT_MS, easing: fromDrag ? EXIT_DRAG_EASING : EXIT_EASING, fill: "forwards" },
+      },
+      panelFade: null,
+      backdrop: fade(false, EXIT_MS, "ease-out"),
+    };
+  }
+  const rise = Math.round(Math.min(ENTER_RISE_MAX_PX, height * ENTER_RISE_FRACTION));
+  return {
+    panel: {
+      keyframes: [{ transform: `translate3d(0px, ${rise}px, 0)` }, { transform: REST }],
+      options: { duration: ENTER_MS, easing: ENTER_EASING, fill: "none" },
+    },
+    panelFade: fade(true, 220, "ease-out"),
+    backdrop: fade(true, 320, "ease-out"),
+    parts: [
+      part("poster", { transform: "translate3d(0px, 56px, 0)" }, { transform: REST }, 560, 40),
+      part("top", { opacity: 0, transform: "translate3d(0px, -14px, 0)" }, { opacity: 1, transform: REST }, 360, 160),
+      part("body", { opacity: 0, transform: "translate3d(0px, 28px, 0)" }, { opacity: 1, transform: REST }, 420, 200),
+      part("side", { opacity: 0 }, { opacity: 1 }, 300, 260),
+    ],
+  };
 }
