@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Detalle de listas y colecciones (móvil): en las puntuaciones, que solo llevan la media, la cifra queda centrada con el icono; antes salía algo más arriba por el hueco que se reservaba para el recuento de títulos. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Social, historias: si desde una historia abres el perfil de una persona o la ficha del título, al volver atrás sigues en esa misma historia, quieta y en el punto en que la dejaste, sin que se vea entrar o salir. Antes se cerraba y volvías a la página de debajo. Vale para el navegador y la app de Android. → [Hoy](docs/features/hoy.md#qué-se-ve)
 - Barra superior: el botón de las historias responde al momento, en el navegador y en la app de Android. Las historias se abren sobre la página en la que estás, sin esperar a que cargue Social, y al cerrarlas (también con el gesto o botón de atrás) sigues donde estabas. Además, las historias, las alertas y el perfil aparecen mucho antes al abrir la app, y si tocas Menú, Buscar o Alertas mientras todavía está cargando, el toque ya no se pierde. → [Hoy](docs/features/hoy.md#píldora-actividad-del-navbar)
 - Social, historias: al pulsar el recuadro con la foto de una persona y lo que ha hecho se abre su perfil; antes ese toque pasaba a la historia siguiente. → [Hoy](docs/features/hoy.md)

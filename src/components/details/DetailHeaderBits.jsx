@@ -108,8 +108,10 @@ export function CompactBadge({
           debajo del centro del logo y de la barra. Se recorta la cifra a su tinta
           (`text-box` cap/alphabetic) y el hueco hasta los votos se fija a mano
           (mismo espacio visual que antes); la altura de la insignia se conserva
-          con su `min-h`. Los votos no se recortan: `truncate` cortaría la coma. */}
-      <div className={`flex flex-col justify-center leading-none min-w-0 ${large ? "phone-sb:pt-[calc(1.5*var(--sb-u,1px))]" : ""}`}>
+          con su `min-h`. Con `hideSubOnMobile` (detalle de listas y colecciones,
+          sin recuento de votos) no hay nada debajo: se quitan ese relleno y el
+          margen de la fila vacía para que la cifra quede centrada con el logo. Los votos no se recortan: `truncate` cortaría la coma. */}
+      <div className={`flex flex-col justify-center leading-none min-w-0 ${large && !hideSubOnMobile ? "phone-sb:pt-[calc(1.5*var(--sb-u,1px))]" : ""}`}>
         <div className="flex items-baseline gap-1 min-w-0">
           <span className={`${phone ? "text-lg" : roomy ? "text-lg sm:text-xl xl:text-[22px]" : "text-lg sm:text-xl"} ${large ? "phone-sb:text-[length:calc(22*var(--sb-u,1px))] phone-sb:leading-none phone-sb:[text-box:trim-both_cap_alphabetic]" : ""} font-black text-white/85 group-hover:text-white tracking-tight drop-shadow-sm transition-colors`}>
             {value != null ? value : "-"}
@@ -122,7 +124,7 @@ export function CompactBadge({
           )}
         </div>
 
-        <div className={`flex items-center gap-1 mt-0.5 min-w-0 ${large ? "phone-sb:mt-[calc(11*var(--sb-u,1px))]" : ""}`}>
+        <div className={`flex items-center gap-1 mt-0.5 min-w-0 ${large ? (hideSubOnMobile ? "phone-sb:mt-0" : "phone-sb:mt-[calc(11*var(--sb-u,1px))]") : ""}`}>
           {label && (
             <span className="text-[9px] font-bold text-white/45 uppercase tracking-widest bg-white/5 px-1 rounded-sm shrink-0">
               {label}
