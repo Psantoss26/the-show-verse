@@ -12,6 +12,8 @@
 //   - Teclado: ← → cambian de fotograma, espacio pausa, Esc cierra.
 //   - El cartel es solo la portada: ni el ratón ni el toque abren una vista
 //     previa; tocarlo cuenta como cualquier otro toque (atrás o adelante).
+//   - El recuadro de quien hizo la acción (su foto y lo que hizo) abre su
+//     perfil; el resto de gestos (deslizar, arrastrar) también valen sobre él.
 //   - Cada fotograma mostrado se marca como visto (seenStories).
 //   - Al pasar a otra historia (toque, flechas, teclado, deslizar o el paso
 //     automático) lo nuevo entra desde el lado hacia el que se va: el cartel y
@@ -35,7 +37,7 @@ import useModalGuard from "@/hooks/useModalGuard";
 import { relativeTime } from "@/lib/notifications/alerts";
 import { firstUnseenIndex } from "@/lib/today/seenStories";
 import { storySummaryLines } from "@/lib/today/stories";
-import { LIST_ROW_SURFACE } from "@/lib/ui/listRowSurface";
+import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
 import {
   buildStoryMotion,
   dragDismissFrame,
@@ -44,7 +46,7 @@ import {
 } from "@/lib/today/storyViewerMotion";
 import { feedMarks } from "./TodayMarks";
 import { AvatarStack, Poster, TitleLink, UserAvatar } from "./TodayParts";
-import { displayName, episodeLabel, milestoneLabel, ratingTen, tmdbImage } from "./todayUi";
+import { displayName, episodeLabel, milestoneLabel, profileHref, ratingTen, tmdbImage } from "./todayUi";
 
 // Pieza del visor que entra al pasar de historia. El sentido se fija AL
 // MONTAR: la pieza que ya estaba (el cartel cuando solo cambia el fotograma)
@@ -130,7 +132,7 @@ const FRAME_BOX = `px-3 py-3 ${LIST_ROW_SURFACE}`;
 const FRAME_TITLE = "min-w-0 truncate text-sm font-bold leading-5 text-white sm:text-[15px]";
 const FRAME_QUIET = "text-xs font-semibold text-zinc-400";
 
-function FrameBody({ frame, media }) {
+function FrameBody({ frame, media, onProfileClick }) {
   const [revealed, setRevealed] = useState(false);
   useEffect(() => setRevealed(false), [frame.key]);
 
@@ -190,9 +192,21 @@ function FrameBody({ frame, media }) {
       : action.target === "season"
         ? `T${action.season}`
         : null;
+  // Todo el recuadro lleva al perfil (el enlace se estira con `after`), salvo
+  // el botón de spoilers, que queda por encima.
+  const href = profileHref(action.user);
+  const Row = href ? Link : "div";
+  const rowProps = href ? { href, prefetch: false, onClick: onProfileClick, "data-story-link": "" } : {};
   return (
-    <div className={FRAME_BOX}>
-      <div className="flex min-w-0 items-center gap-3">
+    <div className={`relative ${FRAME_BOX} ${href ? LIST_ROW_SURFACE_HOVER : ""}`}>
+      <Row
+        {...rowProps}
+        className={`flex min-w-0 items-center gap-3 ${
+          href
+            ? "outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-pink-400"
+            : ""
+        }`}
+      >
         <UserAvatar user={action.user} className="h-8 w-8 border border-white/10 bg-zinc-900" />
         <div className="min-w-0 flex-1">
           <p className={FRAME_TITLE}>{media?.title || displayName(action.user)}</p>
@@ -204,7 +218,13 @@ function FrameBody({ frame, media }) {
             {action.milestone ? <span className="text-pink-300"> · {milestoneLabel(action.milestone)}</span> : null}
           </ActivityMarksLine>
         </div>
-      </div>
+        {href ? (
+          <>
+            <span className="sr-only">Ver el perfil de {displayName(action.user)}</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
+          </>
+        ) : null}
+      </Row>
       {isComment ? (
         <figure className="mt-2 border-l-2 border-orange-400/60 pl-3.5">
           <figcaption className="sr-only">Reseña</figcaption>
@@ -213,7 +233,7 @@ function FrameBody({ frame, media }) {
               type="button"
               data-story-control
               onClick={() => setRevealed(true)}
-              className="inline-flex items-center gap-1 rounded text-xs font-bold text-zinc-200 transition-colors hover:text-white"
+              className="relative z-10 inline-flex items-center gap-1 rounded text-xs font-bold text-zinc-200 transition-colors hover:text-white"
             >
               <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Contiene spoilers · Mostrar
             </button>
@@ -246,6 +266,9 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
   const barRef = useRef(null);
   const elapsedRef = useRef(0);
   const pointerRef = useRef(null);
+  // El último gesto fue un deslizamiento: el clic que deje el ratón sobre el
+  // enlace al perfil no cuenta.
+  const gestureRef = useRef(false);
 
   const { present, closing, panelRef, backdropRef } = useActionModalMotion(open, { buildMotion: buildStoryMotion });
 
@@ -414,7 +437,9 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     // Un segundo dedo no abre otro gesto: dejaría huérfano el temporizador
     // de pausa del primero (y la pausa pegada).
     if (pointerRef.current) return;
+    gestureRef.current = false;
     pointerRef.current = {
+      link: event.target.closest("[data-story-link]"),
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
@@ -426,6 +451,8 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
       velocity: 0,
     };
     const start = pointerRef.current;
+    // Sobre un enlace no hay «mantener para pausar»: una pulsación lenta abre.
+    if (start.link) return;
     start.timer = setTimeout(() => {
       start.held = true;
       setPaused(true);
@@ -470,6 +497,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     if (!start || start.id !== event.pointerId) return;
     pointerRef.current = null;
     clearTimeout(start.timer);
+    gestureRef.current = Boolean(start.kind);
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (start.kind === "dismiss") {
@@ -492,8 +520,28 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
     }
     // Un gesto vertical u horizontal corto no es un toque.
     if (start.kind) return;
+    if (start.link) {
+      // Con ratón llega su clic. Con dedo no siempre (ver closeTapHandlers):
+      // se abre aquí y se descarta el que pudiera venir después.
+      if (event.pointerType !== "mouse" && start.link.isConnected) {
+        start.link.click();
+        swallowNextClick();
+      }
+      return;
+    }
     const rect = event.currentTarget.getBoundingClientRect();
     goFrame(event.clientX - rect.left < rect.width / 3 ? -1 : 1);
+  };
+
+  const onProfileClick = (event) => {
+    if (gestureRef.current) {
+      gestureRef.current = false;
+      event.preventDefault();
+      return;
+    }
+    // Con Ctrl, Cmd o Mayús se abre aparte y la historia sigue.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    onClose();
   };
 
   const onPointerCancel = (event) => {
@@ -663,7 +711,7 @@ export default function TodayStoryViewer({ groups, startIndex, seen, onSeen, onC
           </div>
           <div data-story-part="body" className="h-[126px] shrink-0 overflow-hidden">
             <StoryEnter key={frame.key} dir={dir} enterClass="sv-story-body">
-              <FrameBody frame={frame} media={media} />
+              <FrameBody frame={frame} media={media} onProfileClick={onProfileClick} />
             </StoryEnter>
           </div>
         </div>

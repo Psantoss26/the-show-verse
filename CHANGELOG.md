@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Social, historias: al pulsar el recuadro con la foto de una persona y lo que ha hecho se abre su perfil; antes ese toque pasaba a la historia siguiente. → [Hoy](docs/features/hoy.md)
 - Social, historias (ordenador, móvil y app Android): nueva animación al abrir y al cerrar. Al abrir, la historia sube y el cartel, la cabecera y el texto llegan uno tras otro; al cerrar, baja entera hasta salir de la pantalla en vez de encogerse hacia lo que habías pulsado. Al deslizar hacia abajo para cerrar tampoco se encoge: sigue al dedo a su tamaño. → [Hoy](docs/features/hoy.md)
 - Listas de la comunidad: de las que vienen de Trakt solo se guardan y se muestran las populares, y se descartan las que tienen un título inapropiado (sexo, palabrotas o piratería), tanto en Listas como en la sección de listas de cada ficha. Las publicadas por usuarios de la app siguen saliendo todas. → [Comunidad](docs/features/comunidad.md#listas-de-la-comunidad)
 - Continuar viendo: al quitar un título o marcarlo como visto desde el modal de visionados de su ficha, abierta sobre la página, desaparece de la lista al momento; antes seguía ahí hasta recargar. → [Continuar viendo](docs/features/paginas-de-usuario-seguimiento.md#continuar-viendo-en-progreso-y-completadas)
