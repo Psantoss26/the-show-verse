@@ -40,8 +40,7 @@ Las listas públicas, los «me gusta» y «Tus amigos» se explican en [[comunid
 
 ## Listas colaborativas
 
-El dueño activa «Lista colaborativa» en «Editar lista» e invita, desde el detalle, a personas que le
-siguen. La invitación queda pendiente hasta que se acepta: avisa en la campana y por push
+El dueño activa «Lista colaborativa» en «Editar lista» e invita a personas que le siguen. La invitación queda pendiente hasta que se acepta: avisa en la campana y por push
 (`list_invite`) y, al aceptarla, avisa al dueño (`list_accepted`).
 
 | Acción | Dueño | Colaborador | Invitado sin responder |
@@ -59,6 +58,12 @@ siguen. La invitación queda pendiente hasta que se acepta: avisa en la campana 
   alguien sale o borra su cuenta, sus títulos también se quedan.
 - En `/lists`, las compartidas van detrás de las propias, y las invitaciones, encima de todas.
 - Los cambios de otras personas se ven al recargar: no hay edición en directo.
+
+En el detalle, todo va tras el botón de acción «Colaboradores», que solo sale en una lista colaborativa
+y a quien participa; fuera del modal no se muestra nada. Al dueño le enseña los participantes, las
+invitaciones pendientes (con «Cancelar») y el buscador de seguidores; a un colaborador, los
+participantes y «Salir de la lista»; a quien está invitado, «Invitación
+a colaborar», con «Aceptar» y «Rechazar». Junto a cada participante sale cuántos títulos ha añadido.
 
 Los permisos se deciden en el servidor (`backend/src/lib/listCollaboration.js`); el cliente solo lee
 `role`, `canAddItems` y el `canRemove` de cada título. Datos: `user_lists.is_collaborative`,

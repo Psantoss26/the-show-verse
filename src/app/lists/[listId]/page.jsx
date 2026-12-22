@@ -13,7 +13,7 @@ import ListProgressAction from '@/components/lists/ListProgressAction'
 import ListPosterCard, { listPosterGridClass } from '@/components/lists/ListPosterCard'
 import FilterableListItems from '@/components/lists/ListDetailsTools'
 import ListItemRemoveControl from '@/components/lists/ListItemRemoveControl'
-import { AddedByBadge, ListCollaborationBanner, ListCollaboratorsModal } from '@/components/lists/ListCollaboration'
+import { ListCollaboratorsModal } from '@/components/lists/ListCollaboration'
 import ListActionModal, { MODAL_FIELD_CLASS, MODAL_LABEL_CLASS, ModalButton, ModalToggleRow } from '@/components/lists/ListActionModal'
 import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import {
@@ -24,6 +24,7 @@ import {
 } from '@/lib/lists/detailsInitialState'
 import { useIsHistoryNavigation } from '@/lib/hooks/useIsHistoryNavigation'
 import { useRevealSkippedEffect, useRevealSkippedLayoutEffect } from '@/lib/navigation/useRevealSkippedEffect'
+import { collaborationActionLabel } from '@/lib/lists/collaboration'
 import { ratingSummaryBadge, reserveRatingSlot, summarizeListRatings } from '@/lib/lists/ratingSummary'
 import useListImdbRatings from '@/hooks/useListImdbRatings'
 import { buildListShareCard, buildListShareStory, normalizeListShareItem } from '@/lib/lists/shareList'
@@ -231,6 +232,7 @@ export default function ListDetailsPage() {
     const [savingEdit, setSavingEdit] = useState(false)
     // Aceptar, rechazar o salir de una lista ajena.
     const [membershipBusy, setMembershipBusy] = useState(false)
+    const [membershipError, setMembershipError] = useState('')
 
     // Al volver de una ficha la página sigue montada (OverlayRouteHost) y React
     // repite sus efectos al revelarla: ni la caché ni la recarga deben
@@ -269,7 +271,6 @@ export default function ListDetailsPage() {
     // Un colaborador añade títulos, pero solo quita los suyos (`canRemove`).
     const canAdd = Boolean(canUse && data?.canAddItems === true)
     const canRemoveSome = canUse && items.some((item) => item.canRemove)
-    const isMember = data?.role === 'owner' || data?.role === 'collaborator'
     // Clave por TIPO + id: en TMDb una película y una serie pueden compartir el
     // mismo id, así que con solo el id una serie recién buscada podía aparecer
     // marcada como "Añadido" por culpa de una película homónima.
@@ -553,12 +554,12 @@ export default function ListDetailsPage() {
 
     const handleAcceptInvitation = async () => {
         setMembershipBusy(true)
-        setErr('')
+        setMembershipError('')
         try {
             await acceptListInvitation({ listId })
             await load()
         } catch (e) {
-            setErr(e?.message || 'Error aceptando la invitación')
+            setMembershipError(e?.message || 'Error aceptando la invitación')
         } finally {
             setMembershipBusy(false)
         }
@@ -569,14 +570,13 @@ export default function ListDetailsPage() {
     const handleLeave = async () => {
         if (!account?.id) return
         setMembershipBusy(true)
-        setErr('')
+        setMembershipError('')
         try {
             await removeListCollaborator({ listId, userId: account.id })
             clearTmdbListDetailsCache(listId)
             router.push('/lists')
         } catch (e) {
-            setActionDialog(null)
-            setErr(e?.message || 'Error saliendo de la lista')
+            setMembershipError(e?.message || 'Error saliendo de la lista')
         } finally {
             setMembershipBusy(false)
         }
@@ -649,6 +649,11 @@ export default function ListDetailsPage() {
                 <ListDetailsActionRow
                     share={share}
                     onAdd={canAdd ? () => setActionDialog('add') : null}
+                    onCollaborators={() => {
+                        setMembershipError('')
+                        setActionDialog('people')
+                    }}
+                    collaboratorsLabel={collaborationActionLabel(data)}
                     onEdit={canManage ? () => setActionDialog('edit') : null}
                     onClear={canManage ? () => setActionDialog('clear') : null}
                     onDelete={canManage ? () => setActionDialog('delete') : null}
@@ -666,14 +671,6 @@ export default function ListDetailsPage() {
                     {err}
                 </div>
             ) : null}
-
-            <ListCollaborationBanner
-                list={data}
-                busy={membershipBusy}
-                onAccept={handleAcceptInvitation}
-                onReject={handleLeave}
-                onOpen={() => setActionDialog('people')}
-            />
 
             {/* Títulos de la lista */}
             {items.length === 0 && !loading ? (
@@ -713,7 +710,6 @@ export default function ListDetailsPage() {
                                     posterLoading={meta.posterLoading}
                                     disableHover={viewMode === 'compact'}
                                 />
-                                {isMember && data?.isCollaborative ? <AddedByBadge person={it.addedByUser} /> : null}
                                 {/* Modo borrar (botón de la barra), como en
                                     Continuar viendo: papelera solo en ese
                                     modo y confirmación antes de quitar. */}
@@ -878,11 +874,14 @@ export default function ListDetailsPage() {
                 open={actionDialog === 'people'}
                 onClose={() => setActionDialog(null)}
                 list={data}
+                items={items}
                 listId={listId}
                 accountId={account?.id}
                 onChange={updateCollaborators}
+                onAccept={handleAcceptInvitation}
                 onLeave={handleLeave}
-                leaving={membershipBusy}
+                busy={membershipBusy}
+                membershipError={membershipError}
             />
 
             <ListActionModal

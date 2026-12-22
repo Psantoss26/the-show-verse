@@ -2,13 +2,13 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Check, Loader2, LogOut, Search, UserPlus, UsersRound, X } from 'lucide-react'
+import { Check, Loader2, LogOut, Search, UserPlus, X } from 'lucide-react'
 
 import Avatar from '@/components/ui/Avatar'
 import ListActionModal, { MODAL_LABEL_CLASS, ModalButton } from '@/components/lists/ListActionModal'
 import { useServerOnline } from '@/context/ServerStatusContext'
 import { fetchListCandidates, inviteListCollaborator, removeListCollaborator } from '@/lib/api/backendLists'
-import { collaborationSummary, personName } from '@/lib/lists/collaboration'
+import { addedCountLabel, collaborationActionLabel, personName, splitCollaborators } from '@/lib/lists/collaboration'
 
 const AVATAR_CLASS = 'flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-700 font-bold uppercase text-white'
 
@@ -30,22 +30,6 @@ function PersonRow({ person, detail, children = null }) {
             </div>
             {children}
         </li>
-    )
-}
-
-/** Quién añadió un título: avatar en la esquina de su tarjeta. */
-export function AddedByBadge({ person }) {
-    if (!person) return null
-    const label = `Añadido por ${personName(person)}`
-    return (
-        <span
-            role="img"
-            aria-label={label}
-            title={label}
-            className="absolute bottom-2 left-2 z-20 rounded-full ring-2 ring-black/60"
-        >
-            <PersonAvatar person={person} className="h-7 w-7 text-[11px]" />
-        </span>
     )
 }
 
@@ -72,53 +56,6 @@ export function ListInvitations({ invitations }) {
                     </li>
                 ))}
             </ul>
-        </section>
-    )
-}
-
-/**
- * Franja sobre los títulos: la invitación pendiente de quien mira o, si ya
- * participa, con quién comparte la lista.
- */
-export function ListCollaborationBanner({ list, busy, onAccept, onReject, onOpen }) {
-    const online = useServerOnline()
-    const surface = 'mb-6 flex flex-wrap items-center gap-3 rounded-2xl bg-black/[0.08] bg-gradient-to-br from-white/10 via-transparent to-black/15 p-4 backdrop-blur-[28px]'
-
-    if (list?.role === 'invited') {
-        return (
-            <section aria-label="Invitación a colaborar" className={surface}>
-                <PersonAvatar person={list.owner} />
-                <div className="min-w-0 flex-1 basis-52">
-                    <p className="text-sm font-bold text-white">{personName(list.owner)} te invita a colaborar</p>
-                    <p className="text-xs text-zinc-400">Podrás añadir títulos y quitar los que añadas.</p>
-                </div>
-                <div className="flex gap-2">
-                    <ModalButton onClick={onReject} disabled={busy || !online}>Rechazar</ModalButton>
-                    <ModalButton tone="primary" icon={Check} loading={busy} onClick={onAccept} disabled={busy || !online}>Aceptar</ModalButton>
-                </div>
-            </section>
-        )
-    }
-
-    const summary = collaborationSummary(list)
-    if (!summary) return null
-    const accepted = (list.collaborators || []).filter((person) => person.status === 'accepted')
-    const people = [list.owner, ...accepted].filter(Boolean)
-    const isOwner = list.role === 'owner'
-    return (
-        <section aria-label="Lista colaborativa" className={surface}>
-            <div className="flex -space-x-2" aria-hidden="true">
-                {people.slice(0, 4).map((person) => (
-                    <PersonAvatar key={person.id} person={person} className="h-9 w-9 text-xs ring-2 ring-black/60" />
-                ))}
-            </div>
-            <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold text-white">{summary}</p>
-                <p className="text-xs text-zinc-400">Lista colaborativa</p>
-            </div>
-            <ModalButton icon={isOwner ? UserPlus : UsersRound} onClick={onOpen}>
-                {isOwner ? 'Invitar' : 'Participantes'}
-            </ModalButton>
         </section>
     )
 }
@@ -206,93 +143,136 @@ function InviteSearch({ listId, onInvited }) {
     )
 }
 
+function PeopleSection({ title, children }) {
+    return (
+        <section className="space-y-3">
+            <h3 className={MODAL_LABEL_CLASS}>{title}</h3>
+            <ul className="space-y-2">{children}</ul>
+        </section>
+    )
+}
+
 /**
- * Participantes de la lista. El dueño invita y retira; un colaborador solo los
- * ve y puede salir (`onLeave`).
+ * Todo lo de la colaboración, tras su botón de acción. El dueño invita y
+ * retira; un colaborador ve quién participa y puede salir; quien está invitado
+ * acepta o rechaza. `onLeave` sirve para salir y para rechazar.
  */
-export function ListCollaboratorsModal({ open, onClose, list, listId, accountId, onChange, onLeave, leaving = false }) {
+export function ListCollaboratorsModal({ open, onClose, list, items, listId, accountId, onChange, onAccept, onLeave, busy = false, membershipError = '' }) {
+    const online = useServerOnline()
     const [busyId, setBusyId] = useState(null)
     const [confirmLeave, setConfirmLeave] = useState(false)
-    const [error, setError] = useState('')
+    const [removeError, setRemoveError] = useState('')
     const isOwner = list?.role === 'owner'
+    const isInvited = list?.role === 'invited'
     const people = list?.collaborators || []
+    const { accepted, pending } = splitCollaborators(people)
+    const error = membershipError || removeError
 
     useEffect(() => {
         if (!open) return
         setConfirmLeave(false)
-        setError('')
+        setRemoveError('')
     }, [open])
 
     const remove = async (person) => {
         setBusyId(person.id)
-        setError('')
+        setRemoveError('')
         try {
             await removeListCollaborator({ listId, userId: person.id })
             onChange((prev) => prev.filter((item) => item.id !== person.id))
         } catch (e) {
-            setError(e?.message || 'No se ha podido retirar a esta persona')
+            setRemoveError(e?.message || 'No se ha podido retirar a esta persona')
         } finally {
             setBusyId(null)
         }
     }
 
-    const detailOf = (person) => {
-        if (person.status === 'pending') return 'Invitación pendiente'
-        return person.id === accountId ? 'Tú · Colabora' : 'Colabora'
+    const removeButton = (person, label, ariaLabel) => (isOwner ? (
+        <ModalButton
+            icon={X}
+            loading={busyId === person.id}
+            disabled={busyId !== null || !online}
+            onClick={() => remove(person)}
+            aria-label={ariaLabel}
+        >
+            {label}
+        </ModalButton>
+    ) : null)
+
+    const detailOf = (person, role) => [
+        person.id === accountId ? 'Tú' : null,
+        role,
+        addedCountLabel(items, person.id),
+    ].filter(Boolean).join(' · ')
+
+    let footer = null
+    if (isInvited) {
+        footer = (
+            <>
+                <ModalButton onClick={onLeave} disabled={busy || !online}>Rechazar</ModalButton>
+                <ModalButton tone="primary" icon={Check} loading={busy} onClick={onAccept} disabled={busy || !online}>Aceptar</ModalButton>
+            </>
+        )
+    } else if (!isOwner) {
+        footer = confirmLeave ? (
+            <>
+                <ModalButton onClick={() => setConfirmLeave(false)} disabled={busy}>Cancelar</ModalButton>
+                <ModalButton tone="danger" icon={LogOut} loading={busy} disabled={busy || !online} onClick={onLeave}>Salir de la lista</ModalButton>
+            </>
+        ) : (
+            <ModalButton icon={LogOut} onClick={() => setConfirmLeave(true)}>Salir de la lista</ModalButton>
+        )
     }
 
     return (
         <ListActionModal
             open={open}
             onClose={onClose}
-            title={confirmLeave ? '¿Salir de la lista?' : 'Participantes'}
+            title={confirmLeave ? '¿Salir de la lista?' : collaborationActionLabel(list) || 'Colaboradores'}
             subtitle={list?.name}
-            busy={leaving}
-            footer={isOwner ? null : confirmLeave ? (
-                <>
-                    <ModalButton onClick={() => setConfirmLeave(false)} disabled={leaving}>Cancelar</ModalButton>
-                    <ModalButton tone="danger" icon={LogOut} loading={leaving} disabled={leaving} onClick={onLeave}>Salir de la lista</ModalButton>
-                </>
-            ) : (
-                <ModalButton icon={LogOut} onClick={() => setConfirmLeave(true)}>Salir de la lista</ModalButton>
-            )}
+            busy={busy}
+            footer={footer}
         >
-            {confirmLeave ? (
-                <p className="text-sm leading-6 text-zinc-300">Dejarás de poder añadir títulos. Los que ya añadiste se quedan en la lista.</p>
-            ) : (
-                <div className="space-y-6">
-                    {error ? <p role="alert" className="text-sm text-red-300">{error}</p> : null}
-                    <ul className="space-y-2">
-                        {list?.owner ? <PersonRow person={list.owner} detail={isOwner ? 'Tú · Dueño' : 'Dueño'} /> : null}
-                        {people.map((person) => (
-                            <PersonRow key={person.id} person={person} detail={detailOf(person)}>
-                                {isOwner ? (
-                                    <ModalButton
-                                        icon={X}
-                                        loading={busyId === person.id}
-                                        disabled={busyId !== null}
-                                        onClick={() => remove(person)}
-                                        aria-label={person.status === 'pending'
-                                            ? `Cancelar la invitación de ${personName(person)}`
-                                            : `Quitar a ${personName(person)}`}
-                                    >
-                                        {person.status === 'pending' ? 'Cancelar' : 'Quitar'}
-                                    </ModalButton>
-                                ) : null}
-                            </PersonRow>
-                        ))}
-                    </ul>
-                    {isOwner ? (
-                        // Al cambiar los participantes se vuelve a pedir: quien se
-                        // retira vuelve a poder ser invitado.
-                        <InviteSearch
-                            key={people.length}
-                            listId={listId}
-                            onInvited={(person) => onChange((prev) => [...prev.filter((item) => item.id !== person.id), person])}
-                        />
-                    ) : null}
-                </div>
-            )}
+            <div className="space-y-6">
+                {error ? <p role="alert" className="text-sm text-red-300">{error}</p> : null}
+                {confirmLeave ? (
+                    <p className="text-sm leading-6 text-zinc-300">Dejarás de poder añadir títulos. Los que ya añadiste se quedan en la lista.</p>
+                ) : isInvited ? (
+                    <>
+                        <ul><PersonRow person={list.owner} detail="Te invita a colaborar" /></ul>
+                        <p className="text-sm leading-6 text-zinc-300">Si aceptas, podrás añadir títulos y quitar los que añadas.</p>
+                    </>
+                ) : (
+                    <>
+                        <PeopleSection title="Participantes">
+                            {list?.owner ? <PersonRow person={list.owner} detail={detailOf(list.owner, 'Dueño')} /> : null}
+                            {accepted.map((person) => (
+                                <PersonRow key={person.id} person={person} detail={detailOf(person, 'Colabora')}>
+                                    {removeButton(person, 'Quitar', `Quitar a ${personName(person)}`)}
+                                </PersonRow>
+                            ))}
+                        </PeopleSection>
+                        {pending.length ? (
+                            <PeopleSection title="Invitaciones pendientes">
+                                {pending.map((person) => (
+                                    <PersonRow key={person.id} person={person} detail="Sin responder">
+                                        {removeButton(person, 'Cancelar', `Cancelar la invitación de ${personName(person)}`)}
+                                    </PersonRow>
+                                ))}
+                            </PeopleSection>
+                        ) : null}
+                        {isOwner ? (
+                            // Al cambiar los participantes se vuelve a pedir: quien se
+                            // retira vuelve a poder ser invitado.
+                            <InviteSearch
+                                key={people.length}
+                                listId={listId}
+                                onInvited={(person) => onChange((prev) => [...prev.filter((item) => item.id !== person.id), person])}
+                            />
+                        ) : null}
+                    </>
+                )}
+            </div>
         </ListActionModal>
     )
 }

@@ -7,24 +7,29 @@ export function personName(person) {
 }
 
 /**
- * Línea que resume la colaboración en el detalle de la lista: con quién la
- * comparte su dueño o de quién es. Null si no hay nada que enseñar.
+ * Nombre del botón que abre el modal de colaboración en el detalle de la lista.
+ * Null si la lista no es colaborativa o quien mira no participa: no hay botón.
  */
-export function collaborationSummary(list) {
+export function collaborationActionLabel(list) {
   if (!list?.isCollaborative) return null;
-  if (list.role === "collaborator") return `Lista de ${personName(list.owner)}`;
-  if (list.role !== "owner") return null;
+  if (list.role === "invited") return "Invitación a colaborar";
+  return list.role === "owner" || list.role === "collaborator" ? "Colaboradores" : null;
+}
 
-  const people = list.collaborators || [];
-  const [first, ...rest] = people.filter((person) => person.status === "accepted");
-  if (!first) {
-    if (!people.length) return "Aún no has invitado a nadie";
-    return people.length === 1 ? "Invitación pendiente" : `${people.length} invitaciones pendientes`;
-  }
-  if (!rest.length) return `Colaboras con ${personName(first)}`;
-  return rest.length === 1
-    ? `Colaboras con ${personName(first)} y ${personName(rest[0])}`
-    : `Colaboras con ${personName(first)} y ${rest.length} personas más`;
+/** Participantes por estado: quienes ya colaboran y quienes no han respondido. */
+export function splitCollaborators(people) {
+  const all = people || [];
+  return {
+    accepted: all.filter((person) => person.status === "accepted"),
+    pending: all.filter((person) => person.status !== "accepted"),
+  };
+}
+
+/** Cuántos títulos de la lista añadió una persona. */
+export function addedCountLabel(items, userId) {
+  const count = (items || []).filter((item) => item?.addedByUser?.id === userId).length;
+  if (!count) return "Sin títulos añadidos";
+  return count === 1 ? "1 título" : `${count} títulos`;
 }
 
 /** Etiqueta de la tarjeta en /lists: el dueño si es ajena; null si no es colaborativa. */

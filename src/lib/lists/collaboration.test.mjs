@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { cardCollaborationLabel, collaborationSummary, personName } from "./collaboration.js";
+import {
+  addedCountLabel,
+  cardCollaborationLabel,
+  collaborationActionLabel,
+  personName,
+  splitCollaborators,
+} from "./collaboration.js";
 
 const ana = { id: "1", username: "ana", displayName: "Ana" };
 const luis = { id: "2", username: "luis", displayName: null, status: "accepted" };
@@ -14,29 +20,29 @@ test("el nombre cae al usuario y, sin persona, a «Alguien»", () => {
   assert.equal(personName(null), "Alguien");
 });
 
-test("al dueño le dice con quién la comparte, sin contar las invitaciones", () => {
-  const base = { role: "owner", isCollaborative: true, owner: ana };
-  assert.equal(collaborationSummary({ ...base, collaborators: [luis, leo] }), "Colaboras con luis");
-  assert.equal(collaborationSummary({ ...base, collaborators: [luis, eva] }), "Colaboras con luis y Eva");
-  assert.equal(
-    collaborationSummary({ ...base, collaborators: [luis, eva, { ...eva, id: "5" }] }),
-    "Colaboras con luis y 2 personas más",
-  );
-  assert.equal(collaborationSummary({ ...base, collaborators: [leo] }), "Invitación pendiente");
-  assert.equal(collaborationSummary({ ...base, collaborators: [] }), "Aún no has invitado a nadie");
+test("el botón de colaboradores solo sale a quien participa en una lista colaborativa", () => {
+  assert.equal(collaborationActionLabel({ role: "owner", isCollaborative: true }), "Colaboradores");
+  assert.equal(collaborationActionLabel({ role: "collaborator", isCollaborative: true }), "Colaboradores");
+  assert.equal(collaborationActionLabel({ role: "owner", isCollaborative: false }), null);
+  assert.equal(collaborationActionLabel({ role: "viewer", isCollaborative: true }), null);
+  assert.equal(collaborationActionLabel(null), null);
 });
 
-test("al colaborador le dice de quién es", () => {
-  assert.equal(
-    collaborationSummary({ role: "collaborator", isCollaborative: true, owner: ana, collaborators: [luis] }),
-    "Lista de Ana",
-  );
+test("a quien está invitado el botón le lleva a su invitación", () => {
+  assert.equal(collaborationActionLabel({ role: "invited", isCollaborative: true }), "Invitación a colaborar");
 });
 
-test("no enseña nada en una lista normal ni a quien solo la mira", () => {
-  assert.equal(collaborationSummary({ role: "owner", isCollaborative: false, collaborators: [] }), null);
-  assert.equal(collaborationSummary({ role: "viewer", isCollaborative: true, owner: ana }), null);
-  assert.equal(collaborationSummary(null), null);
+test("separa los colaboradores aceptados de las invitaciones pendientes", () => {
+  assert.deepEqual(splitCollaborators([leo, luis, eva]), { accepted: [luis, eva], pending: [leo] });
+  assert.deepEqual(splitCollaborators(undefined), { accepted: [], pending: [] });
+});
+
+test("cuenta los títulos que añadió cada persona", () => {
+  const items = [{ addedByUser: ana }, { addedByUser: luis }, { addedByUser: ana }, { addedByUser: null }];
+  assert.equal(addedCountLabel(items, "1"), "2 títulos");
+  assert.equal(addedCountLabel(items, "2"), "1 título");
+  assert.equal(addedCountLabel(items, "3"), "Sin títulos añadidos");
+  assert.equal(addedCountLabel(undefined, "3"), "Sin títulos añadidos");
 });
 
 test('la tarjeta dice de quién es una lista ajena y cuál de las propias es colaborativa', () => {

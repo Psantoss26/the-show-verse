@@ -10,7 +10,7 @@ import {
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { useShareAction } from "@/components/details/DetailHeaderBits";
 import { LIQUID_GLASS_ELEVATION, LIQUID_GLASS_SURFACE_CARD } from "@/lib/ui/liquidGlass";
-import { Check, Eraser, ExternalLink, Loader2, Pencil, Plus, Share2, Trash2, Users } from "lucide-react";
+import { Check, Eraser, ExternalLink, Loader2, Pencil, Plus, Share2, Trash2, Users, UsersRound } from "lucide-react";
 
 export const LIST_DETAILS_ACTION_ROW_CLASS = `flex w-full flex-nowrap items-center justify-center gap-1 sm:justify-start sm:gap-3
   ${DETAIL_ACTION_ITEM_SIZING_CLASS}
@@ -125,6 +125,9 @@ export default function ListDetailsActionRow({
   onCast = null,
   castLabel = "Reparto destacado",
   share = null,
+  // Listas colaborativas: abre el modal de colaboradores. Sin etiqueta no sale.
+  onCollaborators = null,
+  collaboratorsLabel = null,
 }) {
   return (
     <div className={LIST_DETAILS_ACTION_ROW_CLASS}>
@@ -134,6 +137,7 @@ export default function ListDetailsActionRow({
       {onCast ? <ActionButton label={castLabel} onClick={onCast} tone="orange"><Users /></ActionButton> : null}
       {share ? <ShareActionButton share={share} /> : null}
       {onAdd ? <ActionButton mutation label="Añadir títulos" onClick={onAdd} tone="purple"><Plus /></ActionButton> : null}
+      {onCollaborators && collaboratorsLabel ? <ActionButton label={collaboratorsLabel} onClick={onCollaborators} aria-haspopup="dialog"><UsersRound /></ActionButton> : null}
       {onEdit ? <ActionButton mutation label={editLabel} onClick={onEdit} tone="yellow"><Pencil /></ActionButton> : null}
       {onClear ? <ActionButton mutation label="Vaciar lista" onClick={onClear} disabled={clearDisabled || clearing} tone="yellow">{clearing ? <Loader2 className="animate-spin" /> : <Eraser />}</ActionButton> : null}
       {onDelete ? <ActionButton mutation label="Borrar lista" onClick={onDelete} disabled={deleting} tone="red">{deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}</ActionButton> : null}
