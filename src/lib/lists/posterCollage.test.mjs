@@ -8,8 +8,6 @@ import {
     getBackgroundCollagePlacement,
     buildPosterCollageTargets,
     buildPosterCollageTiles,
-    getCompletePosterCollageTileCount,
-    getPosterCollageLayout,
     getPosterCollagePlacement,
 } from './posterCollage.js'
 
@@ -39,7 +37,7 @@ test('buildPosterCollageTiles samples long lists across their full contents', ()
     assert.equal(new Set(tiles).size, 16)
 })
 
-const COMPLETE_COUNTS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 16]
+const COMPLETE_COUNTS = Array.from({ length: 15 }, (_, index) => index + 2)
 
 // Parte del póster (2:3) que se ve en una celda de la portada (también 2:3).
 const visibleFraction = ({ colSpan, rowSpan }, { cols, rows }) => {
@@ -53,19 +51,25 @@ test('cada reparto llena la portada sin huecos ni solapes', () => {
         const taken = placement.cells.flatMap(({ col, row, colSpan, rowSpan }) =>
             Array.from({ length: colSpan * rowSpan }, (_, i) => `${col + (i % colSpan)}:${row + Math.floor(i / colSpan)}`))
         assert.equal(placement.cells.length, count)
-        assert.equal(getPosterCollageLayout(count).tileClassNames.length, count)
         assert.equal(taken.length, placement.cols * placement.rows, `${count}: huecos`)
         assert.equal(new Set(taken).size, taken.length, `${count}: solapes`)
         assert.ok(placement.cells.every(({ row, rowSpan }) => row + rowSpan <= placement.rows))
     }
 })
 
-test('las celdas enseñan el póster entero, salvo donde no hay encaje exacto', () => {
-    const least = { 2: 0.5, 3: 2 / 3, 5: 5 / 6 }
+test('ningún póster domina la portada', () => {
+    for (const count of COMPLETE_COUNTS) {
+        const areas = getPosterCollagePlacement(count).cells.map(({ colSpan, rowSpan }) => colSpan * rowSpan)
+        assert.ok(Math.max(...areas) / Math.min(...areas) <= 2.25, `${count} títulos`)
+    }
+})
+
+test('las celdas enseñan al menos dos tercios del póster; la mitad si va solo en su fila', () => {
     for (const count of COMPLETE_COUNTS) {
         const placement = getPosterCollagePlacement(count)
         for (const cell of placement.cells) {
-            assert.ok(visibleFraction(cell, placement) >= (least[count] ?? 1) - 1e-9, `${count} títulos`)
+            const least = cell.colSpan === placement.cols ? 0.5 : 2 / 3
+            assert.ok(visibleFraction(cell, placement) >= least - 1e-9, `${count} títulos`)
         }
     }
 })
@@ -85,11 +89,10 @@ test('ninguna celda queda a la izquierda ni encima de una anterior con la que li
     }
 })
 
-test('sin un reparto exacto se usa el inmediatamente menor', () => {
-    const expected = { 1: 1, 11: 10, 12: 10, 14: 13, 15: 13, 16: 16, 17: 16, 40: 16 }
-    for (const [count, complete] of Object.entries(expected)) {
-        assert.equal(getCompletePosterCollageTileCount(Number(count)), complete)
-        assert.equal(buildPosterCollageTiles(Array.from({ length: Number(count) }, (_, i) => `/${i}.jpg`)).length, complete)
+test('hasta dieciséis títulos salen todos en la portada', () => {
+    for (let count = 1; count <= 40; count += 1) {
+        const tiles = buildPosterCollageTiles(Array.from({ length: count }, (_, i) => `/${i}.jpg`))
+        assert.equal(tiles.length, Math.min(count, 16))
     }
 })
 
@@ -186,18 +189,11 @@ test("fondo de escritorio: celdas 2:3 que llenan la ventana sin pasar del tope d
     assert.ok(tall.count <= MAX_BACKGROUND_TILE_COUNT)
 })
 
-test('getPosterCollagePlacement coloca las celdas como el grid de la portada', () => {
-    // Uno grande arriba y dos debajo (2×2 en una rejilla de 2×3).
-    assert.deepEqual(getPosterCollagePlacement(3), {
-        cols: 2,
-        rows: 3,
-        cells: [
-            { col: 0, row: 0, colSpan: 2, rowSpan: 2 },
-            { col: 0, row: 2, colSpan: 1, rowSpan: 1 },
-            { col: 1, row: 2, colSpan: 1, rowSpan: 1 },
-        ],
-    })
-    // Uno de 3×3 en 4×4: los otros siete lo rodean por la derecha y por debajo.
-    const eight = getPosterCollagePlacement(8)
-    assert.deepEqual(eight.cells.slice(1).map(({ col, row }) => [col, row]), [[3, 0], [3, 1], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3]])
+test('getPosterCollagePlacement coloca los títulos por filas', () => {
+    // Ocho: dos arriba y dos filas de tres.
+    const { cols, rows, cells } = getPosterCollagePlacement(8)
+    assert.deepEqual([cols, rows], [6, 7])
+    assert.deepEqual(cells.map(({ col, row }) => [col, row]), [[0, 0], [3, 0], [0, 3], [2, 3], [4, 3], [0, 5], [2, 5], [4, 5]])
+    assert.deepEqual(cells[0], { col: 0, row: 0, colSpan: 3, rowSpan: 3 })
+    assert.deepEqual(cells.at(-1), { col: 4, row: 5, colSpan: 2, rowSpan: 2 })
 })

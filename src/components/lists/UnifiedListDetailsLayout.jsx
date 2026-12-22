@@ -19,7 +19,6 @@ import {
     buildPosterCollageTiles,
     getBackgroundCollagePlacement,
     getDesktopBackgroundGrid,
-    getPosterCollageLayout,
     getPosterCollagePlacement,
 } from '@/lib/lists/posterCollage'
 import useImageLoadReady from '@/lib/hooks/useImageLoadReady'
@@ -359,6 +358,15 @@ const COVER_TILE_STYLES = {
     top: coverTileStyle(false, true),
     both: coverTileStyle(true, true),
 }
+// Rejilla y sitio de cada celda (getPosterCollagePlacement).
+const collageGridStyle = ({ cols, rows }) => ({
+    gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+    gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))`,
+})
+const collageCellStyle = ({ col, row, colSpan, rowSpan }) => ({
+    gridColumn: `${col + 1} / span ${colSpan}`,
+    gridRow: `${row + 1} / span ${rowSpan}`,
+})
 const getCoverTileStyle = ({ col, row }) =>
     COVER_TILE_STYLES[col > 0 ? (row > 0 ? 'both' : 'left') : row > 0 ? 'top' : 'corner']
 
@@ -411,10 +419,7 @@ function MobileCollageGrid({ tiles, placement }) {
                     <div
                         key={`${index}-${src}`}
                         className="relative min-h-0"
-                        style={{
-                            gridColumn: `${cell.col + 1} / span ${cell.colSpan}`,
-                            gridRow: `${cell.row + 1} / span ${cell.rowSpan}`,
-                        }}
+                        style={collageCellStyle(cell)}
                     >
                         <div className="absolute" style={getCoverTileStyle(cell)}>
                             {/* Fondo decorativo difuminado: <img> directo. */}
@@ -556,8 +561,8 @@ const isLargeCell = ({ colSpan }, cols) => colSpan * 2 >= cols
 
 function PosterCollage({ images, pending }) {
     const tiles = buildPosterCollageTiles(images)
-    const layout = getPosterCollageLayout(tiles.length)
-    const { cells, cols } = getPosterCollagePlacement(tiles.length)
+    const placement = getPosterCollagePlacement(tiles.length)
+    const { cells, cols } = placement
 
     if (pending) {
         return <div className="h-full w-full animate-pulse bg-zinc-900" aria-hidden="true" />
@@ -566,13 +571,15 @@ function PosterCollage({ images, pending }) {
     if (tiles.length > 1) {
         return (
             <div
-                className={`grid h-full w-full overflow-hidden bg-neutral-950 ${layout.gridClassName}`}
+                className="grid h-full w-full overflow-hidden bg-neutral-950"
+                style={collageGridStyle(placement)}
                 aria-hidden="true"
             >
                 {tiles.map((src, index) => (
                     <div
                         key={src}
-                        className={`relative min-h-0 ${layout.tileClassNames[index]}`}
+                        className="relative min-h-0"
+                        style={collageCellStyle(cells[index])}
                     >
                         <div className="absolute" style={getCoverTileStyle(cells[index])}>
                             <PosterCover src={src} priority={index === 0} />
@@ -610,12 +617,12 @@ function PosterCollage({ images, pending }) {
 // PosterCollage con <img> directos (decorativo, se refleja y difumina). Sin
 // ella la franja quedaba negra en las listas, que no tienen póster único.
 function StatusStripCollage({ tiles }) {
-    const layout = getPosterCollageLayout(tiles.length)
-    const { cells } = getPosterCollagePlacement(tiles.length)
+    const placement = getPosterCollagePlacement(tiles.length)
+    const { cells } = placement
     return (
-        <div className={`grid h-full w-full overflow-hidden bg-neutral-950 ${layout.gridClassName}`}>
+        <div className="grid h-full w-full overflow-hidden bg-neutral-950" style={collageGridStyle(placement)}>
             {tiles.map((src, index) => (
-                <div key={src} className={`relative min-h-0 ${layout.tileClassNames[index]}`}>
+                <div key={src} className="relative min-h-0" style={collageCellStyle(cells[index])}>
                     <div className="absolute" style={getCoverTileStyle(cells[index])}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />

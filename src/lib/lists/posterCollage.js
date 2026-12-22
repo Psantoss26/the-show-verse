@@ -1,42 +1,29 @@
 const DEFAULT_TILE_COUNT = 16
 const MAX_TILE_COUNT = 16
 
-const repeat = (count, className = '') => Array.from({ length: count }, () => className)
-const BIG = 'col-span-2 row-span-2'
-
-// REPARTOS DE LA PORTADA. La portada es 2:3, como un póster, así que toda celda
-// que ocupa las mismas columnas que filas de una rejilla N×N también es 2:3 y
-// enseña su póster ENTERO. Por eso las rejillas son cuadradas y las celdas
-// grandes, de 2×2 o 3×3. Con dos, tres y cinco títulos no existe un encaje
-// exacto: se usa el que menos recorta (se ve el 50, el 67 y el 83 %).
-//
-// Las celdas van en orden de lectura y ninguna queda a la izquierda ni encima
-// de otra anterior: las uniones se funden hacia esos dos lados (ver
-// UnifiedListDetailsLayout). Las clases son estáticas para que Tailwind genere
-// los estilos en compilación.
-const COLLAGE_LAYOUTS = {
-    2: { gridClassName: 'grid-cols-1 grid-rows-2', tileClassNames: repeat(2) },
-    3: { gridClassName: 'grid-cols-2 grid-rows-3', tileClassNames: [BIG, ...repeat(2)] },
-    4: { gridClassName: 'grid-cols-2 grid-rows-2', tileClassNames: repeat(4) },
-    5: {
-        gridClassName: 'grid-cols-6 grid-rows-5',
-        tileClassNames: [...repeat(2, 'col-span-3 row-span-3'), ...repeat(3, BIG)],
-    },
-    6: { gridClassName: 'grid-cols-3 grid-rows-3', tileClassNames: [BIG, ...repeat(5)] },
-    7: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: [...repeat(3, BIG), ...repeat(4)] },
-    8: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: ['col-span-3 row-span-3', ...repeat(7)] },
-    9: { gridClassName: 'grid-cols-3 grid-rows-3', tileClassNames: repeat(9) },
-    10: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: [...repeat(2, BIG), ...repeat(8)] },
-    13: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: [BIG, ...repeat(12)] },
-    16: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: repeat(16) },
-}
-const COLLAGE_COUNTS = Object.keys(COLLAGE_LAYOUTS).map(Number).sort((x, y) => y - x)
-
-// Títulos que enseña la portada: el mayor reparto completo que se puede llenar
-// (con 11, 12, 14 o 15 sobran uno o dos, en vez de dejar huecos o recortar).
-export function getCompletePosterCollageTileCount(tileCount) {
-    const count = Math.max(1, Math.min(Number(tileCount) || 1, MAX_TILE_COUNT))
-    return COLLAGE_COUNTS.find((complete) => complete <= count) || 1
+// REPARTOS DE LA PORTADA: filas de pósters del mismo tamaño, `[pósters, alto]`,
+// de arriba abajo. Ningún póster domina: el mayor ocupa como mucho 2,25 veces lo
+// que el menor. La portada es 2:3, como un póster, así que una fila de n lo
+// enseña entero si mide 1/n del alto; los altos guardan esa proporción entre
+// filas y, donde no suman la portada exacta, todas recortan lo mismo (se ve
+// entre el 67 y el 100 %). Con dos y tres títulos no hay sitio para más: los que
+// van solos en su fila enseñan la mitad.
+const COLLAGE_ROWS = {
+    2: [[1, 1], [1, 1]],
+    3: [[1, 1], [2, 1]],
+    4: [[2, 1], [2, 1]],
+    5: [[2, 3], [3, 2]],
+    6: [[2, 1], [2, 1], [2, 1]],
+    7: [[2, 3], [2, 3], [3, 2]],
+    8: [[2, 3], [3, 2], [3, 2]],
+    9: [[3, 1], [3, 1], [3, 1]],
+    10: [[3, 4], [3, 4], [4, 3]],
+    11: [[3, 4], [4, 3], [4, 3]],
+    12: [[3, 1], [3, 1], [3, 1], [3, 1]],
+    13: [[3, 4], [3, 4], [3, 4], [4, 3]],
+    14: [[3, 4], [3, 4], [4, 3], [4, 3]],
+    15: [[3, 4], [4, 3], [4, 3], [4, 3]],
+    16: [[4, 1], [4, 1], [4, 1], [4, 1]],
 }
 
 function posterTargetIdentity(item) {
@@ -97,7 +84,7 @@ export function buildPosterCollageTiles(images, tileCount = DEFAULT_TILE_COUNT) 
     if (posters.length === 0) return []
 
     const requestedCount = Math.max(1, Math.min(Number(tileCount) || DEFAULT_TILE_COUNT, MAX_TILE_COUNT))
-    const count = getCompletePosterCollageTileCount(Math.min(posters.length, requestedCount))
+    const count = Math.min(posters.length, requestedCount)
     const representativePosters = posters.length <= count || count === 1
         ? posters.slice(0, count)
         : Array.from(
@@ -106,11 +93,6 @@ export function buildPosterCollageTiles(images, tileCount = DEFAULT_TILE_COUNT) 
         )
 
     return representativePosters
-}
-
-export function getPosterCollageLayout(tileCount) {
-    const count = Math.max(2, getCompletePosterCollageTileCount(tileCount))
-    return COLLAGE_LAYOUTS[count]
 }
 
 // ---- Fondo móvil de una lista: el mosaico de la portada, AMPLIADO ----
@@ -136,15 +118,6 @@ export function buildBackgroundCollageTargets(items, count = MAX_BACKGROUND_TILE
         targets.push(target)
     }
     return targets
-}
-
-// Columnas y filas de la rejilla de la portada (de sus clases estáticas).
-function getPosterCollageGrid(tileCount) {
-    const { gridClassName } = getPosterCollageLayout(tileCount)
-    return {
-        cols: Number(gridClassName.match(/grid-cols-(\d+)/)?.[1]) || 4,
-        rows: Number(gridClassName.match(/grid-rows-(\d+)/)?.[1]) || 1,
-    }
 }
 
 // Mismo póster aunque llegue en otro tamaño de TMDb (w342 / w185).
@@ -208,52 +181,48 @@ export function getDesktopBackgroundGrid(width, height, maxTiles = MAX_BACKGROUN
 // compartible (lib/lists/shareList), para que salgan los mismos títulos.
 export const LIST_ART_SOURCE_ITEMS = 48
 
+// Celdas de una fila de `count` pósters a lo ancho de la rejilla.
+const rowCells = (count, row, rowSpan, cols) =>
+    Array.from({ length: count }, (_, index) => ({
+        col: (index * cols) / count,
+        row,
+        colSpan: cols / count,
+        rowSpan,
+    }))
+
 /**
  * Celdas de la portada como posiciones de rejilla (columna, fila y tramos,
- * desde 0), con la colocación automática de CSS grid (`grid-auto-flow: row`)
- * sobre las clases de `getPosterCollageLayout`. Para pintar la misma portada
- * fuera del navegador (la imagen compartible, lib/share/listCollage).
+ * desde 0), en orden de lectura: las uniones se funden hacia la izquierda y
+ * hacia arriba, sobre lo ya pintado. Las usan la página y su imagen compartible
+ * (lib/share/listCollage).
  */
 export function getPosterCollagePlacement(tileCount) {
-    const { tileClassNames } = getPosterCollageLayout(tileCount)
-    const { cols, rows } = getPosterCollageGrid(tileCount)
-    const taken = new Set()
+    const layout = COLLAGE_ROWS[Math.max(2, Math.min(Number(tileCount) || 2, MAX_TILE_COUNT))]
+    // Columnas divisibles entre los pósters de cualquiera de sus filas.
+    const widest = Math.max(...layout.map(([count]) => count))
+    let cols = widest
+    while (layout.some(([count]) => cols % count)) cols += widest
     const cells = []
-    let cursor = 0
-    for (const className of tileClassNames) {
-        const colSpan = Math.min(cols, Number(className.match(/col-span-(\d+)/)?.[1]) || 1)
-        const rowSpan = Number(className.match(/row-span-(\d+)/)?.[1]) || 1
-        const fits = (col, row) => {
-            if (col + colSpan > cols) return false
-            for (let r = row; r < row + rowSpan; r += 1) {
-                for (let c = col; c < col + colSpan; c += 1) if (taken.has(`${c}:${r}`)) return false
-            }
-            return true
-        }
-        while (!fits(cursor % cols, Math.floor(cursor / cols))) cursor += 1
-        const col = cursor % cols
-        const row = Math.floor(cursor / cols)
-        for (let r = row; r < row + rowSpan; r += 1) {
-            for (let c = col; c < col + colSpan; c += 1) taken.add(`${c}:${r}`)
-        }
-        cells.push({ col, row, colSpan, rowSpan })
-        cursor += colSpan
+    let rows = 0
+    for (const [count, height] of layout) {
+        cells.push(...rowCells(count, rows, height, cols))
+        rows += height
     }
     return { cols, rows, cells }
 }
 
 /**
- * Celdas del fondo móvil: las de la portada, en su sitio, y debajo filas
- * completas de más títulos hasta cubrir `minRows` filas de la rejilla.
+ * Celdas del fondo móvil: las de la portada, en su sitio, y debajo filas como
+ * la última, con más títulos, hasta cubrir `minRows` filas de la rejilla.
  */
 export function getBackgroundCollagePlacement(tileCount, minRows) {
     const { cols, rows, cells } = getPosterCollagePlacement(tileCount)
-    // En la rejilla de seis columnas (cinco títulos) la celda suelta es de 2×2.
-    const span = cols === 6 ? 2 : 1
+    const { colSpan, rowSpan } = cells.at(-1)
+    const count = cols / colSpan
     const out = [...cells]
     let row = rows
-    for (; row < minRows && out.length + cols / span <= MAX_BACKGROUND_TILE_COUNT; row += span) {
-        for (let col = 0; col < cols; col += span) out.push({ col, row, colSpan: span, rowSpan: span })
+    for (; row < minRows && out.length + count <= MAX_BACKGROUND_TILE_COUNT; row += rowSpan) {
+        out.push(...rowCells(count, row, rowSpan, cols))
     }
     return { cols, rows: row, coverRows: rows, cells: out }
 }
