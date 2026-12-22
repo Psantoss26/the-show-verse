@@ -195,16 +195,20 @@ Las rutas `sync`/`progress` se autentican con el **token de sincronizacion** del
 
 | Metodo | Ruta | Descripcion |
 | --- | --- | --- |
-| `GET` | `/v1/lists` | Lista listas propias |
-| `GET` | `/v1/lists/membership` | En que listas propias esta un titulo |
+| `GET` | `/v1/lists` | Listas propias (`results`), ajenas en las que colabora (`shared`) e invitaciones pendientes (`invitations`) |
+| `GET` | `/v1/lists/membership` | En que listas, propias o compartidas, esta un titulo (`locked`: lo anadio otra persona y no puede quitarlo) |
 | `POST` | `/v1/lists` | Crea lista |
 | `GET` | `/v1/lists/{id}` | Detalle de lista |
-| `PATCH` | `/v1/lists/{id}` | Actualiza lista. Una lista publica se publica en "Listas de la comunidad" (`community/userLists.js`) |
+| `PATCH` | `/v1/lists/{id}` | Actualiza lista (solo el dueno). `isCollaborative: false` borra participantes e invitaciones. Una lista publica se publica en "Listas de la comunidad" (`community/userLists.js`) |
 | `DELETE` | `/v1/lists/{id}` | Elimina lista |
 | `POST` | `/v1/lists/{id}/items` | Anade item(s) a lista |
 | `DELETE` | `/v1/lists/{id}/items` | Elimina varios items |
 | `DELETE` | `/v1/lists/{id}/items/{tmdbId}/{mediaType}` | Elimina item de lista |
 | `PATCH` | `/v1/lists/{id}/items/reorder` | Reordena items |
+| `GET` | `/v1/lists/{id}/collaborators/candidates?q=` | Seguidores a los que el dueno puede invitar |
+| `POST` | `/v1/lists/{id}/collaborators` | Invita a un seguidor (`userId`) |
+| `POST` | `/v1/lists/{id}/collaborators/accept` | Acepta la invitacion propia |
+| `DELETE` | `/v1/lists/{id}/collaborators/{userId}` | El dueno quita a alguien, o la persona rechaza o sale |
 
 ### Estado unificado
 

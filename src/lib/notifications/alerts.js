@@ -81,21 +81,38 @@ export function followerName(item) {
   return item?.follower?.displayName || item?.follower?.username || "Alguien";
 }
 
+/** Alertas de listas colaborativas: las causa una persona (`actor`) en una lista (`list`). */
+export function isListAlert(item) {
+  return item?.type === "list_invite" || item?.type === "list_accepted";
+}
+
+/** Persona que causa la alerta (seguidor o colaborador), o null si es de un título. */
+export function alertPerson(item) {
+  if (item?.type === "new_follower") return { name: followerName(item), avatarUrl: item.follower?.avatarUrl || null };
+  if (isListAlert(item)) {
+    return { name: item.actor?.displayName || item.actor?.username || "Alguien", avatarUrl: item.actor?.avatarUrl || null };
+  }
+  return null;
+}
+
 /**
- * Adónde lleva tocar una alerta: el perfil del seguidor en `new_follower`; el
+ * Adónde lleva tocar una alerta: el perfil del seguidor en `new_follower`; la
+ * lista en las de colaboración; el
  * resto, su ficha (`detailsHref`, normalmente getActivityDetailsHref).
  */
 export function alertHref(item, detailsHref) {
   if (item?.type === "new_follower") {
     return item.follower?.username ? `/u/${encodeURIComponent(item.follower.username)}` : null;
   }
+  if (isListAlert(item)) return item.list?.id ? `/lists/${encodeURIComponent(item.list.id)}` : null;
   return detailsHref(item);
 }
 
 // Grupo de avisos de una alerta: las de un mismo título van juntas; un seguidor
-// nuevo no es de ningún título y va solo.
+// nuevo o una lista no son de ningún título y van solos.
 function alertGroupKey(item) {
   if (item?.type === "new_follower") return `follower:${item.follower?.username || item.id}`;
+  if (isListAlert(item)) return item.id;
   return `${item.mediaType}:${Number(item.tmdbId)}`;
 }
 
@@ -236,6 +253,8 @@ function alertSentence({ kind, item }) {
       return item.afterTitle ? `Siguiente de la saga después de ${item.afterTitle}` : "Siguiente de la saga";
     }
     if (item.type === "new_follower") return "Ha empezado a seguirte";
+    if (item.type === "list_invite") return `Te invita a colaborar en la lista «${item.list?.name}»`;
+    if (item.type === "list_accepted") return `Ya colabora en tu lista «${item.list?.name}»`;
     return null;
   }
   // La nota no va en el texto: el aviso la pinta como icono (ver `rating` en
@@ -255,6 +274,8 @@ const ALERT_LOOK = {
   show_completed: { icon: "completed", label: "Serie completada" },
   collection_next: { icon: "saga", label: "Saga" },
   new_follower: { icon: "follow", label: "Nuevo seguidor" },
+  list_invite: { icon: "listShared", label: "Invitación a una lista" },
+  list_accepted: { icon: "listShared", label: "Lista colaborativa" },
   watched: { icon: "watched", label: "Visto" },
   rating: { icon: "rate", label: "Nota" },
   watchlist: { icon: "watchlist", label: "Pendientes" },
@@ -284,11 +305,11 @@ export function describeAlertGroup(rows) {
   return {
     ...look,
     title: list.find((row) => row.item.title)?.item.title
-      || (primary.item.type === "new_follower" ? followerName(primary.item) : null),
+      || alertPerson(primary.item)?.name || null,
     text: list.map(alertSentence).filter(Boolean).join(". "),
     posterPath: list.find((row) => row.item.posterPath)?.item.posterPath || null,
-    // Seguidor nuevo: su avatar en lugar del cartel.
-    image: primary.item.type === "new_follower" ? primary.item.follower?.avatarUrl || null : null,
+    // Alerta de una persona: su avatar en lugar del cartel.
+    image: alertPerson(primary.item)?.avatarUrl || null,
     // Una puntuación sola: el aviso enseña el título con la nota como icono
     // y, si es de un episodio o una temporada, cuál (`ratingTarget`).
     ...(list.length === 1 && primary.kind !== "reminder" && primary.item.type === "rating" && typeof primary.item.rating === "number"

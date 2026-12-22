@@ -31,6 +31,7 @@ import {
   Unlink,
   UserMinus,
   UserPlus,
+  Users,
   UserRound,
   X as XIcon,
 } from "lucide-react";
@@ -110,6 +111,7 @@ const ICONS = {
   like: { Icon: ThumbsUp, tone: "pink", filled: true },
   unlike: { Icon: ThumbsUp, tone: "zinc" },
   follow: { Icon: UserPlus, tone: "sky" },
+  listShared: { Icon: Users, tone: "emerald" },
   unfollow: { Icon: UserMinus, tone: "zinc" },
   profile: { Icon: UserRound, tone: "emerald" },
   settings: { Icon: SlidersHorizontal, tone: "emerald" },

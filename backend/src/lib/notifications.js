@@ -7,13 +7,16 @@
 //         visto: los recibos de progreso (streaming_events);
 //       · temporadas y series completadas: el mismo criterio que el perfil;
 //       · siguiente película de una colección: TMDb (belongs_to_collection);
-//       · nuevos seguidores: la tabla follows.
+//       · nuevos seguidores: la tabla follows;
+//       · listas colaborativas: invitaciones recibidas y aceptadas.
 
 import { and, asc, desc, eq, gte, inArray, sql } from 'drizzle-orm';
 import {
   follows,
   streamingEvents,
   titleComments,
+  userListCollaborators,
+  userLists,
   userRatings,
   users,
   watchHistory,
@@ -298,6 +301,51 @@ async function getNewFollowers(db, userId, since) {
   }));
 }
 
+// Listas colaborativas: las invitaciones que esperan respuesta del usuario y
+// quién ha aceptado las suyas. Al rechazar, salir o desactivar la colaboración
+// se borra la fila y la alerta desaparece con ella.
+async function getListAlerts(db, userId, since) {
+  const read = (type, at, personId, where) => db
+    .select({
+      id: userListCollaborators.id,
+      createdAt: at,
+      listId: userLists.id,
+      listName: userLists.name,
+      username: users.username,
+      displayName: users.displayName,
+      avatarUrl: users.avatarUrl,
+    })
+    .from(userListCollaborators)
+    .innerJoin(userLists, eq(userLists.id, userListCollaborators.listId))
+    .innerJoin(users, eq(users.id, personId))
+    .where(and(where, eq(users.isActive, true), gte(at, since)))
+    .orderBy(desc(at))
+    .limit(EVENTS_LIMIT)
+    .then((rows) => rows.map((row) => ({
+      id: `${type === 'list_invite' ? 'list-invite' : 'list-accepted'}:${row.id}`,
+      type,
+      list: { id: row.listId, name: row.listName },
+      actor: {
+        username: row.username,
+        displayName: row.displayName || row.username,
+        avatarUrl: row.avatarUrl || null,
+      },
+      createdAt: row.createdAt,
+    })));
+
+  const [invites, accepted] = await Promise.all([
+    read('list_invite', userListCollaborators.invitedAt, userLists.userId, and(
+      eq(userListCollaborators.userId, userId),
+      eq(userListCollaborators.status, 'pending'),
+    )),
+    read('list_accepted', userListCollaborators.acceptedAt, userListCollaborators.userId, and(
+      eq(userLists.userId, userId),
+      eq(userListCollaborators.status, 'accepted'),
+    )),
+  ]);
+  return [...invites, ...accepted];
+}
+
 export async function getUserNotifications(db, userId) {
   const since = new Date(Date.now() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
@@ -338,13 +386,14 @@ export async function getUserNotifications(db, userId) {
   const { completions, completedShows } = await getShowCompletions(db, userId, watched, since)
     .catch(() => ({ completions: new Map(), completedShows: [] }));
 
-  const [activity, reminders, autoCompleted, cwAdds, collectionNext, newFollowers] = await Promise.all([
+  const [activity, reminders, autoCompleted, cwAdds, collectionNext, newFollowers, listAlerts] = await Promise.all([
     getUserActivity(db, userId, { limit: 40 }),
     getReminders(db, userId, watched, completions),
     getAutoCompleted(db, userId, since),
     getContinueWatchingAdds(db, userId, since),
     getCollectionNext(db, userId, watched).catch(() => []),
     getNewFollowers(db, userId, since).catch(() => []),
+    getListAlerts(db, userId, since).catch(() => []),
   ]);
 
   const actions = splitAutoCompleted(
@@ -352,7 +401,7 @@ export async function getUserNotifications(db, userId) {
     autoCompleted,
   ).slice(0, ACTIONS_LIMIT);
 
-  const events = [...cwAdds, ...autoCompleted, ...completedShows, ...collectionNext, ...newFollowers]
+  const events = [...cwAdds, ...autoCompleted, ...completedShows, ...collectionNext, ...newFollowers, ...listAlerts]
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, EVENTS_LIMIT);
 

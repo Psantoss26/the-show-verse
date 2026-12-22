@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import useModalGuard from "@/hooks/useModalGuard";
+import { personName } from "@/lib/lists/collaboration";
 
 export default function AddToListModal(props) {
   const {
@@ -32,6 +33,8 @@ export default function AddToListModal(props) {
     setQuery = () => {},
 
     membershipMap = {},
+    // Listas ajenas donde el título lo añadió otra persona: no se puede quitar.
+    lockedMap = {},
     busyListId = null,
     onAddToList = () => {},
     onRemoveFromList = null,
@@ -278,8 +281,11 @@ export default function AddToListModal(props) {
 
                 const present = !!membershipMap?.[id];
                 const busy = String(busyListId ?? "") === id;
-                const canRemove = typeof onRemoveFromList === "function";
-                const actionLabel = present
+                const locked = present && !!lockedMap?.[id];
+                const canRemove = typeof onRemoveFromList === "function" && !locked;
+                const actionLabel = locked
+                  ? `Ya está en ${l?.name || "la lista"}, añadido por otra persona`
+                  : present
                   ? `Quitar de ${l?.name || "la lista"}`
                   : `Añadir a ${l?.name || "la lista"}`;
 
@@ -316,6 +322,12 @@ export default function AddToListModal(props) {
                       <div className="text-xs text-zinc-500 mt-1 truncate pr-4">
                         {l?.description || "Sin descripción"}
                       </div>
+
+                      {l?.owner && (
+                        <div className="mt-1 truncate pr-4 text-xs text-purple-300">
+                          Lista de {personName(l.owner)}
+                        </div>
+                      )}
 
                       <div className="mt-2 inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-white/5 text-zinc-400 ">
                         {typeof l?.item_count === "number"

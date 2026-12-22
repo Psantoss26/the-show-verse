@@ -102,13 +102,14 @@ export function imdbListName(value) {
 }
 
 /** Título de una lista → fila de user_list_items. */
-export function mapImdbListItem(item, listId, now = new Date()) {
+export function mapImdbListItem(item, listId, userId, now = new Date()) {
   const tmdbId = titleId(item);
   if (!tmdbId || !['movie', 'tv'].includes(item?.mediaType)) return null;
   const position = Number(item?.position);
   const voteAverage = Number(item?.voteAverage);
   return {
     listId,
+    addedBy: userId,
     tmdbId,
     mediaType: item.mediaType,
     title: item?.title || null,

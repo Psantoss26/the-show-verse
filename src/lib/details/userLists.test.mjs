@@ -6,6 +6,7 @@ import {
   getListId,
   isInAnyList,
   listsFromResponse,
+  lockedFromPayload,
   membershipFromPayload,
   membershipQuery,
   movieIdFrom,
@@ -31,6 +32,22 @@ test("listas de la respuesta: siempre un array", () => {
   assert.deepEqual(listsFromResponse({ results: "x" }), []);
   const results = [{ id: 1 }];
   assert.equal(listsFromResponse({ results }), results);
+});
+
+test("las compartidas conmigo van detrás de las propias", () => {
+  assert.deepEqual(
+    listsFromResponse({ results: [{ id: 1 }], shared: [{ id: 2 }] }),
+    [{ id: 1 }, { id: 2 }],
+  );
+  assert.deepEqual(listsFromResponse({ shared: [{ id: 2 }] }), [{ id: 2 }]);
+  assert.deepEqual(listsFromResponse({ results: [{ id: 1 }], shared: "x" }), [{ id: 1 }]);
+});
+
+test("títulos que no puedo quitar porque los añadió otra persona", () => {
+  assert.deepEqual(lockedFromPayload({ locked: { 2: true } }), { 2: true });
+  assert.deepEqual(lockedFromPayload({}), {});
+  assert.deepEqual(lockedFromPayload({ locked: [true] }), {});
+  assert.deepEqual(lockedFromPayload(null), {});
 });
 
 test("contador de títulos: solo la lista indicada y sin bajar de 0", () => {

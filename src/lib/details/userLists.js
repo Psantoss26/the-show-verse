@@ -14,9 +14,14 @@ export const getListId = (listOrId) => {
   return id != null ? String(id) : null;
 };
 
-// Listas de la respuesta de /lists (nunca algo que no sea un array).
-export const listsFromResponse = (json) =>
-  Array.isArray(json?.results) ? json.results : [];
+// Listas de la respuesta de /lists (nunca algo que no sea un array): las
+// propias y, detrás, las ajenas en las que colabora.
+export const listsFromResponse = (json) => {
+  const own = Array.isArray(json?.results) ? json.results : [];
+  return Array.isArray(json?.shared) && json.shared.length
+    ? [...own, ...json.shared]
+    : own;
+};
 
 // Suma `delta` al contador de títulos de la lista `listId`, sin bajar de 0.
 export const adjustListItemCount = (lists, listId, delta) =>
@@ -30,13 +35,14 @@ export const adjustListItemCount = (lists, listId, delta) =>
 export const membershipQuery = (movieId, mediaType) =>
   new URLSearchParams({ tmdbId: String(movieId), mediaType }).toString();
 
+const plainMap = (value) =>
+  value && typeof value === "object" && !Array.isArray(value) ? value : {};
+
 // Mapa { listId: boolean } de la respuesta; cualquier otra cosa, vacío.
-export const membershipFromPayload = (payload) => {
-  const membership = payload?.membership;
-  return membership && typeof membership === "object" && !Array.isArray(membership)
-    ? membership
-    : {};
-};
+export const membershipFromPayload = (payload) => plainMap(payload?.membership);
+
+// Listas ajenas donde el título lo añadió otra persona: no se puede quitar.
+export const lockedFromPayload = (payload) => plainMap(payload?.locked);
 
 // ¿Está el título en alguna lista?
 export const isInAnyList = (membershipMap) =>

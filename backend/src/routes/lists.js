@@ -3,8 +3,8 @@
 
 import { z } from 'zod';
 import { db } from '../db/client.js';
-import { userLists, userListItems } from '../db/schema.js';
-import { eq, and, asc, desc, sql } from 'drizzle-orm';
+import { userListCollaborators, userLists, userListItems, users } from '../db/schema.js';
+import { eq, and, asc, desc, isNotNull, or, sql } from 'drizzle-orm';
 import { getMediaMetadataMap, metadataFor } from '../utils/mediaMetadata.js';
 import { getEntitlements } from '../lib/billing/plans.js';
 import { buildRatingSummary, hydrateListRatings, isMissingVoteAverageColumn } from '../utils/listRatings.js';
@@ -14,6 +14,20 @@ import {
   syncPublishedUserList,
   unpublishUserList,
 } from '../community/userLists.js';
+import {
+  acceptInvitation,
+  canAddItems,
+  canRemoveItem,
+  getCollaboratorCandidates,
+  getListAccess,
+  getListCollaborators,
+  getPublicUsers,
+  inviteCollaborator,
+  isUuid,
+  MAX_LIST_COLLABORATORS,
+  publicUserFields,
+  removeCollaborator,
+} from '../lib/listCollaboration.js';
 
 const userListItemFields = {
   id: userListItems.id,
@@ -24,6 +38,26 @@ const userListItemFields = {
   posterPath: userListItems.posterPath,
   position: userListItems.position,
   addedAt: userListItems.addedAt,
+  addedBy: userListItems.addedBy,
+};
+
+const listCardFields = {
+  id: userLists.id,
+  name: userLists.name,
+  description: userLists.description,
+  isPublic: userLists.isPublic,
+  isCollaborative: userLists.isCollaborative,
+  sortBy: userLists.sortBy,
+  createdAt: userLists.createdAt,
+  updatedAt: userLists.updatedAt,
+  itemCount: sql`(select count(*)::int from user_list_items i where i.list_id = "user_lists"."id")`,
+};
+
+const inviteErrors = {
+  not_found: [404, 'List not found'],
+  not_collaborative: [409, 'The list is not collaborative'],
+  not_follower: [403, 'You can only invite your followers'],
+  collaborators_limit: [409, `A list can have up to ${MAX_LIST_COLLABORATORS} collaborators`],
 };
 
 async function readUserListItems(listId) {
@@ -52,6 +86,8 @@ const listSchema = z.object({
   // perfil por accidente.
   isPublic: z.boolean().optional().default(true),
   sortBy: z.enum(['added_at', 'title', 'position']).optional().default('added_at'),
+  // Sin valor por defecto: al editar, omitirlo no debe desactivar la colaboración.
+  isCollaborative: z.boolean().optional(),
 });
 
 const listItemSchema = z.object({
@@ -71,28 +107,37 @@ const membershipQuerySchema = z.object({
 export default async function listsRoutes(fastify) {
   fastify.addHook('preHandler', fastify.requireAuth);
 
-  // GET /lists — Listas del usuario (con item_count para las tarjetas)
+  // GET /lists — Listas del usuario (con item_count para las tarjetas). Aparte,
+  // las ajenas en las que colabora (`shared`) y sus invitaciones pendientes.
   fastify.get('/', async (req, reply) => {
-    const lists = await db
-      .select({
-        id: userLists.id,
-        name: userLists.name,
-        description: userLists.description,
-        isPublic: userLists.isPublic,
-        sortBy: userLists.sortBy,
-        createdAt: userLists.createdAt,
-        updatedAt: userLists.updatedAt,
-        itemCount: sql`(select count(*)::int from user_list_items i where i.list_id = "user_lists"."id")`,
-      })
-      .from(userLists)
-      .where(eq(userLists.userId, req.user.id))
-      .orderBy(desc(userLists.updatedAt));
+    const [results, joined] = await Promise.all([
+      db
+        .select(listCardFields)
+        .from(userLists)
+        .where(eq(userLists.userId, req.user.id))
+        .orderBy(desc(userLists.updatedAt)),
+      db
+        .select({ ...listCardFields, status: userListCollaborators.status, owner: publicUserFields })
+        .from(userListCollaborators)
+        .innerJoin(userLists, eq(userLists.id, userListCollaborators.listId))
+        .innerJoin(users, eq(users.id, userLists.userId))
+        .where(eq(userListCollaborators.userId, req.user.id))
+        .orderBy(desc(userLists.updatedAt)),
+    ]);
+    const withStatus = (wanted) => joined
+      .filter(({ status }) => status === wanted)
+      .map(({ status, ...list }) => list);
 
-    return reply.send({ results: lists });
+    return reply.send({
+      results,
+      shared: withStatus('accepted'),
+      invitations: withStatus('pending'),
+    });
   });
 
-  // GET /lists/membership — Devuelve las listas propias que contienen un
-  // título. Evita descargar el detalle completo de cada lista solo para
+  // GET /lists/membership — Devuelve las listas propias, y las ajenas en las
+  // que colabora, que contienen un título (`locked`: lo añadió otra persona y no
+  // puede quitarlo). Evita descargar el detalle completo de cada lista solo para
   // pintar el estado de un botón en una ficha.
   fastify.get('/membership', async (req, reply) => {
     const parsed = membershipQuerySchema.safeParse(req.query);
@@ -102,12 +147,21 @@ export default async function listsRoutes(fastify) {
 
     const { tmdbId, mediaType } = parsed.data;
     const matches = await db
-      .select({ listId: userListItems.listId })
+      .select({
+        listId: userListItems.listId,
+        ownerId: userLists.userId,
+        addedBy: userListItems.addedBy,
+      })
       .from(userListItems)
       .innerJoin(userLists, eq(userListItems.listId, userLists.id))
+      .leftJoin(userListCollaborators, and(
+        eq(userListCollaborators.listId, userLists.id),
+        eq(userListCollaborators.userId, req.user.id),
+        eq(userListCollaborators.status, 'accepted'),
+      ))
       .where(
         and(
-          eq(userLists.userId, req.user.id),
+          or(eq(userLists.userId, req.user.id), isNotNull(userListCollaborators.id)),
           eq(userListItems.tmdbId, tmdbId),
           eq(userListItems.mediaType, mediaType),
         ),
@@ -115,6 +169,9 @@ export default async function listsRoutes(fastify) {
 
     return reply.send({
       membership: Object.fromEntries(matches.map(({ listId }) => [String(listId), true])),
+      locked: Object.fromEntries(matches
+        .filter(({ ownerId, addedBy }) => ownerId !== req.user.id && addedBy !== req.user.id)
+        .map(({ listId }) => [String(listId), true])),
     });
   });
 
@@ -150,33 +207,39 @@ export default async function listsRoutes(fastify) {
     return reply.status(201).send({ list });
   });
 
-  // GET /lists/:id — Detalle de una lista con items. El propietario puede
-  // abrir cualquier lista suya; el resto de usuarios autenticados solo las
-  // públicas que aparecen en el perfil de su creador.
+  // GET /lists/:id — Detalle de una lista con items. La abren su dueño, sus
+  // colaboradores e invitados y, si es pública, cualquier usuario autenticado.
   fastify.get('/:id', async (req, reply) => {
-    const [list] = await db
-      .select()
-      .from(userLists)
-      .where(eq(userLists.id, req.params.id))
-      .limit(1);
+    const access = await getListAccess(req.params.id, req.user.id);
+    if (!access) return reply.status(404).send({ error: 'List not found' });
 
-    if (!list || (list.userId !== req.user.id && !list.isPublic)) {
-      return reply.status(404).send({ error: 'List not found' });
-    }
+    const { list, role } = access;
+    const canEdit = role === 'owner';
+    // Quién participa y quién añadió qué solo se enseña a quien forma parte.
+    const isMember = role !== 'viewer';
 
     const items = await readUserListItems(list.id);
-
-    const ratedItems = await hydrateListRatings(items);
-
-    const canEdit = list.userId === req.user.id;
-    // Si está publicada en «Listas de la comunidad» (solo lo ve su dueño).
-    const communityListId = canEdit ? await getUserListCommunityId(list.id) : null;
+    const [ratedItems, collaborators, people, communityListId] = await Promise.all([
+      hydrateListRatings(items),
+      isMember ? getListCollaborators(list.id, { includePending: canEdit }) : [],
+      getPublicUsers([list.userId, ...(isMember ? items.map((item) => item.addedBy) : [])]),
+      // Si está publicada en «Listas de la comunidad» (solo lo ve su dueño).
+      canEdit ? getUserListCommunityId(list.id) : null,
+    ]);
 
     return reply.send({
       list,
-      items: ratedItems,
+      items: ratedItems.map(({ addedBy, ...item }) => ({
+        ...item,
+        canRemove: canRemoveItem(role, { addedBy }, req.user.id),
+        ...(isMember ? { addedByUser: people.get(addedBy) || null } : {}),
+      })),
       ratingSummary: buildRatingSummary(ratedItems),
+      role,
+      owner: people.get(list.userId) || null,
+      collaborators,
       canEdit,
+      canAddItems: canAddItems(role),
       inCommunity: Boolean(communityListId),
       communityListId,
     });
@@ -189,11 +252,18 @@ export default async function listsRoutes(fastify) {
       return reply.status(400).send({ error: 'Validation error', issues: parsed.error.issues });
     }
 
-    const [list] = await db
-      .update(userLists)
-      .set({ ...parsed.data, updatedAt: new Date() })
-      .where(and(eq(userLists.id, req.params.id), eq(userLists.userId, req.user.id)))
-      .returning();
+    const list = await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(userLists)
+        .set({ ...parsed.data, updatedAt: new Date() })
+        .where(and(eq(userLists.id, req.params.id), eq(userLists.userId, req.user.id)))
+        .returning();
+      // Desactivar la colaboración retira a todos y cancela las invitaciones.
+      if (updated && parsed.data.isCollaborative === false) {
+        await tx.delete(userListCollaborators).where(eq(userListCollaborators.listId, updated.id));
+      }
+      return updated;
+    });
 
     if (!list) return reply.status(404).send({ error: 'List not found' });
 
@@ -222,15 +292,68 @@ export default async function listsRoutes(fastify) {
     return reply.send({ ok: true });
   });
 
+  // GET /lists/:id/collaborators/candidates — Seguidores a los que invitar
+  fastify.get('/:id/collaborators/candidates', async (req, reply) => {
+    const access = await getListAccess(req.params.id, req.user.id);
+    if (access?.role !== 'owner') return reply.status(404).send({ error: 'List not found' });
+
+    const query = typeof req.query?.q === 'string' ? req.query.q.slice(0, 50) : '';
+    return reply.send({
+      users: await getCollaboratorCandidates({ listId: access.list.id, ownerId: req.user.id, query }),
+    });
+  });
+
+  // POST /lists/:id/collaborators — Invitar a un seguidor
+  fastify.post('/:id/collaborators', async (req, reply) => {
+    const userId = req.body?.userId;
+    if (!isUuid(userId)) return reply.status(400).send({ error: 'userId required' });
+    if (!isUuid(req.params.id)) return reply.status(404).send({ error: 'List not found' });
+
+    const listId = req.params.id;
+    const { created, error } = await inviteCollaborator({ listId, ownerId: req.user.id, userId });
+    if (error) {
+      const [status, message] = inviteErrors[error];
+      return reply.status(status).send({ error: message, code: error });
+    }
+
+    if (created) req.pushUserId = userId;
+    const collaborators = await getListCollaborators(listId, { includePending: true });
+    return reply.status(created ? 201 : 200).send({
+      collaborator: collaborators.find((person) => person.id === userId) || null,
+    });
+  });
+
+  // POST /lists/:id/collaborators/accept — Aceptar la invitación propia
+  fastify.post('/:id/collaborators/accept', async (req, reply) => {
+    const access = await getListAccess(req.params.id, req.user.id);
+    if (access?.role === 'collaborator') return reply.send({ ok: true });
+    if (
+      access?.role !== 'invited'
+      || !(await acceptInvitation({ listId: access.list.id, userId: req.user.id }))
+    ) {
+      return reply.status(404).send({ error: 'Invitation not found' });
+    }
+    req.pushUserId = access.list.userId;
+    return reply.send({ ok: true });
+  });
+
+  // DELETE /lists/:id/collaborators/:userId — El dueño retira a alguien, o esa
+  // persona rechaza la invitación o sale de la lista
+  fastify.delete('/:id/collaborators/:userId', async (req, reply) => {
+    const { id, userId } = req.params;
+    const access = await getListAccess(id, req.user.id);
+    const allowed = access && (access.role === 'owner' || userId === req.user.id);
+    if (!allowed || !isUuid(userId) || !(await removeCollaborator({ listId: id, userId }))) {
+      return reply.status(404).send({ error: 'Collaborator not found' });
+    }
+    return reply.send({ ok: true });
+  });
+
   // POST /lists/:id/items — Añadir item a lista
   fastify.post('/:id/items', async (req, reply) => {
-    const [list] = await db
-      .select({ id: userLists.id })
-      .from(userLists)
-      .where(and(eq(userLists.id, req.params.id), eq(userLists.userId, req.user.id)))
-      .limit(1);
-
-    if (!list) return reply.status(404).send({ error: 'List not found' });
+    const access = await getListAccess(req.params.id, req.user.id);
+    if (!canAddItems(access?.role)) return reply.status(404).send({ error: 'List not found' });
+    const { list, role } = access;
 
     const parsed = listItemSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -252,14 +375,25 @@ export default async function listsRoutes(fastify) {
       }
     }
 
-    const [item] = await db
-      .insert(userListItems)
-      .values({ listId: list.id, tmdbId, mediaType, title, posterPath, voteAverage, position })
-      .onConflictDoUpdate({
-        target: [userListItems.listId, userListItems.tmdbId, userListItems.mediaType],
-        set: { position, voteAverage, addedAt: new Date() },
-      })
-      .returning();
+    // El orden lo decide el dueño, y volver a añadir un título no cambia su autor.
+    const isOwner = role === 'owner';
+    if (!isOwner) position = 0;
+    const target = [userListItems.listId, userListItems.tmdbId, userListItems.mediaType];
+    const insert = db.insert(userListItems).values({
+      listId: list.id, tmdbId, mediaType, title, posterPath, voteAverage, position, addedBy: req.user.id,
+    });
+    let [item] = await (isOwner
+      ? insert.onConflictDoUpdate({ target, set: { position, voteAverage, addedAt: new Date() } })
+      : insert.onConflictDoNothing({ target })
+    ).returning();
+    if (!item) {
+      [item] = await db.select().from(userListItems).where(and(
+        eq(userListItems.listId, list.id),
+        eq(userListItems.tmdbId, tmdbId),
+        eq(userListItems.mediaType, mediaType),
+      ));
+      return reply.status(201).send({ item });
+    }
 
     // Actualizar updatedAt de la lista
     await db.update(userLists).set({ updatedAt: new Date() }).where(eq(userLists.id, list.id));
@@ -289,24 +423,23 @@ export default async function listsRoutes(fastify) {
     const tmdbId = Number(req.params.tmdbId);
     const { mediaType, id } = req.params;
 
-    // Verificar que la lista es del usuario
-    const [list] = await db
-      .select({ id: userLists.id })
-      .from(userLists)
-      .where(and(eq(userLists.id, id), eq(userLists.userId, req.user.id)))
-      .limit(1);
+    const access = await getListAccess(id, req.user.id);
+    if (!canAddItems(access?.role)) return reply.status(404).send({ error: 'List not found' });
+    const { list, role } = access;
 
-    if (!list) return reply.status(404).send({ error: 'List not found' });
+    const isItem = and(
+      eq(userListItems.listId, list.id),
+      eq(userListItems.tmdbId, tmdbId),
+      eq(userListItems.mediaType, mediaType),
+    );
+    if (role !== 'owner') {
+      const [item] = await db.select({ addedBy: userListItems.addedBy }).from(userListItems).where(isItem);
+      if (item && !canRemoveItem(role, item, req.user.id)) {
+        return reply.status(403).send({ error: 'Only who added it can remove it', code: 'not_item_author' });
+      }
+    }
 
-    await db
-      .delete(userListItems)
-      .where(
-        and(
-          eq(userListItems.listId, list.id),
-          eq(userListItems.tmdbId, tmdbId),
-          eq(userListItems.mediaType, mediaType)
-        )
-      );
+    await db.delete(userListItems).where(isItem);
 
     await db.update(userLists).set({ updatedAt: new Date() }).where(eq(userLists.id, list.id));
     await syncPublishedUserList(list.id, req.log);

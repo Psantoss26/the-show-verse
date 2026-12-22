@@ -157,3 +157,19 @@ test("nuevo seguidor: enlace al perfil, aviso propio y avatar", async () => {
   assert.equal(content.image, "https://x/a.png");
   assert.equal(content.icon, "follow");
 });
+
+test("listas colaborativas: la invitación y la aceptación llevan a la lista", async () => {
+  const { alertHref, describeAlertGroup, freshAlertGroups } = await import("./alerts.js");
+  const actor = { username: "ana", displayName: "Ana", avatarUrl: "https://x/a.png" };
+  const at = "2026-10-29T10:00:00.000Z";
+  const invite = { id: "list-invite:1", type: "list_invite", actor, list: { id: "l1", name: "Noches de cine" }, createdAt: at };
+  const accepted = { id: "list-accepted:2", type: "list_accepted", actor, list: { id: "l2", name: "Terror" }, createdAt: at };
+  assert.equal(alertHref(invite, () => "/nope"), "/lists/l1");
+  const groups = freshAlertGroups({ events: [invite, accepted] }, { since: "2026-10-29T09:00:00.000Z" });
+  assert.equal(groups.length, 2);
+  const content = describeAlertGroup(groups.find((g) => g.rows[0].item.id === invite.id).rows);
+  assert.equal(content.title, "Ana");
+  assert.equal(content.text, "Te invita a colaborar en la lista «Noches de cine»");
+  assert.equal(content.image, "https://x/a.png");
+  assert.equal(describeAlertGroup(groups.find((g) => g.rows[0].item.id === accepted.id).rows).text, "Ya colabora en tu lista «Terror»");
+});

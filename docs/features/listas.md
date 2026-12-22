@@ -38,10 +38,37 @@ Cada lista se ve como tarjeta con mosaico de portadas o en filas.
 
 Las listas públicas, los «me gusta» y «Tus amigos» se explican en [[comunidad]].
 
+## Listas colaborativas
+
+El dueño activa «Lista colaborativa» en «Editar lista» e invita, desde el detalle, a personas que le
+siguen. La invitación queda pendiente hasta que se acepta: avisa en la campana y por push
+(`list_invite`) y, al aceptarla, avisa al dueño (`list_accepted`).
+
+| Acción | Dueño | Colaborador | Invitado sin responder |
+| --- | --- | --- | --- |
+| Ver la lista, aunque sea privada | Sí | Sí | Sí |
+| Añadir títulos | Sí | Sí | No |
+| Quitar títulos | Todos | Solo los que añadió | No |
+| Editar, reordenar, vaciar o borrar | Sí | No | No |
+| Invitar o quitar personas | Sí | No | No |
+| Salir o rechazar | No | Sí | Sí |
+
+- Hasta 10 personas por lista, contando las invitaciones pendientes. Las listas ajenas no cuentan para
+  el límite del plan.
+- Al desactivar la colaboración, los títulos se quedan y se borran participantes e invitaciones. Si
+  alguien sale o borra su cuenta, sus títulos también se quedan.
+- En `/lists`, las compartidas van detrás de las propias, y las invitaciones, encima de todas.
+- Los cambios de otras personas se ven al recargar: no hay edición en directo.
+
+Los permisos se deciden en el servidor (`backend/src/lib/listCollaboration.js`); el cliente solo lee
+`role`, `canAddItems` y el `canRemove` de cada título. Datos: `user_lists.is_collaborative`,
+`user_list_collaborators` (estado `pending` o `accepted`) y `user_list_items.added_by` (migración 0037).
+
 ## Código
 
 - `src/app/lists/` (páginas), `src/components/lists/` (cabecera y piezas del detalle),
   `src/lib/lists/` (preferencias y datos).
+- Colaboración: `src/components/lists/ListCollaboration.jsx` y `src/lib/lists/collaboration.js`.
 - Rutas `/api/lists/**` hacia el backend y hacia Trakt.
 
 ## Relacionado

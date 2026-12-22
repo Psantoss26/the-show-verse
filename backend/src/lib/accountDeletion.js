@@ -36,6 +36,7 @@ import {
   titleComments,
   userAchievements,
   userLevelState,
+  userListCollaborators,
   userLists,
   userRatings,
   userRecommendations,
@@ -136,6 +137,8 @@ async function clearCategory(tx, userId, category) {
       // Arrastra sus elementos, su copia publicada (community_lists) y los
       // me gusta que otros le dieron.
       await tx.delete(userLists).where(eq(userLists.userId, userId));
+      // Y sale de las ajenas en las que colabora: lo que añadió se queda.
+      await tx.delete(userListCollaborators).where(eq(userListCollaborators.userId, userId));
       return;
     case 'social':
       await releaseLikeCounters(tx, userId);

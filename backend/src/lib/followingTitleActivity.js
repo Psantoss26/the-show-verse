@@ -283,11 +283,11 @@ export async function getFollowingTitleActivity(db, viewerId, { mediaType, tmdbI
       )),
     // Solo listas PÚBLICAS: las privadas no salen ni en su perfil.
     db
-      .select({ userId: userLists.userId, listId: userLists.id, name: userLists.name, at: userListItems.addedAt })
+      .select({ userId: userListItems.addedBy, listId: userLists.id, name: userLists.name, at: userListItems.addedAt })
       .from(userListItems)
       .innerJoin(userLists, eq(userLists.id, userListItems.listId))
       .where(and(
-        inArray(userLists.userId, ids),
+        inArray(userListItems.addedBy, ids),
         eq(userLists.isPublic, true),
         eq(userListItems.tmdbId, id),
         eq(userListItems.mediaType, type),

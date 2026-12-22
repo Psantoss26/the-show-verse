@@ -13,6 +13,7 @@ import ListProgressAction from '@/components/lists/ListProgressAction'
 import ListPosterCard, { listPosterGridClass } from '@/components/lists/ListPosterCard'
 import FilterableListItems from '@/components/lists/ListDetailsTools'
 import ListItemRemoveControl from '@/components/lists/ListItemRemoveControl'
+import { AddedByBadge, ListCollaborationBanner, ListCollaboratorsModal } from '@/components/lists/ListCollaboration'
 import ListActionModal, { MODAL_FIELD_CLASS, MODAL_LABEL_CLASS, ModalButton, ModalToggleRow } from '@/components/lists/ListActionModal'
 import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import {
@@ -34,6 +35,8 @@ import {
     deleteUserList,
     updateUserList,
     addMovieToList,
+    acceptListInvitation,
+    removeListCollaborator,
     searchTitles,
     fetchMovieCatalogList
 } from '@/lib/api/backendLists'
@@ -55,6 +58,7 @@ import {
     Globe2,
     LockKeyhole,
     MonitorPlay,
+    UserPlus,
     UsersRound,
 } from 'lucide-react'
 
@@ -114,6 +118,14 @@ function writeTmdbListDetailsCache(listId, data) {
     if (!key || typeof window === 'undefined') return
     try {
         window.sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), data }))
+    } catch {
+        // ignore
+    }
+}
+
+function clearTmdbListDetailsCache(listId) {
+    try {
+        window.sessionStorage.removeItem(getTmdbListDetailsCacheKey(listId))
     } catch {
         // ignore
     }
@@ -213,7 +225,12 @@ export default function ListDetailsPage() {
     const [editDesc, setEditDesc] = useState('')
     const [editPublic, setEditPublic] = useState(true)
     const [editInCommunity, setEditInCommunity] = useState(false)
+    const [editCollaborative, setEditCollaborative] = useState(false)
+    // Desactivar la colaboración retira a los participantes: se confirma.
+    const [confirmStopCollab, setConfirmStopCollab] = useState(false)
     const [savingEdit, setSavingEdit] = useState(false)
+    // Aceptar, rechazar o salir de una lista ajena.
+    const [membershipBusy, setMembershipBusy] = useState(false)
 
     // Al volver de una ficha la página sigue montada (OverlayRouteHost) y React
     // repite sus efectos al revelarla: ni la caché ni la recarga deben
@@ -249,6 +266,10 @@ export default function ListDetailsPage() {
     // pertenece a la sesión actual. Así una caché antigua no expone controles
     // de gestión al abrir una lista desde otro perfil.
     const canManage = Boolean(canUse && data?.canEdit === true)
+    // Un colaborador añade títulos, pero solo quita los suyos (`canRemove`).
+    const canAdd = Boolean(canUse && data?.canAddItems === true)
+    const canRemoveSome = canUse && items.some((item) => item.canRemove)
+    const isMember = data?.role === 'owner' || data?.role === 'collaborator'
     // Clave por TIPO + id: en TMDb una película y una serie pueden compartir el
     // mismo id, así que con solo el id una serie recién buscada podía aparecer
     // marcada como "Añadido" por culpa de una película homónima.
@@ -380,7 +401,7 @@ export default function ListDetailsPage() {
     const handleRemove = async (movie) => {
         const movieId = typeof movie === 'object' ? movie?.id : movie
         const mediaType = typeof movie === 'object' && movie?.media_type === 'tv' ? 'tv' : 'movie'
-        if (!canManage || !listId || !movieId) return
+        if (!canUse || !listId || !movieId) return
         setBusyId(movieId)
         setErr('')
         try {
@@ -405,7 +426,7 @@ export default function ListDetailsPage() {
     }
 
     const handleAdd = async (movie) => {
-        if (!canManage || !listId) return
+        if (!canAdd || !listId) return
         if (!movie?.id) return
         if (idsInList.has(listKeyOf(movie))) return
 
@@ -422,7 +443,12 @@ export default function ListDetailsPage() {
             })
             setData((prev) => {
                 if (!prev) return prev
-                const nextItems = [{ ...movie, media_type: movie.media_type === 'tv' ? 'tv' : 'movie' }, ...(prev.items || [])]
+                const nextItems = [{
+                    ...movie,
+                    media_type: movie.media_type === 'tv' ? 'tv' : 'movie',
+                    canRemove: true,
+                    addedByUser: [prev.owner, ...(prev.collaborators || [])].find((person) => person?.id === account?.id) || null,
+                }, ...(prev.items || [])]
                 const next = { ...prev, items: nextItems, item_count: (prev.item_count || 0) + 1 }
                 writeTmdbListDetailsCache(listId, next)
                 return next
@@ -471,6 +497,8 @@ export default function ListDetailsPage() {
         setEditDesc(data?.description || '')
         setEditPublic(Boolean(data?.public))
         setEditInCommunity(Boolean(data?.public && data?.inCommunity))
+        setEditCollaborative(Boolean(data?.isCollaborative))
+        setConfirmStopCollab(false)
         // Solo al abrir: `data` puede refrescarse en segundo plano mientras se edita.
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [actionDialog])
@@ -479,6 +507,10 @@ export default function ListDetailsPage() {
         if (!canManage || !listId) return
         const n = editName.trim()
         if (!n) return
+        if (data?.isCollaborative && !editCollaborative && data.collaborators?.length && !confirmStopCollab) {
+            setConfirmStopCollab(true)
+            return
+        }
 
         setSavingEdit(true)
         setErr('')
@@ -490,11 +522,13 @@ export default function ListDetailsPage() {
                 isPublic: editPublic,
                 // Solo una lista pública puede estar en la comunidad.
                 inCommunity: editPublic && editInCommunity,
+                isCollaborative: editCollaborative,
                 language: data?.iso_639_1 || 'es',
                 items
             })
 
-            setActionDialog(null)
+            // Recién activada, lo siguiente es invitar.
+            setActionDialog(editCollaborative && !data?.isCollaborative ? 'people' : null)
 
             // Si tu update recrea lista y cambia el id
             if (res?.recreated && res?.listId && String(res.listId) !== String(listId)) {
@@ -507,6 +541,44 @@ export default function ListDetailsPage() {
             setErr(e?.message || 'Error guardando cambios')
         } finally {
             setSavingEdit(false)
+        }
+    }
+
+    const updateCollaborators = (change) => setData((prev) => {
+        if (!prev) return prev
+        const next = { ...prev, collaborators: change(prev.collaborators || []) }
+        writeTmdbListDetailsCache(listId, next)
+        return next
+    })
+
+    const handleAcceptInvitation = async () => {
+        setMembershipBusy(true)
+        setErr('')
+        try {
+            await acceptListInvitation({ listId })
+            await load()
+        } catch (e) {
+            setErr(e?.message || 'Error aceptando la invitación')
+        } finally {
+            setMembershipBusy(false)
+        }
+    }
+
+    // Rechazar la invitación y salir de la lista son lo mismo: dejar de
+    // participar. Si es privada ya no se puede ver, así que se vuelve a Listas.
+    const handleLeave = async () => {
+        if (!account?.id) return
+        setMembershipBusy(true)
+        setErr('')
+        try {
+            await removeListCollaborator({ listId, userId: account.id })
+            clearTmdbListDetailsCache(listId)
+            router.push('/lists')
+        } catch (e) {
+            setActionDialog(null)
+            setErr(e?.message || 'Error saliendo de la lista')
+        } finally {
+            setMembershipBusy(false)
         }
     }
 
@@ -576,7 +648,7 @@ export default function ListDetailsPage() {
             heroActions={(
                 <ListDetailsActionRow
                     share={share}
-                    onAdd={canManage ? () => setActionDialog('add') : null}
+                    onAdd={canAdd ? () => setActionDialog('add') : null}
                     onEdit={canManage ? () => setActionDialog('edit') : null}
                     onClear={canManage ? () => setActionDialog('clear') : null}
                     onDelete={canManage ? () => setActionDialog('delete') : null}
@@ -595,13 +667,21 @@ export default function ListDetailsPage() {
                 </div>
             ) : null}
 
+            <ListCollaborationBanner
+                list={data}
+                busy={membershipBusy}
+                onAccept={handleAcceptInvitation}
+                onReject={handleLeave}
+                onOpen={() => setActionDialog('people')}
+            />
+
             {/* Títulos de la lista */}
             {items.length === 0 && !loading ? (
                 <div className="flex flex-col items-center justify-center rounded-3xl bg-black/[0.08] bg-gradient-to-br from-white/10 via-transparent to-black/15 py-20 text-center shadow-none backdrop-blur-[28px]">
                     <ListVideo className="w-12 h-12 text-zinc-700 mb-4" />
                     <h3 className="text-lg font-bold text-zinc-300">Lista vacía</h3>
                     <p className="text-zinc-500 mt-1 text-sm">
-                        {canManage ? <>Usa la acción <b>Añadir títulos</b> para agregar contenido.</> : "Esta lista todavía no tiene títulos."}
+                        {canAdd ? <>Usa la acción <b>Añadir títulos</b> para agregar contenido.</> : "Esta lista todavía no tiene títulos."}
                     </p>
                 </div>
             ) : items.length > 0 || loading ? (
@@ -611,7 +691,7 @@ export default function ListDetailsPage() {
                     // colecciones y las listas de la comunidad), no un hueco.
                     loading={loading}
                     loadingCount={data?.item_count}
-                    editable={canManage}
+                    editable={canRemoveSome}
                     onTitleHover={requestImdbRating}
                     renderCard={(it, meta, viewMode, editMode) => {
                         const id = it?.id
@@ -633,10 +713,11 @@ export default function ListDetailsPage() {
                                     posterLoading={meta.posterLoading}
                                     disableHover={viewMode === 'compact'}
                                 />
+                                {isMember && data?.isCollaborative ? <AddedByBadge person={it.addedByUser} /> : null}
                                 {/* Modo borrar (botón de la barra), como en
                                     Continuar viendo: papelera solo en ese
                                     modo y confirmación antes de quitar. */}
-                                {canManage ? (
+                                {it.canRemove ? (
                                     <ListItemRemoveControl
                                         editMode={editMode}
                                         busy={busyId === id}
@@ -648,7 +729,7 @@ export default function ListDetailsPage() {
                         )
                     }}
                     renderAction={(it, meta, editMode) => {
-                        if (!canManage) return null
+                        if (!it.canRemove) return null
                         const id = it?.id
                         return (
                             <ListItemRemoveControl
@@ -727,10 +808,15 @@ export default function ListDetailsPage() {
             <ListActionModal
                 open={actionDialog === 'edit'}
                 onClose={() => setActionDialog(null)}
-                title="Editar lista"
+                title={confirmStopCollab ? '¿Dejar de colaborar?' : 'Editar lista'}
                 subtitle={data?.name}
                 busy={savingEdit}
-                footer={(
+                footer={confirmStopCollab ? (
+                    <>
+                        <ModalButton onClick={() => setConfirmStopCollab(false)} disabled={savingEdit}>Volver</ModalButton>
+                        <ModalButton tone="warning" loading={savingEdit} disabled={savingEdit} onClick={handleSaveEdit}>Desactivar y guardar</ModalButton>
+                    </>
+                ) : (
                     <>
                         <ModalButton onClick={() => setActionDialog(null)} disabled={savingEdit}>Cancelar</ModalButton>
                         <ModalButton type="submit" form="list-edit-form" tone="primary" icon={Save} loading={savingEdit} disabled={savingEdit || !editName.trim()}>
@@ -739,7 +825,10 @@ export default function ListDetailsPage() {
                     </>
                 )}
             >
-                <form id="list-edit-form" className="space-y-6" onSubmit={(event) => { event.preventDefault(); handleSaveEdit() }}>
+                {confirmStopCollab ? (
+                    <p className="text-sm leading-6 text-zinc-300">Los colaboradores perderán el acceso para añadir títulos y se cancelarán las invitaciones pendientes. Los títulos que añadieron se quedan en la lista.</p>
+                ) : null}
+                <form id="list-edit-form" hidden={confirmStopCollab} className="space-y-6" onSubmit={(event) => { event.preventDefault(); handleSaveEdit() }}>
                     <fieldset disabled={savingEdit} className="min-w-0 space-y-6">
                         <label className={MODAL_LABEL_CLASS}>
                             Nombre
@@ -754,7 +843,7 @@ export default function ListDetailsPage() {
                             title="Lista pública"
                             description={editPublic
                                 ? 'Otros usuarios pueden verla en tu perfil.'
-                                : 'Solo tú puedes verla.'}
+                                : editCollaborative ? 'Solo la veis tú y quienes participan.' : 'Solo tú puedes verla.'}
                             checked={editPublic}
                             onChange={setEditPublic}
                         />
@@ -770,9 +859,31 @@ export default function ListDetailsPage() {
                             onChange={setEditInCommunity}
                             disabled={!editPublic}
                         />
+                        <ModalToggleRow
+                            icon={UserPlus}
+                            title="Lista colaborativa"
+                            description={editCollaborative
+                                ? data?.isCollaborative
+                                    ? 'Las personas que invites pueden añadir títulos.'
+                                    : 'Al guardar podrás invitar a tus seguidores a añadir títulos.'
+                                : 'Invita a tus seguidores para que añadan títulos contigo.'}
+                            checked={editCollaborative}
+                            onChange={setEditCollaborative}
+                        />
                     </fieldset>
                 </form>
             </ListActionModal>
+
+            <ListCollaboratorsModal
+                open={actionDialog === 'people'}
+                onClose={() => setActionDialog(null)}
+                list={data}
+                listId={listId}
+                accountId={account?.id}
+                onChange={updateCollaborators}
+                onLeave={handleLeave}
+                leaving={membershipBusy}
+            />
 
             <ListActionModal
                 open={actionDialog === 'clear'}

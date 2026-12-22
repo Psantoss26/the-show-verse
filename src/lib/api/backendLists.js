@@ -7,7 +7,15 @@
 //
 // El picker para añadir (searchMovies / fetchMovieCatalogList) sigue siendo TMDb
 // público (no requiere migración) y se reexporta aquí para un único punto de import.
-export { searchMovies, searchTitles, fetchMovieCatalogList } from './tmdbLists';
+export { searchMovies, searchTitles, fetchMovieCatalogList } from './tmdbLists.js';
+
+// Fallos de las listas colaborativas que la interfaz enseña tal cual.
+const COLLABORATION_ERRORS = {
+  not_collaborative: 'La lista ya no es colaborativa.',
+  not_follower: 'Solo puedes invitar a alguien que te sigue.',
+  collaborators_limit: 'La lista ya tiene el máximo de 10 colaboradores.',
+  not_item_author: 'Solo puede quitar este título quien lo añadió o el dueño de la lista.',
+};
 
 async function api(path, init = {}) {
   const res = await fetch(`/api/lists${path}`, {
@@ -22,6 +30,11 @@ async function api(path, init = {}) {
     if (json?.code === 'plan_limit') {
       const error = new Error(`Tu plan permite hasta ${json.limit} listas. Con Pro son ilimitadas.`);
       error.code = 'plan_limit';
+      throw error;
+    }
+    if (Object.hasOwn(COLLABORATION_ERRORS, json?.code ?? '')) {
+      const error = new Error(COLLABORATION_ERRORS[json.code]);
+      error.code = json.code;
       throw error;
     }
     throw new Error(json?.error || json?.message || 'Error en la operación de listas');
@@ -41,20 +54,36 @@ function itemToTmdbShape(it) {
     name: it.title || null,
     vote_average: Number.isFinite(Number(it.voteAverage)) ? Number(it.voteAverage) : null,
     _listItemId: it.id || null,
+    canRemove: it.canRemove === true,
+    addedByUser: it.addedByUser || null,
   };
 }
 
-export async function fetchUserLists() {
-  const json = await api('');
-  const results = (Array.isArray(json?.results) ? json.results : []).map((l) => ({
+function listCard(l) {
+  return {
     id: l.id,
     name: l.name,
     description: l.description || '',
     item_count: Number(l.itemCount ?? l.item_count ?? 0),
     public: !!l.isPublic,
+    isCollaborative: l.isCollaborative === true,
+    // Solo en las ajenas: de quién es la lista.
+    owner: l.owner || null,
     updatedAt: l.updatedAt || null,
-  }));
-  return { results, page: 1, total_pages: 1 };
+  };
+}
+
+/** Las propias (`results`), las ajenas en las que colabora y sus invitaciones. */
+export async function fetchUserLists() {
+  const json = await api('');
+  const cards = (rows) => (Array.isArray(rows) ? rows.map(listCard) : []);
+  return {
+    results: cards(json.results),
+    shared: cards(json.shared),
+    invitations: cards(json.invitations),
+    page: 1,
+    total_pages: 1,
+  };
 }
 
 export async function createUserList({ name, description, isPublic = true } = {}) {
@@ -70,7 +99,7 @@ export async function deleteUserList({ listId } = {}) {
   return { ok: true };
 }
 
-export async function updateUserList({ listId, name, description, isPublic, inCommunity } = {}) {
+export async function updateUserList({ listId, name, description, isPublic, inCommunity, isCollaborative } = {}) {
   const json = await api(`/${encodeURIComponent(listId)}`, {
     method: 'PATCH',
     body: JSON.stringify({
@@ -81,6 +110,8 @@ export async function updateUserList({ listId, name, description, isPublic, inCo
       // Publicarla en «Listas de la comunidad» (o retirarla). Una lista privada
       // no puede estar publicada: el backend la retira.
       ...(typeof inCommunity === 'boolean' ? { inCommunity } : {}),
+      // Desactivarla retira a los colaboradores y cancela las invitaciones.
+      ...(typeof isCollaborative === 'boolean' ? { isCollaborative } : {}),
     }),
   });
   // El backend no recrea la lista (id estable), a diferencia de TMDb v3.
@@ -98,6 +129,12 @@ export async function getListDetails({ listId, signal } = {}) {
     description: list.description || '',
     public: !!list.isPublic,
     canEdit: json?.canEdit !== false,
+    // owner | collaborator | invited | viewer
+    role: json?.role || null,
+    canAddItems: json?.canAddItems === true,
+    isCollaborative: list.isCollaborative === true,
+    owner: json?.owner || null,
+    collaborators: Array.isArray(json?.collaborators) ? json.collaborators : [],
     // Publicada en «Listas de la comunidad» (solo lo sabe su dueño).
     inCommunity: json?.inCommunity === true,
     item_count: items.length,
@@ -132,5 +169,35 @@ export async function removeMovieFromList({ listId, movieId, mediaType = 'movie'
 
 export async function clearList({ listId } = {}) {
   await api(`/${encodeURIComponent(listId)}/items`, { method: 'DELETE' });
+  return { ok: true };
+}
+
+/** Seguidores a los que se puede invitar a la lista. */
+export async function fetchListCandidates({ listId, query = '', signal } = {}) {
+  const json = await api(
+    `/${encodeURIComponent(listId)}/collaborators/candidates?q=${encodeURIComponent(query)}`,
+    { signal },
+  );
+  return Array.isArray(json.users) ? json.users : [];
+}
+
+export async function inviteListCollaborator({ listId, userId } = {}) {
+  const json = await api(`/${encodeURIComponent(listId)}/collaborators`, {
+    method: 'POST',
+    body: JSON.stringify({ userId }),
+  });
+  return json.collaborator || null;
+}
+
+export async function acceptListInvitation({ listId } = {}) {
+  await api(`/${encodeURIComponent(listId)}/collaborators/accept`, { method: 'POST' });
+  return { ok: true };
+}
+
+/** Retirar a alguien, rechazar la invitación propia o salir de la lista. */
+export async function removeListCollaborator({ listId, userId } = {}) {
+  await api(`/${encodeURIComponent(listId)}/collaborators/${encodeURIComponent(userId)}`, {
+    method: 'DELETE',
+  });
   return { ok: true };
 }

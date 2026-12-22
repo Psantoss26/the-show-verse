@@ -56,7 +56,10 @@ de la ficha (`useModalGuard` con `closeOnBack`, ver
    - seguir a alguien: `POST /v1/users/:username/follow` marca `req.pushUserId`
      del SEGUIDO, que recibe «Ha empezado a seguirte» (`new_follower`: va solo,
      sin agrupar con títulos, lleva a `/u/<username>` y usa el avatar como
-     imagen salvo que sea `data:`, que no cabe en el mensaje).
+     imagen salvo que sea `data:`, que no cabe en el mensaje);
+   - listas colaborativas: `POST /v1/lists/:id/collaborators` avisa a la persona
+     invitada (`list_invite`) y `.../accept`, al dueño (`list_accepted`). Van
+     solas y llevan a `/lists/<id>`.
 2. `plugins/pushDispatch.js` (hook `onResponse`) programa un despacho para ese
    usuario. Las llamadas seguidas (una temporada marcada, un lote) se agrupan en
    un solo despacho a los 4 s.

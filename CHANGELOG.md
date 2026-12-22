@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Listas colaborativas: en «Editar lista» se puede activar «Lista colaborativa» e invitar a personas que te siguen (hasta 10). Quien recibe la invitación tiene un aviso en la campana y en el móvil, y puede aceptarla o rechazarla. Quien colabora ve la lista aunque sea privada, añade títulos y quita los que añadió; el dueño conserva el resto (editar, reordenar, vaciar, invitar y borrar). Las listas compartidas salen en Mis listas y en «Añadir a lista», y no cuentan para el límite del plan. → [Listas](docs/features/listas.md)
 - Fichas de temporadas, episodios, películas y series (móvil): el botón de visionado tiene el mismo cristal que el resto de botones de acción y toma el color del fondo; antes se quedaba más gris que los demás, y en las series les pasaba también a otros botones de la fila. En temporadas y episodios, la flecha de Anterior o Siguiente sin destino se ve atenuada, como en ordenador. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Social, historias (móvil y app Android): al pasar a un título nuevo, el recuadro inferior con la persona y su acción ya no parpadea; cambia directamente, sin fundido. → [Hoy](docs/features/hoy.md)
 - Detalle de listas y colecciones (móvil): en las puntuaciones, que solo llevan la media, la cifra queda centrada con el icono; antes salía algo más arriba por el hueco que se reservaba para el recuento de títulos. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)

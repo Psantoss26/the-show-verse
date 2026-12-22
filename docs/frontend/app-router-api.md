@@ -27,7 +27,7 @@ Todas son *route handlers* (`route.js`) que actúan de BFF: normalizan/cachean r
 | `api/push/**` | `config`, `subscriptions`, `test` | Notificaciones push (ver [[push-notifications]]). |
 | `api/progress` | — | «Continuar viendo» (proxy de `/v1/progress`). |
 | `api/letterboxd/**` | `connection`, `sync`, `extension-sync`, `import` | Conexión, sincronización por RSS e importación de Letterboxd. |
-| `api/lists/**` | `route`, `[id]` | Listas propias en el backend. |
+| `api/lists/**` | `route`, `[id]`, `[id]/collaborators/**` | Listas propias y compartidas en el backend, con sus invitaciones y participantes. |
 | `api/user/export` | — | Exportación de la biblioteca (CSV, JSON, Letterboxd). |
 | `api/dashboard/**` | `[surface]`, `sections/[section]` | Motor de filas/recomendaciones que consumen los dashboards de Inicio/Películas/Series (`useEngineRows`). |
 | `api/ai/**` | `watch-next`, `health` | Asistente (`WatchNextAssistant`, página `/assistant`): interpreta el mensaje (`lib/ai/watchNextIntent.js`), busca y filtra candidatos con esos criterios (`lib/ai/watchNextCandidates.js`), usa Pendientes, favoritos, notas e historial del backend y deja elegir a la IA entre los ya filtrados. Ver [[asistente]]. |

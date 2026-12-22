@@ -580,6 +580,7 @@ async function importLists(userId, accessToken) {
           if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
           return {
             listId: newList.id,
+            addedBy: userId,
             tmdbId,
             mediaType: isMovie ? 'movie' : 'tv',
             title: entity?.title || null,
@@ -1177,7 +1178,7 @@ export default async function importRoutes(fastify) {
           listsCreated += 1;
         }
         const values = dedupeBy(
-          list.items.map((item) => mapImdbListItem(item, target.id)).filter(Boolean),
+          list.items.map((item) => mapImdbListItem(item, target.id, userId)).filter(Boolean),
           (item) => `${item.tmdbId}:${item.mediaType}`,
         );
         if (values.length) {

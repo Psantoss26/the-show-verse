@@ -20,6 +20,7 @@ import {
   getListId,
   isInAnyList,
   listsFromResponse,
+  lockedFromPayload,
   membershipFromPayload,
   membershipQuery,
   movieIdFrom,
@@ -44,6 +45,8 @@ export function useDetailsUserLists({
 
   // Mapa de pertenencia: { listId: true/false } indica si el título está en cada lista.
   const [membershipMap, setMembershipMap] = useState(() => restoredValue(backSnapshot, "membershipMap", {}));
+  // Listas ajenas donde el título lo añadió otra persona (no puede quitarlo).
+  const [lockedMap, setLockedMap] = useState({});
   const [listsPresenceLoading, setListsPresenceLoading] = useState(false);
   const [busyListId, setBusyListId] = useState(null); // Lista en proceso de modificación
 
@@ -107,6 +110,7 @@ export function useDetailsUserLists({
 
       if (base.length === 0) {
         setMembershipMap({});
+        setLockedMap({});
         return;
       }
 
@@ -122,6 +126,7 @@ export function useDetailsUserLists({
       }
       if (abortRef?.current) return;
       setMembershipMap(membershipFromPayload(payload));
+      setLockedMap(lockedFromPayload(payload));
     } catch (e) {
       if (!abortRef?.current && e?.name !== "AbortError")
         setListsError(e?.message || "Error cargando listas");
@@ -140,6 +145,7 @@ export function useDetailsUserLists({
     const abortRef = { current: false };
     if (!canUseLists || !movieId) {
       setMembershipMap({});
+      setLockedMap({});
       setListsPresenceLoading(false);
       return;
     }
@@ -268,6 +274,7 @@ export function useDetailsUserLists({
     query: listQuery,
     setQuery: setListQuery,
     membershipMap,
+    lockedMap,
     busyListId,
     onAddToList: handleAddToSpecificList,
     onRemoveFromList: handleRemoveFromSpecificList,

@@ -63,6 +63,11 @@ export function diffRows(sourceRows, targetRows) {
   return { toDelete, toInsert, toUpdate };
 }
 
+/** Títulos de lista añadidos por cuentas que ya no existen: quedan sin autor. */
+export function withoutMissingAuthors(rows, existingIds) {
+  return rows.map((row) => (row.added_by && !existingIds.has(row.added_by) ? { ...row, added_by: null } : row));
+}
+
 function describe(table, row) {
   const title = row.title || row.name || row.body?.slice(0, 40) || row.tmdb_id || row.id;
   const where = row.season != null ? ` T${row.season}${row.episode != null ? `E${row.episode}` : ''}` : '';
@@ -112,7 +117,12 @@ async function main() {
         source`select * from ${source(table.name)} where ${table.where(source, userId)}`,
         target`select * from ${target(table.name)} where ${table.where(target, userId)}`,
       ]);
-      const diff = diffRows([...sourceRows], [...targetRows]);
+      const authors = [...new Set(sourceRows.map((row) => row.added_by).filter(Boolean))];
+      const existing = authors.length ? await target`select id from users where id in ${target(authors)}` : [];
+      const diff = diffRows(
+        withoutMissingAuthors([...sourceRows], new Set(existing.map((row) => row.id))),
+        [...targetRows],
+      );
       plan.push({ table, ...diff });
       console.log(
         `\n${table.name}: copia ${sourceRows.length} · actual ${targetRows.length} → ` +

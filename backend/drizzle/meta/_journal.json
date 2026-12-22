@@ -260,6 +260,13 @@
       "when": 1796198400000,
       "tag": "0036_refresh_token_parent",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797956399708,
+      "tag": "0037_list_collaborators",
+      "breakpoints": true
     }
   ]
 }

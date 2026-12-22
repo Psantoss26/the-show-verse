@@ -87,6 +87,8 @@ import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
 import { useSlidingSectionIndicator } from "@/components/ui/useSlidingSectionIndicator";
 import { listsHeaderStats } from "@/lib/lists/headerStats";
+import { cardCollaborationLabel } from "@/lib/lists/collaboration";
+import { ListInvitations } from "@/components/lists/ListCollaboration";
 import { FEATURED_COLLECTION_IDS } from "@/lib/tmdb/featuredCollections";
 import useTraktLists from "@/lib/hooks/useTraktLists";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
@@ -1573,6 +1575,18 @@ function ListEntrance({ index = 0, className = "", instant = false, flipKey, chi
   );
 }
 
+// De quién es una lista ajena o que la propia es colaborativa.
+function CollaborationLabel({ list }) {
+  const label = cardCollaborationLabel(list);
+  if (!label) return null;
+  return (
+    <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs font-bold text-purple-300">
+      <Users aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      <span className="truncate">{label}</span>
+    </p>
+  );
+}
+
 const GridListCard = memo(function GridListCard({
   list,
   itemsState,
@@ -1602,7 +1616,7 @@ const GridListCard = memo(function GridListCard({
       ? "Colección TMDb"
       : list?.source === "trakt"
         ? username || "Comunidad"
-        : "Mi lista";
+        : cardCollaborationLabel(list) || "Mi lista";
 
   return (
     <ListShowcaseCard
@@ -1620,7 +1634,7 @@ const GridListCard = memo(function GridListCard({
       ownerLabel={sourceLabel}
       ownerAvatar={list?.user?.images?.avatar?.full || null}
       ownerIcon={
-        list?.source === "collections" ? Layers : list?.source === "trakt" ? null : ListVideo
+        list?.source === "collections" ? Layers : list?.source === "trakt" ? null : list?.isCollaborative ? Users : ListVideo
       }
     />
   );
@@ -1661,6 +1675,7 @@ const RowListSection = memo(function RowListSection({
             <ListCountPills itemCount={list.item_count} likes={list?.likes} />
           </div>
 
+          <CollaborationLabel list={list} />
           {list.description && (
             <p className="text-sm text-zinc-500 mt-1 line-clamp-1 max-w-3xl">
               {list.description}
@@ -1731,6 +1746,7 @@ const ListModeRow = memo(function ListModeRow({
             <p className="mt-0.5 text-sm text-zinc-400 truncate sm:line-clamp-2 sm:whitespace-normal">
               {list.description || "—"}
             </p>
+            <CollaborationLabel list={list} />
           </div>
 
           <div className="flex items-center gap-4 pr-1">
@@ -1953,6 +1969,8 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
   const {
     canUse,
     lists,
+    shared: sharedLists,
+    invitations: listInvitations,
     loading,
     initialized: personalInitialized,
     error,
@@ -2087,9 +2105,10 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
     // por ella sin recolocar las tarjetas al llegar las vivas). Comunidad en
     // v2: guarda todas las páginas recorridas, por orden y búsqueda; v4: POR
     // USUARIO (el índice no incluye las listas propias de quien mira, así que
-    // la copia de antes de iniciar sesión no vale después).
+    // la copia de antes de iniciar sesión no vale después). Mis listas en v2:
+    // incluye las ajenas en las que se colabora.
     const viewerScope = source === "trakt" ? `:${account?.id || "anon"}` : "";
-    return `showverse:lists:index:${source}:${scope}${viewerScope}:${source === "personal" ? "v1" : source === "trakt" ? "v4" : "v2"}`;
+    return `showverse:lists:index:${source}:${scope}${viewerScope}:${source === "personal" ? "v2" : source === "trakt" ? "v4" : "v2"}`;
   }, [source, collectionsQueryKey, communitySortMode, communityQuery, account?.id]);
 
   // Caché de la pestaña ACTIVA, leída en el mismo render que su clave. Antes era
@@ -2276,7 +2295,8 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
   // ✅ lista activa según fuente
   const fetchedActiveLists = useMemo(() => {
     if (source === "personal") {
-      return safePersonalLists.map((l) => ({
+      // Las propias y, detrás, las ajenas en las que colabora.
+      return [...safePersonalLists, ...sharedLists].map((l) => ({
         ...l,
         source: "personal",
         internalUrl: buildInternalUrl({ ...l, source: "personal" }),
@@ -2316,6 +2336,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
   }, [
     source,
     safePersonalLists,
+    sharedLists,
     trakt?.lists,
     featuredCollections,
     searchedCollections,
@@ -3094,6 +3115,10 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
           <div className="mb-6 p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-200 text-sm">
             {String(errorUnified)}
           </div>
+        ) : null}
+
+        {source === "personal" && !personalLocked ? (
+          <ListInvitations invitations={listInvitations} />
         ) : null}
 
         {/* CONTENT

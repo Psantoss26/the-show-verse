@@ -164,6 +164,7 @@ import {
 import { formatDashboardAwards } from "@/lib/details/awardsText";
 import { buildShareCardPayload } from "@/lib/details/shareCard";
 import AddToListModal from "@/components/details/AddToListModal";
+import { lockedFromPayload, membershipFromPayload } from "@/lib/details/userLists";
 import SoundtrackModal from "@/components/details/SoundtrackModal";
 import VideoModal from "@/components/details/VideoModal";
 import { loadTitleVideos } from "@/lib/details/titleVideos";
@@ -1733,14 +1734,21 @@ export default function DetailModal({
 
   /* ------------------------------- añadir a lista ------------------------------ */
   const {
-    lists: userLists,
+    lists: ownLists,
+    shared: sharedLists,
     loading: listsLoadingHook,
     error: listsHookError,
     refresh: refreshLists,
   } = useTmdbLists();
+  // Las propias y, detrás, las ajenas en las que colabora.
+  const userLists = useMemo(
+    () => [...ownLists, ...sharedLists],
+    [ownLists, sharedLists],
+  );
   const [listModalOpen, setListModalOpen] = useState(false);
   const [listQuery, setListQuery] = useState("");
   const [membershipMap, setMembershipMap] = useState({});
+  const [lockedMap, setLockedMap] = useState({});
   const [listsPresenceLoading, setListsPresenceLoading] = useState(true);
   const [busyListId, setBusyListId] = useState(null);
   const [listsError, setListsError] = useState("");
@@ -1753,6 +1761,7 @@ export default function DetailModal({
   // estado persistido de todas las listas del usuario.
   useEffect(() => {
     setMembershipMap({});
+    setLockedMap({});
     setListsPresenceLoading(true);
   }, [item?.id, mediaType]);
 
@@ -1791,15 +1800,12 @@ export default function DetailModal({
         if (!response.ok) {
           throw new Error(payload?.error || payload?.message || "Error cargando listas");
         }
-        return payload?.membership;
+        return payload;
       })
-      .then((membership) => {
+      .then((payload) => {
         if (cancelled) return;
-        setMembershipMap(
-          membership && typeof membership === "object" && !Array.isArray(membership)
-            ? membership
-            : {},
-        );
+        setMembershipMap(membershipFromPayload(payload));
+        setLockedMap(lockedFromPayload(payload));
       })
       .catch((error) => {
         if (cancelled || error?.name === "AbortError") return;
@@ -3549,6 +3555,7 @@ export default function DetailModal({
         query={listQuery}
         setQuery={setListQuery}
         membershipMap={membershipMap}
+        lockedMap={lockedMap}
         busyListId={busyListId}
         onAddToList={handleAddToSpecificList}
         onRemoveFromList={handleRemoveFromSpecificList}

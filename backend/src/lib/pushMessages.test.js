@@ -85,3 +85,23 @@ test('push: temporada completada y su recordatorio van juntos y llevan a la temp
   assert.equal(messages[0].url, '/details/tv/1399/season/2');
   assert.equal(messages[0].type, 'season_completed');
 });
+
+test('push: las invitaciones a listas llevan a la lista y no se mezclan entre sí', () => {
+  const actor = { username: 'ana', displayName: 'Ana', avatarUrl: 'https://x/a.png' };
+  const messages = buildPushMessages({
+    events: [
+      { id: 'list-invite:1', type: 'list_invite', actor, list: { id: 'l1', name: 'Noches de cine' }, createdAt: ago(2) },
+      { id: 'list-accepted:2', type: 'list_accepted', actor, list: { id: 'l2', name: 'Terror' }, createdAt: ago(1) },
+      { id: 'follower:9', type: 'new_follower', follower: actor, createdAt: ago(3) },
+    ],
+  }, { now: NOW });
+  assert.equal(messages.length, 3);
+  const [, invite, accepted] = messages;
+  assert.equal(invite.type, 'list_invite');
+  assert.equal(invite.title, 'Ana');
+  assert.equal(invite.body, 'Te invita a colaborar en la lista «Noches de cine»');
+  assert.equal(invite.url, '/lists/l1');
+  assert.equal(invite.image, 'https://x/a.png');
+  assert.equal(accepted.body, 'Ya colabora en tu lista «Terror»');
+  assert.equal(accepted.url, '/lists/l2');
+});

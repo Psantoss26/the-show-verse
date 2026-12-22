@@ -294,6 +294,7 @@ async function seedPerson(person) {
         .returning({ id: userLists.id });
       await db.insert(userListItems).values(extra.items.map((item, position) => ({
         listId: list.id,
+        addedBy: user.id,
         tmdbId: item.tmdbId,
         mediaType: item.mediaType,
         title: item.title,

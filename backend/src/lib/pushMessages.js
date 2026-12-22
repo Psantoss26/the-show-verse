@@ -42,11 +42,17 @@ function episodeCode(item) {
   return `S${pad(item.season)}E${pad(item.episode)}`;
 }
 
+/** Alertas de listas colaborativas: las causa una persona (`actor`) en una lista (`list`). */
+function isListAlert(item) {
+  return item?.type === 'list_invite' || item?.type === 'list_accepted';
+}
+
 /** Ficha a la que lleva la alerta. Mismo criterio que getActivityDetailsHref. */
 export function alertUrl(item) {
   if (item?.type === 'new_follower') {
     return item.follower?.username ? `/u/${encodeURIComponent(item.follower.username)}` : '/';
   }
+  if (isListAlert(item)) return item.list?.id ? `/lists/${encodeURIComponent(item.list.id)}` : '/';
   const id = Number(item?.tmdbId);
   if (!Number.isInteger(id) || id <= 0) return '/';
   if (item.mediaType === 'tv' && item.season != null && item.episode != null) {
@@ -83,6 +89,10 @@ function eventText(item) {
       return item.afterTitle ? `Siguiente de la saga después de ${item.afterTitle}` : 'Siguiente de la saga';
     case 'new_follower':
       return 'Ha empezado a seguirte';
+    case 'list_invite':
+      return `Te invita a colaborar en la lista «${item.list?.name}»`;
+    case 'list_accepted':
+      return `Ya colabora en tu lista «${item.list?.name}»`;
     default:
       return null;
   }
@@ -123,10 +133,10 @@ export function buildPushMessages(
 
   const groups = new Map();
   for (const alert of alerts) {
-    // Un seguidor nuevo no es de ningún título: va solo, con su propio aviso.
-    const key = alert.item.type === 'new_follower'
-      ? `follower:${alert.item.follower?.username || alert.item.id}`
-      : `${alert.item.mediaType}:${Number(alert.item.tmdbId)}`;
+    // Un seguidor nuevo o una lista no son de ningún título: van solos, con su propio aviso.
+    let key = `${alert.item.mediaType}:${Number(alert.item.tmdbId)}`;
+    if (alert.item.type === 'new_follower') key = `follower:${alert.item.follower?.username || alert.item.id}`;
+    else if (isListAlert(alert.item)) key = alert.item.id;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(alert);
   }
@@ -138,16 +148,17 @@ export function buildPushMessages(
     const target = group.find((alert) => alert.reminder)?.item || group[group.length - 1].item;
     const withPoster = group.find((alert) => alert.item.posterPath)?.item;
     const primary = group[0];
+    const person = primary.item.follower || primary.item.actor;
     messages.push({
       // Tipo de la alerta principal: la web elige con él icono y rótulo.
       type: primary.reminder ? (primary.item.needsRating ? 'reminder' : 'reminderReview') : primary.item.type,
       alertIds: group.map((alert) => alert.item.id),
       title: group.find((alert) => alert.item.title)?.item.title
-        || primary.item.follower?.displayName
+        || person?.displayName
         || 'The Show Verse',
       body: group.map((alert) => alert.text).join('. '),
       url: alertUrl(target),
-      image: withPoster ? `${POSTER_BASE}${withPoster.posterPath}` : remoteImage(primary.item.follower?.avatarUrl),
+      image: withPoster ? `${POSTER_BASE}${withPoster.posterPath}` : remoteImage(person?.avatarUrl),
       tag: `tsv:${key}`,
       createdAt: new Date(Math.max(...group.map((alert) => time(alert.item.createdAt)))).toISOString(),
     });

@@ -26,6 +26,9 @@ export default function useTmdbLists() {
     const canUse = useMemo(() => Boolean(authenticated), [authenticated])
 
     const [lists, setLists] = useState([])
+    // Listas ajenas en las que colabora e invitaciones sin responder.
+    const [shared, setShared] = useState([])
+    const [invitations, setInvitations] = useState([])
     const [loading, setLoading] = useState(false)
     const [initialized, setInitialized] = useState(false)
     const [error, setError] = useState('')
@@ -46,11 +49,15 @@ export default function useTmdbLists() {
             const json = await fetchUserLists()
             const results = Array.isArray(json?.results) ? json.results : []
             setLists(results)
+            setShared(Array.isArray(json?.shared) ? json.shared : [])
+            setInvitations(Array.isArray(json?.invitations) ? json.invitations : [])
             setPage(1)
             setHasMore((json?.page || 1) < (json?.total_pages || 1))
         } catch (e) {
             setError(e?.message || 'Error cargando listas')
             setLists([])
+            setShared([])
+            setInvitations([])
             setPage(1)
             setHasMore(false)
         } finally {
@@ -92,6 +99,8 @@ export default function useTmdbLists() {
     return {
         canUse,
         lists,
+        shared,
+        invitations,
         loading,
         initialized,
         error,

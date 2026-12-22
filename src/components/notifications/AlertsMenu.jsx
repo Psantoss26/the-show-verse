@@ -23,6 +23,7 @@ import {
   Star,
   Trophy,
   UserPlus,
+  Users,
   X as XIcon,
 } from "lucide-react";
 import OptimizedImage from "@/components/ui/OptimizedImage";
@@ -41,7 +42,7 @@ import {
   alertsUnreadKey,
   countUnread,
   episodeCode,
-  followerName,
+  alertPerson,
   normalizeAlerts,
   platformIcon,
   platformLabel,
@@ -76,6 +77,8 @@ const EVENTS = {
   show_completed: { Icon: Trophy, tone: "text-amber-400", filled: true },
   collection_next: { Icon: Layers, tone: "text-purple-400" },
   new_follower: { Icon: UserPlus, tone: "text-sky-400" },
+  list_invite: { Icon: Users, tone: "text-emerald-400" },
+  list_accepted: { Icon: Users, tone: "text-emerald-400" },
 };
 
 // Sin volver a pedir las alertas más de una vez en este intervalo por foco o
@@ -157,7 +160,16 @@ function AlertText({ kind, item }) {
     if (item.type === "season_completed") return <>Has completado la temporada {item.season} de <Title item={item} /></>;
     if (item.type === "show_completed") return <>Has completado la serie <Title item={item} /></>;
     if (item.type === "new_follower") {
-      return <><span className="font-bold text-white">{followerName(item)}</span> ha empezado a seguirte</>;
+      return <><span className="font-bold text-white">{alertPerson(item).name}</span> ha empezado a seguirte</>;
+    }
+    if (item.type === "list_invite" || item.type === "list_accepted") {
+      return (
+        <>
+          <span className="font-bold text-white">{alertPerson(item).name}</span>
+          {item.type === "list_invite" ? " te invita a colaborar en la lista " : " ya colabora en tu lista "}
+          <span className="font-bold text-white">{item.list?.name}</span>
+        </>
+      );
     }
     if (item.type === "collection_next") {
       const upcoming = upcomingRelease(item.releaseDate);
@@ -200,7 +212,7 @@ function alertIcon(kind, item) {
 function AlertRow({ kind, item, isNew, onNavigate, onDismiss }) {
   const href = alertHref(item, getActivityDetailsHref);
   const { Icon, tone, filled } = alertIcon(kind, item);
-  const isFollower = kind === "event" && item.type === "new_follower";
+  const person = kind === "event" ? alertPerson(item) : null;
   const src = item.posterPath ? `https://image.tmdb.org/t/p/w185${item.posterPath}` : null;
   // Con plataforma conocida, su logotipo SUSTITUYE al icono de la alerta en el
   // hueco de la izquierda (no se enseñan los dos, ni el logotipo aparte).
@@ -209,11 +221,11 @@ function AlertRow({ kind, item, isNew, onNavigate, onDismiss }) {
   const body = (
     <>
       <span className="h-16 w-11 shrink-0 overflow-hidden rounded-lg">
-        {isFollower ? (
-          // Seguidor: su avatar redondo, centrado en el hueco del cartel.
+        {person ? (
+          // Seguidor o colaborador: su avatar redondo, centrado en el hueco del cartel.
           <span className="flex h-full w-full items-center justify-center">
             <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-zinc-800 text-sm font-black text-zinc-200">
-              <Avatar src={item.follower?.avatarUrl} name={followerName(item)} alt="" width={44} height={44} loading="lazy" />
+              <Avatar src={person.avatarUrl} name={person.name} alt="" width={44} height={44} loading="lazy" />
             </span>
           </span>
         ) : src ? (

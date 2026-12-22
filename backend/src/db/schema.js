@@ -235,10 +235,27 @@ export const userLists = pgTable('user_lists', {
   description: text('description'),
   isPublic: boolean('is_public').default(true).notNull(),
   sortBy: text('sort_by').default('added_at'),
+  // El dueño puede invitar a seguidores a añadir títulos (user_list_collaborators).
+  isCollaborative: boolean('is_collaborative').default(false).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({
   userIdIdx: index('idx_user_lists_user_id').on(t.userId),
+}));
+
+// Personas invitadas a una lista colaborativa. El dueño no tiene fila. Rechazar,
+// salir o ser retirado borra la fila; los títulos que añadió se quedan.
+export const userListCollaborators = pgTable('user_list_collaborators', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  listId: uuid('list_id').notNull().references(() => userLists.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  status: text('status').default('pending').notNull(),    // 'pending' | 'accepted'
+  invitedAt: timestamp('invited_at', { withTimezone: true }).defaultNow().notNull(),
+  acceptedAt: timestamp('accepted_at', { withTimezone: true }),
+}, (t) => ({
+  uniquePair: uniqueIndex('idx_list_collaborators_pair').on(t.listId, t.userId),
+  userIdx: index('idx_list_collaborators_user').on(t.userId, t.status),
+  statusCheck: check('chk_list_collaborators_status', sql`status IN ('pending', 'accepted')`),
 }));
 
 export const userListItems = pgTable('user_list_items', {
@@ -253,7 +270,10 @@ export const userListItems = pgTable('user_list_items', {
   voteAverage: real('vote_average'),
   position: integer('position').default(0),
   addedAt: timestamp('added_at', { withTimezone: true }).defaultNow().notNull(),
+  // Quién lo añadió. Null si esa persona ya no tiene cuenta.
+  addedBy: uuid('added_by').references(() => users.id, { onDelete: 'set null' }),
 }, (t) => ({
+  addedByIdx: index('idx_list_items_added_by').on(t.addedBy),
   uniqueListItem: uniqueIndex('idx_list_items_unique').on(t.listId, t.tmdbId, t.mediaType),
   listIdIdx: index('idx_list_items_list_id').on(t.listId, t.position),
 }));

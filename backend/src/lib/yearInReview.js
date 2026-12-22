@@ -183,8 +183,7 @@ async function loadActivity(db, userId, year, timeZone) {
     db
       .select({ n: sql`count(*)::int` })
       .from(userListItems)
-      .innerJoin(userLists, eq(userLists.id, userListItems.listId))
-      .where(and(eq(userLists.userId, userId), inYear(userListItems.addedAt)))
+      .where(and(eq(userListItems.addedBy, userId), inYear(userListItems.addedAt)))
       .then(([row]) => Number(row?.n || 0)),
     countWhere(db, titleComments, and(eq(titleComments.userId, userId), eq(titleComments.source, 'native'), inYear(titleComments.createdAt))),
     countWhere(db, follows, and(eq(follows.followingId, userId), inYear(follows.createdAt))),

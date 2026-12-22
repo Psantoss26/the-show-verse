@@ -53,8 +53,8 @@ test('vistos: una vez por título y solo si aún no está visto', () => {
 test('watchlist y listas solo con películas y series', () => {
   assert.equal(mapImdbCollectionItem({ tmdbId: 1396, mediaType: 'tv' }, 'u1', now).addedAt, now);
   assert.equal(mapImdbCollectionItem({ tmdbId: 1396, mediaType: 'episode' }, 'u1'), null);
-  const item = mapImdbListItem({ tmdbId: 603, mediaType: 'movie', position: 3, voteAverage: 8.2, addedAt: '2024-03-01T12:00:00Z' }, 'l1', now);
-  assert.deepEqual([item.listId, item.position, item.voteAverage], ['l1', 3, 8.2]);
-  assert.equal(mapImdbListItem({ tmdbId: 603, mediaType: 'movie', voteAverage: 0 }, 'l1', now).voteAverage, null);
+  const item = mapImdbListItem({ tmdbId: 603, mediaType: 'movie', position: 3, voteAverage: 8.2, addedAt: '2024-03-01T12:00:00Z' }, 'l1', 'u1', now);
+  assert.deepEqual([item.listId, item.addedBy, item.position, item.voteAverage], ['l1', 'u1', 3, 8.2]);
+  assert.equal(mapImdbListItem({ tmdbId: 603, mediaType: 'movie', voteAverage: 0 }, 'l1', 'u1', now).voteAverage, null);
   assert.equal(imdbListName(`  Mis   pelis  ${'x'.repeat(200)}`).length, 100);
 });

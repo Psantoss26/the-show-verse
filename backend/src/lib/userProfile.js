@@ -912,7 +912,11 @@ async function countProfileActivity(db, targetId, { includePrivateLists = false,
       .select({ n: count() })
       .from(userListItems)
       .innerJoin(userLists, eq(userLists.id, userListItems.listId))
-      .where(during(userListItems.addedAt, listVisibility)),
+      .where(during(
+        userListItems.addedAt,
+        eq(userListItems.addedBy, targetId),
+        includePrivateLists ? undefined : eq(userLists.isPublic, true),
+      )),
     // Me gusta: en reseñas, listas de la comunidad, colecciones y actores.
     db.select({ n: count() }).from(commentLikes).where(during(commentLikes.createdAt, eq(commentLikes.userId, targetId))),
     db.select({ n: count() }).from(listLikes).where(during(listLikes.createdAt, eq(listLikes.userId, targetId))),
@@ -1702,7 +1706,8 @@ export async function getUserActivity(db, targetId, opts = {}) {
       })
       .from(userListItems)
       .innerJoin(userLists, eq(userLists.id, userListItems.listId))
-      .where(and(eq(userLists.userId, targetId), eq(userLists.isPublic, true)))
+      // Quien lo añadió, no el dueño: la lista puede ser colaborativa.
+      .where(and(eq(userListItems.addedBy, targetId), eq(userLists.isPublic, true)))
       .orderBy(desc(userListItems.addedAt))
       .limit(sourceLimit),
     // Me gusta en reseñas (de la app o de Trakt) de una ficha: el título se
@@ -2012,10 +2017,10 @@ export async function getSocialSummary(db, viewerId) {
       mediaType: userRatings.mediaType,
     }),
     recientes(userLists, userLists.userId, userLists.createdAt, { extra: eq(userLists.isPublic, true) }),
-    // Los elementos de lista cuelgan de la lista, así que el autor sale del join.
+    // El autor es quien añadió el título; el join solo descarta listas privadas.
     db
       .select({
-        userId: userLists.userId,
+        userId: userListItems.addedBy,
         tmdbId: userListItems.tmdbId,
         mediaType: userListItems.mediaType,
         activityGroup: sql`null`,
@@ -2024,7 +2029,7 @@ export async function getSocialSummary(db, viewerId) {
       .from(userListItems)
       .innerJoin(userLists, eq(userLists.id, userListItems.listId))
       .where(and(
-        inArray(userLists.userId, cuentas),
+        inArray(userListItems.addedBy, cuentas),
         eq(userLists.isPublic, true),
         gte(userListItems.addedAt, desde),
       )),

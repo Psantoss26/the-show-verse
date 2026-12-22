@@ -125,7 +125,7 @@ export async function prepareOfflineAccount(user, { signal, onProgress = () => {
   const listIds = new Set();
   for (const path of READS) await attempt(path, async () => {
     const payload = await read(path);
-    if (path === "/api/lists") for (const item of payload.results || []) if (item.id) listIds.add(item.id);
+    if (path === "/api/lists") for (const item of [...(payload.results || []), ...(payload.shared || [])]) if (item.id) listIds.add(item.id);
   });
   // Exhaust pagination, including sections the user has not opened. Record a
   // complete collection only when every page succeeded (never a partial empty).
