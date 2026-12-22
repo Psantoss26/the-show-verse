@@ -15,7 +15,7 @@
 // Comparte caché con la parrilla y la portada: los títulos ya pintados no se
 // piden otra vez.
 
-import { resolveCoverArt } from "@/components/lists/listCoverArt";
+import { pickCoverStrips, resolveCoverArt } from "@/components/lists/listCoverArt";
 import { resolveCardArtwork } from "@/lib/artworkApi";
 import { LIST_COLLAGE_EXTRA_MAX } from "@/lib/lists/shareList";
 import { buildPosterCollageTiles } from "@/lib/lists/posterCollage";
@@ -44,6 +44,9 @@ export async function prepareListCollage(card) {
     resolveCollageArt(card?.collageRefs || []),
     resolveCollageArt(card?.collageExtraRefs || []),
   ]);
+  // Dos o tres títulos: franjas con sus imágenes horizontales, como la página.
+  const strips = pickCoverStrips((card?.collageRefs || []).map(englishPosterKey).filter(Boolean));
+  if (strips.length) return { collage: strips, collageExtra: [], collageStrips: true };
   const collage = buildPosterCollageTiles(cover);
   const used = new Set(collage);
   const collageExtra = [...new Set(background)].filter((path) => !used.has(path)).slice(0, LIST_COLLAGE_EXTRA_MAX);

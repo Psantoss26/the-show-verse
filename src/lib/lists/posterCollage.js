@@ -6,8 +6,9 @@ const MAX_TILE_COUNT = 16
 // que el menor. La portada es 2:3, como un póster, así que una fila de n lo
 // enseña entero si mide 1/n del alto; los altos guardan esa proporción entre
 // filas y, donde no suman la portada exacta, todas recortan lo mismo (se ve
-// entre el 67 y el 100 %). Con dos y tres títulos no hay sitio para más: los que
-// van solos en su fila enseñan la mitad.
+// entre el 67 y el 100 %). Con dos y tres títulos un póster se quedaría en la
+// mitad: la portada usa entonces imágenes horizontales (STRIP_ROWS) y estos
+// repartos solo valen si a algún título le falta la suya.
 const COLLAGE_ROWS = {
     2: [[1, 1], [1, 1]],
     3: [[1, 1], [2, 1]],
@@ -25,6 +26,18 @@ const COLLAGE_ROWS = {
     15: [[3, 4], [4, 3], [4, 3], [4, 3]],
     16: [[4, 1], [4, 1], [4, 1], [4, 1]],
 }
+
+// PORTADA EN FRANJAS (dos y tres títulos): el backdrop sin idioma de cada uno, a
+// todo el ancho. `frame` son las filas de la portada 2:3 y `span`, las de cada
+// franja. Con dos, cada franja es 16:9 exacto (3/8 del alto) y juntas llegan al
+// 75 % de la portada; con tres la llenan y se ve el 89 % de cada imagen.
+const STRIP_ROWS = {
+    2: { frame: 8, span: 3 },
+    3: { frame: 3, span: 1 },
+}
+
+/** Si una portada con esta cantidad de títulos va en franjas horizontales. */
+export const isStripCoverCount = (count) => Object.hasOwn(STRIP_ROWS, count)
 
 function posterTargetIdentity(item) {
     const rawId = item?.tmdbId ?? item?.tmdb_id ?? item?.id
@@ -195,8 +208,22 @@ const rowCells = (count, row, rowSpan, cols) =>
  * desde 0), en orden de lectura: las uniones se funden hacia la izquierda y
  * hacia arriba, sobre lo ya pintado. Las usan la página y su imagen compartible
  * (lib/share/listCollage).
+ *
+ * `strips`: franjas horizontales (STRIP_ROWS). Las de dos títulos dejan libre el
+ * pie de la portada 2:3; con `fit`, la rejilla acaba en la última franja y es
+ * la caja la que toma su forma (`getStripCoverRatio`).
  */
-export function getPosterCollagePlacement(tileCount) {
+export function getPosterCollagePlacement(tileCount, { strips = false, fit = false } = {}) {
+    if (strips && isStripCoverCount(tileCount)) {
+        const { frame, span } = STRIP_ROWS[tileCount]
+        return {
+            cols: 1,
+            rows: fit ? span * tileCount : frame,
+            cells: Array.from({ length: tileCount }, (_, index) => ({
+                col: 0, row: index * span, colSpan: 1, rowSpan: span,
+            })),
+        }
+    }
     const layout = COLLAGE_ROWS[Math.max(2, Math.min(Number(tileCount) || 2, MAX_TILE_COUNT))]
     // Columnas divisibles entre los pósters de cualquiera de sus filas.
     const widest = Math.max(...layout.map(([count]) => count))
@@ -211,16 +238,22 @@ export function getPosterCollagePlacement(tileCount) {
     return { cols, rows, cells }
 }
 
+/** Alto de una portada en franjas respecto a su ancho (2:3 = 1,5). */
+export function getStripCoverRatio(tileCount) {
+    const { frame, span } = STRIP_ROWS[tileCount]
+    return (1.5 * span * tileCount) / frame
+}
+
 /**
  * Celdas del fondo móvil: las de la portada, en su sitio, y debajo filas como
  * la última, con más títulos, hasta cubrir `minRows` filas de la rejilla.
  */
-export function getBackgroundCollagePlacement(tileCount, minRows) {
-    const { cols, rows, cells } = getPosterCollagePlacement(tileCount)
-    const { colSpan, rowSpan } = cells.at(-1)
+export function getBackgroundCollagePlacement(tileCount, minRows, { strips = false } = {}) {
+    const { cols, rows, cells } = getPosterCollagePlacement(tileCount, { strips })
+    const { row: lastRow, colSpan, rowSpan } = cells.at(-1)
     const count = cols / colSpan
     const out = [...cells]
-    let row = rows
+    let row = lastRow + rowSpan
     for (; row < minRows && out.length + count <= MAX_BACKGROUND_TILE_COUNT; row += rowSpan) {
         out.push(...rowCells(count, row, rowSpan, cols))
     }

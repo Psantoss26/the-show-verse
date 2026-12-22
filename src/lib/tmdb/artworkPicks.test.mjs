@@ -20,7 +20,7 @@ test("claves de título normalizadas", () => {
 
 test("sin respuesta de TMDb no hay elección (null, no «sin póster»)", () => {
   assert.equal(pickListArtwork(null), null);
-  assert.deepEqual(pickListArtwork({ posters: [], backdrops: [] }), { poster: null, previewPoster: null, previewBackdrop: null, cardBackdrop: null, textlessPoster: null, coverPoster: null, dashboardBackdrop: null, dashboardBackdropAlt: null });
+  assert.deepEqual(pickListArtwork({ posters: [], backdrops: [] }), { poster: null, previewPoster: null, previewBackdrop: null, cardBackdrop: null, textlessPoster: null, coverPoster: null, coverBackdrop: null, dashboardBackdrop: null, dashboardBackdropAlt: null });
 });
 
 test("elige póster inglés y backdrop con idioma", () => {
@@ -77,6 +77,15 @@ test("sin idioma: solo los dos mejor valorados de TMDb, no el más grande de la 
   const bdSecond = { file_path: "/bd2.jpg", iso_639_1: null, width: 1280, height: 720 };
   const bdHuge = { file_path: "/bd-huge.jpg", iso_639_1: null, width: 3840, height: 2160 };
   assert.equal(pickListArtwork({ posters: [titled], backdrops: [bdTop, bdSecond, bdHuge] }).coverPoster, "/bd1.jpg");
+});
+
+test("coverBackdrop: backdrop sin idioma y, si no hay, el de la escalera", () => {
+  const poster = { file_path: "/p.jpg", iso_639_1: null, width: 2000, height: 3000 };
+  const neutral = { file_path: "/bd.jpg", iso_639_1: null, width: 1920, height: 1080 };
+  const english = { file_path: "/bd-en.jpg", iso_639_1: "en", width: 3840, height: 2160 };
+  assert.equal(pickListArtwork({ posters: [poster], backdrops: [english, neutral] }).coverBackdrop, "/bd.jpg");
+  assert.equal(pickListArtwork({ posters: [poster], backdrops: [english] }).coverBackdrop, "/bd-en.jpg");
+  assert.equal(pickListArtwork({ posters: [poster], backdrops: [] }).coverBackdrop, null);
 });
 
 test("textlessPoster: solo un póster sin idioma, nunca backdrop ni póster con texto", () => {

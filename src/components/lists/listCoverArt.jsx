@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import OptimizedImage from '@/components/ui/OptimizedImage'
-import { buildPosterCollageTargets } from '@/lib/lists/posterCollage'
+import { buildPosterCollageTargets, isStripCoverCount } from '@/lib/lists/posterCollage'
 import { posterShelfLayout } from '@/lib/lists/coverBackdrop'
 import { fetchTmdbImages } from '@/lib/tmdb/imageRequests'
 import { requestListArtwork } from '@/lib/tmdb/artworkBatch'
@@ -17,6 +17,24 @@ import { pickListArtwork } from '@/lib/tmdb/artworkPicks'
 // Arte de cada título para la portada de la lista (`coverPoster`): id → ruta,
 // null (sin arte) o la promesa en vuelo.
 const coverArtCache = new Map()
+
+// Backdrop de cada título para las portadas en franjas (`coverBackdrop`): id →
+// ruta o null. Se rellena a la vez que `coverArtCache`.
+const coverBackdropCache = new Map()
+
+/**
+ * Imágenes horizontales de una portada de dos o tres títulos (`keys`, ya
+ * resueltos con `resolveCoverArt`), en su orden; vacío si son más, menos o a
+ * alguno le falta la suya: la portada va entonces con pósters.
+ */
+export function pickCoverStrips(keys) {
+    const withArt = keys.filter((key) => typeof coverArtCache.get(key) === 'string')
+    const paths = [...new Set(withArt.map((key) => coverBackdropCache.get(key)).filter(Boolean))]
+    return isStripCoverCount(withArt.length) && paths.length === withArt.length ? paths : []
+}
+
+// A todo el ancho de la portada: w780.
+const stripUrl = (filePath) => `https://image.tmdb.org/t/p/w780${filePath}`
 
 function posterUrl(filePath) {
     return filePath ? `https://image.tmdb.org/t/p/w342${filePath}` : null
@@ -45,9 +63,10 @@ export async function resolveCoverArt(target, priority) {
 
     const request = requestListArtwork(target.mediaType, target.tmdbId)
         .then(async (picks) => {
-            if (picks) return picks.coverPoster || null
-            const images = await fetchTmdbImages(target.mediaType, target.tmdbId, { priority })
-            return pickListArtwork(images)?.coverPoster || null
+            const art = picks
+                || pickListArtwork(await fetchTmdbImages(target.mediaType, target.tmdbId, { priority }))
+            coverBackdropCache.set(target.key, art?.coverBackdrop || null)
+            return art?.coverPoster || null
         })
         .catch(() => null)
 
@@ -57,16 +76,30 @@ export async function resolveCoverArt(target, priority) {
     return posterPath
 }
 
+// Estado de una portada con todo su arte ya resuelto.
+function settledCover(key, targets) {
+    return {
+        key,
+        pending: false,
+        images: targets.map((target) => coverArtCache.get(target.key)).filter(Boolean).map(posterUrl),
+        strips: pickCoverStrips(targets.map((target) => target.key)).map(stripUrl),
+    }
+}
+
+/**
+ * Arte de la portada de una lista: `images`, los pósters de sus títulos, y
+ * `strips`, sus imágenes horizontales si la portada va en franjas (si no, []).
+ */
 export function useCoverArtImages(items) {
     const targets = useMemo(() => buildPosterCollageTargets(items), [items])
     const targetKey = targets.map((target) => target.key).join('|')
-    const [state, setState] = useState({ key: '', pending: false, images: [] })
+    const [state, setState] = useState({ key: '', pending: false, images: [], strips: [] })
 
     useEffect(() => {
         let cancelled = false
 
         if (!targets.length) {
-            setState({ key: targetKey, pending: false, images: [] })
+            setState({ key: targetKey, pending: false, images: [], strips: [] })
             return undefined
         }
 
@@ -74,11 +107,11 @@ export function useCoverArtImages(items) {
         // estado sin pasar por `pending` (haría parpadear la portada).
         const resolved = targets.map((target) => coverArtCache.get(target.key))
         if (resolved.every((value) => value === null || typeof value === 'string')) {
-            setState({ key: targetKey, pending: false, images: resolved.filter(Boolean).map(posterUrl) })
+            setState(settledCover(targetKey, targets))
             return undefined
         }
 
-        setState({ key: targetKey, pending: true, images: [] })
+        setState({ key: targetKey, pending: true, images: [], strips: [] })
         void Promise.all(
             targets.map(async (target, index) => {
                 const posterPath = await resolveCoverArt(
@@ -87,12 +120,16 @@ export function useCoverArtImages(items) {
                 )
                 return preloadPoster(posterUrl(posterPath))
             }),
-        ).then((images) => {
+        ).then(async (images) => {
+            if (cancelled) return
+            const { strips } = settledCover(targetKey, targets)
+            const loaded = await Promise.all(strips.map(preloadPoster))
             if (cancelled) return
             setState({
                 key: targetKey,
                 pending: false,
                 images: images.filter(Boolean),
+                strips: loaded.every(Boolean) ? strips : [],
             })
         })
 
@@ -106,9 +143,9 @@ export function useCoverArtImages(items) {
     // render, sin un fotograma de huecos mientras el efecto los recupera.
     const resolved = targets.map((target) => coverArtCache.get(target.key))
     if (targets.length && resolved.every((value) => value === null || typeof value === 'string')) {
-        return { key: targetKey, pending: false, images: resolved.filter(Boolean).map(posterUrl) }
+        return settledCover(targetKey, targets)
     }
-    return { key: targetKey, pending: targets.length > 0, images: [] }
+    return { key: targetKey, pending: targets.length > 0, images: [], strips: [] }
 }
 
 /** Lo ya resuelto del arte de un título (`key` de buildPosterCollageTargets). */

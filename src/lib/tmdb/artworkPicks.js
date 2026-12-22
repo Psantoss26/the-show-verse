@@ -13,6 +13,9 @@
 //                    título no tiene ninguno, su backdrop sin idioma (de
 //                    celda vertical se recorta sin problema); solo si tampoco
 //                    hay, el de la escalera.
+//   - coverBackdrop: el de los mosaicos de dos y tres títulos, que van en
+//                    franjas a todo el ancho: backdrop sin idioma y, si no
+//                    hay, el de la escalera; null si no tiene ninguno.
 //   - textlessPoster: SOLO un póster sin idioma, o null (sin recurrir a
 //                    backdrops ni a pósters con texto). El fondo de mosaico
 //                    de la ficha de una persona (ActorCollageBackground).
@@ -98,18 +101,18 @@ export function pickListArtwork(images, { originalLanguage } = {}) {
   const backdrops = images.backdrops || [];
   const poster = pickLadderPoster(posters, { originalLanguage })?.file_path || null;
   const textlessPoster = pickTextlessPoster(posters);
+  const textlessBackdrop = pickTopVotedTextless(backdrops)?.file_path || null;
+  const previewBackdrop = pickLadderBackdrop(backdrops, { originalLanguage, minWidth: 780 })?.file_path || null;
   return {
     poster,
     previewPoster: poster,
-    previewBackdrop: pickLadderBackdrop(backdrops, { originalLanguage, minWidth: 780 })?.file_path || null,
+    previewBackdrop,
     // El de las tarjetas backdrop de Favoritos y Pendientes (mismo selector y
     // ancho mínimo), para las páginas que lo piden por lote (Descubrir).
     cardBackdrop: pickLadderBackdrop(backdrops, { originalLanguage })?.file_path || null,
     textlessPoster,
-    coverPoster:
-      textlessPoster ||
-      pickTopVotedTextless(backdrops)?.file_path ||
-      poster,
+    coverPoster: textlessPoster || textlessBackdrop || poster,
+    coverBackdrop: textlessBackdrop || previewBackdrop,
     dashboardBackdrop:
       pickBestBackdropByLangResVotes(backdrops, { originalLanguage })?.file_path || null,
     dashboardBackdropAlt:

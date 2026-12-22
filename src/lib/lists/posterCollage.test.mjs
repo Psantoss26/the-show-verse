@@ -9,6 +9,8 @@ import {
     buildPosterCollageTargets,
     buildPosterCollageTiles,
     getPosterCollagePlacement,
+    getStripCoverRatio,
+    isStripCoverCount,
 } from './posterCollage.js'
 
 const listDetailsLayoutUrl = new URL('../../components/lists/UnifiedListDetailsLayout.jsx', import.meta.url)
@@ -87,6 +89,32 @@ test('ninguna celda queda a la izquierda ni encima de una anterior con la que li
             }
         })
     }
+})
+
+test('con dos y tres títulos la portada va en franjas que enseñan casi toda la imagen horizontal', () => {
+    assert.deepEqual([1, 2, 3, 4].map(isStripCoverCount), [false, true, true, false])
+    for (const [count, least] of [[2, 1], [3, 0.88]]) {
+        const { cols, rows, cells } = getPosterCollagePlacement(count, { strips: true })
+        assert.equal(cols, 1)
+        for (const { rowSpan } of cells) {
+            // Portada de ancho 1 y alto 1,5; imagen 16:9.
+            const ratio = (1 / ((1.5 * rowSpan) / rows)) / (16 / 9)
+            assert.ok(Math.min(ratio, 1 / ratio) >= least - 1e-9, `${count} títulos`)
+        }
+        // Con `fit` la rejilla acaba en la última franja, con el mismo alto.
+        const fit = getPosterCollagePlacement(count, { strips: true, fit: true })
+        assert.equal(fit.rows, cells.reduce((sum, { rowSpan }) => sum + rowSpan, 0))
+        assert.equal(getStripCoverRatio(count) / fit.rows, 1.5 / rows)
+
+        // El fondo móvil sigue justo debajo de la última franja.
+        const background = getBackgroundCollagePlacement(count, rows * 2, { strips: true })
+        assert.deepEqual(background.cells.slice(0, count), cells)
+        assert.equal(background.coverRows, rows)
+        background.cells.forEach(({ row, rowSpan }, index) => assert.equal(row, index * rowSpan))
+        assert.ok(background.rows >= rows * 2)
+    }
+    // Desde cuatro, `strips` no cambia nada.
+    assert.deepEqual(getPosterCollagePlacement(4, { strips: true }), getPosterCollagePlacement(4))
 })
 
 test('hasta dieciséis títulos salen todos en la portada', () => {

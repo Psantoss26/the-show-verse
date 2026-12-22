@@ -276,6 +276,8 @@ export function sanitizeListShareCard(body) {
     layout: body?.layout === "poster" && tmdbImagePath(body?.coverPath) ? "poster" : "cover",
     collage: tmdbPaths(body?.collage, LIST_COLLAGE_MAX),
     collageExtra: tmdbPaths(body?.collageExtra, LIST_COLLAGE_EXTRA_MAX),
+    // `collage` son imágenes horizontales en franjas (dos o tres títulos).
+    collageStrips: body?.collageStrips === true,
     count: count == null ? 0 : Math.round(count),
     noun: Object.hasOwn(NOUNS, body?.noun) ? body.noun : "title",
     meta: (Array.isArray(body?.meta) ? body.meta : [])

@@ -64,7 +64,7 @@ async function renderListCard(card) {
     loadShareFonts(),
     loadLocalAssets(),
     loadPoster(card.coverPath),
-    posterLayout || !card.collage.length ? null : composeListCollage(card.collage, card.collageExtra),
+    posterLayout || !card.collage.length ? null : composeListCollage(card.collage, card.collageExtra, { strips: card.collageStrips }),
     loadTmdbImages(card.preview.slice(0, LIST_PREVIEW_MAX).map((item) => item.posterPath), "w342"),
     // Composición «póster»: lo de debajo es la continuación del propio póster
     // (su versión diminuta, ver PosterCard), no el fondo ambiental.

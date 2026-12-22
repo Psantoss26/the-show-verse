@@ -43,6 +43,8 @@ const POSTER_FADE = [
   [0, 1], [0.6, 1], [0.64, 0.972], [0.68, 0.896], [0.72, 0.784], [0.76, 0.648],
   [0.8, 0.5], [0.84, 0.352], [0.88, 0.216], [0.92, 0.104], [0.96, 0],
 ];
+// Dos franjas: `TWO_STRIPS_MASK` de la página.
+const STRIPS_FADE = [[0.64, 1], [0.695, 0.5], [0.75, 0]];
 // MobileCollageExtension: máscara (en altos de portada), estirado, desenfoque y tono.
 const EXTENSION_MASK = [[0.5, 0], [0.62, 0.35], [0.76, 0.8], [0.9, 1]];
 const EXTENSION_SCALE_X = 1.15;
@@ -116,12 +118,12 @@ async function paintTile(sharp, canvas, canvasW, canvasH, image, rect, feather) 
 }
 
 // Tamaño de TMDb suficiente para la celda más grande (con su prolongación).
-function coverSize(placement) {
+function coverSize(placement, imageRatio) {
   const cellW = W / placement.cols;
   const cellH = COLLAGE_COVER_H / placement.rows;
   const need = Math.max(
     ...placement.cells.map((cell) =>
-      Math.max(cell.colSpan * cellW, (cell.rowSpan * cellH) / 1.5) * OVERSCAN + FEATHER,
+      Math.max(cell.colSpan * cellW, cell.rowSpan * cellH * imageRatio) * OVERSCAN + FEATHER,
     ),
   );
   return `w${TMDB_SIZES.find((size) => size >= need) || TMDB_SIZES.at(-1)}`;
@@ -138,8 +140,8 @@ const cellRect = (cell, cellW, cellH) => ({
   height: cell.rowSpan * cellH,
 });
 
-async function paintCover(sharp, tiles, images) {
-  const placement = getPosterCollagePlacement(tiles.length);
+async function paintCover(sharp, tiles, images, options) {
+  const placement = getPosterCollagePlacement(tiles.length, options);
   const cellW = W / placement.cols;
   const cellH = COLLAGE_COVER_H / placement.rows;
   const canvas = filledCanvas(W, COLLAGE_COVER_H);
@@ -150,13 +152,13 @@ async function paintCover(sharp, tiles, images) {
 }
 
 // La prolongación, ya difuminada y con su tono, a W×LAYOUT_H.
-async function paintExtension(sharp, tiles, extra, images) {
+async function paintExtension(sharp, tiles, extra, images, options) {
   const scale = EXTENSION_DOWNSCALE;
-  const { cols, rows } = getPosterCollagePlacement(tiles.length);
+  const { cols, rows } = getPosterCollagePlacement(tiles.length, options);
   const cellW = (W * EXTENSION_SCALE_X) / cols / scale;
   const cellH = COLLAGE_COVER_H / rows / scale;
   // Una fila de más abajo: el desenfoque no se aclara en el borde.
-  const placement = getBackgroundCollagePlacement(tiles.length, Math.ceil(LAYOUT_H / scale / cellH) + 1);
+  const placement = getBackgroundCollagePlacement(tiles.length, Math.ceil(LAYOUT_H / scale / cellH) + 1, options);
   const width = Math.round(cellW * cols);
   const height = Math.round(cellH * placement.rows);
   const cells = buildBackgroundCollageTiles(tiles, extra, placement.cells.length);
@@ -194,14 +196,14 @@ async function paintExtension(sharp, tiles, extra, images) {
 /**
  * Fondo de la imagen de una lista: `collage` son las celdas de su portada (las
  * de la página, ver prepareListCollage) y `extra`, los títulos siguientes de su
- * fondo. Devuelve `{ src, size }` como fetchImage, o null.
+ * fondo. `strips`: las celdas son franjas horizontales. Devuelve `{ src, size }` como fetchImage, o null.
  */
-export async function composeListCollage(collage, extra = []) {
+export async function composeListCollage(collage, extra = [], { strips = false } = {}) {
   const sharp = await loadSharp();
   if (!sharp || !collage.length) return null;
   try {
     const planned = buildPosterCollageTiles(collage);
-    const size = coverSize(getPosterCollagePlacement(planned.length));
+    const size = coverSize(getPosterCollagePlacement(planned.length, { strips }), strips ? 16 / 9 : 2 / 3);
     const [coverImages, extraImages] = await Promise.all([
       Promise.all(planned.map((path) => loadTile(path, size, 5000))),
       Promise.all([...planned, ...extra].map((path) => loadTile(path, "w185", 4000))),
@@ -210,12 +212,14 @@ export async function composeListCollage(collage, extra = []) {
     // con las que cargan).
     const tiles = buildPosterCollageTiles(planned.filter((_, index) => coverImages[index]));
     if (!tiles.length) return null;
+    const options = { strips };
+    const fade = strips && tiles.length === 2 ? STRIPS_FADE : POSTER_FADE;
     const cover = new Map(planned.map((path, index) => [path, coverImages[index]]));
     const small = new Map([...planned, ...extra].map((path, index) => [path, extraImages[index]]));
 
     const [coverPixels, extension] = await Promise.all([
-      paintCover(sharp, tiles, cover),
-      paintExtension(sharp, tiles, extra.filter((path) => small.get(path)), small),
+      paintCover(sharp, tiles, cover, options),
+      paintExtension(sharp, tiles, extra.filter((path) => small.get(path)), small, options),
     ]);
 
     // La prolongación bajo su máscara, sobre el fondo, y la portada encima con
@@ -223,7 +227,7 @@ export async function composeListCollage(collage, extra = []) {
     const out = new Uint8ClampedArray(W * LAYOUT_H * 3);
     for (let y = 0; y < LAYOUT_H; y += 1) {
       const extAlpha = interpolate(EXTENSION_MASK, y / COLLAGE_COVER_H);
-      const coverAlpha = y < COLLAGE_COVER_H ? interpolate(POSTER_FADE, (y + 0.5) / COLLAGE_COVER_H) : 0;
+      const coverAlpha = y < COLLAGE_COVER_H ? interpolate(fade, (y + 0.5) / COLLAGE_COVER_H) : 0;
       for (let x = 0; x < W; x += 1) {
         const index = (y * W + x) * 3;
         for (let channel = 0; channel < 3; channel += 1) {

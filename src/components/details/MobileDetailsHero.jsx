@@ -1294,7 +1294,7 @@ function StatusStripExtension({ src, node, imgHeight, objectPosition }) {
     )
 }
 
-export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError, failed, collage, collageUnderlay, blurredUnderlay = false, edgeFill = false, adaptiveContrast = false, contrastScale = 1, edgeBandPx = MOBILE_COVER_BLUR_BAND_PX, shadeLeadPx = MOBILE_COVER_SHADE_LEAD_PX, ready, animate, inPanel = false, detached = false, objectPosition = 'center bottom' }) {
+export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError, failed, collage, collageMask = 'var(--sv-poster-fade)', collageUnderlay, blurredUnderlay = false, edgeFill = false, adaptiveContrast = false, contrastScale = 1, edgeBandPx = MOBILE_COVER_BLUR_BAND_PX, shadeLeadPx = MOBILE_COVER_SHADE_LEAD_PX, ready, animate, inPanel = false, detached = false, objectPosition = 'center bottom' }) {
     const highRef = useRef(null)
     const [highSrc, setHighSrc] = useState(null)
     const firstSrc = lowSrc || src
@@ -1323,7 +1323,7 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
         else done()
     }
 
-    const mask = hasImage ? undefined : 'var(--sv-poster-fade)'
+    const mask = hasImage ? undefined : collageMask
     const extendPx = edgeFill ? MOBILE_COVER_EDGE_FILL_PX : MOBILE_COVER_EXTEND_PX
     const extendMask = edgeFill
         ? buildCoverEdgeFillMask(edgeBandPx)

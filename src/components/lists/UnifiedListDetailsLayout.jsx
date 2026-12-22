@@ -20,6 +20,8 @@ import {
     getBackgroundCollagePlacement,
     getDesktopBackgroundGrid,
     getPosterCollagePlacement,
+    getStripCoverRatio,
+    isStripCoverCount,
 } from '@/lib/lists/posterCollage'
 import useImageLoadReady from '@/lib/hooks/useImageLoadReady'
 import usePosterViewMode from '@/lib/hooks/usePosterViewMode'
@@ -197,13 +199,14 @@ function TabButton({ active, disabled, onClick, icon: Icon, children }) {
 // que la ficha (`.poster-aspect-box`: `padding-bottom` desde `--poster-pb`,
 // solo a partir de `sm`; en móvil el modo es siempre póster y manda
 // `aspect-[2/3]`). Los hijos van en `absolute inset-0`.
-function CoverShape({ backdrop, animate, children, ...props }) {
+// `ratio`: alto/ancho del modo póster (menos de 1,5 en las portadas en franjas).
+function CoverShape({ backdrop, ratio = 1.5, animate, children, ...props }) {
     return (
         <div
             {...props}
             className="group/cover relative w-full aspect-[2/3] sm:aspect-auto sm:h-0 poster-aspect-box"
             style={{
-                '--poster-pb': backdrop ? '56.25%' : '150%',
+                '--poster-pb': backdrop ? '56.25%' : `${ratio * 100}%`,
                 // La preferencia guardada se aplica sin animar al abrir.
                 ...(animate ? {} : { transition: 'none' }),
             }}
@@ -556,12 +559,17 @@ function DesktopCollageBackground({ tiles, cols, tileWidth, animate }) {
     )
 }
 
+// Dos franjas llegan al 75 % de la portada del móvil: se funden al final de la
+// segunda, sobre la prolongación del mosaico (en la imagen compartible,
+// STRIPS_FADE de lib/share/listCollage).
+const TWO_STRIPS_MASK = 'linear-gradient(to bottom, #000 64%, rgba(0, 0, 0, 0.5) 69.5%, transparent 75%)'
+
 // Celdas de al menos media portada: w342 se queda corto en pantallas densas.
 const isLargeCell = ({ colSpan }, cols) => colSpan * 2 >= cols
 
-function PosterCollage({ images, pending }) {
-    const tiles = buildPosterCollageTiles(images)
-    const placement = getPosterCollagePlacement(tiles.length)
+// `strips`: imágenes horizontales en franjas; `fit`, la caja tiene su forma.
+function PosterCollage({ tiles, strips = false, fit = false, pending }) {
+    const placement = getPosterCollagePlacement(tiles.length, { strips, fit })
     const { cells, cols } = placement
 
     if (pending) {
@@ -583,7 +591,7 @@ function PosterCollage({ images, pending }) {
                     >
                         <div className="absolute" style={getCoverTileStyle(cells[index])}>
                             <PosterCover src={src} priority={index === 0} />
-                            {isLargeCell(cells[index], cols) ? (
+                            {!strips && isLargeCell(cells[index], cols) ? (
                                 // Celda grande: la misma imagen con más resolución, encima
                                 // de la que ya se ve; al llegar solo la enfoca.
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -616,8 +624,8 @@ function PosterCollage({ images, pending }) {
 // barra visible (`topEdge` de MobileHeroCover): la misma rejilla que
 // PosterCollage con <img> directos (decorativo, se refleja y difumina). Sin
 // ella la franja quedaba negra en las listas, que no tienen póster único.
-function StatusStripCollage({ tiles }) {
-    const placement = getPosterCollagePlacement(tiles.length)
+function StatusStripCollage({ tiles, strips }) {
+    const placement = getPosterCollagePlacement(tiles.length, { strips })
     const { cells } = placement
     return (
         <div className="grid h-full w-full overflow-hidden bg-neutral-950" style={collageGridStyle(placement)}>
@@ -792,13 +800,21 @@ export default function UnifiedListDetailsLayout({
     // FONDO MÓVIL DE LAS LISTAS (sin portada oficial): el mosaico ampliado de
     // la portada (MobileCollageBackground). Solo en teléfono y cuando hay
     // mosaico de verdad; sus imágenes se piden cuando la portada ya está lista.
-    const coverTiles = useMemo(() => buildPosterCollageTiles(finalPosterArtwork.images), [finalPosterArtwork.images])
+    // Con dos o tres títulos la portada va en franjas con sus imágenes
+    // horizontales; el fondo de escritorio sigue con los pósters.
+    const posterTiles = useMemo(() => buildPosterCollageTiles(finalPosterArtwork.images), [finalPosterArtwork.images])
+    const coverStrips = finalPosterArtwork.strips.length > 1
+    const coverTiles = coverStrips ? finalPosterArtwork.strips : posterTiles
+    // Mientras carga, la caja ya sale con la forma prevista: así no cambia de
+    // alto al llegar las imágenes.
+    const stripCount = coverStrips ? coverTiles.length : coverArtPending ? posterTargetCount : 0
+    const coverRatio = !posterImage && isStripCoverCount(stripCount) ? getStripCoverRatio(stripCount) : undefined
     const collageBackground = mobileHero && isPhone && !posterImage && coverTiles.length > 1
     // FONDO DE ESCRITORIO (desde `sm`): el mismo mosaico a pantalla completa
     // (DesktopCollageBackground) en lugar del póster tenue. En un teléfono no
     // se monta ni pide nada.
     const phoneViewport = useMediaQuery('(max-width: 639px)')
-    const desktopCollage = !phoneViewport && !heroBackground && !posterImage && coverTiles.length > 1
+    const desktopCollage = !phoneViewport && !heroBackground && !posterImage && posterTiles.length > 1
     const backgroundArt = useBackgroundCoverArt(
         artItems,
         (collageBackground && mobileCoverReady) || (desktopCollage && !coverArtPending),
@@ -807,20 +823,22 @@ export default function UnifiedListDetailsLayout({
     // Dos portadas de alto llenan siempre la pantalla (la portada mide al
     // menos 125vw y la pantalla, menos de dos veces eso).
     const collagePlacement = useMemo(() => {
-        const { rows } = getPosterCollagePlacement(coverTiles.length)
-        return getBackgroundCollagePlacement(coverTiles.length, rows * 2)
-    }, [coverTiles.length])
+        const options = { strips: coverStrips }
+        const { rows } = getPosterCollagePlacement(coverTiles.length, options)
+        return getBackgroundCollagePlacement(coverTiles.length, rows * 2, options)
+    }, [coverTiles.length, coverStrips])
     const backgroundTiles = collageBackground
         ? buildBackgroundCollageTiles(
             coverTiles,
-            backgroundArtUrls,
+            // En franjas no entran pósters: se repiten sus imágenes.
+            coverStrips ? [] : backgroundArtUrls,
             collagePlacement.cells.length,
         )
         : []
     const desktopGrid = useDesktopBackgroundGrid(desktopCollage)
     // Con todo el arte ya resuelto: si no, las celdas cambiarían de imagen.
     const desktopTiles = desktopCollage && desktopGrid && backgroundArt
-        ? buildBackgroundCollageTiles(coverTiles, backgroundArtUrls, desktopGrid.count)
+        ? buildBackgroundCollageTiles(posterTiles, backgroundArtUrls, desktopGrid.count)
         : []
     // Identidad del mosaico por sus IMÁGENES, no por el número de celdas: al
     // cambiar el tamaño de la ventana se recoloca sin volver a aparecer.
@@ -928,14 +946,16 @@ export default function UnifiedListDetailsLayout({
                         animate={animateMobileEntry}
                         collage={(
                             <PosterCollage
-                                images={finalPosterArtwork.images}
+                                tiles={coverTiles}
+                                strips={coverStrips}
                                 pending={coverArtPending}
                             />
                         )}
+                        collageMask={coverStrips && coverTiles.length === 2 ? TWO_STRIPS_MASK : undefined}
                         topEdge={coverArtPending || !coverTiles.length
                             ? null
                             : coverTiles.length > 1
-                                ? { node: <StatusStripCollage tiles={coverTiles} />, height: 'var(--mobile-cover-h)' }
+                                ? { node: <StatusStripCollage tiles={coverTiles} strips={coverStrips} />, height: 'var(--mobile-cover-h)' }
                                 : { src: coverTiles[0], height: 'var(--mobile-cover-h)' }}
                         collageUnderlay={backgroundTiles.length ? (
                             <MobileCollageExtension
@@ -1086,6 +1106,7 @@ export default function UnifiedListDetailsLayout({
                     >
                         <CoverShape
                             backdrop={isBackdropCover}
+                            ratio={coverRatio}
                             animate={animateCover}
                             onPointerEnter={canToggleCover ? () => setBackdropWanted(true) : undefined}
                         >
@@ -1104,7 +1125,9 @@ export default function UnifiedListDetailsLayout({
                                         <div className="pointer-events-none absolute inset-0 z-20 rounded-[inherit] bg-gradient-to-br from-white/10 via-transparent to-white/[0.02]" />
                                         <div className="absolute inset-0 z-10 bg-neutral-950">
                                             <PosterCollage
-                                                images={finalPosterArtwork.images}
+                                                tiles={coverTiles}
+                                                strips={coverStrips}
+                                                fit
                                                 pending={coverArtPending}
                                             />
                                         </div>
