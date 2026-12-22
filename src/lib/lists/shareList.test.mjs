@@ -118,7 +118,7 @@ test("el mosaico de la imagen elige los mismos títulos que la portada y el fond
   const items = raw.map((item) => normalizeListShareItem(item));
   const card = buildListShareCard({ title: "Top 1500", items });
   const asRef = (target) => ({ id: target.tmdbId, mediaType: target.mediaType });
-  // Página: de los primeros LIST_ART_SOURCE_ITEMS, la portada muestrea hasta 20
+  // Página: de los primeros LIST_ART_SOURCE_ITEMS, la portada muestrea hasta 16
   // y el fondo toma los primeros 40 (UnifiedListDetailsLayout).
   const pageItems = raw.slice(0, LIST_ART_SOURCE_ITEMS);
   assert.deepEqual(card.collageRefs, buildPosterCollageTargets(pageItems).map(asRef));
@@ -126,7 +126,7 @@ test("el mosaico de la imagen elige los mismos títulos que la portada y el fond
     card.collageExtraRefs,
     buildBackgroundCollageTargets(pageItems, MAX_BACKGROUND_TILE_COUNT).map(asRef),
   );
-  assert.equal(card.collageRefs.length, 20);
+  assert.equal(card.collageRefs.length, 16);
   assert.equal(card.collageRefs.at(-1).id, LIST_ART_SOURCE_ITEMS);
 });
 

@@ -17,9 +17,10 @@ import {
     buildBackgroundCollageTiles,
     buildPosterCollageTargets,
     buildPosterCollageTiles,
+    getBackgroundCollagePlacement,
     getDesktopBackgroundGrid,
-    getPosterCollageGrid,
     getPosterCollageLayout,
+    getPosterCollagePlacement,
 } from '@/lib/lists/posterCollage'
 import useImageLoadReady from '@/lib/hooks/useImageLoadReady'
 import usePosterViewMode from '@/lib/hooks/usePosterViewMode'
@@ -318,12 +319,50 @@ function RevealPoster({ src, lowSrc, alt }) {
 }
 
 // UNIONES DEL MOSAICO: en vez de una línea entre celdas, cada imagen se
-// prolonga COLLAGE_FEATHER_PX por fuera de su celda y en esa prolongación se
-// desvanece. Las celdas posteriores se pintan encima de las anteriores, así
-// que en cada unión la imagen de un lado empieza opaca justo en el borde y se
-// funde sobre la del otro: un fundido sin línea y sin banda oscura (si las dos
-// se desvanecieran a la vez, asomaría el fondo en medio). En el borde exterior
-// del mosaico la prolongación cae fuera y se recorta: ahí no hay fundido.
+// prolonga por fuera de su celda y en esa prolongación se desvanece. Las celdas
+// posteriores se pintan encima de las anteriores, así que en cada unión la
+// imagen de un lado empieza opaca justo en el borde y se funde sobre la del
+// otro: un fundido sin línea y sin banda oscura (si las dos se desvanecieran a
+// la vez, asomaría el fondo en medio).
+//
+// PORTADA (y su fondo móvil): solo hacia la izquierda y hacia arriba, y solo si
+// allí hay otra celda. Prolongar los cuatro lados ampliaba cada póster para
+// nada (lo que sobraba quedaba tapado o fuera del marco) y lo recortaba.
+const COVER_FEATHER_PX = 8
+const featherStart = (direction, px) => `linear-gradient(${direction},
+    transparent 0px,
+    rgba(0, 0, 0, 0.104) ${px * 0.2}px,
+    rgba(0, 0, 0, 0.352) ${px * 0.4}px,
+    rgba(0, 0, 0, 0.648) ${px * 0.6}px,
+    rgba(0, 0, 0, 0.896) ${px * 0.8}px,
+    #000 ${px}px)`
+const coverTileStyle = (left, top) => {
+    const masks = [
+        left && featherStart('to right', COVER_FEATHER_PX),
+        top && featherStart('to bottom', COVER_FEATHER_PX),
+    ].filter(Boolean)
+    return {
+        inset: `${top ? -COVER_FEATHER_PX : 0}px 0px 0px ${left ? -COVER_FEATHER_PX : 0}px`,
+        ...(masks.length
+            ? {
+                WebkitMaskImage: masks.join(', '),
+                maskImage: masks.join(', '),
+                WebkitMaskComposite: 'source-in',
+                maskComposite: 'intersect',
+            }
+            : null),
+    }
+}
+const COVER_TILE_STYLES = {
+    corner: coverTileStyle(false, false),
+    left: coverTileStyle(true, false),
+    top: coverTileStyle(false, true),
+    both: coverTileStyle(true, true),
+}
+const getCoverTileStyle = ({ col, row }) =>
+    COVER_TILE_STYLES[col > 0 ? (row > 0 ? 'both' : 'left') : row > 0 ? 'top' : 'corner']
+
+// FONDO DE ESCRITORIO: celdas prolongadas por los cuatro lados.
 const COLLAGE_FEATHER_PX = 12
 // Rampa suave (smoothstep) de opaco a transparente sobre la prolongación.
 const featherRamp = (direction, px = COLLAGE_FEATHER_PX) => `linear-gradient(${direction},
@@ -346,48 +385,56 @@ const collageTileStyle = (px = COLLAGE_FEATHER_PX) => ({
     WebkitMaskComposite: 'source-in',
     maskComposite: 'intersect',
 })
-const COLLAGE_TILE_STYLE = collageTileStyle()
-// Fundido de las uniones del FONDO DE ESCRITORIO, en proporción a su celda:
-// el de la portada (12 px) es ~15% de una celda de ~80 px; con las celdas del
-// fondo (160-260 px) esos 12 px se quedaban en una línea casi recta.
+// Fundido en proporción a la celda: con las del fondo (160-260 px), 12 px se
+// quedaban en una línea casi recta.
 const DESKTOP_COLLAGE_FEATHER_RATIO = 0.15
 
 // FONDO MÓVIL DE UNA LISTA: el mosaico de la portada, AMPLIADO. Misma rejilla
-// (columnas y alto de fila, con el alto de la portada), mismo sobrebarrido y
+// (las mismas celdas, con el alto de la portada), mismo sobrebarrido y
 // mismas imágenes arriba, así que coincide celda a celda con la portada; debajo
 // sigue con más títulos hasta llenar la pantalla. Al hacer scroll la portada se
 // desvanece sobre él (relevo `.sv-hero-scroll-out` / `-in`), y se lee como si el
 // mosaico creciera y se quedara de fondo. Va difuminado con los valores de
 // `.hero-bg-base` en móvil (sin su escala, que lo descuadraría de la portada).
-function MobileCollageGrid({ tiles, cols, rows }) {
+function MobileCollageGrid({ tiles, placement }) {
     return (
         <div
             className="grid bg-neutral-950"
             style={{
-                gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
-                gridAutoRows: `calc(var(--mobile-cover-h) / ${rows})`,
+                gridTemplateColumns: `repeat(${placement.cols}, minmax(0, 1fr))`,
+                gridAutoRows: `calc(var(--mobile-cover-h) / ${placement.coverRows})`,
             }}
         >
-            {tiles.map((src, index) => (
-                <div key={`${index}-${src}`} className="relative min-h-0">
-                    <div className="absolute" style={COLLAGE_TILE_STYLE}>
-                        {/* Fondo decorativo difuminado: <img> directo. */}
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={src}
-                            alt=""
-                            decoding="async"
-                            fetchPriority="low"
-                            className="h-full w-full object-cover"
-                        />
+            {tiles.map((src, index) => {
+                const cell = placement.cells[index]
+                return (
+                    <div
+                        key={`${index}-${src}`}
+                        className="relative min-h-0"
+                        style={{
+                            gridColumn: `${cell.col + 1} / span ${cell.colSpan}`,
+                            gridRow: `${cell.row + 1} / span ${cell.rowSpan}`,
+                        }}
+                    >
+                        <div className="absolute" style={getCoverTileStyle(cell)}>
+                            {/* Fondo decorativo difuminado: <img> directo. */}
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                                src={src}
+                                alt=""
+                                decoding="async"
+                                fetchPriority="low"
+                                className="h-full w-full object-cover"
+                            />
+                        </div>
                     </div>
-                </div>
-            ))}
+                )
+            })}
         </div>
     )
 }
 
-function MobileCollageBackground({ tiles, cols, rows }) {
+function MobileCollageBackground({ tiles, placement }) {
     return (
         <div
             className="absolute inset-x-0 sm:hidden"
@@ -400,7 +447,7 @@ function MobileCollageBackground({ tiles, cols, rows }) {
                 filter: 'brightness(0.9) saturate(1.03) blur(4px)',
             }}
         >
-            <MobileCollageGrid tiles={tiles} cols={cols} rows={rows} />
+            <MobileCollageGrid tiles={tiles} placement={placement} />
         </div>
     )
 }
@@ -420,7 +467,7 @@ const MOBILE_COLLAGE_EXTENSION_MASK = `linear-gradient(to bottom,
     rgba(0, 0, 0, 0.8) calc(var(--mobile-cover-h) * 0.76),
     #000 calc(var(--mobile-cover-h) * 0.9))`
 
-function MobileCollageExtension({ tiles, cols, rows }) {
+function MobileCollageExtension({ tiles, placement }) {
     return (
         <div
             className="pointer-events-none absolute inset-x-0 top-0 overflow-hidden"
@@ -431,7 +478,7 @@ function MobileCollageExtension({ tiles, cols, rows }) {
             }}
         >
             <div style={{ transform: 'scaleX(1.15)', filter: 'blur(24px) brightness(0.48) saturate(1.1)' }}>
-                <MobileCollageGrid tiles={tiles} cols={cols} rows={rows} />
+                <MobileCollageGrid tiles={tiles} placement={placement} />
             </div>
         </div>
     )
@@ -504,9 +551,13 @@ function DesktopCollageBackground({ tiles, cols, tileWidth, animate }) {
     )
 }
 
+// Celdas de al menos media portada: w342 se queda corto en pantallas densas.
+const isLargeCell = ({ colSpan }, cols) => colSpan * 2 >= cols
+
 function PosterCollage({ images, pending }) {
     const tiles = buildPosterCollageTiles(images)
     const layout = getPosterCollageLayout(tiles.length)
+    const { cells, cols } = getPosterCollagePlacement(tiles.length)
 
     if (pending) {
         return <div className="h-full w-full animate-pulse bg-zinc-900" aria-hidden="true" />
@@ -523,8 +574,19 @@ function PosterCollage({ images, pending }) {
                         key={src}
                         className={`relative min-h-0 ${layout.tileClassNames[index]}`}
                     >
-                        <div className="absolute" style={COLLAGE_TILE_STYLE}>
+                        <div className="absolute" style={getCoverTileStyle(cells[index])}>
                             <PosterCover src={src} priority={index === 0} />
+                            {isLargeCell(cells[index], cols) ? (
+                                // Celda grande: la misma imagen con más resolución, encima
+                                // de la que ya se ve; al llegar solo la enfoca.
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                    src={src.replace('/t/p/w342/', '/t/p/w780/')}
+                                    alt=""
+                                    decoding="async"
+                                    className="absolute inset-0 h-full w-full object-cover"
+                                />
+                            ) : null}
                         </div>
                     </div>
                 ))}
@@ -549,11 +611,12 @@ function PosterCollage({ images, pending }) {
 // ella la franja quedaba negra en las listas, que no tienen póster único.
 function StatusStripCollage({ tiles }) {
     const layout = getPosterCollageLayout(tiles.length)
+    const { cells } = getPosterCollagePlacement(tiles.length)
     return (
         <div className={`grid h-full w-full overflow-hidden bg-neutral-950 ${layout.gridClassName}`}>
             {tiles.map((src, index) => (
                 <div key={src} className={`relative min-h-0 ${layout.tileClassNames[index]}`}>
-                    <div className="absolute" style={COLLAGE_TILE_STYLE}>
+                    <div className="absolute" style={getCoverTileStyle(cells[index])}>
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={src} alt="" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
                     </div>
@@ -729,14 +792,17 @@ export default function UnifiedListDetailsLayout({
         (collageBackground && mobileCoverReady) || (desktopCollage && !coverArtPending),
     )
     const backgroundArtUrls = (backgroundArt || []).map((path) => `https://image.tmdb.org/t/p/w185${path}`)
-    const collageGrid = getPosterCollageGrid(coverTiles.length)
     // Dos portadas de alto llenan siempre la pantalla (la portada mide al
     // menos 125vw y la pantalla, menos de dos veces eso).
+    const collagePlacement = useMemo(() => {
+        const { rows } = getPosterCollagePlacement(coverTiles.length)
+        return getBackgroundCollagePlacement(coverTiles.length, rows * 2)
+    }, [coverTiles.length])
     const backgroundTiles = collageBackground
         ? buildBackgroundCollageTiles(
             coverTiles,
             backgroundArtUrls,
-            collageGrid.cols * collageGrid.rows * 2,
+            collagePlacement.cells.length,
         )
         : []
     const desktopGrid = useDesktopBackgroundGrid(desktopCollage)
@@ -829,8 +895,7 @@ export default function UnifiedListDetailsLayout({
                             {backgroundTiles.length ? (
                                 <MobileCollageBackground
                                     tiles={backgroundTiles}
-                                    cols={collageGrid.cols}
-                                    rows={collageGrid.rows}
+                                    placement={collagePlacement}
                                 />
                             ) : null}
                         </>
@@ -861,8 +926,7 @@ export default function UnifiedListDetailsLayout({
                         collageUnderlay={backgroundTiles.length ? (
                             <MobileCollageExtension
                                 tiles={backgroundTiles}
-                                cols={collageGrid.cols}
-                                rows={collageGrid.rows}
+                                placement={collagePlacement}
                             />
                         ) : null}
                     />

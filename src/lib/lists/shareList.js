@@ -28,9 +28,9 @@ import {
 // la lista tiene más).
 export const LIST_PREVIEW_MAX = 5;
 // Celdas del mosaico de una lista sin portada propia: las MISMAS que la
-// portada de su página (lib/lists/posterCollage, hasta 20) y, para llenar el
+// portada de su página (lib/lists/posterCollage, hasta 16) y, para llenar el
 // resto de la imagen, los títulos siguientes de su fondo móvil.
-export const LIST_COLLAGE_MAX = 20;
+export const LIST_COLLAGE_MAX = 16;
 export const LIST_COLLAGE_EXTRA_MAX = 12;
 // Títulos de la sección «Contenido» del vídeo (4 columnas × 3 filas).
 export const LIST_GRID_MAX = 12;

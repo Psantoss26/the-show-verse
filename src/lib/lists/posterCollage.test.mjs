@@ -5,7 +5,7 @@ import test from 'node:test'
 import {
     buildBackgroundCollageTargets,
     buildBackgroundCollageTiles,
-    getPosterCollageGrid,
+    getBackgroundCollagePlacement,
     buildPosterCollageTargets,
     buildPosterCollageTiles,
     getCompletePosterCollageTileCount,
@@ -33,41 +33,64 @@ test('buildPosterCollageTiles samples long lists across their full contents', ()
     const posters = Array.from({ length: 30 }, (_, index) => `/${index + 1}.jpg`)
     const tiles = buildPosterCollageTiles(posters)
 
-    assert.equal(tiles.length, 20)
+    assert.equal(tiles.length, 16)
     assert.equal(tiles[0], '/1.jpg')
     assert.equal(tiles.at(-1), '/30.jpg')
-    assert.equal(new Set(tiles).size, 20)
+    assert.equal(new Set(tiles).size, 16)
 })
 
-test('getPosterCollageLayout defines complete arrangements only', () => {
-    for (const count of [2, 3, 4, 5, 6, 7, 8, 12, 16, 20]) {
-        const layout = getPosterCollageLayout(count)
-        assert.ok(layout.gridClassName)
-        assert.equal(layout.tileClassNames.length, count)
+const COMPLETE_COUNTS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 16]
+
+// Parte del póster (2:3) que se ve en una celda de la portada (también 2:3).
+const visibleFraction = ({ colSpan, rowSpan }, { cols, rows }) => {
+    const ratio = (colSpan / cols) / (rowSpan / rows)
+    return Math.min(ratio, 1 / ratio)
+}
+
+test('cada reparto llena la portada sin huecos ni solapes', () => {
+    for (const count of COMPLETE_COUNTS) {
+        const placement = getPosterCollagePlacement(count)
+        const taken = placement.cells.flatMap(({ col, row, colSpan, rowSpan }) =>
+            Array.from({ length: colSpan * rowSpan }, (_, i) => `${col + (i % colSpan)}:${row + Math.floor(i / colSpan)}`))
+        assert.equal(placement.cells.length, count)
+        assert.equal(getPosterCollageLayout(count).tileClassNames.length, count)
+        assert.equal(taken.length, placement.cols * placement.rows, `${count}: huecos`)
+        assert.equal(new Set(taken).size, taken.length, `${count}: solapes`)
+        assert.ok(placement.cells.every(({ row, rowSpan }) => row + rowSpan <= placement.rows))
     }
-
-    assert.deepEqual(getPosterCollageLayout(3).tileClassNames, ['row-span-2', '', ''])
-    assert.deepEqual(getPosterCollageLayout(7).tileClassNames, ['col-span-2 row-span-3', '', '', '', '', '', ''])
 })
 
-test('las listas largas ocultan la fila final incompleta de la portada', () => {
-    assert.equal(getCompletePosterCollageTileCount(9), 8)
-    assert.equal(getCompletePosterCollageTileCount(11), 8)
-    assert.equal(getCompletePosterCollageTileCount(13), 12)
-    assert.equal(getCompletePosterCollageTileCount(15), 12)
-    assert.equal(getCompletePosterCollageTileCount(17), 16)
-    assert.equal(getCompletePosterCollageTileCount(19), 16)
+test('las celdas enseñan el póster entero, salvo donde no hay encaje exacto', () => {
+    const least = { 2: 0.5, 3: 2 / 3, 5: 5 / 6 }
+    for (const count of COMPLETE_COUNTS) {
+        const placement = getPosterCollagePlacement(count)
+        for (const cell of placement.cells) {
+            assert.ok(visibleFraction(cell, placement) >= (least[count] ?? 1) - 1e-9, `${count} títulos`)
+        }
+    }
+})
 
-    assert.equal(buildPosterCollageTiles(Array.from({ length: 11 }, (_, index) => `/${index}.jpg`)).length, 8)
-    assert.equal(buildPosterCollageTiles(Array.from({ length: 15 }, (_, index) => `/${index}.jpg`)).length, 12)
-    assert.equal(buildPosterCollageTiles(Array.from({ length: 19 }, (_, index) => `/${index}.jpg`)).length, 16)
+// Las uniones se funden hacia la izquierda y hacia arriba, sobre lo ya pintado.
+test('ninguna celda queda a la izquierda ni encima de una anterior con la que linda', () => {
+    for (const count of COMPLETE_COUNTS) {
+        const { cells } = getPosterCollagePlacement(count)
+        cells.forEach((cell, index) => {
+            for (const before of cells.slice(0, index)) {
+                const sameRows = cell.row < before.row + before.rowSpan && before.row < cell.row + cell.rowSpan
+                const sameCols = cell.col < before.col + before.colSpan && before.col < cell.col + cell.colSpan
+                assert.ok(!(sameRows && cell.col < before.col), `${count}: a la izquierda`)
+                assert.ok(!(sameCols && cell.row < before.row), `${count}: encima`)
+            }
+        })
+    }
+})
 
-    assert.equal(getPosterCollageLayout(9).gridClassName, 'grid-cols-4 grid-rows-2')
-    assert.equal(getPosterCollageLayout(12).gridClassName, 'grid-cols-4 grid-rows-3')
-    assert.equal(getPosterCollageLayout(13).gridClassName, 'grid-cols-4 grid-rows-3')
-    assert.equal(getPosterCollageLayout(16).gridClassName, 'grid-cols-4 grid-rows-4')
-    assert.equal(getPosterCollageLayout(17).gridClassName, 'grid-cols-4 grid-rows-4')
-    assert.equal(getPosterCollageLayout(20).gridClassName, 'grid-cols-4 grid-rows-5')
+test('sin un reparto exacto se usa el inmediatamente menor', () => {
+    const expected = { 1: 1, 11: 10, 12: 10, 14: 13, 15: 13, 16: 16, 17: 16, 40: 16 }
+    for (const [count, complete] of Object.entries(expected)) {
+        assert.equal(getCompletePosterCollageTileCount(Number(count)), complete)
+        assert.equal(buildPosterCollageTiles(Array.from({ length: Number(count) }, (_, i) => `/${i}.jpg`)).length, complete)
+    }
 })
 
 test('buildPosterCollageTiles returns no tile without usable posters', () => {
@@ -107,10 +130,17 @@ test('the list detail header waits for preloaded textless cover artwork instead 
     assert.doesNotMatch(source, /fallbackImage/)
 })
 
-test('el fondo móvil sigue la rejilla de la portada', () => {
-    assert.deepEqual(getPosterCollageGrid(20), { cols: 4, rows: 5 })
-    assert.deepEqual(getPosterCollageGrid(12), { cols: 4, rows: 3 })
-    assert.deepEqual(getPosterCollageGrid(2), { cols: 2, rows: 1 })
+test('el fondo móvil repite las celdas de la portada y sigue debajo sin huecos', () => {
+    for (const count of COMPLETE_COUNTS) {
+        const cover = getPosterCollagePlacement(count)
+        const background = getBackgroundCollagePlacement(count, cover.rows * 2)
+        assert.deepEqual(background.cells.slice(0, count), cover.cells)
+        assert.equal(background.coverRows, cover.rows)
+        assert.ok(background.rows >= cover.rows * 2, `${count}: no llega abajo`)
+        assert.ok(background.cells.length <= 40)
+        const area = background.cells.reduce((sum, { colSpan, rowSpan }) => sum + colSpan * rowSpan, 0)
+        assert.equal(area, background.cols * background.rows)
+    }
 })
 
 test('el fondo móvil toma los primeros títulos, en orden y sin repetir, hasta cuarenta', () => {
@@ -157,22 +187,17 @@ test("fondo de escritorio: celdas 2:3 que llenan la ventana sin pasar del tope d
 })
 
 test('getPosterCollagePlacement coloca las celdas como el grid de la portada', () => {
-    // Uno alto a la izquierda y dos apilados (row-span-2 en 2×2).
+    // Uno grande arriba y dos debajo (2×2 en una rejilla de 2×3).
     assert.deepEqual(getPosterCollagePlacement(3), {
         cols: 2,
-        rows: 2,
+        rows: 3,
         cells: [
-            { col: 0, row: 0, colSpan: 1, rowSpan: 2 },
-            { col: 1, row: 0, colSpan: 1, rowSpan: 1 },
-            { col: 1, row: 1, colSpan: 1, rowSpan: 1 },
+            { col: 0, row: 0, colSpan: 2, rowSpan: 2 },
+            { col: 0, row: 2, colSpan: 1, rowSpan: 1 },
+            { col: 1, row: 2, colSpan: 1, rowSpan: 1 },
         ],
     })
-    // col-span-2 row-span-3 en 4×3: los otros seis llenan las dos columnas de la derecha.
-    const seven = getPosterCollagePlacement(7)
-    assert.deepEqual(seven.cells[0], { col: 0, row: 0, colSpan: 2, rowSpan: 3 })
-    assert.deepEqual(seven.cells.slice(1).map(({ col, row }) => [col, row]), [[2, 0], [3, 0], [2, 1], [3, 1], [2, 2], [3, 2]])
-    // Rejilla uniforme 4×5: cada celda una vez, sin huecos.
-    const twenty = getPosterCollagePlacement(20)
-    assert.equal(new Set(twenty.cells.map(({ col, row }) => `${col}:${row}`)).size, 20)
-    assert.deepEqual(twenty.cells.at(-1), { col: 3, row: 4, colSpan: 1, rowSpan: 1 })
+    // Uno de 3×3 en 4×4: los otros siete lo rodean por la derecha y por debajo.
+    const eight = getPosterCollagePlacement(8)
+    assert.deepEqual(eight.cells.slice(1).map(({ col, row }) => [col, row]), [[3, 0], [3, 1], [3, 2], [0, 3], [1, 3], [2, 3], [3, 3]])
 })

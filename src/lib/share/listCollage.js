@@ -5,10 +5,11 @@
 //   - Arriba, la PORTADA: el mosaico de arte sin texto con la rejilla de la
 //     página (`getPosterCollagePlacement`: columnas, filas y tramos), del alto
 //     de su portada móvil (150vw) y con sus uniones FUNDIDAS: cada celda se
-//     prolonga COLLAGE_FEATHER por fuera y se desvanece sobre la anterior. Se
+//     prolonga FEATHER hacia la izquierda y hacia arriba, donde hay otra, y
+//     se desvanece sobre ella. Se
 //     funde hacia abajo con la máscara `--sv-poster-fade`.
-//   - Detrás, la PROLONGACIÓN (MobileCollageExtension): la misma rejilla
-//     uniforme con más títulos de la lista, muy difuminada y oscurecida, que
+//   - Detrás, la PROLONGACIÓN (MobileCollageExtension): las mismas
+//     celdas y debajo más títulos de la lista, muy difuminada y oscurecida, que
 //     asoma donde la portada se funde.
 //   - Todo con el sobrebarrido de la portada (MOBILE_POSTER_OVERSCAN), desde
 //     arriba.
@@ -18,7 +19,12 @@
 // además es lo más barato de pintar para resvg. Sin sharp no hay mosaico y la
 // imagen cae al fondo ambiental.
 
-import { buildBackgroundCollageTiles, buildPosterCollageTiles, getPosterCollagePlacement } from "@/lib/lists/posterCollage";
+import {
+  buildBackgroundCollageTiles,
+  buildPosterCollageTiles,
+  getBackgroundCollagePlacement,
+  getPosterCollagePlacement,
+} from "@/lib/lists/posterCollage";
 import { H, TMDB, W, download, loadSharp } from "@/lib/share/ogKit";
 
 // Píxeles CSS de la página en px de la imagen, para un teléfono de 390 de ancho.
@@ -27,8 +33,8 @@ const CSS_PX = W / 390;
 const OVERSCAN = 1.02;
 // `--mobile-cover-h` de una lista en el teléfono: 150vw.
 export const COLLAGE_COVER_H = Math.round(W * 1.5);
-// `COLLAGE_FEATHER_PX` de la página.
-const FEATHER = Math.round(12 * CSS_PX);
+// `COVER_FEATHER_PX` de la página.
+const FEATHER = Math.round(8 * CSS_PX);
 // El lienzo antes del sobrebarrido.
 const LAYOUT_H = Math.ceil(H / OVERSCAN);
 const BG = [10, 10, 10]; // bg-neutral-950
@@ -59,11 +65,12 @@ function interpolate(stops, t) {
   return stops.at(-1)[1];
 }
 
-// Rampa smoothstep de la prolongación de cada celda (`featherRamp`).
+// Rampa smoothstep al principio de la celda (`featherStart`); sin prolongación
+// (`feather` 0) es opaca.
 function featherRamp(length, feather) {
-  const ramp = new Float32Array(length);
-  for (let index = 0; index < length; index += 1) {
-    const t = Math.min(1, Math.min(index + 0.5, length - index - 0.5) / feather);
+  const ramp = new Float32Array(length).fill(1);
+  for (let index = 0; index < Math.min(length, feather); index += 1) {
+    const t = Math.min(1, (index + 0.5) / feather);
     ramp[index] = t * t * (3 - 2 * t);
   }
   return ramp;
@@ -83,16 +90,19 @@ function filledCanvas(width, height) {
   return canvas;
 }
 
-// Pinta una celda prolongada `feather` px por cada lado, fundida en esa
-// prolongación, sobre lo ya pintado y recortada al lienzo.
+// Pinta una celda sobre lo ya pintado, recortada al lienzo. Se prolonga
+// `feather` px a la izquierda y arriba si allí hay otra, fundida sobre ella. Los
+// bordes se redondean por separado: así dos celdas vecinas no dejan rendija.
 async function paintTile(sharp, canvas, canvasW, canvasH, image, rect, feather) {
-  const left = Math.round(rect.left - feather);
-  const top = Math.round(rect.top - feather);
-  const width = Math.round(rect.width + feather * 2);
-  const height = Math.round(rect.height + feather * 2);
+  const featherX = rect.left > 0 ? Math.round(feather) : 0;
+  const featherY = rect.top > 0 ? Math.round(feather) : 0;
+  const left = Math.round(rect.left) - featherX;
+  const top = Math.round(rect.top) - featherY;
+  const width = Math.round(rect.left + rect.width) - left;
+  const height = Math.round(rect.top + rect.height) - top;
   const pixels = await tilePixels(sharp, image, width, height);
-  const rampX = featherRamp(width, feather);
-  const rampY = featherRamp(height, feather);
+  const rampX = featherRamp(width, featherX);
+  const rampY = featherRamp(height, featherY);
   for (let y = Math.max(0, -top); y < height && top + y < canvasH; y += 1) {
     for (let x = Math.max(0, -left); x < width && left + x < canvasW; x += 1) {
       const alpha = rampX[x] * rampY[y];
@@ -111,7 +121,7 @@ function coverSize(placement) {
   const cellH = COLLAGE_COVER_H / placement.rows;
   const need = Math.max(
     ...placement.cells.map((cell) =>
-      Math.max(cell.colSpan * cellW, (cell.rowSpan * cellH) / 1.5) * OVERSCAN + FEATHER * 2,
+      Math.max(cell.colSpan * cellW, (cell.rowSpan * cellH) / 1.5) * OVERSCAN + FEATHER,
     ),
   );
   return `w${TMDB_SIZES.find((size) => size >= need) || TMDB_SIZES.at(-1)}`;
@@ -121,33 +131,40 @@ async function loadTile(path, size, timeout) {
   return (await download(`${TMDB}/${size}${path}`, timeout)) || (size === "w185" ? null : download(`${TMDB}/w185${path}`, 3000));
 }
 
+const cellRect = (cell, cellW, cellH) => ({
+  left: cell.col * cellW,
+  top: cell.row * cellH,
+  width: cell.colSpan * cellW,
+  height: cell.rowSpan * cellH,
+});
+
 async function paintCover(sharp, tiles, images) {
   const placement = getPosterCollagePlacement(tiles.length);
   const cellW = W / placement.cols;
   const cellH = COLLAGE_COVER_H / placement.rows;
   const canvas = filledCanvas(W, COLLAGE_COVER_H);
   for (const [index, cell] of placement.cells.entries()) {
-    const rect = { left: cell.col * cellW, top: cell.row * cellH, width: cell.colSpan * cellW, height: cell.rowSpan * cellH };
-    await paintTile(sharp, canvas, W, COLLAGE_COVER_H, images.get(tiles[index]), rect, FEATHER);
+    await paintTile(sharp, canvas, W, COLLAGE_COVER_H, images.get(tiles[index]), cellRect(cell, cellW, cellH), FEATHER);
   }
   return canvas;
 }
 
 // La prolongación, ya difuminada y con su tono, a W×LAYOUT_H.
-async function paintExtension(sharp, tiles, extra, images, cols, rows) {
+async function paintExtension(sharp, tiles, extra, images) {
   const scale = EXTENSION_DOWNSCALE;
+  const { cols, rows } = getPosterCollagePlacement(tiles.length);
   const cellW = (W * EXTENSION_SCALE_X) / cols / scale;
   const cellH = COLLAGE_COVER_H / rows / scale;
   // Una fila de más abajo: el desenfoque no se aclara en el borde.
-  const gridRows = Math.ceil(LAYOUT_H / scale / cellH) + 1;
+  const placement = getBackgroundCollagePlacement(tiles.length, Math.ceil(LAYOUT_H / scale / cellH) + 1);
   const width = Math.round(cellW * cols);
-  const height = Math.round(cellH * gridRows);
-  const cells = buildBackgroundCollageTiles(tiles, extra, cols * gridRows);
+  const height = Math.round(cellH * placement.rows);
+  const cells = buildBackgroundCollageTiles(tiles, extra, placement.cells.length);
   const canvas = filledCanvas(width, height);
   for (const [index, path] of cells.entries()) {
     const image = images.get(path);
     if (!image) continue;
-    const rect = { left: (index % cols) * cellW, top: Math.floor(index / cols) * cellH, width: cellW, height: cellH };
+    const rect = cellRect(placement.cells[index], cellW, cellH);
     await paintTile(sharp, canvas, width, height, image, rect, FEATHER / scale);
   }
 
@@ -195,11 +212,10 @@ export async function composeListCollage(collage, extra = []) {
     if (!tiles.length) return null;
     const cover = new Map(planned.map((path, index) => [path, coverImages[index]]));
     const small = new Map([...planned, ...extra].map((path, index) => [path, extraImages[index]]));
-    const { cols, rows } = getPosterCollagePlacement(tiles.length);
 
     const [coverPixels, extension] = await Promise.all([
       paintCover(sharp, tiles, cover),
-      paintExtension(sharp, tiles, extra.filter((path) => small.get(path)), small, cols, rows),
+      paintExtension(sharp, tiles, extra.filter((path) => small.get(path)), small),
     ]);
 
     // La prolongación bajo su máscara, sobre el fondo, y la portada encima con

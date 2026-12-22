@@ -1,70 +1,42 @@
-const DEFAULT_TILE_COUNT = 20
-const MAX_TILE_COUNT = 20
+const DEFAULT_TILE_COUNT = 16
+const MAX_TILE_COUNT = 16
 
-// Las composiciones de dos a ocho carátulas ocupan toda la portada gracias a
-// sus spans. A partir de ahí el mosaico es una cuadrícula de cuatro columnas:
-// reducir al múltiplo inferior evita una última fila con huecos visibles.
+const repeat = (count, className = '') => Array.from({ length: count }, () => className)
+const BIG = 'col-span-2 row-span-2'
+
+// REPARTOS DE LA PORTADA. La portada es 2:3, como un póster, así que toda celda
+// que ocupa las mismas columnas que filas de una rejilla N×N también es 2:3 y
+// enseña su póster ENTERO. Por eso las rejillas son cuadradas y las celdas
+// grandes, de 2×2 o 3×3. Con dos, tres y cinco títulos no existe un encaje
+// exacto: se usa el que menos recorta (se ve el 50, el 67 y el 83 %).
+//
+// Las celdas van en orden de lectura y ninguna queda a la izquierda ni encima
+// de otra anterior: las uniones se funden hacia esos dos lados (ver
+// UnifiedListDetailsLayout). Las clases son estáticas para que Tailwind genere
+// los estilos en compilación.
+const COLLAGE_LAYOUTS = {
+    2: { gridClassName: 'grid-cols-1 grid-rows-2', tileClassNames: repeat(2) },
+    3: { gridClassName: 'grid-cols-2 grid-rows-3', tileClassNames: [BIG, ...repeat(2)] },
+    4: { gridClassName: 'grid-cols-2 grid-rows-2', tileClassNames: repeat(4) },
+    5: {
+        gridClassName: 'grid-cols-6 grid-rows-5',
+        tileClassNames: [...repeat(2, 'col-span-3 row-span-3'), ...repeat(3, BIG)],
+    },
+    6: { gridClassName: 'grid-cols-3 grid-rows-3', tileClassNames: [BIG, ...repeat(5)] },
+    7: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: [...repeat(3, BIG), ...repeat(4)] },
+    8: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: ['col-span-3 row-span-3', ...repeat(7)] },
+    9: { gridClassName: 'grid-cols-3 grid-rows-3', tileClassNames: repeat(9) },
+    10: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: [...repeat(2, BIG), ...repeat(8)] },
+    13: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: [BIG, ...repeat(12)] },
+    16: { gridClassName: 'grid-cols-4 grid-rows-4', tileClassNames: repeat(16) },
+}
+const COLLAGE_COUNTS = Object.keys(COLLAGE_LAYOUTS).map(Number).sort((x, y) => y - x)
+
+// Títulos que enseña la portada: el mayor reparto completo que se puede llenar
+// (con 11, 12, 14 o 15 sobran uno o dos, en vez de dejar huecos o recortar).
 export function getCompletePosterCollageTileCount(tileCount) {
     const count = Math.max(1, Math.min(Number(tileCount) || 1, MAX_TILE_COUNT))
-    return count <= 8 ? count : Math.floor(count / 4) * 4
-}
-
-function uniformGrid(tileCount, gridClassName) {
-    return {
-        gridClassName,
-        tileClassNames: Array.from({ length: tileCount }, () => ''),
-    }
-}
-
-// Cada mosaico prioriza una lectura clara de las carátulas: las listas cortas
-// conservan una portada protagonista y las largas distribuyen el peso sin
-// repetir ninguna imagen. Las clases son estáticas para que Tailwind genere
-// todos los estilos necesarios en compilación.
-const COLLAGE_LAYOUTS = {
-    2: {
-        gridClassName: 'grid-cols-2 grid-rows-1',
-        tileClassNames: ['', ''],
-    },
-    3: {
-        gridClassName: 'grid-cols-2 grid-rows-2',
-        tileClassNames: ['row-span-2', '', ''],
-    },
-    4: {
-        gridClassName: 'grid-cols-2 grid-rows-2',
-        tileClassNames: ['', '', '', ''],
-    },
-    5: {
-        gridClassName: 'grid-cols-3 grid-rows-2',
-        tileClassNames: ['row-span-2', '', '', '', ''],
-    },
-    6: {
-        gridClassName: 'grid-cols-3 grid-rows-2',
-        tileClassNames: ['', '', '', '', '', ''],
-    },
-    7: {
-        gridClassName: 'grid-cols-4 grid-rows-3',
-        tileClassNames: ['col-span-2 row-span-3', '', '', '', '', '', ''],
-    },
-    8: {
-        gridClassName: 'grid-cols-4 grid-rows-2',
-        tileClassNames: ['', '', '', '', '', '', '', ''],
-    },
-    // Desde nueve títulos se prioriza una columna adicional para acercar cada
-    // celda a la proporción vertical del póster y evitar recortes agresivos.
-    // La composición sigue creciendo hasta cinco filas, con cuatro títulos por
-    // fila, antes de empezar a muestrear las listas muy largas.
-    9: uniformGrid(9, 'grid-cols-4 grid-rows-3'),
-    10: uniformGrid(10, 'grid-cols-4 grid-rows-3'),
-    11: uniformGrid(11, 'grid-cols-4 grid-rows-3'),
-    12: uniformGrid(12, 'grid-cols-4 grid-rows-3'),
-    13: uniformGrid(13, 'grid-cols-4 grid-rows-4'),
-    14: uniformGrid(14, 'grid-cols-4 grid-rows-4'),
-    15: uniformGrid(15, 'grid-cols-4 grid-rows-4'),
-    16: uniformGrid(16, 'grid-cols-4 grid-rows-4'),
-    17: uniformGrid(17, 'grid-cols-4 grid-rows-5'),
-    18: uniformGrid(18, 'grid-cols-4 grid-rows-5'),
-    19: uniformGrid(19, 'grid-cols-4 grid-rows-5'),
-    20: uniformGrid(20, 'grid-cols-4 grid-rows-5'),
+    return COLLAGE_COUNTS.find((complete) => complete <= count) || 1
 }
 
 function posterTargetIdentity(item) {
@@ -109,7 +81,7 @@ export function buildPosterCollageTargets(items, targetCount = DEFAULT_TILE_COUN
 }
 
 /**
- * Normaliza las portadas disponibles para un collage de hasta veinte imágenes.
+ * Normaliza las portadas disponibles para un collage de hasta dieciséis imágenes.
  *
  * El origen solo aporta URLs que ya están presentes en los datos de la lista:
  * no realiza peticiones adicionales. Cada resultado es único: las listas
@@ -142,15 +114,15 @@ export function getPosterCollageLayout(tileCount) {
 }
 
 // ---- Fondo móvil de una lista: el mosaico de la portada, AMPLIADO ----
-// Al hacer scroll, la portada da paso a un fondo con el mismo mosaico (mismas
-// columnas y alto de fila, mismas imágenes arriba) que sigue con más títulos
+// Al hacer scroll, la portada da paso a un fondo con el mismo mosaico (las
+// mismas celdas arriba, con las mismas imágenes) que sigue con más títulos
 // hasta llenar la pantalla. Ver UnifiedListDetailsLayout.
 
 export const MAX_BACKGROUND_TILE_COUNT = 40
 
 /**
  * Títulos para el fondo: los primeros de la lista, en su orden y sin repetir,
- * hasta `count` (sin el muestreo ni el tope de veinte de la portada).
+ * hasta `count` (sin el muestreo ni el tope de dieciséis de la portada).
  */
 export function buildBackgroundCollageTargets(items, count = MAX_BACKGROUND_TILE_COUNT) {
     const limit = Math.max(0, Math.min(Number(count) || 0, MAX_BACKGROUND_TILE_COUNT))
@@ -167,7 +139,7 @@ export function buildBackgroundCollageTargets(items, count = MAX_BACKGROUND_TILE
 }
 
 // Columnas y filas de la rejilla de la portada (de sus clases estáticas).
-export function getPosterCollageGrid(tileCount) {
+function getPosterCollageGrid(tileCount) {
     const { gridClassName } = getPosterCollageLayout(tileCount)
     return {
         cols: Number(gridClassName.match(/grid-cols-(\d+)/)?.[1]) || 4,
@@ -268,4 +240,20 @@ export function getPosterCollagePlacement(tileCount) {
         cursor += colSpan
     }
     return { cols, rows, cells }
+}
+
+/**
+ * Celdas del fondo móvil: las de la portada, en su sitio, y debajo filas
+ * completas de más títulos hasta cubrir `minRows` filas de la rejilla.
+ */
+export function getBackgroundCollagePlacement(tileCount, minRows) {
+    const { cols, rows, cells } = getPosterCollagePlacement(tileCount)
+    // En la rejilla de seis columnas (cinco títulos) la celda suelta es de 2×2.
+    const span = cols === 6 ? 2 : 1
+    const out = [...cells]
+    let row = rows
+    for (; row < minRows && out.length + cols / span <= MAX_BACKGROUND_TILE_COUNT; row += span) {
+        for (let col = 0; col < cols; col += span) out.push({ col, row, colSpan: span, rowSpan: span })
+    }
+    return { cols, rows: row, coverRows: rows, cells: out }
 }
