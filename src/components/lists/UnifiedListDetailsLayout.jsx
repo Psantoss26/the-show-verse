@@ -664,6 +664,7 @@ function StatusStripCollage({ tiles }) {
 export default function UnifiedListDetailsLayout({
     title,
     description,
+    descriptionPending = false,
     posterItems = [],
     posterImage,
     posterLowImage,
@@ -691,7 +692,11 @@ export default function UnifiedListDetailsLayout({
     // Al VOLVER (atrás/adelante) el header se pinta estático, sin animación de entrada.
     const isBackNav = useIsHistoryNavigation()
     const hasTabs = Array.isArray(tabs) && tabs.length > 0 && !!activeTab && typeof onTabChange === 'function'
-    const hasInfoTabs = Boolean(description)
+    // El recuadro de la descripción sale SIEMPRE que haya lista, también sin
+    // texto (avisa de que no hay): sin él quedaba un hueco vacío. Solo falta en
+    // las pantallas de error, que no pasan `description`.
+    const hasInfoTabs = typeof description === 'string'
+    const descriptionText = hasInfoTabs ? description.trim() : ''
     // ARTE FIJO DE LA LISTA: portada y fondo salen SOLO de la primera página
     // de títulos. La portada muestrea a lo largo de los títulos que recibe, y
     // al cargar más páginas cambiaba de imágenes (y con ella el fondo). Con la
@@ -830,7 +835,9 @@ export default function UnifiedListDetailsLayout({
             key={title}
             layoutId={`listDetailsTabs-${title || 'list'}`}
             mediaType="movie"
-            overview={description}
+            // Mientras carga, el recuadro va en blanco: aún no se sabe si
+            // la lista tiene descripción.
+            overview={descriptionText || (descriptionPending ? '\u00a0' : '')}
             showAwardsTab={false}
             showDetailsTab={false}
             showProductionTab={false}

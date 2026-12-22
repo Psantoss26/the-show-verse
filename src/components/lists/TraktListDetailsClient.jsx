@@ -449,7 +449,8 @@ export default function TraktListDetailsClient({ username, listId }) {
     return (
         <UnifiedListDetailsLayout
             title={list?.name || 'Lista'}
-            description={list?.description || ''}
+            description={list ? list.description || '' : undefined}
+            descriptionPending={state.loading}
             sourceLabel="Lista de la comunidad"
             posterItems={items}
             itemsPending={itemsPending}

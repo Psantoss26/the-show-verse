@@ -41,3 +41,21 @@ test("sv-details-entry solo anima transform, con backwards y respeta reduced mot
   assert.match(css, /\.sv-details-entry \{\s*animation: sv-details-entry [^;]*backwards;/);
   assert.match(css, /prefers-reduced-motion: reduce\) \{\s*\.sv-details-entry \{\s*animation: none;/);
 });
+
+// Sin descripción, el recuadro sale igual (avisa de que no hay): sin él quedaba
+// un hueco vacío. Las pantallas de error no pasan `description` y no lo llevan.
+test("el recuadro de la descripción sale también sin texto", async () => {
+  const source = await readFile(layoutUrl, "utf8");
+
+  assert.match(source, /const hasInfoTabs = typeof description === 'string'/);
+  assert.match(source, /descriptionPending \? '\\u00a0' : ''/);
+  for (const path of [
+    "./TraktListDetailsClient.jsx",
+    "./CollectionDetailsClient.jsx",
+    "../../app/lists/[listId]/page.jsx",
+  ]) {
+    const client = await readFile(new URL(path, import.meta.url), "utf8");
+    assert.match(client, /description=\{(\w+) \? \1\.description \|\| '' : undefined\}/, path);
+    assert.match(client, /descriptionPending=/, path);
+  }
+});

@@ -429,7 +429,8 @@ export default function CollectionDetailsClient({ collectionId }) {
         <>
         <UnifiedListDetailsLayout
             title={collection?.name || 'Colección'}
-            description={collection?.description || ''}
+            description={collection ? collection.description || '' : undefined}
+            descriptionPending={state.loading}
             sourceLabel="Colección TMDb"
             posterImage={collectionPoster ? `https://image.tmdb.org/t/p/w780${collectionPoster}` : null}
             posterLowImage={collectionPoster ? `https://image.tmdb.org/t/p/w342${collectionPoster}` : null}

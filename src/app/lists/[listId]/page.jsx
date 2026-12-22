@@ -628,7 +628,8 @@ export default function ListDetailsPage() {
     return (
         <UnifiedListDetailsLayout
             title={data?.name || 'Lista'}
-            description={data?.description || ''}
+            description={data ? data.description || '' : undefined}
+            descriptionPending={loading}
             sourceLabel="Lista de usuario"
             posterItems={items}
             backdropImage={backdropPath ? `https://image.tmdb.org/t/p/original${backdropPath}` : null}
