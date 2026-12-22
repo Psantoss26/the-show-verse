@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Fichas de temporadas, episodios, películas y series (móvil): el botón de visionado tiene el mismo cristal que el resto de botones de acción y toma el color del fondo; antes se quedaba más gris que los demás, y en las series les pasaba también a otros botones de la fila. En temporadas y episodios, la flecha de Anterior o Siguiente sin destino se ve atenuada, como en ordenador. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Social, historias (móvil y app Android): al pasar a un título nuevo, el recuadro inferior con la persona y su acción ya no parpadea; cambia directamente, sin fundido. → [Hoy](docs/features/hoy.md)
 - Detalle de listas y colecciones (móvil): en las puntuaciones, que solo llevan la media, la cifra queda centrada con el icono; antes salía algo más arriba por el hueco que se reservaba para el recuento de títulos. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Social, historias: si desde una historia abres el perfil de una persona o la ficha del título, al volver atrás sigues en esa misma historia, quieta y en el punto en que la dejaste, sin que se vea entrar o salir. Antes se cerraba y volvías a la página de debajo. Vale para el navegador y la app de Android. → [Hoy](docs/features/hoy.md#qué-se-ve)

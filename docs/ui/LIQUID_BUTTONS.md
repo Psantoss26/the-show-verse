@@ -54,6 +54,8 @@ import LiquidButton from "@/components/ui/LiquidButton";
 
 Los botones de acción de las fichas (`DetailActionsRow`, `SubrouteDetailsActionRow`, `ActorDetails`, `WatchNextAssistant`, y `StarRating`/`TraktWatchedControl` cuando reciben `liquidGlass`) usan `<LiquidButton liquidGlass>`. En esta variante **no** corren los efectos de abajo (canvas, partículas, ondas, explosión, propagación al grupo, brillo y pulso infinitos): sus estados son CSS (`.sv-lg-btn` en `src/app/globals.css`) y el puntero no provoca renders de React.
 
+El botón va como hijo directo de la fila, sin un `<div>` alrededor: la entrada de la fila en móvil anima la opacidad de sus hijos directos, y en un envoltorio eso deja el cristal sin fondo que desenfocar. Si hace falta un hueco (`ActionSlot`), la animación no debe quedarse fijada al terminar.
+
 | Estado | Cómo se ve | Cómo se activa |
 | --- | --- | --- |
 | Reposo | Cristal de la familia (`LIQUID_GLASS_SURFACE_CARD` + `LiquidGlassOpticalLayers`) más `.sv-lg-sheen`: un lóbulo de luz arriba y penumbra abajo con degradados radiales que mueren antes del borde | siempre |

@@ -3944,7 +3944,10 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
   /* Con barra de progreso la fila espera al scroll: la misma cascada, pero
      al revelarse (el atributo pasa a "shown"), no al montarse oculta. */
   .sv-mobile-actions-scroll-reveal[data-mobile-actions-reveal="shown"] > * > * {
-    animation: sv-mobile-detail-action-reveal 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    /* `backwards` y no `both`: fijada al terminar, la animación deja al
+       elemento como backdrop root, y si es un hueco que envuelve al botón
+       (ActionSlot) el cristal de dentro se queda sin fondo que desenfocar. */
+    animation: sv-mobile-detail-action-reveal 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
 
   .sv-mobile-actions-reveal > * > :nth-child(1),
@@ -4164,8 +4167,9 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
     transform: translate3d(0, -1px, 0) scale(1.025);
   }
 
+  /* Sin `opacity`: acaba en la propia de cada botón (los apagados van
+     atenuados) y no hay salto al soltarse la animación. */
   to {
-    opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
   }
 }

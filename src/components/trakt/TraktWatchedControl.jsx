@@ -58,41 +58,42 @@ export default function TraktWatchedControl({
       ? parseInt(progressPercent, 10)
       : undefined;
 
+  // Sin envoltorio: la entrada de la fila en móvil anima a sus hijos directos
+  // con `opacity`, y en un <div> alrededor del botón eso apaga su
+  // `backdrop-filter` (el cristal salía gris en vez de tomar el color del fondo).
   return (
-    <div className="relative flex-shrink-0">
-      <LiquidButton
-        liquidGlass={liquidGlass}
-        onClick={(event) => onOpen?.(event)}
-        disabled={disabled}
-        active={isContinueWatching || hasOverride || visibleWatched}
-        activeColor="green"
-        groupId="details-actions"
-        loading={loading}
-        title={
-          loading
-            ? "Cargando estado de Trakt..."
-            : isContinueWatching
-              ? `Continuar viendo: ${Math.round(cwPercent)}%`
-              : hasOverride
-              ? `Progreso: ${overrideStr}`
-              : !connected
-                ? "Inicia sesión para usar Vistos"
-                : visibleWatched
-                  ? "Ver historial de vistos (Trakt)"
-                  : "Marcar / gestionar vistos (Trakt)"
-        }
-        playsCount={playsCount}
-        progressPercent={progressPercent}
-        fillPercentage={fillPercentage}
-      >
-        {isContinueWatching ? (
-          <Hourglass className="w-6 h-6" />
-        ) : visibleWatched ? (
-          <Eye className="w-6 h-6" />
-        ) : (
-          <EyeOff className="w-6 h-6" />
-        )}
-      </LiquidButton>
-    </div>
+    <LiquidButton
+      liquidGlass={liquidGlass}
+      onClick={(event) => onOpen?.(event)}
+      disabled={disabled}
+      active={isContinueWatching || hasOverride || visibleWatched}
+      activeColor="green"
+      groupId="details-actions"
+      loading={loading}
+      title={
+        loading
+          ? "Cargando estado de Trakt..."
+          : isContinueWatching
+            ? `Continuar viendo: ${Math.round(cwPercent)}%`
+            : hasOverride
+            ? `Progreso: ${overrideStr}`
+            : !connected
+              ? "Inicia sesión para usar Vistos"
+              : visibleWatched
+                ? "Ver historial de vistos (Trakt)"
+                : "Marcar / gestionar vistos (Trakt)"
+      }
+      playsCount={playsCount}
+      progressPercent={progressPercent}
+      fillPercentage={fillPercentage}
+    >
+      {isContinueWatching ? (
+        <Hourglass className="w-6 h-6" />
+      ) : visibleWatched ? (
+        <Eye className="w-6 h-6" />
+      ) : (
+        <EyeOff className="w-6 h-6" />
+      )}
+    </LiquidButton>
   );
 }
