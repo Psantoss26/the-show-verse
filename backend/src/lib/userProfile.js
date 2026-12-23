@@ -55,6 +55,8 @@ const DEFAULT_MOVIE_RUNTIME_MINS = 100;
 const DEFAULT_EPISODE_RUNTIME_MINS = 45;
 const PROFILE_ENGLISH_POSTER_TTL_MS = 1000 * 60 * 60 * 24 * 30;
 const PROFILE_ENGLISH_POSTER_FETCH_CONCURRENCY = 8;
+// Espera máxima por portadas que ya tienen otra guardada (de otro idioma).
+const POSTER_LANGUAGE_MAX_WAIT_MS = 1500;
 // v3: escalera de idioma con español e idioma original (v2 guardaba `null`
 // para los títulos sin arte inglés ni sin idioma). v4: dentro de cada idioma,
 // el primer póster de TMDb en vez del más votado. v5: galería `/images`
@@ -102,8 +104,8 @@ export function profileEnglishPosterCacheKey(mediaType, tmdbId) {
 // con pósters SOLO en español («Señor, dame paciencia») salía sin póster en
 // el Perfil y las notificaciones. Se exporta para cubrir el criterio sin
 // requerir red en los tests.
-export function pickLadderPosterPath(posters, originalLanguage) {
-  return pickByLanguageLadder(posters, (tier) => tier[0], { originalLanguage })?.file_path || null;
+export function pickLadderPosterPath(posters, originalLanguage, artLanguage = null) {
+  return pickByLanguageLadder(posters, (tier) => tier[0], { originalLanguage, artLanguage })?.file_path || null;
 }
 
 export function applyResolvedEnglishPosterPaths(
@@ -138,24 +140,30 @@ export function applyEnglishPostersToProfileOverview(
   };
 }
 
-async function mapWithConcurrency(values, worker, concurrency = PROFILE_ENGLISH_POSTER_FETCH_CONCURRENCY) {
-  const results = new Array(values.length);
-  let nextIndex = 0;
-  const run = async () => {
-    while (nextIndex < values.length) {
-      const index = nextIndex;
-      nextIndex += 1;
-      results[index] = await worker(values[index]);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(concurrency, values.length) }, run));
-  return results;
+// Tope de títulos que se piden a TMDb a la vez en todo el proceso: el feed
+// resuelve las portadas de hasta 50 cuentas en paralelo.
+let activePosterFetches = 0;
+const waitingPosterFetches = [];
+
+async function withPosterSlot(task) {
+  if (activePosterFetches < PROFILE_ENGLISH_POSTER_FETCH_CONCURRENCY) activePosterFetches += 1;
+  else await new Promise((resolve) => { waitingPosterFetches.push(resolve); });
+  try {
+    return await task();
+  } finally {
+    // El hueco pasa directamente al siguiente de la cola.
+    const next = waitingPosterFetches.shift();
+    if (next) next();
+    else activePosterFetches -= 1;
+  }
 }
 
 // Pide a TMDb la portada de un título y la guarda. `undefined` si TMDb falla.
-async function refreshEnglishPoster(db, item) {
+// La galería trae todos los idiomas, así que se guarda la elección de cada uno:
+// cambiar de idioma no vuelve a pedir nada.
+async function fetchPosterChoice(db, item) {
   const apiKey = process.env.TMDB_API_KEY;
-  let posterPath;
+  let data;
   try {
     // La ficha (`original_language` para la escalera) y la galería
     // `/images` SIN filtro de idioma, por separado: pedidas juntas con
@@ -168,7 +176,9 @@ async function refreshEnglishPoster(db, item) {
     ]);
     if (!details.ok || !images.ok) return undefined;
     const [payload, gallery] = await Promise.all([details.json(), images.json()]);
-    posterPath = pickLadderPosterPath(gallery?.posters, payload?.original_language);
+    const pick = (artLanguage) =>
+      pickLadderPosterPath(gallery?.posters, payload?.original_language, artLanguage);
+    data = { posterPath: pick(null), byLanguage: { es: pick('es'), en: pick('en') } };
   } catch {
     // Se conserva el póster de historial si TMDb no está disponible.
     return undefined;
@@ -176,37 +186,50 @@ async function refreshEnglishPoster(db, item) {
 
   const fetchedAt = new Date();
   const expiresAt = new Date(fetchedAt.getTime() + PROFILE_ENGLISH_POSTER_TTL_MS);
-  profileEnglishPosterMemory.set(titleKey(item.mediaType, item.tmdbId), { posterPath, expiresAt });
+  profileEnglishPosterMemory.set(titleKey(item.mediaType, item.tmdbId), { data, expiresAt });
   await db
     .insert(tmdbCache)
     .values({
       cacheKey: profileEnglishPosterCacheKey(item.mediaType, item.tmdbId),
-      data: { posterPath },
+      data,
       fetchedAt,
       expiresAt,
     })
     .onConflictDoUpdate({
       target: tmdbCache.cacheKey,
-      set: { data: { posterPath }, fetchedAt, expiresAt },
+      set: { data, fetchedAt, expiresAt },
     })
     .catch(() => {});
-  return posterPath;
+  return data;
 }
 
-// Portadas que ya se están renovando en segundo plano, para no repetirlas si
-// llega otra carga antes de que TMDb responda.
-const refreshingEnglishPosters = new Set();
+// Títulos que ya se están pidiendo, para que otra carga simultánea espere la
+// misma respuesta en vez de repetirla.
+const refreshingPosters = new Map();
 
-function refreshEnglishPostersInBackground(db, items) {
-  const keyOf = (item) => titleKey(item.mediaType, item.tmdbId);
-  const queued = items.filter((item) => !refreshingEnglishPosters.has(keyOf(item)));
-  for (const item of queued) refreshingEnglishPosters.add(keyOf(item));
-  mapWithConcurrency(queued, (item) => refreshEnglishPoster(db, item)
-    .catch(() => undefined)
-    .finally(() => refreshingEnglishPosters.delete(keyOf(item))));
+function refreshPosterChoice(db, item) {
+  const key = titleKey(item.mediaType, item.tmdbId);
+  if (!refreshingPosters.has(key)) {
+    refreshingPosters.set(key, withPosterSlot(() => fetchPosterChoice(db, item))
+      .catch(() => undefined)
+      .finally(() => refreshingPosters.delete(key)));
+  }
+  return refreshingPosters.get(key);
 }
 
-export async function resolveEnglishPosterPaths(db, items) {
+// Portada guardada para ese idioma. `undefined` si no se decidió ninguna (filas
+// anteriores al selector de idioma); null si se decidió que no hay.
+function savedPosterPath(data, artLanguage) {
+  return artLanguage ? data?.byLanguage?.[artLanguage] : data?.posterPath;
+}
+
+// `artLanguage` ('es' | 'en'): idioma de portadas de quien mira
+// (viewerArtLanguage); sin él, el orden de siempre.
+export async function resolveEnglishPosterPaths(
+  db,
+  items,
+  { artLanguage = null, maxWaitMs = POSTER_LANGUAGE_MAX_WAIT_MS } = {},
+) {
   const entries = [...new Map(
     (items || [])
       .filter((item) => Number(item?.tmdbId) && ['movie', 'tv'].includes(item?.mediaType))
@@ -216,53 +239,73 @@ export async function resolveEnglishPosterPaths(db, items) {
 
   const now = new Date();
   const resolved = new Map();
+  // Portadas que valen mientras llega la buena: caducadas o de otro idioma.
   const expired = new Map();
-  const cacheKeys = entries.map((item) => profileEnglishPosterCacheKey(item.mediaType, item.tmdbId));
+  const otherLanguage = new Map();
+  const read = (key, data, expiresAt) => {
+    const posterPath = savedPosterPath(data, artLanguage);
+    if (expiresAt > now && posterPath !== undefined) {
+      resolved.set(key, posterPath);
+      return;
+    }
+    // Una portada caducada sigue valiendo; un «no hay portada», no.
+    if (posterPath) expired.set(key, posterPath);
+    else if (posterPath === undefined && data?.posterPath) otherLanguage.set(key, data.posterPath);
+  };
+
+  const keyByCacheKey = new Map();
   for (const item of entries) {
     const key = titleKey(item.mediaType, item.tmdbId);
+    keyByCacheKey.set(profileEnglishPosterCacheKey(item.mediaType, item.tmdbId), key);
     const memory = profileEnglishPosterMemory.get(key);
-    if (memory?.expiresAt > now) resolved.set(key, memory.posterPath);
+    if (memory?.expiresAt > now) read(key, memory.data, memory.expiresAt);
   }
 
   try {
     const cachedRows = await db
       .select({ cacheKey: tmdbCache.cacheKey, data: tmdbCache.data, expiresAt: tmdbCache.expiresAt })
       .from(tmdbCache)
-      .where(inArray(tmdbCache.cacheKey, cacheKeys));
+      .where(inArray(tmdbCache.cacheKey, [...keyByCacheKey.keys()]));
     for (const row of cachedRows) {
-      const entry = entries.find((item) => profileEnglishPosterCacheKey(item.mediaType, item.tmdbId) === row.cacheKey);
-      const posterPath = row?.data?.posterPath;
+      const key = keyByCacheKey.get(row.cacheKey);
       const expiresAt = new Date(row.expiresAt);
       const hasPosterDecision = Object.hasOwn(row?.data || {}, 'posterPath');
-      if (!entry || Number.isNaN(expiresAt.getTime()) || !hasPosterDecision) continue;
-      const key = titleKey(entry.mediaType, entry.tmdbId);
-      if (expiresAt <= now) {
-        // Una portada caducada sigue valiendo; un «no hay portada», no.
-        if (posterPath && !resolved.has(key)) expired.set(key, posterPath);
-        continue;
-      }
-      resolved.set(key, posterPath);
-      profileEnglishPosterMemory.set(key, { posterPath, expiresAt });
+      if (!key || resolved.has(key) || Number.isNaN(expiresAt.getTime()) || !hasPosterDecision) continue;
+      read(key, row.data, expiresAt);
+      if (expiresAt > now) profileEnglishPosterMemory.set(key, { data: row.data, expiresAt });
     }
   } catch {
     // La caché es una optimización: un fallo de lectura no bloquea el perfil.
   }
 
   const unresolved = entries.filter((item) => !resolved.has(titleKey(item.mediaType, item.tmdbId)));
-  for (const [key, posterPath] of expired) {
+  for (const [key, posterPath] of [...otherLanguage, ...expired]) {
     if (!resolved.has(key)) resolved.set(key, posterPath);
   }
   if (!process.env.TMDB_API_KEY) return resolved;
 
   // Las caducadas ya van en la respuesta: esperar a TMDb por ellas retrasaba el
-  // Perfil hasta 1,7 s. Solo se espera por los títulos sin portada guardada.
-  const isExpired = (item) => expired.has(titleKey(item.mediaType, item.tmdbId));
-  await mapWithConcurrency(unresolved.filter((item) => !isExpired(item)), async (item) => {
-    const posterPath = await refreshEnglishPoster(db, item);
-    if (posterPath !== undefined) resolved.set(titleKey(item.mediaType, item.tmdbId), posterPath);
-  });
-  refreshEnglishPostersInBackground(db, unresolved.filter(isExpired));
-
+  // Perfil hasta 1,7 s. Se espera por los títulos sin portada guardada y, solo
+  // un rato, por los que la tienen de otro idioma.
+  const missing = [];
+  const translating = [];
+  let answered = false;
+  for (const item of unresolved) {
+    const key = titleKey(item.mediaType, item.tmdbId);
+    const request = refreshPosterChoice(db, item);
+    if (expired.has(key)) continue;
+    (otherLanguage.has(key) ? translating : missing).push(request.then((data) => {
+      if (data !== undefined && !answered) resolved.set(key, savedPosterPath(data, artLanguage));
+    }));
+  }
+  if (translating.length) {
+    let timer;
+    const limit = new Promise((resolve) => { timer = setTimeout(resolve, maxWaitMs); });
+    await Promise.race([Promise.all(translating), limit]);
+    clearTimeout(timer);
+  }
+  await Promise.all(missing);
+  answered = true;
   return resolved;
 }
 
@@ -572,7 +615,8 @@ export async function isFollowing(db, viewerId, targetId) {
 }
 
 // Agrega el perfil público de `targetUserId` visto por `viewerId` (opcional).
-export async function buildUserProfile(db, targetUser, viewerId = null) {
+// `artLanguage`: idioma de portadas de quien mira (viewerArtLanguage).
+export async function buildUserProfile(db, targetUser, viewerId = null, { artLanguage = null } = {}) {
   const targetId = targetUser.id;
   const yearStart = new Date(Date.UTC(new Date().getUTCFullYear(), 0, 1));
 
@@ -768,7 +812,7 @@ export async function buildUserProfile(db, targetUser, viewerId = null) {
     ...favoriteMovies,
     ...favoriteSeries,
     ...recentWatchedItems,
-  ]);
+  ], { artLanguage });
   const {
     favoriteMovies: resolvedFavoriteMovies,
     favoriteSeries: resolvedFavoriteSeries,
@@ -1149,6 +1193,14 @@ export async function getUserReviews(db, targetId, opts = {}) {
   // lista. En ese caso resolveTitleMetadata no tiene de dónde sacar el título
   // ni el póster, así que completamos ambos antes de responder al perfil.
   await hydrateMissing(db, targetId, page.items);
+  // Las reseñas enseñan la portada guardada; solo se cambia si quien mira ha
+  // elegido idioma.
+  if (opts.artLanguage) {
+    const posters = await resolveEnglishPosterPaths(db, page.items, { artLanguage: opts.artLanguage });
+    for (const item of page.items) {
+      item.posterPath = posters.get(titleKey(item.mediaType, item.tmdbId)) || item.posterPath;
+    }
+  }
   // Como en Actividad: el título guardado puede venir en inglés de los imports,
   // así que el que se muestra se normaliza a es-ES con TMDb. Best-effort: si
   // falla, se envían los títulos almacenados.
@@ -1185,7 +1237,7 @@ async function getSimpleTitleList(db, table, targetId, opts) {
 
 export async function getUserWatchlist(db, targetId, opts = {}) {
   const page = await getSimpleTitleList(db, watchlist, targetId, opts);
-  const englishPosters = await resolveEnglishPosterPaths(db, page.items);
+  const englishPosters = await resolveEnglishPosterPaths(db, page.items, { artLanguage: opts.artLanguage });
   page.items = applyResolvedEnglishPosterPaths(
     page.items,
     englishPosters,
@@ -1196,7 +1248,7 @@ export async function getUserWatchlist(db, targetId, opts = {}) {
 
 export async function getUserFavorites(db, targetId, opts = {}) {
   const page = await getSimpleTitleList(db, favorites, targetId, opts);
-  const englishPosters = await resolveEnglishPosterPaths(db, page.items);
+  const englishPosters = await resolveEnglishPosterPaths(db, page.items, { artLanguage: opts.artLanguage });
   page.items = applyResolvedEnglishPosterPaths(
     page.items,
     englishPosters,
@@ -1232,7 +1284,7 @@ export async function getUserRatings(db, targetId, opts = {}) {
     .offset(offset);
   const page = packPage(rows, limit, offset);
   page.items = page.items.map((r) => ({ ...r, rating: Number(r.rating) }));
-  const englishPosters = await resolveEnglishPosterPaths(db, page.items);
+  const englishPosters = await resolveEnglishPosterPaths(db, page.items, { artLanguage: opts.artLanguage });
   page.items = applyResolvedEnglishPosterPaths(
     page.items,
     englishPosters,
@@ -1337,7 +1389,7 @@ export async function getUserWatched(db, targetId, opts = {}) {
   // Diario recibe la misma selección de portada inglesa de DetailsClient antes
   // de responder. Así la UI no necesita renderizar artwork español, placeholders
   // ni una segunda pasada visual para sustituir cada tarjeta.
-  const englishPosters = await resolveEnglishPosterPaths(db, page.items);
+  const englishPosters = await resolveEnglishPosterPaths(db, page.items, { artLanguage: opts.artLanguage });
   page.items = page.items.map((item) => ({
     ...item,
     posterPath: englishPosters.get(titleKey(item.mediaType, item.tmdbId)) || item.posterPath,
@@ -1855,7 +1907,7 @@ export async function getUserActivity(db, targetId, opts = {}) {
   // es-ES con TMDb. Best-effort: si falla, se envían los títulos almacenados.
   const titleMetadata = await getMediaMetadataMap(titleEvents).catch(() => new Map());
   applySpanishTitles(page.items, titleMetadata);
-  const englishPosters = await resolveEnglishPosterPaths(db, titleEvents);
+  const englishPosters = await resolveEnglishPosterPaths(db, titleEvents, { artLanguage: opts.artLanguage });
   // La portada inglesa definitiva solo aplica a los eventos con título: los me
   // gusta en listas y colecciones traen su propio póster.
   const titleEventSet = new Set(titleEvents);
@@ -1899,7 +1951,11 @@ export async function getFollowingActivity(db, viewerId, opts = {}) {
   const seguidos = new Set(siguiendo.map((autor) => autor.id));
   const porCuenta = await Promise.all(
     siguiendo.map(async (autor) => {
-      const page = await getUserActivity(db, autor.id, { limit: limit + offset, offset: 0 });
+      const page = await getUserActivity(db, autor.id, {
+        limit: limit + offset,
+        offset: 0,
+        artLanguage: opts.artLanguage,
+      });
       return page.items.filter((item) => !duplicatedFollowerEvent(item, viewerId, seguidos)).map((item) => ({
         ...item,
         // El id del evento solo era único DENTRO de una cuenta; al fusionar hay

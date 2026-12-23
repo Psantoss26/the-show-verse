@@ -12,11 +12,10 @@ test("las portadas siguen al idioma salvo que se elija otro", () => {
   assert.deepEqual(resolveContentLanguage({ lang: "es", art: "en" }), { lang: "es", tmdb: "es-ES", art: "en" });
 });
 
-test("las cookies solo existen para las cuentas con permiso", () => {
-  const prefs = { language: "en-US", uiSettings: { artLanguage: "es" } };
-  assert.deepEqual(languageCookies(prefs), { lang: null, art: null });
-  assert.deepEqual(languageCookies({ ...prefs, languageChoice: true }), { lang: "en", art: "es" });
-  assert.deepEqual(languageCookies({ language: "es-ES", languageChoice: true }), { lang: "es", art: null });
+test("cualquier cuenta tiene cookies de idioma; sin sesión no hay", () => {
+  assert.deepEqual(languageCookies(null), { lang: null, art: null });
+  assert.deepEqual(languageCookies({ language: "en-US", uiSettings: { artLanguage: "es" } }), { lang: "en", art: "es" });
+  assert.deepEqual(languageCookies({ language: "es-ES" }), { lang: "es", art: null });
 });
 
 test("la clave de caché no cambia sin idioma elegido y separa cada combinación", () => {

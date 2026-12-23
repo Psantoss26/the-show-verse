@@ -12,6 +12,18 @@ export const AUTO_PREPARE_INTERVAL_MS = 12 * 60 * 60 * 1000;
 // lo que el usuario vuelve a abrir ya refresca su copia al pasar por el worker.
 export const DATA_CHANGE_INTERVAL_MS = 60 * 60 * 1000;
 
+// Cambiar de idioma borra la copia. Se rehace cuando la elección lleva unos
+// minutos quieta: probar el otro idioma y volver no la descarga dos veces.
+export const LANGUAGE_SETTLE_MS = 5 * 60 * 1000;
+export const LANGUAGE_CHANGED_KEY = "showverse:offline:language-changed";
+const GROUPING_MS = 5000;
+
+export function automaticDelay({ languageChangedAt, now = Date.now() }) {
+  if (!Number.isFinite(languageChangedAt)) return GROUPING_MS;
+  const remaining = languageChangedAt + LANGUAGE_SETTLE_MS - now;
+  return Math.min(LANGUAGE_SETTLE_MS, Math.max(GROUPING_MS, remaining));
+}
+
 export const preparedKey = (userId) => `showverse:offline:prepared:${userId}`;
 
 /**

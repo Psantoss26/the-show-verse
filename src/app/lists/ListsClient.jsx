@@ -34,6 +34,7 @@ import "swiper/swiper-bundle.css";
 
 import useTmdbLists from "@/lib/hooks/useTmdbLists";
 import { getListDetails } from "@/lib/api/backendLists";
+import { clientLanguageQuery } from "@/lib/language/languageCookiesClient";
 import { getDetails, getExternalIds } from "@/lib/api/tmdb";
 import { fetchOmdbByImdb } from "@/lib/api/omdb";
 import { useAuth } from "@/context/AuthContext";
@@ -298,11 +299,14 @@ const FEATURED_COLLECTIONS_FRESH_MS = 30 * 60 * 1000;
 const FEATURED_COLLECTIONS_URL = "/api/tmdb/collections/featured?v=6";
 let featuredCollectionsRequest = null;
 
+// Una copia por idioma: títulos y portadas dependen de él.
+const featuredCollectionsStoreKey = () => `${FEATURED_COLLECTIONS_CACHE_KEY}${clientLanguageQuery()}`;
+
 function readStoredFeaturedCollections() {
   if (typeof window === "undefined") return null;
   try {
     const parsed = JSON.parse(
-      window.localStorage.getItem(FEATURED_COLLECTIONS_CACHE_KEY) || "null",
+      window.localStorage.getItem(featuredCollectionsStoreKey()) || "null",
     );
     const t = Number(parsed?.t || 0);
     if (!t || Date.now() - t > FEATURED_COLLECTIONS_STORE_TTL_MS) return null;
@@ -320,7 +324,7 @@ function readCachedFeaturedCollections() {
 function writeStoredFeaturedCollections(cols) {
   try {
     window.localStorage.setItem(
-      FEATURED_COLLECTIONS_CACHE_KEY,
+      featuredCollectionsStoreKey(),
       JSON.stringify({ t: Date.now(), data: cols }),
     );
   } catch {
@@ -331,7 +335,7 @@ function writeStoredFeaturedCollections(cols) {
 function fetchFeaturedCollections({ force = false } = {}) {
   if (featuredCollectionsRequest) return featuredCollectionsRequest;
 
-  const request = fetch(FEATURED_COLLECTIONS_URL, {
+  const request = fetch(`${FEATURED_COLLECTIONS_URL}${clientLanguageQuery()}`, {
     cache: force ? "no-cache" : "default",
   })
     .then((res) => res.json().catch(() => ({})))
@@ -2264,7 +2268,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
       try {
         setCollectionsLoading(true);
         const res = await fetch(
-          `/api/tmdb/collections/search?query=${encodeURIComponent(deferredQuery)}`,
+          `/api/tmdb/collections/search?query=${encodeURIComponent(deferredQuery)}${clientLanguageQuery()}`,
           { signal: controller.signal, cache: "force-cache" },
         );
         const j = await res.json().catch(() => ({}));

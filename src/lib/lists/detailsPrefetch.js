@@ -12,6 +12,7 @@
 // nunca queda desactualizado más allá de esa visita.
 
 import { getListDetails } from "@/lib/api/backendLists";
+import { clientLanguageQuery } from "@/lib/language/languageCookiesClient";
 import { requestListArtwork } from "@/lib/tmdb/artworkBatch";
 import {
   LIST_DETAILS_CACHE_TTL_MS,
@@ -68,7 +69,7 @@ async function prefetchCollection(id) {
   const key = getCollectionDetailsCacheKey(id);
   const cached = readFresh(key, LIST_DETAILS_CACHE_TTL_MS.collection);
   if (cached) return warmArtwork(cached.parts, (part) => ({ mediaType: "movie", id: part?.id }));
-  const res = await fetch(`/api/tmdb/collection?id=${encodeURIComponent(id)}`);
+  const res = await fetch(`/api/tmdb/collection?id=${encodeURIComponent(id)}${clientLanguageQuery()}`);
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.collection) return;
   const parts = Array.isArray(json.items) ? json.items : [];

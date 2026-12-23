@@ -21,6 +21,7 @@ import {
   FolderKanban,
   Heart,
   Home,
+  Languages,
   LayoutGrid,
   ListVideo,
   Loader2,
@@ -86,6 +87,8 @@ import {
   withPhoneScores,
 } from "@/lib/ui/phoneScoreboardScores";
 import PhoneScoresEditor from "@/components/settings/PhoneScoresEditor";
+import LanguageFlag from "@/components/settings/LanguageFlag";
+import SettingChoiceRow from "@/components/settings/SettingChoiceRow";
 import SettingsGlassModal from "@/components/settings/SettingsGlassModal";
 import ExtensionConnectModal from "@/components/settings/ExtensionConnectModal";
 
@@ -1000,46 +1003,6 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
           </div>
         </OnlineOnlyForm>
       </motion.div>
-    </div>
-  );
-}
-
-function SegmentedField({ id, label, value, options, disabled: disabledProp, onChange }) {
-  const online = useServerOnline();
-  const disabled = disabledProp || !online;
-  const colsClass = options.length === 3 ? "grid-cols-3" : "grid-cols-2";
-  return (
-    <div className={`${GLASS_PANEL} rounded-2xl p-4 sm:p-5`}>
-      <span className="mb-3.5 block text-xs font-black uppercase tracking-widest text-emerald-400/80">
-        {label}
-      </span>
-      <div className={`grid gap-2 ${colsClass}`}>
-        {options.map((option) => {
-          const active = value === option.value;
-          return (
-            <button
-              key={option.value}
-              type="button"
-              disabled={disabled}
-              onClick={() => onChange(option.value)}
-              className={`relative min-h-11 rounded-xl px-2 sm:px-4 text-xs sm:text-sm font-bold transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60 overflow-hidden ${
-                active
-                  ? "bg-white text-black shadow-lg shadow-white/10"
-                  : "bg-white/5 text-zinc-300 hover:bg-white/10"
-              }`}
-            >
-              {active && (
-                <motion.div
-                  layoutId={`active-seg-${id || label}`}
-                  className="absolute inset-0 bg-white -z-10"
-                  transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                />
-              )}
-              <span className="relative z-10">{option.label}</span>
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }
@@ -2545,35 +2508,39 @@ function ProfileSettingsClient() {
                   className="space-y-6"
                 >
                   <div className="flex flex-col gap-4">
-                    {/* Piloto de idioma (LANGUAGE_PILOT_USER_IDS en el backend).
-                        Al guardar, la página se recarga en el idioma nuevo. */}
-                    {preferences.languageChoice && (
-                      <>
-                        <SegmentedField
-                          label={t("settings_language", "Idioma")}
-                          value={String(preferences.language || "").startsWith("en") ? "en-US" : "es-ES"}
-                          disabled={saving}
-                          options={[
-                            { value: "es-ES", label: "Español" },
-                            { value: "en-US", label: "English" },
-                          ]}
-                          onChange={(language) => saveLanguage({ language })}
-                        />
-                        <SegmentedField
-                          label={t("settings_art_language", "Idioma de las portadas")}
-                          value={preferences.uiSettings.artLanguage ?? "auto"}
-                          disabled={saving}
-                          options={[
-                            { value: "auto", label: t("settings_art_language_auto", "El de la web") },
-                            { value: "es", label: "Español" },
-                            { value: "en", label: "English" },
-                          ]}
-                          onChange={(artLanguage) => saveLanguage({ uiSettings: { artLanguage } })}
-                        />
-                      </>
-                    )}
-                    <SegmentedField
-                      label={t("settings_def_view", "Vista por defecto")}
+                    {/* Al guardar, la página se recarga en el idioma nuevo. */}
+                    <SettingChoiceRow
+                      panelClassName={GLASS_PANEL}
+                      icon={Languages}
+                      title={t("settings_language", "Idioma")}
+                      description={t("settings_language_desc", "Cambia los textos de las fichas y las colecciones. El resto de la web sigue en español por ahora.")}
+                      value={String(preferences.language || "").startsWith("en") ? "en-US" : "es-ES"}
+                      disabled={saving}
+                      options={[
+                        { value: "es-ES", label: "Español", lang: "es", icon: <LanguageFlag language="es" /> },
+                        { value: "en-US", label: "English", lang: "en", icon: <LanguageFlag language="en" /> },
+                      ]}
+                      onChange={(language) => saveLanguage({ language })}
+                    />
+                    <SettingChoiceRow
+                      panelClassName={GLASS_PANEL}
+                      icon={ImageIcon}
+                      title={t("settings_art_language", "Idioma de las portadas")}
+                      description={t("settings_art_language_desc", "Qué versión de cada portada se busca primero.")}
+                      value={preferences.uiSettings.artLanguage ?? "auto"}
+                      disabled={saving}
+                      options={[
+                        { value: "auto", label: t("settings_art_language_auto", "El de la web") },
+                        { value: "es", label: "Español", lang: "es", icon: <LanguageFlag language="es" /> },
+                        { value: "en", label: "English", lang: "en", icon: <LanguageFlag language="en" /> },
+                      ]}
+                      onChange={(artLanguage) => saveLanguage({ uiSettings: { artLanguage } })}
+                    />
+                    <SettingChoiceRow
+                      panelClassName={GLASS_PANEL}
+                      icon={LayoutGrid}
+                      title={t("settings_def_view", "Vista por defecto")}
+                      description={t("settings_def_view_desc", "Cómo se muestran los títulos en tus páginas.")}
                       value={preferences.defaultView}
                       disabled={saving}
                       options={[
@@ -2583,11 +2550,12 @@ function ProfileSettingsClient() {
                       ]}
                       onChange={(defaultView) => updatePreference({ defaultView })}
                     />
-                    <SegmentedField
-                      label={t(
-                        "settings_mobile_cards_per_row",
-                        "Tarjetas por fila (móvil)",
-                      )}
+                    <SettingChoiceRow
+                      inline
+                      panelClassName={GLASS_PANEL}
+                      icon={Smartphone}
+                      title={t("settings_mobile_cards_per_row", "Tarjetas por fila (móvil)")}
+                      description={t("settings_mobile_cards_per_row_desc", "Cuántas portadas caben a lo ancho en Inicio, Películas y Series.")}
                       value={preferences.uiSettings.mobileCardsPerRow ?? 3}
                       disabled={saving}
                       options={[

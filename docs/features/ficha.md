@@ -37,7 +37,7 @@ La pantalla de detalle de una película o serie, y sus subpantallas.
   móvil cada sección se abre en una hoja propia.
 - **Banda sonora:** canciones del título con Spotify.
 
-## Idioma (piloto)
+## Idioma
 
 Con el inglés elegido en [[ajustes-y-cuenta]], la ficha de película sale en inglés: textos, datos de TMDb, fechas, cifras, premios y portadas. Si falta la sinopsis en un idioma se usa la del otro.
 

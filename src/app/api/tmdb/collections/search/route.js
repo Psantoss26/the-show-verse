@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveContentLanguage } from "@/lib/language/contentLanguage";
 import { toCollectionSummary } from "@/lib/tmdb/featuredCollections";
 
 const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -7,7 +8,6 @@ const TMDB_API = "https://api.themoviedb.org/3";
 function buildTmdbUrl(path, params = {}) {
   const url = new URL(`${TMDB_API}${path}`);
   url.searchParams.set("api_key", TMDB_KEY || "");
-  url.searchParams.set("language", "es-ES");
   Object.entries(params).forEach(
     ([k, v]) => v != null && url.searchParams.set(k, String(v)),
   );
@@ -33,8 +33,11 @@ export async function GET(request) {
       return NextResponse.json({ ok: true, collections: [] });
     }
 
+    // En la URL y no en la cookie: la respuesta es pública y se cachea por URL.
+    const { tmdb: language } = resolveContentLanguage({ lang: searchParams.get("lang") });
+
     // Buscar colecciones que coincidan
-    const searchUrl = await buildTmdbUrl("/search/collection", { query, page: 1 });
+    const searchUrl = await buildTmdbUrl("/search/collection", { language, query, page: 1 });
     const searchRes = await fetchJson(
       searchUrl,
       { cache: "force-cache", next: { revalidate: 3600 } },
@@ -46,7 +49,7 @@ export async function GET(request) {
     const collections = await Promise.all(
       results.slice(0, 20).map(async (item) => {
         try {
-          const detailUrl = await buildTmdbUrl(`/collection/${item.id}`);
+          const detailUrl = await buildTmdbUrl(`/collection/${item.id}`, { language });
           const c = await fetchJson(detailUrl, {
             cache: "force-cache",
             next: { revalidate: 3600 },

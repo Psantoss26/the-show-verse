@@ -106,6 +106,7 @@ import {
 } from "@/lib/details/videos";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { clientLanguageQuery } from "@/lib/language/languageCookiesClient";
 import {
   forgetCommunityArtwork,
   readArtworkPreference,
@@ -605,7 +606,7 @@ export default function PhoneDetailsSections({
     (async () => {
       try {
         setCollectionLoading(true);
-        const res = await fetch(`/api/tmdb/collection?id=${collectionId}`, {
+        const res = await fetch(`/api/tmdb/collection?id=${collectionId}${clientLanguageQuery()}`, {
           cache: "no-store",
         });
         const json = await res.json().catch(() => ({}));

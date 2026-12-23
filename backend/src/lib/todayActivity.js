@@ -50,17 +50,21 @@ const FOR_YOU_MAX = 25;
 const FOLLOWS_MAX = 30;
 const CACHE_TTL = { following: 30, community: 60 };
 
-export function todayCacheKey(scope, viewerId, day, tz) {
-  return scope === 'community'
+// Las portadas van dentro de la respuesta guardada: cada idioma tiene la suya.
+export function todayCacheKey(scope, viewerId, day, tz, artLanguage = null) {
+  const key = scope === 'community'
     ? `today:v3:community:${tz}:${day}`
     : `today:v3:following:${viewerId}:${day}`;
+  return artLanguage ? `${key}:${artLanguage}` : key;
 }
 
 /** Al seguir o dejar de seguir, la pestaña Siguiendo debe cambiar ya. */
 export async function invalidateTodayFollowing(viewerId) {
   if (!viewerId) return;
   await Promise.all(
-    ['today', 'week', 'yesterday'].map((day) => cacheDel(todayCacheKey('following', viewerId, day))),
+    ['today', 'week', 'yesterday'].flatMap((day) => [null, 'es', 'en'].map((artLanguage) => (
+      cacheDel(todayCacheKey('following', viewerId, day, null, artLanguage))
+    ))),
   ).catch(() => {});
 }
 
@@ -199,12 +203,12 @@ function imagePaths(meta) {
 
 // Título, cartel y fondo de cada acción, más el hito del episodio. Las
 // temporadas y episodios se hidratan con su serie.
-async function hydrateActions(db, actions) {
+async function hydrateActions(db, actions, artLanguage) {
   const titles = [...new Map(actions.map((a) => [titleKey(a.mediaType, a.tmdbId), a])).values()]
     .map((a) => ({ mediaType: a.mediaType, tmdbId: a.tmdbId }));
   const [metadata, englishPosters] = await Promise.all([
     getMediaMetadataMap(titles).catch(() => new Map()),
-    resolveEnglishPosterPaths(db, titles).catch(() => new Map()),
+    resolveEnglishPosterPaths(db, titles, { artLanguage }).catch(() => new Map()),
   ]);
   const media = new Map();
   for (const title of titles) {
@@ -255,9 +259,10 @@ async function loadAuthors(db, ids) {
 /**
  * «Para ti»: episodios nuevos de series que el usuario está viendo y títulos de
  * su lista de pendientes que se estrenan dentro de la ventana. Sale de los
- * metadatos ya cacheados (sin llamadas a TMDb).
+ * metadatos ya cacheados (sin llamadas a TMDb); con idioma de portadas elegido,
+ * solo se pide la portada de los que se enseñan.
  */
-async function loadForYou(db, viewerId, range, tz) {
+async function loadForYou(db, viewerId, range, tz, artLanguage) {
   const fromKey = localDayKey(range.startAt, tz);
   const toKey = localDayKey(range.endAt - 1, tz);
   const inWindow = (date) => Boolean(date) && date >= fromKey && date <= toKey;
@@ -319,15 +324,28 @@ async function loadForYou(db, viewerId, range, tz) {
       out.push({ ...base, reason: 'watchlist_release', releasedAt: meta.release_date });
     }
   }
-  return out
+  const shown = out
     .filter((item) => item.media.title)
     .sort((a, b) => String(b.releasedAt).localeCompare(String(a.releasedAt)))
     .slice(0, FOR_YOU_MAX);
+  if (!artLanguage) return shown;
+  const posters = await resolveEnglishPosterPaths(
+    db,
+    shown.map(({ media }) => ({ mediaType: media.type, tmdbId: media.tmdbId })),
+    { artLanguage },
+  ).catch(() => new Map());
+  return shown.map((item) => ({
+    ...item,
+    media: {
+      ...item.media,
+      posterPath: posters.get(titleKey(item.media.type, item.media.tmdbId)) || item.media.posterPath,
+    },
+  }));
 }
 
 // `withViewer`: «Para ti» y los seguimientos, que dependen del que mira. En
 // Comunidad van fuera de la respuesta compartida.
-async function buildToday(db, viewerId, { scope, range, tz, nowMs, withViewer = true }) {
+async function buildToday(db, viewerId, { scope, range, tz, nowMs, artLanguage, withViewer = true }) {
   let followingIds = [];
   let followingCount = 0;
   if (scope === 'following') {
@@ -357,10 +375,10 @@ async function buildToday(db, viewerId, { scope, range, tz, nowMs, withViewer = 
   const selected = actionsInRange(all, range);
 
   const [hydrated, [favoriteRows, watchlistRows], authors, forYou, followEvents] = await Promise.all([
-    hydrateActions(db, selected),
+    hydrateActions(db, selected, artLanguage),
     loadTitleMarks(db, selected),
     loadAuthors(db, [...new Set(selected.map((a) => a.userId))]),
-    withViewer ? loadForYou(db, viewerId, range, tz).catch(() => []) : null,
+    withViewer ? loadForYou(db, viewerId, range, tz, artLanguage).catch(() => []) : null,
     withViewer ? loadViewerFollows(db, viewerId, range).catch(() => []) : [],
   ]);
   const actions = addTitleMarks(hydrated, favoriteRows, watchlistRows)
@@ -411,7 +429,7 @@ async function viewerFollowsAmong(db, viewerId, actions, followEvents) {
 /**
  * @returns {Promise<object|null>} null si `day` no es válido.
  */
-export async function getTodayActivity(db, viewer, { scope, day, now = Date.now() } = {}) {
+export async function getTodayActivity(db, viewer, { scope, day, now = Date.now(), artLanguage = null } = {}) {
   const tz = safeTimeZone(viewer?.timezone);
   const normalizedScope = normalizeScope(scope);
   const range = resolveTodayRange(day, now, tz);
@@ -420,11 +438,11 @@ export async function getTodayActivity(db, viewer, { scope, day, now = Date.now(
   // Las fechas sueltas (?day=YYYY-MM-DD) no se cachean: son raras y no se
   // invalidarían al seguir a alguien.
   const cacheable = ['today', 'week'].includes(range.day) || day === 'yesterday';
-  const run = (withViewer = true) => buildToday(db, viewer.id, { scope: normalizedScope, range, tz, nowMs: now, withViewer });
+  const run = (withViewer = true) => buildToday(db, viewer.id, { scope: normalizedScope, range, tz, nowMs: now, artLanguage, withViewer });
 
   if (normalizedScope === 'following') {
     const result = cacheable
-      ? await withCache(todayCacheKey('following', viewer.id, day || 'today', tz), CACHE_TTL.following, run)
+      ? await withCache(todayCacheKey('following', viewer.id, day || 'today', tz, artLanguage), CACHE_TTL.following, run)
       : await run();
     if (!result) return result;
     return {
@@ -437,9 +455,9 @@ export async function getTodayActivity(db, viewer, { scope, day, now = Date.now(
   // a quién sigue el que mira dependen de él y se calculan aparte.
   const [shared, forYou, viewerFollowEvents] = await Promise.all([
     cacheable
-      ? withCache(todayCacheKey('community', viewer.id, day || 'today', tz), CACHE_TTL.community, () => run(false))
+      ? withCache(todayCacheKey('community', viewer.id, day || 'today', tz, artLanguage), CACHE_TTL.community, () => run(false))
       : run(false),
-    loadForYou(db, viewer.id, range, tz).catch(() => []),
+    loadForYou(db, viewer.id, range, tz, artLanguage).catch(() => []),
     loadViewerFollows(db, viewer.id, range).catch(() => []),
   ]);
   return {

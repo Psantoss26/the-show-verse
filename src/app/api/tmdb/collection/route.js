@@ -1,14 +1,15 @@
 // /src/app/api/tmdb/collection/route.js
 import { NextResponse } from 'next/server'
+import { resolveContentLanguage } from '@/lib/language/contentLanguage'
 import { buildCollectionCast, sumCollectionRevenue } from '@/lib/lists/collectionStats'
 
 const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY
 const TMDB_API = 'https://api.themoviedb.org/3'
 
-function buildTmdbUrl(path, params = {}) {
+function buildTmdbUrl(path, language, params = {}) {
     const url = new URL(`${TMDB_API}${path}`)
     url.searchParams.set('api_key', TMDB_KEY || '')
-    url.searchParams.set('language', 'es-ES')
+    url.searchParams.set('language', language)
     Object.entries(params).forEach(([k, v]) => v != null && url.searchParams.set(k, String(v)))
     return url.toString()
 }
@@ -26,10 +27,10 @@ async function fetchJson(url, init) {
 // alguna falla, la colección se sirve igual sin sus datos.
 const PART_DETAILS_REVALIDATE_SECONDS = 60 * 60 * 24
 
-async function fetchPartDetails(partId) {
+async function fetchPartDetails(partId, language) {
     try {
         return await fetchJson(
-            buildTmdbUrl(`/movie/${partId}`, { append_to_response: 'credits' }),
+            buildTmdbUrl(`/movie/${partId}`, language, { append_to_response: 'credits' }),
             { next: { revalidate: PART_DETAILS_REVALIDATE_SECONDS } },
         )
     } catch {
@@ -45,7 +46,8 @@ export async function GET(req) {
         const id = searchParams.get('id')
         if (!id) return NextResponse.json({ error: 'Missing id' }, { status: 400 })
 
-        const tmdbUrl = buildTmdbUrl(`/collection/${id}`)
+        const { tmdb: language } = resolveContentLanguage({ lang: searchParams.get('lang') })
+        const tmdbUrl = buildTmdbUrl(`/collection/${id}`, language)
         // Una hora en la caché del servidor: una colección casi nunca cambia y
         // así abrirla (o precargarla desde /lists) no espera a TMDb.
         const c = await fetchJson(tmdbUrl, { next: { revalidate: 3600 } })
@@ -61,7 +63,7 @@ export async function GET(req) {
         // `lite=1` (vistas previas del índice de /lists): sin los detalles de
         // cada película (taquilla y créditos), que solo usa la ficha.
         const lite = searchParams.get('lite') === '1'
-        const details = lite ? [] : await Promise.all(parts.map((p) => (p?.id != null ? fetchPartDetails(p.id) : null)))
+        const details = lite ? [] : await Promise.all(parts.map((p) => (p?.id != null ? fetchPartDetails(p.id, language) : null)))
         const enrichedParts = parts.map((p, index) => ({
             ...p,
             revenue: Number(details[index]?.revenue) || 0,

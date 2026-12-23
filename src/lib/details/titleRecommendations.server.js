@@ -6,6 +6,7 @@
 
 import { resolveTraktEntityFromTmdb } from "@/lib/trakt/resolve";
 import { rankRecommendations } from "@/lib/details/recommendationRanking";
+import { createLimiter, fetchTmdbJson } from "@/lib/tmdb/tmdbFetch.server";
 
 const TMDB_API = "https://api.themoviedb.org/3";
 const TRAKT_API = "https://api.trakt.tv";
@@ -16,8 +17,23 @@ const TIMEOUT_MS = 6000;
 // Trakt (resolver el id + relacionados + fichas de TMDb que falten) no puede
 // retrasar el SSR de la ficha: pasado este tiempo se sirve solo con TMDb.
 const RELATED_BUDGET_MS = 2500;
+// Fichas de relacionados que faltan: hasta 30 por título. Cola propia, para que
+// un lote grande de portadas no deje esperando a la ficha.
+const limitRelated = createLimiter(8);
 
-async function fetchJson(url, init = {}) {
+async function fetchTmdb(url, { limit, timeoutMs = TIMEOUT_MS } = {}) {
+  try {
+    return await fetchTmdbJson(url, {
+      limit,
+      signal: AbortSignal.timeout(timeoutMs),
+      next: { revalidate: DAY },
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function fetchTraktJson(url, init = {}) {
   try {
     const res = await fetch(url, {
       ...init,
@@ -41,7 +57,7 @@ function tmdbUrl(path, language, params = {}) {
 }
 
 async function tmdbRecommendationsPage(type, id, page, language) {
-  const data = await fetchJson(tmdbUrl(`/${type}/${id}/recommendations`, language, { page }));
+  const data = await fetchTmdb(tmdbUrl(`/${type}/${id}/recommendations`, language, { page }));
   return Array.isArray(data?.results) ? data.results : [];
 }
 
@@ -79,7 +95,7 @@ async function traktRelatedTmdbIds(type, id) {
   );
   if (!resolved?.traktId) return [];
   const kind = type === "tv" ? "shows" : "movies";
-  const related = await fetchJson(
+  const related = await fetchTraktJson(
     `${TRAKT_API}/${kind}/${resolved.traktId}/related?limit=${TRAKT_RELATED_LIMIT}`,
     {
       headers: {
@@ -119,7 +135,11 @@ export async function fetchTitleRecommendations(type, id, { tmdb: language = "es
     const items = await Promise.all(
       relatedIds.map(async (tmdbId) => {
         if (known.has(tmdbId)) return known.get(tmdbId);
-        const details = await fetchJson(tmdbUrl(`/${type}/${tmdbId}`, language));
+        const details = await fetchTmdb(tmdbUrl(`/${type}/${tmdbId}`, language), {
+          limit: limitRelated,
+          // Agotado el presupuesto ya no se usan: fuera de la cola.
+          timeoutMs: RELATED_BUDGET_MS,
+        });
         return details?.id ? toRecommendationItem(details, type) : null;
       }),
     );

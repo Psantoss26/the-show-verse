@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test, { afterEach, beforeEach } from "node:test";
-import { syncLanguageCookies } from "./languageCookiesClient.js";
+import { clientLanguageQuery, syncLanguageCookies } from "./languageCookiesClient.js";
 
 function fakeDocument({ blocked = false } = {}) {
   const jar = new Map();
@@ -17,7 +17,7 @@ function fakeDocument({ blocked = false } = {}) {
   };
 }
 
-const english = { languageChoice: true, language: "en-US", uiSettings: {} };
+const english = { language: "en-US", uiSettings: {} };
 
 beforeEach(() => { globalThis.document = fakeDocument(); });
 afterEach(() => { delete globalThis.document; });
@@ -29,8 +29,7 @@ test("avisa solo cuando el idioma cambia de verdad", () => {
   assert.equal(document.cookie, "showverse_lang=en; showverse_art_lang=es");
 });
 
-test("fuera del piloto no cambia nada y sin sesión borra las cookies", () => {
-  assert.equal(syncLanguageCookies({ language: "es-ES" }), false);
+test("sin sesión borra las cookies", () => {
   syncLanguageCookies(english);
   assert.equal(syncLanguageCookies(null), true);
   assert.equal(document.cookie, "");
@@ -39,4 +38,10 @@ test("fuera del piloto no cambia nada y sin sesión borra las cookies", () => {
 test("si el navegador no guarda cookies no pide recargar (evita un bucle)", () => {
   globalThis.document = fakeDocument({ blocked: true });
   assert.equal(syncLanguageCookies(english), false);
+});
+
+test("el idioma viaja en la URL solo si se ha elegido", () => {
+  assert.equal(clientLanguageQuery(), "");
+  syncLanguageCookies({ ...english, uiSettings: { artLanguage: "es" } });
+  assert.equal(clientLanguageQuery(), "&lang=en&art=es");
 });

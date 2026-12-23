@@ -227,6 +227,7 @@ import { getSeasonNumber, toRatingNumber } from "@/lib/details/seasonNumbers";
 import { heroLogoLanguages, pickDefaultHeroLogo } from "@/lib/details/heroLogo";
 import { communityArtworkInLanguage } from "@/lib/details/communityArtworkLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { clientLanguageQuery } from "@/lib/language/languageCookiesClient";
 import { artworkCardImage } from "@/lib/details/artworkCardImage";
 import { useExternalScores } from "@/components/details/hooks/useExternalScores";
 import { useEpisodeRatings } from "@/components/details/hooks/useEpisodeRatings";
@@ -2834,7 +2835,7 @@ export default function DetailsClient({
     (async () => {
       try {
         setCollectionLoading(true);
-        const res = await fetch(`/api/tmdb/collection?id=${collectionId}`, {
+        const res = await fetch(`/api/tmdb/collection?id=${collectionId}${clientLanguageQuery()}`, {
           cache: "no-store",
         });
         const j = await res.json().catch(() => ({}));

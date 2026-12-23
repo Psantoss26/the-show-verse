@@ -7,18 +7,16 @@ import {
   toCollectionSummary,
   withCollectionPreviewArtwork,
 } from "@/lib/tmdb/featuredCollections";
-import { pickListArtwork } from "@/lib/tmdb/artworkPicks";
+import { resolveContentLanguage } from "@/lib/language/contentLanguage";
+import { resolveArtworkPicks } from "@/lib/tmdb/artworkPicks.server";
 
 const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const TMDB_API = "https://api.themoviedb.org/3";
 
-function buildTmdbUrl(path, params = {}) {
+function buildTmdbUrl(path, language) {
   const url = new URL(`${TMDB_API}${path}`);
   url.searchParams.set("api_key", TMDB_KEY || "");
-  url.searchParams.set("language", "es-ES");
-  Object.entries(params).forEach(
-    ([k, v]) => v != null && url.searchParams.set(k, String(v)),
-  );
+  url.searchParams.set("language", language);
   return url.toString();
 }
 
@@ -40,58 +38,25 @@ async function limited(task) {
 
 const DAY = 86_400;
 
-// Arte de las vistas previas, con su propio tope (no compite con el catálogo).
-const MAX_CONCURRENT_ARTWORK = 16;
-let activeArtwork = 0;
-const waitingArtwork = [];
-async function limitedArtwork(task) {
-  if (activeArtwork >= MAX_CONCURRENT_ARTWORK) {
-    await new Promise((resolve) => waitingArtwork.push(resolve));
-  }
-  activeArtwork += 1;
-  try {
-    return await task();
-  } finally {
-    activeArtwork -= 1;
-    waitingArtwork.shift()?.();
-  }
-}
-
 // Lo que una respuesta espera al arte de las vistas previas en frío (tras un
 // despliegue). Lo que no llegue lo resuelve el cliente por lote, como antes; el
 // arte sigue calentándose en segundo plano y sale en las respuestas siguientes.
 const PREVIEW_ARTWORK_BUDGET_MS = 1500;
 
-// Mismas peticiones (URLs y caché de un día) y mismo criterio que
-// /api/tmdb/artwork: lo elegido aquí es lo que el cliente habría elegido.
-// Ficha y `/images` por separado: `append_to_response=images` llega a veces
-// desde el servidor filtrado solo al inglés (ver esa ruta).
-async function fetchArtworkJson(url) {
-  const res = await limitedArtwork(() =>
-    fetch(url, { cache: "force-cache", next: { revalidate: DAY } }),
-  );
-  if (!res.ok) throw new Error(`TMDb ${res.status}`);
-  return res.json();
-}
-
-async function fetchMoviePicks(id) {
-  const [details, images] = await Promise.all([
-    fetchArtworkJson(`${TMDB_API}/movie/${id}?api_key=${TMDB_KEY}`),
-    fetchArtworkJson(`${TMDB_API}/movie/${id}/images?api_key=${TMDB_KEY}`),
-  ]);
-  return pickListArtwork(images, {
-    originalLanguage: details?.original_language,
-  });
-}
-
 // Elecciones de UNA colección, guardadas un día: la regeneración horaria del
 // catálogo lee unas pocas rutas por colección, no la ficha entera de cada
 // película. Si falla alguna no se guarda (un fallo de TMDb es transitorio).
+// La elección es la de /api/tmdb/artwork: lo elegido aquí es lo que el cliente
+// habría elegido. `art` es el idioma de portadas («» = sin elegir).
 const readCollectionPreviewPicks = unstable_cache(
-  async (_collectionId, idsKey) => {
+  async (_collectionId, idsKey, art) => {
     const ids = idsKey.split(",").filter(Boolean);
     const entries = await Promise.all(
-      ids.map(async (id) => [`movie:${id}`, await fetchMoviePicks(id)]),
+      ids.map(async (id) => {
+        const picks = await resolveArtworkPicks(`movie:${id}`, { art: art || null });
+        if (!picks) throw new Error(`Sin arte para la película ${id}`);
+        return [`movie:${id}`, picks];
+      }),
     );
     return Object.fromEntries(entries);
   },
@@ -102,20 +67,20 @@ const readCollectionPreviewPicks = unstable_cache(
 // Elecciones ya leídas, en memoria del proceso: cada respuesta del catálogo
 // las añade sin volver a la caché de datos (son cientos de colecciones).
 const PICKS_MEMO_TTL_MS = 6 * 60 * 60 * 1000;
-const picksMemo = new Map(); // `${collectionId}:${idsKey}` -> { picks, expiresAt }
+const picksMemo = new Map(); // `${collectionId}:${idsKey}:${art}` -> { picks, expiresAt }
 
-async function collectionPreviewPicks(collection, deadline) {
+async function collectionPreviewPicks(collection, deadline, art) {
   const items = Array.isArray(collection?.previewItems) ? collection.previewItems : [];
   const idsKey = items
     .slice(0, COLLECTION_PREVIEW_ARTWORK_COUNT)
     .map((item) => item.id)
     .join(",");
   if (!idsKey) return null;
-  const memoKey = `${collection.id}:${idsKey}`;
+  const memoKey = `${collection.id}:${idsKey}:${art}`;
   const memo = picksMemo.get(memoKey);
   if (memo && memo.expiresAt > Date.now()) return memo.picks;
 
-  const request = readCollectionPreviewPicks(String(collection.id), idsKey).then(
+  const request = readCollectionPreviewPicks(String(collection.id), idsKey, art).then(
     (picks) => {
       picksMemo.set(memoKey, { picks, expiresAt: Date.now() + PICKS_MEMO_TTL_MS });
       return picks;
@@ -133,14 +98,14 @@ async function collectionPreviewPicks(collection, deadline) {
   return picks;
 }
 
-async function withPreviewArtwork(collections) {
+async function withPreviewArtwork(collections, art) {
   const deadline = Date.now() + PREVIEW_ARTWORK_BUDGET_MS;
   return Promise.all(
     collections.map(async (collection) => ({
       ...collection,
       previewItems: withCollectionPreviewArtwork(
         collection.previewItems || [],
-        await collectionPreviewPicks(collection, deadline),
+        await collectionPreviewPicks(collection, deadline, art),
       ),
     })),
   );
@@ -153,14 +118,14 @@ async function fetchJson(url, init) {
   return j;
 }
 
-const readFeaturedCollections = unstable_cache(async () => {
+const readFeaturedCollections = unstable_cache(async (language) => {
     // Primero, eliminar IDs duplicados del array original
     const uniqueIds = [...new Set(FEATURED_COLLECTION_IDS)];
 
     const collections = await Promise.all(
       uniqueIds.map(async (id) => {
         try {
-          const tmdbUrl = buildTmdbUrl(`/collection/${id}`);
+          const tmdbUrl = buildTmdbUrl(`/collection/${id}`, language);
           const c = await limited(() => fetchJson(tmdbUrl, {
             cache: "force-cache",
             next: { revalidate: 3600 }, // 1 hora
@@ -196,19 +161,29 @@ const readFeaturedCollections = unstable_cache(async () => {
     return uniqueById;
 }, ["featured-collections-summary-v2"], { revalidate: 3600 });
 
-let pendingCollections = null;
-function loadFeaturedCollections() {
-  if (!pendingCollections) {
-    pendingCollections = readFeaturedCollections().finally(() => { pendingCollections = null; });
+const pendingCollections = new Map(); // idioma de TMDb -> Promise
+function loadFeaturedCollections(language) {
+  if (!pendingCollections.has(language)) {
+    pendingCollections.set(
+      language,
+      readFeaturedCollections(language).finally(() => pendingCollections.delete(language)),
+    );
   }
-  return pendingCollections;
+  return pendingCollections.get(language);
 }
 
-export async function GET() {
+export async function GET(request) {
+  // En la URL y no en la cookie: la respuesta es pública y se cachea por URL.
+  const { searchParams } = new URL(request.url);
+  const language = resolveContentLanguage({
+    lang: searchParams.get("lang"),
+    art: searchParams.get("art"),
+  });
+  const art = language.art || "";
   try {
     if (!TMDB_KEY)
       return NextResponse.json({ error: "Missing TMDb key" }, { status: 500 });
-    const collections = await withPreviewArtwork(await loadFeaturedCollections());
+    const collections = await withPreviewArtwork(await loadFeaturedCollections(language.tmdb), art);
     // En frío falta arte: que el navegador no guarde esta respuesta diez
     // minutos, para recibir el completo en cuanto esté.
     const complete = collections.every((c) =>
@@ -231,7 +206,7 @@ export async function GET() {
   } catch (e) {
     if (Array.isArray(e?.collections) && e.collections.length > 0) {
       return NextResponse.json(
-        { ok: true, collections: await withPreviewArtwork(e.collections) },
+        { ok: true, collections: await withPreviewArtwork(e.collections, art) },
         { headers: { "Cache-Control": "no-store" } },
       );
     }

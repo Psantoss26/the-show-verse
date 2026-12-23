@@ -20,6 +20,7 @@ import { AUTH_USER_CACHE_KEY } from "@/lib/auth/authUserCache";
 import { finalizeLogout } from "@/lib/auth/logoutFinalization";
 import { syncLanguageCookies } from "@/lib/language/languageCookiesClient";
 import { clearLanguageCaches } from "@/lib/language/languageStorage";
+import { LANGUAGE_CHANGED_KEY } from "@/lib/offline/schedule";
 import { setLocalStorageItem } from "@/lib/storage/localStorageBudget";
 import { clearOfflineAccount, requireOnline } from "@/lib/offline/client";
 
@@ -199,6 +200,7 @@ function writeAuthPreferencesCache(prefs) {
 async function reloadInNewLanguage() {
   try {
     clearLanguageCaches([window.localStorage, window.sessionStorage]);
+    window.localStorage.setItem(LANGUAGE_CHANGED_KEY, String(Date.now()));
   } catch { /* private mode */ }
   await Promise.race([
     clearOfflineAccount(),

@@ -512,7 +512,9 @@ test('los géneros del Perfil se leen sin traer la ficha entera de la caché', a
 });
 
 // Portadas del Perfil: caché en `rows`; TMDb responde cuando se abre `release`.
-function posterScenario(t, { tmdbId, data, expiresAt, ok = true }) {
+function posterScenario(t, {
+  tmdbId, data, expiresAt, ok = true, posters = [{ iso_639_1: 'en', file_path: '/nueva.jpg' }],
+}) {
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.TMDB_API_KEY;
   process.env.TMDB_API_KEY = 'test';
@@ -526,7 +528,7 @@ function posterScenario(t, { tmdbId, data, expiresAt, ok = true }) {
     return {
       ok,
       json: async () => (String(url).includes('/images')
-        ? { posters: [{ iso_639_1: 'en', file_path: '/nueva.jpg' }] }
+        ? { posters }
         : { original_language: 'en' }),
     };
   };
@@ -585,4 +587,77 @@ test('si TMDb falla al renovar, la portada caducada se sigue sirviendo', async (
   await settle();
   assert.equal(s.writes.length, 0);
   assert.equal((await resolveEnglishPosterPaths(s.db, s.items)).get('movie:910003'), '/vieja.jpg');
+});
+
+const TOMORROW = new Date(Date.now() + 24 * 60 * 60 * 1000);
+const BOTH_LANGUAGES = [
+  { iso_639_1: 'en', file_path: '/en.jpg' },
+  { iso_639_1: 'es', file_path: '/es.jpg' },
+];
+
+test('cambiar el idioma de las portadas no repite peticiones a TMDb', async (t) => {
+  const s = posterScenario(t, {
+    tmdbId: 910010, data: { posterPath: null }, expiresAt: YESTERDAY, posters: BOTH_LANGUAGES,
+  });
+  s.release();
+  const posterIn = async (artLanguage) =>
+    (await resolveEnglishPosterPaths(s.db, s.items, { artLanguage })).get('movie:910010');
+  assert.equal(await posterIn('es'), '/es.jpg');
+  assert.equal(await posterIn('en'), '/en.jpg');
+  assert.equal(await posterIn('es'), '/es.jpg');
+  assert.equal(await posterIn(null), '/en.jpg');
+  assert.equal(s.calls.length, 2);
+  assert.deepEqual(s.writes[0].data, { posterPath: '/en.jpg', byLanguage: { es: '/es.jpg', en: '/en.jpg' } });
+});
+
+test('una portada guardada antes de elegir idioma se renueva solo si se pide un idioma', async (t) => {
+  const s = posterScenario(t, {
+    tmdbId: 910011, data: { posterPath: '/vieja.jpg' }, expiresAt: TOMORROW, posters: BOTH_LANGUAGES,
+  });
+  s.release();
+  assert.equal((await resolveEnglishPosterPaths(s.db, s.items)).get('movie:910011'), '/vieja.jpg');
+  assert.equal(s.calls.length, 0);
+  assert.equal((await resolveEnglishPosterPaths(s.db, s.items, { artLanguage: 'es' })).get('movie:910011'), '/es.jpg');
+});
+
+test('si TMDb tarda, la portada guardada se sirve aunque sea de otro idioma', async (t) => {
+  const s = posterScenario(t, {
+    tmdbId: 910012, data: { posterPath: '/vieja.jpg' }, expiresAt: TOMORROW, posters: BOTH_LANGUAGES,
+  });
+  const resolved = await resolveEnglishPosterPaths(s.db, s.items, { artLanguage: 'es', maxWaitMs: 10 });
+  assert.equal(resolved.get('movie:910012'), '/vieja.jpg');
+});
+
+test('varias lecturas a la vez comparten el tope de peticiones y no repiten títulos', async (t) => {
+  const s = posterScenario(t, { tmdbId: 910020, data: { posterPath: null }, expiresAt: YESTERDAY });
+  const items = Array.from({ length: 30 }, (_, i) => ({ mediaType: 'movie', tmdbId: 910020 + i }));
+  const reads = [1, 2, 3].map(() => resolveEnglishPosterPaths(s.db, items));
+  await settle();
+  assert.equal(s.calls.length, 16, '8 títulos a la vez, 2 peticiones por título');
+  s.release();
+  await Promise.all(reads);
+  assert.equal(s.calls.length, 60);
+});
+
+test('las reseñas llevan la portada del idioma elegido; sin idioma, la de siempre', async (t) => {
+  const s = posterScenario(t, { tmdbId: 910060, posters: BOTH_LANGUAGES });
+  s.release();
+  const posterIn = async (artLanguage) => {
+    const db = {
+      ...reviewQueryDb([{
+        id: 'review-3', tmdbId: 910060, mediaType: 'movie', body: 'Bien.', spoiler: false, likes: 0,
+        createdAt: new Date('2026-10-16T00:00:00.000Z'),
+      }]),
+      insert: s.db.insert,
+    };
+    const page = await getUserReviews(db, 'reviewer-1', {
+      artLanguage,
+      hydrateMissing: async (_db, _userId, items) => { items[0].posterPath = '/guardada.jpg'; },
+      loadTitleMetadata: async () => new Map(),
+    });
+    return page.items[0].posterPath;
+  };
+  assert.equal(await posterIn(null), '/guardada.jpg');
+  assert.equal(s.calls.length, 0);
+  assert.equal(await posterIn('es'), '/es.jpg');
 });

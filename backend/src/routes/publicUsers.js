@@ -8,6 +8,7 @@ import {
   findUserByUsername,
   getUserActivity,
 } from '../lib/userProfile.js';
+import { viewerArtLanguage } from '../lib/viewerLanguage.js';
 
 export default async function publicUsersRoutes(fastify) {
   // GET /users/public/resolve-usernames?usernames=a,b — resuelve en bloque los
@@ -38,7 +39,9 @@ export default async function publicUsersRoutes(fastify) {
     const target = await findUserByUsername(db, req.params.username);
     if (!target) return reply.status(404).send({ error: 'User not found' });
 
-    const profile = await buildUserProfile(db, target, req.user?.id || null);
+    const profile = await buildUserProfile(db, target, req.user?.id || null, {
+      artLanguage: await viewerArtLanguage(db, req.user?.id),
+    });
     return reply.send({ profile });
   });
 
@@ -52,6 +55,7 @@ export default async function publicUsersRoutes(fastify) {
     const page = await getUserActivity(db, target.id, {
       limit: req.query?.limit,
       offset: req.query?.offset,
+      artLanguage: await viewerArtLanguage(db, req.user?.id),
     });
     return reply.send(page);
   });

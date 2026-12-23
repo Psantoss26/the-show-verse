@@ -2,6 +2,7 @@ import "server-only";
 
 import { languageCacheKey } from "@/lib/language/contentLanguage";
 import { pickListArtwork, pickSeasonArtwork } from "@/lib/tmdb/artworkPicks";
+import { createLimiter, fetchTmdbJson } from "@/lib/tmdb/tmdbFetch.server";
 
 // Elección de arte en el SERVIDOR (póster/fondo con la escalera de idioma): la
 // usan /api/tmdb/artwork (lotes del navegador) y el SSR de la ficha, que manda
@@ -13,31 +14,9 @@ const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const MAX_CONCURRENT = 16;
 const DAY = 86_400;
 
-let active = 0;
-const waiting = [];
-async function limited(task) {
-  if (active >= MAX_CONCURRENT) await new Promise((resolve) => waiting.push(resolve));
-  active += 1;
-  try {
-    return await task();
-  } finally {
-    active -= 1;
-    waiting.shift()?.();
-  }
-}
-
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-async function fetchTmdbJson(url) {
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const res = await limited(() => fetch(url, { cache: "force-cache", next: { revalidate: DAY } }));
-    if (res.ok) return res.json();
-    if (res.status !== 429) return null;
-    const retryAfter = Number(res.headers.get("retry-after"));
-    await sleep(Number.isFinite(retryAfter) ? retryAfter * 1000 : 300 * 2 ** attempt);
-  }
-  return null;
-}
+const limit = createLimiter(MAX_CONCURRENT);
+const fetchTmdbDaily = (url) =>
+  fetchTmdbJson(url, { limit, cache: "force-cache", next: { revalidate: DAY } });
 
 // Compartida en vuelo: las temporadas de una serie llegan en el mismo lote y
 // cada una necesita la ficha de la serie (en frío, una sola petición a TMDb).
@@ -46,7 +25,7 @@ function fetchTitle(mediaType, id) {
   const url = `https://api.themoviedb.org/3/${mediaType}/${id}?api_key=${TMDB_KEY}`;
   const pending = titlesInFlight.get(url);
   if (pending) return pending;
-  const promise = fetchTmdbJson(url).finally(() => titlesInFlight.delete(url));
+  const promise = fetchTmdbDaily(url).finally(() => titlesInFlight.delete(url));
   titlesInFlight.set(url, promise);
   return promise;
 }
@@ -56,13 +35,13 @@ async function fetchPicks(key, artLanguage) {
   if (kind === "season") {
     const [show, images] = await Promise.all([
       fetchTitle("tv", id),
-      fetchTmdbJson(`https://api.themoviedb.org/3/tv/${id}/season/${season}/images?api_key=${TMDB_KEY}`),
+      fetchTmdbDaily(`https://api.themoviedb.org/3/tv/${id}/season/${season}/images?api_key=${TMDB_KEY}`),
     ]);
     return pickSeasonArtwork(images, { originalLanguage: show?.original_language, artLanguage });
   }
   const [details, images] = await Promise.all([
     fetchTitle(kind, id),
-    fetchTmdbJson(`https://api.themoviedb.org/3/${kind}/${id}/images?api_key=${TMDB_KEY}`),
+    fetchTmdbDaily(`https://api.themoviedb.org/3/${kind}/${id}/images?api_key=${TMDB_KEY}`),
   ]);
   return pickListArtwork(images, {
     originalLanguage: details?.original_language,

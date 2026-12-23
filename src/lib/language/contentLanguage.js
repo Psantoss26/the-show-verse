@@ -1,6 +1,6 @@
 // Idioma de la web y de las portadas elegido por el usuario.
 //
-// Sin cookies (cuentas fuera del piloto y visitantes) `art` es null: todo queda
+// Sin cookies (visitantes) `art` es null: todo queda
 // como siempre, incluido el orden de idiomas de las portadas.
 
 export const LANGUAGE_COOKIE = "showverse_lang";
@@ -22,7 +22,7 @@ export function resolveContentLanguage({ lang, art } = {}) {
 
 /** Valores que deben tener las cookies según las preferencias (null = borrar). */
 export function languageCookies(preferences) {
-  if (!preferences?.languageChoice) return { lang: null, art: null };
+  if (!preferences) return { lang: null, art: null };
   return {
     lang: normalizeLanguage(preferences.language) || "es",
     art: normalizeLanguage(preferences.uiSettings?.artLanguage),

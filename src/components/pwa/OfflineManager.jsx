@@ -6,7 +6,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useServerOnline } from "@/context/ServerStatusContext";
 import { isServerReachable, PREPARATION_EVENT, reportConnection, runKey, saveOfflineRoute, workerMessage } from "@/lib/offline/client";
 import { prepareOfflineAccount } from "@/lib/offline/prepare";
-import { preparedKey, shouldPrepareAutomatically, withPreparationLock } from "@/lib/offline/schedule";
+import { automaticDelay, LANGUAGE_CHANGED_KEY, preparedKey, shouldPrepareAutomatically, withPreparationLock } from "@/lib/offline/schedule";
 import { openSavedRoute } from "@/lib/offline/navigation";
 import { hideBrokenImages } from "@/lib/offline/brokenImages";
 
@@ -62,7 +62,7 @@ export default function OfflineManager() {
     let refreshPending = false;
     const report = (detail) => window.dispatchEvent(new CustomEvent(PREPARATION_EVENT, { detail }));
     // Las actualizaciones AUTOMÁTICAS (cambio de datos, nuevo service worker)
-    // esperan 5 s para agruparse. La MANUAL (botón «Actualizar») arranca ya y lo
+    // esperan 5 s para agruparse, o unos minutos tras cambiar de idioma. La MANUAL (botón «Actualizar») arranca ya y lo
     // dice desde el primer instante: con la espera y sus salidas silenciosas,
     // pulsarlo parecía no hacer nada.
     const due = (reason) => shouldPrepareAutomatically({
@@ -75,8 +75,11 @@ export default function OfflineManager() {
       if (!manual && !due(reason)) return;
       clearTimeout(timer);
       if (manual && !active.current) report({ phase: "preparing", completed: 0 });
+      const languageChangedAt = readJson(LANGUAGE_CHANGED_KEY);
       timer = setTimeout(async () => {
         if (cancelled) return;
+        // Otra pestaña ha cambiado el idioma durante la espera: vuelve a contar.
+        if (!manual && readJson(LANGUAGE_CHANGED_KEY) !== languageChangedAt) { start({ reason }); return; }
         if (!navigator.serviceWorker.controller) {
           if (!manual) return;
           // El service worker puede no controlar aún la página (primera carga,
@@ -112,7 +115,7 @@ export default function OfflineManager() {
           if (active.current === controller) active.current = null;
           if (refreshPending && !cancelled) start();
         }
-      }, manual ? 0 : 5000);
+      }, manual ? 0 : automaticDelay({ languageChangedAt }));
     };
     startRef.current = start;
     const message = (event) => {

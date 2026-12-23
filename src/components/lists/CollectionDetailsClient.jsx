@@ -21,6 +21,7 @@ import ListDetailsActionRow from '@/components/lists/ListDetailsActionRow'
 import ListProgressAction from '@/components/lists/ListProgressAction'
 import ListLikeButton from '@/components/community/ListLikeButton'
 import useCollectionLike from '@/hooks/useCollectionLike'
+import { clientLanguageQuery } from '@/lib/language/languageCookiesClient'
 import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import {
     collectionPreviewFromIndex,
@@ -271,7 +272,7 @@ export default function CollectionDetailsClient({ collectionId }) {
                         return
                     }
                 }
-                const res = await fetch(`/api/tmdb/collection?id=${collectionId}`, { cache: 'no-store' })
+                const res = await fetch(`/api/tmdb/collection?id=${collectionId}${clientLanguageQuery()}`, { cache: 'no-store' })
                 const json = await res.json().catch(() => ({}))
                 
                 if (!res.ok) {

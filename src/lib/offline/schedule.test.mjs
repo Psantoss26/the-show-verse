@@ -71,3 +71,15 @@ test('a resumed copy skips the steps that already finished', async () => {
   const fresh = createRunLog({ startedAt: 1, done: ['/api/trakt/history'] }, { resumable: false, save: () => {} });
   assert.equal(fresh.isDone('/api/trakt/history'), false);
 });
+
+test('after a language change the copy waits until the choice settles', async () => {
+  const { automaticDelay, LANGUAGE_SETTLE_MS } = await import('./schedule.js');
+  const now = 10_000_000;
+  assert.equal(automaticDelay({ languageChangedAt: null, now }), 5000);
+  assert.equal(automaticDelay({ languageChangedAt: now, now }), LANGUAGE_SETTLE_MS);
+  // Un segundo cambio vuelve a contar desde el principio.
+  assert.equal(automaticDelay({ languageChangedAt: now - 60_000, now }), LANGUAGE_SETTLE_MS - 60_000);
+  assert.equal(automaticDelay({ languageChangedAt: now - LANGUAGE_SETTLE_MS, now }), 5000);
+  // Reloj del equipo atrasado: nunca espera más que el plazo.
+  assert.equal(automaticDelay({ languageChangedAt: now + 9e9, now }), LANGUAGE_SETTLE_MS);
+});
