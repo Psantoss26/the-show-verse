@@ -18,6 +18,7 @@ import {
 import { createPortal } from "react-dom";
 import {
   format,
+  addDays,
   addMonths,
   subMonths,
   startOfMonth,
@@ -25,7 +26,7 @@ import {
   isSameMonth,
 } from "date-fns";
 import { es } from "date-fns/locale";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import Link from "next/link";
 import {
   ImageOff,
@@ -46,6 +47,7 @@ import {
   LayoutList,
   LayoutGrid,
   Grid3x3,
+  CalendarRange,
 } from "lucide-react";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
@@ -60,6 +62,7 @@ import {
 } from "@/lib/api/calendar";
 import {
   RANGE_MONTHS,
+  calendarMode,
   calendarMonthKey,
   calendarWindow,
   calendarWindowKey,
@@ -68,9 +71,16 @@ import {
   writeCalendarSettingCookie,
   writeCalendarTimeZoneCookie,
 } from "@/lib/calendar/calendarWindow";
+import {
+  WEEKS_PER_WINDOW,
+  buildWeeks,
+  formatWeekRange,
+  weekKey,
+} from "@/lib/calendar/weekView";
+import WeekCalendarView from "@/components/calendar/WeekCalendarView";
 import { usePageTitle } from "@/lib/hooks/usePageTitle";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
-import useModalGuard from "@/hooks/useModalGuard";
+import CalendarDrawer, { calendarDrawerDock } from "@/components/calendar/CalendarDrawer";
 import { useAuth } from "@/context/AuthContext";
 import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
 import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
@@ -101,7 +111,10 @@ const CARD_VIEWS = [
   { id: "list", label: "Lista", Icon: LayoutList },
   { id: "compact", label: "Compacta", Icon: Grid3x3 },
   { id: "grid", label: "Rejilla", Icon: LayoutGrid },
+  { id: "week", label: "Vista calendario", Icon: CalendarRange },
 ];
+// La vista de semanas no se elige en el menú: se entra desde el propio calendario.
+const MENU_CARD_VIEWS = CARD_VIEWS.filter(({ id }) => id !== "week");
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -286,6 +299,9 @@ function normalizeEpisodeItem(item) {
       show?.tmdbId && season > 0 && number > 0
         ? `/details/tv/${show.tmdbId}/season/${season}/episode/${number}`
         : `/details/tv/${show?.tmdbId}`,
+    showId: show?.tmdbId ?? null,
+    season,
+    number,
     artworkType: "tv",
     artworkId: show?.tmdbId ?? null,
     posterPath: show?.poster_path || show?.backdrop_path || null,
@@ -320,7 +336,7 @@ function CalendarHoverIndicator({ kind, dateParts, compact = false }) {
 
   return (
     <div
-      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-0.5" : "bottom-2 px-1"} inset-x-0 z-20 mx-auto hidden w-fit items-center overflow-hidden rounded-full opacity-0 ${LIQUID_GLASS_PANEL} text-white ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-opacity duration-200 ease-out motion-reduce:transition-none lg:flex lg:group-hover:opacity-100`}
+      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-0.5" : "bottom-2 px-1"} inset-x-0 z-20 mx-auto hidden w-fit scale-95 items-center overflow-hidden rounded-full opacity-0 ${LIQUID_GLASS_PANEL} text-white ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-[opacity,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex lg:group-hover:scale-100 lg:group-hover:opacity-100 lg:group-hover:duration-[360ms] lg:group-hover:ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform transform-gpu`}
       aria-hidden="true"
     >
       <span
@@ -552,6 +568,10 @@ const CalendarCompactCard = memo(function CalendarCompactCard({
 
 const CalendarGridCard = memo(function CalendarGridCard({
   item,
+  // Otro destino que el del título: varios episodios seguidos van a su temporada.
+  href = item.href,
+  // Solo la portada, sin la banda de texto de las pantallas táctiles.
+  coverOnly = false,
   index = 0,
   total = 0,
 }) {
@@ -570,7 +590,7 @@ const CalendarGridCard = memo(function CalendarGridCard({
         ease: [0.25, 0.1, 0.25, 1],
       }}
     >
-      <Link href={item.href} className="block">
+      <Link href={href} className="block">
         {/* Hover SOLO en escritorio: en táctil se queda "pegado". */}
         <div className="relative aspect-[2/3] group overflow-hidden rounded-card-poster bg-zinc-900 shadow-md lg:hover:shadow-yellow-900/20 transition-all sv-card-sheen">
           <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
@@ -584,6 +604,7 @@ const CalendarGridCard = memo(function CalendarGridCard({
 
             {/* Banda inferior con el texto: en escritorio la sustituye el
                 indicador flotante del hover. */}
+            {!coverOnly && (
             <div className="absolute inset-x-0 bottom-0 z-10 lg:hidden p-3 pt-10 bg-gradient-to-t from-black/85 via-black/40 to-transparent pointer-events-none">
               <h5 className="text-white font-bold text-xs leading-tight line-clamp-2">
                 {item.title}
@@ -594,6 +615,7 @@ const CalendarGridCard = memo(function CalendarGridCard({
                 </div>
               )}
             </div>
+            )}
           </div>
         </div>
       </Link>
@@ -820,7 +842,12 @@ function CalendarSidePanel({
   onShowMonth,
   onClearDay,
   loading = false,
-  className = "",
+  // Vista de semanas: lunes de la que se está viendo ("yyyy-MM-dd"). Pulsar un
+  // día salta a él en vez de acotar el listado.
+  visibleWeek = null,
+  onToggleWeekView,
+  // Dentro del panel lateral: sin tarjeta propia, el cristal ya lo pone él.
+  bare = false,
 }) {
   const year = monthDate.getFullYear();
   const month = monthDate.getMonth();
@@ -831,9 +858,11 @@ function CalendarSidePanel({
 
   return (
     <div
-      className={`bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-xl rounded-3xl p-6 sm:p-8 ${
-        className || "sticky top-6"
-      }`}
+      className={
+        bare
+          ? ""
+          : "bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-xl rounded-3xl p-6 sm:p-8 sticky top-6"
+      }
     >
       <div className="flex items-center justify-between mb-8">
         <div className="min-w-0">
@@ -843,6 +872,8 @@ function CalendarSidePanel({
           <p className="text-sm text-yellow-500/70 mt-1 font-medium">
             {loading
               ? "Buscando estrenos…"
+              : visibleWeek
+                ? "Pulsa un día para ir a él"
               : selectedYmd
                 ? "Mostrando solo ese día"
                 : "Pulsa un día para verlo solo a él"}
@@ -879,8 +910,17 @@ function CalendarSidePanel({
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-3">
-        {weeks.flat().map((d) => {
+      <div className="space-y-3">
+        {weeks.map((week) => (
+        <div
+          key={dayKey(week[0])}
+          className={`grid grid-cols-7 gap-3 rounded-xl ${
+            visibleWeek === dayKey(week[0])
+              ? "outline outline-2 outline-offset-[5px] outline-yellow-500/50"
+              : ""
+          }`}
+        >
+        {week.map((d) => {
           const inMonth = d.getMonth() === month;
           const key = dayKey(d);
           const count = countsByDay[key] || 0;
@@ -911,14 +951,16 @@ function CalendarSidePanel({
             </button>
           );
         })}
+        </div>
+        ))}
       </div>
 
       <button
         type="button"
-        onClick={selectedYmd ? onClearDay : onShowMonth}
+        onClick={selectedYmd && !visibleWeek ? onClearDay : onShowMonth}
         className="mt-8 w-full py-3 text-sm font-bold text-yellow-400 hover:text-yellow-300 flex items-center justify-center gap-2 border-t border-white/10 uppercase tracking-wide transition-colors"
       >
-        {selectedYmd ? (
+        {selectedYmd && !visibleWeek ? (
           <>
             <RotateCcw className="w-4 h-4" /> Ver todo el mes
           </>
@@ -928,75 +970,23 @@ function CalendarSidePanel({
           </>
         )}
       </button>
-    </div>
-  );
-}
 
-// Móvil: el mismo panel a pantalla completa, servido por portal para que no lo
-// recorte el `backdrop-blur` de la barra desde la que se abre. Se accede con el
-// botón del calendario del menú móvil.
-function MobileCalendarOverlay({
-  open,
-  onClose,
-  monthDate,
-  onPrev,
-  onNext,
-  countsByDay,
-  selectedYmd,
-  onSelectDay,
-  onShowMonth,
-  onClearDay,
-  loading,
-}) {
-  useModalGuard({ open, onClose });
-
-  if (!open) return null;
-
-  return createPortal(
-    <motion.div
-      className="fixed inset-0 z-[120] flex items-start justify-center overflow-y-auto p-4 sm:p-6"
-      onClick={onClose}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.25 }}
-    >
-      <div
-        className="absolute inset-0 bg-black/70 backdrop-blur-md"
-        aria-hidden="true"
-      />
-      <motion.div
-        className="relative z-10 my-auto w-full max-w-md"
-        onClick={(e) => e.stopPropagation()}
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 12 }}
-        transition={{ duration: 0.28, ease: "easeOut" }}
+      <button
+        type="button"
+        onClick={onToggleWeekView}
+        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-yellow-400 to-yellow-500 text-sm font-bold text-black shadow-lg shadow-yellow-500/20 transition hover:brightness-110"
       >
-        <CalendarSidePanel
-          monthDate={monthDate}
-          onPrev={onPrev}
-          onNext={onNext}
-          countsByDay={countsByDay}
-          selectedYmd={selectedYmd}
-          onSelectDay={(date) => {
-            onSelectDay(date);
-            onClose();
-          }}
-          onClearDay={() => {
-            onClearDay();
-            onClose();
-          }}
-          onShowMonth={() => {
-            onShowMonth();
-            onClose();
-          }}
-          loading={loading}
-          className="w-full"
-        />
-      </motion.div>
-    </motion.div>,
-    document.body,
+        {visibleWeek ? (
+          <>
+            <LayoutList className="h-4 w-4" /> Volver al listado
+          </>
+        ) : (
+          <>
+            <CalendarRange className="h-4 w-4" /> Vista calendario
+          </>
+        )}
+      </button>
+    </div>
   );
 }
 
@@ -1053,9 +1043,11 @@ export default function CalendarClient({
   // que se abre y el mes del panel lateral. Solo vale si coincide con la
   // ventana que el cliente calcula al abrir; si no (p. ej. el servidor no llegó
   // a tiempo), se pide aquí como antes.
+  const isWeekView = cardView === "week";
+  const mode = calendarMode({ cardView, groupBy });
   const [serverCalendar] = useState(() => {
     if (!initialCalendar?.windowKey) return null;
-    const range = calendarWindow(selectedDate, groupBy);
+    const range = calendarWindow(selectedDate, mode);
     return calendarWindowKey(range) === initialCalendar.windowKey
       ? initialCalendar
       : null;
@@ -1067,7 +1059,9 @@ export default function CalendarClient({
     () => serverCalendar?.episodes || [],
   );
   const [moviesLoading, setMoviesLoading] = useState(!serverCalendar);
+  const [moviesWindow, setMoviesWindow] = useState(null);
   const [episodesLoading, setEpisodesLoading] = useState(!serverCalendar);
+  const [episodesWindow, setEpisodesWindow] = useState(null);
   // Al volver atrás, la página tal cual: sin entrada y entera desde el primer
   // render (la altura correcta para restaurar el scroll).
   const isBackNav = useIsHistoryNavigation();
@@ -1097,6 +1091,28 @@ export default function CalendarClient({
   // o null si se ve el periodo entero. No se guarda entre visitas: es una lupa
   // momentánea, no un ajuste.
   const [selectedDay, setSelectedDay] = useState(null);
+  // En la vista de semanas el día elegido no acota: se resalta y se salta a él.
+  const dayFilter = isWeekView ? null : selectedDay;
+  const [weekScrollTarget, setWeekScrollTarget] = useState(null);
+  const [seenWeek, setSeenWeek] = useState(null);
+  const todayKey = initialToday || dayKey(new Date());
+
+  // Entre semanas y las demás vistas el día elegido significa otra cosa: no se
+  // arrastra de una a otra.
+  const chooseCardView = (next) => {
+    if ((next === "week") !== isWeekView) {
+      setSelectedDay(null);
+      setWeekScrollTarget(null);
+      setSeenWeek(null);
+    }
+    setCardView(next);
+  };
+  // Vista a la que se vuelve al salir de las semanas.
+  const [listView, setListView] = useState("compact");
+  const toggleWeekView = () => {
+    if (!isWeekView) setListView(cardView);
+    chooseCardView(isWeekView ? listView : "week");
+  };
 
   // Menú fijo: en móvil los controles secundarios viven en un panel desplegable,
   // igual que en Historial, para que la fila principal quepa en una pantalla
@@ -1128,7 +1144,10 @@ export default function CalendarClient({
   // El "hoy" del servidor no es el del navegador (zona horaria sin cookie aún,
   // o la página abierta justo al cambiar de mes): se corrige al de aquí.
   useEffect(() => {
-    if (!isSameMonth(selectedDate, new Date())) setSelectedDate(new Date());
+    const now = new Date();
+    if (!isSameMonth(selectedDate, now) || weekKey(selectedDate) !== weekKey(now)) {
+      setSelectedDate(now);
+    }
     // Solo al abrir: después, `selectedDate` es lo que elige el usuario.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -1185,8 +1204,8 @@ export default function CalendarClient({
   // en el mes seleccionado —hoy al entrar—, así que el mes actual va primero y
   // lo que sigue es futuro, que es lo que se busca en un calendario.
   const dateRange = useMemo(
-    () => calendarWindow(selectedDate, groupBy),
-    [selectedDate, groupBy],
+    () => calendarWindow(selectedDate, mode),
+    [selectedDate, mode],
   );
 
   // LAS DOS FUENTES, CADA UNA A LO SUYO Y SIN BLOQUEAR A LA OTRA.
@@ -1206,6 +1225,7 @@ export default function CalendarClient({
     if (cached) {
       setSelectedMovies(cached);
       setMoviesLoading(false);
+      setMoviesWindow(windowKey);
       setError(null);
       return undefined;
     }
@@ -1225,7 +1245,10 @@ export default function CalendarClient({
         setSelectedMovies([]);
         setError("No se han podido cargar los estrenos.");
       } finally {
-        if (!cancelled) setMoviesLoading(false);
+        if (!cancelled) {
+          setMoviesLoading(false);
+          setMoviesWindow(windowKey);
+        }
       }
     };
 
@@ -1241,6 +1264,7 @@ export default function CalendarClient({
     if (cached) {
       setTrackedEpisodes(cached);
       setEpisodesLoading(false);
+      setEpisodesWindow(windowKey);
       setEpisodeError(null);
       return undefined;
     }
@@ -1264,7 +1288,10 @@ export default function CalendarClient({
         setTrackedEpisodes([]);
         setEpisodeError("No se han podido cargar los episodios de tus series.");
       } finally {
-        if (!cancelled) setEpisodesLoading(false);
+        if (!cancelled) {
+          setEpisodesLoading(false);
+          setEpisodesWindow(windowKey);
+        }
       }
     };
 
@@ -1276,14 +1303,26 @@ export default function CalendarClient({
 
   // "Hoy" aquí es la ventana que arranca en el mes en curso, no un día suelto:
   // es a donde vuelve el botón de reinicio.
-  const isTodaySelected = isSameMonth(selectedDate, new Date());
+  const firstWeek = weekKey(dateRange.start);
+  const lastWeek = weekKey(dateRange.end);
+  // La semana a la vista; al cambiar de ventana, la primera hasta que se mida.
+  const visibleWeek = !isWeekView
+    ? null
+    : seenWeek && seenWeek >= firstWeek && seenWeek <= lastWeek
+      ? seenWeek
+      : firstWeek;
+  const isTodaySelected = isWeekView
+    ? visibleWeek === weekKey(new Date())
+    : isSameMonth(selectedDate, new Date());
 
   const rangeLabel = useMemo(
     () =>
-      RANGE_MONTHS[groupBy] === 1
+      isWeekView
+        ? formatWeekRange(dateRange.start, dateRange.end)
+        : RANGE_MONTHS[groupBy] === 1
         ? format(dateRange.start, "MMMM 'de' yyyy", { locale: es })
         : `${format(dateRange.start, "MMM yyyy", { locale: es })} – ${format(dateRange.end, "MMM yyyy", { locale: es })}`,
-    [dateRange, groupBy],
+    [dateRange, groupBy, isWeekView],
   );
 
   const selectedDayLabel = useMemo(
@@ -1320,8 +1359,8 @@ export default function CalendarClient({
   const visibleItems = useMemo(() => {
     // El día acotado va PRIMERO: manda sobre todo lo demás, y así el resto de
     // filtros trabajan ya sobre ese día.
-    const byDay = selectedDay
-      ? allItems.filter((item) => item.date && dayKey(item.date) === selectedDay)
+    const byDay = dayFilter
+      ? allItems.filter((item) => item.date && dayKey(item.date) === dayFilter)
       : allItems;
 
     const byType = byDay.filter((item) => {
@@ -1343,7 +1382,8 @@ export default function CalendarClient({
 
     const time = (item) => item.date?.getTime() ?? 0;
     return [...found].sort((a, b) => {
-      switch (sortBy) {
+      // Las semanas van siempre por fecha: no hay otro orden que tenga sentido.
+      switch (isWeekView ? "date-asc" : sortBy) {
         case "date-desc":
           return time(b) - time(a);
         case "title-asc":
@@ -1355,7 +1395,7 @@ export default function CalendarClient({
           return time(a) - time(b);
       }
     });
-  }, [allItems, selectedDay, typeFilter, sortBy, query]);
+  }, [allItems, dayFilter, typeFilter, sortBy, query, isWeekView]);
 
   // CON "TIPO: TODO" LOS EPISODIOS VAN APARTE, ENCIMA.
   //
@@ -1363,7 +1403,11 @@ export default function CalendarClient({
   // que salen en su propia tira antes de la agrupación —al margen de ella— y
   // abajo quedan solo las películas. Filtrando por un tipo concreto no hay nada
   // que separar: todo va agrupado como siempre.
-  const splitEpisodes = typeFilter === "all";
+  const splitEpisodes = typeFilter === "all" && !isWeekView;
+  const weeks = useMemo(
+    () => (isWeekView ? buildWeeks(visibleItems, { range: dateRange }) : []),
+    [isWeekView, visibleItems, dateRange],
+  );
   const loneEpisodes = useMemo(
     () => (splitEpisodes ? visibleItems.filter((i) => i.kind === "episode") : []),
     [visibleItems, splitEpisodes],
@@ -1388,7 +1432,7 @@ export default function CalendarClient({
       const d = item.date;
       // Acotado a un día, la cabecera es la de ese día aunque se esté agrupando
       // por mes o año: agrupar por "agosto" un único día se leería mal.
-      const key = selectedDay
+      const key = dayFilter
         ? dayKey(d)
         : groupBy === "year"
           ? `${d.getFullYear()}-01-01`
@@ -1409,7 +1453,7 @@ export default function CalendarClient({
       date: new Date(key),
       items: map.get(key) || [],
     }));
-  }, [groupedItems, groupBy, sortBy, selectedDay]);
+  }, [groupedItems, groupBy, sortBy, dayFilter]);
 
   // Índice GLOBAL de cada tarjeta para que la cascada de entrada sea continua en
   // toda la página, no reiniciada en cada grupo. La tira de episodios va primera,
@@ -1426,7 +1470,7 @@ export default function CalendarClient({
 
   // Modo de entrada de las tarjetas (ver CardEntryContext). En cuanto el
   // usuario cambia algo de lo que se ve, lo nuevo entra con framer, como antes.
-  const entryKey = [windowKey, typeFilter, groupBy, sortBy, cardView, selectedDay, query].join("|");
+  const entryKey = [windowKey, typeFilter, groupBy, sortBy, cardView, dayFilter, query].join("|");
   //
   // Y la ventana de render ENCOGE a lo que se ve (como en Favoritos): rehacer
   // las ~200 tarjetas de una ventana larga, todas animando, tardaba en aplicarse.
@@ -1482,29 +1526,86 @@ export default function CalendarClient({
   // mes, porque el día elegido puede estar en un mes que no se había consultado
   // todavía: sin eso el filtro dejaría la página vacía. Repetir el mismo día lo
   // desactiva, como en Historial.
+  //
+  // En la vista de semanas solo se salta a él, y la ventana se mueve únicamente
+  // si ese día no está ya entre las semanas cargadas.
   const goToDay = useCallback((date) => {
     const key = dayKey(date);
+    if (isWeekView) {
+      setSelectedDay(key);
+      setWeekScrollTarget({ key });
+      if (date < dateRange.start || date > dateRange.end) setSelectedDate(date);
+      return;
+    }
     setSelectedDay((prev) => (prev === key ? null : key));
     setSelectedDate(date);
-  }, []);
+  }, [isWeekView, dateRange]);
+
+  // En escritorio el panel se queda para seguir saltando de día en día.
+  const closeCalendarOnPhone = () => {
+    if (window.matchMedia("(max-width: 767px)").matches) setMobileCalendarOpen(false);
+  };
 
   const clearSelectedDay = useCallback(() => setSelectedDay(null), []);
 
   // Botón de reinicio: vuelve al periodo en curso y suelta el día acotado.
   const resetToToday = useCallback(() => {
+    const now = new Date();
     setSelectedDay(null);
-    setSelectedDate(new Date());
-  }, []);
+    setSelectedDate(now);
+    if (isWeekView) setWeekScrollTarget({ key: dayKey(now) });
+  }, [isWeekView]);
 
   const showPanelMonth = useCallback(() => {
     setSelectedDay(null);
-    setSelectedDate(startOfMonth(panelMonth));
-  }, [panelMonth]);
+    const start = startOfMonth(panelMonth);
+    setSelectedDate(start);
+    if (isWeekView) setWeekScrollTarget({ key: dayKey(start) });
+  }, [panelMonth, isWeekView]);
+
+  const shiftWeeks = (direction, target = null) => {
+    const start = addDays(dateRange.start, direction * WEEKS_PER_WINDOW * 7);
+    setSelectedDay(null);
+    setSelectedDate(start);
+    setWeekScrollTarget({ key: dayKey(target ?? start) });
+  };
+
+  // El panel lateral acompaña a la semana que se está viendo, sin moverse si su
+  // mes ya la enseña (aunque sea a medias).
+  const handleVisibleWeek = useCallback((key) => {
+    setSeenWeek(key);
+    const start = dateFromYmd(key);
+    const end = addDays(start, 6);
+    setPanelMonth((month) =>
+      isSameMonth(month, start) || isSameMonth(month, end)
+        ? month
+        : startOfMonth(start),
+    );
+  }, []);
+
+  const weekCardTotal = weeks.reduce(
+    (total, week) =>
+      total + week.days.reduce((sum, day) => sum + day.entries.length, 0),
+    0,
+  );
+  const renderWeekCard = ({ lead, items }, index) => (
+    <CalendarGridCard
+      item={lead}
+      coverOnly
+      href={
+        items.length > 1
+          ? `/details/tv/${lead.showId}/season/${lead.season}`
+          : lead.href
+      }
+      index={index}
+      total={weekCardTotal}
+    />
+  );
 
 
   return (
     <CardEntryContext.Provider value={entryState}>
-    <div className="min-h-screen bg-black text-gray-100 font-sans selection:bg-yellow-500/30 pb-20">
+    <div className={`min-h-screen bg-black text-gray-100 font-sans selection:bg-yellow-500/30 pb-20 ${calendarDrawerDock(mobileCalendarOpen)}`}>
       <UserPageBackdrop variant="calendar" />
 
       <div className="relative z-10 max-w-[1600px] mx-auto px-2 sm:px-6 lg:px-8 py-6 lg:py-12">
@@ -1529,7 +1630,11 @@ export default function CalendarClient({
         </div>
 
         {/* Layout Principal: contenido a la izquierda, calendario a la derecha. */}
-        <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-8 items-start">
+        <div
+          className={`grid grid-cols-1 gap-8 items-start${
+            isWeekView ? "" : " xl:grid-cols-[1fr_380px]"
+          }`}
+        >
           <div data-calendar-content className="min-w-0">
 
             {/* MENÚ FIJO. Mismo patrón que el del Historial: en escritorio una sola
@@ -1576,6 +1681,16 @@ export default function CalendarClient({
                   >
                     <CalendarDays className="w-4 h-4" />
                   </button>
+                  {isWeekView && (
+                    <button
+                      type="button"
+                      onClick={toggleWeekView}
+                      aria-label="Volver al listado"
+                      className="h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-yellow-400 hover:bg-black/30"
+                    >
+                      <LayoutList className="w-4 h-4" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setMobileFiltersOpen((v) => !v)}
@@ -1616,6 +1731,7 @@ export default function CalendarClient({
                       ))
                     }
                   </InlineDropdown>
+                  {!isWeekView && (
                   <InlineDropdown
                     label="Ordenar"
                     valueLabel={sortLabel}
@@ -1636,6 +1752,8 @@ export default function CalendarClient({
                       ))
                     }
                   </InlineDropdown>
+                  )}
+                  {!isWeekView && (
                   <InlineDropdown
                     label="Agrupar"
                     valueLabel={groupLabel}
@@ -1656,9 +1774,10 @@ export default function CalendarClient({
                       ))
                     }
                   </InlineDropdown>
+                  )}
                   <SheetOptionGroup label="Vista" icon={LayoutGrid}>
-                    {CARD_VIEWS.map(({ id, label, Icon }) => (
-                      <SheetOption key={id} icon={Icon} active={cardView === id} onClick={() => setCardView(id)}>
+                    {MENU_CARD_VIEWS.map(({ id, label, Icon }) => (
+                      <SheetOption key={id} icon={Icon} active={cardView === id} onClick={() => chooseCardView(id)}>
                         {label}
                       </SheetOption>
                     ))}
@@ -1717,6 +1836,7 @@ export default function CalendarClient({
                   }
                 </InlineDropdown>
 
+                {!isWeekView && (
                 <InlineDropdown
                   label="Agrupar"
                   valueLabel={groupLabel}
@@ -1737,7 +1857,9 @@ export default function CalendarClient({
                     ))
                   }
                 </InlineDropdown>
+                )}
 
+                {!isWeekView && (
                 <InlineDropdown
                   label="Ordenar"
                   valueLabel={sortLabel}
@@ -1758,13 +1880,23 @@ export default function CalendarClient({
                     ))
                   }
                 </InlineDropdown>
+                )}
 
+                {isWeekView ? (
+                <button
+                  type="button"
+                  onClick={toggleWeekView}
+                  className="flex h-11 shrink-0 items-center gap-2 rounded-2xl px-4 text-sm font-bold text-zinc-200 transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg hover:bg-black/30"
+                >
+                  <LayoutList className="w-4 h-4 text-yellow-400" /> Volver al listado
+                </button>
+                ) : (
                 <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
-                  {CARD_VIEWS.map(({ id, label, Icon }) => (
+                  {MENU_CARD_VIEWS.map(({ id, label, Icon }) => (
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setCardView(id)}
+                      onClick={() => chooseCardView(id)}
                       aria-label={label}
                       title={label}
                       className={`px-3 h-full rounded-xl transition-all flex items-center ${
@@ -1777,6 +1909,24 @@ export default function CalendarClient({
                     </button>
                   ))}
                 </div>
+                )}
+
+                {/* El mes, cuando no está su columna a la derecha: pantallas
+                    medianas y la vista de semanas, que ocupa todo el ancho. */}
+                <button
+                  type="button"
+                  onClick={() => setMobileCalendarOpen(true)}
+                  title="Abrir calendario"
+                  aria-label="Abrir calendario"
+                  className={`h-11 rounded-2xl transition-all flex items-center justify-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg hover:bg-black/30 ${
+                    isWeekView
+                      ? "gap-2 px-4 text-sm font-bold text-zinc-200"
+                      : "w-11 text-yellow-400 hover:text-yellow-300 xl:hidden"
+                  }`}
+                >
+                  <CalendarDays className={`w-4 h-4${isWeekView ? " text-yellow-400" : ""}`} />
+                  {isWeekView && "Calendario"}
+                </button>
 
                 {/* Icono y no texto: el botón está SIEMPRE, deshabilitado cuando ya
                     estás en hoy. Si apareciera y desapareciera, la barra cambiaría
@@ -1811,7 +1961,7 @@ export default function CalendarClient({
                   <CalendarIcon className="w-10 h-10 text-zinc-600" />
                 </div>
                 <h3 className="text-2xl font-bold text-zinc-300">
-                  {RANGE_MONTHS[groupBy] === 1
+                  {!isWeekView && RANGE_MONTHS[groupBy] === 1
                     ? "Mes tranquilo"
                     : "Periodo tranquilo"}
                 </h3>
@@ -1840,12 +1990,12 @@ export default function CalendarClient({
                           viendo: anunciar el periodo entero mientras se enseñan
                           tres fichas sería contradecirse. */}
                       <span className="text-yellow-100 font-bold text-xs sm:text-sm tracking-widest uppercase block drop-shadow-sm">
-                        {selectedDay
+                        {dayFilter
                           ? `${visibleItems.length} ${visibleItems.length === 1 ? "título" : "títulos"}`
                           : `${selectedMovies.length} películas · ${sortedTrackedEpisodes.length} episodios`}
                       </span>
                       <span className="text-yellow-300/80 text-[10px] sm:text-xs capitalize block ml-2">
-                        ({selectedDay ? selectedDayLabel : rangeLabel})
+                        ({dayFilter ? selectedDayLabel : rangeLabel})
                       </span>
                     </div>
                     <div className="h-px flex-1 bg-gradient-to-l from-transparent via-yellow-500/40 to-yellow-500/15" />
@@ -1895,11 +2045,11 @@ export default function CalendarClient({
                     <p className="text-zinc-500 font-medium">
                       {query
                         ? "No se encontraron resultados."
-                        : selectedDay
+                        : dayFilter
                           ? "Ese día no tiene nada."
                           : "No hay nada de ese tipo en este periodo."}
                     </p>
-                    {selectedDay && !query ? (
+                    {dayFilter && !query ? (
                       <button
                         type="button"
                         onClick={clearSelectedDay}
@@ -1925,6 +2075,53 @@ export default function CalendarClient({
                       </button>
                     )}
                   </div>
+                ) : isWeekView ? (
+                  <div className="px-2 sm:px-0">
+                    <WeekCalendarView
+                      weeks={weeks}
+                      accent="yellow"
+                      todayKey={todayKey}
+                      selectedDay={selectedDay}
+                      dimPast
+                      // El salto espera a las dos fuentes de ESTA ventana: con las
+                      // semanas aún vacías, su contenido lo desplazaría al llegar.
+                      // `settled` no basta: sigue a true en el primer render del
+                      // tramo nuevo.
+                      scrollTarget={
+                        moviesWindow === windowKey && episodesWindow === windowKey
+                          ? weekScrollTarget
+                          : null
+                      }
+                      onVisibleWeekChange={handleVisibleWeek}
+                      // La semana contigua: hacia atrás es la última del tramo.
+                      onEdge={(direction) =>
+                        shiftWeeks(
+                          direction,
+                          direction < 0 ? addDays(dateRange.start, -7) : null,
+                        )
+                      }
+                      renderCard={renderWeekCard}
+                    />
+                    <nav
+                      aria-label="Cambiar de semanas"
+                      className="mt-10 flex justify-between gap-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => shiftWeeks(-1)}
+                        className="flex h-11 items-center gap-2 rounded-2xl bg-white/5 px-4 text-sm font-bold text-zinc-200 transition-colors hover:bg-white/10"
+                      >
+                        <ChevronLeft className="h-4 w-4" /> Anteriores
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => shiftWeeks(1)}
+                        className="flex h-11 items-center gap-2 rounded-2xl bg-white/5 px-4 text-sm font-bold text-zinc-200 transition-colors hover:bg-white/10"
+                      >
+                        Siguientes <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </nav>
+                  </div>
                 ) : (
                   <div className="space-y-8 px-2 sm:px-0">
                     {rendered.groups.map((group, groupIndex) => {
@@ -1938,7 +2135,7 @@ export default function CalendarClient({
                             <div className="h-px flex-1 bg-gradient-to-r from-transparent via-yellow-500/40 to-yellow-500/15" />
                             <div className="relative overflow-hidden inline-flex max-w-[80%] items-center gap-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg px-4 py-1.5 text-xs sm:text-sm">
                               <span className="relative z-10 truncate font-black uppercase tracking-wide text-yellow-100 drop-shadow-sm">
-                                {formatGroupHeader(group.date, selectedDay ? "day" : groupBy)}
+                                {formatGroupHeader(group.date, dayFilter ? "day" : groupBy)}
                               </span>
                               <span className="relative z-10 shrink-0 text-[10px] font-bold text-yellow-300/80">
                                 {group.count}{" "}
@@ -1965,6 +2162,7 @@ export default function CalendarClient({
 
           {/* Derecha: calendario del mes (solo escritorio ancho). En pantallas
               menores el mismo panel se abre desde el botón del menú. */}
+          {!isWeekView && (
           <div
             className={`hidden xl:block space-y-6 sticky top-20${
               isBackNav ? "" : " sv-section-aside-in"
@@ -1980,28 +2178,45 @@ export default function CalendarClient({
               onShowMonth={showPanelMonth}
               onClearDay={clearSelectedDay}
               loading={monthCountsLoading}
+              onToggleWeekView={toggleWeekView}
             />
           </div>
+          )}
         </div>
       </div>
 
-      <AnimatePresence>
-        {mobileCalendarOpen && (
-          <MobileCalendarOverlay
-            open={mobileCalendarOpen}
-            onClose={() => setMobileCalendarOpen(false)}
-            monthDate={panelMonth}
-            onPrev={() => setPanelMonth((d) => subMonths(d, 1))}
-            onNext={() => setPanelMonth((d) => addMonths(d, 1))}
-            countsByDay={monthCounts}
-            selectedYmd={selectedDay}
-            onSelectDay={goToDay}
-            onShowMonth={showPanelMonth}
-            onClearDay={clearSelectedDay}
-            loading={monthCountsLoading}
-          />
-        )}
-      </AnimatePresence>
+      <CalendarDrawer
+        open={mobileCalendarOpen}
+        onClose={() => setMobileCalendarOpen(false)}
+        accent="yellow"
+      >
+        <CalendarSidePanel
+          monthDate={panelMonth}
+          onPrev={() => setPanelMonth((d) => subMonths(d, 1))}
+          onNext={() => setPanelMonth((d) => addMonths(d, 1))}
+          countsByDay={monthCounts}
+          selectedYmd={selectedDay}
+          onSelectDay={(date) => {
+            goToDay(date);
+            closeCalendarOnPhone();
+          }}
+          onShowMonth={() => {
+            showPanelMonth();
+            closeCalendarOnPhone();
+          }}
+          onClearDay={() => {
+            clearSelectedDay();
+            closeCalendarOnPhone();
+          }}
+          loading={monthCountsLoading}
+          visibleWeek={visibleWeek}
+          onToggleWeekView={() => {
+            toggleWeekView();
+            setMobileCalendarOpen(false);
+          }}
+          bare
+        />
+      </CalendarDrawer>
     </div>
     </CardEntryContext.Provider>
   );

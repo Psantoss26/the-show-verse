@@ -19,6 +19,7 @@ import {
 } from "@/lib/backend/server";
 import {
   CALENDAR_TZ_COOKIE,
+  calendarMode,
   calendarMonthKey,
   calendarWindow,
   calendarWindowKey,
@@ -69,7 +70,7 @@ const getCachedMovies = unstable_cache(
     );
     return movies.map(slimMovie);
   },
-  ["calendar-movies-window-v1"],
+  ["calendar-movies-window-v2"],
   { revalidate: 60 * 60 },
 );
 
@@ -82,7 +83,7 @@ const getCachedMonthMovies = unstable_cache(
     );
     return movies.map(slimMovie);
   },
-  ["calendar-movies-month-v1"],
+  ["calendar-movies-month-v2"],
   { revalidate: 60 * 60 },
 );
 
@@ -104,7 +105,7 @@ function withBudget(promise) {
 // rotaría el token del usuario sin guardar el nuevo. Si solo queda el de
 // refresco, los episodios serían los anónimos: no se entrega nada y lo pide
 // el cliente por la ruta de la API, que sí refresca y guarda.
-async function loadInitialCalendar({ today, groupBy, cookieStore, headerList }) {
+async function loadInitialCalendar({ today, mode, cookieStore, headerList }) {
   const accessCookies = {
     get: (name) => (/refresh/i.test(name) ? undefined : cookieStore.get(name)),
   };
@@ -117,10 +118,10 @@ async function loadInitialCalendar({ today, groupBy, cookieStore, headerList }) 
   }
 
   const selected = dateFromYmd(today);
-  const range = calendarWindow(selected, groupBy);
+  const range = calendarWindow(selected, mode);
   const monthStart = startOfMonth(selected);
   const monthEnd = endOfMonth(selected);
-  const sameAsMonth = groupBy === "day";
+  const sameAsMonth = mode === "day";
 
   const getEpisodes = async (path) => {
     const result = await backendFetchPublicJson(request, path, { method: "GET" });
@@ -199,7 +200,7 @@ export default async function CalendarPage() {
   const today = todayYmdInTimeZone(timeZone);
   const initialCalendar = await loadInitialCalendar({
     today,
-    groupBy: settings.groupBy || "month",
+    mode: calendarMode(settings),
     cookieStore,
     headerList,
   });

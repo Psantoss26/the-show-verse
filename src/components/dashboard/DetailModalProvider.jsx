@@ -56,6 +56,7 @@ import useModalGuard from "@/hooks/useModalGuard";
 import { useIsMobile, useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { isInsidePageModal } from "@/lib/ui/pageModal";
 import { wasModalHistoryPop } from "@/lib/navigation/modalBackEntry";
+import { DETAIL_PANEL_OPEN_EVENT } from "@/lib/ui/detailPanelEvent";
 
 const DetailModalContext = createContext({
   openDetailModal: null,
@@ -768,6 +769,11 @@ export default function DetailModalProvider({
       subrouteIntentRef.current = null;
     };
   }, []);
+
+  const panelOpen = activeItem != null;
+  useEffect(() => {
+    if (panelOpen) window.dispatchEvent(new Event(DETAIL_PANEL_OPEN_EVENT));
+  }, [panelOpen]);
 
   // El valor del contexto NO incluye el item activo: todas las tarjetas de la
   // página lo consumen (para abrir la ficha) y, con él dentro, abrir o cerrar

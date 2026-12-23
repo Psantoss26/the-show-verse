@@ -97,10 +97,13 @@ export async function getMoviesByDateRange(startDate, endDate, { fetchInit } = {
     return res.json();
   };
 
-  // La primera página dice cuántas hay; el resto (hasta 5, para rangos amplios)
-  // se piden A LA VEZ. Antes iban en fila: cinco viajes a TMDB por año pedido.
+  // La primera página dice cuántas hay; el resto se piden A LA VEZ. Antes iban
+  // en fila: cinco viajes a TMDB por año pedido. El tope es 5 en rangos amplios;
+  // en un mes o unas semanas, 30: vienen por fecha, así que un tope corto deja
+  // vacías las últimas semanas (octubre de 2026 ocupa 25 páginas).
   const first = await fetchPage(1);
-  const totalPages = Math.min(first?.total_pages || 1, 5);
+  const days = (endDate.getTime() - startDate.getTime()) / 86_400_000;
+  const totalPages = Math.min(first?.total_pages || 1, days <= 62 ? 30 : 5);
   const rest = await Promise.all(
     Array.from({ length: totalPages - 1 }, (_, index) =>
       fetchPage(index + 2).catch(() => null),

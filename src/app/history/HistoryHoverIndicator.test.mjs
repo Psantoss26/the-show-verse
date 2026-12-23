@@ -30,7 +30,8 @@ test("pide favoritos y notas sin descargar visionados ni pendientes", async () =
     source,
     /useUserTitleStates\(\{\s+skipWatchCounts: true,\s+skipWatchlist: true,/,
   );
-  assert.equal(source.match(/\.\.\.viewerProps\(entry\)/g)?.length, 2);
+  // Cuadrícula, compacta y vista calendario.
+  assert.equal(source.match(/\.\.\.viewerProps\(entry\)/g)?.length, 3);
 });
 
 test("no reutiliza la referencia de temporada y episodio como titulo provisional", async () => {

@@ -5,16 +5,24 @@
 
 import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
 import { parseAirDate, ymd } from "@/lib/api/calendar";
+import { weeksWindow } from "@/lib/calendar/weekView";
 
 // Meses que se consultan por cada modo de agrupación: uno más que la unidad con
 // la que se agrupa, para que cada grupo tenga hermanos con los que compararse.
 // Agrupar por día sin más de un mes por delante no enseñaría nada nuevo.
 export const RANGE_MONTHS = { day: 1, month: 12, year: 24 };
 
-/** Ventana que se consulta: empieza en el mes de `date`. */
-export function calendarWindow(date, groupBy) {
+// La vista de semanas no agrupa por meses: tiene su propia ventana, de lunes a
+// domingo, para que una semana a caballo entre dos meses no salga a medias.
+export function calendarMode({ cardView, groupBy } = {}) {
+  return cardView === "week" ? "week" : groupBy || "month";
+}
+
+/** Ventana que se consulta: empieza en el mes (o la semana) de `date`. */
+export function calendarWindow(date, mode) {
+  if (mode === "week") return weeksWindow(date);
   const start = startOfMonth(date);
-  const end = endOfMonth(addMonths(start, (RANGE_MONTHS[groupBy] || 12) - 1));
+  const end = endOfMonth(addMonths(start, (RANGE_MONTHS[mode] || 12) - 1));
   return { start, end };
 }
 
@@ -79,7 +87,7 @@ export const CALENDAR_SETTINGS = {
   typeFilter: ["all", "movies", "episodes"],
   groupBy: ["day", "month", "year"],
   sortBy: ["date-asc", "date-desc", "title-asc", "title-desc"],
-  cardView: ["list", "compact", "grid"],
+  cardView: ["list", "compact", "grid", "week"],
 };
 
 export function calendarSettingCookie(field) {

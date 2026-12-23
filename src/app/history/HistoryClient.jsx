@@ -31,6 +31,7 @@ import {
   ArrowUpDown,
   Calendar,
   CalendarDays,
+  CalendarRange,
   X,
   LogOut,
   SlidersHorizontal,
@@ -51,6 +52,8 @@ import { isServerUnavailable } from "@/lib/offline/serverError";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
 import useModalGuard from "@/hooks/useModalGuard";
+import CalendarDrawer, { calendarDrawerDock } from "@/components/calendar/CalendarDrawer";
+import { useDetailModal } from "@/components/dashboard/DetailModalProvider";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import HistorySectionNav from "@/components/navigation/HistorySectionNav";
 import { useSiblingToolbarShift } from "@/lib/hooks/useSiblingToolbarShift";
@@ -81,6 +84,8 @@ import {
   readResolvedSeasonMetadata,
 } from "@/lib/history/episodeSeasonMetadata";
 import { reuseCollapsedEntries } from "@/lib/history/reuseCollapsedEntries";
+import { buildWeeks, weekKey } from "@/lib/calendar/weekView";
+import WeekCalendarView from "@/components/calendar/WeekCalendarView";
 import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import { ControlledOptionsSheet, OptionsSheetTrigger, SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
@@ -330,6 +335,24 @@ function writeHistoryRenderLimit(limit) {
   historyRenderLimitMemory = limit;
   try {
     window.sessionStorage.setItem(HISTORY_RENDER_LIMIT_KEY, String(limit));
+  } catch {}
+}
+
+// La vista calendario no se recuerda entre visitas: solo al volver atrás desde
+// una ficha, para caer en la misma semana.
+const HISTORY_WEEK_VIEW_KEY = "showverse:history:weekView:v1";
+
+function readHistoryWeekView() {
+  try {
+    return window.sessionStorage.getItem(HISTORY_WEEK_VIEW_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeHistoryWeekView(open) {
+  try {
+    window.sessionStorage.setItem(HISTORY_WEEK_VIEW_KEY, open ? "1" : "0");
   } catch {}
 }
 
@@ -1222,322 +1245,6 @@ function buildMonthGrid(year, month, weekStartsOn = 1) {
   return weeks;
 }
 
-// Vista de calendario con portadas
-function CalendarWithPosters({
-  monthDate,
-  historyItems,
-  onPrev,
-  onNext,
-  onClose,
-}) {
-  const year = monthDate.getFullYear();
-  const month = monthDate.getMonth();
-  const weeks = useMemo(() => buildMonthGrid(year, month, 1), [year, month]);
-  const monthLabel = useMemo(
-    () => DATE_FMT_MONTH_YEAR.format(monthDate),
-    [monthDate],
-  );
-  const dow = ["L", "M", "X", "J", "V", "S", "D"];
-  const [selectedDayKey, setSelectedDayKey] = useState(null);
-
-  // Cerrar drawer al cambiar de mes
-  useEffect(() => {
-    setSelectedDayKey(null);
-  }, [monthDate]);
-
-  // Agrupar items por día
-  const itemsByDay = useMemo(() => {
-    const map = {};
-    historyItems.forEach((item) => {
-      const key = ymdLocal(new Date(item?.watched_at || Date.now()));
-      if (!map[key]) map[key] = [];
-      map[key].push(item);
-    });
-    return map;
-  }, [historyItems]);
-
-  const selectedDayItems = selectedDayKey
-    ? itemsByDay[selectedDayKey] || []
-    : [];
-
-  const MAX_POSTERS = 8;
-
-  return (
-    <div className="flex flex-col h-full gap-2 lg:gap-2.5 relative">
-      {/* Header */}
-      <div className="flex items-center justify-between bg-zinc-900/40 rounded-xl lg:rounded-2xl px-3 py-2 lg:px-4 lg:py-3 backdrop-blur-sm shrink-0">
-        <div className="flex items-center gap-2 lg:gap-3">
-          <div className="p-1.5 lg:p-2 bg-emerald-500/10 rounded-lg lg:rounded-xl">
-            <Calendar className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-500" />
-          </div>
-          <div>
-            <h2 className="text-lg lg:text-xl font-bold text-white capitalize leading-none">
-              {monthLabel}
-            </h2>
-            <p className="hidden lg:block text-[10px] text-emerald-500/70 mt-0.5">
-              Pulsa un día para ver su contenido
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5 lg:gap-2">
-          <div className="flex gap-1 bg-zinc-900 rounded-lg lg:rounded-xl p-0.5 lg:p-1">
-            <button
-              onClick={onPrev}
-              className="p-1.5 lg:p-2 hover:bg-zinc-800 rounded-md lg:rounded-lg transition text-zinc-300 hover:text-white"
-            >
-              <ChevronLeft className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
-            </button>
-            <button
-              onClick={onNext}
-              className="p-1.5 lg:p-2 hover:bg-zinc-800 rounded-md lg:rounded-lg transition text-zinc-300 hover:text-white"
-            >
-              <ChevronRight className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
-            </button>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 lg:p-2 bg-red-500/10 hover:bg-red-500/20 rounded-lg lg:rounded-xl transition-all text-red-400 hover:text-red-300"
-          >
-            <X className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Días de la semana */}
-      <div className="grid grid-cols-7 gap-1 lg:gap-1.5 shrink-0">
-        {dow.map((d) => (
-          <div
-            key={d}
-            className="text-center text-[10px] lg:text-xs font-bold text-zinc-400 uppercase tracking-wider py-1 lg:py-1.5 bg-zinc-900/30 rounded-md"
-          >
-            {d}
-          </div>
-        ))}
-      </div>
-
-      {/* Grid del calendario */}
-      <div className="grid grid-cols-7 gap-1 lg:gap-1.5 flex-1 min-h-0">
-        {weeks.flat().map((d) => {
-          const inMonth = d.getMonth() === month;
-          const key = ymdLocal(d);
-          const items = key ? itemsByDay[key] || [] : [];
-          const isToday = ymdLocal(new Date()) === key;
-          const isSelected = key === selectedDayKey;
-          const hasItems = inMonth && items.length > 0;
-          const visiblePosterCount = Math.min(items.length, MAX_POSTERS);
-          // Cada portada conserva el tamaño y la proporción de una tarjeta
-          // individual; solo se desplaza para dejar ver que hay una pila.
-          const stackCardWidth = "100%";
-          const stackCardHeight = "100%";
-          const stackStepX =
-            visiblePosterCount > 1
-              ? 42 / (visiblePosterCount - 1)
-              : 0;
-          const stackStepY =
-            visiblePosterCount > 1 ? 6 / (visiblePosterCount - 1) : 0;
-
-          return (
-            <div
-              key={d.toISOString()}
-              onClick={
-                hasItems
-                  ? () => setSelectedDayKey(isSelected ? null : key)
-                  : undefined
-              }
-              className={[
-                "flex flex-col rounded-lg lg:rounded-xl transition-all relative overflow-visible",
-                hasItems ? "cursor-pointer hover:z-10" : "",
-                !inMonth
-                  ? "bg-zinc-900/10"
-                  : isSelected
-                    ? "bg-gradient-to-br from-emerald-500/15 to-emerald-600/10 shadow-lg shadow-emerald-500/10"
-                    : isToday
-                      ? "bg-gradient-to-br from-emerald-500/10 to-emerald-600/5 shadow-lg shadow-emerald-500/10"
-                      : hasItems
-                        ? "bg-zinc-900/40 hover:bg-zinc-900/60"
-                        : "bg-zinc-900/40",
-              ].join(" ")}
-            >
-              {/* Número del día + badge count */}
-              <div
-                className={[
-                  "px-1.5 py-1 lg:px-2 lg:py-1.5 text-xs lg:text-sm font-bold flex items-center justify-between shrink-0",
-                  !inMonth
-                    ? "text-zinc-700"
-                    : isSelected
-                      ? "text-emerald-300"
-                      : isToday
-                        ? "text-emerald-400"
-                        : "text-zinc-300",
-                ].join(" ")}
-              >
-                <span>{d.getDate()}</span>
-                {hasItems && (
-                  <span
-                    className={[
-                      "text-[9px] lg:text-[10px] px-1.5 py-0.5 rounded-full font-bold",
-                      isSelected
-                        ? "bg-emerald-500/40 text-emerald-200"
-                        : "bg-emerald-500/20 text-emerald-300",
-                    ].join(" ")}
-                  >
-                    {items.length}
-                  </span>
-                )}
-              </div>
-
-              {/* Portadas apiladas */}
-              {hasItems && (
-                <div
-                  className="flex-1 flex items-center justify-center px-1 pb-1 min-h-0 overflow-visible"
-                  onMouseMove={(e) => {
-                    const wrapper = e.currentTarget.querySelector(
-                      "[data-poster-stack]",
-                    );
-                    if (!wrapper) return;
-                    const children = Array.from(wrapper.children);
-                    const total = children.length;
-                    if (total <= 1) return;
-                    const rect = wrapper.getBoundingClientRect();
-                    const ratio = Math.max(
-                      0,
-                      Math.min(1, (e.clientX - rect.left) / rect.width),
-                    );
-                    const activeIdx = Math.min(
-                      Math.floor(ratio * total),
-                      total - 1,
-                    );
-                    const spread = Math.min(16, rect.width / (total + 1));
-                    const totalWidth = spread * (total - 1);
-                    const startOffset = -totalWidth / 2;
-                    children.forEach((child, i) => {
-                      const xPos = startOffset + i * spread;
-                      if (i === activeIdx) {
-                        child.style.zIndex = "20";
-                        child.style.transform = `translateX(${xPos}px) translateY(-8px) scale(1.08)`;
-                        child.style.opacity = "1";
-                        child.style.filter = "brightness(1.1)";
-                      } else {
-                        child.style.zIndex = String(
-                          total - Math.abs(i - activeIdx),
-                        );
-                        child.style.transform = `translateX(${xPos}px) scale(0.95)`;
-                        child.style.opacity = "0.5";
-                        child.style.filter = "brightness(0.7)";
-                      }
-                      child.style.transition = "all 0.2s ease-out";
-                    });
-                  }}
-                  onMouseLeave={(e) => {
-                    const wrapper = e.currentTarget.querySelector(
-                      "[data-poster-stack]",
-                    );
-                    if (!wrapper) return;
-                    const children = Array.from(wrapper.children);
-                    children.forEach((child, i) => {
-                      child.style.zIndex = String(children.length - i);
-                      child.style.transform = "scale(1)";
-                      child.style.opacity = "1";
-                      child.style.filter = "brightness(1)";
-                      child.style.transition = "all 0.25s ease-out";
-                    });
-                  }}
-                >
-                  <div
-                    data-poster-stack
-                    className="relative w-full max-w-[80px] lg:max-w-[100px] aspect-[2/3]"
-                  >
-                    {items.slice(0, MAX_POSTERS).map((item, idx) => {
-                      return (
-                        <div
-                          key={`${getTmdbId(item)}-${idx}`}
-                          className="absolute left-0 pointer-events-none"
-                          style={{
-                            width: stackCardWidth,
-                            height: stackCardHeight,
-                            left: `${idx * stackStepX}%`,
-                            top: `${idx * stackStepY}%`,
-                            transform: "scale(1)",
-                            zIndex: visiblePosterCount - idx,
-                            transition: "all 0.25s ease-out",
-                          }}
-                        >
-                          <div className="w-full h-full rounded-card overflow-hidden shadow-xl shadow-black/50">
-                            <Poster entry={item} className="w-full h-full" />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Badge +X si hay más del máximo */}
-              {hasItems && items.length > MAX_POSTERS && (
-                <div className="absolute bottom-1 right-1 bg-gradient-to-br from-emerald-500 to-emerald-600 text-white text-[8px] lg:text-[9px] font-bold px-1 lg:px-1.5 py-0.5 rounded-md shadow-lg z-30 pointer-events-none">
-                  +{items.length - MAX_POSTERS}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Drawer lateral: items del día seleccionado */}
-      <AnimatePresence>
-        {selectedDayKey && (
-          <>
-            {/* Fondo semitransparente */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="absolute inset-0 z-40 bg-black/40 backdrop-blur-[2px] rounded-2xl"
-              onClick={() => setSelectedDayKey(null)}
-            />
-            {/* Panel drawer */}
-            <motion.div
-              initial={{ x: "100%", opacity: 0 }}
-              animate={{ x: 0, opacity: 1 }}
-              exit={{ x: "100%", opacity: 0 }}
-              transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-              className="absolute top-0 right-0 bottom-0 z-50 w-full sm:w-[440px] lg:w-[520px] bg-[#0c0c0c] rounded-r-2xl flex flex-col shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Header del drawer */}
-              <div className="shrink-0 p-4">
-                <div className="flex items-center justify-between mb-1">
-                  <h3 className="text-base font-bold text-white capitalize">
-                    {formatDateHeader(new Date(selectedDayKey), "day")}
-                  </h3>
-                  <button
-                    onClick={() => setSelectedDayKey(null)}
-                    className="p-1.5 hover:bg-white/10 rounded-lg transition"
-                  >
-                    <X className="w-4 h-4 text-zinc-400" />
-                  </button>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[11px] font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-md">
-                    {selectedDayItems.length}{" "}
-                    {selectedDayItems.length === 1 ? "visto" : "vistos"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Lista scrollable de items */}
-              <div className="flex-1 overflow-y-auto p-3 space-y-1.5 min-h-0">
-                <DayItemsList items={selectedDayItems} />
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
 // Grupo colapsado de episodios dentro del drawer del calendario
 function CalendarDrawerGroup({ entry, title, type, range }) {
   const [expanded, setExpanded] = useState(false);
@@ -1659,8 +1366,7 @@ function CalendarDrawerGroup({ entry, title, type, range }) {
 // Cuerpo compartido: lista de los títulos vistos en un día. Colapsa episodios
 // consecutivos de la misma serie en un grupo desplegable (CalendarDrawerGroup) y
 // muestra películas / episodios sueltos como una fila que enlaza a su ficha.
-// Lo usan tanto el drawer del calendario de escritorio (CalendarWithPosters) como
-// el modal de día en móvil (MobileDayTitlesModal), para no duplicar el render.
+// Lo usa el modal de día (MobileDayTitlesModal).
 function DayItemsList({ items }) {
   const collapsed = useMemo(() => collapseConsecutive(items), [items]);
 
@@ -1734,12 +1440,14 @@ function CalendarPanel({
   selectedYmd,
   onSelectYmd,
   onToggleCalendarView,
-  showCalendarView,
+  // Vista calendario: lunes de la semana a la vista ("yyyy-MM-dd"). Pulsar un
+  // día salta a él en vez de filtrar.
+  visibleWeek = null,
   // Móvil: si se pasa, pulsar un día ABRE su modal (onDayOpen(key)) en vez de
-  // filtrar la lista. En ese modo no hay día "seleccionado" ni botón de vista.
+  // filtrar la lista. En ese modo no hay día "seleccionado".
   onDayOpen = null,
-  hideViewToggle = false,
-  className = "",
+  // Dentro del panel lateral: sin tarjeta propia, el cristal ya lo pone él.
+  bare = false,
 }) {
   const year = monthDate.getFullYear();
   const month = monthDate.getMonth();
@@ -1752,9 +1460,11 @@ function CalendarPanel({
 
   return (
     <div
-      className={`sv-app-flat-glass bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-xl rounded-3xl p-6 sm:p-8 ${
-        className || "sticky top-6"
-      }`}
+      className={
+        bare
+          ? ""
+          : "sv-app-flat-glass bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-xl rounded-3xl p-6 sm:p-8 sticky top-6"
+      }
     >
       <div className="flex items-center justify-between mb-8">
         <div>
@@ -1762,7 +1472,11 @@ function CalendarPanel({
             {monthLabel}
           </h3>
           <p className="text-sm text-emerald-500/70 mt-1 font-medium">
-            {onDayOpen ? "Pulsa un día para ver su contenido" : "Filtrar por día"}
+            {visibleWeek
+              ? "Pulsa un día para ir a él"
+              : onDayOpen
+                ? "Pulsa un día para ver su contenido"
+                : "Filtrar por día"}
           </p>
         </div>
         <div className="flex gap-2 bg-black/20 rounded-xl p-1.5 shadow-inner">
@@ -1792,8 +1506,17 @@ function CalendarPanel({
         ))}
       </div>
 
-      <div className="grid grid-cols-7 gap-3">
-        {weeks.flat().map((d) => {
+      <div className="space-y-3">
+        {weeks.map((week) => (
+        <div
+          key={ymdLocal(week[0])}
+          className={`grid grid-cols-7 gap-3 rounded-xl ${
+            visibleWeek === ymdLocal(week[0])
+              ? "outline outline-2 outline-offset-[5px] outline-emerald-500/50"
+              : ""
+          }`}
+        >
+        {week.map((d) => {
           const inMonth = d.getMonth() === month;
           const key = ymdLocal(d);
           const count = key ? countsByDay[key] || 0 : 0;
@@ -1806,9 +1529,9 @@ function CalendarPanel({
               onClick={() => {
                 if (!key) return;
                 if (onDayOpen) onDayOpen(key);
-                else onSelectYmd(selected ? null : key);
+                else onSelectYmd(selected && !visibleWeek ? null : key);
               }}
-              disabled={!inMonth || (onDayOpen && count === 0)}
+              disabled={!inMonth || ((onDayOpen || visibleWeek) && count === 0)}
               className={`aspect-square rounded-xl flex flex-col items-center justify-center relative transition-all duration-200 text-sm font-bold
                 ${!inMonth ? "opacity-0 pointer-events-none" : "text-zinc-200"}
                 ${
@@ -1826,9 +1549,11 @@ function CalendarPanel({
             </button>
           );
         })}
+        </div>
+        ))}
       </div>
 
-      {selectedYmd && (
+      {selectedYmd && !visibleWeek && (
         <button
           onClick={() => onSelectYmd(null)}
           className="mt-8 w-full py-3 text-sm font-bold text-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-2 border-t border-white/10 uppercase tracking-wide transition-colors"
@@ -1837,19 +1562,21 @@ function CalendarPanel({
         </button>
       )}
 
-      {!hideViewToggle && (
-        <button
-          onClick={onToggleCalendarView}
-          className={`mt-6 w-full py-3 text-sm font-bold flex items-center justify-center gap-2 rounded-xl transition-all ${
-            showCalendarView
-              ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
-              : "bg-black/20 text-zinc-200 hover:bg-black/30 hover:text-white border border-white/5"
-          }`}
-        >
-          <Calendar className="w-4 h-4" />{" "}
-          {showCalendarView ? "Vista Normal" : "Vista Calendario"}
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={onToggleCalendarView}
+        className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+      >
+        {visibleWeek ? (
+          <>
+            <LayoutList className="h-4 w-4" /> Volver al listado
+          </>
+        ) : (
+          <>
+            <CalendarRange className="h-4 w-4" /> Vista calendario
+          </>
+        )}
+      </button>
     </div>
   );
 }
@@ -2536,7 +2263,11 @@ const HistoryGridCard = memo(function HistoryGridCard({
   editMode = false,
   isMobile = false,
   imageMode = "poster",
+  // Solo la portada, sin banda de texto (las semanas del calendario).
+  coverOnly = false,
 }) {
+  // Una columna de día en móvil es estrecha: insignias pequeñas.
+  const compact = coverOnly && isMobile;
   const type = getItemType(entry);
 
   const epMeta = isEpisodeEntry(entry) ? getEpisodeMeta(entry) : null;
@@ -2646,7 +2377,7 @@ const HistoryGridCard = memo(function HistoryGridCard({
         {isGroup && (
           <>
             <div className="absolute inset-x-0 top-0 z-10 h-20 pointer-events-none bg-gradient-to-b from-black/50 via-black/10 to-transparent" />
-            <HistoryGroupedEpisodesIndicator count={groupCount} />
+            <HistoryGroupedEpisodesIndicator count={groupCount} compact={compact} />
           </>
         )}
         <PosterViewerIndicator
@@ -2656,7 +2387,7 @@ const HistoryGridCard = memo(function HistoryGridCard({
         />
 
         {/* MÓVIL: banda inferior - solo en editMode */}
-        {(!isMobile || editMode) && (
+        {!coverOnly && (!isMobile || editMode) && (
           <div
             className={[
               "absolute inset-x-0 bottom-0 z-10 lg:hidden",
@@ -2705,6 +2436,7 @@ const HistoryGridCard = memo(function HistoryGridCard({
         editMode={editMode}
         confirmDel={confirmDel}
         onDelete={handleDeleteClick}
+        compact={compact}
       />
     </div>
   );
@@ -3097,11 +2829,10 @@ function MobileDayTitlesModal({ dayKey, items, onClose }) {
   );
 }
 
-// Móvil: overlay a pantalla completa con el calendario de días marcados (mismo
-// CalendarPanel que en escritorio, pero en modo "abrir día"). Al pulsar un día
-// con contenido abre MobileDayTitlesModal encima. Se accede desde el botón del
-// menú móvil del Historial.
-function MobileCalendarOverlay({
+// El calendario en panel lateral (CalendarDrawer). En el listado, pulsar un día
+// con contenido abre MobileDayTitlesModal encima; en la vista calendario salta
+// a él. Se abre desde el botón de la barra.
+function HistoryCalendarDrawer({
   open,
   onClose,
   monthDate,
@@ -3109,79 +2840,53 @@ function MobileCalendarOverlay({
   onNext,
   countsByDay,
   itemsByDay,
+  selectedYmd,
+  visibleWeek,
+  onSelectYmd,
+  onToggleCalendarView,
 }) {
-  const reduceMotion = useReducedMotion();
+  const { closeDetailModal } = useDetailModal();
   const [openDayKey, setOpenDayKey] = useState(null);
 
-  // Mientras el modal del día esté abierto, es él quien maneja Esc; así una
-  // sola pulsación no cierra a la vez el día y todo el calendario.
-  useModalGuard({ open, onClose, closeOnEsc: !openDayKey });
-
-  // Al cambiar de mes, cierra el día abierto (ya no está a la vista).
+  // Al cambiar de mes o cerrar el panel, cierra el día abierto.
   useEffect(() => {
     setOpenDayKey(null);
-  }, [monthDate]);
+  }, [monthDate, open]);
 
-  if (!open) return null;
-
-  const dayItems = openDayKey ? itemsByDay[openDayKey] || [] : [];
-
-  return createPortal(
+  return (
     <>
-      <motion.div
-        // POR ENCIMA DEL DRAWER DE LA FICHA (`z-[9999]`). Con el calendario
-        // lateral retirado por falta de sitio, este overlay se abre desde la
-        // barra también en escritorio, y a `z-[120]` quedaba DETRÁS del panel:
-        // la parte derecha del calendario no se veía ni se podía pulsar.
-        //
-        // `data-detail-modal-layer`: el drawer superpuesto se cierra al pulsar
-        // fuera de él, y el calendario está fuera; con la marca, usarlo no
-        // cierra la ficha que hay abierta.
-        data-detail-modal-layer=""
-        className="fixed inset-0 z-[10000] flex items-start justify-center overflow-y-auto p-4 sm:p-6"
-        onClick={onClose}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: reduceMotion ? 0 : 0.25 }}
+      <CalendarDrawer
+        open={open}
+        onClose={onClose}
+        onDesktopOpen={closeDetailModal}
+        // Con el día abierto, Esc es suyo: una pulsación no cierra los dos.
+        closeOnEsc={!openDayKey}
+        accent="emerald"
       >
-        <div
-          className="absolute inset-0 bg-black/70 backdrop-blur-md"
-          aria-hidden="true"
+        <CalendarPanel
+          monthDate={monthDate}
+          onPrev={onPrev}
+          onNext={onNext}
+          countsByDay={countsByDay}
+          selectedYmd={visibleWeek ? selectedYmd : null}
+          visibleWeek={visibleWeek}
+          onSelectYmd={onSelectYmd}
+          onDayOpen={visibleWeek ? null : setOpenDayKey}
+          onToggleCalendarView={onToggleCalendarView}
+          bare
         />
-        <motion.div
-          className="relative z-10 my-auto w-full max-w-md"
-          onClick={(e) => e.stopPropagation()}
-          initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 12 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 12 }}
-          transition={{ duration: reduceMotion ? 0 : 0.28, ease: "easeOut" }}
-        >
-          <CalendarPanel
-            monthDate={monthDate}
-            onPrev={onPrev}
-            onNext={onNext}
-            countsByDay={countsByDay}
-            selectedYmd={null}
-            onSelectYmd={() => {}}
-            onDayOpen={setOpenDayKey}
-            hideViewToggle
-            className="w-full"
-          />
-        </motion.div>
-      </motion.div>
+      </CalendarDrawer>
 
       <AnimatePresence>
-        {openDayKey && (
+        {open && openDayKey && (
           <MobileDayTitlesModal
             dayKey={openDayKey}
-            items={dayItems}
+            items={itemsByDay[openDayKey] || []}
             onClose={() => setOpenDayKey(null)}
           />
         )}
       </AnimatePresence>
-    </>,
-    document.body,
+    </>
   );
 }
 
@@ -3427,7 +3132,16 @@ export default function HistoryClient() {
   const advancedNeeds = getAdvancedFilterNeeds(advancedFilters);
   const filtersRef = useRef(null);
   const { isPinned: filtersPinned } = useStickyToolbarState(filtersRef);
-  const [showCalendarView, setShowCalendarView] = useState(false);
+  const [showCalendarView, setShowCalendarView] = useState(
+    () => hasBackNavSnapshot && readHistoryWeekView(),
+  );
+  useEffect(() => {
+    writeHistoryWeekView(showCalendarView);
+  }, [showCalendarView]);
+  const [weekScrollTarget, setWeekScrollTarget] = useState(null);
+  const [seenWeek, setSeenWeek] = useState(null);
+  // En las semanas el día elegido no acota la lista: se resalta y se salta a él.
+  const dayFilter = showCalendarView ? null : selectedDay;
   // Móvil: overlay del calendario de días marcados (se abre desde el menú móvil).
   const [mobileCalendarOpen, setMobileCalendarOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState(new Set());
@@ -4028,7 +3742,7 @@ export default function HistoryClient() {
       if (typeFilter === "shows" && t !== "show") return false;
       const d = new Date(e?.watched_at);
       if (Number.isNaN(d.getTime())) return false;
-      if (selectedDay && ymdLocal(d) !== selectedDay) return false;
+      if (dayFilter && ymdLocal(d) !== dayFilter) return false;
       if (needle) {
         if (!titleMatchesQuery(e, needle)) return false;
       }
@@ -4036,7 +3750,7 @@ export default function HistoryClient() {
     });
     // titleNamesVersion: recalcular al llegar los nombres en inglés y español.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [raw, q, typeFilter, selectedDay, titleNamesVersion]);
+  }, [raw, q, typeFilter, dayFilter, titleNamesVersion]);
 
   const filtered = useMemo(
     () =>
@@ -4081,7 +3795,8 @@ export default function HistoryClient() {
   const sorted = useMemo(() => {
     const items = [...filtered];
 
-    if (sortBy === "date-desc") {
+    // Las semanas van siempre de la más reciente a la más antigua.
+    if (showCalendarView || sortBy === "date-desc") {
       return items.sort(
         (a, b) => new Date(b?.watched_at) - new Date(a?.watched_at),
       );
@@ -4107,7 +3822,7 @@ export default function HistoryClient() {
     }
 
     return items;
-  }, [filtered, sortBy]);
+  }, [filtered, sortBy, showCalendarView]);
 
   const stats = useMemo(() => {
     // Con páginas sin cargar, la cabecera usa los totales del backend; con todo
@@ -4116,7 +3831,7 @@ export default function HistoryClient() {
       historyTotals &&
       hasMoreHistory &&
       !normalizeSearchText(q) &&
-      !selectedDay &&
+      !dayFilter &&
       !activeAdvancedFilters.length
     ) {
       if (typeFilter === "movies") {
@@ -4159,7 +3874,7 @@ export default function HistoryClient() {
     historyTotals,
     hasMoreHistory,
     q,
-    selectedDay,
+    dayFilter,
     typeFilter,
     activeAdvancedFilters.length,
   ]);
@@ -4174,9 +3889,12 @@ export default function HistoryClient() {
     { label: "Episodios", value: stats.shows, loading: !historyLoaded, icon: Tv, iconKey: "tv", colorClass: "text-pink-400" },
   ].map((card) => ({ ...card, swapGroup: "history" })));
 
+  // En las semanas pulsar un día salta a él: solo cuentan los que se ven con los
+  // filtros puestos.
+  const countedEntries = showCalendarView ? filtered : raw;
   const countsByDay = useMemo(() => {
     const m = {};
-    for (const e of raw || []) {
+    for (const e of countedEntries || []) {
       const w = e?.watched_at;
       if (!w) continue;
       const k = ymdLocal(new Date(w));
@@ -4184,7 +3902,7 @@ export default function HistoryClient() {
       m[k] = (m[k] || 0) + 1;
     }
     return m;
-  }, [raw]);
+  }, [countedEntries]);
 
   // Items agrupados por día para el modal del calendario móvil. Misma fuente que
   // countsByDay (raw), así un día con punto verde siempre tiene contenido.
@@ -4203,11 +3921,23 @@ export default function HistoryClient() {
 
   // Solo se pinta la ventana actual (ver historyRenderWindow.js); el resto de
   // lo cargado espera en memoria y se revela al bajar, sin red.
-  const visibleSorted = useMemo(
-    () => (sorted.length > renderLimit ? sorted.slice(0, renderLimit) : sorted),
-    [sorted, renderLimit],
-  );
-  const canRevealMore = sorted.length > renderLimit;
+  // En las semanas la ventana se alarga hasta acabar la última: si no, una
+  // columna aparecería a medias y crecería al seguir bajando.
+  const visibleSorted = useMemo(() => {
+    if (sorted.length <= renderLimit) return sorted;
+    let end = renderLimit;
+    if (showCalendarView && end > 0) {
+      const lastWeek = weekKey(new Date(sorted[end - 1].watched_at));
+      while (
+        end < sorted.length &&
+        weekKey(new Date(sorted[end].watched_at)) === lastWeek
+      ) {
+        end += 1;
+      }
+    }
+    return sorted.slice(0, end);
+  }, [sorted, renderLimit, showCalendarView]);
+  const canRevealMore = sorted.length > visibleSorted.length;
   const showLoadMoreSentinel = hasMoreHistory || canRevealMore;
 
   // Carga progresiva (mismo patrón que las secciones del Perfil):
@@ -4354,6 +4084,101 @@ export default function HistoryClient() {
     return result;
   }, [grouped]);
 
+  const weeks = useMemo(() => {
+    if (!showCalendarView) return [];
+    return buildWeeks(
+      visibleSorted.map((entry, index) => {
+        const meta = isEpisodeEntry(entry) ? getEpisodeMeta(entry) : null;
+        const date = new Date(entry.watched_at);
+        return {
+          key: String(getHistoryId(entry) || `${entry.watched_at}:${index}`),
+          date,
+          kind: getItemType(entry) === "movie" ? "movie" : "episode",
+          showId: getTmdbId(entry),
+          // Sin temporada no se sabe si van seguidos: esa entrada va suelta.
+          season: meta?.season ?? -1,
+          number: meta?.episode ?? 0,
+          title: getMainTitle(entry),
+          subtitle: meta?.title || "Episodio",
+          // Una importación da la misma hora a todo: esa hora no es la real.
+          timeLabel: bulkWatchInstants.has(entry.watched_at)
+            ? null
+            : date.toLocaleTimeString("es-ES", {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+          entry,
+        };
+      }),
+      { order: "desc" },
+    );
+  }, [showCalendarView, visibleSorted, bulkWatchInstants]);
+
+  // Episodios seguidos de una serie en una tarjeta. Se reutiliza la entrada de
+  // antes si su grupo no cambia (mismo motivo que en `groupedWithCollapse`).
+  const weekEntryCacheRef = useRef(new Map());
+  const weekGroupEntries = useMemo(() => {
+    const next = new Map();
+    const groups = weeks
+      .flatMap((week) => week.days.flatMap((day) => day.entries))
+      .filter((group) => group.items.length > 1);
+    const kept = reuseCollapsedEntries(
+      groups.map(({ lead, items }) => ({
+        ...lead.entry,
+        _group: items.map((item) => item.entry),
+      })),
+      weekEntryCacheRef.current,
+      next,
+      getHistoryId,
+    );
+    weekEntryCacheRef.current = next;
+    return new Map(groups.map((group, index) => [group.key, kept[index]]));
+  }, [weeks]);
+
+  const visibleWeek = showCalendarView
+    ? (seenWeek ?? weeks[0]?.key ?? null)
+    : null;
+
+  // El calendario del mes acompaña a la semana que se está viendo, sin moverse
+  // si ya la enseña (aunque sea a medias).
+  const handleVisibleWeek = useCallback((key) => {
+    setSeenWeek(key);
+    const [year, month, day] = key.split("-").map(Number);
+    const start = new Date(year, month - 1, day);
+    const end = new Date(year, month - 1, day + 6);
+    setMonthDate((current) =>
+      [start, end].some(
+        (date) =>
+          date.getFullYear() === current.getFullYear() &&
+          date.getMonth() === current.getMonth(),
+      )
+        ? current
+        : new Date(year, month - 1, 1),
+    );
+  }, []);
+
+  const toggleCalendarView = () => {
+    // El día elegido significa otra cosa en cada vista: no se arrastra.
+    setSelectedDay(null);
+    setWeekScrollTarget(null);
+    setSeenWeek(null);
+    setMobileCalendarOpen(false);
+    setShowCalendarView(!showCalendarView);
+  };
+
+  // Salto a un día de las semanas; si aún no está pintado, se alarga la ventana.
+  const goToDay = (key) => {
+    const index = sorted.findIndex(
+      (entry) => ymdLocal(new Date(entry.watched_at)) === key,
+    );
+    if (index < 0) return;
+    setSelectedDay(key);
+    setRenderLimit((limit) => Math.max(limit, index + 1));
+    setWeekScrollTarget({ key });
+    // En escritorio el panel se queda para seguir saltando de día en día.
+    if (window.matchMedia("(max-width: 767px)").matches) setMobileCalendarOpen(false);
+  };
+
   // Índice GLOBAL de cada tarjeta (para la cascada continua tarjeta-a-tarjeta,
   // igual que Favoritos) y su total, en vez de reiniciar el índice por grupo/día.
   const historyCardOrder = useMemo(() => {
@@ -4394,6 +4219,8 @@ export default function HistoryClient() {
   const historyEntranceCount =
     typeof window === "undefined"
       ? 40
+      : showCalendarView
+        ? estimateVisibleCards({ columns: 7, aspect: 1.5 })
       : viewMode === "list"
         ? Math.min(120, (Math.ceil(window.innerHeight / 130) + 2) * pickResponsiveColumns({ base: 1, xl: 2 }))
         : estimateVisibleCards({
@@ -4412,7 +4239,7 @@ export default function HistoryClient() {
   // Resetear expansiones cuando cambian filtros/ordenación/datos
   useEffect(() => {
     setExpandedGroups(new Set());
-  }, [sorted, groupBy, typeFilter, q, selectedDay]);
+  }, [sorted, groupBy, typeFilter, q, dayFilter]);
 
   // En una vuelta desde DetailsClient damos prioridad al snapshot local. Cuando
   // AuthContext termine de revalidar, los guards normales siguen corrigiendo la
@@ -4481,8 +4308,95 @@ export default function HistoryClient() {
 
   const showLoginPrompt = !auth.loading && !auth.connected;
 
+  // Favorito y nota del título (en episodios, los de la serie).
+  // Sueltos y no en un objeto, para no romper el `memo`.
+  const viewerProps = (entry) => {
+    const key = getHistoryTitleKey(entry);
+    return {
+      favorite: favorites.has(key),
+      userRating: userRatings.get(key) ?? null,
+    };
+  };
+  // `collapseKey` identifica a la tarjeta al abrir su grupo de episodios.
+  const renderHistoryItem = (
+    CardComponent,
+    entry,
+    { index, collapseKey, ...extraProps },
+  ) => {
+    const isCollapsed = entry._group && entry._group.length > 1;
+    const isExpanded = expandedGroups.has(collapseKey);
+
+    if (isCollapsed) {
+      return (
+        <div
+          key={`group:${collapseKey}`}
+          className="relative cursor-pointer"
+        >
+          <div
+            data-action-modal-origin=""
+            // Adelanta metadatos y miniaturas del modal en
+            // cuanto se apunta o toca la tarjeta.
+            onPointerEnter={() => warmHistoryGroup(entry)}
+            onPointerDown={() => warmHistoryGroup(entry)}
+            onFocus={() => warmHistoryGroup(entry)}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              toggleExpandGroup(collapseKey);
+            }}
+            className="block"
+          >
+            <CardComponent
+              entry={entry}
+              busy={false}
+              index={index}
+              totalItems={historyStaggerTotal}
+              animateWithin={historyEntranceCount}
+              editMode={editMode}
+              isMobile={isMobile}
+              {...extraProps}
+            />
+          </div>
+          <ExpandedGroupView
+            open={isExpanded}
+            entry={entry}
+            onCollapse={() => toggleExpandGroup(collapseKey)}
+            onRemoveFromHistory={removeFromHistory}
+            busyId={mutatingId}
+          />
+        </div>
+      );
+    }
+
+    // Item normal (sin grupo o grupo de 1)
+    return (
+      <CardComponent
+        key={getHistoryId(entry) || `${collapseKey}:${entry?.watched_at}`}
+        entry={entry}
+        busy={mutatingId === `del:${getHistoryId(entry)}`}
+        onRemoveFromHistory={removeFromHistory}
+        index={index}
+        totalItems={historyStaggerTotal}
+        animateWithin={historyEntranceCount}
+        editMode={editMode}
+        isMobile={isMobile}
+        {...extraProps}
+      />
+    );
+  };
+
+  const renderWeekCard = ({ key, lead, items }, index) => {
+    const entry = items.length > 1 ? weekGroupEntries.get(key) : lead.entry;
+    return renderHistoryItem(HistoryGridCard, entry, {
+      index,
+      coverOnly: true,
+      collapseKey: `week:${key}`,
+      ...viewerProps(entry),
+    });
+  };
+
   return (
-    <div className="min-h-screen bg-black text-zinc-100 font-sans selection:bg-emerald-500/30">
+    <div className={`min-h-screen bg-black text-zinc-100 font-sans selection:bg-emerald-500/30 ${calendarDrawerDock(mobileCalendarOpen)}`}>
       <UserPageBackdrop variant="history" />
 
       <div className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-8 lg:py-12">
@@ -4735,6 +4649,7 @@ export default function HistoryClient() {
                       </>
                     )}
                   </InlineDropdown>
+                  {!showCalendarView && (
                   <InlineDropdown
                     label="Ordenar"
                     valueLabel={
@@ -4789,6 +4704,8 @@ export default function HistoryClient() {
                       </>
                     )}
                   </InlineDropdown>
+                  )}
+                  {!showCalendarView && (
                   <InlineDropdown
                     label="Agrupar"
                     // Con el botón de borrar al lado no cabe el rótulo:
@@ -4835,6 +4752,8 @@ export default function HistoryClient() {
                       </>
                     )}
                   </InlineDropdown>
+                  )}
+                  {!showCalendarView && (
                   <SheetOptionGroup label="Vista" icon={LayoutGrid}>
                     <SheetOption icon={LayoutList} active={viewMode === "list"} onClick={() => setViewMode("list")}>
                       Lista
@@ -4846,10 +4765,22 @@ export default function HistoryClient() {
                       Cuadrícula
                     </SheetOption>
                   </SheetOptionGroup>
-                  {(viewMode === "grid" || viewMode === "compact") && (
+                  )}
+                  {!showCalendarView && (viewMode === "grid" || viewMode === "compact") && (
                     <ImageModeSheetGroup value={gridImageMode} onChange={setGridImageMode} />
                   )}
                   <SheetOptionGroup label="Acciones" layout="stack">
+                    {showCalendarView && (
+                      <SheetAction
+                        icon={LayoutList}
+                        onClick={() => {
+                          filtersSheet.close();
+                          toggleCalendarView();
+                        }}
+                      >
+                        Volver al listado
+                      </SheetAction>
+                    )}
                     <SheetAction
                       icon={editMode ? X : Trash2}
                       tone={editMode ? "default" : "danger"}
@@ -4876,19 +4807,6 @@ export default function HistoryClient() {
                 {/* Desktop: Una sola fila con todo */}
                 <div ref={toolbarSearchFitRef} className="sv-page-toolbar hidden lg:flex gap-3 relative z-10">
                   <HistorySectionNav className="shrink-0" />
-                  {/* Con el calendario lateral retirado por falta de sitio, su
-                      acceso pasa a la barra, igual que en móvil. Solo existe
-                      cuando hay calendario lateral que sustituir. */}
-                  {auth.connected && !showCalendarView && (
-                  <button
-                    type="button"
-                    onClick={() => setMobileCalendarOpen(true)}
-                    aria-label="Abrir calendario"
-                    className="sv-history-calendar-trigger h-11 w-11 shrink-0 items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30"
-                  >
-                    <CalendarDays className="w-4 h-4" />
-                  </button>
-                  )}
                   <div className="sv-page-toolbar-search relative flex-1">
                     <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500 z-10 pointer-events-none" />
                     <input
@@ -4952,6 +4870,7 @@ export default function HistoryClient() {
                     )}
                   </InlineDropdown>
 
+                  {!showCalendarView && (
                   <InlineDropdown
                     label="Agrupar"
                     valueLabel={
@@ -4996,7 +4915,9 @@ export default function HistoryClient() {
                       </>
                     )}
                   </InlineDropdown>
+                  )}
 
+                  {!showCalendarView && (
                   <InlineDropdown
                     label="Ordenar"
                     valueLabel={
@@ -5052,6 +4973,7 @@ export default function HistoryClient() {
                       </>
                     )}
                   </InlineDropdown>
+                  )}
 
                   <AdvancedFiltersButton
                     controller={advancedSheet}
@@ -5059,6 +4981,15 @@ export default function HistoryClient() {
                     accent="emerald"
                   />
 
+                  {showCalendarView ? (
+                  <button
+                    type="button"
+                    onClick={toggleCalendarView}
+                    className="flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm font-bold text-zinc-200 shadow-lg backdrop-blur-lg transition-all hover:bg-black/30"
+                  >
+                    <LayoutList className="h-4 w-4 text-emerald-400" /> Volver al listado
+                  </button>
+                  ) : (
                   <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
                     <button
                       onClick={() => setViewMode("list")}
@@ -5091,13 +5022,29 @@ export default function HistoryClient() {
                       <LayoutGrid className="w-4 h-4" />
                     </button>
                   </div>
+                  )}
 
                   {/* Imagen de las tarjetas, junto a la vista (como Favoritos). */}
-                  {(viewMode === "grid" || viewMode === "compact") && (
+                  {!showCalendarView && (viewMode === "grid" || viewMode === "compact") && (
                     <ImageModeSegmented
                       value={gridImageMode}
                       onChange={setGridImageMode}
                     />
+                  )}
+
+                  {/* Con el calendario lateral retirado por falta de sitio, su
+                      acceso pasa a la barra. En las semanas no hay lateral a
+                      ningún ancho: el botón está siempre, y con su nombre. */}
+                  {auth.connected && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileCalendarOpen(true)}
+                    aria-label="Abrir calendario"
+                    className={`${showCalendarView ? "inline-flex gap-2 px-4 text-sm font-bold" : "sv-history-calendar-trigger w-11"} h-11 shrink-0 items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30`}
+                  >
+                    <CalendarDays className={`w-4 h-4${showCalendarView ? " text-emerald-400" : ""}`} />
+                    {showCalendarView && "Calendario"}
+                  </button>
                   )}
 
                   <button
@@ -5196,94 +5143,33 @@ export default function HistoryClient() {
               </motion.div>
             ) : (
               <FlipReorder
+                // Entre el listado y las semanas no hay reordenación que animar.
+                key={showCalendarView ? "weeks" : "list"}
                 className="space-y-8"
                 orderKey={historyFlipOrderKey}
                 itemSelector="[data-history-card]"
               >
-                {groupedWithCollapse.map((g, groupIndex) => {
+                {showCalendarView && (
+                  <WeekCalendarView
+                    weeks={weeks}
+                    accent="emerald"
+                    todayKey={ymdLocal(new Date())}
+                    selectedDay={selectedDay}
+                    scrollTarget={weekScrollTarget}
+                    onVisibleWeekChange={handleVisibleWeek}
+                    renderCard={renderWeekCard}
+                  />
+                )}
+                {!showCalendarView && groupedWithCollapse.map((g, groupIndex) => {
                   // Índice global de la primera tarjeta de este grupo → cascada
                   // continua tarjeta-a-tarjeta en toda la lista (como Favoritos).
                   const baseIndex = historyCardOrder.offsets[groupIndex] ?? 0;
-                  // Favorito y nota del título (en episodios, los de la serie).
-                  // Sueltos y no en un objeto, para no romper el `memo`.
-                  const viewerProps = (entry) => {
-                    const key = getHistoryTitleKey(entry);
-                    return {
-                      favorite: favorites.has(key),
-                      userRating: userRatings.get(key) ?? null,
-                    };
-                  };
-                  const renderItems = (
-                    CardComponent,
-                    entry,
-                    idx,
-                    extraProps = {},
-                  ) => {
-                    const isCollapsed = entry._group && entry._group.length > 1;
-                    const collapseKey = `${g.key}:${getTmdbId(entry)}:${idx}`;
-                    const isExpanded = expandedGroups.has(collapseKey);
-
-                    if (isCollapsed) {
-                      return (
-                        <div
-                          key={`group:${collapseKey}`}
-                          className="relative cursor-pointer"
-                        >
-                          <div
-                            data-action-modal-origin=""
-                            // Adelanta metadatos y miniaturas del modal en
-                            // cuanto se apunta o toca la tarjeta.
-                            onPointerEnter={() => warmHistoryGroup(entry)}
-                            onPointerDown={() => warmHistoryGroup(entry)}
-                            onFocus={() => warmHistoryGroup(entry)}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              toggleExpandGroup(collapseKey);
-                            }}
-                            className="block"
-                          >
-                            <CardComponent
-                              entry={entry}
-                              busy={false}
-                              index={baseIndex + idx}
-                              totalItems={historyStaggerTotal}
-                              animateWithin={historyEntranceCount}
-                              editMode={editMode}
-                              isMobile={isMobile}
-                              {...extraProps}
-                            />
-                          </div>
-                          <ExpandedGroupView
-                            open={isExpanded}
-                            entry={entry}
-                            onCollapse={() => toggleExpandGroup(collapseKey)}
-                            onRemoveFromHistory={removeFromHistory}
-                            busyId={mutatingId}
-                          />
-                        </div>
-                      );
-                    }
-
-                    // Item normal (sin grupo o grupo de 1)
-                    return (
-                      <CardComponent
-                        key={
-                          getHistoryId(entry) ||
-                          `${getTmdbId(entry)}:${entry?.watched_at}:${idx}`
-                        }
-                        entry={entry}
-                        busy={mutatingId === `del:${getHistoryId(entry)}`}
-                        onRemoveFromHistory={removeFromHistory}
-                        index={baseIndex + idx}
-                        totalItems={historyStaggerTotal}
-                        animateWithin={historyEntranceCount}
-                        editMode={editMode}
-                        isMobile={isMobile}
-                        {...extraProps}
-                      />
-                    );
-                  };
+                  const renderItems = (CardComponent, entry, idx, extraProps) =>
+                    renderHistoryItem(CardComponent, entry, {
+                      index: baseIndex + idx,
+                      collapseKey: `${g.key}:${getTmdbId(entry)}:${idx}`,
+                      ...extraProps,
+                    });
 
                   return (
                     // El grupo (cabecera de día + rejilla) NO se anima como bloque:
@@ -5394,7 +5280,7 @@ export default function HistoryClient() {
             )}
           </motion.div>
 
-          {/* Derecha: Calendario (Solo visible en desktop y cuando no está en vista calendario) */}
+          {/* Derecha: el calendario del mes. La vista de semanas ocupa todo el ancho. */}
           {auth.connected && !showCalendarView && (
             <motion.div
               // Visible solo si la zona mide al menos 64rem (ver globals.css).
@@ -5422,10 +5308,7 @@ export default function HistoryClient() {
                 countsByDay={countsByDay}
                 selectedYmd={selectedDay}
                 onSelectYmd={setSelectedDay}
-                onToggleCalendarView={() =>
-                  setShowCalendarView(!showCalendarView)
-                }
-                showCalendarView={showCalendarView}
+                onToggleCalendarView={toggleCalendarView}
               />
             </motion.div>
           )}
@@ -5433,78 +5316,28 @@ export default function HistoryClient() {
         </div>
       </div>
 
-      {/* Modal de Vista de Calendario.
-          En un PORTAL y por ENCIMA del drawer de la ficha (`z-[9999]`): a
-          `z-[100]` y dentro de la página quedaba detrás del panel lateral y no
-          se veía. `data-detail-modal-layer` evita que usarlo cierre la ficha
-          superpuesta, que se cierra al pulsar fuera de ella. */}
-      {typeof document !== "undefined" &&
-        createPortal(
-      <AnimatePresence>
-        {showCalendarView && (
-          <motion.div
-            data-detail-modal-layer=""
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="fixed inset-0 z-[10000] flex items-center justify-center p-2 lg:p-3 bg-black/90 backdrop-blur-md"
-            onClick={() => setShowCalendarView(false)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 10 }}
-              transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-              className="w-full max-w-[1900px] h-[98vh] flex flex-col bg-[#0a0a0a] rounded-2xl lg:rounded-3xl shadow-2xl overflow-hidden"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex-1 flex flex-col p-3 lg:p-4 min-h-0">
-                <CalendarWithPosters
-                  monthDate={monthDate}
-                  historyItems={filtered}
-                  onPrev={() =>
-                    setMonthDate(
-                      (d) => new Date(d.getFullYear(), d.getMonth() - 1, 1),
-                    )
-                  }
-                  onNext={() =>
-                    setMonthDate(
-                      (d) => new Date(d.getFullYear(), d.getMonth() + 1, 1),
-                    )
-                  }
-                  onClose={() => setShowCalendarView(false)}
-                />
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>,
-          document.body,
-        )}
-
-      {/* Móvil: overlay del calendario de días marcados (solo móvil) */}
-      <AnimatePresence>
-        {mobileCalendarOpen && (
-          <MobileCalendarOverlay
-            open
-            onClose={() => setMobileCalendarOpen(false)}
-            monthDate={monthDate}
-            onPrev={() =>
-              setMonthDate(
-                (d) => new Date(d.getFullYear(), d.getMonth() - 1, 1),
-              )
-            }
-            onNext={() =>
-              setMonthDate(
-                (d) => new Date(d.getFullYear(), d.getMonth() + 1, 1),
-              )
-            }
-            countsByDay={countsByDay}
-            itemsByDay={itemsByDay}
-          />
-        )}
-      </AnimatePresence>
+      {/* El calendario en panel lateral, cuando no está su columna. */}
+      <HistoryCalendarDrawer
+        open={mobileCalendarOpen}
+        onClose={() => setMobileCalendarOpen(false)}
+        monthDate={monthDate}
+        onPrev={() =>
+          setMonthDate(
+            (d) => new Date(d.getFullYear(), d.getMonth() - 1, 1),
+          )
+        }
+        onNext={() =>
+          setMonthDate(
+            (d) => new Date(d.getFullYear(), d.getMonth() + 1, 1),
+          )
+        }
+        countsByDay={countsByDay}
+        itemsByDay={itemsByDay}
+        selectedYmd={selectedDay}
+        visibleWeek={visibleWeek}
+        onSelectYmd={goToDay}
+        onToggleCalendarView={toggleCalendarView}
+      />
 
       {/* Confirmación de cierre de sesión (común a las páginas de usuario). */}
       <LogoutConfirmModal
