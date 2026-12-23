@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Fichas de películas y series: al recargar varias veces ya no aparece el error de hidratación («Hydration failed…»), que obligaba a construir la página de nuevo cuando la nota de Rotten Tomatoes o Metacritic llegaba antes de terminar la carga. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Detalle de listas y colecciones (móvil): la carga ya no enseña la portada vacía mientras llegan los títulos, y los botones de acción entran todos a la vez, con «Tu progreso» ya calculado; antes algunos aparecían después. Una imagen lenta tampoco retiene la portada: a los 2,5 s sale con las que haya, si son al menos la mitad (con dos o tres títulos las espera todas). → [Componentes](docs/frontend/componentes-carpetas.md)
 - The Show Verse Sync (app de Android y extensión): un envío de progreso que falla ya no deja atascados los demás. Antes, si el servidor no podía guardar el primero de la cola, el contador de pendientes crecía y solo se arreglaba desvinculando y volviendo a vincular; ahora los demás salen igual, los reintentos no se espacian durante horas y abrir la app reintenta al momento. → [Sincronización](docs/architecture/streaming-sync.md#un-envío-que-falla-no-bloquea-la-cola)
 - Detalle de listas y colecciones: el recuadro de la descripción aparece siempre. Si la lista no tiene descripción, lo indica; antes quedaba un hueco vacío en su lugar. → [Componentes](docs/frontend/componentes-carpetas.md)

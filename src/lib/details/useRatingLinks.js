@@ -1,7 +1,7 @@
 "use client";
 
-import { startTransition, useEffect, useMemo, useState } from "react";
-import { ratingScoreSourcesFor, ratingScoresUrl } from "./ratingScoresUrl";
+import { startTransition, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { ratingScoreSourcesFor, ratingScoresUrl } from "./ratingScoresUrl.js";
 
 const EMPTY = { rt: null, mc: null, lb: null };
 const cache = new Map();
@@ -61,7 +61,11 @@ export default function useRatingLinks(options) {
 // DetailsClient. Si ya salieron antes (precarga del HTML, RatingScoresPreload;
 // o al tocar el enlace, RatingScoresPrefetch) se reutiliza esa misma petición.
 // Una nota ya leída se toma de la caché de forma síncrona: al volver a abrir
-// la ficha se pinta en el primer render, sin pasar por `pending`.
+// la ficha se pinta en el primer render, sin pasar por `pending`. La excepción
+// es la HIDRATACIÓN: el servidor no tiene ninguna nota, y React puede repetir
+// ese render cuando la petición ya ha terminado. Por eso la caché se lee con
+// `useSyncExternalStore`: al hidratar no hay notas, igual que en el HTML
+// recibido, y las que ya estén entran en el render siguiente.
 const scoreCache = new Map();
 const scorePending = new Map();
 const scoreFailed = new Map();
@@ -95,6 +99,14 @@ function loadScore(url, source) {
   return request;
 }
 
+// Fuentes con la nota ya en caché ("rt,mc"). Es texto para que React lo compare
+// por valor y solo vuelva a renderizar si cambia.
+function cachedSources(urls) {
+  return urls.filter(([, url]) => cachedScore(url)).map(([source]) => source).join(",");
+}
+const subscribeNever = () => () => {};
+const noCachedSources = () => "";
+
 function scoreUrls(type, tmdbId) {
   return ratingScoreSourcesFor(type).map((source) => [source, ratingScoresUrl(type, tmdbId, source)]);
 }
@@ -117,6 +129,7 @@ export function useRatingScores({ type, tmdbId, enabled = true }) {
   if (typeof window !== "undefined") {
     for (const [source, url] of urls) loadScore(url, source).catch(() => {});
   }
+  const cached = useSyncExternalStore(subscribeNever, () => cachedSources(urls), noCachedSources).split(",");
   const [arrived, setArrived] = useState({});
   useEffect(() => {
     let active = true;
@@ -136,7 +149,7 @@ export function useRatingScores({ type, tmdbId, enabled = true }) {
   // Sin título aún (o desactivado): nada sabido, como antes (`ready` falso).
   if (!id) return { ...result, ready: false, settled: { rt: false, mc: false } };
   for (const [source, url] of urls) {
-    const hit = cachedScore(url) || arrived[url];
+    const hit = (cached.includes(source) && cachedScore(url)) || arrived[url];
     result[source] = hit ? hit.value : null;
     result.settled[source] = Boolean(hit);
     if (!hit) result.ready = false;
