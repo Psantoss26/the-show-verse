@@ -16,6 +16,7 @@ import {
   Link2,
 } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function hostLabel(href) {
     try {
@@ -34,16 +35,17 @@ export default function ExternalLinksModal({
     // { wikidataId, imdbId, type, tmdbId }: añade Wikipedia cuando se resuelve.
     wikipedia = null,
 }) {
+  const { t } = useLanguage();
     const portalReady = useClientReady()
     const isPlatformsMode = mode === 'platforms'
     const allLinks = useLinksWithWikipedia(links, isPlatformsMode ? null : wikipedia)
     const items = Array.isArray(allLinks) ? allLinks.filter((x) => x?.href) : []
-    const modalTitle = isPlatformsMode ? 'Plataformas disponibles' : 'Enlaces externos'
-    const modalSubtitle = isPlatformsMode ? 'Dónde ver este título' : 'Fuentes y plataformas'
+    const modalTitle = isPlatformsMode ? t("Plataformas disponibles") : t("Enlaces externos")
+    const modalSubtitle = isPlatformsMode ? t("Dónde ver este título") : t("Fuentes y plataformas")
     const emptyMessage = isPlatformsMode
-        ? 'No hay plataformas disponibles para este título.'
-        : 'No hay enlaces disponibles para este título.'
-    const itemNoun = isPlatformsMode ? 'plataforma' : 'enlace externo'
+        ? t("No hay plataformas disponibles para este título.")
+        : t("No hay enlaces disponibles para este título.")
+    const itemNoun = isPlatformsMode ? t("plataforma") : t("enlace externo")
     const FallbackIcon = isPlatformsMode ? MonitorPlay : ExternalLink
 
     // Bloquea scroll de fondo + cierra con Escape mientras el modal está abierto.
@@ -102,7 +104,7 @@ export default function ExternalLinksModal({
                                 type="button"
                                 onClick={onClose}
                                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
-                                aria-label="Cerrar"
+                                aria-label={t("Cerrar")}
                             >
                                 <X className="h-4 w-4" />
                             </button>
@@ -111,7 +113,7 @@ export default function ExternalLinksModal({
                         <div className="sv-modal-scroll-fade flex-1 overflow-y-auto px-6 pt-2 pb-8 sm:px-8">
                             {loading && (
                                 <p role="status" className="mb-4 text-center text-sm font-medium text-zinc-400">
-                                    {isPlatformsMode ? 'Cargando plataformas disponibles…' : 'Cargando enlaces…'}
+                                    {isPlatformsMode ? t("Cargando plataformas disponibles…") : t("Cargando enlaces…")}
                                 </p>
                             )}
                             {items.length === 0 ? (
@@ -133,7 +135,7 @@ export default function ExternalLinksModal({
                                                 onClick={() => {
                                                     onClose?.()
                                                 }}
-                                                aria-label={`Abrir ${it.label || it.title || itemNoun}`}
+                                                aria-label={t("Abrir {n}", { n: it.label || it.title || itemNoun })}
                                                 className="group/link flex min-h-[4.5rem] w-full items-center gap-3.5 rounded-2xl bg-white/[0.03] p-4 text-left transition duration-300 hover:-translate-y-0.5 hover:bg-white/[0.06] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
                                             >
                                                 <span className="relative grid h-11 w-11 shrink-0 place-items-center overflow-visible">
@@ -156,7 +158,7 @@ export default function ExternalLinksModal({
 
                                                 <span className="min-w-0 flex-1">
                                                     <span className="block text-sm font-black leading-tight text-white">
-                                                        {it.label || it.title || (isPlatformsMode ? 'Plataforma' : 'Enlace')}
+                                                        {it.label || it.title || (isPlatformsMode ? t("Plataforma") : t("Enlace"))}
                                                     </span>
                                                     <span className="mt-1 block truncate text-xs font-semibold text-zinc-400 transition-colors group-hover/link:text-zinc-300">
                                                         {it.detail || hostLabel(it.href)}

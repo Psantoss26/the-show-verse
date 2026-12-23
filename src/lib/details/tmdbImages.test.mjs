@@ -54,3 +54,17 @@ test('pickPosterByLanguage elige por posición entre los del idioma, en el orden
   assert.equal(pickPosterByLanguage(posters, 'fr', 1), null)
   assert.equal(pickPosterByLanguage(null, 'en'), null)
 })
+
+test('el idioma de portadas elegido manda en póster y backdrop', () => {
+    const list = [
+        { file_path: '/en.jpg', iso_639_1: 'en', width: 1920, height: 1080 },
+        { file_path: '/es.jpg', iso_639_1: 'es', width: 1920, height: 1080 },
+        { file_path: '/none.jpg', iso_639_1: null, width: 1920, height: 1080 },
+    ]
+    for (const pick of [pickLadderPoster, pickLadderBackdrop]) {
+        assert.equal(pick(list, { artLanguage: 'es' }).file_path, '/es.jpg')
+        assert.equal(pick(list, { artLanguage: 'en' }).file_path, '/en.jpg')
+        assert.equal(pick(list.slice(1), { artLanguage: 'en' }).file_path, '/none.jpg')
+        assert.equal(pick(list).file_path, '/en.jpg')
+    }
+})

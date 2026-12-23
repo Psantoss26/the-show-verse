@@ -55,6 +55,7 @@ import { getLocalInProgress } from "@/lib/api/progressClient";
 import { createStoryVideo, detectStoryVideoFormat } from "@/lib/share/storyVideo";
 import { LIQUID_GLASS_PANEL, LIQUID_GLASS_MODAL_HEADER } from "@/lib/ui/liquidGlass";
 import styles from "./DetailsShareSheet.module.css";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Espera antes de preguntar por el vídeo: más que la entrada de la hoja.
 const VIDEO_CHECK_DELAY_MS = 600;
@@ -270,12 +271,13 @@ const PREVIEW_FEATHER = {
 
 // Selector Imagen / Vídeo: la misma píldora que las opciones principales.
 function ModeSwitch({ mode, onChange }) {
+  const { t } = useLanguage();
   const options = [
-    { id: "image", label: "Imagen", icon: ImageIcon },
-    { id: "video", label: "Vídeo", icon: Clapperboard },
+    { id: "image", label: t("Imagen"), icon: ImageIcon },
+    { id: "video", label: t("Vídeo"), icon: Clapperboard },
   ];
   return (
-    <div role="radiogroup" aria-label="Formato" className="mx-auto mb-5 grid w-full max-w-[16rem] grid-cols-2 gap-1 rounded-full bg-white/5 p-1 backdrop-blur-xl">
+    <div role="radiogroup" aria-label={t("Formato")} className="mx-auto mb-5 grid w-full max-w-[16rem] grid-cols-2 gap-1 rounded-full bg-white/5 p-1 backdrop-blur-xl">
       {options.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
@@ -307,6 +309,7 @@ export default function DetailsShareSheet({
   getUrl,
   kind = "details",
 }) {
+  const { t } = useLanguage();
   const config = SHARE_KINDS[kind] || SHARE_KINDS.details;
 
   // PREPARACIÓN ASÍNCRONA (listas): el payload que llega de la página se
@@ -604,8 +607,8 @@ export default function DetailsShareSheet({
 
   const isVideo = mode === "video" && !!videoFormat;
   const media = isVideo
-    ? { ready: videoReady, file: video?.file, objectUrl: video?.objectUrl, noun: "vídeo" }
-    : { ready: imageReady, file: image?.file, objectUrl: image?.objectUrl, noun: "imagen" };
+    ? { ready: videoReady, file: video?.file, objectUrl: video?.objectUrl, noun: t("vídeo") }
+    : { ready: imageReady, file: image?.file, objectUrl: image?.objectUrl, noun: t("imagen") };
   const mediaMime = isVideo ? videoFormat.mimeType : "image/jpeg";
   const mediaExtension = isVideo ? videoFormat.extension : "jpg";
 
@@ -625,7 +628,7 @@ export default function DetailsShareSheet({
   const onShareMedia = async () => {
     if (!media.ready) return;
     setMessage("");
-    const failed = `No se pudo compartir ${isVideo ? "el vídeo" : "la imagen"}.`;
+    const failed = isVideo ? t("No se pudo compartir el vídeo.") : t("No se pudo compartir la imagen.");
     if (appCanShareMedia) {
       setBusy("media");
       try {
@@ -650,7 +653,7 @@ export default function DetailsShareSheet({
   const onSave = () => {
     if (!media.ready) return;
     downloadBlob(media.objectUrl, media.file.name);
-    flashDone("save", isVideo ? "Vídeo guardado." : "Imagen guardada.");
+    flashDone("save", isVideo ? t("Vídeo guardado.") : t("Imagen guardada."));
   };
 
   const onCopyImage = async () => {
@@ -659,9 +662,9 @@ export default function DetailsShareSheet({
       // La conversión va DENTRO del ClipboardItem (una promesa): así la
       // escritura sigue ligada al clic aunque tarde un momento.
       await navigator.clipboard.write([new window.ClipboardItem({ "image/png": toPng(image.blob) })]);
-      flashDone("copyImage", "Imagen copiada al portapapeles.");
+      flashDone("copyImage", t("Imagen copiada al portapapeles."));
     } catch {
-      setMessage("No se pudo copiar la imagen.");
+      setMessage(t("No se pudo copiar la imagen."));
     }
   };
 
@@ -670,9 +673,9 @@ export default function DetailsShareSheet({
     if (!href) return;
     try {
       await navigator.clipboard.writeText(href);
-      flashDone("copyLink", "Enlace copiado.");
+      flashDone("copyLink", t("Enlace copiado."));
     } catch {
-      setMessage("No se pudo copiar el enlace.");
+      setMessage(t("No se pudo copiar el enlace."));
     }
   };
 
@@ -686,7 +689,7 @@ export default function DetailsShareSheet({
     try {
       await navigator.share({ title, text, url: href });
     } catch (error) {
-      if (error?.name !== "AbortError") setMessage("No se pudo compartir el enlace.");
+      if (error?.name !== "AbortError") setMessage(t("No se pudo compartir el enlace."));
     }
   };
 
@@ -736,7 +739,7 @@ export default function DetailsShareSheet({
                 id={titleId}
                 className="bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-xl font-black text-transparent"
               >
-                Compartir
+                {t("Compartir")}
               </h2>
               <p className="mt-1 truncate text-xs font-medium uppercase tracking-wide text-zinc-500">
                 {title}
@@ -748,7 +751,7 @@ export default function DetailsShareSheet({
             type="button"
             onClick={onClose}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
           >
             <X className="h-5 w-5" />
           </button>
@@ -777,19 +780,19 @@ export default function DetailsShareSheet({
                   loop
                   muted
                   playsInline
-                  aria-label={`Vídeo para compartir de ${title}`}
+                  aria-label={t("Vídeo para compartir de {title}", { title })}
                 />
               ) : videoStatus === "error" ? (
                 <div className="flex h-full flex-col items-center justify-center gap-4 rounded-[1.5rem] bg-white/[0.03] p-6 text-center">
                   <AlertCircle className="h-7 w-7 text-white/40" aria-hidden="true" />
-                  <p className="text-sm font-bold text-white/70">No se pudo crear el vídeo.</p>
+                  <p className="text-sm font-bold text-white/70">{t("No se pudo crear el vídeo.")}</p>
                   <button
                     type="button"
                     onClick={() => setVideoAttempt((value) => value + 1)}
                     className="inline-flex h-11 items-center gap-2 rounded-full bg-white/5 px-5 text-xs font-extrabold uppercase tracking-wide text-white/80 backdrop-blur-xl transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
                   >
                     <RotateCw className="h-4 w-4" aria-hidden="true" />
-                    Reintentar
+                    {t("Reintentar")}
                   </button>
                 </div>
               ) : (
@@ -810,7 +813,7 @@ export default function DetailsShareSheet({
                   )}
                   <Clapperboard className="relative h-7 w-7 text-yellow-300" aria-hidden="true" />
                   <p className="relative text-[10px] font-bold uppercase tracking-widest text-white/70">
-                    Creando vídeo… {progressPct}%
+                    {t("Creando vídeo…")}{" "}{progressPct}%
                   </p>
                   <div
                     className="relative h-1.5 w-full max-w-[12rem] overflow-hidden rounded-full bg-black/35 backdrop-blur-md"
@@ -818,7 +821,7 @@ export default function DetailsShareSheet({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={progressPct}
-                    aria-label="Progreso del vídeo"
+                    aria-label={t("Progreso del vídeo")}
                   >
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-yellow-200/80 via-yellow-100 to-white shadow-[0_0_14px_rgba(250,204,21,0.45)] transition-[width] duration-200 ease-out"
@@ -831,7 +834,7 @@ export default function DetailsShareSheet({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={image.objectUrl}
-                alt={`Imagen para compartir de ${title}`}
+                alt={t("Imagen para compartir de {title}", { title })}
                 className="h-full w-full rounded-[1.5rem] object-cover"
                 style={PREVIEW_FEATHER}
                 draggable="false"
@@ -839,14 +842,14 @@ export default function DetailsShareSheet({
             ) : status === "error" ? (
               <div className="flex h-full flex-col items-center justify-center gap-4 rounded-[1.5rem] bg-white/[0.03] p-6 text-center">
                 <AlertCircle className="h-7 w-7 text-white/40" aria-hidden="true" />
-                <p className="text-sm font-bold text-white/70">No se pudo preparar la imagen.</p>
+                <p className="text-sm font-bold text-white/70">{t("No se pudo preparar la imagen.")}</p>
                 <button
                   type="button"
                   onClick={() => setAttempt((value) => value + 1)}
                   className="inline-flex h-11 items-center gap-2 rounded-full bg-white/5 px-5 text-xs font-extrabold uppercase tracking-wide text-white/80 backdrop-blur-xl transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
                 >
                   <RotateCw className="h-4 w-4" aria-hidden="true" />
-                  Reintentar
+                  {t("Reintentar")}
                 </button>
               </div>
             ) : (
@@ -860,7 +863,7 @@ export default function DetailsShareSheet({
                   aria-hidden="true"
                 />
                 <Loader2 className="h-6 w-6 animate-spin text-yellow-300" aria-hidden="true" />
-                <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">Preparando imagen…</p>
+                <p className="text-[10px] font-bold uppercase tracking-widest text-white/40">{t("Preparando imagen…")}</p>
               </div>
             )}
           </div>
@@ -872,7 +875,7 @@ export default function DetailsShareSheet({
             {showShareMedia && (
               <ShareOption
                 icon={isVideo ? Clapperboard : ImageIcon}
-                label={isVideo ? "Compartir vídeo" : "Compartir imagen"}
+                label={isVideo ? t("Compartir vídeo") : t("Compartir imagen")}
                 onClick={onShareMedia}
                 primary={primaryAction === "share"}
                 disabled={!media.ready}
@@ -882,7 +885,7 @@ export default function DetailsShareSheet({
             {showCopyImage && (
               <ShareOption
                 icon={Copy}
-                label="Copiar imagen"
+                label={t("Copiar imagen")}
                 onClick={onCopyImage}
                 primary={primaryAction === "copy"}
                 disabled={!imageReady}
@@ -892,7 +895,7 @@ export default function DetailsShareSheet({
             {showSave && (
               <ShareOption
                 icon={Download}
-                label={isVideo ? "Guardar vídeo" : "Guardar imagen"}
+                label={isVideo ? t("Guardar vídeo") : t("Guardar imagen")}
                 onClick={onSave}
                 primary={primaryAction === "save"}
                 disabled={!media.ready}
@@ -901,12 +904,12 @@ export default function DetailsShareSheet({
             )}
             <ShareOption
               icon={Link2}
-              label="Copiar enlace"
+              label={t("Copiar enlace")}
               onClick={onCopyLink}
               done={done === "copyLink"}
             />
             {showShareLink && (
-              <ShareOption icon={Share2} label="Enviar enlace" onClick={onShareLink} />
+              <ShareOption icon={Share2} label={t("Enviar enlace")} onClick={onShareLink} />
             )}
           </div>
           <p className="mt-3 min-h-4 text-center text-xs font-semibold text-white/50" aria-live="polite">

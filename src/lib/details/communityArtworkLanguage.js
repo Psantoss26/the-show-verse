@@ -1,0 +1,24 @@
+import { normalizeImageLanguage } from "../tmdb/imageLanguageLadder.js";
+
+// Imágenes que llevan texto y la lista de TMDb donde se mira su idioma. El
+// fondo y la portada móvil van sin texto: su voto vale en cualquier idioma.
+const LIST_BY_KIND = { poster: "posters", cardBackdrop: "backdrops", backdrop: "backdrops", logo: "logos" };
+
+/**
+ * Imágenes más votadas que se pueden usar por defecto con el idioma de portadas
+ * elegido: el voto no guarda idioma, así que se busca en las listas de TMDb. Sin
+ * idioma elegido (`null`) devuelve los votos tal cual.
+ */
+export function communityArtworkInLanguage(votes, images, artLanguage) {
+  if (!votes || !artLanguage) return votes;
+  return Object.fromEntries(
+    Object.entries(votes).filter(([kind, path]) => {
+      const list = LIST_BY_KIND[kind];
+      if (!list) return true;
+      // `some`: la imagen principal también está en la galería, sin su idioma.
+      return (images?.[list] || []).some(
+        (item) => item?.file_path === path && normalizeImageLanguage(item.iso_639_1) === artLanguage,
+      );
+    }),
+  );
+}

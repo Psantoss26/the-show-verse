@@ -24,6 +24,7 @@ import {
   SHEET_PANEL_FRAMES,
   SHEET_SCRIM_FRAMES,
 } from "@/lib/ui/sectionSheetMotion";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Quien monta y desmonta los paneles (DetailsSectionSheets, ActorSectionSheets)
 // los deja montados mientras salen: `closing` cierra el panel aunque su vista
@@ -135,6 +136,7 @@ export default function SectionSheet({
   accent = "yellow",
   children,
 }) {
+  const { t } = useLanguage();
   const tone = SHEET_ACCENTS[accent] || SHEET_ACCENTS.yellow;
   const titleId = useId();
   const portalReady = useClientReady();
@@ -276,7 +278,7 @@ export default function SectionSheet({
               onClick={close}
               disabled={closeDisabled}
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${tone.focus} disabled:opacity-50`}
-              aria-label="Cerrar"
+              aria-label={t("Cerrar")}
             >
               <X className="h-5 w-5" />
             </button>
@@ -348,8 +350,8 @@ export default function SectionSheet({
                 type="search"
                 value={search.value}
                 onChange={(event) => search.onChange(event.target.value)}
-                placeholder={search.placeholder || "Buscar…"}
-                aria-label={search.placeholder || "Buscar"}
+                placeholder={search.placeholder || t("Buscar…")}
+                aria-label={search.placeholder || t("Buscar")}
                 className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none"
               />
             </label>

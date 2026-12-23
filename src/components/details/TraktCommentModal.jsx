@@ -16,9 +16,10 @@ import {
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import useModalGuard from "@/hooks/useModalGuard";
 import ListToggleConfirmModal from "@/components/details/ListToggleConfirmModal";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
-const formatCommentDate = (value) =>
-  new Date(value).toLocaleDateString("es-ES", {
+const formatCommentDate = (value, { tmdb }) =>
+  new Date(value).toLocaleDateString(tmdb, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -39,6 +40,8 @@ export default function TraktCommentModal({
   title,
   myComments = [],
 }) {
+  const language = useLanguage();
+  const { t } = language;
   const [commentText, setCommentText] = useState("");
   const [isSpoiler, setIsSpoiler] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -129,7 +132,7 @@ export default function TraktCommentModal({
       setCommentText("");
       setIsSpoiler(false);
     } catch (err) {
-      setError(err?.message || "Error al enviar el comentario");
+      setError(err?.message || t("Error al enviar el comentario"));
     } finally {
       setSubmitting(false);
     }
@@ -176,7 +179,7 @@ export default function TraktCommentModal({
         await onDelete({ commentId });
       }
     } catch (err) {
-      setError(err?.message || "Error al eliminar el comentario");
+      setError(err?.message || t("Error al eliminar el comentario"));
     } finally {
       setDeletingCommentId(null);
     }
@@ -184,14 +187,14 @@ export default function TraktCommentModal({
 
   const headerTitle =
     mode === "edit"
-      ? "Editar comentario"
+      ? t("Editar comentario")
       : mode === "read"
         ? sortedComments.length > 1
-          ? "Tus comentarios"
-          : "Tu comentario"
+          ? t("Tus comentarios")
+          : t("Tu comentario")
         : hasComments
-            ? "Nuevo comentario"
-            : "Escribir comentario";
+            ? t("Nuevo comentario")
+            : t("Escribir comentario");
 
   const iconButtonBase =
     "rounded-full p-2 text-white/45 transition disabled:pointer-events-none";
@@ -206,8 +209,8 @@ export default function TraktCommentModal({
         type="button"
         onClick={() => handleStartEdit(comment)}
         className={`${iconButtonBase} hover:bg-white/10 hover:text-white`}
-        aria-label="Editar"
-        title="Editar comentario"
+        aria-label={t("Editar")}
+        title={t("Editar comentario")}
       >
         <Pencil className="w-4 h-4" />
       </button>
@@ -216,8 +219,8 @@ export default function TraktCommentModal({
         onClick={() => setConfirmDeleteId(comment.id)}
         disabled={deletingCommentId === comment.id}
         className={`${iconButtonBase} hover:bg-red-500/15 hover:text-red-300`}
-        aria-label="Eliminar"
-        title="Eliminar comentario"
+        aria-label={t("Eliminar")}
+        title={t("Eliminar comentario")}
       >
         {deletingCommentId === comment.id ? (
           <Loader2 className="w-4 h-4 animate-spin" />
@@ -230,7 +233,7 @@ export default function TraktCommentModal({
 
   const spoilerBadge = (
     <span className="text-[10px] px-2 py-0.5 rounded-full font-bold bg-rose-500/20 border border-rose-500/30 text-rose-400 uppercase tracking-wider">
-      Spoiler
+      {t("Spoiler")}
     </span>
   );
 
@@ -243,7 +246,7 @@ export default function TraktCommentModal({
           setCommentText(e.target.value);
           if (error) setError("");
         }}
-        placeholder="Escribe tu comentario aquí..."
+        placeholder={t("Escribe tu comentario aquí...")}
         className={`w-full rounded-2xl bg-black/30 p-3.5 sm:p-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50 resize-none transition ${
           mode === "compose" && !hasComments
             ? "min-h-[160px] sm:min-h-[240px]"
@@ -269,7 +272,7 @@ export default function TraktCommentModal({
               isSpoiler ? "bg-rose-500 scale-125" : "bg-zinc-500"
             }`}
           />
-          <span>Contiene spoilers</span>
+          <span>{t("Contiene spoilers")}</span>
         </button>
 
         {/* Submit / Cancel buttons */}
@@ -282,7 +285,7 @@ export default function TraktCommentModal({
               disabled={submitting}
               className="rounded-xl bg-white/5 hover:bg-white/10 px-3.5 py-2 sm:px-4 sm:py-2.5 text-[11px] sm:text-xs font-bold text-zinc-300 transition cursor-pointer"
             >
-              Cancelar
+              {t("Cancelar")}
             </button>
           )}
 
@@ -294,7 +297,7 @@ export default function TraktCommentModal({
             className="rounded-xl bg-orange-500 hover:bg-orange-600 disabled:bg-zinc-800 disabled:text-zinc-500 px-4 py-2 sm:px-6 sm:py-2.5 text-[11px] sm:text-xs font-bold text-white transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer disabled:cursor-not-allowed shadow-[0_0_20px_-5px_rgba(249,115,22,0.3)]"
           >
             {submitting && <Loader2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 animate-spin text-white" />}
-            <span>{editingCommentId ? "Guardar" : "Publicar"}</span>
+            <span>{editingCommentId ? t("Guardar") : t("Publicar")}</span>
           </button>
         </div>
       </div>
@@ -312,7 +315,7 @@ export default function TraktCommentModal({
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Calendar className="w-3.5 h-3.5 text-orange-300/70" />
           <span className="text-xs text-zinc-300 font-bold">
-            {formatCommentDate(comment.created_at)}
+            {formatCommentDate(comment.created_at, language)}
           </span>
           {comment.spoiler && spoilerBadge}
         </div>
@@ -359,7 +362,7 @@ export default function TraktCommentModal({
             type="button"
             onClick={onClose}
             className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition shadow-sm cursor-pointer"
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
           >
             <X className="w-4 h-4 sm:w-5 sm:h-5" />
           </button>
@@ -399,7 +402,7 @@ export default function TraktCommentModal({
                 className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white/5 px-4 py-3 text-xs sm:text-sm font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                Escribir otro comentario
+                {t("Escribir otro comentario")}
               </button>
             )}
           </div>

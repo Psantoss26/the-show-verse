@@ -35,8 +35,8 @@ test("cada pestaña de comentarios consulta y muestra su propia página", () => 
 });
 
 test("los comentarios ofrecen navegación anterior y siguiente accesible", () => {
-  assert.match(clientSource, /aria-label="Paginación de comentarios"/);
-  assert.match(clientSource, /Página \{tComments\.page\} de \{tComments\.pageCount\}/);
+  assert.match(clientSource, /aria-label=\{t\("Paginación de comentarios"\)\}/);
+  assert.match(clientSource, /\{t\("Página"\)\}\{" "\}\{tComments\.page\}\{" "\}\{t\("de"\)\}\{" "\}\{tComments\.pageCount\}/);
   assert.match(clientSource, /selectCommentsPage\(tComments\.page - 1\)/);
   assert.match(clientSource, /selectCommentsPage\(tComments\.page \+ 1\)/);
   // Los filtros (CommentFilterBar) controlan la lista paginada.

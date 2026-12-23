@@ -3,6 +3,7 @@
 // src/components/social/ReviewQuote.jsx
 import { useLayoutEffect, useRef, useState } from "react";
 import { Eye, EyeOff, ThumbsUp } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Reseña dentro de una fila de actividad (modal Actividad de la ficha, Social y
 // Actividad del perfil): cita con filete naranja (no otra tarjeta dentro de la
@@ -35,6 +36,7 @@ const SIZES = {
 const CLAMP = { 2: "line-clamp-2", 3: "line-clamp-3", 4: "line-clamp-4" };
 
 export default function ReviewQuote({ review, className = "mt-3", size = "sm", lines = 4 }) {
+  const { t } = useLanguage();
   const sz = SIZES[size] || SIZES.sm;
   const actionClass = REVIEW_ACTION_CLASS.replace("text-[11px]", sz.action);
   const [revealed, setRevealed] = useState(!review.spoiler);
@@ -54,7 +56,7 @@ export default function ReviewQuote({ review, className = "mt-3", size = "sm", l
 
   return (
     <figure className={`${className} border-l-2 border-orange-400/60 ${sz.gap}`}>
-      <figcaption className="sr-only">Reseña</figcaption>
+      <figcaption className="sr-only">{t("Reseña")}</figcaption>
       <blockquote>
         <p
           ref={textRef}
@@ -68,13 +70,13 @@ export default function ReviewQuote({ review, className = "mt-3", size = "sm", l
         <div className={`${sz.footer} flex items-center gap-3`}>
           {!revealed ? (
             <button type="button" onClick={() => setRevealed(true)} className={`${actionClass} text-zinc-200`}>
-              <Eye aria-hidden="true" className="h-3.5 w-3.5" /> Contiene spoilers · Mostrar
+              <Eye aria-hidden="true" className="h-3.5 w-3.5" />{" "}{t("Contiene spoilers · Mostrar")}
             </button>
           ) : (
             <>
               {clamped || expanded ? (
                 <button type="button" onClick={() => setExpanded((v) => !v)} className={actionClass} aria-expanded={expanded}>
-                  {expanded ? "Ver menos" : "Leer más"}
+                  {expanded ? t("Ver menos") : t("Leer más")}
                 </button>
               ) : null}
               {review.spoiler ? (
@@ -86,7 +88,7 @@ export default function ReviewQuote({ review, className = "mt-3", size = "sm", l
                   }}
                   className={actionClass}
                 >
-                  <EyeOff aria-hidden="true" className="h-3.5 w-3.5" /> Ocultar spoiler
+                  <EyeOff aria-hidden="true" className="h-3.5 w-3.5" />{" "}{t("Ocultar spoiler")}
                 </button>
               ) : null}
             </>
@@ -95,7 +97,7 @@ export default function ReviewQuote({ review, className = "mt-3", size = "sm", l
             <span className={`ml-auto inline-flex shrink-0 items-center gap-1 ${sz.action} font-bold text-zinc-500`}>
               <ThumbsUp aria-hidden="true" strokeWidth={2.5} className="h-3 w-3" />
               {review.likes}
-              <span className="sr-only"> me gusta</span>
+              <span className="sr-only">{" "}{t("me gusta")}</span>
             </span>
           ) : null}
         </div>

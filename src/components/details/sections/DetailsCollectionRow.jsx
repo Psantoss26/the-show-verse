@@ -20,6 +20,7 @@ import TitleRowCard, {
   TITLE_ROW_IMAGE_CLASS,
   TITLE_ROW_IMAGE_HOVER_CLASS,
 } from "./TitleRowCard";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function DetailsCollectionRow({
   loading,
@@ -32,13 +33,14 @@ export default function DetailsCollectionRow({
   onPrefetchImdbRating,
   onOpen,
 }) {
+  const { t } = useLanguage();
   return (
     <section className="mb-10 group/section">
-      <SectionTitle title="Colección" icon={Layers} onOpen={onOpen} />
+      <SectionTitle title={t("Colección")} icon={Layers} onOpen={onOpen} />
 
       {loading ? (
         <div className="mt-3 sm:mt-4 text-sm text-zinc-400">
-          Cargando colección…
+          {t("Cargando colección…")}
         </div>
       ) : items?.length ? (
         <DetailsArrowCarousel {...DETAILS_ROW_CAROUSEL_PROPS} className="pb-8">
@@ -88,7 +90,7 @@ export default function DetailsCollectionRow({
         </DetailsArrowCarousel>
       ) : (
         <div className="mt-3 sm:mt-4 text-sm text-zinc-400">
-          No hay datos de colección.
+          {t("No hay datos de colección.")}
         </div>
       )}
     </section>

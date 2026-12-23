@@ -1700,6 +1700,7 @@ function ProfileSettingsClient() {
     updateProfile,
     loadingPreferences,
     preferencesReady,
+    savePreferencesPatch,
     authenticated,
     hydrated,
     user,
@@ -1735,6 +1736,21 @@ function ProfileSettingsClient() {
       throw err;
     } finally {
       setProfileSaving(false);
+    }
+  };
+
+  const saveLanguage = async (patch) => {
+    setSaving(true);
+    setError("");
+    setSaved(false);
+    try {
+      await savePreferencesPatch(patch);
+      setSaved(true);
+      window.setTimeout(() => setSaved(false), 1800);
+    } catch (err) {
+      setError(err?.message || "No se pudo cambiar el idioma.");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -2529,6 +2545,33 @@ function ProfileSettingsClient() {
                   className="space-y-6"
                 >
                   <div className="flex flex-col gap-4">
+                    {/* Piloto de idioma (LANGUAGE_PILOT_USER_IDS en el backend).
+                        Al guardar, la página se recarga en el idioma nuevo. */}
+                    {preferences.languageChoice && (
+                      <>
+                        <SegmentedField
+                          label={t("settings_language", "Idioma")}
+                          value={String(preferences.language || "").startsWith("en") ? "en-US" : "es-ES"}
+                          disabled={saving}
+                          options={[
+                            { value: "es-ES", label: "Español" },
+                            { value: "en-US", label: "English" },
+                          ]}
+                          onChange={(language) => saveLanguage({ language })}
+                        />
+                        <SegmentedField
+                          label={t("settings_art_language", "Idioma de las portadas")}
+                          value={preferences.uiSettings.artLanguage ?? "auto"}
+                          disabled={saving}
+                          options={[
+                            { value: "auto", label: t("settings_art_language_auto", "El de la web") },
+                            { value: "es", label: "Español" },
+                            { value: "en", label: "English" },
+                          ]}
+                          onChange={(artLanguage) => saveLanguage({ uiSettings: { artLanguage } })}
+                        />
+                      </>
+                    )}
                     <SegmentedField
                       label={t("settings_def_view", "Vista por defecto")}
                       value={preferences.defaultView}

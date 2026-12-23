@@ -23,6 +23,8 @@ const DEPARTMENTS = [
   ["Crew", "Equipo"],
 ];
 const DEPARTMENT_LABELS = new Map(DEPARTMENTS);
+/** Títulos de los grupos: se pintan con t(), así que cada uno va en language/en.js. */
+export const CREW_DEPARTMENT_LABELS = DEPARTMENTS.map(([, label]) => label);
 const DEPARTMENT_ORDER = new Map(DEPARTMENTS.map(([key], index) => [key, index]));
 
 const JOBS = {
@@ -100,8 +102,9 @@ function jobRank(person) {
   return Math.min(...person.jobs.map((job) => KEY_JOB_RANK.get(job.job) ?? KEY_JOBS.length));
 }
 
-/** Trabajo de TMDb en español (o tal cual si no se conoce). */
-export function crewRoleLabel(job) {
+/** Trabajo de TMDb en español (o tal cual si no se conoce); en inglés, el de TMDb. */
+export function crewRoleLabel(job, lang = "es") {
+  if (lang === "en") return job || "";
   return JOBS[job] || job || "";
 }
 

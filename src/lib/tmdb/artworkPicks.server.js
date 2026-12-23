@@ -1,5 +1,6 @@
 import "server-only";
 
+import { languageCacheKey } from "@/lib/language/contentLanguage";
 import { pickListArtwork, pickSeasonArtwork } from "@/lib/tmdb/artworkPicks";
 
 // Elección de arte en el SERVIDOR (póster/fondo con la escalera de idioma): la
@@ -50,14 +51,14 @@ function fetchTitle(mediaType, id) {
   return promise;
 }
 
-async function fetchPicks(key) {
+async function fetchPicks(key, artLanguage) {
   const [kind, id, season] = key.split(":");
   if (kind === "season") {
     const [show, images] = await Promise.all([
       fetchTitle("tv", id),
       fetchTmdbJson(`https://api.themoviedb.org/3/tv/${id}/season/${season}/images?api_key=${TMDB_KEY}`),
     ]);
-    return pickSeasonArtwork(images, { originalLanguage: show?.original_language });
+    return pickSeasonArtwork(images, { originalLanguage: show?.original_language, artLanguage });
   }
   const [details, images] = await Promise.all([
     fetchTitle(kind, id),
@@ -65,6 +66,7 @@ async function fetchPicks(key) {
   ]);
   return pickListArtwork(images, {
     originalLanguage: details?.original_language,
+    artLanguage,
   });
 }
 
@@ -97,7 +99,10 @@ function rememberPicks(key, picks) {
 }
 
 // `null` = no se pudo consultar (distinto de «consultado, sin póster»).
-export function resolveArtworkPicks(key) {
+// `language` es el de la petición (readRequestLanguage): cada idioma de
+// portadas recuerda sus propias elecciones.
+export function resolveArtworkPicks(titleKey, { art = null } = {}) {
+  const key = languageCacheKey(titleKey, { lang: "art", art });
   const remembered = readRememberedPicks(key);
   if (remembered !== undefined) return Promise.resolve(remembered);
   const pending = picksInFlight.get(key);
@@ -105,7 +110,7 @@ export function resolveArtworkPicks(key) {
 
   const promise = (async () => {
     try {
-      const picks = await fetchPicks(key);
+      const picks = await fetchPicks(titleKey, art);
       if (picks) rememberPicks(key, picks);
       return picks;
     } catch {

@@ -110,6 +110,7 @@ test("sanitizer clamps and trims untrusted input", () => {
 
 test("formats dates and runtimes in Spanish", () => {
   assert.equal(formatStoryDate("2024-03-12T21:00:00.000Z"), "12 de marzo de 2024");
+  assert.equal(formatStoryDate("2024-03-12T21:00:00.000Z", "en-US"), "March 12, 2024");
   assert.equal(formatRuntime(129), "2 h 9 min");
   assert.equal(formatRuntime(120), "2 h");
   assert.equal(formatRuntime(45), "45 min");

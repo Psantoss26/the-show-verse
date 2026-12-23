@@ -7,6 +7,8 @@ import { fetchTitleRecommendations } from "@/lib/details/titleRecommendations.se
 import { getShareData, shareMetadata } from "@/lib/share/shareMeta";
 import { fetchCommunityArtwork } from "@/lib/community/server";
 import { fetchSeasonPosterSeeds } from "@/lib/details/seasonPosterSeeds.server";
+import { LanguageProvider } from "@/lib/language/LanguageProvider";
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
 export const revalidate = 600;
 
 // Las recomendaciones van aparte (`fetchTitleRecommendations`, en paralelo):
@@ -20,7 +22,8 @@ export async function generateMetadata({ params }) {
   if (!id) return { title: "Detalles" };
 
   // Título + vista previa al compartir (Open Graph). Ver lib/share/shareMeta.js.
-  const share = await getShareData({ kind: "tv", id }).catch(() => null);
+  const { tmdb: language } = await readRequestLanguage();
+  const share = await getShareData({ kind: "tv", id, language }).catch(() => null);
   return shareMetadata(share, "Detalles");
 }
 
@@ -40,13 +43,17 @@ export default async function TvDetailsPage({ params }) {
   // imagen por defecto del título y la portada tiene que nacer ya con ellas.
   // Recomendaciones y pósters de temporadas no se esperan: van como promesas
   // (ver details/[type]/[id]/page.jsx).
-  const recommendationsPromise = fetchTitleRecommendations("tv", id)
+  const language = await readRequestLanguage();
+  const messages = await loadMessages(language.lang);
+  const recommendationsPromise = fetchTitleRecommendations("tv", id, language)
     .then((result) => (Array.isArray(result?.results) ? result.results : []))
     .catch(() => []);
   const [data, communityArtwork] = await Promise.all([
     getDetails("tv", id, {
       appendToResponse: DETAILS_APPEND_TO_RESPONSE,
-      language: "es-ES",
+      language: language.tmdb,
+      // Solo con idioma elegido: sin sinopsis en él, la del otro.
+      overviewFallback: language.art ? (language.lang === "en" ? "es-ES" : "en-US") : null,
       include_video_language: "en,es,null",
       throwOnUnavailable: true,
     }),
@@ -59,14 +66,14 @@ export default async function TvDetailsPage({ params }) {
 
   // Pósters de «Temporadas» ya elegidos, con presupuesto corto (ver
   // seasonPosterSeeds.server.js); llegan como promesa, la ficha no los espera.
-  const seasonPosterSeedsPromise = fetchSeasonPosterSeeds("tv", data).catch(() => null);
+  const seasonPosterSeedsPromise = fetchSeasonPosterSeeds("tv", data, { language }).catch(() => null);
 
   const initialCastData = Array.isArray(data?.credits?.cast)
     ? data.credits.cast
     : [];
 
   return (
-    <>
+    <LanguageProvider {...language} messages={messages}>
       {/* Va antes que la ficha: el navegador empieza a bajar la portada móvil
           mientras todavía está leyendo el HTML, sin esperar a hidratar. */}
       <MobilePosterPreload data={data} communityArtwork={communityArtwork} />
@@ -81,6 +88,6 @@ export default async function TvDetailsPage({ params }) {
         initialCommunityArtwork={communityArtwork}
         seasonPosterSeedsPromise={seasonPosterSeedsPromise}
       />
-    </>
+    </LanguageProvider>
   );
 }

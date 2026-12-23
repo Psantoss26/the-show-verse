@@ -347,7 +347,7 @@ test("el teléfono lleva los enlaces a su botón de la fila y los quita de la ba
   for (const source of [modal, details]) {
     // La fila ya no es <ScoreboardPillRow>: va en <TilesLayoutFlip>, que anima
     // el paso de 3 a 4 botones cuando aparece Actividad.
-    assert.match(source, /<TilesLayoutFlip(?:(?!<\/TilesLayoutFlip>)[\s\S])*?label="Plataformas"(?:(?!<\/TilesLayoutFlip>)[\s\S])*?label="Actividad"(?:(?!<\/TilesLayoutFlip>)[\s\S])*?label="Enlaces"(?:(?!<\/TilesLayoutFlip>)[\s\S])*?<ActionShareButton\s+variant="pill"\s+iconOnly/);
+    assert.match(source, /<TilesLayoutFlip(?:(?!<\/TilesLayoutFlip>)[\s\S])*?label=(?:"Plataformas"|\{t\("Plataformas"\)\})(?:(?!<\/TilesLayoutFlip>)[\s\S])*?label=(?:"Actividad"|\{t\("Actividad"\)\})(?:(?!<\/TilesLayoutFlip>)[\s\S])*?label=(?:"Enlaces"|\{t\("Enlaces"\)\})(?:(?!<\/TilesLayoutFlip>)[\s\S])*?<ActionShareButton\s+variant="pill"\s+iconOnly/);
     assert.doesNotMatch(source, /FollowingActivityStrip/);
     assert.match(source, /<FollowingActivityModal/);
   }

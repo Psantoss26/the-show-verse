@@ -1,6 +1,7 @@
 "use client";
 
 import { Heart } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Píldoras de recuento de una lista: cristal líquido teñido
 // SIN bordes marcados (ni anillo ni reflejo `inset 0 1px`, que dibujan un filo):
@@ -24,15 +25,16 @@ function GlassCountPillText({ children }) {
 // /lists (cabecera de la vista de filas y pie de la rejilla) y en la sección
 // Listas de la ficha (DetailsClient y PhoneDetailsSections).
 export default function ListCountPills({ itemCount, likes }) {
+  const { t } = useLanguage();
   const likeCount = Number(likes) || 0;
   return (
     <>
       <GlassCountPill tone="purple">
         <span className="h-1.5 w-1.5 rounded-full bg-purple-400 shadow-[0_0_6px_rgba(192,132,252,0.9)]" />
-        <GlassCountPillText>{Number(itemCount) || 0} items</GlassCountPillText>
+        <GlassCountPillText>{Number(itemCount) || 0}{" "}{t("items")}</GlassCountPillText>
       </GlassCountPill>
       {likeCount > 0 && (
-        <GlassCountPill tone="red" title={`${likeCount} me gusta`}>
+        <GlassCountPill tone="red" title={t("{likeCount} me gusta", { likeCount })}>
           {/* El corazón de lucide tiene el dibujo medio píxel por debajo
               del centro de su caja. */}
           <Heart aria-hidden="true" className="h-3 w-3 -translate-y-[0.5px] fill-current" />

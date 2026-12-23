@@ -8,6 +8,8 @@ import { getShareData, shareMetadata } from "@/lib/share/shareMeta";
 import { fetchCommunitySummary } from "@/lib/community/server";
 import { fetchSeasonPosterSeeds } from "@/lib/details/seasonPosterSeeds.server";
 import { readEmbeddedDetailsSeed } from "@/lib/navigation/embeddedDetails";
+import { LanguageProvider } from "@/lib/language/LanguageProvider";
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
 export const revalidate = 600;
 
 // Las recomendaciones van aparte (`fetchTitleRecommendations`, en paralelo):
@@ -38,7 +40,8 @@ export async function generateMetadata({ params }) {
 
   // Título + vista previa al compartir (Open Graph): backdrop con idioma y datos
   // básicos. Ver lib/share/shareMeta.js.
-  const share = await getShareData({ kind: type, id }).catch(() => null);
+  const { tmdb: language } = await readRequestLanguage();
+  const share = await getShareData({ kind: type, id, language }).catch(() => null);
   return shareMetadata(share, "Detalles");
 }
 
@@ -71,9 +74,11 @@ export default async function DetailsPage({ params, searchParams, embedded = fal
   // (medido en producción: 0,65–1,4 s habituales) y mientras tanto el móvil
   // enseñaba `details/loading.jsx` (pantalla negra). Van como promesa a
   // DetailsPageLoader, que las aplica al llegar; la ficha se pinta antes.
+  const language = await readRequestLanguage();
+  const messages = await loadMessages(language.lang);
   const recommendationsPromise = embedded
     ? null
-    : fetchTitleRecommendations(type, id)
+    : fetchTitleRecommendations(type, id, language)
         .then((result) => (Array.isArray(result?.results) ? result.results : []))
         .catch(() => []);
   const [data, community] = await Promise.all([
@@ -81,7 +86,9 @@ export default async function DetailsPage({ params, searchParams, embedded = fal
       appendToResponse: embedded
         ? DETAILS_APPEND_TO_RESPONSE_EMBEDDED
         : DETAILS_APPEND_TO_RESPONSE,
-      language: "es-ES",
+      language: language.tmdb,
+      // Solo con idioma elegido: sin sinopsis en él, la del otro.
+      overviewFallback: language.art ? (language.lang === "en" ? "es-ES" : "en-US") : null,
       include_video_language: "en,es,null",
       throwOnUnavailable: true,
     }),
@@ -97,14 +104,14 @@ export default async function DetailsPage({ params, searchParams, embedded = fal
   // un presupuesto corto. Tampoco se esperan (iban DETRÁS de `getDetails`,
   // hasta 350 ms más): llegan como promesa antes de que la sección se vea.
   // Ver seasonPosterSeeds.server.js.
-  const seasonPosterSeedsPromise = fetchSeasonPosterSeeds(type, data).catch(() => null);
+  const seasonPosterSeedsPromise = fetchSeasonPosterSeeds(type, data, { language }).catch(() => null);
 
   const initialCastData = Array.isArray(data?.credits?.cast)
     ? data.credits.cast
     : [];
 
   return (
-    <>
+    <LanguageProvider {...language} messages={messages}>
       {/* Va antes que la ficha: el navegador empieza a bajar la portada móvil
           mientras todavía está leyendo el HTML, sin esperar a hidratar. */}
       <MobilePosterPreload data={data} communityArtwork={community?.artwork} />
@@ -123,6 +130,6 @@ export default async function DetailsPage({ params, searchParams, embedded = fal
         initialTraktStatus={initialTraktStatus}
         seasonPosterSeedsPromise={seasonPosterSeedsPromise}
       />
-    </>
+    </LanguageProvider>
   );
 }

@@ -27,6 +27,7 @@ import {
   ListVideo,
   MessageSquare,
 } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Limita el nuevo acabado a las acciones de ficha. Así todas sus variantes
 // (DetailsClient, DetailModal, héroes y filas responsive) comparten el mismo
@@ -246,6 +247,7 @@ export default function DetailActionsRow({
   onComments,
 
 }) {
+  const { t } = useLanguage();
   const serverOnline = useServerOnline();
   const storedEpisodeRatingsOpen = useStoreValue(episodeRatingsOpenStore, false);
   const episodeRatingsExpanded = episodeRatingsOpenStore
@@ -300,10 +302,10 @@ export default function DetailActionsRow({
   const ambient = soundtrackAmbient?.available ? soundtrackAmbient : null;
   const soundtrackIcon = ambient?.playing ? <SoundWaves playing /> : <Music2 className={MUSIC_ICON_OPTICAL_CLASS} />;
   const soundtrackTitle = !soundtrackAvailable
-    ? "Sin soundtrack"
+    ? t("Sin soundtrack")
     : ambient?.playing
-      ? "Soundtrack sonando · Abrir el reproductor"
-      : "Reproducir soundtrack";
+      ? t("Soundtrack sonando · Abrir el reproductor")
+      : t("Reproducir soundtrack");
 
   // --- Píldora adaptable (ver `compactLabelWhenTight`).
   const hasLabelButton = Boolean(play || trailerLabel);
@@ -405,7 +407,7 @@ export default function DetailActionsRow({
       activeColor="yellow"
       groupId="details-actions"
       className="!bg-white !text-black !w-full !h-auto aspect-square"
-      title="Valoración de episodios"
+      title={t("Valoración de episodios")}
     >
       <BarChart3 className={CHART_ICON_OPTICAL_CLASS} />
     </LiquidButton>
@@ -449,7 +451,7 @@ export default function DetailActionsRow({
       activeColor="red"
       groupId="details-actions"
       className="!w-full !h-auto aspect-square"
-      title={favorite ? "Quitar de favoritos" : "Añadir a favoritos"}
+      title={favorite ? t("Quitar de favoritos") : t("Añadir a favoritos")}
     >
       {favoriteLoading ? (
         <Loader2 className="animate-spin" />
@@ -469,7 +471,7 @@ export default function DetailActionsRow({
       activeColor="blue"
       groupId="details-actions"
       className="!w-full !h-auto aspect-square"
-      title={watchlist ? "Quitar de pendientes" : "Añadir a pendientes"}
+      title={watchlist ? t("Quitar de pendientes") : t("Añadir a pendientes")}
     >
       {watchlistLoading ? (
         <Loader2 className="animate-spin" />
@@ -489,7 +491,7 @@ export default function DetailActionsRow({
       activeColor="purple"
       groupId="details-actions"
       className="!w-full !h-auto aspect-square"
-      title={listActive ? "Gestionar en listas" : "Añadir a lista"}
+      title={listActive ? t("Gestionar en listas") : t("Añadir a lista")}
     >
       {listBusy ? <Loader2 className="animate-spin" /> : <ListVideo className={LIST_ICON_OPTICAL_CLASS} />}
     </LiquidButton>
@@ -502,7 +504,7 @@ export default function DetailActionsRow({
       activeColor="orange"
       groupId="details-actions"
       className="!w-full !h-auto aspect-square"
-      title="Ver reseñas de la comunidad"
+      title={t("Ver reseñas de la comunidad")}
     >
       <MessageSquare className={MESSAGE_ICON_OPTICAL_CLASS} />
     </LiquidButton>
@@ -547,8 +549,8 @@ export default function DetailActionsRow({
               }`}
               title={
                 mediaExpanded
-                  ? "Cerrar opciones multimedia"
-                  : "Opciones multimedia (Tráiler y Soundtrack)"
+                  ? t("Cerrar opciones multimedia")
+                  : t("Opciones multimedia (Tráiler y Soundtrack)")
               }
               aria-expanded={mediaExpanded}
             >
@@ -602,10 +604,10 @@ export default function DetailActionsRow({
                 }`}
                 title={
                   trailerPlaying
-                    ? "Ocultar tráiler"
+                    ? t("Ocultar tráiler")
                     : trailerAvailable
-                      ? "Ver Tráiler"
-                      : "Sin Tráiler"
+                      ? t("Ver Tráiler")
+                      : t("Sin Tráiler")
                 }
               >
                 {trailerPlaying ? (
@@ -714,7 +716,7 @@ export default function DetailActionsRow({
                   }`
                 : "shrink-0 !bg-white !text-black"
             }
-            title={play.title || play.label || "Reproducir"}
+            title={play.title || play.label || t("Reproducir")}
           >
             <Play
               className={`fill-current ${
@@ -781,10 +783,10 @@ export default function DetailActionsRow({
               .join(" ")}
             title={
               trailerPlaying
-                ? "Ocultar tráiler"
+                ? t("Ocultar tráiler")
                 : trailerAvailable
-                  ? "Ver Tráiler"
-                  : "Sin Tráiler"
+                  ? t("Ver Tráiler")
+                  : t("Sin Tráiler")
             }
           >
             {/* Icono + texto = UN grupo flex centrado (gap, sin márgenes sueltos).
@@ -823,7 +825,7 @@ export default function DetailActionsRow({
                     className={`[grid-area:1/1] ${trailerPlaying ? "" : "invisible"}`}
                     aria-hidden={!trailerPlaying || undefined}
                   >
-                    Ocultar
+                    {t("Ocultar")}
                   </span>
                 </span>
               )}
@@ -856,8 +858,8 @@ export default function DetailActionsRow({
             activeColor="yellow"
             groupId="details-actions"
             className="!bg-white !text-black"
-            title="Valoración de episodios"
-            aria-label="Abrir valoración de episodios"
+            title={t("Valoración de episodios")}
+            aria-label={t("Abrir valoración de episodios")}
             aria-haspopup="dialog"
             aria-expanded={episodeRatingsExpanded}
           >
@@ -911,17 +913,17 @@ export default function DetailActionsRow({
             groupId="details-actions"
             title={
               favoriteLoading
-                ? "Cargando estado de favoritos..."
+                ? t("Cargando estado de favoritos...")
                 : favorite
-                  ? "Quitar de favoritos"
-                  : "Añadir a favoritos"
+                  ? t("Quitar de favoritos")
+                  : t("Añadir a favoritos")
             }
             aria-label={
               favoriteLoading
-                ? "Cargando estado de favoritos"
+                ? t("Cargando estado de favoritos")
                 : favorite
-                  ? "Quitar de favoritos"
-                  : "Añadir a favoritos"
+                  ? t("Quitar de favoritos")
+                  : t("Añadir a favoritos")
             }
           >
             {favoriteLoading ? (
@@ -944,17 +946,17 @@ export default function DetailActionsRow({
             groupId="details-actions"
             title={
               watchlistLoading
-                ? "Cargando estado de pendientes..."
+                ? t("Cargando estado de pendientes...")
                 : watchlist
-                  ? "Quitar de lista de pendientes"
-                  : "Añadir a lista de pendientes"
+                  ? t("Quitar de lista de pendientes")
+                  : t("Añadir a lista de pendientes")
             }
             aria-label={
               watchlistLoading
-                ? "Cargando estado de pendientes"
+                ? t("Cargando estado de pendientes")
                 : watchlist
-                  ? "Quitar de lista de pendientes"
-                  : "Añadir a lista de pendientes"
+                  ? t("Quitar de lista de pendientes")
+                  : t("Añadir a lista de pendientes")
             }
           >
             {watchlistLoading ? (
@@ -977,12 +979,12 @@ export default function DetailActionsRow({
             groupId="details-actions"
             title={
               listBusy
-                ? "Comprobando listas..."
+                ? t("Comprobando listas...")
                 : listActive
-                  ? "Gestionar en listas"
-                  : "Añadir a lista"
+                  ? t("Gestionar en listas")
+                  : t("Añadir a lista")
             }
-            aria-label="Añadir o gestionar en listas de reproducción"
+            aria-label={t("Añadir o gestionar en listas de reproducción")}
           >
             {listBusy ? <Loader2 className="animate-spin" /> : <ListVideo className={LIST_ICON_OPTICAL_CLASS} />}
           </LiquidButton>
@@ -997,10 +999,10 @@ export default function DetailActionsRow({
             groupId="details-actions"
             title={
               commentsActive
-                ? "Ver reseñas de la comunidad (tienes reseñas)"
-                : "Ver reseñas de la comunidad"
+                ? t("Ver reseñas de la comunidad (tienes reseñas)")
+                : t("Ver reseñas de la comunidad")
             }
-            aria-label="Ver reseñas de la comunidad"
+            aria-label={t("Ver reseñas de la comunidad")}
           >
             <MessageSquare className={MESSAGE_ICON_OPTICAL_CLASS} />
           </LiquidButton>

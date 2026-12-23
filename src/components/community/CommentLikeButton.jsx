@@ -11,6 +11,7 @@
 import { useServerOnline } from "@/context/ServerStatusContext";
 import { useState } from "react";
 import { ThumbsUp } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function CommentLikeButton({
   commentId,
@@ -21,6 +22,7 @@ export default function CommentLikeButton({
   canLike = false,
   className = "",
 }) {
+  const { t } = useLanguage();
   const online = useServerOnline();
   const [state, setState] = useState({ liked: Boolean(liked), likes: Number(likes) || 0 });
   const [pending, setPending] = useState(false);
@@ -70,7 +72,7 @@ export default function CommentLikeButton({
       onClick={toggle}
       disabled={pending || !online}
       aria-pressed={active}
-      aria-label={active ? "Quitar me gusta" : "Me gusta"}
+      aria-label={active ? t("Quitar me gusta") : t("Me gusta")}
       className={`flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 disabled:opacity-60 ${
         active
           ? "bg-emerald-400/15 text-emerald-300"

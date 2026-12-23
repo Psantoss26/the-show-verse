@@ -1,5 +1,6 @@
 "use client";
 
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { pickLadderPoster } from "@/lib/details/tmdbImages";
 import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 import { peekListArtwork, requestListArtwork } from "@/lib/tmdb/artworkBatch";
@@ -64,7 +65,7 @@ export async function resolveEnglishPosterPath(item, { priority } = {}) {
     const images = await fetchTmdbImages(mediaType, tmdbId, { priority, originalLanguage });
     // `null` = no se pudo consultar: sin póster ahora, pero sin recordarlo.
     if (!images) return null;
-    const posterPath = pickLadderPoster(images.posters, { originalLanguage })?.file_path || null;
+    const posterPath = pickLadderPoster(images.posters, { originalLanguage, artLanguage: readClientLanguage().art })?.file_path || null;
     englishPosterCache.set(key, posterPath);
     return posterPath;
   } catch {

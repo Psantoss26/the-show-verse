@@ -1,14 +1,16 @@
 // src/lib/details/awardsText.js
 
+import { SPANISH } from "../language/spanish.js";
+
 function toNumber(value) {
   const parsed = Number(String(value || "").replace(/[^\d]/g, ""));
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-function compactCount(value, singular, plural = `${singular}s`) {
+function compactCount(value, singular, plural, t) {
   const number = toNumber(value);
   if (!number) return null;
-  return `${number} ${number === 1 ? singular : plural}`;
+  return `${number} ${t(number === 1 ? singular : plural)}`;
 }
 
 function awardNameLabel(name = "") {
@@ -24,7 +26,15 @@ function awardNameLabel(name = "") {
   return "premio";
 }
 
-export function formatDashboardAwards(rawAwards) {
+// "4 Oscar" en español, "4 Oscars" en inglés.
+function namedAwards(count, label, { lang, t }) {
+  if (label === "premio") return t(count > 1 ? "premios" : "premio");
+  const name = t(label);
+  return lang === "en" && count > 1 ? `${name}s` : name;
+}
+
+export function formatDashboardAwards(rawAwards, language = SPANISH) {
+  const { t } = language;
   const raw = String(rawAwards || "").trim();
   if (!raw || /^(awards:\s*)?n\/a$/i.test(raw)) return null;
 
@@ -49,39 +59,42 @@ export function formatDashboardAwards(rawAwards) {
     const count = toNumber(wonSpecial[1]);
     const label = awardNameLabel(wonSpecial[2]);
     if (count) {
-      parts.push(
-        `${count} ${label}${label === "premio" && count > 1 ? "s" : ""}`,
-      );
+      parts.push(`${count} ${namedAwards(count, label, language)}`);
     }
   } else if (nominatedSpecial) {
     const count = toNumber(nominatedSpecial[1]);
     const label = awardNameLabel(nominatedSpecial[2]);
     if (count) {
       parts.push(
-        `${count} ${count === 1 ? "nominación" : "nominaciones"} ${label}${label === "premio" && count > 1 ? "s" : ""}`,
+        t(count === 1 ? "{count} nominación {label}" : "{count} nominaciones {label}", {
+          count,
+          // En inglés el nombre va delante y en singular: "2 Oscar nominations".
+          label: language.lang === "en" ? t(label) : namedAwards(count, label, language),
+        }),
       );
     }
   }
 
   if (totals) {
-    const wins = compactCount(totals[1], "premio");
+    const wins = compactCount(totals[1], "premio", "premios", t);
     const nominations = compactCount(
       totals[2],
       "nominación",
       "nominaciones",
+      t,
     );
     if (wins) parts.push(wins);
     if (nominations) parts.push(nominations);
   } else {
-    const wins = winsOnly ? compactCount(winsOnly[1], "premio") : null;
+    const wins = winsOnly ? compactCount(winsOnly[1], "premio", "premios", t) : null;
     const nominations = nominationsOnly
-      ? compactCount(nominationsOnly[1], "nominación", "nominaciones")
+      ? compactCount(nominationsOnly[1], "nominación", "nominaciones", t)
       : null;
     if (wins) parts.push(wins);
     if (nominations) parts.push(nominations);
   }
 
-  if (!parts.length) return "Reconocida en premios";
+  if (!parts.length) return t("Reconocida en premios");
 
   return parts.slice(0, 3).join(" · ");
 }

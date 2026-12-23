@@ -1,7 +1,7 @@
 ---
 tags: [area/features, area/frontend, type/referencia]
 ---
-# Ajustes: importación, exportación y cuenta
+# Ajustes: importación, exportación, idioma y cuenta
 
 Importar y exportar datos, borrar datos y eliminar la cuenta (`/profile/settings`).
 
@@ -18,6 +18,17 @@ Forma parte de [[paginas-de-usuario]].
 | `DataExportPanel` | Exporta favoritos, pendientes y puntuaciones a CSV, JSON o el formato del importador de Letterboxd. En Android la descarga la hace el nativo. |
 | The Show Verse Sync (Conexiones) | Una sola tarjeta para la sincronización de streaming, presentada según la plataforma. En la web (navegador o PWA) es la extensión del navegador: logo de The Show Verse Sync, estado «Conectada» o «Sin conectar», chip «Extensión» con la versión instalada si se detecta, «Conectar» / «Desconectar» (`/api/netflix/connect`), las plataformas compatibles y el enlace a «Detecciones del navegador». En la app Android (`useSyncStatus().inApp`) es la sincronización integrada en la app: mismo nombre y logo, chip «Integrada en la app» con la versión del APK y `AndroidSyncPanel` debajo (filas de estado de vinculación y permisos y, después, las acciones como filas a todo el ancho con icono, título, explicación y flecha —el mismo diseño que «Detecciones del navegador»—: «Detecciones de este móvil» y «Pausar/Reanudar sincronización» solo con el móvil vinculado, «Panel de sincronización» siempre; pausar no lleva flecha y, pausada, su icono va en ámbar); ahí no sale la extensión. La tarjeta de la web lleva `sv-web-only` (`globals.css`), que la oculta con `html[data-android-app]` desde el primer pintado, antes de hidratar. «Conectar» abre `ExtensionConnectModal` (armazón `SettingsGlassModal`, logo de The Show Verse en la cabecera): espera a que se instale la extensión desde la Chrome Web Store y sigue sola (sin `NEXT_PUBLIC_NETFLIX_EXTENSION_ID`/`_URL` configurados, como mientras no esté publicada, pide añadirla a este navegador y ofrece «Recargar página»; la extensión 3.6 o posterior mete su puente `content-showverse.js` en las pestañas de The Show Verse ya abiertas al instalarse o actualizarse, así que la espera la detecta sin recargar), enseña los pasos de la vinculación (sin botón de cerrar mientras dura) o el error con «Reintentar». |
 | `AndroidSyncPanel` | Dentro de la app Android: vinculación (`pairDevice`, o `pairSyncApp` si la sincronización la lleva la app aparte de Sync), permisos y estado. |
+
+## Idioma (piloto)
+
+Dos selectores, «Idioma» (español o inglés) e «Idioma de las portadas» («El de la web», español o inglés). Solo los ven las cuentas cuyo id está en `LANGUAGE_PILOT_USER_IDS` (`backend.env`, ids separados por comas; vacío = nadie).
+
+- **Dónde se guarda:** `user_preferences.language` y `uiSettings.artLanguage`. El backend añade `languageChoice: true` a las preferencias de esas cuentas (`backend/src/lib/languagePilot.js`).
+- **Cómo llega a la página:** las cookies `showverse_lang` y `showverse_art_lang` se ponen a partir de las preferencias y se borran al cerrar sesión o perder el permiso. Sin cookies todo queda como siempre, también el orden de las portadas.
+- **Al cambiarlo:** se guarda, se borran las copias locales con textos o portadas (`src/lib/language/languageStorage.js`; incluye la preparación sin conexión, que hay que repetir) y se recarga la página.
+- **Orden de las portadas:** en español, español → inglés → original → sin texto; en inglés, inglés → original → sin texto → español. La elegida a mano se respeta siempre, y la más votada solo cuenta si está en el idioma elegido.
+
+Qué páginas están traducidas y sus límites: [[ficha]].
 
 ## Cuenta
 

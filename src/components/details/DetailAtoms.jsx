@@ -9,6 +9,7 @@ import {
   LIQUID_GLASS_SURFACE_CARD,
 } from "@/lib/ui/liquidGlass";
 import { useSlidingSectionIndicator } from "@/components/ui/useSlidingSectionIndicator";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // TARJETA DE METADATO (Título original, Estreno, Duración, Género…). Es la
 // pieza más repetida de la ficha: las filas de Detalles y Producción, las de
@@ -36,6 +37,7 @@ export function VisualMetaCard({
   isLoading = false,
   className = "",
 }) {
+  const { t } = useLanguage();
   // Sin valor NO se pinta la tarjeta, ni siquiera cargando. Antes `isLoading`
   // dibujaba el cristal vacío con una barra pulsando dentro, y al recargar la
   // ficha se veía la fila de tarjetas como cajas vacías. Es preferible que
@@ -74,7 +76,7 @@ export function VisualMetaCard({
         </span>
         {isLoading ? (
           <span
-            aria-label={`Cargando ${label.toLowerCase()}`}
+            aria-label={t("Cargando {n}", { n: label.toLowerCase() })}
             className="mt-1 block h-3.5 w-20 animate-pulse rounded-full bg-white/15"
           />
         ) : (

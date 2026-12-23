@@ -2,6 +2,9 @@
 import { NextResponse } from "next/server";
 import { getPlexAccessToken, getActivePlexServer } from "@/lib/plex/auth";
 import { getUserPlexToken } from "@/lib/plex/userAuth";
+import { findPlexItem } from "@/lib/plex/findByTitle";
+import { getDetails } from "@/lib/api/tmdb";
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { buildPlexWatchUrl } from "@/lib/streaming/plexLinks";
 
 export const runtime = "nodejs";
@@ -168,7 +171,7 @@ export async function GET(request) {
       }
     }
 
-    function pickBestMatch(data) {
+    function pickBestMatch(data, wantedTitle) {
       if (!data?.MediaContainer?.Metadata) return null;
 
       let bestMatch = null;
@@ -178,7 +181,7 @@ export async function GET(request) {
         if (itemType !== type) continue;
 
         const itemTitle = item.title?.toLowerCase();
-        const searchTitle = title.toLowerCase();
+        const searchTitle = wantedTitle.toLowerCase();
         if (itemTitle !== searchTitle && !itemTitle?.includes(searchTitle)) {
           continue;
         }
@@ -201,29 +204,35 @@ export async function GET(request) {
       return bestMatch;
     }
 
-    let matchedItem = null;
-    const searchUrl = `${activePlexUrl}/search?query=${encodeURIComponent(
-      title,
-    )}&X-Plex-Token=${plexToken}`;
+    async function searchPlex(wantedTitle) {
+      const searchUrl = `${activePlexUrl}/search?query=${encodeURIComponent(
+        wantedTitle,
+      )}&X-Plex-Token=${plexToken}`;
 
-    try {
-      const response = await fetchWithTimeout(searchUrl, {
-        headers: { Accept: "application/json" },
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        const candidate = pickBestMatch(data);
-        if (candidate) {
-          matchedItem = candidate;
-        }
-      } else {
+      try {
+        const response = await fetchWithTimeout(searchUrl, {
+          headers: { Accept: "application/json" },
+        });
+        if (response.ok) return pickBestMatch(await response.json(), wantedTitle);
         console.warn(`[Plex] Search failed on ${activePlexUrl}: ${response.status}`);
+      } catch (error) {
+        const msg = error instanceof Error ? error.message : String(error);
+        console.warn(`[Plex] Search error on ${activePlexUrl}: ${msg}`);
       }
-    } catch (error) {
-      const msg = error instanceof Error ? error.message : String(error);
-      console.warn(`[Plex] Search error on ${activePlexUrl}: ${msg}`);
+      return null;
     }
+
+    const { lang } = await readRequestLanguage();
+    const matchedItem = await findPlexItem({
+      title,
+      lang,
+      search: searchPlex,
+      spanishTitle: async () => {
+        if (!tmdbId) return null;
+        const details = await getDetails(type, tmdbId, { language: "es-ES" });
+        return details?.title || details?.name || null;
+      },
+    });
 
     if (!matchedItem) {
       return NextResponse.json({

@@ -22,6 +22,8 @@ import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from "lucide-rea
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import useModalGuard from "@/hooks/useModalGuard";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { SPANISH } from "@/lib/language/spanish";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -67,10 +69,10 @@ function buildMonthGrid(year, month, weekStartsOn = 1) {
   return days;
 }
 
-function formatHuman(ymd, hour, minute, withTime) {
+function formatHuman(ymd, hour, minute, withTime, { t, tmdb }) {
   const d = ymdToDate(ymd);
-  if (!d) return "Sin fecha";
-  const date = d.toLocaleDateString("es-ES", {
+  if (!d) return t("Sin fecha");
+  const date = d.toLocaleDateString(tmdb, {
     weekday: "short",
     day: "2-digit",
     month: "short",
@@ -80,11 +82,11 @@ function formatHuman(ymd, hour, minute, withTime) {
 }
 
 // Etiqueta corta para el botón que abre el selector.
-export function formatPickerValue(value, { withTime = false } = {}) {
+export function formatPickerValue(value, { withTime = false } = {}, { tmdb } = SPANISH) {
   const parsed = parseValue(value);
   if (!parsed) return "";
   const d = ymdToDate(parsed.ymd);
-  const date = d.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+  const date = d.toLocaleDateString(tmdb, { day: "numeric", month: "short", year: "numeric" });
   return withTime && parsed.hour != null
     ? `${date} · ${pad2(parsed.hour)}:${pad2(parsed.minute ?? 0)}`
     : date;
@@ -95,6 +97,7 @@ const ROUND_BUTTON =
 
 // Hora o minutos: flechas arriba/abajo (con vuelta) y el número editable.
 function TimeUnit({ label, value, max, onChange }) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState(null);
   const step = (delta) => onChange((value + delta + max + 1) % (max + 1));
   const commit = () => {
@@ -105,7 +108,7 @@ function TimeUnit({ label, value, max, onChange }) {
   };
   return (
     <div className="flex flex-col items-center gap-1">
-      <button type="button" onClick={() => step(1)} className={`${ROUND_BUTTON} h-8 w-8`} aria-label={`Subir ${label}`}>
+      <button type="button" onClick={() => step(1)} className={`${ROUND_BUTTON} h-8 w-8`} aria-label={t("Subir {label}", { label })}>
         <ChevronUp className="h-4 w-4" />
       </button>
       <input
@@ -130,7 +133,7 @@ function TimeUnit({ label, value, max, onChange }) {
         }}
         className="h-12 w-16 rounded-2xl bg-white/[0.06] text-center font-mono text-xl font-bold tabular-nums text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.06)] outline-none transition focus:bg-white/[0.10] focus:ring-2 focus:ring-emerald-300/50"
       />
-      <button type="button" onClick={() => step(-1)} className={`${ROUND_BUTTON} h-8 w-8`} aria-label={`Bajar ${label}`}>
+      <button type="button" onClick={() => step(-1)} className={`${ROUND_BUTTON} h-8 w-8`} aria-label={t("Bajar {label}", { label })}>
         <ChevronDown className="h-4 w-4" />
       </button>
     </div>
@@ -145,6 +148,8 @@ export default function CalendarPickerModal({
   title = "Selecciona fecha",
   withTime = false,
 }) {
+  const language = useLanguage();
+  const { t, lang, tmdb } = language;
   const [monthDate, setMonthDate] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [draft, setDraft] = useState(() => parseValue(value) || nowParts());
 
@@ -168,10 +173,10 @@ export default function CalendarPickerModal({
   const year = monthDate.getFullYear();
   const month = monthDate.getMonth();
   const days = buildMonthGrid(year, month, 1);
-  const monthLabel = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" }).format(monthDate);
+  const monthLabel = new Intl.DateTimeFormat(tmdb, { month: "long", year: "numeric" }).format(monthDate);
   const selected = withTime ? draft.ymd : parseValue(value)?.ymd || null;
   const today = todayYmd();
-  const dow = ["L", "M", "X", "J", "V", "S", "D"];
+  const dow = lang === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["L", "M", "X", "J", "V", "S", "D"];
 
   const emit = (parts) => {
     onSelect?.(withTime ? `${parts.ymd}T${pad2(parts.hour)}:${pad2(parts.minute)}` : parts.ymd);
@@ -208,10 +213,10 @@ export default function CalendarPickerModal({
           <div>
             <div className="text-sm font-black uppercase tracking-wide text-white drop-shadow-md">{title}</div>
             <div className="mt-1 font-mono text-xs font-semibold text-emerald-200">
-              {selected ? formatHuman(selected, draft.hour, draft.minute, withTime) : "Sin fecha"}
+              {selected ? formatHuman(selected, draft.hour, draft.minute, withTime, language) : t("Sin fecha")}
             </div>
           </div>
-          <button type="button" onClick={onClose} className={`${ROUND_BUTTON} h-11 w-11 bg-white/5`} aria-label="Cerrar">
+          <button type="button" onClick={onClose} className={`${ROUND_BUTTON} h-11 w-11 bg-white/5`} aria-label={t("Cerrar")}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -222,7 +227,7 @@ export default function CalendarPickerModal({
             type="button"
             onClick={() => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
             className={`${ROUND_BUTTON} h-10 w-10`}
-            aria-label="Mes anterior"
+            aria-label={t("Mes anterior")}
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -233,7 +238,7 @@ export default function CalendarPickerModal({
             type="button"
             onClick={() => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
             className={`${ROUND_BUTTON} h-10 w-10`}
-            aria-label="Mes siguiente"
+            aria-label={t("Mes siguiente")}
           >
             <ChevronRight className="h-5 w-5" />
           </button>
@@ -260,7 +265,7 @@ export default function CalendarPickerModal({
                   type="button"
                   onClick={() => pickDay(key)}
                   aria-pressed={isSel}
-                  aria-label={d.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}
+                  aria-label={d.toLocaleDateString(tmdb, { day: "numeric", month: "long", year: "numeric" })}
                   className={`
                     relative z-0 flex aspect-square items-center justify-center rounded-xl text-sm font-medium transition-all duration-200
                     ${!inMonth ? "text-white/20 opacity-50" : "text-white/70 hover:bg-white/[0.10] hover:text-white"}
@@ -278,17 +283,17 @@ export default function CalendarPickerModal({
 
           {withTime && (
             <div className="mt-5 flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-              <div className="text-[11px] font-black uppercase tracking-wider text-zinc-400">Hora</div>
+              <div className="text-[11px] font-black uppercase tracking-wider text-zinc-400">{t("Hora")}</div>
               <div className="flex items-center gap-2">
                 <TimeUnit
-                  label="Hora"
+                  label={t("Hora")}
                   value={draft.hour}
                   max={23}
                   onChange={(hour) => setDraft((current) => ({ ...current, hour }))}
                 />
                 <span className="pb-0.5 font-mono text-xl font-bold text-white/50">:</span>
                 <TimeUnit
-                  label="Minutos"
+                  label={t("Minutos")}
                   value={draft.minute}
                   max={59}
                   onChange={(minute) => setDraft((current) => ({ ...current, minute }))}
@@ -303,7 +308,7 @@ export default function CalendarPickerModal({
               onClick={() => (withTime ? setDraft(nowParts()) : emit({ ymd: todayYmd() }))}
               className="flex-1 rounded-2xl bg-white/[0.08] bg-gradient-to-b from-white/[0.16] to-white/[0.04] py-3 text-xs font-bold uppercase tracking-wide text-white/90 shadow-sm backdrop-blur-xl transition hover:bg-white/[0.14] hover:text-white active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
             >
-              {withTime ? "Ahora" : "Seleccionar Hoy"}
+              {withTime ? t("Ahora") : t("Seleccionar Hoy")}
             </button>
             {withTime && (
               <button
@@ -311,7 +316,7 @@ export default function CalendarPickerModal({
                 onClick={() => emit(draft)}
                 className="flex-1 rounded-2xl bg-emerald-500 py-3 text-xs font-black uppercase tracking-wide text-black shadow-[0_0_18px_rgba(52,211,153,0.28)] transition hover:bg-emerald-400 active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
               >
-                Aplicar
+                {t("Aplicar")}
               </button>
             )}
           </div>

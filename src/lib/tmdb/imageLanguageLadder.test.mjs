@@ -68,3 +68,14 @@ test("la copia del backend aplica exactamente la misma escalera", () => {
   }
   assert.equal(backendLadder.tmdbImageLanguages("ko"), tmdbImageLanguages("ko"));
 });
+
+test("con idioma de portadas elegido cambia el orden, igual en el backend", () => {
+  const list = [img("/ko", "ko"), img("/none", null), img("/es", "es"), img("/en", "en")];
+  const order = (ladder, artLanguage) =>
+    ladder.imageLanguageTiers(list, { originalLanguage: "ko", artLanguage }).map((tier) => tier[0]?.file_path);
+  for (const ladder of [{ imageLanguageTiers }, backendLadder]) {
+    assert.deepEqual(order(ladder, "es"), ["/es", "/en", "/ko", "/none"]);
+    assert.deepEqual(order(ladder, "en"), ["/en", "/ko", "/none", "/es"]);
+    assert.deepEqual(order(ladder, null), ["/en", "/es", "/ko", "/none"]);
+  }
+});

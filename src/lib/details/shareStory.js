@@ -396,17 +396,12 @@ export function storySceneIds(card, story) {
 
 // ---------------------------------------------------------------- formatos
 
-const dateFormatter = new Intl.DateTimeFormat("es-ES", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
-
-export function formatStoryDate(iso) {
+export function formatStoryDate(iso, locale = "es-ES") {
   if (!iso) return "";
   const time = Date.parse(iso);
-  return Number.isFinite(time) ? dateFormatter.format(new Date(time)) : "";
+  return Number.isFinite(time)
+    ? new Date(time).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+    : "";
 }
 
 export function formatRuntime(minutes) {

@@ -16,6 +16,7 @@
 // la fila, p. ej. el botón de filtros) solo los usa la ficha del actor.
 
 import { ChevronRight } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Clases completas por acento (Tailwind solo genera las que ve escritas).
 const ACCENTS = {
@@ -48,6 +49,7 @@ export default function SectionTitle({
   subtitle = null,
   right = null,
 }) {
+  const { t } = useLanguage();
   const tone = ACCENTS[accent] || ACCENTS.yellow;
   const heading = (
     <h2 className="text-2xl sm:text-[28px] font-black tracking-tight text-white drop-shadow-md shrink-0 min-w-0">
@@ -56,7 +58,7 @@ export default function SectionTitle({
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
-          aria-label={`${title}: ver todo`}
+          aria-label={t("{title}: ver todo", { title })}
           className={`group/section-title flex items-center rounded-lg text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 ${tone.focus}`}
         >
           <span className="truncate">{title}</span>

@@ -224,7 +224,9 @@ import {
   buildTraktStateFromHistory,
 } from "@/lib/details/traktStatus";
 import { getSeasonNumber, toRatingNumber } from "@/lib/details/seasonNumbers";
-import { pickDefaultHeroLogo } from "@/lib/details/heroLogo";
+import { heroLogoLanguages, pickDefaultHeroLogo } from "@/lib/details/heroLogo";
+import { communityArtworkInLanguage } from "@/lib/details/communityArtworkLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import { artworkCardImage } from "@/lib/details/artworkCardImage";
 import { useExternalScores } from "@/components/details/hooks/useExternalScores";
 import { useEpisodeRatings } from "@/components/details/hooks/useEpisodeRatings";
@@ -385,6 +387,8 @@ export default function DetailsClient({
   initialCommunityArtwork = null,
 }) {
   useOfflineTitle(type, id, data);
+  const language = useLanguage();
+  const { t, art: artLanguage } = language;
   const recommendations = usePersonalOrder(publicRecommendations, type);
   // Al VOLVER a esta ficha (atrás/adelante) se recupera el estado con el que se
   // dejó y no se repiten sus cargas ni sus animaciones de entrada: ver
@@ -657,14 +661,6 @@ export default function DetailsClient({
       unsubscribe();
     };
   }, [endpointType, id]);
-  const communityArtworkFor = (kind) =>
-    remoteArtworkChecked ? communityArtwork?.[kind] || null : null;
-  const communityPosterPath = communityArtworkFor("poster");
-  const communityMobilePosterPath = communityArtworkFor("mobilePoster");
-  const communityPreviewBackdropPath = communityArtworkFor("backdrop");
-  const communityCardBackdropPath = communityArtworkFor("cardBackdrop");
-  const communityBackgroundPath = communityArtworkFor("background");
-  const communityLogoPath = communityArtworkFor("logo");
 
   // -- Estados de carga progresiva del poster --
   // Se usan para mostrar primero una version de baja calidad y luego la alta
@@ -929,6 +925,30 @@ export default function DetailsClient({
   // igual que DetailModal. Best-effort; si no hay logo, cae al título de texto.
   const [heroLogoPath, setHeroLogoPath] = useState(() => restoredValue(backSnapshot, "heroLogoPath", null));
   const [titleLogos, setTitleLogos] = useState(() => restoredValue(backSnapshot, "titleLogos", []));
+
+  // Con idioma de portadas elegido, la más votada solo vale si está en él. Se
+  // mira en todas las listas ya cargadas: `imagesState` llega más tarde.
+  const votedArtwork = useMemo(
+    () =>
+      communityArtworkInLanguage(
+        communityArtwork,
+        {
+          posters: [...(data?.images?.posters || []), ...(imagesState?.posters || [])],
+          backdrops: [...(data?.images?.backdrops || []), ...(imagesState?.backdrops || [])],
+          logos: [...(data?.images?.logos || []), ...titleLogos],
+        },
+        artLanguage,
+      ),
+    [communityArtwork, data?.images, imagesState?.posters, imagesState?.backdrops, titleLogos, artLanguage],
+  );
+  const communityArtworkFor = (kind) =>
+    remoteArtworkChecked ? votedArtwork?.[kind] || null : null;
+  const communityPosterPath = communityArtworkFor("poster");
+  const communityMobilePosterPath = communityArtworkFor("mobilePoster");
+  const communityPreviewBackdropPath = communityArtworkFor("backdrop");
+  const communityCardBackdropPath = communityArtworkFor("cardBackdrop");
+  const communityBackgroundPath = communityArtworkFor("background");
+  const communityLogoPath = communityArtworkFor("logo");
   // ¿Ya terminó el fetch del logo? El título de TEXTO solo se muestra cuando el
   // logo se ha resuelto y NO existe; durante la carga no se muestra nada (el
   // 99% de los títulos tienen logo, así que evitamos el parpadeo texto→logo).
@@ -1044,7 +1064,7 @@ export default function DetailsClient({
     const embeddedLogos = Array.isArray(data?.images?.logos)
       ? data.images.logos
       : [];
-    setHeroLogoPath(pickDefaultHeroLogo(embeddedLogos, HERO_LOGO_LANGS));
+    setHeroLogoPath(pickDefaultHeroLogo(embeddedLogos, heroLogoLanguages(artLanguage, HERO_LOGO_LANGS)));
     setTitleLogos(embeddedLogos);
     // `getDetails(... append_to_response=images)` ya trae los logos preferidos.
     // Si hay alguno, puede pintarse sin esperar otra petición desde el móvil.
@@ -1057,7 +1077,7 @@ export default function DetailsClient({
           Array.isArray(logos) ? logos : [],
         );
         setTitleLogos(availableLogos);
-        setHeroLogoPath(pickDefaultHeroLogo(availableLogos, HERO_LOGO_LANGS));
+        setHeroLogoPath(pickDefaultHeroLogo(availableLogos, heroLogoLanguages(artLanguage, HERO_LOGO_LANGS)));
         setHeroLogoResolved(true);
       })
       .catch(() => {
@@ -1066,7 +1086,7 @@ export default function DetailsClient({
     return () => {
       alive = false;
     };
-  }, [data?.id, data?.images?.logos, endpointType], heroLogoResolved);
+  }, [data?.id, data?.images?.logos, endpointType, artLanguage], heroLogoResolved);
 
   // Cierra el boton de limpiar rating al tocar fuera del wrapper en movil
   useEffect(() => {
@@ -1295,6 +1315,7 @@ export default function DetailsClient({
     ];
     const bestPath = pickLadderBackdrop(allBackdrops, {
       originalLanguage: data?.original_language,
+      artLanguage,
     })?.file_path;
     // `data.backdrop_path` no trae su metadato de idioma, así que no puede ser
     // un fallback seguro para este modo: sin ningún backdrop de la escalera no
@@ -1308,6 +1329,7 @@ export default function DetailsClient({
     remoteArtworkChecked,
     selectedCardBackdropPath,
     communityCardBackdropPath,
+    artLanguage,
   ]);
 
   // Póster del hero móvil. Se prioriza el arte sin idioma para no duplicar el
@@ -1914,7 +1936,7 @@ export default function DetailsClient({
       }
 
       if (data?.images) {
-        const bestPoster = pickLadderPoster(data.images.posters, { originalLanguage });
+        const bestPoster = pickLadderPoster(data.images.posters, { originalLanguage, artLanguage });
         if (bestPoster?.file_path) poster = bestPoster.file_path;
 
         setImagesState((prev) => ({
@@ -1946,7 +1968,7 @@ export default function DetailsClient({
             const fetched = await getImages(endpointType, id, tmdbImageLanguages(originalLanguage));
 
             if (!cancelled) {
-              const bestPoster = pickLadderPoster(fetched.posters, { originalLanguage });
+              const bestPoster = pickLadderPoster(fetched.posters, { originalLanguage, artLanguage });
               const bestBackdropForBackground = pickBestBackdropTVNeutralFirst(
                 fetched.backdrops,
               );
@@ -1973,7 +1995,7 @@ export default function DetailsClient({
           }
         } else {
           // Imágenes del servidor: aplicar selectores TV-optimizados sin fetch adicional
-          const bestPoster = pickLadderPoster(tvPosters, { originalLanguage });
+          const bestPoster = pickLadderPoster(tvPosters, { originalLanguage, artLanguage });
           const bestBackdropForBackground =
             pickBestBackdropTVNeutralFirst(tvBackdrops);
           const bestPosterPath = asTmdbPath(bestPoster);
@@ -1996,7 +2018,7 @@ export default function DetailsClient({
           const posters = json.posters || [];
           const backdrops = json.backdrops || [];
 
-          const bestPoster = pickLadderPoster(posters, { originalLanguage });
+          const bestPoster = pickLadderPoster(posters, { originalLanguage, artLanguage });
           if (bestPoster?.file_path) {
             poster = bestPoster.file_path;
           }
@@ -2059,6 +2081,7 @@ export default function DetailsClient({
     data?.poster_path,
     data?.backdrop_path,
     data?.profile_path,
+    artLanguage,
   ], artworkInitialized && !imagesLoading);
 
   // ---------------------------------------------------------------------------
@@ -2872,7 +2895,7 @@ export default function DetailsClient({
           )}`;
           return false;
         }
-        throw new Error(json?.error || "Error al guardar puntuación");
+        throw new Error(json?.error || t("Error al guardar puntuación"));
       }
       const savedRating =
         json.rating == null ? null : Number(json.rating);
@@ -2898,7 +2921,7 @@ export default function DetailsClient({
       }));
       return true;
     } catch (err) {
-      setRatingError(err?.message || "Error al guardar puntuación");
+      setRatingError(err?.message || t("Error al guardar puntuación"));
       return false;
     } finally {
       setRatingLoading(false);
@@ -3136,7 +3159,7 @@ export default function DetailsClient({
   const hasProduction = !!production;
   const hasAwards = !!extras?.awards;
   const headerAwardsValue = hasAwards
-    ? formatDashboardAwards(extras.awards)
+    ? formatDashboardAwards(extras.awards, language)
     : null;
   const awardItems = useMemo(
     () => sortAwardItemsForDisplay(flattenAwardItems(extras?.awardsDetails)),
@@ -3170,15 +3193,15 @@ export default function DetailsClient({
       ? data.networks?.[0]?.name || data.networks?.[0]?.original_name || null
       : null;
 
-  const releaseDateLabel = type === "movie" ? "Estreno" : "Primera emisión";
+  const releaseDateLabel = type === "movie" ? t("Estreno") : t("Primera emisión");
 
   const releaseDateValue =
     type === "movie"
-      ? formatDateEs(data.release_date)
-      : formatDateEs(data.first_air_date);
+      ? formatDateEs(data.release_date, language)
+      : formatDateEs(data.first_air_date, language);
 
   const lastAirDateValue =
-    type === "tv" ? formatDateEs(data.last_air_date) : null;
+    type === "tv" ? formatDateEs(data.last_air_date, language) : null;
 
   const runtimeValue =
     type === "movie" ? formatRuntimeMinutes(data.runtime) : null;
@@ -3275,6 +3298,7 @@ export default function DetailsClient({
       cardBackdrop:
         pickLadderBackdrop([...backdrops, ...(data?.images?.backdrops || [])], {
           originalLanguage: data?.original_language,
+          artLanguage,
         })?.file_path || null,
       background: pickHeroBackdropPath({ backdropPath: data?.backdrop_path, backdrops, preferredPaths: [] }) || null,
       logo: heroLogoPath || null,
@@ -3289,6 +3313,7 @@ export default function DetailsClient({
     data?.original_language,
     data?.backdrop_path,
     heroLogoPath,
+    artLanguage,
   ]);
   const sheetArtworkTabs = useMemo(
     () =>
@@ -3349,7 +3374,7 @@ export default function DetailsClient({
     if (type === "tv") {
       items.push({
         id: "seasons",
-        label: "Temporadas",
+        label: t("Temporadas"),
         icon: Layers,
         count: visibleSeasons.length || undefined,
       });
@@ -3360,7 +3385,7 @@ export default function DetailsClient({
     // Reparto
     items.push({
       id: "cast",
-      label: "Reparto",
+      label: t("Reparto"),
       icon: Users,
       count: castDataForUI?.length ? castDataForUI.length : undefined,
       loading: castSectionLoading,
@@ -3369,7 +3394,7 @@ export default function DetailsClient({
     // Recomendaciones
     items.push({
       id: "recs",
-      label: "Recomendaciones",
+      label: t("Recomendaciones"),
       icon: MonitorPlay,
       count: Array.isArray(recommendations)
         ? recommendations.length
@@ -3380,7 +3405,7 @@ export default function DetailsClient({
     if (collectionId) {
       items.push({
         id: "collection",
-        label: "Colección",
+        label: t("Colección"),
         icon: Layers,
         count: collectionData?.items?.length || undefined,
         loading: collectionLoading && !collectionData,
@@ -3394,7 +3419,7 @@ export default function DetailsClient({
     if (awardsLoading || awardItems.length > 0) {
       items.push({
         id: "awards",
-        label: "Premios",
+        label: t("Premios"),
         icon: Trophy,
         count: awardItems.length || undefined,
         loading: awardsLoading && awardItems.length === 0,
@@ -3409,7 +3434,7 @@ export default function DetailsClient({
 
     items.push({
       id: "media",
-      label: "Media",
+      label: t("Media"),
       icon: ImageIcon,
       count: mediaCount || undefined,
     });
@@ -3417,7 +3442,7 @@ export default function DetailsClient({
     // Sentimientos
     items.push({
       id: "sentiment",
-      label: "Sentimientos",
+      label: t("Sentimientos"),
       icon: Sparkles,
     });
 
@@ -3426,7 +3451,7 @@ export default function DetailsClient({
 
     items.push({
       id: "comments",
-      label: "Comentarios",
+      label: t("Comentarios"),
       icon: MessageSquareIcon,
       count: commentsCount || undefined,
     });
@@ -3434,7 +3459,7 @@ export default function DetailsClient({
     // Listas
     items.push({
       id: "lists",
-      label: "Listas",
+      label: t("Listas"),
       icon: ListVideo,
       count: Array.isArray(tLists?.items) ? tLists.items.length : undefined,
     });
@@ -3455,7 +3480,7 @@ export default function DetailsClient({
     collectionData,
     collectionLoading,
     awardItems,
-    awardsLoading,
+    awardsLoading, t,
   ]);
 
   // Menú de secciones fijado: altura, sección activa (scroll-spy),
@@ -4042,7 +4067,7 @@ export default function DetailsClient({
       typeof data?.vote_average === "number" && data.vote_average > 0
         ? data.vote_average.toFixed(1)
         : null,
-    sub: data?.vote_count ? formatCountShort(data.vote_count) : undefined,
+    sub: data?.vote_count ? formatCountShort(data.vote_count, language) : undefined,
     href: buildTmdbHref({ href: tmdbDetailUrl, type, tmdbId: id }),
   };
   // Trakt mantiene enlace canónico/búsqueda; el badge se oculta mientras la
@@ -4050,7 +4075,7 @@ export default function DetailsClient({
   // Se unifica con el antiguo `traktPublic` (que iba sin enlace).
   const scoreboardTrakt = {
     value: traktDecimal ?? (tScoreboard.loading ? undefined : null),
-    sub: tScoreboard.votes ? formatCountShort(tScoreboard.votes) : undefined,
+    sub: tScoreboard.votes ? formatCountShort(tScoreboard.votes, language) : undefined,
     href: buildTraktHref({
       href: tScoreboard?.traktUrl || trakt?.traktUrl,
       title,
@@ -4067,7 +4092,7 @@ export default function DetailsClient({
           ? undefined
           : null,
     sub:
-      extras.imdbRating != null ? formatCountShort(extras.imdbVotes) : undefined,
+      extras.imdbRating != null ? formatCountShort(extras.imdbVotes, language) : undefined,
     href: buildImdbHref({ imdbId: resolvedImdbId, title }),
     pending: externalScoresLoading && extras.imdbRating == null,
   };
@@ -4077,7 +4102,7 @@ export default function DetailsClient({
   // marcador de teléfono (`phoneScores`) reservan su hueco (`pending`): si no,
   // llegaban tarde y recolocaban las demás.
   const scoreboardRt =
-    audienceScoreBadge(ratingScores.rt, ratingLinks.rt) ??
+    audienceScoreBadge(ratingScores.rt, ratingLinks.rt, language) ??
     (tScoreboard?.external?.rtAudience != null
       ? {
           value: (Math.round(tScoreboard.external.rtAudience) / 10).toFixed(1),
@@ -4087,7 +4112,7 @@ export default function DetailsClient({
         ? { pending: true }
         : null);
   const scoreboardMc =
-    audienceScoreBadge(ratingScores.mc, ratingLinks.mc) ??
+    audienceScoreBadge(ratingScores.mc, ratingLinks.mc, language) ??
     (phoneScores.includes("mc") && !ratingScores.settled.mc ? { pending: true } : null);
 
   // Enlaces (modal y menú «…» del marcador): sin las fuentes que ya enseña el
@@ -4256,7 +4281,7 @@ export default function DetailsClient({
           format: type === "tv" ? seasonEpisodeValue : null,
           duration:
             type === "tv" ? episodeRuntimeFormatValue : displayRuntimeValue,
-          status: data?.status ? getStatusLabel(data.status) : null,
+          status: data?.status ? getStatusLabel(data.status, language) : null,
           network,
           budget: budgetValue,
           revenue: revenueValue,
@@ -4300,7 +4325,7 @@ export default function DetailsClient({
       revenueValue,
       headerAwardsValue,
       production,
-      shareStoryPeopleKey,
+      shareStoryPeopleKey, t,
     ],
   );
 
@@ -5322,7 +5347,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                         <div className="bg-gradient-to-t from-black/90 via-black/55 to-transparent px-3 pb-2.5 pt-9 sm:px-4 sm:pb-3">
                           <div className="mb-1.5 flex items-end justify-between gap-2">
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[0_2px_10px_rgba(16,185,129,0.55)]">
-                              <Play className="h-2.5 w-2.5 fill-current" /> Viendo
+                              <Play className="h-2.5 w-2.5 fill-current" />{" "}{t("Viendo")}
                             </span>
                             <span className="text-lg font-black leading-none text-white drop-shadow-[0_2px_4px_rgba(0,0,0,1)] sm:text-xl">
                               {inProgressPct}
@@ -5371,7 +5396,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                       <div
                         role="button"
                         tabIndex={0}
-                        aria-label="Ver imagen de fondo"
+                        aria-label={t("Ver imagen de fondo")}
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -5387,8 +5412,8 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                       <div
                         role="button"
                         tabIndex={0}
-                        aria-label="Ver póster"
-                        title="Ver póster"
+                        aria-label={t("Ver póster")}
+                        title={t("Ver póster")}
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -5433,7 +5458,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 <div className="mx-auto w-[min(calc(100vw_-_3rem),21.5rem)]">
                   <div className="mb-1.5 flex items-end justify-between gap-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[0_2px_10px_rgba(16,185,129,0.55)]">
-                      <Play className="h-2.5 w-2.5 fill-current" /> Viendo
+                      <Play className="h-2.5 w-2.5 fill-current" />{" "}{t("Viendo")}
                     </span>
                     <span className="text-lg font-black leading-none text-white drop-shadow-[0_2px_4px_rgba(0,0,0,1)]">
                       {inProgressPct}
@@ -5489,7 +5514,9 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                     <div className="pointer-events-none absolute top-full mt-2 left-1/2 z-[100] -translate-x-1/2 scale-95 whitespace-nowrap rounded-lg border border-white/10 bg-black/90 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-xl transition-all duration-200 ease-out group-hover/provider:scale-100 group-hover/provider:opacity-100 group-hover/provider:delay-[2000ms]">
                       {provider.detail
                         ? `${provider.title} · ${provider.detail}`
-                        : provider.subtitle || provider.title}
+                        : provider.isPlexProvider
+                          ? t("Disponible en tu servidor local")
+                          : provider.title}
                     </div>
                   </motion.a>
                 ))}
@@ -5828,7 +5855,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                   isBackdropPoster
                     ? {
                         title,
-                        text: `Echa un vistazo a ${title} en The Show Verse`,
+                        text: t("Echa un vistazo a {title} en The Show Verse", { title }),
                         card: shareCard,
                         story: shareStory,
                       }
@@ -5847,23 +5874,23 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                     {showActivityTile && (
                       <ScoreboardTile
                         icon={UsersRound}
-                        label="Actividad"
+                        label={t("Actividad")}
                         onClick={openFollowingActivity}
                         aria-haspopup="dialog"
-                        aria-label="Ver la actividad de quienes sigues"
+                        aria-label={t("Ver la actividad de quienes sigues")}
                       />
                     )}
                     <ScoreboardTile
                       icon={Link2}
-                      label="Enlaces"
+                      label={t("Enlaces")}
                       onClick={() => setExternalLinksOpen(true)}
                       aria-haspopup="dialog"
-                      aria-label="Abrir enlaces externos"
+                      aria-label={t("Abrir enlaces externos")}
                     />
                     <ActionShareButton
                       variant="tile"
                       title={title}
-                      text={`Echa un vistazo a ${title} en The Show Verse`}
+                      text={t("Echa un vistazo a {title} en The Show Verse", { title })}
                       card={shareCard}
                       story={shareStory}
                     />
@@ -5888,34 +5915,34 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                   <ScoreboardPill
                     iconOnly
                     icon={MonitorPlay}
-                    label="Plataformas"
+                    label={t("Plataformas")}
                     onClick={() => setPlatformsOpen(true)}
                     aria-haspopup="dialog"
-                    aria-label="Abrir plataformas disponibles"
+                    aria-label={t("Abrir plataformas disponibles")}
                   />
                   {showActivityTile ? (
                     <ScoreboardPill
                       iconOnly
                       icon={UsersRound}
-                      label="Actividad"
+                      label={t("Actividad")}
                       onClick={openFollowingActivity}
                       aria-haspopup="dialog"
-                      aria-label="Ver la actividad de tus amigos"
+                      aria-label={t("Ver la actividad de tus amigos")}
                     />
                   ) : null}
                   <ScoreboardPill
                     iconOnly
                     icon={Link2}
-                    label="Enlaces"
+                    label={t("Enlaces")}
                     onClick={() => setExternalLinksOpen(true)}
                     aria-haspopup="dialog"
-                    aria-label="Abrir enlaces externos"
+                    aria-label={t("Abrir enlaces externos")}
                   />
                   <ActionShareButton
                     variant="pill"
                     iconOnly
                     title={title}
-                    text={`Echa un vistazo a ${title} en The Show Verse`}
+                    text={t("Echa un vistazo a {title} en The Show Verse", { title })}
                     card={shareCard}
                     story={shareStory}
                   />
@@ -6232,7 +6259,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                     {!tSentiment.error && (
                       <section className="mb-12 group/section">
                         <SectionTitle
-                          title="Análisis de sentimientos"
+                          title={t("Análisis de sentimientos")}
                           onOpen={sectionSheetOpener("sentiment")}
                           icon={Sparkles}
                         />
@@ -6260,10 +6287,10 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                               </div>
                               <div>
                                 <h3 className="text-base font-bold leading-tight text-white">
-                                  Opiniones de la comunidad de Trakt
+                                  {t("Opiniones de la comunidad de Trakt")}
                                 </h3>
                                 <p className="text-xs font-medium text-zinc-400">
-                                  Resumen oficial de sentimientos de Trakt sobre{" "}
+                                  {t("Resumen oficial de sentimientos de Trakt sobre")}{" "}
                                   <span className="text-zinc-200">{title}</span>
                                 </p>
                               </div>
@@ -6294,7 +6321,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                     <ThumbsUp className="h-4 w-4" />
                                   </div>
                                   <span className="font-bold tracking-wide text-emerald-100">
-                                    Positivo
+                                    {t("Positivo")}
                                   </span>
                                 </div>
 
@@ -6312,7 +6339,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                   </ul>
                                 ) : (
                                   <div className="relative z-10 text-sm italic text-zinc-500">
-                                    No hay suficientes datos positivos.
+                                    {t("No hay suficientes datos positivos.")}
                                   </div>
                                 )}
                               </div>
@@ -6331,7 +6358,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                     <ThumbsDown className="h-4 w-4" />
                                   </div>
                                   <span className="font-bold tracking-wide text-rose-100">
-                                    Negativo
+                                    {t("Negativo")}
                                   </span>
                                 </div>
 
@@ -6349,7 +6376,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                   </ul>
                                 ) : (
                                   <div className="relative z-10 text-sm italic text-zinc-500">
-                                    No hay suficientes datos negativos.
+                                    {t("No hay suficientes datos negativos.")}
                                   </div>
                                 )}
                               </div>
@@ -6370,7 +6397,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                     {/* Trakt: comentarios */}
                     <section className="mb-10 group/section">
                       <SectionTitle
-                        title="Comentarios"
+                        title={t("Comentarios")}
                         onOpen={sectionSheetOpener("comments")}
                         icon={MessageSquareIcon}
                       />
@@ -6413,7 +6440,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                               <div className="flex flex-col items-center justify-center py-10 text-zinc-500">
                                 <MessageSquareIcon className="mb-2 h-8 w-8 opacity-20" />
                                 <p className="text-sm">
-                                  Sé el primero en comentar.
+                                  {t("Sé el primero en comentar.")}
                                 </p>
                               </div>
                             )}
@@ -6434,15 +6461,15 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                           {tComments.pageCount > 1 && (
                             <nav
                               className="flex flex-wrap items-center justify-between gap-3 pt-2"
-                              aria-label="Paginación de comentarios"
+                              aria-label={t("Paginación de comentarios")}
                             >
                               <p
                                 className="text-xs text-zinc-500"
                                 aria-live="polite"
                               >
-                                Página {tComments.page} de {tComments.pageCount}
+                                {t("Página")}{" "}{tComments.page}{" "}{t("de")}{" "}{tComments.pageCount}
                                 {tComments.total > 0
-                                  ? ` · ${tComments.total} comentarios`
+                                  ? t(" · {total} comentarios", { total: tComments.total })
                                   : ""}
                               </p>
                               <div className="flex items-center gap-2">
@@ -6455,7 +6482,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                   className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
                                 >
                                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                                  Anterior
+                                  {t("Anterior")}
                                 </button>
                                 <button
                                   type="button"
@@ -6468,7 +6495,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                                   }
                                   className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900"
                                 >
-                                  Siguiente
+                                  {t("Siguiente")}
                                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                                 </button>
                               </div>
@@ -6487,7 +6514,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                     {!tLists.error && (
                       <section className="mb-12 group/section">
                         <SectionTitle
-                          title="Listas"
+                          title={t("Listas")}
                           icon={ListVideo}
                           onOpen={sectionSheetOpener("lists")}
                         />
@@ -6497,7 +6524,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                             <div className="col-span-full py-20 flex flex-col items-center justify-center text-zinc-500 gap-3">
                               <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
                               <span className="text-sm font-medium animate-pulse">
-                                Buscando listas y portadas...
+                                {t("Buscando listas y portadas...")}
                               </span>
                             </div>
                           ) : (
@@ -6507,7 +6534,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                               const previews = row?.previewPosters || [];
                               const previewPending = Boolean(row?._previewPending);
 
-                              const name = list?.name || "Lista";
+                              const name = list?.name || t("Lista");
                               const itemCount = Number(
                                 list?.item_count || list?.items || 0,
                               );
@@ -6615,12 +6642,12 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                             >
                               {expandedTitleLists ? (
                                 <>
-                                  Ver menos
+                                  {t("Ver menos")}
                                   <ChevronUp className="h-4 w-4" aria-hidden="true" />
                                 </>
                               ) : (
                                 <>
-                                  Ver {hiddenTitleListsCount} {hiddenTitleListsCount === 1 ? "lista más" : "listas más"}
+                                  {t("Ver")}{" "}{hiddenTitleListsCount} {hiddenTitleListsCount === 1 ? t("lista más") : t("listas más")}
                                   <ChevronDown className="h-4 w-4" aria-hidden="true" />
                                 </>
                               )}

@@ -44,7 +44,7 @@ async function fetchCommunitySeasonPosters(ids, budgetMs) {
  * `{ showId, ladder: { [temporada]: ruta|null }, community: { [seasonId]: ruta|null } }`
  * con lo resuelto a tiempo, o `null` si no es una serie.
  */
-export async function fetchSeasonPosterSeeds(type, data, { budgetMs = SEASON_SEED_BUDGET_MS } = {}) {
+export async function fetchSeasonPosterSeeds(type, data, { budgetMs = SEASON_SEED_BUDGET_MS, language } = {}) {
   const seasons = type === "tv" && Array.isArray(data?.seasons) ? data.seasons : [];
   const showId = Number(data?.id);
   if (!seasons.length || !Number.isInteger(showId)) return null;
@@ -55,7 +55,7 @@ export async function fetchSeasonPosterSeeds(type, data, { budgetMs = SEASON_SEE
         seasons.map(async (season) => {
           const number = Number(season?.season_number);
           if (!Number.isInteger(number) || number < 0) return;
-          const picks = await resolveArtworkPicks(seasonArtworkKey(showId, number));
+          const picks = await resolveArtworkPicks(seasonArtworkKey(showId, number), language);
           // `null` = TMDb falló: no se siembra y la tarjeta lo vuelve a pedir.
           if (picks) ladder[number] = picks.poster || null;
         }),

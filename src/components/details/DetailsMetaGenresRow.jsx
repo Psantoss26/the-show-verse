@@ -3,27 +3,23 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { translateGenre } from "@/lib/details/formatters";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { SPANISH } from "@/lib/language/spanish";
 
-export function getStatusLabel(status) {
-  return status === "Released"
-    ? "Estrenada"
-    : status === "Ended"
-      ? "Finalizada"
-      : status === "Returning Series"
-        ? "En emisión"
-        : status === "Canceled"
-          ? "Cancelada"
-          : status === "In Production"
-            ? "En producción"
-            : status === "Post Production"
-              ? "Postproducción"
-              : status === "Planned"
-                ? "Planificada"
-                : status === "Rumored"
-                  ? "Rumoreada"
-                  : status === "Pilot"
-                    ? "Piloto"
-                    : status;
+const STATUS_LABELS = {
+  Released: "Estrenada",
+  Ended: "Finalizada",
+  "Returning Series": "En emisión",
+  Canceled: "Cancelada",
+  "In Production": "En producción",
+  "Post Production": "Postproducción",
+  Planned: "Planificada",
+  Rumored: "Rumoreada",
+  Pilot: "Piloto",
+};
+
+export function getStatusLabel(status, { t } = SPANISH) {
+  return Object.hasOwn(STATUS_LABELS, status) ? t(STATUS_LABELS[status]) : status;
 }
 
 function getStatusBadgeClass(status) {
@@ -44,6 +40,7 @@ export default function DetailsMetaGenresRow({
   genresBelowMetaOnMobile = false,
   hideGenresOnMobile = false,
 }) {
+  const language = useLanguage();
   const rowRef = useRef(null);
   const metaProbeRef = useRef(null);
   const genreProbeRef = useRef(null);
@@ -60,13 +57,13 @@ export default function DetailsMetaGenresRow({
         .slice(0, 3)
         .map((genre) => ({
           id: genre.id ?? genre.name,
-          label: translateGenre(genre.name),
+          label: translateGenre(genre.name, language),
         })),
-    [genres],
+    [genres, language],
   );
 
   const hasMeta = Boolean(yearIso || displayRuntimeValue || status);
-  const statusLabel = status ? getStatusLabel(status) : null;
+  const statusLabel = status ? getStatusLabel(status, language) : null;
   const statusBadgeClass = status ? getStatusBadgeClass(status) : "";
 
   useLayoutEffect(() => {
@@ -266,4 +263,4 @@ export default function DetailsMetaGenresRow({
   );
 }
 
-export { getStatusLabel, getStatusBadgeClass };
+export { getStatusBadgeClass };

@@ -19,6 +19,9 @@ function resolveAliasPath(specifier) {
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    // Los resuelve Next al compilar; en node no existen tal cual.
+    if (specifier === "server-only") return { url: "data:text/javascript,", shortCircuit: true };
+    if (/^next\/[a-z]+$/.test(specifier)) return nextResolve(`${specifier}.js`, context);
     if (specifier.startsWith("@/")) {
       const resolved = resolveAliasPath(specifier);
       if (resolved) return nextResolve(pathToFileURL(resolved).href, context);

@@ -11,6 +11,7 @@
 // distintas.
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function awardResultLabel(result) {
   if (result === "winner") return "Ganador";
@@ -400,11 +401,24 @@ function formatAwardCategory(category, groupName) {
   return formatCommonAwardCategory(raw) || raw;
 }
 
+// TMDb da galardón y categoría en inglés: en ese idioma se enseñan tal cual.
+function awardLabels(item, lang, t) {
+  if (lang === "en") {
+    const name = item?.groupName;
+    const groupLabel = !name || name === "Premio" ? t("Premio") : name;
+    return { groupLabel, categoryLabel: String(item?.category || "").trim() || groupLabel };
+  }
+  return {
+    groupLabel: formatAwardGroupName(item?.groupName),
+    categoryLabel: formatAwardCategory(item?.category, item?.groupName),
+  };
+}
+
 export default function AwardCard({ item, enableHover = false }) {
   const people = Array.isArray(item?.people) ? item.people.filter(Boolean) : [];
   const visual = getAwardVisual(item?.groupName);
-  const categoryLabel = formatAwardCategory(item?.category, item?.groupName);
-  const groupLabel = formatAwardGroupName(item?.groupName);
+  const { t, lang } = useLanguage();
+  const { categoryLabel, groupLabel } = awardLabels(item, lang, t);
 
   return (
     <article
@@ -435,7 +449,7 @@ export default function AwardCard({ item, enableHover = false }) {
             {item?.result !== "winner" && item?.result !== "nominee" && (
               <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
             )}
-            {awardResultLabel(item?.result)}
+            {t(awardResultLabel(item?.result))}
           </span>
           {item?.year && (
             <span className="text-[10px] font-black tracking-widest text-zinc-300 transition-all">
@@ -503,8 +517,8 @@ export default function AwardCard({ item, enableHover = false }) {
 export function AwardRow({ item }) {
   const people = Array.isArray(item?.people) ? item.people.filter(Boolean) : [];
   const visual = getAwardVisual(item?.groupName);
-  const categoryLabel = formatAwardCategory(item?.category, item?.groupName);
-  const groupLabel = formatAwardGroupName(item?.groupName);
+  const { t, lang } = useLanguage();
+  const { categoryLabel, groupLabel } = awardLabels(item, lang, t);
 
   return (
     <article className="flex items-center gap-3.5 rounded-card bg-black/15 p-3">
@@ -521,7 +535,7 @@ export function AwardRow({ item }) {
             decoding="async"
           />
         ) : (
-          <span className={`text-[10px] font-black uppercase tracking-widest ${visual.accent}`}>{visual.label}</span>
+          <span className={`text-[10px] font-black uppercase tracking-widest ${visual.accent}`}>{t(visual.label)}</span>
         )}
       </div>
       <div className="min-w-0 flex-1">
@@ -540,7 +554,7 @@ export function AwardRow({ item }) {
               item?.result === "winner" ? "bg-yellow-400" : item?.result === "nominee" ? "bg-zinc-400" : "bg-zinc-500"
             }`}
           />
-          {awardResultLabel(item?.result)}
+          {t(awardResultLabel(item?.result))}
         </span>
         {item?.year ? <span className="text-[11px] font-bold text-zinc-500">{item.year}</span> : null}
       </div>

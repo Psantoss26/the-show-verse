@@ -25,6 +25,7 @@ import {
   membershipQuery,
   movieIdFrom,
 } from "@/lib/details/userLists";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export function useDetailsUserLists({
   backSnapshot,
@@ -36,6 +37,7 @@ export function useDetailsUserLists({
   posterPath,
   voteAverage,
 }) {
+  const { t } = useLanguage();
   // -- Estado del modal de listas --
   const [listModalOpen, setListModalOpen] = useState(false);
   const [listsLoading, setListsLoading] = useState(false);
@@ -122,14 +124,14 @@ export function useDetailsUserLists({
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(payload?.error || payload?.message || "Error cargando listas");
+        throw new Error(payload?.error || payload?.message || t("Error cargando listas"));
       }
       if (abortRef?.current) return;
       setMembershipMap(membershipFromPayload(payload));
       setLockedMap(lockedFromPayload(payload));
     } catch (e) {
       if (!abortRef?.current && e?.name !== "AbortError")
-        setListsError(e?.message || "Error cargando listas");
+        setListsError(e?.message || t("Error cargando listas"));
     } finally {
       if (abortRef) delete abortRef.abortMembership;
       if (!abortRef?.current) {
@@ -199,7 +201,7 @@ export function useDetailsUserLists({
       setMembershipMap((prev) => ({ ...(prev || {}), [lid]: true }));
       setUserLists((prev) => adjustListItemCount(prev, lid, 1));
     } catch (e) {
-      setListsError(e?.message || "Error añadiendo a la lista");
+      setListsError(e?.message || t("Error añadiendo a la lista"));
     } finally {
       setBusyListId(null);
     }
@@ -223,7 +225,7 @@ export function useDetailsUserLists({
       setMembershipMap((prev) => ({ ...(prev || {}), [lid]: false }));
       setUserLists((prev) => adjustListItemCount(prev, lid, -1));
     } catch (e) {
-      setListsError(e?.message || "Error quitando de la lista");
+      setListsError(e?.message || t("Error quitando de la lista"));
     } finally {
       setBusyListId(null);
     }
@@ -246,7 +248,7 @@ export function useDetailsUserLists({
       });
 
       const newListId = getListId(created?.list_id);
-      if (!newListId) throw new Error("No se pudo crear la lista");
+      if (!newListId) throw new Error(t("No se pudo crear la lista"));
 
       await backendAddMovieToList({ listId: newListId, ...itemPayload() });
 
@@ -258,7 +260,7 @@ export function useDetailsUserLists({
       setNewListName("");
       setNewListDesc("");
     } catch (e) {
-      setListsError(e?.message || "Error creando lista");
+      setListsError(e?.message || t("Error creando lista"));
     } finally {
       setCreatingList(false);
     }

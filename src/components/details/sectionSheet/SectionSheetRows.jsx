@@ -14,6 +14,7 @@ import { useCardArtworkState } from "@/lib/hooks/useOwnCardPoster";
 import { formatRuntime } from "@/lib/tmdb/titleMeta";
 import { useTitleMeta } from "@/lib/tmdb/titleMetaBatch";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const ROW_BASE = "flex items-center rounded-2xl bg-black/15 transition-colors";
 const ROW = `${ROW_BASE} gap-3.5 p-2.5`;
@@ -116,8 +117,9 @@ export function TitleRow({
   // (degradado y sombra) en lugar del negro translúcido de las vistas laterales.
   surface = "sheet",
 }) {
+  const { t } = useLanguage();
   const type = item?.media_type === "tv" || mediaType === "tv" ? "tv" : "movie";
-  const title = customTitle || item?.title || item?.name || "Sin título";
+  const title = customTitle || item?.title || item?.name || t("Sin título");
   const ownYear =
     customYear !== undefined
       ? customYear
@@ -202,7 +204,7 @@ export function TitleRow({
         </span>
         <span className="mt-1 block text-xs font-bold text-zinc-400 min-[1920px]:text-sm">
           {/* Con géneros y duración ya no se indica si es película o serie. */}
-          {[year, runtime, showTitleMeta ? null : type === "tv" ? "Serie" : "Película"]
+          {[year, runtime, showTitleMeta ? null : type === "tv" ? t("Serie") : t("Película")]
             .filter(Boolean)
             .join(" · ")}
         </span>
@@ -225,7 +227,7 @@ export function TitleRow({
                   className="h-3.5 w-auto"
                 />
                 {rating.toFixed(1)}
-                <span className="sr-only"> sobre 10</span>
+                <span className="sr-only">{" "}{t("sobre 10")}</span>
               </span>
             ) : null}
             {shouldShowImdb ? (
@@ -238,15 +240,15 @@ export function TitleRow({
                 {hasImdbScore ? (
                   <>
                     {imdbScore.toFixed(1)}
-                    <span className="sr-only"> sobre 10</span>
+                    <span className="sr-only">{" "}{t("sobre 10")}</span>
                   </>
                 ) : (
                   <span className="text-zinc-500">
                     <span aria-hidden="true">{imdbLoading ? "…" : "—"}</span>
                     <span className="sr-only">
                       {imdbLoading
-                        ? "Cargando puntuación"
-                        : "Puntuación no disponible"}
+                        ? t("Cargando puntuación")
+                        : t("Puntuación no disponible")}
                     </span>
                   </span>
                 )}
@@ -274,10 +276,12 @@ export function TitleRow({
 
 /** Vídeo: miniatura, nombre, tipo y fecha; abre el reproductor de la ficha. */
 export function VideoRow({ video, onPlay }) {
+  const language = useLanguage();
+  const { t } = language;
   const date = video?.published_at ? new Date(video.published_at) : null;
   const dateLabel =
     date && !Number.isNaN(date.getTime())
-      ? date.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" })
+      ? date.toLocaleDateString(language.tmdb, { day: "numeric", month: "short", year: "numeric" })
       : null;
   return (
     <button type="button" onClick={() => onPlay?.(video)} className={`${ROW_LINK} w-full text-left`}>
@@ -292,9 +296,9 @@ export function VideoRow({ video, onPlay }) {
         </span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block line-clamp-2 text-sm font-bold leading-tight text-white">{video?.name || "Vídeo"}</span>
+        <span className="block line-clamp-2 text-sm font-bold leading-tight text-white">{video?.name || t("Vídeo")}</span>
         <span className="mt-1 block text-xs font-bold text-zinc-400">
-          {[video?.type ? videoTypeLabel(video.type) : null, dateLabel].filter(Boolean).join(" · ")}
+          {[video?.type ? videoTypeLabel(video.type, language) : null, dateLabel].filter(Boolean).join(" · ")}
         </span>
       </span>
     </button>
@@ -303,12 +307,13 @@ export function VideoRow({ video, onPlay }) {
 
 /** Pista del soundtrack: portada, título, artista, álbum y fuente; abre el reproductor. */
 export function TrackRow({ track, onPlay }) {
+  const { t } = useLanguage();
   const badge = getSoundtrackSourceBadge(track?.source);
   return (
     <button type="button" onClick={() => onPlay?.(track)} className={`${ROW_LINK} w-full text-left`}>
       <Poster src={track?.artworkUrl || null} className="aspect-square w-14 rounded-xl" icon={Music2} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold text-white">{track?.trackName || "Pista"}</span>
+        <span className="block truncate text-sm font-bold text-white">{track?.trackName || t("Pista")}</span>
         <span className="mt-0.5 block truncate text-xs text-zinc-400">{track?.artistName}</span>
         <span className="mt-1 flex items-center gap-2 text-[10px] font-black uppercase tracking-widest">
           <span className={`inline-flex items-center gap-1.5 ${badge.textClass}`}>
@@ -326,10 +331,11 @@ export function TrackRow({ track, onPlay }) {
 
 /** Lista de la comunidad: portadas, nombre, autor, títulos y me gusta. */
 export function ListRow({ row, onNavigate }) {
+  const { t } = useLanguage();
   const list = row?.list || row || {};
   const user = row?.user || list?.user || {};
   const previews = Array.isArray(row?.previewPosters) ? row.previewPosters.slice(0, 3) : [];
-  const name = list?.name || "Lista";
+  const name = list?.name || t("Lista");
   const itemCount = Number(list?.item_count || list?.items || 0);
   const likes = Number(list?.likes || 0);
   const username = user?.username || user?.name || null;
@@ -360,7 +366,7 @@ export function ListRow({ row, onNavigate }) {
             <Avatar src={user?.images?.avatar?.full || null} name={username || "user"} />
           </span>
           <span className="truncate">{username || "—"}</span>
-          <span className="shrink-0 text-zinc-500">· {itemCount} títulos</span>
+          <span className="shrink-0 text-zinc-500">· {itemCount}{" "}{t("títulos")}</span>
           <span className="flex shrink-0 items-center gap-1 text-zinc-500">
             <ThumbsUp className="h-3 w-3" aria-hidden="true" />
             {likes}

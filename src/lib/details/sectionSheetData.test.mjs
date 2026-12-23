@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildCrewGroups, crewRoleLabel } from "./sectionSheetData.js";
+import en from "../language/en.js";
+import { buildCrewGroups, crewRoleLabel, CREW_DEPARTMENT_LABELS } from "./sectionSheetData.js";
 
 test("equipo de una película: por departamento, una entrada por persona", () => {
   const groups = buildCrewGroups([
@@ -56,4 +57,10 @@ test("en cada departamento van primero los trabajos principales", () => {
     { id: 13, name: "Lilly", department: "Directing", job: "Director" },
   ]);
   assert.deepEqual(directing.people.map((person) => person.name), ["Lana", "Lilly", "Ayudante", "Script"]);
+});
+
+test("en inglés el trabajo queda como lo da TMDb y cada departamento tiene traducción", () => {
+  assert.equal(crewRoleLabel("Executive Producer", "en"), "Executive Producer");
+  assert.equal(crewRoleLabel(null, "en"), "");
+  assert.deepEqual(CREW_DEPARTMENT_LABELS.filter((label) => !(label in en)), []);
 });

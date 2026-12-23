@@ -3,6 +3,7 @@
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import { Play as PlayIcon, CheckCheck } from "lucide-react";
 import { platformWordmark } from "@/lib/streaming/platformWordmark";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Overlay al hover sobre una portada. Se coloca DENTRO de un contenedor que
 // expone el grupo `still` (AnimatedPosterFrame lo hace, o se añade `group/still`
@@ -36,6 +37,7 @@ export default function StreamingHoverOverlay({
   mode = "cover",
   part = "visual",
 }) {
+  const { t } = useLanguage();
   if (!provider?.url || typeof provider.url !== "string") return null;
 
   const wm = platformWordmark(provider);
@@ -47,7 +49,7 @@ export default function StreamingHoverOverlay({
       href: provider.url,
       target: "_blank",
       rel: "noreferrer",
-      "aria-label": `Reproducir en ${name}`,
+      "aria-label": t("Reproducir en {name}", { name }),
       // Evita que el marco 3D capture el puntero al pulsar (setPointerCapture),
       // que podría anular el clic del enlace. El tilt sigue con onPointerMove
       // (el evento sigue burbujeando al contenedor del marco).
@@ -85,7 +87,7 @@ export default function StreamingHoverOverlay({
       {/* Arriba: "Ver en" + wordmark (o nombre) */}
       <div className="absolute inset-x-0 top-0 flex -translate-y-2 items-center justify-center gap-2 px-4 pt-3 transition-transform duration-300 group-hover/still:translate-y-0">
         <span className="text-base font-bold text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)] sm:text-lg">
-          Ver en
+          {t("Ver en")}
         </span>
         {wm.wordmarkSrc ? (
           <OptimizedImage
@@ -109,7 +111,7 @@ export default function StreamingHoverOverlay({
       {watched && (
         <div className="absolute inset-x-0 bottom-0 flex translate-y-2 items-center justify-center px-4 pb-3 transition-transform duration-300 group-hover/still:translate-y-0">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.12] px-3 py-1 text-xs font-black uppercase tracking-wider text-white backdrop-blur-md">
-            <CheckCheck className="h-3.5 w-3.5" /> Visto
+            <CheckCheck className="h-3.5 w-3.5" />{" "}{t("Visto")}
           </span>
         </div>
       )}

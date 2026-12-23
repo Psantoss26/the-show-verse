@@ -18,6 +18,8 @@ import {
 } from "@/lib/artworkApi";
 import { AUTH_USER_CACHE_KEY } from "@/lib/auth/authUserCache";
 import { finalizeLogout } from "@/lib/auth/logoutFinalization";
+import { syncLanguageCookies } from "@/lib/language/languageCookiesClient";
+import { clearLanguageCaches } from "@/lib/language/languageStorage";
 import { setLocalStorageItem } from "@/lib/storage/localStorageBudget";
 import { clearOfflineAccount, requireOnline } from "@/lib/offline/client";
 
@@ -191,6 +193,20 @@ function writeAuthPreferencesCache(prefs) {
   }
 }
 
+// Tras cambiar de idioma: fuera las copias en el anterior (también las del
+// service worker, que recupera su dueño en el siguiente /api/auth/me) y página
+// nueva, para que no convivan textos de los dos.
+async function reloadInNewLanguage() {
+  try {
+    clearLanguageCaches([window.localStorage, window.sessionStorage]);
+  } catch { /* private mode */ }
+  await Promise.race([
+    clearOfflineAccount(),
+    new Promise((resolve) => window.setTimeout(resolve, 3000)),
+  ]);
+  window.location.reload();
+}
+
 function toCompatAccount(user) {
   if (!user) return null;
   return {
@@ -245,27 +261,30 @@ export const AuthProvider = ({ children }) => {
         if (disabled) localStorage.setItem("showverse:sw:disabled", disabled);
       } catch { /* private mode */ }
     }
+    if (!normalized) syncLanguageCookies(null);
     setUser(normalized);
     writeAuthUserCache(normalized);
     return normalized;
   }, []);
 
-  const syncPreferenceCookies = useCallback((prefs) => {
+  // `reload: false`: al iniciar sesión se navega a otra página justo después.
+  const syncPreferenceCookies = useCallback((prefs, { reload = true } = {}) => {
     if (prefs?.defaultView) {
       setCookie("showverse_default_view", prefs.defaultView);
     }
+    if (syncLanguageCookies(prefs) && reload) void reloadInNewLanguage();
   }, []);
 
   // Se llama al arrancar (ver `hydrateAuth`): sus cambios de estado van en
   // transición por lo mismo que los de la sesión (ver el efecto de abajo).
-  const loadPreferences = useCallback(async () => {
+  const loadPreferences = useCallback(async (options) => {
     startTransition(() => setLoadingPreferences(true));
     try {
       const res = await fetch("/api/user/preferences", { cache: "no-store" });
       const json = await res.json().catch(() => ({}));
       if (res.ok && json?.preferences) {
         const merged = mergePreferences(json.preferences);
-        syncPreferenceCookies(merged);
+        syncPreferenceCookies(merged, options);
         writeAuthPreferencesCache(merged);
         startTransition(() => {
           setPreferences(merged);
@@ -315,12 +334,12 @@ export const AuthProvider = ({ children }) => {
   }, [preferences, savePreferences]);
 
   // Persiste un parche parcial y publica el resultado solo tras confirmarlo.
-  const saveUiSettings = useCallback(async (patch) => {
+  const savePreferencesPatch = useCallback(async (patch) => {
     requireOnline();
     const res = await fetch("/api/user/preferences", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ uiSettings: patch }),
+      body: JSON.stringify(patch),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json?.preferences) throw new Error("No se pudieron guardar los cambios. Inténtalo de nuevo.");
@@ -330,6 +349,11 @@ export const AuthProvider = ({ children }) => {
     writeAuthPreferencesCache(merged);
     setPreferencesCached(true);
   }, [syncPreferenceCookies]);
+
+  const saveUiSettings = useCallback(
+    (patch) => savePreferencesPatch({ uiSettings: patch }),
+    [savePreferencesPatch],
+  );
 
   // Actualiza solo la instantánea local de artwork. DetailsClient persiste los
   // cambios con su propia cola PATCH; esta función mantiene sincronizados el
@@ -397,7 +421,7 @@ export const AuthProvider = ({ children }) => {
     const nextUser = json?.authenticated ? json.user || null : null;
     applyUser(nextUser);
     if (nextUser) {
-      await loadPreferences();
+      await loadPreferences({ reload: false });
     }
     setHydrated(true);
     return nextUser;
@@ -515,7 +539,7 @@ export const AuthProvider = ({ children }) => {
       const json = await readJsonResponse(res);
       const loggedUser = applyUser(json.user || null);
       if (loggedUser) {
-        await loadPreferences();
+        await loadPreferences({ reload: false });
       }
       setHydrated(true);
       return loggedUser;
@@ -544,7 +568,7 @@ export const AuthProvider = ({ children }) => {
       const loggedUser = applyUser(json.user || null);
       // Un backend que no devuelva el usuario: la cookie ya está, se pregunta.
       if (!loggedUser) return refreshMe();
-      await loadPreferences();
+      await loadPreferences({ reload: false });
       setHydrated(true);
       return loggedUser;
     },
@@ -564,7 +588,7 @@ export const AuthProvider = ({ children }) => {
       const json = await readJsonResponse(res);
       const loggedUser = applyUser(json.user || null);
       if (loggedUser) {
-        await loadPreferences();
+        await loadPreferences({ reload: false });
       }
       setHydrated(true);
       return loggedUser;
@@ -643,6 +667,7 @@ export const AuthProvider = ({ children }) => {
       updatePreference,
       cacheArtworkOverrides,
       saveUiSettings,
+      savePreferencesPatch,
     }),
     [
       account,
@@ -663,6 +688,7 @@ export const AuthProvider = ({ children }) => {
       updatePreference,
       cacheArtworkOverrides,
       saveUiSettings,
+      savePreferencesPatch,
     ],
   );
 
@@ -692,6 +718,7 @@ export const useAuth = () => {
       updatePreference: () => {},
       cacheArtworkOverrides: () => {},
       saveUiSettings: async () => { throw new Error("Inicia sesión para guardar los cambios."); },
+      savePreferencesPatch: async () => { throw new Error("Inicia sesión para guardar los cambios."); },
     };
   }
   return ctx;

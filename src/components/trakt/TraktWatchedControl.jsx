@@ -3,6 +3,7 @@
 
 import { Eye, EyeOff, Hourglass } from "lucide-react";
 import LiquidButton from "../ui/LiquidButton";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function TraktWatchedControl({
   connected,
@@ -26,6 +27,7 @@ export default function TraktWatchedControl({
   continueWatchingPercent,
   liquidGlass = false,
 }) {
+  const { t } = useLanguage();
   // Deshabilitar mientras se está resolviendo el estado o hay una operación en curso
   const disabled = !!loading || !!busy;
   const visibleWatched = !loading && !!watched;
@@ -72,16 +74,16 @@ export default function TraktWatchedControl({
       loading={loading}
       title={
         loading
-          ? "Cargando estado de Trakt..."
+          ? t("Cargando estado de Trakt...")
           : isContinueWatching
-            ? `Continuar viendo: ${Math.round(cwPercent)}%`
+            ? t("Continuar viendo: {n}%", { n: Math.round(cwPercent) })
             : hasOverride
-            ? `Progreso: ${overrideStr}`
+            ? t("Progreso: {overrideStr}", { overrideStr })
             : !connected
-              ? "Inicia sesión para usar Vistos"
+              ? t("Inicia sesión para usar Vistos")
               : visibleWatched
-                ? "Ver historial de vistos (Trakt)"
-                : "Marcar / gestionar vistos (Trakt)"
+                ? t("Ver historial de vistos (Trakt)")
+                : t("Marcar / gestionar vistos (Trakt)")
       }
       playsCount={playsCount}
       progressPercent={progressPercent}

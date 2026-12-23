@@ -2,6 +2,8 @@
 // un título). Puro, sin React, para poder probarlo con node:test. Los datos
 // vienen de backend/src/lib/followingTitleActivity.js.
 
+import { SPANISH } from "../language/spanish.js";
+
 // Decimales con punto (7.5), como el resto de notas de la app.
 const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, useGrouping: false });
 
@@ -10,10 +12,10 @@ export function formatScore(value) {
 }
 
 /** Subtítulo del modal: cuántos usuarios tienen actividad, sin sus nombres. */
-export function summarySentence(data) {
+export function summarySentence(data, { t } = SPANISH) {
   const count = data?.items?.length || 0;
   if (!count) return "";
-  return `${count} ${count === 1 ? "usuario" : "usuarios"} con actividad`;
+  return count === 1 ? t("{n} usuario con actividad", { n: count }) : t("{n} usuarios con actividad", { n: count });
 }
 
 /** Datos secundarios de la franja (chips cortos). */
@@ -54,9 +56,9 @@ export function statusLabel(item, mediaType = "movie") {
 }
 
 /** "T2 · E5" */
-export function episodeLabel(episode) {
+export function episodeLabel(episode, { t } = SPANISH) {
   if (!episode?.season || !episode?.episode) return null;
-  return `T${episode.season} · E${episode.episode}`;
+  return t("T{season} · E{episode}", { season: episode.season, episode: episode.episode });
 }
 
 const UNITS = [
@@ -69,16 +71,16 @@ const UNITS = [
 ];
 
 /** "hace 3 días", "ayer"… o null si no hay fecha fiable. */
-export function relativeTime(iso, now = Date.now()) {
+export function relativeTime(iso, now = Date.now(), { t, tmdb } = SPANISH) {
   if (!iso) return null;
   const then = new Date(iso).getTime();
   if (!Number.isFinite(then)) return null;
   const seconds = Math.round((then - now) / 1000);
-  const formatter = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+  const formatter = new Intl.RelativeTimeFormat(tmdb, { numeric: "auto" });
   for (const [unit, size] of UNITS) {
     if (Math.abs(seconds) >= size) return formatter.format(Math.round(seconds / size), unit);
   }
-  return "ahora mismo";
+  return t("ahora mismo");
 }
 
 /**
@@ -87,20 +89,20 @@ export function relativeTime(iso, now = Date.now()) {
  * la nota, `value`. Ids: rating · completed · watching · watched · watchlist ·
  * favorite · review · list.
  */
-export function activityMarks(item, mediaType = "movie") {
+export function activityMarks(item, mediaType = "movie", { t } = SPANISH) {
   if (!item) return [];
   const marks = [];
-  if (item.rating != null) marks.push({ id: "rating", value: formatScore(item.rating), label: `Su nota: ${formatScore(item.rating)}` });
-  if (item.status === "completed") marks.push({ id: "completed", label: item.watched?.rewatching ? "La está volviendo a ver" : "Serie terminada" });
-  else if (item.status === "watching") marks.push({ id: "watching", label: "La está viendo" });
+  if (item.rating != null) marks.push({ id: "rating", value: formatScore(item.rating), label: t("Su nota: {n}", { n: formatScore(item.rating) }) });
+  if (item.status === "completed") marks.push({ id: "completed", label: item.watched?.rewatching ? t("La está volviendo a ver") : t("Serie terminada") });
+  else if (item.status === "watching") marks.push({ id: "watching", label: t("La está viendo") });
   else if (item.watched) {
     const plays = item.watched.plays || 1;
-    marks.push({ id: "watched", label: plays > 1 ? `Vista ${plays} veces` : mediaType === "tv" ? "Vista" : "Vista", count: plays > 1 ? plays : null });
+    marks.push({ id: "watched", label: plays > 1 ? t("Vista {n} veces", { n: plays }) : t("Vista"), count: plays > 1 ? plays : null });
   }
-  if (item.watchlist && !item.watched) marks.push({ id: "watchlist", label: "En pendientes" });
-  if (item.favorite) marks.push({ id: "favorite", label: "En favoritos" });
-  if (item.review) marks.push({ id: "review", label: "Ha escrito una reseña" });
-  if (item.lists?.length) marks.push({ id: "list", label: `En ${item.lists.length === 1 ? "una lista" : `${item.lists.length} listas`}` });
+  if (item.watchlist && !item.watched) marks.push({ id: "watchlist", label: t("En pendientes") });
+  if (item.favorite) marks.push({ id: "favorite", label: t("En favoritos") });
+  if (item.review) marks.push({ id: "review", label: t("Ha escrito una reseña") });
+  if (item.lists?.length) marks.push({ id: "list", label: item.lists.length === 1 ? t("En una lista") : t("En {n} listas", { n: item.lists.length }) });
   return marks;
 }
 
@@ -109,8 +111,8 @@ export function activityMarks(item, mediaType = "movie") {
  * serie que está viendo, "viéndola"; si no, pendiente; y si no, lo primero que
  * tenga (visto, terminada, favorito, lista).
  */
-export function primaryMark(item, mediaType = "movie") {
-  const marks = activityMarks(item, mediaType);
+export function primaryMark(item, mediaType = "movie", language = SPANISH) {
+  const marks = activityMarks(item, mediaType, language);
   const find = (id) => marks.find((mark) => mark.id === id);
   return (
     find("rating") ||

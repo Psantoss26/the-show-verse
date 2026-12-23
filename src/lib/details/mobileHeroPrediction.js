@@ -43,6 +43,8 @@ import { episodeStillSrc } from "./episodeHeroStills.js";
 import { readSeasonCustomPoster } from "./seasonArtwork.js";
 import { readCoverContrastScrim } from "./coverContrast.js";
 import { pickMobileHeroPosterPath } from "./tmdbImages.js";
+import { languageCacheKey } from "../language/contentLanguage.js";
+import { readClientLanguage } from "../language/languageCookiesClient.js";
 
 // Ancho con el que la ficha pide la portada móvil visible (`posterLowUrl`) y
 // el de `MobilePosterPreload`: otra anchura sería otra descarga.
@@ -113,7 +115,7 @@ async function ownMobilePoster({ type, id }) {
 
 async function fetchDetailsImages({ type, id }) {
   const { getDetails } = await import("../api/tmdb.js");
-  return getDetails(type, id, { appendToResponse: DETAILS_IMAGES_APPEND, language: "es-ES" });
+  return getDetails(type, id, { appendToResponse: DETAILS_IMAGES_APPEND, language: readClientLanguage().tmdb });
 }
 
 // Descarga y decodifica una imagen; queda retenida en la predicción (caché de
@@ -197,7 +199,10 @@ export function prefetchDetailsMobileHero(href) {
   if (!target) return null;
   if (!window.matchMedia(MOBILE_VIEWPORT_QUERY).matches) return null;
   if (navigator.connection?.saveData) return null;
-  const key = [target.type, target.id, target.season, target.episode].join(":");
+  const key = languageCacheKey(
+    [target.type, target.id, target.season, target.episode].join(":"),
+    readClientLanguage(),
+  );
   const cached = predictions.get(key);
   if (cached && Date.now() - cached.at < PREDICTION_TTL_MS) return cached.promise;
 

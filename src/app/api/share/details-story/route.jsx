@@ -2,6 +2,8 @@ import { ImageResponse } from "next/og";
 
 import { sanitizeShareCard } from "@/lib/details/shareCard";
 import { sanitizeShareStory } from "@/lib/details/shareStory";
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
+import { createTranslator } from "@/lib/language/translate";
 import {
   H,
   W,
@@ -45,7 +47,7 @@ export const dynamic = "force-dynamic";
 // Sin sección de puntuaciones: ya están en la portada (la primera pantalla).
 const SCENES = new Set(["backdrop", "header", "plays", "episodes", "review", "details", "production"]);
 
-async function renderLayer(scene, card, story) {
+async function renderLayer(scene, card, story, language) {
   if (scene === "backdrop") {
     const [poster, ambientBase] = await Promise.all([
       loadStoryPoster(card.posterPath, STORY_POSTER_TONE),
@@ -71,22 +73,22 @@ async function renderLayer(scene, card, story) {
         fonts,
       };
     case "plays":
-      return story.plays ? { element: <PlaysScene plays={story.plays} fonts={hasFonts} />, fonts } : null;
+      return story.plays ? { element: <PlaysScene plays={story.plays} fonts={hasFonts} language={language} />, fonts } : null;
     case "episodes":
       return story.episodes
-        ? { element: <EpisodesScene episodes={story.episodes} assets={assets} fonts={hasFonts} />, fonts }
+        ? { element: <EpisodesScene episodes={story.episodes} assets={assets} fonts={hasFonts} language={language} />, fonts }
         : null;
     case "review":
       return story.review
-        ? { element: <ReviewScene card={card} review={story.review} fonts={hasFonts} />, fonts }
+        ? { element: <ReviewScene card={card} review={story.review} fonts={hasFonts} language={language} />, fonts }
         : null;
     case "details":
       return story.details
-        ? { element: <DetailsScene card={card} details={story.details} fonts={hasFonts} />, fonts }
+        ? { element: <DetailsScene card={card} details={story.details} fonts={hasFonts} language={language} />, fonts }
         : null;
     case "production":
       return story.details
-        ? { element: <ProductionScene card={card} details={story.details} fonts={hasFonts} />, fonts }
+        ? { element: <ProductionScene card={card} details={story.details} fonts={hasFonts} language={language} />, fonts }
         : null;
     default:
       return null;
@@ -110,12 +112,14 @@ export async function POST(request) {
   // título se escribe siempre, la portada impresa no está detrás.
   const card = { ...sanitizeShareCard(body?.card), showTitle: true };
   const story = sanitizeShareStory(body?.story);
+  const requested = await readRequestLanguage();
+  const language = { ...requested, t: createTranslator(await loadMessages(requested.lang)) };
   // El fondo es opaco y sale en JPEG; las demás capas son transparentes y
   // siguen en PNG. Guardadas por el cuerpo validado (ver `shareImageResponse`).
   const response = await shareImageResponse(
-    `details-story|${scene}|${JSON.stringify([card, story])}`,
+    `details-story|${scene}|${JSON.stringify([card, story])}|${language.lang}`,
     async () => {
-      const layer = await renderLayer(scene, card, story);
+      const layer = await renderLayer(scene, card, story, language);
       if (!layer) return null;
       return new ImageResponse(layer.element, {
         width: W,

@@ -37,6 +37,14 @@ La pantalla de detalle de una película o serie, y sus subpantallas.
   móvil cada sección se abre en una hoja propia.
 - **Banda sonora:** canciones del título con Spotify.
 
+## Idioma (piloto)
+
+Con el inglés elegido en [[ajustes-y-cuenta]], la ficha de película sale en inglés: textos, datos de TMDb, fechas, cifras, premios y portadas. Si falta la sinopsis en un idioma se usa la del otro.
+
+- **Textos:** `useLanguage()` da `t`, y la clave es el propio texto en español: `t("Añadir a favoritos")`. El inglés está en `src/lib/language/en.js`; si falta una entrada se ve el español. `enCoverage.test.mjs` falla si un texto pasado a `t` no tiene inglés. Las páginas sin `LanguageProvider` quedan en español.
+- **Cachés:** las claves con contenido traducido llevan el idioma (`languageCacheKey`); sin idioma elegido no cambian.
+- **Sigue en español o en su idioma original:** la barra superior y el resto de páginas, el resumen de opiniones (`text_es` y `title_sentiment` solo guardan español; hace falta una migración), las reseñas y comentarios, y los títulos de los tráileres. La página se declara siempre en español (`<html lang="es">`), también en inglés. Las fichas de serie comparten casi todo y también salen en inglés, salvo las etiquetas del bloque de temporadas.
+
 ## Temporada y episodio
 
 - Lista de episodios con progreso, nota de cada uno y marcado como visto.

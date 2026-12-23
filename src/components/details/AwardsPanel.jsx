@@ -9,9 +9,12 @@ import { Trophy } from "lucide-react";
 import { formatDashboardAwards } from "@/lib/details/awardsText";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { LIQUID_GLASS_SURFACE } from "@/lib/ui/liquidGlass";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function AwardsPanel({ awards }) {
-  const formattedAwards = formatDashboardAwards(awards);
+  const language = useLanguage();
+  const { t } = language;
+  const formattedAwards = formatDashboardAwards(awards, language);
 
   return (
     <div
@@ -27,7 +30,7 @@ export default function AwardsPanel({ awards }) {
           </div>
           <div className="min-w-0 flex-1">
             <h3 className="text-lg font-bold text-white mb-2">
-              Reconocimientos
+              {t("Reconocimientos")}
             </h3>
             {formattedAwards && (
               <p className="text-base leading-relaxed text-zinc-200">

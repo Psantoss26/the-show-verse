@@ -223,7 +223,7 @@ Prefijo `/v1/users` (`backend/src/routes/users.js`), todo con sesion.
 
 | Metodo | Ruta | Descripcion |
 | --- | --- | --- |
-| `GET` | `/v1/users/preferences` | Lee preferencias personales del usuario autenticado |
+| `GET` | `/v1/users/preferences` | Lee preferencias personales del usuario autenticado. `languageChoice` indica si la cuenta puede elegir idioma (`LANGUAGE_PILOT_USER_IDS`) |
 | `PATCH` | `/v1/users/preferences` | Actualiza preferencias personales: vista por defecto, idioma, contenido adulto, notificaciones y ajustes UI. Con `artworkChanges`, guarda las selecciones de «Portadas y fondos» y, en la misma transaccion, mueve o retira el voto del usuario en `artwork_votes` |
 | `GET` | `/v1/users/me/export?include=favorites,watchlist,ratings` | Exportacion completa de la biblioteca (el navegador la convierte en CSV, JSON o formato Letterboxd). Limite 10/min |
 | `GET` | `/v1/users/notifications` | Alertas de la campana del navbar: actividad propia, recordatorios de puntuar/reseñar y novedades (ver [push-notifications](../integrations/push-notifications.md)) |

@@ -19,10 +19,12 @@ import {
   ssrMovieCastFrom,
   tmdbCreditsUrl,
 } from "@/lib/details/cast";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
 export function useDetailsCredits({ backSnapshot, type, id, endpointType, data, castData }) {
+  const { t } = useLanguage();
   // -- Director (película): de `data.credits` o, si no viene, de la API --
   const [movieDirector, setMovieDirector] = useState(() => restoredValue(backSnapshot, "movieDirector", () =>
     formatCreditNames(getMovieDirectorsFromCrew(data?.credits?.crew)),
@@ -194,7 +196,7 @@ export function useDetailsCredits({ backSnapshot, type, id, endpointType, data, 
       } catch (e) {
         if (!ignore) {
           setTmdbCast([]);
-          setTmdbCastError(e?.message || "Error cargando reparto en TMDb");
+          setTmdbCastError(e?.message || t("Error cargando reparto en TMDb"));
         }
       } finally {
         if (!ignore) setTmdbCastLoading(false);

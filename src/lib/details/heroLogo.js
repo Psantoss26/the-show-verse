@@ -3,6 +3,13 @@
 // (@/lib/dashboard/media): se recibe como parámetro para que este módulo no
 // arrastre la carga de imágenes del dashboard.
 
+/** Orden de idiomas del logo según las portadas elegidas; sin elección, `defaultOrder`. */
+export function heroLogoLanguages(artLanguage, defaultOrder) {
+  if (artLanguage === "es") return ["es", "en", null];
+  if (artLanguage === "en") return ["en", null, "es"];
+  return defaultOrder;
+}
+
 // Mismo criterio visual del hero: PNG primero (suele mantener el color original),
 // después inglés, sin idioma y español; por último, votos de TMDb.
 export function pickDefaultHeroLogo(logos, languageOrder = []) {

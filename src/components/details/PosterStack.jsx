@@ -3,6 +3,7 @@
 
 import PosterFadeIn from "@/components/details/PosterFadeIn";
 import { useState } from 'react'
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function PosterStack({
     posters = [],
@@ -11,6 +12,7 @@ export default function PosterStack({
     // false: pila fija, sin abanico al pasar el ratón (sección Listas del Perfil).
     interactive = true,
 }) {
+  const { t } = useLanguage();
     const [hovered, setHovered] = useState(null)
 
     const imgs = posters.slice(0, 5)
@@ -60,7 +62,7 @@ export default function PosterStack({
                             (PosterFadeIn), no de golpe sobre un marco vacío. */}
                         <PosterFadeIn
                             src={src}
-                            alt={`${alt}: título ${idx + 1}`}
+                            alt={t("{alt}: título {n}", { alt, n: idx + 1 })}
                             imgClassName="h-full w-full object-cover"
                             className={`
                 relative h-40 w-28 overflow-hidden rounded-card bg-zinc-900 shadow-2xl transition-all duration-300

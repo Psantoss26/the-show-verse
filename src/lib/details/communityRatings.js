@@ -3,6 +3,8 @@
 // puntuación de la ficha). El backend devuelve 10 barras (1–10; las medias
 // notas van a su entero inferior) y la media exacta.
 
+import { SPANISH } from "../language/spanish.js";
+
 export const COMMUNITY_RATING_SCORES = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
 const toCount = (value) => {
@@ -52,18 +54,18 @@ export function formatCommunityAverage(value) {
   return String(Math.round(value * 10) / 10);
 }
 
-const compact = new Intl.NumberFormat("es-ES", { notation: "compact", maximumFractionDigits: 1 });
-
-export function formatVoteCount(n) {
+export function formatVoteCount(n, { t, tmdb } = SPANISH) {
   const count = toCount(n);
-  const text = count >= 10000 ? compact.format(count) : String(count);
-  return `${text} ${count === 1 ? "voto" : "votos"}`;
+  const text = count >= 10000
+    ? new Intl.NumberFormat(tmdb, { notation: "compact", maximumFractionDigits: 1 }).format(count)
+    : String(count);
+  return count === 1 ? t("{n} voto", { n: text }) : t("{n} votos", { n: text });
 }
 
-export function formatShare(share) {
+export function formatShare(share, { t } = SPANISH) {
   const pct = (Number(share) || 0) * 100;
-  if (pct > 0 && pct < 1) return "<1 %";
-  return `${Math.round(pct)} %`;
+  if (pct > 0 && pct < 1) return t("<1 %");
+  return t("{n} %", { n: Math.round(pct) });
 }
 
 // Copia en memoria por título: el modal pinta la última al abrirse y la

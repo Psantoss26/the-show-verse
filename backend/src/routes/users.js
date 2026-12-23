@@ -41,6 +41,7 @@ import { getTodayActivity, invalidateTodayFollowing } from '../lib/todayActivity
 import { loadUserExport } from '../lib/userExport.js';
 import { parseExportSections } from '../lib/userExportCore.js';
 import { applyArtworkVoteChanges } from '../lib/artworkVotes.js';
+import { canChooseLanguage } from '../lib/languagePilot.js';
 
 // `cardBackdrop`: backdrop CON idioma de la portada backdrop de la ficha y de
 // las tarjetas backdrop de páginas y dashboards.
@@ -138,6 +139,8 @@ function normalizePreferences(row) {
   return {
     defaultView: row?.defaultView || 'compact',
     language: row?.language || 'es-ES',
+    // Piloto de idioma: sin esto la web no ofrece el selector ni pone cookies.
+    languageChoice: canChooseLanguage(row?.userId),
     adultContent: Boolean(row?.adultContent),
     notificationSettings: row?.notificationSettings || {},
     uiSettings: row?.uiSettings || {},

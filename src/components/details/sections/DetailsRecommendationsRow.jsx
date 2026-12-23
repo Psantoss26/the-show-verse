@@ -20,6 +20,7 @@ import TitleRowCard, {
   TITLE_ROW_IMAGE_CLASS,
   TITLE_ROW_IMAGE_HOVER_CLASS,
 } from "./TitleRowCard";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const RECOMMENDATIONS_ROW_LIMIT = 30;
 
@@ -34,11 +35,12 @@ export default function DetailsRecommendationsRow({
   onPrefetchImdbRating,
   onOpen,
 }) {
+  const { t } = useLanguage();
   if (!items?.length) return null;
 
   return (
     <section className="mb-16 group/section">
-      <SectionTitle title="Recomendaciones" onOpen={onOpen} icon={MonitorPlay} />
+      <SectionTitle title={t("Recomendaciones")} onOpen={onOpen} icon={MonitorPlay} />
 
       <DetailsArrowCarousel
         {...DETAILS_ROW_CAROUSEL_PROPS}

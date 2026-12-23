@@ -197,10 +197,10 @@ export function buildShareData({ kind, item, show = null, seasonNumber, episodeN
 
 const TMDB_KEY = () => process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
-async function tmdb(path, { withImages = false } = {}) {
+async function tmdb(path, { withImages = false, language = "es-ES" } = {}) {
   const key = TMDB_KEY();
   if (!key) return null;
-  const params = new URLSearchParams({ api_key: key, language: "es-ES" });
+  const params = new URLSearchParams({ api_key: key, language });
   let url = `https://api.themoviedb.org/3${path}?${params}`;
   if (withImages) url += `&append_to_response=images&${TMDB_IMAGE_LANGS_PARAM}`;
   try {
@@ -228,13 +228,16 @@ async function addOriginalLanguageBackdrops(path, data, key) {
   }
 }
 
-/** Descarga lo necesario de TMDb y devuelve la tarjeta, o null si no existe. */
-export async function getShareData({ kind, id, season, episode }) {
+/**
+ * Descarga lo necesario de TMDb y devuelve la tarjeta, o null si no existe.
+ * `language` es el del usuario; los rastreadores (/s/*) no lo pasan: español.
+ */
+export async function getShareData({ kind, id, season, episode, language }) {
   const tmdbId = Number(id);
   if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
 
   if (kind === "movie" || kind === "tv") {
-    const item = await tmdb(`/${kind}/${tmdbId}`, { withImages: true });
+    const item = await tmdb(`/${kind}/${tmdbId}`, { withImages: true, language });
     return item ? buildShareData({ kind, item }) : null;
   }
 

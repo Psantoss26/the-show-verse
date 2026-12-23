@@ -47,6 +47,7 @@ import useHorizontalSwipe from "@/hooks/useHorizontalSwipe";
 import { flipCandidates, flipShifts, playFlip, readTops } from "@/lib/ui/tabPanelFlip";
 import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
 import { SHARED_GLASS_FULL_FILTER } from "@/lib/ui/sharedGlassBlur";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Cristal compartido PROPIO del panel (solo en la app de Android, ver
 // useSharedGlassBlur). Con la capa de la columna de la ficha, al entrar el
@@ -283,6 +284,8 @@ export default function DetailsInfoTabs({
   // teléfono para sus datos personales.
   leadingTab = null,
 }) {
+  const language = useLanguage();
+  const { t } = language;
   // Sin elegir (null), la primera pestaña del menú. Así una pestaña inicial
   // que llega después del primer render (la de teléfono, tras hidratar) se
   // abre sola mientras el usuario no haya cambiado de pestaña.
@@ -308,12 +311,12 @@ export default function DetailsInfoTabs({
   const tabs = useMemo(
     () => [
       ...(leadingTabId ? [{ id: leadingTabId, label: leadingTabLabel }] : []),
-      ...(showDetailsTab ? [{ id: "details", label: "Detalles" }] : []),
-      ...(showProductionTab ? [{ id: "production", label: productionTabLabel }] : []),
-      ...(!synopsisBelowTabs ? [{ id: "synopsis", label: synopsisTabLabel }] : []),
-      ...(hasPlatformsTab ? [{ id: "platforms", label: "Plataformas" }] : []),
-      ...(hasExternalLinksTab ? [{ id: "links", label: "Enlaces" }] : []),
-      ...(hasAwardsTab ? [{ id: "awards", label: "Premios" }] : []),
+      ...(showDetailsTab ? [{ id: "details", label: t("Detalles") }] : []),
+      ...(showProductionTab ? [{ id: "production", label: t(productionTabLabel) }] : []),
+      ...(!synopsisBelowTabs ? [{ id: "synopsis", label: t(synopsisTabLabel) }] : []),
+      ...(hasPlatformsTab ? [{ id: "platforms", label: t("Plataformas") }] : []),
+      ...(hasExternalLinksTab ? [{ id: "links", label: t("Enlaces") }] : []),
+      ...(hasAwardsTab ? [{ id: "awards", label: t("Premios") }] : []),
     ],
     [
       leadingTabId,
@@ -325,7 +328,7 @@ export default function DetailsInfoTabs({
       synopsisBelowTabs,
       hasPlatformsTab,
       hasExternalLinksTab,
-      hasAwardsTab,
+      hasAwardsTab, t,
     ],
   );
 
@@ -392,7 +395,7 @@ export default function DetailsInfoTabs({
   const genresValue = Array.isArray(genres)
     ? genres
         .filter(Boolean)
-        .map((genre) => translateGenre(genre.name || genre))
+        .map((genre) => translateGenre(genre.name || genre, language))
         .filter(Boolean)
         .join(" · ")
     : "";
@@ -418,7 +421,7 @@ export default function DetailsInfoTabs({
               : undefined
           }
         >
-          {overview || "No hay descripción disponible."}
+          {overview || t("No hay descripción disponible.")}
         </p>
         {synopsisIsExpandable && (
           <button
@@ -428,7 +431,7 @@ export default function DetailsInfoTabs({
             aria-controls={synopsisId}
             className={`mt-2 flex items-center gap-1 text-xs font-bold uppercase tracking-wide transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${accentColor === "emerald" ? "text-emerald-400 hover:text-emerald-300 focus-visible:outline-emerald-300" : "text-purple-400 hover:text-purple-300 focus-visible:outline-purple-300"}`}
           >
-            {showFullSynopsis ? "Ver menos" : "Ver más"}
+            {showFullSynopsis ? t("Ver menos") : t("Ver más")}
             <ChevronDown
               className={`h-3 w-3 transition-transform ${
                 showFullSynopsis ? "rotate-180" : ""
@@ -512,7 +515,7 @@ export default function DetailsInfoTabs({
                 <div className="flex flex-col gap-3">
                   <VisualMetaCard
                     icon={mediaType === "movie" ? FilmIcon : MonitorPlay}
-                    label="Título original"
+                    label={t("Título original")}
                     value={metadataLoading ? null : originalTitle || "—"}
                     isLoading={metadataLoading}
                     className="w-full"
@@ -520,7 +523,7 @@ export default function DetailsInfoTabs({
                   {mediaType === "movie" ? (
                     <VisualMetaCard
                       icon={CalendarIcon}
-                      label="Estreno"
+                      label={t("Estreno")}
                       value={metadataLoading ? null : releaseDateValue || "—"}
                       isLoading={metadataLoading}
                       className="w-full"
@@ -529,14 +532,14 @@ export default function DetailsInfoTabs({
                     <div className="grid grid-cols-2 gap-3">
                       <VisualMetaCard
                         icon={CalendarIcon}
-                        label="Inicio"
+                        label={t("Inicio")}
                         value={metadataLoading ? null : releaseDateValue || "—"}
                         isLoading={metadataLoading}
                         className="min-w-0"
                       />
                       <VisualMetaCard
                         icon={CalendarIcon}
-                        label="Finalización"
+                        label={t("Finalización")}
                         value={metadataLoading ? null : lastAirDateValue || "—"}
                         isLoading={metadataLoading}
                         className="min-w-0"
@@ -546,7 +549,7 @@ export default function DetailsInfoTabs({
                   {mediaType === "movie" ? (
                     <VisualMetaCard
                       icon={Layers}
-                      label="Duración"
+                      label={t("Duración")}
                       value={metadataLoading ? null : formatValue || "—"}
                       isLoading={metadataLoading}
                       className="w-full"
@@ -555,14 +558,14 @@ export default function DetailsInfoTabs({
                     <div className="grid grid-cols-2 gap-3">
                       <VisualMetaCard
                         icon={Layers}
-                        label="Formato"
+                        label={t("Formato")}
                         value={metadataLoading ? null : formatValue || "—"}
                         isLoading={metadataLoading}
                         className="min-w-0"
                       />
                       <VisualMetaCard
                         icon={Layers}
-                        label="Duración"
+                        label={t("Duración")}
                         value={metadataLoading ? null : durationValue || "—"}
                         isLoading={metadataLoading}
                         className="min-w-0"
@@ -571,14 +574,14 @@ export default function DetailsInfoTabs({
                   )}
                   <VisualMetaCard
                     icon={BadgeCheck}
-                    label="Estado"
-                    value={metadataLoading ? null : getStatusLabel(status) || "—"}
+                    label={t("Estado")}
+                    value={metadataLoading ? null : getStatusLabel(status, language) || "—"}
                     isLoading={metadataLoading}
                     className="w-full"
                   />
                   <VisualMetaCard
                     icon={Tags}
-                    label="Géneros"
+                    label={t("Géneros")}
                     value={metadataLoading ? null : genresValue || "—"}
                     isLoading={metadataLoading}
                     className="w-full"
@@ -605,7 +608,7 @@ export default function DetailsInfoTabs({
                       nace ya con su ancho definitivo. */}
                   <VisualMetaCard
                     icon={mediaType === "movie" ? FilmIcon : MonitorPlay}
-                    label="Título Original"
+                    label={t("Título Original")}
                     value={metadataLoading ? null : originalTitle}
                     isLoading={metadataLoading}
                     expanded={true}
@@ -619,7 +622,7 @@ export default function DetailsInfoTabs({
 
                   <VisualMetaCard
                     icon={Tags}
-                    label="Géneros"
+                    label={t("Géneros")}
                     value={metadataLoading ? null : genresValue || "—"}
                     isLoading={metadataLoading}
                     expanded={true}
@@ -636,7 +639,7 @@ export default function DetailsInfoTabs({
                   {mediaType !== "movie" ? (
                     <VisualMetaCard
                       icon={Layers}
-                      label="Duración"
+                      label={t("Duración")}
                       value={metadataLoading ? null : formatValue}
                       isLoading={metadataLoading}
                       className={infoCardClass({ mobileLayout, wrapCards })}
@@ -646,7 +649,7 @@ export default function DetailsInfoTabs({
                   {/* Estreno / Inicio */}
                   <VisualMetaCard
                     icon={CalendarIcon}
-                    label={mediaType === "movie" ? "Estreno" : "Inicio"}
+                    label={mediaType === "movie" ? t("Estreno") : t("Inicio")}
                     value={metadataLoading ? null : releaseDateValue || "—"}
                     isLoading={metadataLoading}
                     className={infoCardClass({ mobileLayout, wrapCards })}
@@ -661,12 +664,12 @@ export default function DetailsInfoTabs({
                     <VisualMetaCard
                       icon={CalendarIcon}
                       label={
-                        status === "Ended" ? "Finalización" : "Última emisión"
+                        status === "Ended" ? t("Finalización") : t("Última emisión")
                       }
                       value={
                         isBackdrop
                           ? lastAirDateValue
-                          : lastAirDateValue || "En emisión"
+                          : lastAirDateValue || t("En emisión")
                       }
                       className={infoCardClass({ mobileLayout, wrapCards })}
                     />
@@ -679,7 +682,7 @@ export default function DetailsInfoTabs({
                         {budgetValue && (
                           <VisualMetaCard
                             icon={BadgeDollarSignIcon}
-                            label="Presupuesto"
+                            label={t("Presupuesto")}
                             value={budgetValue}
                             className={infoCardClass({ mobileLayout, wrapCards })}
                           />
@@ -687,7 +690,7 @@ export default function DetailsInfoTabs({
                         {revenueValue && (
                           <VisualMetaCard
                             icon={TrendingUp}
-                            label="Recaudación"
+                            label={t("Recaudación")}
                             value={revenueValue}
                             className={infoCardClass({ mobileLayout, wrapCards })}
                           />
@@ -697,14 +700,14 @@ export default function DetailsInfoTabs({
                       <>
                         <VisualMetaCard
                           icon={BadgeDollarSignIcon}
-                          label="Presupuesto"
+                          label={t("Presupuesto")}
                           value={metadataLoading ? null : budgetValue || "—"}
                           isLoading={metadataLoading}
                           className={infoCardClass({ mobileLayout, wrapCards })}
                         />
                         <VisualMetaCard
                           icon={TrendingUp}
-                          label="Recaudación"
+                          label={t("Recaudación")}
                           value={metadataLoading ? null : revenueValue || "—"}
                           isLoading={metadataLoading}
                           className={infoCardClass({ mobileLayout, wrapCards })}
@@ -729,7 +732,7 @@ export default function DetailsInfoTabs({
                 <div className="flex flex-col gap-3">
                   <VisualMetaCard
                     icon={Users}
-                    label={mediaType === "movie" ? "Director" : "Creadores"}
+                    label={mediaType === "movie" ? t("Director") : t("Creadores")}
                     value={
                       mediaType === "movie"
                         ? director || "Desconocido"
@@ -741,7 +744,7 @@ export default function DetailsInfoTabs({
                   {showAwardsProductionCard && (
                     <VisualMetaCard
                       icon={Trophy}
-                      label="Premios"
+                      label={t("Premios")}
                       value={metadataLoading ? null : awardsValue || "—"}
                       isLoading={metadataLoading}
                       className="w-full"
@@ -751,14 +754,14 @@ export default function DetailsInfoTabs({
                     <>
                       <VisualMetaCard
                         icon={BadgeDollarSignIcon}
-                        label="Presupuesto"
+                        label={t("Presupuesto")}
                         value={metadataLoading ? null : budgetValue || "—"}
                         isLoading={metadataLoading}
                         className="w-full"
                       />
                       <VisualMetaCard
                         icon={TrendingUp}
-                        label="Recaudación"
+                        label={t("Recaudación")}
                         value={metadataLoading ? null : revenueValue || "—"}
                         isLoading={metadataLoading}
                         className="w-full"
@@ -767,7 +770,7 @@ export default function DetailsInfoTabs({
                   ) : (
                     <VisualMetaCard
                       icon={MonitorPlay}
-                      label="Canal"
+                      label={t("Canal")}
                       value={metadataLoading ? null : network || "—"}
                       isLoading={metadataLoading}
                       className="w-full"
@@ -775,7 +778,7 @@ export default function DetailsInfoTabs({
                   )}
                   <VisualMetaCard
                     icon={Building2}
-                    label="Producción"
+                    label={t("Producción")}
                     value={metadataLoading ? null : productionText || "—"}
                     isLoading={metadataLoading}
                     className="w-full"
@@ -786,7 +789,7 @@ export default function DetailsInfoTabs({
                   {/* Director (Cine) / Creadores (TV) */}
                   <VisualMetaCard
                     icon={Users}
-                    label={mediaType === "movie" ? "Director" : "Creadores"}
+                    label={mediaType === "movie" ? t("Director") : t("Creadores")}
                     value={
                       mediaType === "movie"
                         ? director || "Desconocido"
@@ -802,7 +805,7 @@ export default function DetailsInfoTabs({
                       ? network && (
                           <VisualMetaCard
                             icon={MonitorPlay}
-                            label="Canal"
+                            label={t("Canal")}
                             value={network}
                             className={infoCardClass({ mobileLayout, wrapCards })}
                           />
@@ -810,7 +813,7 @@ export default function DetailsInfoTabs({
                       : (
                           <VisualMetaCard
                             icon={MonitorPlay}
-                            label="Canal"
+                            label={t("Canal")}
                             value={metadataLoading ? null : network || "—"}
                             className={infoCardClass({ mobileLayout, wrapCards })}
                           />
@@ -819,7 +822,7 @@ export default function DetailsInfoTabs({
                   {/* Producción (ambos) */}
                   <VisualMetaCard
                     icon={Building2}
-                    label="Producción"
+                    label={t("Producción")}
                     value={metadataLoading ? null : productionText || "—"}
                     expanded={true}
                     className={infoCardClass({ mobileLayout, wrapCards })}
@@ -856,7 +859,7 @@ export default function DetailsInfoTabs({
                             )}
                           </span>
                         }
-                        label="Plataforma"
+                        label={t("Plataforma")}
                         value={platform.title}
                         className="w-full transition-colors group-hover/provider:from-white/15 group-hover/provider:to-black/5"
                       />
@@ -865,7 +868,7 @@ export default function DetailsInfoTabs({
                 ) : (
                   <VisualMetaCard
                     icon={MonitorPlay}
-                    label="Plataformas"
+                    label={t("Plataformas")}
                     value="No hay plataformas disponibles."
                     className="w-full"
                   />
@@ -898,7 +901,7 @@ export default function DetailsInfoTabs({
                       href={link.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      aria-label={`Abrir ${link.label || "enlace externo"}`}
+                      aria-label={t("Abrir {n}", { n: link.label || "enlace externo" })}
                       className="group/link block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
                     >
                       <VisualMetaCard
@@ -913,7 +916,7 @@ export default function DetailsInfoTabs({
                             <ExternalLink className="h-6 w-6 text-zinc-300" />
                           )
                         }
-                        label="Enlace externo"
+                        label={t("Enlace externo")}
                         value={link.label || "Enlace"}
                         className="w-full transition-colors group-hover/link:from-white/15 group-hover/link:to-black/5"
                       />
@@ -922,7 +925,7 @@ export default function DetailsInfoTabs({
                 ) : (
                   <VisualMetaCard
                     icon={ExternalLink}
-                    label="Enlaces externos"
+                    label={t("Enlaces externos")}
                     value="No hay enlaces disponibles."
                     className="w-full"
                   />
@@ -945,17 +948,17 @@ export default function DetailsInfoTabs({
                     </div>
                     <div className="min-w-0 flex-1">
                       <h3 className="mb-2 text-lg font-bold text-white">
-                        Premios y nominaciones
+                        {t("Premios y nominaciones")}
                       </h3>
                       <p className="text-base leading-relaxed text-zinc-200">
                         {
                           awardItems.filter((a) => a.result === "winner").length
                         }{" "}
-                        premios y{" "}
+                        {t("premios y")}{" "}
                         {
                           awardItems.filter((a) => a.result === "nominee").length
                         }{" "}
-                        nominaciones
+                        {t("nominaciones")}
                       </p>
                     </div>
                   </div>

@@ -105,6 +105,7 @@ import {
   videoThumbUrl,
 } from "@/lib/details/videos";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import {
   forgetCommunityArtwork,
   readArtworkPreference,
@@ -267,6 +268,8 @@ export default function PhoneDetailsSections({
   soundtrack,
 }) {
   const { cacheArtworkOverrides } = useAuth();
+  const language = useLanguage();
+  const { t, tmdb, art: artLanguage } = language;
   const id = item?.id ?? null;
   const type = mediaType === "tv" ? "tv" : "movie";
 
@@ -1003,10 +1006,12 @@ export default function PhoneDetailsSections({
   const autoCardBackdrop =
     pickLadderBackdrop(images?.backdrops || [], {
       originalLanguage: item?.original_language ?? data?.original_language,
+      artLanguage,
     })?.file_path || null;
   const autoCardPoster =
     pickLadderPoster(images?.posters || [], {
       originalLanguage: item?.original_language ?? data?.original_language,
+      artLanguage,
     })?.file_path ||
     item?.poster_path ||
     null;
@@ -1514,7 +1519,7 @@ export default function PhoneDetailsSections({
                                   <span className="shrink-0">
                                     {new Date(
                                       video.published_at,
-                                    ).toLocaleDateString("es-ES")}
+                                    ).toLocaleDateString(tmdb)}
                                   </span>
                                 </>
                               )}
@@ -1780,9 +1785,9 @@ export default function PhoneDetailsSections({
                       comment?.comment?.comment ?? comment?.comment ?? "",
                     );
                     const created = comment?.created_at
-                      ? formatDateTimeEs(comment.created_at)
+                      ? formatDateTimeEs(comment.created_at, language)
                       : "";
-                    const authorName = user?.name || user?.username || "Usuario";
+                    const authorName = user?.name || user?.username || t("Usuario");
 
                     return (
                       <div

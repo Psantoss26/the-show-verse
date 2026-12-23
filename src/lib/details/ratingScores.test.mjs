@@ -39,3 +39,9 @@ test("insignia: un decimal, sin % y recuento con + si es tramo", () => {
   assert.deepEqual(audienceScoreBadge({ audienceScore: 8.8, audienceCount: null, audienceCountBanded: false }), { value: "8.8", sub: undefined, href: undefined });
   assert.equal(audienceScoreBadge(null), null);
 });
+
+test("insignia: el recuento sigue el formato del idioma", () => {
+  const scores = { audienceScore: 8.8, audienceCount: 4204, audienceCountBanded: false };
+  assert.equal(audienceScoreBadge(scores).sub, "4,2K");
+  assert.equal(audienceScoreBadge(scores, "u", { lang: "en" }).sub, "4.2K");
+});

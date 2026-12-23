@@ -1,4 +1,5 @@
 // src/lib/details/formatters.js
+import { SPANISH } from "../language/spanish.js";
 
 export const formatShortNumber = (num) => {
     if (!num) return null
@@ -19,10 +20,10 @@ export const slugifyForSeriesGraph = (name) => {
         .replace(/(^-|-$)+/g, '')
 }
 
-export const formatDateEs = (iso) => {
+export const formatDateEs = (iso, { tmdb } = SPANISH) => {
     if (!iso) return null
     try {
-        return new Date(iso).toLocaleDateString('es-ES', {
+        return new Date(iso).toLocaleDateString(tmdb, {
             day: '2-digit',
             month: 'short',
             year: 'numeric'
@@ -32,7 +33,7 @@ export const formatDateEs = (iso) => {
     }
 }
 
-export const formatVoteCount = (v) => {
+export const formatVoteCount = (v, { tmdb } = SPANISH) => {
     const n =
         typeof v === 'number'
             ? v
@@ -40,13 +41,13 @@ export const formatVoteCount = (v) => {
 
     if (!Number.isFinite(n) || n <= 0) return null
 
-    return new Intl.NumberFormat('es-ES', {
+    return new Intl.NumberFormat(tmdb, {
         notation: 'compact',
         maximumFractionDigits: 1
     }).format(n)
 }
 
-export function formatCountShort(input) {
+export function formatCountShort(input, { lang } = SPANISH) {
     if (input == null) return null
 
     let n = input
@@ -58,7 +59,7 @@ export function formatCountShort(input) {
 
     if (!Number.isFinite(n) || n <= 0) return null
 
-    const fmt1 = (x) => x.toFixed(1).replace(/\.0$/, '').replace('.', ',')
+    const fmt1 = (x) => x.toFixed(1).replace(/\.0$/, '').replace('.', lang === 'en' ? '.' : ',')
 
     if (n >= 1_000_000) {
         const v = n / 1_000_000
@@ -73,10 +74,10 @@ export function formatCountShort(input) {
 
 export const stripHtml = (s) => String(s || '').replace(/<[^>]*>?/gm, '').trim()
 
-export const formatDateTimeEs = (iso) => {
+export const formatDateTimeEs = (iso, { tmdb } = SPANISH) => {
     if (!iso) return ''
     try {
-        return new Date(iso).toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' })
+        return new Date(iso).toLocaleString(tmdb, { dateStyle: 'medium', timeStyle: 'short' })
     } catch {
         return iso
     }
@@ -162,7 +163,9 @@ const GENRE_TRANSLATIONS = {
   "belica y politica": "Bélica y política"
 };
 
-export function translateGenre(name) {
+export function translateGenre(name, { lang } = SPANISH) {
+  // En inglés TMDb ya da el nombre en inglés.
+  if (lang === 'en') return name;
   if (!name || typeof name !== 'string') return name;
   const clean = name.trim().toLowerCase().replace(/\s+/g, ' ');
   

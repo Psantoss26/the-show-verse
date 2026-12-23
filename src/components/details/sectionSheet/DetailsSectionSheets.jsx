@@ -63,6 +63,7 @@ import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
 import useStagedCount from "@/hooks/useStagedCount";
 import useArtworkVoteCounts from "@/lib/hooks/useArtworkVoteCounts";
 import { getScoreItemKey, readScoreCache } from "@/lib/userLists/listScoreCache";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const SECTIONS = {
   cast: { title: "Reparto", icon: Users },
@@ -79,8 +80,8 @@ const SECTIONS = {
 };
 
 
-function plural(count, one, many) {
-  return `${Number(count).toLocaleString("es-ES")} ${count === 1 ? one : many}`;
+function plural(count, one, many, { t, tmdb }) {
+  return `${Number(count).toLocaleString(tmdb)} ${t(count === 1 ? one : many)}`;
 }
 
 function matches(query, ...values) {
@@ -111,7 +112,9 @@ export default function DetailsSectionSheets({ store, data }) {
 // contexto); sin él, el clic en la X volvía a renderizar toda la lista antes
 // de que arrancara la salida.
 const SheetContent = memo(function SheetContent({ id, data, onClose }) {
-  const meta = SECTIONS[id];
+  const { t } = useLanguage();
+  const section = SECTIONS[id];
+  const meta = useMemo(() => ({ ...section, title: t(section.title) }), [section, t]);
   const [tab, setTab] = useState(null);
   const [query, setQuery] = useState("");
   const props = { data, onClose, tab, setTab, query, setQuery };
@@ -136,6 +139,7 @@ const SheetContent = memo(function SheetContent({ id, data, onClose }) {
 // ─── Reparto y equipo ──────────────────────────────────────────────────────
 
 function useCrew({ type, tmdbId, enabled, creators }) {
+  const { tmdb } = useLanguage();
   const [state, setState] = useState({ loading: false, groups: null, error: false });
   const loaded = state.groups != null;
   useEffect(() => {
@@ -151,7 +155,7 @@ function useCrew({ type, tmdbId, enabled, creators }) {
     const controller = new AbortController();
     setState((prev) => ({ ...prev, loading: true }));
     const path = type === "tv" ? `tv/${tmdbId}/aggregate_credits` : `movie/${tmdbId}/credits`;
-    fetch(`https://api.themoviedb.org/3/${path}?api_key=${key}&language=es-ES`, { signal: controller.signal })
+    fetch(`https://api.themoviedb.org/3/${path}?api_key=${key}&language=${tmdb}`, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((json) => setState({ loading: false, groups: buildCrewGroups(json?.crew, { creators }), error: !json }))
       .catch((error) => {
@@ -160,11 +164,13 @@ function useCrew({ type, tmdbId, enabled, creators }) {
     return () => controller.abort();
     // `creators` se lee al cargar: llegan con la ficha, antes de abrir el panel.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, loaded, tmdbId, type]);
+  }, [enabled, loaded, tmdb, tmdbId, type]);
   return state;
 }
 
 function CastSheet({ meta, data, onClose, tab, setTab, query, setQuery }) {
+  const locale = useLanguage();
+  const { t, lang } = locale;
   const activeTab = tab || "cast";
   const cast = Array.isArray(data.cast) ? data.cast : [];
   const crew = useCrew({ type: data.type, tmdbId: data.tmdbId, enabled: activeTab === "crew", creators: data.creators });
@@ -183,14 +189,14 @@ function CastSheet({ meta, data, onClose, tab, setTab, query, setQuery }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={activeTab === "cast" ? plural(cast.length, "persona", "personas") : "Equipo técnico"}
+      subtitle={activeTab === "cast" ? plural(cast.length, "persona", "personas", locale) : t("Equipo técnico")}
       tabs={[
-        { id: "cast", label: "Reparto", count: cast.length },
-        { id: "crew", label: "Equipo" },
+        { id: "cast", label: t("Reparto"), count: cast.length },
+        { id: "crew", label: t("Equipo") },
       ]}
       activeTab={activeTab}
       onTabChange={setTab}
-      search={{ value: query, onChange: setQuery, placeholder: "Buscar nombre, personaje o trabajo…" }}
+      search={{ value: query, onChange: setQuery, placeholder: t("Buscar nombre, personaje o trabajo…") }}
     >
       {activeTab === "cast" ? (
         filteredCast.length ? (
@@ -206,22 +212,22 @@ function CastSheet({ meta, data, onClose, tab, setTab, query, setQuery }) {
             ))}
           </ul>
         ) : (
-          <SectionSheetEmpty>{query ? "Nadie coincide con la búsqueda." : "No hay reparto disponible."}</SectionSheetEmpty>
+          <SectionSheetEmpty>{query ? t("Nadie coincide con la búsqueda.") : t("No hay reparto disponible.")}</SectionSheetEmpty>
         )
       ) : crew.loading || crew.groups == null ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-zinc-500" aria-label="Cargando equipo" />
+          <Loader2 className="h-6 w-6 animate-spin text-zinc-500" aria-label={t("Cargando equipo")} />
         </div>
       ) : crewGroups.length ? (
         crewGroups.map((group) => (
           <section key={group.department} className="mt-7 first:mt-0">
-            <SectionSheetGroupTitle title={group.label} count={group.people.length} />
+            <SectionSheetGroupTitle title={t(group.label)} count={group.people.length} />
             <ul className="space-y-2">
               {group.people.map((person) => (
                 <li key={`${group.department}-${person.id}`}>
                   <PersonRow
                     person={person}
-                    role={person.jobs.map((job) => crewRoleLabel(job.job)).join(", ")}
+                    role={person.jobs.map((job) => crewRoleLabel(job.job, lang)).join(", ")}
                     episodes={data.type === "tv" ? person.episodes || null : null}
                   />
                 </li>
@@ -231,7 +237,7 @@ function CastSheet({ meta, data, onClose, tab, setTab, query, setQuery }) {
         ))
       ) : (
         <SectionSheetEmpty>
-          {crew.error ? "No se pudo cargar el equipo." : query ? "Nadie coincide con la búsqueda." : "No hay equipo disponible."}
+          {crew.error ? t("No se pudo cargar el equipo.") : query ? t("Nadie coincide con la búsqueda.") : t("No hay equipo disponible.")}
         </SectionSheetEmpty>
       )}
     </SectionSheet>
@@ -241,6 +247,8 @@ function CastSheet({ meta, data, onClose, tab, setTab, query, setQuery }) {
 // ─── Títulos: recomendaciones y colección ─────────────────────────────────
 
 function RecommendationsSheet({ meta, data, onClose, query, setQuery }) {
+  const locale = useLanguage();
+  const { t } = locale;
   const items = useMemo(
     () => (Array.isArray(data.recommendations) ? data.recommendations : []).map((item) => ({
       ...item,
@@ -267,8 +275,8 @@ function RecommendationsSheet({ meta, data, onClose, query, setQuery }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(items.length, "título", "títulos")}
-      search={items.length > 8 ? { value: query, onChange: setQuery, placeholder: "Buscar título…" } : null}
+      subtitle={plural(items.length, "título", "títulos", locale)}
+      search={items.length > 8 ? { value: query, onChange: setQuery, placeholder: t("Buscar título…") } : null}
     >
       {filtered.length ? (
         <ul className="space-y-2">
@@ -288,13 +296,15 @@ function RecommendationsSheet({ meta, data, onClose, query, setQuery }) {
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>{query ? "Ningún título coincide." : "No hay recomendaciones."}</SectionSheetEmpty>
+        <SectionSheetEmpty>{query ? t("Ningún título coincide.") : t("No hay recomendaciones.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );
 }
 
 function CollectionSheet({ meta, data, onClose }) {
+  const locale = useLanguage();
+  const { t } = locale;
   const collection = data.collection || {};
   const items = useMemo(
     () => (Array.isArray(collection.items) ? collection.items : []).map((item) => ({
@@ -321,15 +331,15 @@ function CollectionSheet({ meta, data, onClose }) {
       onClose={onClose}
       title={(collection.name || "").replace(/\s*[-–—]\s*(colecci[oó]n|collection)\s*$/i, "").trim() || meta.title}
       icon={meta.icon}
-      subtitle={plural(items.length, "película", "películas")}
+      subtitle={plural(items.length, "película", "películas", locale)}
       headerAction={
         collection.id ? (
           // El mismo botón que el de cerrar del panel (SectionSheet): mismo
           // círculo, fondo y estados; el nombre va de tooltip.
           <Link
             href={`/lists/collection/${collection.id}`}
-            aria-label="Abrir colección completa"
-            title="Abrir colección"
+            aria-label={t("Abrir colección completa")}
+            title={t("Abrir colección")}
             className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
           >
             <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
@@ -355,7 +365,7 @@ function CollectionSheet({ meta, data, onClose }) {
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>No hay películas en la colección.</SectionSheetEmpty>
+        <SectionSheetEmpty>{t("No hay películas en la colección.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );
@@ -364,15 +374,17 @@ function CollectionSheet({ meta, data, onClose }) {
 // ─── Premios ───────────────────────────────────────────────────────────────
 
 function AwardsSheet({ meta, data, onClose, tab, setTab }) {
+  const locale = useLanguage();
+  const { t } = locale;
   const items = Array.isArray(data.awards) ? data.awards : [];
   const winners = items.filter((item) => item?.result === "winner");
   const nominees = items.filter((item) => item?.result === "nominee");
   const tabs =
     winners.length && nominees.length
       ? [
-          { id: "all", label: "Todos", count: items.length },
-          { id: "winner", label: "Ganados", count: winners.length },
-          { id: "nominee", label: "Nominaciones", count: nominees.length },
+          { id: "all", label: t("Todos"), count: items.length },
+          { id: "winner", label: t("Ganados"), count: winners.length },
+          { id: "nominee", label: t("Nominaciones"), count: nominees.length },
         ]
       : null;
   const activeTab = tab || "all";
@@ -384,7 +396,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={`${plural(winners.length, "premio", "premios")} · ${plural(nominees.length, "nominación", "nominaciones")}`}
+      subtitle={`${plural(winners.length, "premio", "premios", locale)} · ${plural(nominees.length, "nominación", "nominaciones", locale)}`}
       tabs={tabs}
       activeTab={activeTab}
       onTabChange={setTab}
@@ -398,7 +410,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>No hay premios registrados.</SectionSheetEmpty>
+        <SectionSheetEmpty>{t("No hay premios registrados.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );
@@ -419,12 +431,12 @@ const imageLanguage = (image) => {
   return code && code !== "xx" ? code : NO_LANGUAGE;
 };
 const imagePixels = (image) => (Number(image?.width) || 0) * (Number(image?.height) || 0);
-let languageNames = null;
-function languageLabel(code) {
-  if (code === NO_LANGUAGE) return "Sin idioma";
+const languageNames = new Map();
+function languageLabel(code, { t, lang }) {
+  if (code === NO_LANGUAGE) return t("Sin idioma");
   try {
-    languageNames ??= new Intl.DisplayNames(["es"], { type: "language" });
-    const name = languageNames.of(code);
+    if (!languageNames.has(lang)) languageNames.set(lang, new Intl.DisplayNames([lang], { type: "language" }));
+    const name = languageNames.get(lang).of(code);
     return name ? name.charAt(0).toLocaleUpperCase("es-ES") + name.slice(1) : code.toUpperCase();
   } catch {
     return code.toUpperCase();
@@ -477,6 +489,8 @@ const IMAGE_CARD_HOVER_ONLY =
   "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/card:opacity-100 [@media(hover:hover)]:group-focus-within/card:opacity-100";
 
 export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
+  const locale = useLanguage();
+  const { t } = locale;
   // Pestañas ya calculadas por la ficha (lib/details/artworkSheetTabs): las
   // mismas que su galería, con la imagen elegida primero.
   const tabs = Array.isArray(data.images?.tabs) ? data.images.tabs : [];
@@ -510,8 +524,8 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
     // Sin idioma primero; luego por número de imágenes.
     return [...counts.entries()]
       .sort(([a, na], [b, nb]) => (a === NO_LANGUAGE ? -1 : b === NO_LANGUAGE ? 1 : nb - na))
-      .map(([code, count]) => ({ code, count, label: languageLabel(code) }));
-  }, [tabImages]);
+      .map(([code, count]) => ({ code, count, label: languageLabel(code, locale) }));
+  }, [tabImages, locale]);
   const images = useMemo(() => {
     const filtered =
       language === "all" ? tabImages : tabImages.filter((image) => imageLanguage(image) === language);
@@ -599,8 +613,8 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
         onClick={() => setFiltersOpen((open) => !open)}
         aria-haspopup="dialog"
         aria-expanded={filtersOpen}
-        aria-label="Filtros: ordenar e idioma"
-        title="Ordenar y filtrar por idioma"
+        aria-label={t("Filtros: ordenar e idioma")}
+        title={t("Ordenar y filtrar por idioma")}
         className={
           singleTab
             ? `relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${
@@ -626,8 +640,8 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
   // La misma pastilla que la barra de pestañas (SectionSheet).
   const filtersToggle =
     filtersButton && !singleTab ? <div className={`flex shrink-0 p-1 ${SHEET_CONTROL}`}>{filtersButton}</div> : null;
-  const sortLabel = IMAGE_SORTS.find((item) => item.id === sort)?.label || IMAGE_SORTS[0].label;
-  const languageValue = language === "all" ? "Todos" : languageLabel(language);
+  const sortLabel = t(IMAGE_SORTS.find((item) => item.id === sort)?.label || IMAGE_SORTS[0].label);
+  const languageValue = language === "all" ? t("Todos") : languageLabel(language, locale);
   return (
     <>
       <SectionSheet
@@ -637,8 +651,8 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
         icon={meta.icon}
         subtitle={
           language === "all"
-            ? plural(total, "imagen", "imágenes")
-            : `${images.length} de ${plural(tabImages.length, "imagen", "imágenes")}`
+            ? plural(total, "imagen", "imágenes", locale)
+            : t("{length} de {n}", { length: images.length, n: plural(tabImages.length, "imagen", "imágenes", locale) })
         }
         tabs={tabs.map(({ id, label, count }) => ({ id, label, count }))}
         activeTab={current?.id}
@@ -654,8 +668,8 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
               type="button"
               onClick={onReset}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-red-400 transition hover:bg-red-500/20 hover:text-red-300 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
-              aria-label="Restaurar valores por defecto"
-              title="Restaurar valores por defecto"
+              aria-label={t("Restaurar valores por defecto")}
+              title={t("Restaurar valores por defecto")}
             >
               <RotateCcw className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -679,7 +693,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
               const resolution = image.width && image.height ? `${image.width}×${image.height}` : null;
               const badge = [gridIsPoster ? null : image.iso_639_1?.toUpperCase(), imageQualityLabel(image)].filter(Boolean).join(" · ");
               const votes = voteCounts?.[gridCurrent.voteKind || gridCurrent.kind]?.[image.file_path] || 0;
-              const votesLabel = votes ? plural(votes, "selección", "selecciones") : null;
+              const votesLabel = votes ? plural(votes, "selección", "selecciones", locale) : null;
               // La que da el criterio automático (sin elecciones ni votos),
               // solo como información.
               const isDefault = Boolean(gridCurrent.defaultPath) && image.file_path === gridCurrent.defaultPath;
@@ -733,7 +747,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
                         {isDefault ? (
                           <span
                             className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-yellow-400 text-zinc-950 shadow-[0_2px_8px_rgba(0,0,0,0.4)] ring-1 ring-inset ring-white/25"
-                            title="Imagen por defecto según el criterio automático"
+                            title={t("Imagen por defecto según el criterio automático")}
                           >
                             <Bookmark className="h-3 w-3 fill-current" strokeWidth={2.5} />
                           </span>
@@ -770,8 +784,8 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`${IMAGE_CARD_CHIP} ${IMAGE_CARD_HOVER_ONLY} absolute right-2 top-2 w-5 justify-center !px-0 text-white/85 hover:bg-zinc-800/90 hover:text-white focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-yellow-400`}
-                    aria-label={`Abrir imagen original${resolution ? ` (${resolution})` : ""}`}
-                    title="Abrir original"
+                    aria-label={t("Abrir imagen original{s}", { s: resolution ? ` (${resolution})` : "" })}
+                    title={t("Abrir original")}
                   >
                     <ExternalLink className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
                   </a>
@@ -780,7 +794,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
             })}
           </ul>
         ) : (
-          <SectionSheetEmpty>{tabImages.length ? "Ninguna imagen en ese idioma." : "No hay imágenes."}</SectionSheetEmpty>
+          <SectionSheetEmpty>{tabImages.length ? t("Ninguna imagen en ese idioma.") : t("No hay imágenes.")}</SectionSheetEmpty>
         )}
       </SectionSheet>
       {/* Filtros en la hoja inferior, como el menú de las páginas. */}
@@ -788,14 +802,14 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
         <MobileOptionsSheet
           open={filtersOpen}
           onClose={() => setFiltersOpen(false)}
-          title="Ordenar y filtrar"
+          title={t("Ordenar y filtrar")}
           subtitle={meta.title}
           accent="yellow"
           placement="sectionSheet"
         >
           <InlineDropdown
             accent="yellow"
-            label="Ordenar"
+            label={t("Ordenar")}
             valueLabel={sortLabel}
             icon={ArrowUpDown}
           >
@@ -816,7 +830,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
           </InlineDropdown>
           <InlineDropdown
             accent="yellow"
-            label="Idioma"
+            label={t("Idioma")}
             valueLabel={languageValue}
             icon={Languages}
           >
@@ -830,7 +844,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
                     startTransition(() => setLanguage("all"));
                   }}
                 >
-                  Todos
+                  {t("Todos")}
                 </DropdownItem>
                 {languages.map((option) => (
                   <DropdownItem
@@ -848,7 +862,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
               </>
             )}
           </InlineDropdown>
-          <SheetOptionGroup label="Acciones" layout="stack">
+          <SheetOptionGroup label={t("Acciones")} layout="stack">
             <SheetAction
               icon={RotateCcw}
               disabled={!filtersChanged}
@@ -860,7 +874,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
                 });
               }}
             >
-              Limpiar filtros
+              {t("Limpiar filtros")}
             </SheetAction>
           </SheetOptionGroup>
         </MobileOptionsSheet>
@@ -875,15 +889,17 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
 const VIDEO_TYPES_OVERFLOW = { id: "other-types", label: "Otros" };
 
 function VideosSheet({ meta, data, onClose, tab, setTab }) {
+  const locale = useLanguage();
+  const { t } = locale;
   const videos = Array.isArray(data.videos) ? data.videos : [];
   const [foldedTypes, setFoldedTypes] = useState([]);
   // Pestañas por tipo (Tráiler, Teaser, Clip…), en el orden de relevancia en
   // que llega la lista; solo si hay más de un tipo.
-  const typeOptions = videoTypeOptions(videos);
+  const typeOptions = videoTypeOptions(videos, locale);
   const tabs =
     typeOptions.length > 1
       ? [
-          { id: "all", label: "Todos", count: videos.length },
+          { id: "all", label: t("Todos"), count: videos.length },
           ...typeOptions.map((option) => ({ id: option.type, label: option.label, count: option.count })),
         ]
       : null;
@@ -905,9 +921,9 @@ function VideosSheet({ meta, data, onClose, tab, setTab }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(videos.length, "vídeo", "vídeos")}
+      subtitle={plural(videos.length, "vídeo", "vídeos", locale)}
       tabs={tabs}
-      tabsOverflow={VIDEO_TYPES_OVERFLOW}
+      tabsOverflow={{ ...VIDEO_TYPES_OVERFLOW, label: t(VIDEO_TYPES_OVERFLOW.label) }}
       onTabsOverflowChange={setFoldedTypes}
       activeTab={activeTab}
       onTabChange={setTab}
@@ -928,13 +944,15 @@ function VideosSheet({ meta, data, onClose, tab, setTab }) {
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>No hay vídeos.</SectionSheetEmpty>
+        <SectionSheetEmpty>{t("No hay vídeos.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );
 }
 
 function SoundtrackSheet({ meta, data, onClose, query, setQuery }) {
+  const locale = useLanguage();
+  const { t } = locale;
   const tracks = Array.isArray(data.soundtrack) ? data.soundtrack : [];
   const filtered = tracks.filter((track) => matches(query, track.trackName, track.artistName, track.collectionName));
   const shownCount = useStagedCount(filtered.length);
@@ -944,8 +962,8 @@ function SoundtrackSheet({ meta, data, onClose, query, setQuery }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(tracks.length, "canción", "canciones")}
-      search={tracks.length > 8 ? { value: query, onChange: setQuery, placeholder: "Buscar canción o artista…" } : null}
+      subtitle={plural(tracks.length, "canción", "canciones", locale)}
+      search={tracks.length > 8 ? { value: query, onChange: setQuery, placeholder: t("Buscar canción o artista…") } : null}
     >
       {filtered.length ? (
         <ul className="space-y-2">
@@ -962,7 +980,7 @@ function SoundtrackSheet({ meta, data, onClose, query, setQuery }) {
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>{query ? "Ninguna canción coincide." : "No hay canciones."}</SectionSheetEmpty>
+        <SectionSheetEmpty>{query ? t("Ninguna canción coincide.") : t("No hay canciones.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );
@@ -971,14 +989,16 @@ function SoundtrackSheet({ meta, data, onClose, query, setQuery }) {
 // ─── Sentimientos ─────────────────────────────────────────────────────────
 
 function SentimentSheet({ meta, data, onClose }) {
+  const locale = useLanguage();
+  const { t } = locale;
   const pros = Array.isArray(data.sentiment?.pros) ? data.sentiment.pros : [];
   const cons = Array.isArray(data.sentiment?.cons) ? data.sentiment.cons : [];
   const groups = [
-    { id: "pros", title: "Lo mejor", items: pros, dot: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]" },
-    { id: "cons", title: "Lo peor", items: cons, dot: "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.6)]" },
+    { id: "pros", title: t("Lo mejor"), items: pros, dot: "bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.6)]" },
+    { id: "cons", title: t("Lo peor"), items: cons, dot: "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.6)]" },
   ];
   return (
-    <SectionSheet open onClose={onClose} title={meta.title} icon={meta.icon} subtitle="Según los comentarios de la comunidad">
+    <SectionSheet open onClose={onClose} title={meta.title} icon={meta.icon} subtitle={t("Según los comentarios de la comunidad")}>
       {groups.map((group) => (
         <section key={group.id} className="mt-7 first:mt-0">
           <SectionSheetGroupTitle title={group.title} count={group.items.length} />
@@ -992,7 +1012,7 @@ function SentimentSheet({ meta, data, onClose }) {
               ))}
             </ul>
           ) : (
-            <SectionSheetEmpty>No hay suficientes datos.</SectionSheetEmpty>
+            <SectionSheetEmpty>{t("No hay suficientes datos.")}</SectionSheetEmpty>
           )}
         </section>
       ))}
@@ -1003,10 +1023,12 @@ function SentimentSheet({ meta, data, onClose }) {
 // ─── Temporadas ───────────────────────────────────────────────────────────
 
 function SeasonsSheet({ meta, data, onClose }) {
+  const locale = useLanguage();
+  const { t } = locale;
   const seasons = Array.isArray(data.seasons) ? data.seasons : [];
   const shownCount = useStagedCount(seasons.length);
   return (
-    <SectionSheet open onClose={onClose} title={meta.title} icon={meta.icon} subtitle={plural(seasons.length, "temporada", "temporadas")}>
+    <SectionSheet open onClose={onClose} title={meta.title} icon={meta.icon} subtitle={plural(seasons.length, "temporada", "temporadas", locale)}>
       {seasons.length ? (
         <ul className="space-y-3">
           {seasons.slice(0, shownCount).map(({ key, onClick, ...season }) => (
@@ -1020,7 +1042,7 @@ function SeasonsSheet({ meta, data, onClose }) {
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>No hay temporadas.</SectionSheetEmpty>
+        <SectionSheetEmpty>{t("No hay temporadas.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );
@@ -1029,6 +1051,8 @@ function SeasonsSheet({ meta, data, onClose }) {
 // ─── Comentarios ──────────────────────────────────────────────────────────
 
 function CommentsSheet({ meta, data, onClose }) {
+  const locale = useLanguage();
+  const { t } = locale;
   const comments = data.comments || {};
   const onLoadPage = comments.onLoadPage;
   const initialProfileUsernames = comments.profileUsernames;
@@ -1146,7 +1170,7 @@ function CommentsSheet({ meta, data, onClose }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={state.total > 0 ? plural(state.total, "comentario", "comentarios") : null}
+      subtitle={state.total > 0 ? plural(state.total, "comentario", "comentarios", locale) : null}
       tabs={COMMENT_TABS}
       activeTab={activeTab}
       onTabChange={changeTab}
@@ -1156,8 +1180,8 @@ function CommentsSheet({ meta, data, onClose }) {
           type="button"
           onClick={() => changeLikes(!byLikes)}
           aria-pressed={byLikes}
-          aria-label="Ordenar por likes"
-          title={byLikes ? "Quitar el orden por likes" : "Ordenar por likes"}
+          aria-label={t("Ordenar por likes")}
+          title={byLikes ? t("Quitar el orden por likes") : t("Ordenar por likes")}
           className={`flex w-11 shrink-0 items-center justify-center transition-colors ${SHEET_CONTROL} ${
             byLikes ? "!from-white/20 !to-white/15 text-white" : "text-zinc-400 hover:from-white/15 hover:to-white/10 hover:text-white"
           }`}
@@ -1168,7 +1192,7 @@ function CommentsSheet({ meta, data, onClose }) {
     >
       {state.loading && !items.length ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-zinc-500" aria-label="Cargando comentarios" />
+          <Loader2 className="h-6 w-6 animate-spin text-zinc-500" aria-label={t("Cargando comentarios")} />
         </div>
       ) : items.length ? (
         <ul aria-busy={state.loading} className={`space-y-3 transition-opacity duration-200 ${state.loading ? "opacity-50" : "opacity-100"}`}>
@@ -1185,17 +1209,17 @@ function CommentsSheet({ meta, data, onClose }) {
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>Todavía no hay comentarios.</SectionSheetEmpty>
+        <SectionSheetEmpty>{t("Todavía no hay comentarios.")}</SectionSheetEmpty>
       )}
 
       {state.hasMore ? (
         <div ref={setSentinel} className="flex min-h-12 items-center justify-center" aria-live="polite">
-          {state.loading ? <Loader2 className="h-5 w-5 animate-spin text-zinc-500" aria-label="Cargando más comentarios" /> : null}
+          {state.loading ? <Loader2 className="h-5 w-5 animate-spin text-zinc-500" aria-label={t("Cargando más comentarios")} /> : null}
         </div>
       ) : null}
       {state.error ? (
         <button type="button" onClick={() => fetchPage(state.page + 1, activeTab, true, byLikes)} className="mt-3 w-full py-3 text-sm font-bold text-emerald-300">
-          Reintentar cargar comentarios
+          {t("Reintentar cargar comentarios")}
         </button>
       ) : null}
     </SectionSheet>
@@ -1205,6 +1229,8 @@ function CommentsSheet({ meta, data, onClose }) {
 // ─── Listas ───────────────────────────────────────────────────────────────
 
 function ListsSheet({ meta, data, onClose, query, setQuery }) {
+  const locale = useLanguage();
+  const { t } = locale;
   const lists = data.lists || {};
   const state = lists.state || {};
   const items = Array.isArray(state.items) ? state.items : [];
@@ -1216,12 +1242,12 @@ function ListsSheet({ meta, data, onClose, query, setQuery }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(items.length, "lista", "listas")}
-      search={items.length > 8 ? { value: query, onChange: setQuery, placeholder: "Buscar lista o autor…" } : null}
+      subtitle={plural(items.length, "lista", "listas", locale)}
+      search={items.length > 8 ? { value: query, onChange: setQuery, placeholder: t("Buscar lista o autor…") } : null}
     >
       {state.loading && !items.length ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-zinc-500" aria-label="Cargando listas" />
+          <Loader2 className="h-6 w-6 animate-spin text-zinc-500" aria-label={t("Cargando listas")} />
         </div>
       ) : filtered.length ? (
         <ul className="space-y-2">
@@ -1235,7 +1261,7 @@ function ListsSheet({ meta, data, onClose, query, setQuery }) {
           })}
         </ul>
       ) : (
-        <SectionSheetEmpty>{query ? "Ninguna lista coincide." : "No hay listas con este título."}</SectionSheetEmpty>
+        <SectionSheetEmpty>{query ? t("Ninguna lista coincide.") : t("No hay listas con este título.")}</SectionSheetEmpty>
       )}
       {state.hasMore && !query ? (
         <button
@@ -1245,7 +1271,7 @@ function ListsSheet({ meta, data, onClose, query, setQuery }) {
           className="mx-auto mt-4 flex min-h-10 items-center gap-2 rounded-full bg-white/5 px-5 text-xs font-bold text-zinc-200 transition hover:bg-white/10 disabled:opacity-50"
         >
           {state.loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
-          Cargar más listas
+          {t("Cargar más listas")}
         </button>
       ) : null}
     </SectionSheet>

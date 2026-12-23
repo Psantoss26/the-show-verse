@@ -21,6 +21,7 @@ import Image from "next/image";
 import { X, PlayCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { videoEmbedUrl, videoExternalUrl } from "@/lib/details/videos";
 import useModalGuard from "@/hooks/useModalGuard";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 let youtubeIframeApiPromise = null;
 
@@ -75,6 +76,7 @@ export default function VideoModal({
   videos = [],
   onVideoChange,
 }) {
+  const { t } = useLanguage();
   // Quien cierra suele vaciar también el vídeo activo en el mismo clic; el
   // último se conserva mientras el panel vuelve al botón (salida animada).
   const [lastVideo, setLastVideo] = useState(videoProp);
@@ -307,8 +309,8 @@ export default function VideoModal({
               href={ext}
               target="_blank"
               rel="noreferrer"
-              aria-label={`Ver en ${video.site || "YouTube"}`}
-              title={`Ver en ${video.site || "YouTube"}`}
+              aria-label={t("Ver en {n}", { n: video.site || "YouTube" })}
+              title={t("Ver en {n}", { n: video.site || "YouTube" })}
               className="flex h-11 w-11 shrink-0 items-center justify-center transition-transform hover:scale-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70"
             >
               <Image
@@ -326,14 +328,14 @@ export default function VideoModal({
 
           <div className="flex min-w-0 flex-1 flex-col items-center px-2">
             <h3 className="w-full text-center text-[11px] font-bold uppercase tracking-[0.2em] text-white/80 text-balance [overflow-wrap:anywhere] drop-shadow-sm">
-              {video.name || "Tráiler Oficial"}
+              {video.name || t("Tráiler Oficial")}
             </h3>
             <div
               className="mt-1 text-[10px] font-semibold uppercase text-white/40 tabular-nums"
               aria-live="polite"
             >
-              {video.type || "Vídeo"}
-              {total > 1 ? ` · ${currentIndex + 1} de ${total}` : ""}
+              {video.type || t("Vídeo")}
+              {total > 1 ? t(" · {n} de {total}", { n: currentIndex + 1, total }) : ""}
             </div>
           </div>
 
@@ -341,8 +343,8 @@ export default function VideoModal({
             type="button"
             onClick={onClose}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition shadow-sm"
-            aria-label="Cerrar (Esc)"
-            title="Cerrar (Esc)"
+            aria-label={t("Cerrar (Esc)")}
+            title={t("Cerrar (Esc)")}
           >
             <X className="h-5 w-5" />
           </button>
@@ -355,7 +357,7 @@ export default function VideoModal({
               ref={iframeRef}
               key={videoKey}
               src={embed}
-              title={video.name || "Video"}
+              title={video.name || t("Video")}
               allow="autoplay; encrypted-media; picture-in-picture"
               allowFullScreen
               className="absolute inset-0 w-full h-full"
@@ -364,7 +366,7 @@ export default function VideoModal({
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-zinc-500">
               <PlayCircle className="w-12 h-12 opacity-30 text-white" />
               <p className="text-sm">
-                No se puede reproducir el vídeo insertado.
+                {t("No se puede reproducir el vídeo insertado.")}
               </p>
             </div>
           )}
@@ -395,7 +397,7 @@ export default function VideoModal({
           >
             {video.published_at && (
               <div className={total > 1 ? "truncate" : ""}>
-                Publicado el{" "}
+                {t("Publicado el")}{" "}
                 <span className="text-white/80">
                   {new Date(video.published_at).toLocaleDateString(undefined, {
                     year: "numeric",
@@ -427,9 +429,10 @@ export default function VideoModal({
 // el icono empuja hacia su sentido; al pulsar, se hunden. Sin vídeo al que ir
 // (primero / último) se apagan encogiendo, sin dejar de ocupar su sitio.
 function VideoSideButton({ direction, target, onClick }) {
+  const { t } = useLanguage();
   const isPrev = direction === "prev";
   const Icon = isPrev ? ChevronLeft : ChevronRight;
-  const label = isPrev ? "Vídeo anterior" : "Vídeo siguiente";
+  const label = isPrev ? t("Vídeo anterior") : t("Vídeo siguiente");
   const hint = target?.name ? `${label}: ${target.name}` : label;
   return (
     <div
@@ -465,9 +468,10 @@ function VideoSideButton({ direction, target, onClick }) {
 // (en ordenador van fuera del panel, ver VideoSideButton). El título del
 // vídeo al que llevan va en la etiqueta accesible y en el `title`.
 function VideoStepButton({ direction, target, onClick }) {
+  const { t } = useLanguage();
   const isPrev = direction === "prev";
   const Icon = isPrev ? ChevronLeft : ChevronRight;
-  const label = isPrev ? "Vídeo anterior" : "Vídeo siguiente";
+  const label = isPrev ? t("Vídeo anterior") : t("Vídeo siguiente");
   const hint = target?.name ? `${label}: ${target.name}` : label;
   return (
     <button

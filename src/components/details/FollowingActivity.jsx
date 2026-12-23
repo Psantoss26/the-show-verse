@@ -38,6 +38,7 @@ import {
   summarySentence,
   writeStoredFollowing,
 } from "@/lib/details/followingActivity";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // ─────────────────────────────────────────────
 // Datos (una petición por título, compartida por la franja y la sección)
@@ -179,19 +180,21 @@ function PersonAvatar({ user, className = "h-8 w-8" }) {
  * pendiente…). Sin texto: el detalle está en la sección, a un clic.
  */
 export function FollowingActivityAvatars({ data, mediaType, onOpen, compact = false }) {
+  const language = useLanguage();
+  const { t } = language;
   if (!hasFollowingActivity(data)) return null;
   const shown = data.items.slice(0, 5);
   const extra = data.items.length - shown.length;
   const avatarCount = shown.length + (extra > 0 ? 1 : 0);
   const describe = (item) => {
-    const mark = primaryMark(item, mediaType);
+    const mark = primaryMark(item, mediaType, language);
     return `${item.user.displayName}${mark ? `, ${mark.label.toLowerCase()}` : ""}`;
   };
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Tus amigos. ${shown.map(describe).join(". ")}${extra > 0 ? `. Y ${extra} más` : ""}. Ver su actividad`}
+      aria-label={t("Tus amigos. {n}{s}. Ver su actividad", { n: shown.map(describe).join(". "), s: extra > 0 ? t(". Y {extra} más", { extra }) : "" })}
       className={`group flex items-center rounded-full p-0.5 transition-colors hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-yellow-400/70 ${compact ? "w-full min-w-0" : "gap-2.5"}`}
     >
       <span
@@ -228,16 +231,18 @@ export function FollowingActivityAvatars({ data, mediaType, onOpen, compact = fa
 // en otra la nota y los iconos de lo que ha hecho con el título (sin texto: lo
 // dicen el tooltip y la etiqueta del enlace) con cuándo; y la flecha al perfil.
 function PersonRow({ item, mediaType, onNavigate }) {
-  const when = item.lastActivityApprox ? null : relativeTime(item.lastActivityAt);
+  const language = useLanguage();
+  const { t } = language;
+  const when = item.lastActivityApprox ? null : relativeTime(item.lastActivityAt, undefined, language);
   const w = item.watched;
-  const marks = activityMarks(item, mediaType);
+  const marks = activityMarks(item, mediaType, language);
   const marksLabel = marks.map((mark) => mark.label).join(", ");
   return (
     <li className="rounded-card bg-white/[0.03] p-4 transition-colors duration-300 hover:bg-white/[0.05]">
       <Link
         href={`/u/${encodeURIComponent(item.user.username)}`}
         onClick={onNavigate}
-        aria-label={`Ver el perfil de ${item.user.displayName}${marksLabel ? `. ${marksLabel}` : ""}`}
+        aria-label={t("Ver el perfil de {displayName}{s}", { displayName: item.user.displayName, s: marksLabel ? `. ${marksLabel}` : "" })}
         className="group/link flex w-full items-center gap-3 rounded-xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
       >
         <PersonAvatar user={item.user} className="h-12 w-12 transition duration-300 group-hover/link:scale-105" />
@@ -257,10 +262,10 @@ function PersonRow({ item, mediaType, onNavigate }) {
         <div className="mt-3">
           <div className="flex items-baseline justify-between gap-2 text-xs">
             <span className="font-bold text-zinc-200">
-              {w.aired ? `${w.episodes} de ${w.aired} episodios` : `${w.episodes} episodios`}
+              {w.aired ? t("{episodes} de {aired} episodios", { episodes: w.episodes, aired: w.aired }) : t("{episodes} episodios", { episodes: w.episodes })}
             </span>
             <span className="text-zinc-400">
-              {episodeLabel(w.lastEpisode) ? `Último: ${episodeLabel(w.lastEpisode)}` : null}
+              {episodeLabel(w.lastEpisode) ? t("Último: {n}", { n: episodeLabel(w.lastEpisode) }) : null}
             </span>
           </div>
           {w.progressPct != null ? (
@@ -270,7 +275,7 @@ function PersonRow({ item, mediaType, onNavigate }) {
               aria-valuenow={w.progressPct}
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-label={`Progreso de ${item.user.displayName}: ${w.progressPct}%`}
+              aria-label={t("Progreso de {displayName}: {progressPct}%", { displayName: item.user.displayName, progressPct: w.progressPct })}
             >
               <div
                 className={`h-full rounded-full ${w.completed ? "bg-emerald-400" : "bg-sky-400"}`}
@@ -298,6 +303,7 @@ function PersonRow({ item, mediaType, onNavigate }) {
  * plataformas (ExternalLinksModal): mismo velo, cristal, cabecera y filas.
  */
 export function FollowingActivityModal({ open, onClose, data, mediaType }) {
+  const { t } = useLanguage();
   const [portalReady, setPortalReady] = useState(false);
   useModalGuard({ open, onClose, closeOnBack: true });
   useEffect(() => setPortalReady(true), []);
@@ -330,7 +336,7 @@ export function FollowingActivityModal({ open, onClose, data, mediaType }) {
                 id="following-activity-title"
                 className="bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-xl font-black text-transparent"
               >
-                Actividad de amigos
+                {t("Actividad de amigos")}
               </h2>
               <p className="mt-1 text-xs font-medium uppercase tracking-wide text-zinc-500">
                 {summarySentence(data)}
@@ -341,7 +347,7 @@ export function FollowingActivityModal({ open, onClose, data, mediaType }) {
             type="button"
             onClick={onClose}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
           >
             <X className="h-4 w-4" />
           </button>

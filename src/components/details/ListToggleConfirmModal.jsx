@@ -8,6 +8,7 @@ import useModalGuard from "@/hooks/useModalGuard";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import useHeldWhileOpen from "@/hooks/useHeldWhileOpen";
 import { LIQUID_GLASS_PANEL, LIQUID_GLASS_MODAL_HEADER } from "@/lib/ui/liquidGlass";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Textos y colores por tipo. El color es el del botón de la fila de acciones:
 // rojo para favoritos y azul para pendientes (`activeColor` de LiquidButton).
@@ -18,8 +19,8 @@ const KINDS = {
   favorite: {
     addTitle: "Añadir a favoritos",
     removeTitle: "Quitar de favoritos",
-    addText: (subject) => `¿Quieres añadir ${subject} a tus favoritos?`,
-    removeText: (subject) => `¿Quieres quitar ${subject} de tus favoritos?`,
+    addText: "¿Quieres añadir {subject} a tus favoritos?",
+    removeText: "¿Quieres quitar {subject} de tus favoritos?",
     AddIcon: Heart,
     RemoveIcon: HeartOff,
     iconTone: "red",
@@ -29,8 +30,8 @@ const KINDS = {
   watchlist: {
     addTitle: "Añadir a pendientes",
     removeTitle: "Quitar de pendientes",
-    addText: (subject) => `¿Quieres añadir ${subject} a tu lista de pendientes?`,
-    removeText: (subject) => `¿Quieres quitar ${subject} de tu lista de pendientes?`,
+    addText: "¿Quieres añadir {subject} a tu lista de pendientes?",
+    removeText: "¿Quieres quitar {subject} de tu lista de pendientes?",
     AddIcon: BookmarkPlus,
     RemoveIcon: BookmarkMinus,
     iconTone: "blue",
@@ -39,7 +40,7 @@ const KINDS = {
   },
   comment: {
     removeTitle: "Eliminar comentario",
-    removeText: (subject) => `¿Quieres eliminar ${subject}? No se puede deshacer.`,
+    removeText: "¿Quieres eliminar {subject}? No se puede deshacer.",
     removeLabel: "Eliminar",
     RemoveIcon: Trash2,
     iconTone: "red",
@@ -48,7 +49,7 @@ const KINDS = {
   },
   play: {
     removeTitle: "Eliminar visionado",
-    removeText: (subject) => `¿Quieres eliminar ${subject} de tu historial? No se puede deshacer.`,
+    removeText: "¿Quieres eliminar {subject} de tu historial? No se puede deshacer.",
     removeLabel: "Eliminar",
     RemoveIcon: Trash2,
     iconTone: "red",
@@ -83,6 +84,7 @@ export default function ListToggleConfirmModal({
   onConfirm,
   onClose,
 }) {
+  const { t } = useLanguage();
   const portalReady = useClientReady();
   useModalGuard({ open, onClose, closeOnBack: true });
 
@@ -98,8 +100,8 @@ export default function ListToggleConfirmModal({
 
   const config = KINDS[kind] || KINDS.favorite;
   const Icon = active ? config.RemoveIcon : config.AddIcon;
-  const title = active ? config.removeTitle : config.addTitle;
-  const text = (active ? config.removeText : config.addText)(subject);
+  const title = t(active ? config.removeTitle : config.addTitle);
+  const text = t(active ? config.removeText : config.addText, { subject: t(subject) });
   const titleId = `list-toggle-confirm-title-${kind}`;
   const textId = `list-toggle-confirm-text-${kind}`;
 
@@ -149,7 +151,7 @@ export default function ListToggleConfirmModal({
             type="button"
             onClick={onClose}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400"
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -166,7 +168,7 @@ export default function ListToggleConfirmModal({
               onClick={onClose}
               className="flex-1 rounded-2xl bg-white/[0.08] bg-gradient-to-b from-white/[0.16] to-white/[0.04] py-3 text-xs font-bold uppercase tracking-wide text-white/90 shadow-sm backdrop-blur-xl transition hover:bg-white/[0.14] hover:text-white active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
             >
-              Cancelar
+              {t("Cancelar")}
             </button>
             <button
               type="button"
@@ -175,7 +177,7 @@ export default function ListToggleConfirmModal({
               autoFocus
               className={`flex flex-1 items-center justify-center gap-2 rounded-2xl py-3 text-xs font-bold uppercase tracking-wide text-white transition active:scale-[0.98] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${config.confirmClass}`}
             >
-              {active ? config.removeLabel || "Quitar" : config.addLabel || "Añadir"}
+              {active ? config.removeLabel || t("Quitar") : config.addLabel || t("Añadir")}
             </button>
           </div>
         </div>

@@ -11,6 +11,7 @@ import { getDetails } from "@/lib/api/tmdb";
 import { getUserDetailsSequence } from "@/lib/navigation/userDetailsSequence";
 import { LIQUID_GLASS_SURFACE } from "@/lib/ui/liquidGlass";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Nombres ya resueltos, por href. Al avanzar, el título actual pasa a ser el
 // "anterior" del siguiente y ya está aquí: no se vuelve a pedir.
@@ -34,9 +35,10 @@ async function resolveTitle(href) {
 }
 
 function SequenceBubble({ href, title, direction, onNavigate, onIntent }) {
+  const { t } = useLanguage();
   const isNext = direction === "next";
   const Icon = isNext ? ChevronRight : ChevronLeft;
-  const label = isNext ? "Siguiente" : "Anterior";
+  const label = isNext ? t("Siguiente") : t("Anterior");
   const titleRef = useRef(null);
   const [titleOverflows, setTitleOverflows] = useState(false);
 
@@ -62,7 +64,7 @@ function SequenceBubble({ href, title, direction, onNavigate, onIntent }) {
       // espere a sus imágenes tras el clic.
       onPointerEnter={() => onIntent(href)}
       onFocus={() => onIntent(href)}
-      aria-label={title ? `${label}: ${title}` : `${label} título`}
+      aria-label={title ? `${label}: ${title}` : t("{label} título", { label })}
       data-direction={direction}
       // Del menú de secciones (DetailsSectionMenu, que tiene al lado) toma SOLO
       // la carcasa: el mismo cristal (`rounded-2xl` + LIQUID_GLASS_SURFACE +
@@ -139,6 +141,7 @@ function SequenceBubble({ href, title, direction, onNavigate, onIntent }) {
  * manda el deslizamiento).
  */
 export default function DetailsSequenceNav() {
+  const { t } = useLanguage();
   const pathname = usePathname();
   const router = useRouter();
   const [sequence, setSequence] = useState(null);
@@ -220,7 +223,7 @@ export default function DetailsSequenceNav() {
 
   return (
     // FUERA DEL FLUJO: no ocupa sitio ni mueve nada de la ficha.
-    <nav aria-label="Navegar entre títulos de la lista" className="sv-seq-nav">
+    <nav aria-label={t("Navegar entre títulos de la lista")} className="sv-seq-nav">
       {sequence.previous && (
         <SequenceBubble
           href={sequence.previous}

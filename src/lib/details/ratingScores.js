@@ -66,9 +66,9 @@ export function parseMetacriticScores(html) {
 }
 
 // Insignia del marcador: { value: "9.1", sub: "250K+" }, o null sin nota.
-export function audienceScoreBadge(scores, href) {
+export function audienceScoreBadge(scores, href, language) {
   if (scores?.audienceScore == null) return null;
-  const count = formatCountShort(scores.audienceCount);
+  const count = formatCountShort(scores.audienceCount, language);
   return {
     value: scores.audienceScore.toFixed(1),
     sub: count ? `${count}${scores.audienceCountBanded ? "+" : ""}` : undefined,

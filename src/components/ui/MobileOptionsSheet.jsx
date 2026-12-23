@@ -28,6 +28,7 @@ import useModalGuard from "@/hooks/useModalGuard";
 import { LIQUID_GLASS_MODAL_HEADER, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import CountBadge from "@/components/ui/CountBadge";
 import { markOptionsSheetOpen } from "@/lib/ui/optionsSheetState";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export const MOBILE_OPTIONS_SHEET_EXIT_MS = 220;
 // Si `animationend` no llega (pestaña oculta, animación anulada), se desmonta
@@ -168,6 +169,7 @@ export default function MobileOptionsSheet({
   headerAction = null,
   children,
 }) {
+  const { t } = useLanguage();
   const titleId = useId();
   const panelRef = useRef(null);
   const dragRef = useRef(null);
@@ -326,7 +328,7 @@ export default function MobileOptionsSheet({
               onClick={onClose}
               onPointerDown={(event) => event.stopPropagation()}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
-              aria-label="Cerrar"
+              aria-label={t("Cerrar")}
             >
               <X className="h-5 w-5" />
             </button>

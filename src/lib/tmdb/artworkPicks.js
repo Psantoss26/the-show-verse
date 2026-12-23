@@ -29,6 +29,7 @@
 import { pickLadderBackdrop, pickLadderPoster } from "../details/tmdbImages.js";
 import {
   imageLanguageTiers,
+  normalizeImageLanguage,
   pickPreferredResolutionBackdrop,
 } from "./imageLanguageLadder.js";
 
@@ -49,10 +50,11 @@ export function pickBestBackdropByLangResVotes(list, opts = {}) {
     offset = 0,
     includeNoLanguage = true,
     originalLanguage,
+    artLanguage,
   } = opts;
-  const tiers = imageLanguageTiers(list, { originalLanguage });
-  if (!includeNoLanguage) tiers.pop();
-  for (const tier of tiers) {
+  for (const tier of imageLanguageTiers(list, { originalLanguage, artLanguage })) {
+    // Cada escalón tiene un solo idioma: basta con mirar su primera imagen.
+    if (!includeNoLanguage && !normalizeImageLanguage(tier[0]?.iso_639_1)) continue;
     const picked = pickPreferredResolutionBackdrop(tier, {
       minWidth,
       offset,
@@ -95,36 +97,36 @@ export function pickTextlessPoster(posters) {
   return pickTopVotedTextless(posters)?.file_path || null;
 }
 
-export function pickListArtwork(images, { originalLanguage } = {}) {
+export function pickListArtwork(images, { originalLanguage, artLanguage } = {}) {
   if (!images) return null;
   const posters = images.posters || [];
   const backdrops = images.backdrops || [];
-  const poster = pickLadderPoster(posters, { originalLanguage })?.file_path || null;
+  const poster = pickLadderPoster(posters, { originalLanguage, artLanguage })?.file_path || null;
   const textlessPoster = pickTextlessPoster(posters);
   const textlessBackdrop = pickTopVotedTextless(backdrops)?.file_path || null;
-  const previewBackdrop = pickLadderBackdrop(backdrops, { originalLanguage, minWidth: 780 })?.file_path || null;
+  const previewBackdrop = pickLadderBackdrop(backdrops, { originalLanguage, artLanguage, minWidth: 780 })?.file_path || null;
   return {
     poster,
     previewPoster: poster,
     previewBackdrop,
     // El de las tarjetas backdrop de Favoritos y Pendientes (mismo selector y
     // ancho mínimo), para las páginas que lo piden por lote (Descubrir).
-    cardBackdrop: pickLadderBackdrop(backdrops, { originalLanguage })?.file_path || null,
+    cardBackdrop: pickLadderBackdrop(backdrops, { originalLanguage, artLanguage })?.file_path || null,
     textlessPoster,
     coverPoster: textlessPoster || textlessBackdrop || poster,
     coverBackdrop: textlessBackdrop || previewBackdrop,
     dashboardBackdrop:
-      pickBestBackdropByLangResVotes(backdrops, { originalLanguage })?.file_path || null,
+      pickBestBackdropByLangResVotes(backdrops, { originalLanguage, artLanguage })?.file_path || null,
     dashboardBackdropAlt:
-      pickBestBackdropByLangResVotes(backdrops, { originalLanguage, offset: 1 })?.file_path || null,
+      pickBestBackdropByLangResVotes(backdrops, { originalLanguage, artLanguage, offset: 1 })?.file_path || null,
   };
 }
 
 // Póster de una TEMPORADA (tarjetas de «Temporadas» de la ficha), con la misma
 // escalera que el de los títulos. Su galería de TMDb solo trae pósters.
-export function pickSeasonArtwork(images, { originalLanguage } = {}) {
+export function pickSeasonArtwork(images, { originalLanguage, artLanguage } = {}) {
   if (!images) return null;
-  return { poster: pickLadderPoster(images.posters || [], { originalLanguage })?.file_path || null };
+  return { poster: pickLadderPoster(images.posters || [], { originalLanguage, artLanguage })?.file_path || null };
 }
 
 /** Normaliza la clave de un título: "movie:603" | "tv:1399" (o null). */

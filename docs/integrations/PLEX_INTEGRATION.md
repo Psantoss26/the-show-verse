@@ -46,6 +46,7 @@ servidor, y `.env.local`/`web.env` no se versionan.
 1. Cuando accedes a los detalles de una película o serie, la aplicación consulta automáticamente tu servidor Plex
 2. La búsqueda utiliza:
    - **Título**: Busca coincidencias exactas o parciales
+   - **Título en español**: con la web en inglés, si no aparece por el título inglés se prueba el español (`src/lib/plex/findByTitle.js`), porque la biblioteca suele estar en español
    - **Año**: Verifica que el año coincida (con margen de ±1 año)
    - **IMDB ID**: Si está disponible, lo usa para mayor precisión
    - **Tipo de contenido**: Diferencia entre películas (`movie`) y series (`tv`)

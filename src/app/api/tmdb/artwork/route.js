@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { normalizeArtworkKey } from "@/lib/tmdb/artworkPicks";
 import { hasTmdbKey, resolveArtworkPicks } from "@/lib/tmdb/artworkPicks.server";
 
@@ -38,8 +39,9 @@ export async function POST(request) {
     ),
   ].slice(0, MAX_ITEMS);
 
+  const language = await readRequestLanguage();
   const entries = await Promise.all(
-    keys.map(async (key) => [key, await resolveArtworkPicks(key)]),
+    keys.map(async (key) => [key, await resolveArtworkPicks(key, language)]),
   );
 
   return NextResponse.json(

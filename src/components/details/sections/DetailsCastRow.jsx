@@ -12,15 +12,17 @@ import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
 import { detailsRowImageLoading } from "@/lib/tmdb/imageSrcSet";
 import { DETAILS_ROW_CAROUSEL_PROPS } from "./rowCarousel";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const CAST_ROW_LIMIT = 20;
 
 export default function DetailsCastRow({ cast, onOpen }) {
+  const { t } = useLanguage();
   if (!cast?.length) return null;
 
   return (
     <section className="mb-16 group/section">
-      <SectionTitle title="Reparto Principal" icon={Users} onOpen={onOpen} />
+      <SectionTitle title={t("Reparto Principal")} icon={Users} onOpen={onOpen} />
       <DetailsArrowCarousel
         {...DETAILS_ROW_CAROUSEL_PROPS}
         className="pb-8 !overflow-visible"

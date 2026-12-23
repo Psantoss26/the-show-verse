@@ -29,6 +29,7 @@ import {
   artworkTabLabel,
   imgResLabel,
 } from "@/lib/details/artworkGallery";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const GLASS =
   "bg-black/20 bg-gradient-to-br from-white/10 via-white/5 to-black/40 backdrop-blur-[50px]";
@@ -51,6 +52,7 @@ export default function DetailsArtworkSection({
   onReset,
   onSelectImage,
 }) {
+  const { t } = useLanguage();
   const {
     imagesResFilter,
     setImagesResFilter,
@@ -76,7 +78,7 @@ export default function DetailsArtworkSection({
       {/* Cabecera: título y controles (pestañas y filtros) */}
       <div className="flex items-start justify-between gap-3 w-full">
         <SectionTitle
-          title="Portadas y fondos"
+          title={t("Portadas y fondos")}
           onOpen={onOpen}
           icon={ImageIcon}
           className="!mb-5 sm:!mb-8 !w-auto flex-1 min-w-0 pr-4 sm:pr-6"
@@ -131,12 +133,12 @@ export default function DetailsArtworkSection({
             px-3 rounded-2xl transition-all duration-300
             ${GLASS} shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]
             text-sm text-zinc-200 hover:bg-black/30`}
-                aria-label="Resolución"
+                aria-label={t("Resolución")}
                 style={NO_TAP_HIGHLIGHT}
               >
                 <span className="inline-flex items-center gap-2">
                   <span className="text-[10px] font-extrabold tracking-wider text-zinc-400/90">
-                    RES
+                    {t("RES")}
                   </span>
                   <span className="font-semibold">
                     {artworkResFilterLabel(imagesResFilter)}
@@ -187,7 +189,7 @@ export default function DetailsArtworkSection({
               <div
                 data-flip-id="lang"
                 className={`flex isolate transform-gpu rounded-2xl p-1 h-10 md:h-11 items-center ${GLASS} shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)]`}
-                aria-label="Idioma"
+                aria-label={t("Idioma")}
               >
                 <button
                   type="button"
@@ -221,7 +223,7 @@ export default function DetailsArtworkSection({
             className={`hidden sm:inline-flex isolate items-center justify-center w-10 h-10 md:w-11 md:h-11 rounded-2xl
         transition-all ${GLASS} shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] transform-gpu
         text-red-400 hover:bg-red-500/20 hover:text-red-300 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)]`}
-            aria-label="Restaurar valores por defecto"
+            aria-label={t("Restaurar valores por defecto")}
             style={NO_TAP_HIGHLIGHT}
           >
             <RotateCcw className="w-5 h-5" />
@@ -277,7 +279,7 @@ export default function DetailsArtworkSection({
           if (!ordered || ordered.length === 0) {
             return (
               <div className="text-sm text-zinc-400">
-                No hay imágenes disponibles con los filtros actuales.
+                {t("No hay imágenes disponibles con los filtros actuales.")}
               </div>
             );
           }
@@ -349,7 +351,7 @@ export default function DetailsArtworkSection({
                             ? "shadow-[0_0_12px_rgba(16,185,129,0.35)] after:shadow-[inset_0_0_0_2px_rgba(52,211,153,1)] hover:shadow-[0_0_16px_rgba(16,185,129,0.45)]"
                             : "hover:shadow-yellow-900/20"
                         }`}
-                          aria-label="Seleccionar"
+                          aria-label={t("Seleccionar")}
                           style={NO_TAP_HIGHLIGHT}
                         >
                           <div

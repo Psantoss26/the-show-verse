@@ -7,12 +7,21 @@
 // («30 nov»). Las clases del corte las pasa quien la usa, porque el perfil
 // mide el contenedor `detail-page` y Social la pantalla (`sm`).
 
-const DAY_MONTH = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" });
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { SPANISH } from "@/lib/language/spanish";
+
+const DAY_MONTH = { day: "numeric", month: "short" };
+const dayMonthFormatters = new Map();
+
+function dayMonthFormatter(locale) {
+  if (!dayMonthFormatters.has(locale)) dayMonthFormatters.set(locale, new Intl.DateTimeFormat(locale, DAY_MONTH));
+  return dayMonthFormatters.get(locale);
+}
 
 /** «30 nov», o "" si la fecha no vale. */
-export function formatDayMonth(value) {
+export function formatDayMonth(value, { tmdb } = SPANISH) {
   const date = value instanceof Date ? value : new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : DAY_MONTH.format(date);
+  return Number.isNaN(date.getTime()) ? "" : dayMonthFormatter(tmdb).format(date);
 }
 
 /**
@@ -21,11 +30,12 @@ export function formatDayMonth(value) {
  * solo la compacta (para las fechas que ya solo se ven en el móvil).
  */
 export default function ActivityDate({ value, wide, wideClassName = "", narrowClassName = "", className = "" }) {
+  const language = useLanguage();
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  const compact = formatDayMonth(date);
+  const compact = formatDayMonth(date, language);
   return (
-    <time dateTime={date.toISOString()} title={date.toLocaleString("es-ES")} className={className}>
+    <time dateTime={date.toISOString()} title={date.toLocaleString(language.tmdb)} className={className}>
       {wide == null ? (
         compact
       ) : (

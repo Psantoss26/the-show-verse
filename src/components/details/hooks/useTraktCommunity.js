@@ -46,6 +46,7 @@ import {
   parseScoreboardData,
 } from "@/lib/details/traktScoreboard";
 import { useLadderListPreviews } from "@/lib/lists/useLadderListPreviews";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TITLE_LISTS_PAGE_SIZE = 12;
 const COMMENTS_PAGE_SIZE = 5;
@@ -68,6 +69,7 @@ export function useTraktCommunity({
 }) {
   // -- Scoreboard de la comunidad (puntuaciones agregadas de multiples fuentes) --
   // Si hay datos prefetched desde page.jsx, se usan como estado inicial.
+  const { t } = useLanguage();
   const initialParsedScoreboard = useMemo(
     () => parseScoreboardData(initialScoreboard),
     [initialScoreboard],
@@ -293,8 +295,8 @@ export function useTraktCommunity({
         likes: 0,
         created_at: result?.created_at || new Date().toISOString(),
         user: result?.user || {
-          username: "Tú",
-          name: "Tú",
+          username: t("Tú"),
+          name: t("Tú"),
           images: { avatar: { full: "" } }
         }
       };

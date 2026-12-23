@@ -15,11 +15,16 @@ import {
   isTmdbTransientStatus,
 } from "@/lib/api/tmdbRetry";
 import { normalizeImageLanguage, tmdbImageLanguages } from "@/lib/tmdb/imageLanguageLadder";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { rankRecommendations } from "@/lib/details/recommendationRanking";
 
 const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const BASE_URL = "https://api.themoviedb.org/3";
 const IS_SERVER = typeof window === "undefined";
+
+// En el navegador, el idioma elegido por el usuario. El servidor no lo sabe
+// aquí: quien pinta la página lo pasa (readRequestLanguage).
+const defaultLanguage = () => readClientLanguage().tmdb;
 
 function buildUrl(path, params = {}) {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
@@ -28,7 +33,7 @@ function buildUrl(path, params = {}) {
   url.searchParams.set("api_key", API_KEY || "");
 
   if (!("language" in params)) {
-    url.searchParams.set("language", "es-ES");
+    url.searchParams.set("language", defaultLanguage());
   }
 
   Object.entries(params).forEach(([k, v]) => {
@@ -437,6 +442,8 @@ export async function getDetails(type, id, params = {}) {
     // (→ lanza `TmdbUnavailableError`, para mostrar "reintentar" en vez de
     // "página no encontrada"). No es un parámetro de TMDb: se extrae aquí.
     throwOnUnavailable = false,
+    // Idioma del que tomar la sinopsis si no la hay en el pedido.
+    overviewFallback = null,
     ...restParams
   } = params || {};
 
@@ -469,7 +476,13 @@ export async function getDetails(type, id, params = {}) {
   if (type === "tv" && data) {
     data.imdb_id = data?.external_ids?.imdb_id || null;
   }
-  await addOriginalLanguageImages(type, id, data, resolvedIncludeImageLanguage);
+  const [fallback] = await Promise.all([
+    overviewFallback && data && !data.overview
+      ? tmdb(`/${type}/${id}`, { language: overviewFallback }, { retries: 1 })
+      : null,
+    addOriginalLanguageImages(type, id, data, resolvedIncludeImageLanguage),
+  ]);
+  if (fallback?.overview) data.overview = fallback.overview;
   return data;
 }
 
@@ -536,7 +549,7 @@ export async function getImages(
 export async function getVideos(
   type,
   id,
-  language = "es-ES",
+  language = defaultLanguage(),
   { includeVideoLanguage } = {},
 ) {
   if (!type || !id) return { results: [] };
@@ -566,9 +579,12 @@ const RECOMMENDATIONS_TTL_MS = 10 * 60 * 1000;
 const recommendationsCache = new Map(); // "movie:603" -> { promise, expiresAt }
 
 async function fetchRecommendationsRoute(type, id) {
+  // En español la URL no cambia: sigue valiendo lo ya cacheado.
+  const { lang } = readClientLanguage();
+  const language = lang === "es" ? "" : `&lang=${lang}`;
   try {
     const res = await fetch(
-      `/api/tmdb/recommendations?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`,
+      `/api/tmdb/recommendations?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}${language}`,
     );
     const data = res.ok ? await res.json() : null;
     if (Array.isArray(data?.results)) return data;

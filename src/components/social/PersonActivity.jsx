@@ -8,6 +8,7 @@
 // `group/link`, el @ y el texto se aclaran al pasar el cursor.
 
 import { BookmarkPlus, CheckCircle2, Eye, Heart, ListPlus, MessageSquareText, Play, Repeat, ThumbsUp } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Mismo lenguaje de iconos que la actividad del perfil (ProfileSection
 // ActivityRow) y que el menú: visto = ojo verde, en progreso = play, terminada
@@ -49,8 +50,9 @@ function MarkIcon({ mark, iconClassName = "h-4 w-4", ratingClassName = "text-bas
  * el título, y se corta para dejar sitio al «+N».
  */
 export function PersonNameLine({ user, extra = 0, usernameOnly = false, className = "" }) {
+  const { t } = useLanguage();
   const atOnly = usernameOnly && Boolean(user?.username);
-  const name = atOnly ? null : user?.displayName || user?.username || "Alguien";
+  const name = atOnly ? null : user?.displayName || user?.username || t("Alguien");
   const handle = user?.username;
   return (
     <span className={`flex min-w-0 items-baseline gap-1.5 ${className}`}>

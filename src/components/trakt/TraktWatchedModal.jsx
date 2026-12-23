@@ -32,6 +32,8 @@ import {
   Hourglass,
 } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { SPANISH } from "@/lib/language/spanish";
 
 // --- Helpers de Fecha (Mismos que tenías) ---
 const todayYmd = () => new Date().toISOString().slice(0, 10);
@@ -51,11 +53,11 @@ const ymdToDate = (ymd) => {
   return Number.isNaN(dt.getTime()) ? null : dt;
 };
 
-const formatYmdHuman = (ymd) => {
+const formatYmdHuman = (ymd, { tmdb } = SPANISH) => {
   const d = ymdToDate(ymd);
   if (!d) return "—";
   try {
-    return d.toLocaleDateString("es-ES", {
+    return d.toLocaleDateString(tmdb, {
       weekday: "short",
       day: "2-digit",
       month: "short",
@@ -66,48 +68,50 @@ const formatYmdHuman = (ymd) => {
   }
 };
 
-const formatFullWatched = (iso) => {
+const formatFullWatched = (iso, { tmdb } = SPANISH) => {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
 
-  const date = new Intl.DateTimeFormat("es-ES", {
+  const date = new Intl.DateTimeFormat(tmdb, {
     day: "2-digit",
     month: "short",
     year: "numeric",
   }).format(d);
 
-  const time = new Intl.DateTimeFormat("es-ES", {
+  const time = new Intl.DateTimeFormat(tmdb, {
     hour: "2-digit",
     minute: "2-digit",
   }).format(d);
   return { date, time, full: `${date} · ${time}` };
 };
 
-const RELATIVE = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
-const relativeTime = (iso) => {
+const relativeTime = (iso, { tmdb } = SPANISH) => {
   const diffMs = new Date(iso).getTime() - Date.now();
   if (!Number.isFinite(diffMs)) return "";
+  const relative = new Intl.RelativeTimeFormat(tmdb, { numeric: "auto" });
   const minutes = Math.round(diffMs / 60_000);
-  if (Math.abs(minutes) < 60) return RELATIVE.format(minutes, "minute");
+  if (Math.abs(minutes) < 60) return relative.format(minutes, "minute");
   const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return RELATIVE.format(hours, "hour");
-  return RELATIVE.format(Math.round(hours / 24), "day");
+  if (Math.abs(hours) < 24) return relative.format(hours, "hour");
+  return relative.format(Math.round(hours / 24), "day");
 };
 
-const remainingLabel = (runtimeSeconds, positionSeconds) => {
+const remainingLabel = (runtimeSeconds, positionSeconds, { t } = SPANISH) => {
   const left = Math.round((Number(runtimeSeconds) - Number(positionSeconds)) / 60);
   if (!Number.isFinite(left) || left <= 0 || !(Number(runtimeSeconds) > 0)) return "";
-  if (left < 60) return `Quedan ${left} min`;
+  if (left < 60) return t("Quedan {left} min", { left });
   const hours = Math.floor(left / 60);
   const mins = left % 60;
-  return mins ? `Quedan ${hours} h ${mins} min` : `Quedan ${hours} h`;
+  return mins ? t("Quedan {hours} h {mins} min", { hours, mins }) : t("Quedan {hours} h", { hours });
 };
 
 // Entrada de "Continuar viendo" del título: lo que se está viendo y aún no cuenta
 // como visto. Se puede dar por visto (pasa al historial, como al llegar al 90 %)
 // o quitar, sin ir a la página "Continuar viendo".
 function ProgressEntry({ progress, busy, disabled, error, onComplete, onRemove }) {
+  const language = useLanguage();
+  const { t } = language;
   const pct = Math.round(Math.min(1, Math.max(0, Number(progress.percent) || 0)) * 100);
   // Con logo de la plataforma, el logo ocupa el hueco del icono y el nombre
   // sobra en el texto; sin logo, icono propio y nombre en el texto.
@@ -115,8 +119,8 @@ function ProgressEntry({ progress, busy, disabled, error, onComplete, onRemove }
   const platformSrc = progress.platform ? platformIcon(progress.platform) : null;
   const details = [
     platformSrc ? null : platformName,
-    remainingLabel(progress.runtimeSeconds, progress.positionSeconds),
-    progress.updatedAt ? relativeTime(progress.updatedAt) : null,
+    remainingLabel(progress.runtimeSeconds, progress.positionSeconds, language),
+    progress.updatedAt ? relativeTime(progress.updatedAt, language) : null,
   ].filter(Boolean);
   return (
     <div className="rounded-3xl bg-emerald-500/10 p-4 shadow-md backdrop-blur-xl">
@@ -138,7 +142,7 @@ function ProgressEntry({ progress, busy, disabled, error, onComplete, onRemove }
           )}
           <div className="min-w-0">
             <div className="text-base font-extrabold leading-tight tracking-tight text-white sm:text-lg">
-              En curso · {pct} %
+              {t("En curso ·")}{" "}{pct} %
             </div>
             {details.length > 0 && (
               <div className="mt-0.5 truncate text-xs text-white/55">{details.join(" · ")}</div>
@@ -152,8 +156,8 @@ function ProgressEntry({ progress, busy, disabled, error, onComplete, onRemove }
             onClick={onComplete}
             disabled={disabled}
             className="rounded-full p-2 text-white/55 transition hover:bg-emerald-500/15 hover:text-emerald-300 disabled:opacity-50"
-            aria-label="Marcar como visto"
-            title="Marcar como visto"
+            aria-label={t("Marcar como visto")}
+            title={t("Marcar como visto")}
           >
             {busy === "complete" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
           </button>
@@ -163,8 +167,8 @@ function ProgressEntry({ progress, busy, disabled, error, onComplete, onRemove }
             onClick={onRemove}
             disabled={disabled}
             className="rounded-full p-2 text-white/55 transition hover:bg-red-500/15 hover:text-red-300 disabled:opacity-50"
-            aria-label="Quitar de Continuar viendo"
-            title="Quitar de Continuar viendo"
+            aria-label={t("Quitar de Continuar viendo")}
+            title={t("Quitar de Continuar viendo")}
           >
             {busy === "remove" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
           </button>
@@ -176,7 +180,7 @@ function ProgressEntry({ progress, busy, disabled, error, onComplete, onRemove }
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={pct}
-        aria-label="Progreso de reproducción"
+        aria-label={t("Progreso de reproducción")}
       >
         <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
       </div>
@@ -213,6 +217,8 @@ export default function TraktWatchedModal({
   // Aviso a la ficha: { type: 'completed', historyItem } | { type: 'removed' }.
   onProgressChange,
 }) {
+  const language = useLanguage();
+  const { t } = language;
   const serverOnline = useServerOnline();
   const isBusy = !!(busy || busyKey);
 
@@ -268,8 +274,8 @@ export default function TraktWatchedModal({
     if (!result) {
       setProgressError(
         action === "complete"
-          ? "No se pudo marcar como visto. Inténtalo de nuevo."
-          : "No se pudo quitar de Continuar viendo. Inténtalo de nuevo.",
+          ? t("No se pudo marcar como visto. Inténtalo de nuevo.")
+          : t("No se pudo quitar de Continuar viendo. Inténtalo de nuevo."),
       );
       return;
     }
@@ -386,7 +392,7 @@ export default function TraktWatchedModal({
         className={`relative flex sv-modal-max-h w-full max-w-md flex-col overflow-hidden rounded-[2rem] ${LIQUID_GLASS_PANEL}`}
         role="dialog"
         aria-modal="true"
-        aria-label="Historial de visionados"
+        aria-label={t("Historial de visionados")}
       >
         {/* Header Premium */}
         <div className={`relative z-10 flex items-start justify-between px-6 py-5 sm:px-7 ${LIQUID_GLASS_MODAL_HEADER}`}>
@@ -394,7 +400,7 @@ export default function TraktWatchedModal({
             <ModalTitleIcon icon={Eye} tone="green" />
             <div className="min-w-0">
               <h3 className="text-xl font-black text-white drop-shadow-md">
-                Historial de Visionado
+                {t("Historial de Visionado")}
               </h3>
               <div className="flex items-center gap-2 mt-1">
                 {/* Indicador de nº de vistas: sin aro. El tinte, el color del
@@ -402,12 +408,12 @@ export default function TraktWatchedModal({
                     esa información dibujando un canto. */}
                 <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-200 backdrop-blur-md">
                   <Check className="w-3 h-3" />
-                  {plays ? `${plays} Vistas` : "Sin ver"}
+                  {plays ? t("{plays} Vistas", { plays }) : t("Sin ver")}
                 </span>
                 {progress && (
                   <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-200 backdrop-blur-md">
                     <Hourglass className="h-3 w-3" aria-hidden="true" />
-                    En curso
+                    {t("En curso")}
                   </span>
                 )}
                 {traktUrl && (
@@ -427,7 +433,7 @@ export default function TraktWatchedModal({
             type="button"
             onClick={onClose}
             className="-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white"
-            aria-label="Cerrar (Esc)"
+            aria-label={t("Cerrar (Esc)")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -448,7 +454,7 @@ export default function TraktWatchedModal({
             <div className="relative flex flex-col gap-3 rounded-3xl bg-white/5 p-4 shadow-lg backdrop-blur-xl">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-white/60">
-                  Registrar nueva vista
+                  {t("Registrar nueva vista")}
                 </span>
                 {isBusy && (
                   <Loader2 className="w-4 h-4 text-emerald-300 animate-spin" />
@@ -465,10 +471,10 @@ export default function TraktWatchedModal({
                   <CalendarDays className="w-5 h-5 text-emerald-200/80" />
                   <div>
                     <div className="text-xs font-medium text-white/45">
-                      Fecha
+                      {t("Fecha")}
                     </div>
                     <div className="text-sm font-bold text-white">
-                      {formatYmdHuman(newDate)}
+                      {formatYmdHuman(newDate, language)}
                     </div>
                   </div>
                 </button>
@@ -478,7 +484,7 @@ export default function TraktWatchedModal({
                   onClick={doAdd}
                   disabled={isBusy || !serverOnline}
                   className="flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-full border border-emerald-200/30 bg-emerald-400/90 font-extrabold text-black shadow-[0_10px_30px_-10px_rgba(52,211,153,0.65)] transition-all hover:bg-emerald-300 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label="Añadir visionado"
+                  aria-label={t("Añadir visionado")}
                 >
                   <Plus className="w-6 h-6" />
                 </button>
@@ -491,7 +497,7 @@ export default function TraktWatchedModal({
             <div className="flex items-center gap-2">
               <History className="w-4 h-4 text-white/40" />
               <h4 className="text-xs font-bold uppercase tracking-wider text-white/45">
-                Actividad Reciente
+                {t("Actividad Reciente")}
               </h4>
             </div>
 
@@ -510,14 +516,14 @@ export default function TraktWatchedModal({
               <div className="flex flex-col items-center justify-center rounded-3xl bg-white/5 py-8 text-center backdrop-blur-xl">
                 <Clock className="mb-2 w-8 h-8 text-white/25" />
                 <p className="text-sm text-white/45">
-                  No hay registros en el historial.
+                  {t("No hay registros en el historial.")}
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
                 {items.slice(0, 20).map((it) => {
                   const isEditing = editingId === it.id;
-                  const { date } = formatFullWatched(it.watchedAt);
+                  const { date } = formatFullWatched(it.watchedAt, language);
 
                   return (
                     <div
@@ -549,7 +555,7 @@ export default function TraktWatchedModal({
                             <div
                               className={`text-base sm:text-lg font-extrabold tracking-tight leading-tight ${isEditing ? "text-yellow-100" : "text-white"}`}
                             >
-                              {isEditing ? "Editando fecha..." : date}
+                              {isEditing ? t("Editando fecha...") : date}
                             </div>
                           </div>
                         </div>
@@ -562,7 +568,7 @@ export default function TraktWatchedModal({
                               onClick={() => startEdit(it.id, it.watchedAt)}
                               disabled={isBusy || !serverOnline}
                               className="rounded-full p-2 text-white/45 transition hover:bg-white/10 hover:text-white"
-                              aria-label="Editar"
+                              aria-label={t("Editar")}
                             >
                               <Pencil className="w-4 h-4" />
                             </button>
@@ -571,7 +577,7 @@ export default function TraktWatchedModal({
                               onClick={() => setConfirmRemove({ id: it.id, date })}
                               disabled={isBusy || !serverOnline}
                               className="rounded-full p-2 text-white/45 transition hover:bg-red-500/15 hover:text-red-300"
-                              aria-label="Eliminar"
+                              aria-label={t("Eliminar")}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
@@ -590,7 +596,7 @@ export default function TraktWatchedModal({
                               className="flex flex-1 items-center justify-between rounded-2xl bg-white/5 px-3 py-2.5 text-sm text-white/85 shadow-sm transition hover:bg-white/10 "
                             >
                               <span className="font-mono">
-                                {formatYmdHuman(editDate)}
+                                {formatYmdHuman(editDate, language)}
                               </span>
                               <CalendarDays className="w-4 h-4 text-yellow-200" />
                             </button>
@@ -600,14 +606,14 @@ export default function TraktWatchedModal({
                               disabled={isBusy || !serverOnline}
                               className="rounded-full border border-yellow-200/30 bg-yellow-300/90 px-4 py-2 text-sm font-bold text-black transition hover:bg-yellow-200 active:scale-95"
                             >
-                              Guardar
+                              {t("Guardar")}
                             </button>
                             <button
                               type="button"
                               onClick={stopEdit}
                               disabled={isBusy || !serverOnline}
                               className="rounded-full bg-white/5 px-3 py-2 text-sm font-bold text-white/60 transition hover:bg-white/10 hover:text-white"
-                              aria-label="Cancelar"
+                              aria-label={t("Cancelar")}
                             >
                               <X className="w-4 h-4" />
                             </button>
@@ -629,7 +635,7 @@ export default function TraktWatchedModal({
         value={calTarget === "edit" ? editDate : newDate}
         onSelect={onPickCalendar}
         onClose={() => setCalOpen(false)}
-        title={calTarget === "edit" ? "Cambiar fecha" : "Fecha de visionado"}
+        title={calTarget === "edit" ? t("Cambiar fecha") : t("Fecha de visionado")}
       />
 
       <ListToggleConfirmModal

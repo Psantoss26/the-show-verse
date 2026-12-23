@@ -30,18 +30,18 @@ async function fetchJson(url, init = {}) {
   }
 }
 
-function tmdbUrl(path, params = {}) {
+function tmdbUrl(path, language, params = {}) {
   const url = new URL(`${TMDB_API}${path}`);
   url.searchParams.set("api_key", TMDB_KEY || "");
-  url.searchParams.set("language", "es-ES");
+  url.searchParams.set("language", language);
   for (const [key, value] of Object.entries(params)) {
     url.searchParams.set(key, String(value));
   }
   return url.toString();
 }
 
-async function tmdbRecommendationsPage(type, id, page) {
-  const data = await fetchJson(tmdbUrl(`/${type}/${id}/recommendations`, { page }));
+async function tmdbRecommendationsPage(type, id, page, language) {
+  const data = await fetchJson(tmdbUrl(`/${type}/${id}/recommendations`, language, { page }));
   return Array.isArray(data?.results) ? data.results : [];
 }
 
@@ -99,14 +99,15 @@ async function traktRelatedTmdbIds(type, id) {
 /**
  * @param {"movie"|"tv"} type
  * @param {number|string} id
+ * @param {{ tmdb?: string }} [language] idioma de títulos y sinopsis
  * @returns {Promise<{ results: Array }>}
  */
-export async function fetchTitleRecommendations(type, id) {
+export async function fetchTitleRecommendations(type, id, { tmdb: language = "es-ES" } = {}) {
   if ((type !== "movie" && type !== "tv") || !id) return { results: [] };
 
   const tmdbPages = Promise.all([
-    tmdbRecommendationsPage(type, id, 1),
-    tmdbRecommendationsPage(type, id, 2),
+    tmdbRecommendationsPage(type, id, 1, language),
+    tmdbRecommendationsPage(type, id, 2, language),
   ]);
   const relatedItems = (async () => {
     const [relatedIds, pages] = await Promise.all([
@@ -118,7 +119,7 @@ export async function fetchTitleRecommendations(type, id) {
     const items = await Promise.all(
       relatedIds.map(async (tmdbId) => {
         if (known.has(tmdbId)) return known.get(tmdbId);
-        const details = await fetchJson(tmdbUrl(`/${type}/${tmdbId}`));
+        const details = await fetchJson(tmdbUrl(`/${type}/${tmdbId}`, language));
         return details?.id ? toRecommendationItem(details, type) : null;
       }),
     );

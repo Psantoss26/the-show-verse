@@ -10,6 +10,7 @@ import OptimizedImage from "@/components/ui/OptimizedImage";
 import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
 import { getSoundtrackSourceBadge } from "@/lib/details/soundtrackSource";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function DetailsSoundtrackRow({
   tracks,
@@ -20,10 +21,11 @@ export default function DetailsSoundtrackRow({
   onOpen,
   onPlay,
 }) {
+  const { t } = useLanguage();
   return (
     <section className="mt-2 mb-10 group/section">
       <SectionTitle
-        title="Soundtrack y música"
+        title={t("Soundtrack y música")}
         onOpen={onOpen}
         icon={Music2}
       />
@@ -59,7 +61,7 @@ export default function DetailsSoundtrackRow({
           <div className="relative isolate overflow-hidden rounded-card bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu p-5 text-sm text-zinc-400">
             <div className="relative z-10">
               {error ||
-                "No se encontraron canciones de Spotify para este título."}
+                t("No se encontraron canciones de Spotify para este título.")}
               {spotifySearchUrl && (
                 <a
                   href={spotifySearchUrl}
@@ -67,7 +69,7 @@ export default function DetailsSoundtrackRow({
                   rel="noreferrer"
                   className="ml-2 font-bold text-yellow-300 hover:text-yellow-200"
                 >
-                  Buscar en Spotify
+                  {t("Buscar en Spotify")}
                 </a>
               )}
             </div>
@@ -100,7 +102,7 @@ export default function DetailsSoundtrackRow({
                   type="button"
                   onClick={() => onPlay(track.id)}
                   aria-label={
-                    track.trackName || "Reproducir música"
+                    track.trackName || t("Reproducir música")
                   }
                   className="relative isolate w-full h-full text-left flex flex-col rounded-card overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu transition-all group"
                 >
@@ -173,11 +175,11 @@ export default function DetailsSoundtrackRow({
                         className="font-semibold text-zinc-200 truncate"
                         title={
                           track.collectionName ||
-                          "Soundtrack"
+                          t("Soundtrack")
                         }
                       >
                         {track.collectionName ||
-                          "Soundtrack"}
+                          t("Soundtrack")}
                       </span>
                     </div>
                   </div>

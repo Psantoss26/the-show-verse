@@ -26,6 +26,7 @@ import {
   soundtrackSearchQuery as buildSearchQuery,
   spotifySearchUrl,
 } from "@/lib/details/soundtrack";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export function useSoundtrack({
   backSnapshot,
@@ -38,6 +39,7 @@ export function useSoundtrack({
   updatePreference,
   videoModalOpen,
 }) {
+  const { t } = useLanguage();
   const [soundtrackModalOpen, setSoundtrackModalOpen] = useState(false);
   const [activeSoundtrackId, setActiveSoundtrackId] = useState(null);
   const [soundtrackTracks, setSoundtrackTracks] = useState(() => restoredValue(backSnapshot, "soundtrackTracks", []));
@@ -133,7 +135,7 @@ export function useSoundtrack({
         });
         const payload = await response.json();
         if (!response.ok) {
-          throw new Error(payload?.error || "No se pudo cargar el soundtrack");
+          throw new Error(payload?.error || t("No se pudo cargar el soundtrack"));
         }
         return payload;
       })();
@@ -155,7 +157,7 @@ export function useSoundtrack({
         if (!controller.signal.aborted) {
           setSoundtrackTracks([]);
           setSoundtrackError(
-            error?.message || "No se pudo cargar la música del título.",
+            error?.message || t("No se pudo cargar la música del título."),
           );
         }
       } finally {
@@ -179,7 +181,7 @@ export function useSoundtrack({
       soundtrackResolved,
       soundtrackSearchQuery,
       title,
-      yearIso,
+      yearIso, t,
     ],
   );
 

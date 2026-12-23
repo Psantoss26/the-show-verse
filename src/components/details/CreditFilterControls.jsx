@@ -25,6 +25,7 @@ import {
 import DropdownPresence from "@/components/ui/DropdownPresence";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Acento: verde en la ficha de un actor; amarillo en las de títulos
 // (p. ej. el panel «Portadas y fondos» de DetailsClient). Las opciones lo
@@ -263,6 +264,7 @@ export function YearFilterDropdown({
   fullWidth,
   compact,
 }) {
+  const { t } = useLanguage();
   return (
     <InlineDropdown
       menuZIndex={menuZIndex}
@@ -271,7 +273,7 @@ export function YearFilterDropdown({
       // En la hoja móvil, los años en una fila deslizable.
       sheetLayout="scroll"
       label={label}
-      valueLabel={value || "Todos"}
+      valueLabel={value || t("Todos")}
       mobileValueLabel={value ? `${label} ${value}` : label}
       icon={Calendar}
       className={className}
@@ -285,7 +287,7 @@ export function YearFilterDropdown({
               close();
             }}
           >
-            Todos
+            {t("Todos")}
           </DropdownItem>
           {options.map((option) => (
             <DropdownItem
@@ -316,29 +318,30 @@ export function CreditsFilterDropdowns({
   fullWidth,
   compact,
 }) {
+  const { t } = useLanguage();
   const creditLabel =
     creditFilter === "all"
-      ? "Todos"
+      ? t("Todos")
       : creditFilter === "crew"
-        ? "Equipo"
-        : "Actuación";
+        ? t("Equipo")
+        : t("Actuación");
   const sortLabel =
     sort === "date_asc"
-      ? "Antiguos"
+      ? t("Antiguos")
       : sort === "pop_desc"
-        ? "Popularidad"
+        ? t("Popularidad")
         : sort === "rating_desc"
-          ? "Mejor valorados"
+          ? t("Mejor valorados")
           : sort === "alpha"
             ? "A-Z"
-            : "Recientes";
+            : t("Recientes");
   // Fila compacta del panel lateral: el valor corto, para que quepa entero.
-  const sortShortLabel = sort === "rating_desc" ? "Valoración" : sortLabel;
+  const sortShortLabel = sort === "rating_desc" ? t("Valoración") : sortLabel;
 
   return (
     <>
       {showRole ? (
-      <InlineDropdown label="Rol" valueLabel={creditLabel} icon={Briefcase} menuZIndex={menuZIndex} fullWidth={fullWidth}>
+      <InlineDropdown label={t("Rol")} valueLabel={creditLabel} icon={Briefcase} menuZIndex={menuZIndex} fullWidth={fullWidth}>
         {({ close }) => (
           <>
             <DropdownItem
@@ -348,7 +351,7 @@ export function CreditsFilterDropdowns({
                 close();
               }}
             >
-              Actuación
+              {t("Actuación")}
             </DropdownItem>
             <DropdownItem
               active={creditFilter === "crew"}
@@ -357,7 +360,7 @@ export function CreditsFilterDropdowns({
                 close();
               }}
             >
-              Equipo técnico
+              {t("Equipo técnico")}
             </DropdownItem>
             <DropdownItem
               active={creditFilter === "all"}
@@ -366,7 +369,7 @@ export function CreditsFilterDropdowns({
                 close();
               }}
             >
-              Todos
+              {t("Todos")}
             </DropdownItem>
           </>
         )}
@@ -375,7 +378,7 @@ export function CreditsFilterDropdowns({
       ) : null}
 
       <InlineDropdown
-        label="Ordenar"
+        label={t("Ordenar")}
         valueLabel={sortLabel}
         mobileValueLabel={compact ? sortShortLabel : undefined}
         icon={ArrowUpDown}
@@ -392,7 +395,7 @@ export function CreditsFilterDropdowns({
                 close();
               }}
             >
-              Más recientes
+              {t("Más recientes")}
             </DropdownItem>
             <DropdownItem
               active={sort === "date_asc"}
@@ -401,7 +404,7 @@ export function CreditsFilterDropdowns({
                 close();
               }}
             >
-              Más antiguos
+              {t("Más antiguos")}
             </DropdownItem>
             <DropdownItem
               active={sort === "pop_desc"}
@@ -410,7 +413,7 @@ export function CreditsFilterDropdowns({
                 close();
               }}
             >
-              Popularidad
+              {t("Popularidad")}
             </DropdownItem>
             <DropdownItem
               active={sort === "rating_desc"}
@@ -419,7 +422,7 @@ export function CreditsFilterDropdowns({
                 close();
               }}
             >
-              Mejor valorados
+              {t("Mejor valorados")}
             </DropdownItem>
             <DropdownItem
               active={sort === "alpha"}
@@ -428,7 +431,7 @@ export function CreditsFilterDropdowns({
                 close();
               }}
             >
-              Título A-Z
+              {t("Título A-Z")}
             </DropdownItem>
           </>
         )}

@@ -31,15 +31,22 @@ function ladderLanguages(originalLanguage) {
     : BASE_LANGUAGES;
 }
 
-// Las imágenes agrupadas por escalón, en orden. El último es el sin idioma.
-export function imageLanguageTiers(list, { originalLanguage } = {}) {
+// Orden de los escalones; null es el sin idioma. `artLanguage` es el idioma de
+// portadas que eligió el usuario; sin él, el orden de siempre.
+function ladderOrder(originalLanguage, artLanguage) {
+  const languages = ladderLanguages(originalLanguage);
+  const original = languages.slice(BASE_LANGUAGES.length);
+  if (artLanguage === "es") return ["es", "en", ...original, null];
+  if (artLanguage === "en") return ["en", ...original, null, "es"];
+  return [...languages, null];
+}
+
+// Las imágenes agrupadas por escalón, en orden.
+export function imageLanguageTiers(list, { originalLanguage, artLanguage } = {}) {
   const valid = (Array.isArray(list) ? list : []).filter((image) => image?.file_path);
-  return [
-    ...ladderLanguages(originalLanguage).map((language) =>
-      valid.filter((image) => normalizeImageLanguage(image.iso_639_1) === language),
-    ),
-    valid.filter((image) => !normalizeImageLanguage(image.iso_639_1)),
-  ];
+  return ladderOrder(originalLanguage, artLanguage).map((language) =>
+    valid.filter((image) => normalizeImageLanguage(image.iso_639_1) === language),
+  );
 }
 
 // Primer escalón con candidatos en el que `pickFromTier` elige una imagen.

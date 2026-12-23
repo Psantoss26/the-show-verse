@@ -50,6 +50,7 @@ import { useLinksWithWikipedia } from "@/lib/details/useWikipediaLink";
 import { LIQUID_GLASS_BAR, LIQUID_GLASS_SURFACE } from "@/lib/ui/liquidGlass";
 import { DEFAULT_PHONE_SCORES, phoneScoresWithFallback } from "@/lib/ui/phoneScoreboardScores";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Badge de estadística de Trakt (Watchers, Plays, Lists, Favorited).
 // Movido VERBATIM desde DetailsClient para compartirlo con el modal.
@@ -149,6 +150,7 @@ export function DetailsRatingsBadges({
   // (vista previa de dónde caerá la puntuación que se arrastra).
   phoneAddSlotAt = null,
 }) {
+  const { t } = useLanguage();
   // Ya filtradas por tipo (`phoneScoresFor`): aquí solo se consultan.
   // La que no tenga nota (ni se espere) cede su puesto a TMDb.
   const phoneAvailable = { tmdb, trakt: trakt || traktPublic, imdb, rt, mc };
@@ -271,7 +273,7 @@ export function DetailsRatingsBadges({
           href={score.href}
           disableHoverLift
           roomy={roomy}
-          tooltip={score.href ? "Ver en TMDb" : "TMDb"}
+          tooltip={score.href ? t("Ver en TMDb") : "TMDb"}
         />
       ))}
 
@@ -286,7 +288,7 @@ export function DetailsRatingsBadges({
           disableHoverLift
           roomy={roomy}
           onClick={undefined}
-          tooltip={score.href ? "Ver en Trakt" : "Trakt"}
+          tooltip={score.href ? t("Ver en Trakt") : "Trakt"}
           phone={phone}
           large={spread}
         />
@@ -302,7 +304,7 @@ export function DetailsRatingsBadges({
           disableHoverLift
           roomy={roomy}
           onClick={undefined}
-          tooltip="Ver en Trakt"
+          tooltip={t("Ver en Trakt")}
           phone={phone}
           large={spread}
         />
@@ -327,7 +329,7 @@ export function DetailsRatingsBadges({
           href={score.href}
           disableHoverLift
           roomy={roomy}
-          tooltip={score.href ? "Ver en IMDb" : "IMDb"}
+          tooltip={score.href ? t("Ver en IMDb") : "IMDb"}
         />
       ))}
 
@@ -349,7 +351,7 @@ export function DetailsRatingsBadges({
               href={score.href}
               disableHoverLift
               roomy={roomy}
-              tooltip={score.href ? "Ver en Rotten Tomatoes" : "Rotten Tomatoes"}
+              tooltip={score.href ? t("Ver en Rotten Tomatoes") : "Rotten Tomatoes"}
             />
           </div>
         ),
@@ -375,7 +377,7 @@ export function DetailsRatingsBadges({
               href={score.href}
               disableHoverLift
               roomy={roomy}
-              tooltip={score.href ? "Ver en Metacritic" : "Metacritic"}
+              tooltip={score.href ? t("Ver en Metacritic") : "Metacritic"}
             />
           </div>
         ),
@@ -423,6 +425,7 @@ export function DetailsStatsRow({
   // de ir en un carril alineado a la izquierda (ver `mobileScoresOnly`).
   spread = false,
 }) {
+  const { t } = useLanguage();
   const customStatItems = Array.isArray(statItems)
     ? statItems.filter((item) => item?.label && item?.value != null)
     : [];
@@ -516,10 +519,10 @@ export function DetailsStatsRow({
             icon={Eye}
             value={statValue(stats?.watchers)}
             pending={!hasStats && pending}
-            label="SEGUIDORES"
+            label={t("SEGUIDORES")}
             phone={phone}
                 large={spread}
-            tooltip="Seguidores"
+            tooltip={t("Seguidores")}
           />
 
           {/* Plays - Número de reproducciones totales */}
@@ -527,10 +530,10 @@ export function DetailsStatsRow({
             icon={Play}
             value={statValue(stats?.plays)}
             pending={!hasStats && pending}
-            label="REPRODUCCIONES"
+            label={t("REPRODUCCIONES")}
             phone={phone}
                 large={spread}
-            tooltip="Reproducciones"
+            tooltip={t("Reproducciones")}
           />
 
           {/* Lists - Cantidad de listas que incluyen este contenido */}
@@ -538,10 +541,10 @@ export function DetailsStatsRow({
             icon={List}
             value={statValue(stats?.lists)}
             pending={!hasStats && pending}
-            label="LISTAS"
+            label={t("LISTAS")}
             phone={phone}
                 large={spread}
-            tooltip="En listas"
+            tooltip={t("En listas")}
           />
 
           {showFavoritedStat && (
@@ -549,10 +552,10 @@ export function DetailsStatsRow({
               icon={Heart}
               value={statValue(stats?.favorited)}
             pending={!hasStats && pending}
-              label="FAVORITOS"
+              label={t("FAVORITOS")}
               phone={phone}
                 large={spread}
-              tooltip="Favoritos"
+              tooltip={t("Favoritos")}
             />
           )}
           {trailingNode}
@@ -641,6 +644,7 @@ function DetailsToolbarActions({
   compactToolbar = false,
   phone = false,
 }) {
+  const { t } = useLanguage();
   const prefersReducedMotion = useReducedMotion();
   const resolvedExternalLinks = useLinksWithWikipedia(baseExternalLinks, wikipedia);
   const externalLinks = Array.isArray(baseExternalLinks) ? resolvedExternalLinks : baseExternalLinks;
@@ -764,8 +768,8 @@ function DetailsToolbarActions({
                 }
                 aria-haspopup="dialog"
                 className={`relative isolate flex h-10 w-10 shrink-0 transform-gpu items-center justify-center overflow-hidden rounded-full bg-black/[0.04] bg-gradient-to-br from-white/10 via-transparent to-black/10 text-zinc-200 shadow-none backdrop-blur-[6px] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/30 ${phone ? "" : platformsMenuOnly ? "sm:inline-flex sm:h-auto sm:w-auto sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2" : "sm:hidden"}`}
-                title="Plataformas"
-                aria-label="Abrir plataformas disponibles"
+                title={t("Plataformas")}
+                aria-label={t("Abrir plataformas disponibles")}
               >
                 <span
                   aria-hidden="true"
@@ -774,7 +778,7 @@ function DetailsToolbarActions({
                 <MonitorPlay aria-hidden="true" className="relative z-10 h-5 w-5" />
                 {platformsMenuOnly && !phone && (
                   <span className="relative z-10 hidden text-sm font-medium sm:block">
-                    Plataformas
+                    {t("Plataformas")}
                   </span>
                 )}
               </motion.button>
@@ -798,8 +802,8 @@ function DetailsToolbarActions({
                 onClick={onActivity}
                 aria-haspopup="dialog"
                 className={`${GLASS_ICON_BUTTON_CLASS} max-sm:!hidden`}
-                title="Actividad"
-                aria-label="Ver la actividad de quienes sigues"
+                title={t("Actividad")}
+                aria-label={t("Ver la actividad de quienes sigues")}
               >
                 <GlassIconLayers />
                 <UsersRound className="relative z-10 h-[22px] w-[22px]" />
@@ -820,8 +824,8 @@ function DetailsToolbarActions({
                     : { layout: { duration: 0.3, ease: [0.22, 1, 0.36, 1] } }
                 }
                 className={glassIconActions ? `${GLASS_ICON_BUTTON_CLASS} ${hasMobilePlatformAction ? "max-sm:!hidden" : externalLinksMenuOnly ? "" : "sm:!hidden"}` : `${hasMobilePlatformAction ? "hidden sm:flex" : externalLinksMenuOnly ? "flex" : "sm:hidden"} relative isolate h-10 w-10 shrink-0 transform-gpu items-center justify-center overflow-hidden rounded-full bg-black/[0.04] bg-gradient-to-br from-white/10 via-transparent to-black/10 text-zinc-200 shadow-none backdrop-blur-[6px] transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/[0.08] hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/30 ${showExternalLinksLabel ? "sm:inline-flex sm:h-auto sm:w-auto sm:gap-2 sm:rounded-xl sm:px-3 sm:py-2" : ""}`}
-                title="Enlaces"
-                aria-label="Abrir enlaces externos"
+                title={t("Enlaces")}
+                aria-label={t("Abrir enlaces externos")}
               >
                 {glassIconActions ? (
                   <GlassIconLayers />
@@ -838,7 +842,7 @@ function DetailsToolbarActions({
                 )}
                 {showExternalLinksLabel && (
                   <span className="relative z-10 hidden text-sm font-medium sm:block">
-                    Enlaces
+                    {t("Enlaces")}
                   </span>
                 )}
               </motion.button>

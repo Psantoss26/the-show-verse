@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import useModalGuard from "@/hooks/useModalGuard";
 import { useServerOnline } from "@/context/ServerStatusContext";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function sourceIconPath(source) {
   const key = String(source || "").toLowerCase();
@@ -79,6 +80,7 @@ function ControlIconButton({ icon: Icon, label, onClick, pressed, disabled = fal
 // Interruptor de reproducción automática: el de Ajustes (ToggleRow) en pequeño,
 // con un icono en lugar de texto.
 function AutoplaySwitch({ checked, disabled, onChange }) {
+  const { t } = useLanguage();
   return (
     <div className="flex items-center gap-2.5">
       <CirclePlay className="h-5 w-5 text-white/60" aria-hidden="true" />
@@ -86,7 +88,7 @@ function AutoplaySwitch({ checked, disabled, onChange }) {
         type="button"
         role="switch"
         aria-checked={checked}
-        aria-label="Reproducción automática al abrir la ficha"
+        aria-label={t("Reproducción automática al abrir la ficha")}
         disabled={disabled}
         onClick={() => onChange(!checked)}
         className={`relative h-7 w-12 shrink-0 rounded-full transition-all duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 disabled:cursor-not-allowed disabled:opacity-60 ${
@@ -137,6 +139,7 @@ export default function SoundtrackModal({
   onFeedback = null,
   pendingAction = null,
 }) {
+  const { t } = useLanguage();
   const online = useServerOnline();
   const audioRef = useRef(null);
 
@@ -309,17 +312,17 @@ export default function SoundtrackModal({
         className={`relative flex sv-modal-max-h w-full max-w-[460px] modal-short:max-w-[44rem] flex-col overflow-y-auto overscroll-contain rounded-[2rem] [scrollbar-width:none] ${LIQUID_GLASS_PANEL}`}
         role="dialog"
         aria-modal="true"
-        aria-label={`Soundtrack de ${title || "este título"}`}
+        aria-label={t("Soundtrack de {n}", { n: title || "este título" })}
       >
         {loading ? (
           <div className="flex h-96 flex-col items-center justify-center gap-3 text-zinc-400">
             <Loader2 className="h-10 w-10 animate-spin text-yellow-300" />
             <p className="text-base font-medium">
               {pendingAction === "dislike"
-                ? "Buscando otra alternativa..."
+                ? t("Buscando otra alternativa...")
                 : pendingAction === "undo"
-                  ? "Recuperando el soundtrack anterior..."
-                  : "Buscando música..."}
+                  ? t("Recuperando el soundtrack anterior...")
+                  : t("Buscando música...")}
             </p>
           </div>
         ) : selectedTrack ? (
@@ -339,7 +342,7 @@ export default function SoundtrackModal({
                   target="_blank"
                   rel="noreferrer"
                   className="flex h-11 w-11 items-center justify-center transition-transform hover:scale-110 text-white/70 hover:text-white"
-                  aria-label={`Escuchar ${selectedTrack?.trackName || title || "soundtrack"} en ${selectedTrack?.source || "la web"}`}
+                  aria-label={t("Escuchar {n} en {n2}", { n: selectedTrack?.trackName || title || "soundtrack", n2: selectedTrack?.source || "la web" })}
                 >
                   <SourceLinkIcon
                     source={selectedTrack?.source}
@@ -357,15 +360,15 @@ export default function SoundtrackModal({
                   larguísima partiría por letras. */}
               <div className="flex min-w-0 flex-1 flex-col items-center px-2">
                 <div className="w-full text-[11px] font-bold uppercase tracking-[0.2em] text-white/80 text-center text-balance [overflow-wrap:anywhere] drop-shadow-sm">
-                  {title || "Soundtrack"}
+                  {title || t("Soundtrack")}
                 </div>
                 <div className="text-[10px] font-semibold text-white/40 mt-1">
-                  {currentIndex + 1} DE {trackQueue.length}
+                  {currentIndex + 1}{" "}{t("DE")}{" "}{trackQueue.length}
                 </div>
                 {playableTracks.length > 0 &&
                   playableTracks.length < trackQueue.length && (
                     <div className="text-[10px] font-semibold text-white/30 mt-0.5">
-                      {playableTracks.length} con preview
+                      {playableTracks.length}{" "}{t("con preview")}
                     </div>
                   )}
               </div>
@@ -374,7 +377,7 @@ export default function SoundtrackModal({
                 type="button"
                 onClick={onClose}
                 className="flex h-11 w-11 items-center justify-center rounded-full bg-white/5 text-white/70 hover:bg-white/10 hover:text-white transition shadow-sm"
-                aria-label="Cerrar (Esc)"
+                aria-label={t("Cerrar (Esc)")}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -452,7 +455,7 @@ export default function SoundtrackModal({
                       value={progress}
                       onChange={handleSeek}
                       className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                      aria-label="Progreso de la preview"
+                      aria-label={t("Progreso de la preview")}
                     />
                   </div>
                   <span className="text-xs font-semibold text-white/50 w-10 text-left tabular-nums">
@@ -463,7 +466,7 @@ export default function SoundtrackModal({
             ) : (
               <div className="flex w-full shrink-0 flex-col items-center gap-3 rounded-3xl bg-white/5 px-5 py-4 text-center modal-short:col-span-2 modal-short:col-start-2 modal-short:gap-2 modal-short:py-2.5">
                 <p className="text-sm font-medium text-white/60">
-                  Esta pista no tiene preview disponible.
+                  {t("Esta pista no tiene preview disponible.")}
                 </p>
                 {selectedExternalUrl && (
                   <a
@@ -480,7 +483,7 @@ export default function SoundtrackModal({
                       source={selectedTrack?.source}
                       className="h-4 w-4"
                     />
-                    Escuchar en {selectedTrack?.source || "la web"}
+                    {t("Escuchar en")}{" "}{selectedTrack?.source || t("la web")}
                   </a>
                 )}
               </div>
@@ -502,7 +505,7 @@ export default function SoundtrackModal({
                   type="button"
                   onClick={togglePlay}
                   className="size-[clamp(3.5rem,10dvh,5rem)] sm:size-[clamp(3.5rem,10dvh,6rem)] modal-short:size-11 rounded-full bg-white/10 backdrop-blur-xl text-white flex items-center justify-center hover:bg-white/20 hover:scale-105 active:scale-95 transition shadow-[0_10px_40px_-10px_rgba(255,255,255,0.2)]"
-                  aria-label="Reproducir o pausar preview"
+                  aria-label={t("Reproducir o pausar preview")}
                 >
                   {isPlaying ? (
                     <Pause className="size-1/2 fill-current" />
@@ -532,7 +535,7 @@ export default function SoundtrackModal({
                       onClick={toggleMute}
                       className="text-white/60 hover:text-white transition"
                       aria-pressed={isMuted}
-                      aria-label={isMuted ? "Activar el sonido" : "Silenciar"}
+                      aria-label={isMuted ? t("Activar el sonido") : t("Silenciar")}
                     >
                       {isMuted || volume === 0 ? (
                         <VolumeX className="w-5 h-5" />
@@ -570,7 +573,7 @@ export default function SoundtrackModal({
                     }`}
                     aria-expanded={optionsOpen}
                     aria-controls="soundtrack-modal-options"
-                    aria-label={optionsOpen ? "Ocultar opciones" : "Más opciones"}
+                    aria-label={optionsOpen ? t("Ocultar opciones") : t("Más opciones")}
                   >
                     <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
                   </button>
@@ -604,7 +607,7 @@ export default function SoundtrackModal({
                   <div className="flex items-center gap-2">
                     <ControlIconButton
                       icon={ThumbsUp}
-                      label="El soundtrack es correcto"
+                      label={t("El soundtrack es correcto")}
                       pressed={feedbackStatus === "confirmed"}
                       activeClassName="bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25"
                       disabled={!online}
@@ -612,7 +615,7 @@ export default function SoundtrackModal({
                     />
                     <ControlIconButton
                       icon={ThumbsDown}
-                      label="No es el soundtrack correcto: buscar otro"
+                      label={t("No es el soundtrack correcto: buscar otro")}
                       disabled={!online || busy}
                       busy={pendingAction === "dislike"}
                       onClick={() => onFeedback("dislike")}
@@ -622,7 +625,7 @@ export default function SoundtrackModal({
                     {canUndo && (
                       <ControlIconButton
                         icon={Undo2}
-                        label="Volver al soundtrack anterior"
+                        label={t("Volver al soundtrack anterior")}
                         disabled={!online || busy}
                         busy={pendingAction === "undo"}
                         onClick={() => onFeedback("undo")}
@@ -630,7 +633,7 @@ export default function SoundtrackModal({
                     )}
                     <ControlIconButton
                       icon={EyeOff}
-                      label="No mostrar el soundtrack de este título"
+                      label={t("No mostrar el soundtrack de este título")}
                       disabled={!online}
                       onClick={() => onFeedback("hide")}
                     />
@@ -644,7 +647,7 @@ export default function SoundtrackModal({
           <div className="flex h-[340px] flex-col items-center justify-center gap-3 text-center text-zinc-400 p-6">
             <Music2 className="h-12 w-12 opacity-25" />
             <p className="text-sm">
-              {error || "No se encontraron canciones para este título."}
+              {error || t("No se encontraron canciones para este título.")}
             </p>
             {/* Tras un 👎 puede no quedar ninguna alternativa (o fallar la
                 búsqueda): volver al soundtrack anterior, empezar de cero
@@ -653,19 +656,19 @@ export default function SoundtrackModal({
               <div className="mt-2 flex items-center gap-2">
                 <ControlIconButton
                   icon={Undo2}
-                  label="Volver al soundtrack anterior"
+                  label={t("Volver al soundtrack anterior")}
                   disabled={!online || busy}
                   onClick={() => onFeedback("undo")}
                 />
                 <ControlIconButton
                   icon={RotateCcw}
-                  label="Volver a buscar desde el principio (olvida los descartados)"
+                  label={t("Volver a buscar desde el principio (olvida los descartados)")}
                   disabled={!online || busy}
                   onClick={() => onFeedback("reset")}
                 />
                 <ControlIconButton
                   icon={EyeOff}
-                  label="No mostrar el soundtrack de este título"
+                  label={t("No mostrar el soundtrack de este título")}
                   disabled={!online}
                   onClick={() => onFeedback("hide")}
                 />

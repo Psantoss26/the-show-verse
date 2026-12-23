@@ -80,17 +80,17 @@ export function pickBestImage(list) {
 // de cada idioma, el PRIMERO de TMDb (su póster principal). `null` si no hay ninguno: quien llama usa el
 // `poster_path` por defecto de TMDb. Compartido para que un mismo título no
 // cambie de idioma según dónde se muestre.
-export function pickLadderPoster(list, { originalLanguage } = {}) {
-    return pickByLanguageLadder(list, pickFirstImage, { originalLanguage })
+export function pickLadderPoster(list, { originalLanguage, artLanguage } = {}) {
+    return pickByLanguageLadder(list, pickFirstImage, { originalLanguage, artLanguage })
 }
 
 // Backdrop con la misma escalera; dentro de cada idioma, el de mejor
 // resolución entre los primeros de TMDb.
-export function pickLadderBackdrop(list, { originalLanguage, minWidth = 1200 } = {}) {
+export function pickLadderBackdrop(list, { originalLanguage, artLanguage, minWidth = 1200 } = {}) {
     return pickByLanguageLadder(
         list,
         (tier) => pickPreferredResolutionBackdrop(tier, { minWidth }),
-        { originalLanguage },
+        { originalLanguage, artLanguage },
     )
 }
 

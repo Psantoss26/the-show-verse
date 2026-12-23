@@ -3,6 +3,7 @@
 // Descarga las variantes ligeras que se mostrarán primero. La mejora a
 // original pertenece a la ficha visible y no compite con la navegación.
 import { getDetails } from "@/lib/api/tmdb";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { readPersistedArtworkOverride } from "@/lib/artworkApi";
 import { pickHeroBackdropPath, pickLadderPoster } from "@/lib/details/tmdbImages";
 
@@ -46,9 +47,9 @@ function preloadImage(size, path) {
 // orden de la ficha (sin dirección ni creadores, como el carrusel).
 const CAST_WARMUP_COUNT = 7;
 
-export function pickSequenceWarmupArtwork(data, override = {}) {
+export function pickSequenceWarmupArtwork(data, override = {}, artLanguage = null) {
   if (!data) return { posters: [], backdrop: null, profiles: [] };
-  const ladderPoster = pickLadderPoster(data.images?.posters, { originalLanguage: data.original_language })?.file_path || null;
+  const ladderPoster = pickLadderPoster(data.images?.posters, { originalLanguage: data.original_language, artLanguage })?.file_path || null;
   const posters = [...new Set([override?.poster, ladderPoster, data.poster_path].filter(Boolean))];
   const backdrop = pickHeroBackdropPath({
     backdropPath: data.backdrop_path,
@@ -68,11 +69,11 @@ export function warmDetailsSequenceTarget(href) {
 
   const task = getDetails(parsed.type, parsed.id, {
     appendToResponse: "images,credits",
-    language: "es-ES",
+    language: readClientLanguage().tmdb,
   })
     .then((data) => {
       const override = readPersistedArtworkOverride(parsed) || {};
-      const { posters, backdrop, profiles } = pickSequenceWarmupArtwork(data, override);
+      const { posters, backdrop, profiles } = pickSequenceWarmupArtwork(data, override, readClientLanguage().art);
       // Coincide con las primeras capas que pinta DetailsClient.
       posters.forEach((path) => preloadImage("w342", path));
       preloadImage("w1280", backdrop);

@@ -8,6 +8,7 @@
 
 import { formatUserRating } from "@/lib/details/shareCard";
 import { formatRuntime, formatStoryDate } from "@/lib/details/shareStory";
+import { SPANISH } from "@/lib/language/spanish";
 import {
   AmbientBackground,
   BRAND,
@@ -320,7 +321,7 @@ function ResumeBar({ percent, height = 22, style }) {
 
 // «Continuar viendo»: lo que lleva visto del título (o del episodio en curso),
 // con la misma píldora «Viendo» y barra verde que la ficha.
-function ResumeBlock({ resume, style }) {
+function ResumeBlock({ resume, style, t }) {
   return (
     <Glass style={{ width: PANEL_W, padding: "40px 56px 46px", ...style }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -340,7 +341,7 @@ function ResumeBlock({ resume, style }) {
             }}
           >
             <Icon name="play" size={26} color="#000000" filled />
-            <div style={{ display: "flex", marginLeft: 10 }}>Viendo</div>
+            <div style={{ display: "flex", marginLeft: 10 }}>{t("Viendo")}</div>
           </div>
           {resume.season != null ? (
             <div style={{ display: "flex", marginLeft: 22, fontSize: 38, fontWeight: 700, color: WHITE(0.86) }}>
@@ -362,7 +363,8 @@ function ResumeBlock({ resume, style }) {
  * Visionados: veces vista y fechas (películas) o progreso (series), y lo que
  * lleva visto si el título está en «Continuar viendo».
  */
-export function PlaysScene({ plays, fonts }) {
+export function PlaysScene({ plays, fonts, language = SPANISH }) {
+  const { t } = language;
   const resume = plays.resume || null;
 
   // Película a medias que aún no cuenta como vista: el porcentaje es lo único
@@ -370,9 +372,9 @@ export function PlaysScene({ plays, fonts }) {
   if (plays.percent == null && !plays.count && resume) {
     return (
       <SceneBody fonts={fonts}>
-        <Eyebrow icon="play" label="Viendo" color={GREEN_300} />
+        <Eyebrow icon="play" label={t("Viendo")} color={GREEN_300} />
         <BigFigure value={String(resume.percent)} suffix="%" color={GREEN_300} glow={GREEN_GLOW} />
-        <Caption>{resume.season != null ? `de ${episodeCode(resume.season, resume.episode)}` : "de la película vista"}</Caption>
+        <Caption>{resume.season != null ? t("de {code}", { code: episodeCode(resume.season, resume.episode) }) : t("de la película vista")}</Caption>
         {/* Solo la barra: repetir aquí la píldora y la cifra decía dos veces lo mismo. */}
         <Glass style={{ width: PANEL_W, marginTop: 64, padding: "52px 60px" }}>
           <ResumeBar percent={resume.percent} height={30} />
@@ -384,9 +386,9 @@ export function PlaysScene({ plays, fonts }) {
   if (plays.percent != null) {
     return (
       <SceneBody fonts={fonts}>
-        <Eyebrow icon="tv" label="Progreso" color={GREEN_300} />
+        <Eyebrow icon="tv" label={t("Progreso")} color={GREEN_300} />
         <BigFigure value={String(plays.percent)} suffix="%" color={GREEN_300} glow={GREEN_GLOW} />
-        <Caption>{plays.season ? "de la temporada vista" : "de la serie vista"}</Caption>
+        <Caption>{plays.season ? t("de la temporada vista") : t("de la serie vista")}</Caption>
         <Glass style={{ width: PANEL_W, marginTop: 64, padding: "52px 60px" }}>
           <div style={{ display: "flex", width: "100%", height: 30, borderRadius: 30, backgroundColor: WHITE(0.1), overflow: "hidden" }}>
             <div
@@ -403,28 +405,28 @@ export function PlaysScene({ plays, fonts }) {
           <div style={{ display: "flex", alignItems: "baseline", marginTop: 36 }}>
             <div style={{ display: "flex", fontSize: 56, fontWeight: 700 }}>{plays.watched}</div>
             <div style={{ display: "flex", marginLeft: 14, fontSize: 40, fontWeight: 700, color: WHITE(0.62) }}>
-              {`de ${plays.total} episodios`}
+              {t("de {n} episodios", { n: plays.total })}
             </div>
           </div>
           {plays.last ? (
             <div style={{ display: "flex", alignItems: "center", marginTop: 26 }}>
               <Icon name="calendar" size={36} color={WHITE(0.55)} />
               <div style={{ display: "flex", marginLeft: 16, fontSize: 36, color: WHITE(0.7) }}>
-                {`Último visionado: ${formatStoryDate(plays.last)}`}
+                {t("Último visionado: {date}", { date: formatStoryDate(plays.last, language.tmdb) })}
               </div>
             </div>
           ) : null}
         </Glass>
-        {resume ? <ResumeBlock resume={resume} style={{ marginTop: 28 }} /> : null}
+        {resume ? <ResumeBlock t={t} resume={resume} style={{ marginTop: 28 }} /> : null}
       </SceneBody>
     );
   }
 
   return (
     <SceneBody fonts={fonts}>
-      <Eyebrow icon="eye" label="Visionados" color={GREEN_300} />
+      <Eyebrow icon="eye" label={t("Visionados")} color={GREEN_300} />
       <BigFigure value={String(plays.count)} color={GREEN_300} glow={GREEN_GLOW} />
-      <Caption>{`${plays.count === 1 ? "vez" : "veces"} ${plays.episode ? "visto" : "vista"}`}</Caption>
+      <Caption>{t(`${plays.count === 1 ? "vez" : "veces"} ${plays.episode ? "visto" : "vista"}`)}</Caption>
       {plays.dates.length ? (
         <Glass style={{ width: PANEL_W, marginTop: 64, padding: "28px 56px" }}>
           {/* Con el bloque de «Viendo» debajo, una fecha menos para que quepa. */}
@@ -433,7 +435,7 @@ export function PlaysScene({ plays, fonts }) {
               <div style={{ display: "flex", alignItems: "center" }}>
                 <Icon name="calendar" size={40} color={index === 0 ? GREEN_300 : WHITE(0.5)} />
                 <div style={{ display: "flex", marginLeft: 22, fontSize: 44, fontWeight: 700, color: WHITE(index === 0 ? 0.95 : 0.78) }}>
-                  {formatStoryDate(date)}
+                  {formatStoryDate(date, language.tmdb)}
                 </div>
               </div>
               {index === 0 ? (
@@ -457,7 +459,7 @@ export function PlaysScene({ plays, fonts }) {
           ))}
         </Glass>
       ) : null}
-      {resume ? <ResumeBlock resume={resume} style={{ marginTop: plays.dates.length ? 28 : 64 }} /> : null}
+      {resume ? <ResumeBlock t={t} resume={resume} style={{ marginTop: plays.dates.length ? 28 : 64 }} /> : null}
     </SceneBody>
   );
 }
@@ -467,7 +469,8 @@ export function PlaysScene({ plays, fonts }) {
  * del usuario (solo de los vistos). Con más de los que caben, los últimos y un
  * «+N más».
  */
-export function EpisodesScene({ episodes, assets, fonts }) {
+export function EpisodesScene({ episodes, assets, fonts, language = SPANISH }) {
+  const { t } = language;
   const { items, more } = episodes;
   const hasMine = items.some((item) => item.mine != null);
   // Con muchas filas, más compactas para que la lista no toque el borde.
@@ -487,7 +490,7 @@ export function EpisodesScene({ episodes, assets, fonts }) {
             leía como otro título). A su derecha, las columnas de notas. */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 18 }}>
           <div style={{ display: "flex", fontSize: 50, fontWeight: 700, color: "#ffffff", letterSpacing: -0.5 }}>
-            Episodios vistos
+            {t("Episodios vistos")}
           </div>
           <div style={{ display: "flex", alignItems: "center" }}>
           <div style={{ display: "flex", width: 130, justifyContent: "center" }}>
@@ -531,7 +534,7 @@ export function EpisodesScene({ episodes, assets, fonts }) {
                 textOverflow: "ellipsis",
               }}
             >
-              {item.name || `Episodio ${item.episode}`}
+              {item.name || t("Episodio {n}", { n: item.episode })}
             </div>
             <div style={{ display: "flex", width: 130, justifyContent: "center", fontSize: rowSize, fontWeight: 700, color: item.imdb != null ? WHITE(0.9) : WHITE(0.35) }}>
               {imdbScore(item.imdb)}
@@ -545,7 +548,7 @@ export function EpisodesScene({ episodes, assets, fonts }) {
         ))}
         {more > 0 ? (
           <div style={{ display: "flex", justifyContent: "center", marginTop: 18, fontSize: 32, fontWeight: 700, color: WHITE(0.6) }}>
-            {`+ ${more} ${more === 1 ? "episodio visto" : "episodios vistos"} más`}
+            {t(more === 1 ? "+ {n} episodio visto más" : "+ {n} episodios vistos más", { n: more })}
           </div>
         ) : null}
       </Glass>
@@ -554,11 +557,12 @@ export function EpisodesScene({ episodes, assets, fonts }) {
 }
 
 /** Reseña del usuario (solo si la ha incluido y no tiene spoilers). */
-export function ReviewScene({ card, review, fonts }) {
+export function ReviewScene({ card, review, fonts, language = SPANISH }) {
+  const { t } = language;
   const rating = card.actions.rating;
   return (
     <SceneBody fonts={fonts}>
-      <Eyebrow icon="message" label="Mi reseña" color={rgba(COLORS.orange.secondary, 1)} />
+      <Eyebrow icon="message" label={t("Mi reseña")} color={rgba(COLORS.orange.secondary, 1)} />
       <Glass style={{ width: PANEL_W, padding: "64px 68px 56px" }}>
         <Icon name="quote" size={76} color={rgba(COLORS.orange.secondary, 0.85)} filled />
         <div style={{ display: "flex", marginTop: 30, fontSize: 48, lineHeight: 1.4, color: WHITE(0.94) }}>
@@ -570,7 +574,7 @@ export function ReviewScene({ card, review, fonts }) {
               <div style={{ display: "flex", alignItems: "center" }}>
                 <Icon name="calendar" size={34} color={WHITE(0.5)} />
                 <div style={{ display: "flex", marginLeft: 14, fontSize: 34, color: WHITE(0.62) }}>
-                  {formatStoryDate(review.date)}
+                  {formatStoryDate(review.date, language.tmdb)}
                 </div>
               </div>
             ) : (
@@ -689,7 +693,7 @@ export function clip(value, max) {
  * Celdas de la tarjeta «Detalles» de la ficha: título original, fechas,
  * formato, duración y estado. Lo que no hay, no se pinta.
  */
-export function detailsFacts(card, details) {
+export function detailsFacts(card, details, t = SPANISH.t) {
   const facts = details.facts || {};
   const tv = card.type === "tv";
   const list = [];
@@ -698,20 +702,20 @@ export function detailsFacts(card, details) {
   };
   // Episodio: las celdas de su ficha (Serie · Emisión · Duración · Episodio).
   const episode = tv && card.episode;
-  push(facts.series, { icon: "tv", label: "Serie", wide: true });
-  push(facts.originalTitle, { icon: tv ? "tv" : "film", label: "Título original", wide: true });
+  push(facts.series, { icon: "tv", label: t("Serie"), wide: true });
+  push(facts.originalTitle, { icon: tv ? "tv" : "film", label: t("Título original"), wide: true });
   push(facts.release || (details.year ? String(details.year) : null), {
     icon: "calendar",
-    label: facts.release ? (episode ? "Emisión" : tv ? "Inicio" : "Estreno") : "Año",
+    label: t(facts.release ? (episode ? "Emisión" : tv ? "Inicio" : "Estreno") : "Año"),
   });
-  if (tv) push(facts.end, { icon: "calendar", label: details.endLabel || "Última emisión" });
+  if (tv) push(facts.end, { icon: "calendar", label: t(details.endLabel || "Última emisión") });
   let format = facts.format;
   if (!format && tv && details.seasons) {
-    format = `${details.seasons} Temp.${details.episodes ? ` · ${details.episodes} Eps.` : ""}`;
+    format = [t("{n} Temp.", { n: details.seasons }), details.episodes && t("{n} Eps.", { n: details.episodes })].filter(Boolean).join(" · ");
   }
-  if (tv) push(format, { icon: "layers", label: episode ? "Episodio" : "Formato" });
-  push(facts.duration || (!tv && details.runtime ? formatRuntime(details.runtime) : null), { icon: "clock", label: "Duración" });
-  push(facts.status, { icon: "badgeCheck", label: "Estado" });
+  if (tv) push(format, { icon: "layers", label: t(episode ? "Episodio" : "Formato") });
+  push(facts.duration || (!tv && details.runtime ? formatRuntime(details.runtime) : null), { icon: "clock", label: t("Duración") });
+  push(facts.status, { icon: "badgeCheck", label: t("Estado") });
   return list;
 }
 
@@ -719,7 +723,7 @@ export function detailsFacts(card, details) {
  * Celdas de la tarjeta «Producción»: dirección o creadores, premios,
  * presupuesto y recaudación (películas) o canal (series), y productoras.
  */
-export function productionFacts(card, details) {
+export function productionFacts(card, details, t = SPANISH.t) {
   const facts = details.facts || {};
   const tv = card.type === "tv";
   const list = [];
@@ -728,30 +732,31 @@ export function productionFacts(card, details) {
   };
   push(details.people?.length ? details.people.join(" · ") : null, {
     icon: tv ? "users" : "clapperboard",
-    label: details.peopleLabel || (tv ? "Creadores" : "Director"),
+    label: t(details.peopleLabel || (tv ? "Creadores" : "Director")),
     wide: true,
   });
   if (tv) {
-    push(facts.network, { icon: "monitorPlay", label: "Canal", wide: true });
+    push(facts.network, { icon: "monitorPlay", label: t("Canal"), wide: true });
   } else {
-    push(facts.budget, { icon: "dollar", label: "Presupuesto" });
-    push(facts.revenue, { icon: "trending", label: "Recaudación" });
+    push(facts.budget, { icon: "dollar", label: t("Presupuesto") });
+    push(facts.revenue, { icon: "trending", label: t("Recaudación") });
   }
-  push(facts.awards, { icon: "trophy", label: "Premios", wide: true });
-  push(facts.production, { icon: "building", label: "Producción", wide: true });
+  push(facts.awards, { icon: "trophy", label: t("Premios"), wide: true });
+  push(facts.production, { icon: "building", label: t("Producción"), wide: true });
   return list;
 }
 
 /** Detalles: la tarjeta «Detalles» de la ficha, con géneros y sinopsis. */
-export function DetailsScene({ card, details, fonts }) {
-  const facts = detailsFacts(card, details);
+export function DetailsScene({ card, details, fonts, language = SPANISH }) {
+  const { t } = language;
+  const facts = detailsFacts(card, details, t);
   const { rows } = factSize(facts);
   // Cuantas más filas, menos sinopsis: todo tiene que caber en la sección.
   const overview = clip(details.overview, rows >= 4 ? 200 : 260);
 
   return (
     <SceneBody fonts={fonts}>
-      <Eyebrow icon="info" label="Detalles" />
+      <Eyebrow icon="info" label={t("Detalles")} />
       <Glass style={{ width: PANEL_W, padding: "56px 60px" }}>
         {facts.length ? <FactGrid facts={facts} /> : null}
         {details.genres.length ? (
@@ -768,11 +773,12 @@ export function DetailsScene({ card, details, fonts }) {
 }
 
 /** Producción: la tarjeta «Producción» de la ficha. */
-export function ProductionScene({ card, details, fonts }) {
-  const facts = productionFacts(card, details);
+export function ProductionScene({ card, details, fonts, language = SPANISH }) {
+  const { t } = language;
+  const facts = productionFacts(card, details, t);
   return (
     <SceneBody fonts={fonts}>
-      <Eyebrow icon="building" label="Producción" />
+      <Eyebrow icon="building" label={t("Producción")} />
       <Glass style={{ width: PANEL_W, padding: "56px 60px" }}>
         <FactGrid facts={facts} />
       </Glass>

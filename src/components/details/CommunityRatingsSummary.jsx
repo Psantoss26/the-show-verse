@@ -16,10 +16,13 @@ import {
   normalizeCommunityRatings,
   ratingBucket,
 } from "@/lib/details/communityRatings";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const EMPTY = normalizeCommunityRatings(null);
 
 function CommunityRatingsSummary({ type, tmdbId, selectedValue }) {
+  const language = useLanguage();
+  const { t } = language;
   const [data, setData] = useState(() => getCachedCommunityRatings(type, tmdbId));
   const [failed, setFailed] = useState(false);
   // Las barras crecen desde la base al abrir el modal (transición CSS: cuesta
@@ -57,15 +60,15 @@ function CommunityRatingsSummary({ type, tmdbId, selectedValue }) {
 
   return (
     <section
-      aria-label="Puntuaciones de los usuarios de The Show Verse"
+      aria-label={t("Puntuaciones de los usuarios de The Show Verse")}
       aria-busy={loading}
     >
       <div className="flex items-center justify-between gap-3">
         <span className="select-none text-[10px] font-bold tracking-widest text-white/40">
-          USUARIOS DE THE SHOW VERSE
+          {t("USUARIOS DE THE SHOW VERSE")}
         </span>
         <span className="text-[11px] font-bold text-white/45 tabular-nums">
-          {loading ? " " : count > 0 ? formatVoteCount(count) : "Sin votos aún"}
+          {loading ? " " : count > 0 ? formatVoteCount(count, language) : t("Sin votos aún")}
         </span>
       </div>
 
@@ -83,7 +86,7 @@ function CommunityRatingsSummary({ type, tmdbId, selectedValue }) {
             </span>
           </div>
           <span className="mt-1 select-none text-[10px] font-bold tracking-widest text-white/35">
-            MEDIA
+            {t("MEDIA")}
           </span>
         </div>
 
@@ -91,9 +94,7 @@ function CommunityRatingsSummary({ type, tmdbId, selectedValue }) {
           {bars.map((bar, index) => {
             const isSelected = bar.score === selected;
             const showTip = pinned === bar.score;
-            const label = `Nota ${bar.score}: ${formatVoteCount(bar.count)}${
-              count > 0 ? `, ${formatShare(bar.share)}` : ""
-            }`;
+            const label = t("Nota {score}: {n}{s}", { score: bar.score, n: formatVoteCount(bar.count, language), s: count > 0 ? `, ${formatShare(bar.share, language)}` : "" });
             // Una barra con votos nunca queda a ras de suelo, aunque sean pocos.
             const scale = grown && bar.count > 0 ? Math.max(0.06, bar.ratio) : 0;
             return (
@@ -114,9 +115,9 @@ function CommunityRatingsSummary({ type, tmdbId, selectedValue }) {
                         : "translate-y-1 scale-95 opacity-0 group-hover:translate-y-0 group-hover:scale-100 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:scale-100 group-focus-visible:opacity-100"
                     } ${index < 2 ? "!left-0 !translate-x-0" : index > 7 ? "!left-auto right-0 !translate-x-0" : ""}`}
                   >
-                    <span className="block">{formatVoteCount(bar.count)}</span>
+                    <span className="block">{formatVoteCount(bar.count, language)}</span>
                     {count > 0 ? (
-                      <span className="block text-[10px] text-yellow-200/90">{formatShare(bar.share)}</span>
+                      <span className="block text-[10px] text-yellow-200/90">{formatShare(bar.share, language)}</span>
                     ) : null}
                   </span>
                   <span

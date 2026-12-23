@@ -11,6 +11,7 @@ import { Star, X, Minus, Plus, Loader2, Trash2 } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import CommunityRatingsSummary from "@/components/details/CommunityRatingsSummary";
 import LiquidButton from "./LiquidButton";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
@@ -55,6 +56,7 @@ export default function StarRating({
   // reparto de notas de los usuarios de The Show Verse para ese título.
   communityRatings = null,
 }) {
+  const { t } = useLanguage();
   const serverOnline = useServerOnline();
   const effectiveDisabled = disabled || loading || !serverOnline;
 
@@ -180,7 +182,7 @@ export default function StarRating({
           onClick: handleOpen,
           hasRating,
           rating: hasRating ? fmt(rating) : null,
-          label: hasRating ? `Tu puntuación: ${fmt(rating)}` : "Puntuar",
+          label: hasRating ? t("Tu puntuación: {n}", { n: fmt(rating) }) : t("Puntuar"),
           loading,
           disabled: disabled || loading,
           readOnly: !serverOnline,
@@ -194,7 +196,7 @@ export default function StarRating({
         active={hasRating}
         activeColor="yellow"
         groupId="details-actions"
-        title={hasRating ? `Tu puntuación: ${fmt(rating)}` : "Puntuar"}
+        title={hasRating ? t("Tu puntuación: {n}", { n: fmt(rating) }) : t("Puntuar")}
         loading={loading}
       >
         {loading ? (
@@ -250,14 +252,14 @@ export default function StarRating({
                     id={titleId}
                     className="truncate text-lg font-black leading-tight text-white drop-shadow-md sm:text-xl"
                   >
-                    Puntuación
+                    {t("Puntuación")}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={closeFromEvent}
                   className="-mr-2 flex h-11 w-11 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white"
-                  aria-label="Cerrar (Esc)"
+                  aria-label={t("Cerrar (Esc)")}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -294,7 +296,7 @@ export default function StarRating({
                       value={value}
                       onChange={(e) => updateValue(e.target.value)}
                       className="absolute inset-0 z-20 h-full w-full cursor-pointer opacity-0"
-                      aria-label="Seleccionar puntuación"
+                      aria-label={t("Seleccionar puntuación")}
                     />
 
                     <div
@@ -311,13 +313,13 @@ export default function StarRating({
                       onClick={() => adjust(-step)}
                       className="flex h-12 w-12 items-center justify-center rounded-full bg-white/5 backdrop-blur-xl transition hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-50"
                       disabled={effectiveDisabled}
-                      aria-label="Bajar puntuación"
+                      aria-label={t("Bajar puntuación")}
                     >
                       <Minus className="w-5 h-5" />
                     </button>
 
                     <span className="select-none text-[10px] font-bold tracking-widest text-white/35">
-                      DESLIZA PARA PUNTUAR
+                      {t("DESLIZA PARA PUNTUAR")}
                     </span>
 
                     <button
@@ -325,7 +327,7 @@ export default function StarRating({
                       onClick={() => adjust(step)}
                       className="flex h-12 w-12 items-center justify-center rounded-full bg-white/5 backdrop-blur-xl transition hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-50"
                       disabled={effectiveDisabled}
-                      aria-label="Subir puntuación"
+                      aria-label={t("Subir puntuación")}
                     >
                       <Plus className="w-5 h-5" />
                     </button>
@@ -346,7 +348,7 @@ export default function StarRating({
                       type="button"
                       onClick={handleClear}
                       className="flex h-12 w-12 items-center justify-center rounded-full bg-white/5 text-white/45 backdrop-blur-xl transition hover:bg-red-500/15 hover:text-red-300 disabled:opacity-50"
-                      aria-label="Eliminar nota"
+                      aria-label={t("Eliminar nota")}
                       disabled={effectiveDisabled}
                     >
                       <Trash2 className="w-5 h-5" />
@@ -362,7 +364,7 @@ export default function StarRating({
                     {loading ? (
                       <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                      "Confirmar"
+                      t("Confirmar")
                     )}
                   </button>
                 </div>

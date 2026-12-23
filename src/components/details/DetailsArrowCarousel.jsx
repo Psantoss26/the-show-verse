@@ -23,6 +23,7 @@ import {
   rowSwiperScrollProps,
   useTouchRowScrollImmediate,
 } from "@/lib/ui/rowSwiperTouch";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export { SwiperSlide };
 
@@ -43,6 +44,7 @@ export default function DetailsArrowCarousel({
   arrowIconClassName = "text-4xl",
   ...swiperProps
 }) {
+  const { t } = useLanguage();
   const swiperRef = useRef(null);
   const fadeRef = useRef(null);
   // Táctil: desplazamiento nativo, como las filas de los dashboards
@@ -251,7 +253,7 @@ export default function DetailsArrowCarousel({
             type="button"
             onClick={handlePrevClick}
             className={`absolute z-30 hidden items-center justify-center text-white/75 transition-colors hover:text-white pointer-events-auto sm:flex ${prevArrowClassName} ${arrowClassName}`}
-            aria-label="Anterior"
+            aria-label={t("Anterior")}
           >
             <motion.span
               className={`relative font-semibold drop-shadow-[0_0_12px_rgba(0,0,0,0.95)] ${arrowIconClassName}`}
@@ -272,7 +274,7 @@ export default function DetailsArrowCarousel({
             type="button"
             onClick={handleNextClick}
             className={`absolute z-30 hidden items-center justify-center text-white/75 transition-colors hover:text-white pointer-events-auto sm:flex ${nextArrowClassName} ${arrowClassName}`}
-            aria-label="Siguiente"
+            aria-label={t("Siguiente")}
           >
             <motion.span
               className={`relative font-semibold drop-shadow-[0_0_12px_rgba(0,0,0,0.95)] ${arrowIconClassName}`}

@@ -135,3 +135,26 @@ test("póster de temporada con la escalera de idioma", () => {
   assert.deepEqual(pickSeasonArtwork({ posters: [none] }), { poster: "/s-none.jpg" });
   assert.deepEqual(pickSeasonArtwork({ posters: [] }), { poster: null });
 });
+
+test("con idioma de portadas elegido, título y temporada lo ponen primero", () => {
+  const image = (name, iso, extra) => ({ file_path: `/${name}.jpg`, iso_639_1: iso, width: 1920, height: 1080, ...extra });
+  const list = [image("en", "en"), image("es", "es"), image("none", null)];
+  const spanish = pickListArtwork({ posters: list, backdrops: list }, { artLanguage: "es" });
+  assert.equal(spanish.poster, "/es.jpg");
+  assert.equal(spanish.previewBackdrop, "/es.jpg");
+  assert.equal(spanish.cardBackdrop, "/es.jpg");
+  assert.equal(spanish.dashboardBackdrop, "/es.jpg");
+  assert.equal(pickListArtwork({ posters: list, backdrops: list }, { artLanguage: "en" }).poster, "/en.jpg");
+  assert.equal(pickSeasonArtwork({ posters: list }, { artLanguage: "es" }).poster, "/es.jpg");
+});
+
+test("portadas en inglés sin el escalón sin idioma: queda el español, no el textless", () => {
+  const backdrops = [
+    { file_path: "/none.jpg", iso_639_1: null, width: 1920, height: 1080 },
+    { file_path: "/es.jpg", iso_639_1: "es", width: 1920, height: 1080 },
+  ];
+  assert.equal(
+    pickBestBackdropByLangResVotes(backdrops, { artLanguage: "en", includeNoLanguage: false })?.file_path,
+    "/es.jpg",
+  );
+});

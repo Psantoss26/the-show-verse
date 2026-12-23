@@ -16,6 +16,7 @@ import {
   LIQUID_GLASS_SURFACE_CARD,
   LIQUID_GLASS_ELEVATION,
 } from "@/lib/ui/liquidGlass";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export function CompactBadge({
   logo,
@@ -250,6 +251,7 @@ export function UnifiedRateButton({
   connected,
   onConnect,
 }) {
+  const { t } = useLanguage();
   const isStaticDetails = useDetailsStaticMotion();
   if (!connected) {
     return (
@@ -259,11 +261,11 @@ export function UnifiedRateButton({
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
         className="flex items-center gap-2 px-3 h-9 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
-        title="Conectar para puntuar"
+        title={t("Conectar para puntuar")}
       >
         <Star className="w-4 h-4 text-zinc-500" />
         <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
-          Rate
+          {t("Rate")}
         </span>
       </motion.button>
     );
@@ -295,7 +297,7 @@ export function UnifiedRateButton({
           <span
             className={`text-sm font-black tracking-tight ${hasRating ? "text-yellow-500" : "text-zinc-400 group-hover:text-white"}`}
           >
-            {hasRating ? rating : "RATE"}
+            {hasRating ? rating : t("RATE")}
           </span>
         </>
       )}
@@ -308,9 +310,9 @@ export function UnifiedRateButton({
             const val = e.target.value === "" ? null : Number(e.target.value);
             onRate(val);
           }}
-          title="Tu Puntuación (TMDb + Trakt)"
+          title={t("Tu Puntuación (TMDb + Trakt)")}
         >
-          <option value="">Borrar nota</option>
+          <option value="">{t("Borrar nota")}</option>
           <option disabled>──────────</option>
           {[10, 9, 8, 7, 6, 5, 4, 3, 2, 1].map((val) => (
             <option key={val} value={val}>
@@ -491,6 +493,7 @@ export function GlassIconLayers() {
 }
 
 export function ActionShareButton({ title, text, url, card = null, story = null, kind = "details", iconOnly = false, animateEntrance = true, variant = "default", tileWideBy = "viewport", className = "" }) {
+  const { t } = useLanguage();
   const { handleShare, sheet, copied, buttonRef, warmProps } = useShareAction({ title, text, url, card, story, kind });
   const prefersReducedMotion = useReducedMotion();
   const isStaticDetails = useDetailsStaticMotion();
@@ -504,7 +507,7 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
           onClick={handleShare}
           {...warmProps}
           aria-haspopup={card ? "dialog" : undefined}
-          aria-label={copied ? "¡Enlace copiado!" : "Compartir"}
+          aria-label={copied ? t("¡Enlace copiado!") : t("Compartir")}
           className={`${SCOREBOARD_TILE_BASE} ${SCOREBOARD_TILE_WIDE[tileWideBy]} ${className}`}
         >
           <LiquidGlassOpticalLayers />
@@ -513,7 +516,7 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
           ) : (
             <Share2 aria-hidden="true" className={`sv-score-tile-icon relative z-10 h-5 w-5 shrink-0 transition-transform duration-300 group-hover/tile:scale-110 ${SCOREBOARD_TILE_ICON_WIDE[tileWideBy]}`} />
           )}
-          <span className="sv-score-tile-label relative z-10">{copied ? "Copiado" : "Compartir"}</span>
+          <span className="sv-score-tile-label relative z-10">{copied ? t("Copiado") : t("Compartir")}</span>
         </button>
         {sheet}
       </>
@@ -529,8 +532,8 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
           onClick={handleShare}
           {...warmProps}
           aria-haspopup={card ? "dialog" : undefined}
-          aria-label={copied ? "¡Enlace copiado!" : "Compartir"}
-          title={copied ? "Copiado" : "Compartir"}
+          aria-label={copied ? t("¡Enlace copiado!") : t("Compartir")}
+          title={copied ? t("Copiado") : t("Compartir")}
           className={`${GLASS_ICON_BUTTON_CLASS} ${className}`}
         >
           <GlassIconLayers />
@@ -554,8 +557,8 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
           onClick={handleShare}
           {...warmProps}
           aria-haspopup={card ? "dialog" : undefined}
-          aria-label={copied ? "¡Enlace copiado!" : "Compartir"}
-          title={iconOnly ? (copied ? "Copiado" : "Compartir") : undefined}
+          aria-label={copied ? t("¡Enlace copiado!") : t("Compartir")}
+          title={iconOnly ? (copied ? t("Copiado") : t("Compartir")) : undefined}
           className={`${SCOREBOARD_PILL_CLASS} ${iconOnly ? "!px-0" : ""} ${className}`}
         >
           <LiquidGlassOpticalLayers />
@@ -564,7 +567,7 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
           ) : (
             <Share2 aria-hidden="true" className="relative z-10 h-5 w-5 shrink-0" />
           )}
-          {iconOnly ? null : <span className="relative z-10">{copied ? "Copiado" : "Compartir"}</span>}
+          {iconOnly ? null : <span className="relative z-10">{copied ? t("Copiado") : t("Compartir")}</span>}
         </button>
         {sheet}
       </>
@@ -602,7 +605,7 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
             ? ""
             : "sm:inline-flex sm:h-auto sm:w-auto sm:items-center sm:justify-center sm:gap-2 sm:px-3 sm:py-2",
         ].join(" ")}
-        aria-label={copied ? "¡Enlace copiado!" : "Compartir"}
+        aria-label={copied ? t("¡Enlace copiado!") : t("Compartir")}
       >
         <div
           className="absolute inset-0 rounded-[inherit] bg-gradient-to-br from-white/10 via-transparent to-white/[0.02] pointer-events-none overflow-hidden"
@@ -615,7 +618,7 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
         )}
         {!iconOnly && (
           <span className="relative z-10 hidden sm:block text-sm font-medium">
-            {copied ? "Copiado" : "Compartir"}
+            {copied ? t("Copiado") : t("Compartir")}
           </span>
         )}
         {/* Con etiqueta visible el tooltip sobra a partir de `sm`; en la variante
@@ -625,7 +628,7 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
             iconOnly ? "" : " sm:hidden"
           }`}
         >
-          {copied ? "¡Enlace copiado!" : "Compartir"}
+          {copied ? t("¡Enlace copiado!") : t("Compartir")}
         </div>
       </motion.button>
       {sheet}

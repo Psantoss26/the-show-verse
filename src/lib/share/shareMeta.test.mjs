@@ -5,6 +5,7 @@ import {
   buildShareData,
   composeDescription,
   formatRuntime,
+  getShareData,
   pickShareBackdrop,
   renderShareHtml,
   shareMetadata,
@@ -91,4 +92,16 @@ test("metadata de Next con openGraph y tarjeta grande", () => {
   assert.equal(meta.openGraph.images[0].url, "u");
   assert.equal(meta.twitter.card, "summary_large_image");
   assert.deepEqual(shareMetadata(null, "F"), { title: "F" });
+});
+
+test("los datos de la página se piden en el idioma indicado y sin él en español", async (t) => {
+  process.env.NEXT_PUBLIC_TMDB_API_KEY ||= "test";
+  const languages = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    languages.push(new URL(url).searchParams.get("language"));
+    return Response.json({ id: 1, title: "X", original_language: "en" });
+  });
+  await getShareData({ kind: "movie", id: 1 });
+  await getShareData({ kind: "movie", id: 1, language: "en-US" });
+  assert.deepEqual(languages, ["es-ES", "en-US"]);
 });

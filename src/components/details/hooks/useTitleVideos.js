@@ -12,10 +12,12 @@ import {
 } from "@/lib/details/detailsBackSnapshot";
 import { getVideos } from "@/lib/api/tmdb";
 import { pickPreferredVideo, playableRankedVideos } from "@/lib/details/videos";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
 export function useTitleVideos({ backSnapshot, id, endpointType, initialVideos }) {
+  const { t } = useLanguage();
   const [videos, setVideos] = useState(() => restoredValue(backSnapshot, "videos", initialVideos));
   const [videosLoading, setVideosLoading] = useState(() => restoredValue(backSnapshot, "videosLoading",
     () => !!TMDB_API_KEY && initialVideos.length === 0,
@@ -97,7 +99,7 @@ export function useTitleVideos({ backSnapshot, id, endpointType, initialVideos }
         setVideos(playableRankedVideos([...initialVideos, ...es, ...en]));
       } catch (e) {
         if (!ignore && initialVideos.length === 0) {
-          setVideosError(e?.message || "Error cargando vídeos");
+          setVideosError(e?.message || t("Error cargando vídeos"));
         }
       } finally {
         if (!ignore) {

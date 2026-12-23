@@ -14,6 +14,7 @@ import {
   videoCardImage,
   videoPublishedDate,
 } from "@/lib/details/videos";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function DetailsVideosRow({
   videos,
@@ -24,10 +25,12 @@ export default function DetailsVideosRow({
   onOpen,
   onPlay,
 }) {
+  const language = useLanguage();
+  const { t } = language;
   return (
     <section className="mt-6 group/section">
       <SectionTitle
-        title="Tráiler y vídeos"
+        title={t("Tráiler y vídeos")}
         onOpen={onOpen}
         icon={MonitorPlay}
       />
@@ -77,8 +80,7 @@ export default function DetailsVideosRow({
           !error &&
           videos.length === 0 && (
             <div className="text-sm text-zinc-400">
-              No hay tráileres o vídeos disponibles en TMDb
-              para este título.
+              {t("No hay tráileres o vídeos disponibles en TMDb para este título.")}
             </div>
           )}
 
@@ -95,7 +97,7 @@ export default function DetailsVideosRow({
             className="pb-2"
           >
             {videos.slice(0, 20).map((v) => {
-              const publishedDate = videoPublishedDate(v);
+              const publishedDate = videoPublishedDate(v, language);
               const trailer = isTrailerVideo(v);
 
               return (
@@ -106,13 +108,13 @@ export default function DetailsVideosRow({
                   <button
                     type="button"
                     onClick={() => onPlay(v)}
-                    aria-label={v.name || "Ver vídeo"}
+                    aria-label={v.name || t("Ver vídeo")}
                     className="relative isolate w-full h-full text-left flex flex-col rounded-card overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu transition-all group"
                   >
                     <div className="relative z-10 aspect-video overflow-hidden">
                       <OptimizedImage
                         src={videoCardImage(v, fallbackPath)}
-                        alt={v.name || "Video"}
+                        alt={v.name || t("Video")}
                         className="w-full h-full object-cover transition-transform duration-500 sv-crisp-zoom group-hover:scale-100 motion-reduce:transition-none"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -129,7 +131,7 @@ export default function DetailsVideosRow({
                       {/* Titulo arriba (1 linea siempre) */}
                       <div className="w-full min-h-[22px]">
                         <div className="font-bold text-white leading-snug text-sm sm:text-[16px] line-clamp-1 truncate">
-                          {v.name || "Vídeo"}
+                          {v.name || t("Vídeo")}
                         </div>
                       </div>
 

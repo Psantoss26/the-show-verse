@@ -4,6 +4,7 @@ import { Heart, Loader2 } from "lucide-react";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { LIQUID_GLASS_CARD } from "@/lib/ui/liquidGlass";
 import { COMMENT_TABS } from "@/lib/details/commentFilters";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Barra de filtros de la sección de comentarios (ficha y vista de teléfono):
 // pestañas «Populares» / «Recientes» y, junto a ellas, «Más likes» (solo el
@@ -21,9 +22,10 @@ export default function CommentFilterBar({
   loading = false,
   controlsId,
 }) {
+  const { t } = useLanguage();
   return (
     <div className="relative z-10 flex items-center justify-between gap-2 border-b border-transparent bg-white/5 px-4 py-3">
-      <div className="flex min-w-0 items-center gap-2" role="group" aria-label="Filtrar comentarios">
+      <div className="flex min-w-0 items-center gap-2" role="group" aria-label={t("Filtrar comentarios")}>
         {COMMENT_TABS.map((option) => {
           const active = tab === option.id;
           return (
@@ -46,8 +48,8 @@ export default function CommentFilterBar({
           onClick={() => onLikesChange?.(!byLikes)}
           aria-pressed={byLikes}
           aria-controls={controlsId}
-          aria-label="Ordenar por likes"
-          title={byLikes ? "Quitar el orden por likes" : "Ordenar por likes"}
+          aria-label={t("Ordenar por likes")}
+          title={byLikes ? t("Quitar el orden por likes") : t("Ordenar por likes")}
           className={`${PILL_BASE} !px-0 h-[30px] w-[30px] ${byLikes ? `${LIQUID_GLASS_CARD} text-white` : PILL_IDLE}`}
         >
           {byLikes ? <LiquidGlassOpticalLayers /> : null}

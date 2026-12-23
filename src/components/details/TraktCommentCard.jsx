@@ -9,6 +9,7 @@ import { useId, useLayoutEffect, useRef, useState } from "react";
 import Avatar from "@/components/ui/Avatar";
 import CommentLikeButton from "@/components/community/CommentLikeButton";
 import { formatDateTimeEs, stripHtml } from "@/lib/details/formatters";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function TraktCommentCard({
   comment: c,
@@ -18,6 +19,8 @@ export default function TraktCommentCard({
   tmdbId,
   canLike = false,
 }) {
+  const language = useLanguage();
+  const { t } = language;
   const [expanded, setExpanded] = useState(false);
   // «Ver más» solo si el texto se corta DE VERDAD a las seis líneas, con el
   // ancho que tiene aquí. Antes se decidía por número de caracteres (> 360): en
@@ -44,11 +47,11 @@ export default function TraktCommentCard({
   }, [expanded, mayOverflow, text]);
   // Desplegado se mantiene «Ver menos» (se midió recortado antes de abrirlo).
   const isLong = mayOverflow && clamped;
-  const created = c?.created_at ? formatDateTimeEs(c.created_at) : "";
+  const created = c?.created_at ? formatDateTimeEs(c.created_at, language) : "";
   const likes = Number(c?.likes || 0);
   const commentUsername = String(user?.username || "").trim();
   const profileUsername = profileUsernames?.get?.(commentUsername.toLowerCase());
-  const authorName = user?.name || user?.username || "Usuario";
+  const authorName = user?.name || user?.username || t("Usuario");
 
   return (
     <div
@@ -125,7 +128,7 @@ export default function TraktCommentCard({
               onClick={() => setExpanded((value) => !value)}
               className="mt-1 rounded text-xs font-bold text-emerald-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300/80"
             >
-              {expanded ? "Ver menos" : "Ver más"}
+              {expanded ? t("Ver menos") : t("Ver más")}
             </button>
           ) : null}
         </div>

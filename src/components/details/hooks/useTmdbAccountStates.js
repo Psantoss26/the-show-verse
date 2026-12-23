@@ -13,6 +13,7 @@ import { restoredValue } from "@/lib/details/detailsBackSnapshot";
 import { getMediaAccountStates, markAsFavorite, markInWatchlist } from "@/lib/api/tmdb";
 import { cacheAddRating, cacheRemoveRating } from "@/lib/userLists/optimisticListCache";
 import { ratedValueFrom, tmdbRatingUrl } from "@/lib/details/tmdbAccountStates";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
@@ -29,6 +30,7 @@ export function useTmdbAccountStates({
   title,
   posterPath,
 }) {
+  const { t } = useLanguage();
   const [favLoading, setFavLoading] = useState(false);
   const [wlLoading, setWlLoading] = useState(false);
   const [favorite, setFavorite] = useState(() => restoredValue(backSnapshot, "favorite", false));
@@ -155,7 +157,7 @@ export function useTmdbAccountStates({
         headers: { "Content-Type": "application/json;charset=utf-8" },
         body: JSON.stringify({ value }),
       });
-      if (!res.ok) throw new Error("Error al guardar puntuación en TMDb");
+      if (!res.ok) throw new Error(t("Error al guardar puntuación en TMDb"));
 
       // Alta optimista en Puntuaciones del Perfil: la nota recién puesta aparece
       // al instante junto al resto (el refresco reescribe con los datos reales).
@@ -163,7 +165,7 @@ export function useTmdbAccountStates({
 
       if (afterSave) await afterSave();
     } catch (err) {
-      setRatingError(err?.message || "Error");
+      setRatingError(err?.message || t("Error"));
     } finally {
       setRatingLoading(false);
     }
@@ -181,14 +183,14 @@ export function useTmdbAccountStates({
         method: "DELETE",
         headers: { "Content-Type": "application/json;charset=utf-8" },
       });
-      if (!res.ok) throw new Error("Error al borrar puntuación en TMDb");
+      if (!res.ok) throw new Error(t("Error al borrar puntuación en TMDb"));
 
       // Baja optimista: la nota desaparece al instante de Puntuaciones del Perfil.
       cacheRemoveRating({ type, mediaId: id });
 
       if (afterSave) await afterSave();
     } catch (err) {
-      setRatingError(err?.message || "Error");
+      setRatingError(err?.message || t("Error"));
     } finally {
       setRatingLoading(false);
     }
