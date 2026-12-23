@@ -916,7 +916,7 @@ function CalendarSidePanel({
           key={dayKey(week[0])}
           className={`grid grid-cols-7 gap-3 rounded-xl ${
             visibleWeek === dayKey(week[0])
-              ? "outline outline-2 outline-offset-[5px] outline-yellow-500/50"
+              ? "relative before:pointer-events-none before:absolute before:-inset-1.5 before:rounded-[1.125rem] before:bg-gradient-to-b before:from-yellow-500/25 before:to-yellow-500/10 before:content-['']"
               : ""
           }`}
         >
@@ -935,13 +935,13 @@ function CalendarSidePanel({
               disabled={!inMonth}
               title={count > 0 ? `${count} en este día` : undefined}
               className={`aspect-square rounded-xl flex flex-col items-center justify-center relative transition-all duration-200 text-sm font-bold
-                ${!inMonth ? "opacity-0 pointer-events-none" : "text-zinc-200"}
+                ${!inMonth ? "opacity-0 pointer-events-none" : ""}
                 ${
                   selected
                     ? "bg-gradient-to-br from-yellow-400 to-yellow-500 text-black shadow-lg shadow-yellow-500/20 z-10 scale-110"
                     : isTodayCell
-                      ? "bg-white/10 text-white ring-[2.5px] ring-inset ring-yellow-500/95"
-                      : "bg-white/5 hover:bg-white/10 hover:text-white hover:scale-105"
+                      ? "bg-gradient-to-b from-yellow-500/45 to-yellow-500/25 text-yellow-200"
+                      : "bg-white/5 text-zinc-200 hover:bg-white/10 hover:text-white hover:scale-105"
                 }`}
             >
               <span>{d.getDate()}</span>

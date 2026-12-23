@@ -1512,7 +1512,7 @@ function CalendarPanel({
           key={ymdLocal(week[0])}
           className={`grid grid-cols-7 gap-3 rounded-xl ${
             visibleWeek === ymdLocal(week[0])
-              ? "outline outline-2 outline-offset-[5px] outline-emerald-500/50"
+              ? "relative before:pointer-events-none before:absolute before:-inset-1.5 before:rounded-[1.125rem] before:bg-gradient-to-b before:from-emerald-500/25 before:to-emerald-500/10 before:content-['']"
               : ""
           }`}
         >
@@ -1533,13 +1533,13 @@ function CalendarPanel({
               }}
               disabled={!inMonth || ((onDayOpen || visibleWeek) && count === 0)}
               className={`aspect-square rounded-xl flex flex-col items-center justify-center relative transition-all duration-200 text-sm font-bold
-                ${!inMonth ? "opacity-0 pointer-events-none" : "text-zinc-200"}
+                ${!inMonth ? "opacity-0 pointer-events-none" : ""}
                 ${
                   selected
                     ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 z-10 scale-110"
                     : isToday
-                      ? "bg-white/10 text-white ring-[2.5px] ring-inset ring-emerald-500/95"
-                      : "bg-white/5 hover:bg-white/10 hover:text-white hover:scale-105"
+                      ? "bg-gradient-to-b from-emerald-500/45 to-emerald-500/25 text-emerald-200"
+                      : "bg-white/5 text-zinc-200 hover:bg-white/10 hover:text-white hover:scale-105"
                 }`}
             >
               <span>{d.getDate()}</span>
