@@ -157,11 +157,38 @@ primero. Había dos causas:
   20 s, 40 s… hasta horas), y los puntos nuevos no salían. Ahora un punto nuevo
   sustituye la entrega pendiente (`REPLACE`): sale al momento. Si lo único que
   queda en la cola son eventos que el servidor aún no identifica, la entrega
-  termina en vez de reintentarse.
+  termina en vez de reintentarse. Abrir la app, quitar la pausa o reconectar el
+  servicio de notificaciones también la sustituyen.
 - **En la web**, la página y la fila del dashboard leían el progreso solo al
   abrirse (la fila, también al volver a la pestaña). Ahora las dos se releen cada
   60 s mientras están a la vista y al volver a la pestaña, con un mínimo de 30 s
   entre lecturas (`lib/api/progressRefresh.js`).
+
+## Un envío que falla no bloquea la cola
+
+La cola se entregaba en orden estricto: si el primer evento recibía un error 5xx,
+agotaba el tiempo o llegaba un 2xx sin `ok`, la pasada terminaba ahí y los de
+detrás no salían nunca. Desvincular lo arreglaba solo porque borra la cola (y con
+ella, el progreso pendiente). Ahora la app (`ProgressDelivery`) y la extensión
+(`sync-reliability.js`) siguen las mismas reglas:
+
+- **Orden:** primero los eventos que nunca han fallado y después los demás,
+  empezando por el que falló hace más tiempo. Cada uno se intenta una vez por
+  pasada. El orden no altera el resultado: el servidor deduplica por `eventId` e
+  ignora los puntos anteriores al último confirmado (`observedAt`).
+- **Caída general:** tres fallos transitorios seguidos cortan la pasada, sin
+  descartar nada.
+- **401, 403 y 429** afectan a toda la cola, no a un evento: la pasada para y no
+  cuenta como fallo de ninguno. En Android, un 401 desvincula la app.
+- **400, 410 y 413** descartan el evento; **404 y 422**, a la tercera respuesta.
+  Los fallos de red no gastan esos tres intentos.
+- **Abandono:** un evento con fallos transitorios solo se descarta si ha fallado
+  al menos 5 veces a lo largo de 24 h en pasadas en las que el servidor sí
+  confirmó otro antes. Una caída, por larga que sea, no descarta nada.
+
+La extensión envía hasta 20 eventos por pasada (hay una cada minuto); Android
+vacía la cola entera. La entrega periódica de Android (15 min) no acumula retraso
+entre reintentos.
 
 ## Corrección de detecciones
 
@@ -210,7 +237,8 @@ usuarios distintos (`DETECTION_GLOBAL_MIN_SUPPORTERS`). Diseño completo:
 Las respuestas de resolución de un episodio anterior no pueden modificar el nuevo.
 Los fallos de resolución se reintentan con espera creciente. Las observaciones
 que siguen sin resolverse tras tres respuestas 404/422 se descartan con diagnóstico
-para no bloquear toda la cola. Los fallos de red y servidor se conservan. Cada
+para no ocupar la cola. Los fallos de red y servidor se conservan (la excepción,
+en *Un envío que falla no bloquea la cola*). Cada
 respuesta 404/422 del resolutor queda además medida en el backend
 (`streaming_discards`, ver [[detecciones-streaming]] → *Medición por plataforma*).
 

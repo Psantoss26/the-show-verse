@@ -42,3 +42,84 @@ test('paused and unauthorized deliveries remain queued; new pairing cannot uploa
 test('series content IDs cannot hide an episode change', () => {
   assert.notEqual(contentKey('max', { contentId: 'series', season: 1, episode: 1 }), contentKey('max', { contentId: 'series', season: 1, episode: 2 }));
 });
+
+// ── Un evento que falla no puede dejar atascados a los demás ──
+function memoryOutbox(respond) {
+  const box = { state: undefined, clock: 0, sent: [] };
+  box.outbox = createOutbox({
+    read: async () => structuredClone(box.state),
+    write: async v => { box.state = structuredClone(v); },
+    now: () => box.clock,
+    send: async p => { box.sent.push(p.eventId); return respond(p.eventId); },
+  });
+  box.pending = () => box.state.entries.map(e => e.payload.eventId);
+  return box;
+}
+const OK = { status: 200, valid: true };
+const DAY = 24 * 60 * 60_000;
+
+for (const [name, failure] of [
+  ['500', () => ({ status: 500 })],
+  ['timeout', () => { throw Error('timeout'); }],
+  ['unidentified title', () => ({ status: 404 })],
+  ['2xx without confirmation', () => ({ status: 200, valid: false })],
+]) {
+  test(`a failing event (${name}) does not block the ones behind it`, async () => {
+    const box = memoryOutbox(id => (id === 'bad' ? failure() : OK));
+    for (const eventId of ['bad', 'b', 'c']) await box.outbox.enqueue('o', { eventId });
+    await box.outbox.drain('o');
+    assert.deepEqual(box.pending(), ['bad']);
+    await box.outbox.enqueue('o', { eventId: 'd' });
+    await box.outbox.drain('o');
+    assert.deepEqual(box.pending(), ['bad']);
+  });
+}
+test('a general outage stops after three failures and loses nothing', async () => {
+  let up = false;
+  const box = memoryOutbox(() => (up ? OK : { status: 503 }));
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+  for (const eventId of ids) await box.outbox.enqueue('o', { eventId });
+  await box.outbox.drain('o');
+  assert.equal(box.sent.length, 3);
+  box.clock = 30 * DAY;
+  await box.outbox.drain('o');
+  assert.deepEqual(box.pending(), ids);
+  up = true; box.clock += DAY;
+  await box.outbox.drain('o');
+  assert.deepEqual(box.pending(), []);
+});
+test('rate limit holds the whole queue until Retry-After', async () => {
+  let limited = true;
+  const box = memoryOutbox(() => (limited ? { status: 429, retryAfter: 120_000 } : OK));
+  for (const eventId of ['a', 'b']) await box.outbox.enqueue('o', { eventId });
+  await box.outbox.drain('o');
+  await box.outbox.enqueue('o', { eventId: 'c' });
+  await box.outbox.drain('o');
+  assert.equal(box.sent.length, 1);
+  limited = false; box.clock = 120_000;
+  await box.outbox.drain('o');
+  assert.deepEqual(box.pending(), []);
+});
+test('an event is dropped only after a day failing while others are confirmed', async () => {
+  const box = memoryOutbox(id => (id === 'bad' ? { status: 500 } : OK));
+  await box.outbox.enqueue('o', { eventId: 'bad' });
+  for (let i = 0; i < 6; i++) {
+    box.clock = i * 3_600_000;
+    await box.outbox.enqueue('o', { eventId: `ok-${i}` });
+    await box.outbox.drain('o');
+    assert.deepEqual(box.pending(), ['bad']);
+  }
+  box.clock = DAY + 3_600_000;
+  await box.outbox.enqueue('o', { eventId: 'last' });
+  await box.outbox.drain('o');
+  assert.deepEqual(box.pending(), []);
+});
+test('connection failures do not use up the attempts to identify a title', async () => {
+  let status = 503;
+  const box = memoryOutbox(() => ({ status }));
+  await box.outbox.enqueue('o', { eventId: 'a' });
+  for (let i = 1; i <= 3; i++) { await box.outbox.drain('o'); box.clock = i * DAY; }
+  status = 404;
+  await box.outbox.drain('o');
+  assert.deepEqual(box.pending(), ['a']);
+});

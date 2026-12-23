@@ -14,6 +14,22 @@
     return [platform, signal.contentId || '', signal.showName || signal.movieTitle || signal.tabTitle || '',
       signal.episodeName || '', signal.season ?? '', signal.episode ?? ''].join('|');
   }
+  // Tres eventos distintos fallan seguidos: es la conexión o el servidor, no ellos.
+  const MAX_FAILURES_IN_A_ROW = 3;
+  // Un evento solo se abandona si el servidor lo rechaza durante un día entero
+  // mientras confirma otros; una caída, por larga que sea, no descarta nada.
+  const MIN_REJECTIONS = 5;
+  const GIVE_UP_AFTER_MS = 24 * 60 * 60_000;
+  // Primero los que nunca han fallado; después, el que falló hace más tiempo.
+  // Así un evento que el servidor no puede guardar no bloquea a los demás.
+  function nextEntry(entries, attempted, time) {
+    let best = null;
+    for (const entry of entries) {
+      if (attempted.has(entry.payload.eventId) || entry.nextAt > time) continue;
+      if (!best || (entry.failedAt ?? -1) < (best.failedAt ?? -1)) best = entry;
+    }
+    return best;
+  }
   function createOutbox({ read, write, send, now = Date.now, maxEntries = 1000 }) {
     let serial = Promise.resolve();
     let draining = null;
@@ -35,39 +51,66 @@
     function drain(owner) {
       if (draining) return draining;
       draining = (async () => {
+        const attempted = new Set();
+        let delivered = 0;
+        let failuresInARow = 0;
         // Bound each wake-up; the alarm will resume larger backlogs.
         for (let i = 0; i < 20; i++) {
           const entry = await locked(async () => {
             const state = await read();
-            return state?.owner === owner ? state.entries[0] : null;
+            if (state?.owner !== owner || state.holdUntil > now()) return null;
+            return nextEntry(state.entries, attempted, now());
           });
-          if (!entry || entry.nextAt > now()) break;
+          if (!entry) break;
+          attempted.add(entry.payload.eventId);
           let result;
           try { result = await send(entry.payload, owner); }
           catch { result = { status: 0 }; }
           if (result.paused) break;
-          const success = result.status >= 200 && result.status < 300 && result.valid !== false;
-          const permanent = [400, 410, 413].includes(result.status)
-            || ([404, 422].includes(result.status) && entry.attempts >= 2);
+          const { status } = result;
+          const success = status >= 200 && status < 300 && result.valid !== false;
+          const unresolved = status === 404 || status === 422;
+          // No depende del evento: la vinculación o el límite de peticiones.
+          const wholeQueue = status === 401 || status === 403 || status === 429;
+          const transient = !success && !unresolved && !wholeQueue && ![400, 410, 413].includes(status);
+          if (success) delivered++;
+          failuresInARow = transient ? failuresInARow + 1 : 0;
           await locked(async () => {
             const state = await read();
             if (state?.owner !== owner) return;
             const idx = state.entries.findIndex((e) => e.payload.eventId === entry.payload.eventId);
             if (idx < 0) return;
+            const pending = state.entries[idx];
+            if (unresolved) pending.unresolved = (pending.unresolved || 0) + 1;
+            if (transient && delivered > 0) {
+              // El servidor funciona (acaba de confirmar otro): falla este evento.
+              pending.rejections = (pending.rejections || 0) + 1;
+              pending.rejectedSince ??= now();
+            }
+            const permanent = [400, 410, 413].includes(status)
+              || (unresolved && pending.unresolved >= 3)
+              || (transient && pending.rejections >= MIN_REJECTIONS && now() - pending.rejectedSince >= GIVE_UP_AFTER_MS);
             if (success || permanent) {
               state.entries.splice(idx, 1);
-              state.lastError = permanent ? `Evento rechazado (HTTP ${result.status})` : null;
+              state.lastError = permanent ? `Evento rechazado (HTTP ${status})` : null;
               if (success) state.lastSuccessAt = now();
             } else {
-              const pending = state.entries[idx];
-              pending.attempts++;
-              pending.nextAt = now() + retryDelay(pending.attempts, result.status, result.retryAfter);
-              state.lastError = result.status === 401 || result.status === 403
-                ? 'Vuelve a vincular la extensión.' : 'Sin conexión; reintentando automáticamente.';
+              const delay = retryDelay(pending.attempts + 1, status, result.retryAfter);
+              if (wholeQueue) {
+                state.holdUntil = now() + delay;
+              } else {
+                pending.attempts++;
+                pending.failedAt = now();
+                pending.nextAt = now() + delay;
+              }
+              state.lastError = status === 401 || status === 403
+                ? 'Vuelve a vincular la extensión.'
+                : status > 0 ? `El servidor no pudo guardar un envío (HTTP ${status}); reintentando automáticamente.`
+                : 'Sin conexión; reintentando automáticamente.';
             }
             await write(state);
           });
-          if (!success && !permanent) break;
+          if (wholeQueue || failuresInARow >= MAX_FAILURES_IN_A_ROW) break;
         }
       })().finally(() => { draining = null; });
       return draining;
