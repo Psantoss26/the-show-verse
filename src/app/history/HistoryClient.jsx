@@ -834,11 +834,18 @@ function getDetailsHref(entry) {
 
 // Se dimensiona con el ANCHO DE LA TARJETA (cqw), no con el de la ventana: la
 // misma insignia vale para la columna de un día en móvil (~48px) y para una
-// portada grande, donde topa en su tamaño máximo.
-function HistoryGroupedEpisodesIndicator({ count }) {
+// portada grande, donde topa en su tamaño máximo. `small`: algo más pequeña,
+// para las cuadrículas compacta y grande.
+function HistoryGroupedEpisodesIndicator({ count, small = false }) {
   return (
     <div className="@container pointer-events-none absolute inset-0 z-30" aria-hidden="true">
-      <div className="absolute left-0 top-0 flex items-center gap-[0.25em] rounded-br-[clamp(6px,14cqw,16px)] bg-emerald-500/15 p-[clamp(3px,8cqw_-_1px,10px)] text-[length:clamp(8px,4px_+_7cqw,14px)] font-bold leading-[1.4] text-emerald-300 shadow-sm backdrop-blur-md sv-history-scroll-glass sv-history-grouped-badge">
+      <div
+        className={`absolute left-0 top-0 flex items-center gap-[0.25em] bg-emerald-500/15 font-bold leading-[1.4] text-emerald-300 shadow-sm backdrop-blur-md sv-history-scroll-glass sv-history-grouped-badge ${
+          small
+            ? "rounded-br-[clamp(6px,13cqw,15px)] p-[clamp(3px,7.25cqw_-_1px,9px)] text-[length:clamp(8px,3.5px_+_6.5cqw,13px)]"
+            : "rounded-br-[clamp(6px,14cqw,16px)] p-[clamp(3px,8cqw_-_1px,10px)] text-[length:clamp(8px,4px_+_7cqw,14px)]"
+        }`}
+      >
         <Layers className="h-[1.3em] w-[1.3em]" />
         <span>{count}</span>
       </div>
@@ -2144,7 +2151,7 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
           <div
             className={`absolute inset-0 overflow-hidden ${imageMode === "backdrop" ? "rounded-card-video" : "rounded-card-poster"}`}
           >
-            <HistoryGroupedEpisodesIndicator count={groupCount} />
+            <HistoryGroupedEpisodesIndicator count={groupCount} small />
           </div>
         ) : null
       }
@@ -2377,7 +2384,7 @@ const HistoryGridCard = memo(function HistoryGridCard({
         {isGroup && (
           <>
             <div className="absolute inset-x-0 top-0 z-10 h-20 pointer-events-none bg-gradient-to-b from-black/50 via-black/10 to-transparent" />
-            <HistoryGroupedEpisodesIndicator count={groupCount} />
+            <HistoryGroupedEpisodesIndicator count={groupCount} small={!coverOnly} />
           </>
         )}
         <PosterViewerIndicator
