@@ -3,7 +3,7 @@
 
 import SectionEyebrow from "@/components/ui/SectionEyebrow";
 import AdSlot from "@/components/billing/AdSlot";
-import { useRef, useEffect, useState, useMemo, useCallback, memo } from "react";
+import { useRef, useEffect, useLayoutEffect, useState, useMemo, useCallback, memo } from "react";
 import DashboardPreviewGlass from "@/components/dashboard/DashboardPreviewGlass";
 import RowNavGlass, { ROW_NAV_FADE } from "@/components/dashboard/RowNavGlass";
 import usePreviewAutoTrailer from "@/hooks/usePreviewAutoTrailer";
@@ -106,6 +106,8 @@ import PreviewTrailerAudioButton, {
   usePreviewTrailerAudio,
 } from "@/components/dashboard/PreviewTrailerAudioControl";
 import { useEngineRows } from "@/components/dashboard/useEngineRows";
+import { pickPriorityPosterItems } from "@/lib/dashboard/priorityPosters";
+import usePageLoaded from "@/lib/hooks/usePageLoaded";
 
 import {
   yearOf,
@@ -122,6 +124,7 @@ import {
   movieBackdropCache,
   getArtworkPreference,
   fetchBestBackdrop,
+  fetchBestPoster,
   preparePreviewBackdrop,
 } from "@/lib/dashboard/media";
 import { fadeInUp, staggerContainer, titleReveal } from "@/lib/motion/revealVariants";
@@ -2729,6 +2732,9 @@ function TopRatedHero({
 
   const [heroBackdrops, setHeroBackdrops] = useState(null);
   const [heroExtraBackdrops, setHeroExtraBackdrops] = useState(null);
+  // La segunda imagen de cada tarjeta solo se ve al pasar el cursor: se monta con
+  // la página ya cargada, para no quitarle ancho de banda a las portadas.
+  const pageLoaded = usePageLoaded();
 
   const allItems = items;
 
@@ -2936,7 +2942,7 @@ function TopRatedHero({
                     ? (heroBackdrops[itemBackdropKey] ?? null)
                     : null; // null mientras carga → muestra placeholder neutral
                 const heroExtraBackdrop =
-                  heroExtraBackdrops !== null
+                  pageLoaded && heroExtraBackdrops !== null
                     ? (heroExtraBackdrops[itemBackdropKey] ?? null)
                     : null;
                 const slideClass = isMobile
@@ -3094,6 +3100,43 @@ function TopRatedHero({
   );
 }
 
+// Portadas a la vista de «Recomendaciones de hoy para ti» y «Más esperadas»,
+// por delante del resto de Inicio. En un layout effect porque corre antes que los
+// efectos de las tarjetas: así entran en el PRIMER lote de arte (los títulos van
+// en el orden en que se piden) y no detrás de los del destacado. La imagen se
+// descarga ya, sin esperar a que la fila se acerque a la pantalla.
+const useIsomorphicLayoutEffect =
+  typeof window === "undefined" ? useEffect : useLayoutEffect;
+
+function usePriorityPosters(engineRows, personalized, isMobile) {
+  const { account, hydrated, preferences } = useAuth();
+  // Con sesión se espera a las filas del usuario: las del HTML son las anónimas
+  // y sus portadas se descargarían para nada.
+  const ready = hydrated && (!account || personalized);
+  // En móvil, las que caben y la que asoma.
+  const perRow = isMobile ? getMobileCardsPerRow(preferences) + 1 : 8;
+
+  useIsomorphicLayoutEffect(() => {
+    if (!ready) return undefined;
+    let cancelled = false;
+    pickPriorityPosterItems(engineRows, perRow).forEach(async (item) => {
+      const mediaType = getMediaTypeForItem(item);
+      const path =
+        getCardArtwork(mediaType, item.id, "poster") ||
+        (await fetchBestPoster(item.id, mediaType, {
+          originalLanguage: item.original_language,
+        })) ||
+        item.poster_path;
+      if (!cancelled && path) {
+        preloadImage(buildImg(path, "w342"), { fetchPriority: "high" });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [engineRows, perRow, ready]);
+}
+
 /* =================== MainDashboard (CLIENTE) =================== */
 export default function MainDashboardClient({ initialData, initialEngineRows = EMPTY_ARRAY }) {
   const isMobile = useIsMobileLayout(768);
@@ -3168,9 +3211,10 @@ export default function MainDashboardClient({ initialData, initialEngineRows = E
   // Filas de la engine de dashboards (recomendaciones personalizadas + genérico
   // rotativo, ya deduplicado por el backend; sin Trakt). Sustituyen a las filas
   // genéricas repetitivas anteriores.
-  const { rows: engineRows } = useEngineRows("home", {
+  const { rows: engineRows, personalized } = useEngineRows("home", {
     initialRows: initialEngineRows,
   });
+  usePriorityPosters(engineRows, personalized, isMobile);
   const [visibleEngineRowCount, setVisibleEngineRowCount] = useState(
     INITIAL_VISIBLE_ENGINE_ROWS,
   );

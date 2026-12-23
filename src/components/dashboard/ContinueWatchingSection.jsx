@@ -81,6 +81,7 @@ import { useScrollRevealProps } from "@/lib/hooks/useHasScrolled";
 import PosterImage from "@/components/dashboard/DashboardPosterImage";
 import { getMobileCardsPerRow } from "@/lib/ui/mobileCardsPerRow";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
+import usePageLoaded from "@/lib/hooks/usePageLoaded";
 import { fadeInUp, titleReveal } from "@/lib/motion/revealVariants";
 import {
   rowSwiperKeySuffix,
@@ -491,7 +492,8 @@ function useShowPoster(show) {
  * (DashboardPosterImage), limpio también en Calendario: la fecha y el
  * episodio solo se muestran en la vista previa.
  * ==================================================================== */
-function ContinueWatchingMobilePosterCard({ show }) {
+function ContinueWatchingMobilePosterCard({ show, inView }) {
+  const pageLoaded = usePageLoaded();
   const movie = useMemo(
     () => ({
       id: show?.id,
@@ -507,7 +509,12 @@ function ContinueWatchingMobilePosterCard({ show }) {
 
   return (
     <div className="relative w-full">
-      <PosterImage movie={movie} isMobile posterOverride={null} eager />
+      <PosterImage
+        movie={movie}
+        isMobile
+        posterOverride={null}
+        eager={inView || pageLoaded}
+      />
     </div>
   );
 }
@@ -515,8 +522,11 @@ function ContinueWatchingMobilePosterCard({ show }) {
 /* ====================================================================
  * Tarjeta base (sin hover): solo el backdrop, sin texto encima
  * ==================================================================== */
-function ContinueWatchingBaseCard({ show }) {
-  const { backdropPath } = useShowBackdrop(show);
+function ContinueWatchingBaseCard({ show, inView }) {
+  // Fuera de la vista, el fondo se pide con la página ya cargada: son hasta 20
+  // imágenes grandes por fila que, si no, retrasan las portadas de Inicio.
+  const pageLoaded = usePageLoaded();
+  const { backdropPath } = useShowBackdrop(inView || pageLoaded ? show : null);
   const bgSrc = backdropPath
     ? buildImg(backdropPath, CONTINUE_WATCHING_BACKDROP_SIZE)
     : null;
@@ -2157,6 +2167,8 @@ function ContinueWatchingSection({
               const itemKey = show.uid || `${mediaTypeOf(show)}:${show.id}`;
               const isActive = hydrated && !isMobile && hoveredId === itemKey;
               const isAnimatingOut = animatingOutId === itemKey;
+              // Las que caben y la que asoma.
+              const inView = i <= activeIndex + Math.ceil(perView);
 
               const base = "relative flex-shrink-0";
               // El ancho lo fija Swiper (según breakpoint). Escritorio: backdrop
@@ -2192,9 +2204,12 @@ function ContinueWatchingSection({
                       {...titlePeekCardAttrs(show, mode)}
                     >
                       {isMobile ? (
-                        <ContinueWatchingMobilePosterCard show={show} />
+                        <ContinueWatchingMobilePosterCard show={show} inView={inView} />
                       ) : (
-                        <ContinueWatchingBaseCard show={show} />
+                        <ContinueWatchingBaseCard
+                          show={show}
+                          inView={inView}
+                        />
                       )}
                     </div>
                     <AnimatePresence

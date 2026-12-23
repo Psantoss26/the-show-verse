@@ -503,6 +503,21 @@ ruta sirve solo filas genéricas.
 Lo usan los tres clientes: `MainDashboardClient.jsx` (`home`),
 `MoviesPageClient.jsx` (`movies`), `SeriesPageClient.jsx` (`series`).
 
+**Portadas de Inicio a la vista antes que el resto.** Las de «Recomendaciones de
+hoy para ti» y «Más esperadas» se adelantan así:
+
+- [`src/lib/dashboard/earlyEngineRows.js`](../../src/lib/dashboard/earlyEngineRows.js):
+  script del `<head>` que pide `/api/dashboard/home` sin esperar a hidratar.
+  `useEngineRows` recoge esa respuesta y, si falló, repite la petición.
+- [`src/lib/dashboard/priorityPosters.js`](../../src/lib/dashboard/priorityPosters.js)
+  y `usePriorityPosters` (`MainDashboardClient.jsx`): eligen las tarjetas visibles
+  de las dos filas, piden su arte en el primer lote y descargan la portada con
+  prioridad alta. Con sesión se espera a las filas del usuario.
+- [`src/lib/hooks/usePageLoaded.js`](../../src/lib/hooks/usePageLoaded.js): lo que
+  no se ve al llegar espera al evento `load`: las tarjetas fuera de la vista de
+  Continuar viendo y Calendario (hasta 20 fondos `w1280` por fila) y la segunda
+  imagen de las tarjetas de `TopRatedHero`. Al deslizar la fila se cargan sin esperar.
+
 ### 8.3 Render: componente `Row` (vista previa + flechas)
 
 En `MainDashboardClient.jsx`, las filas del motor se pintan con el componente

@@ -24,6 +24,7 @@ import DesktopSideNavInset from "@/components/navigation/DesktopSideNavInset";
 import MobileUserPageSwipeNavigation from "@/components/navigation/MobileUserPageSwipeNavigation";
 import MobileTitlePeek from "@/components/preview/MobileTitlePeek";
 import RatingScoresPrefetch from "@/components/details/RatingScoresPrefetch";
+import { EARLY_ENGINE_ROWS_SCRIPT } from "@/lib/dashboard/earlyEngineRows";
 import { AVATAR_BOOT_SCRIPT } from "@/components/auth/AvatarBootScript";
 import { anton, ptSans } from "./fonts";
 
@@ -101,6 +102,12 @@ export default function RootLayout({ children, overlay }) {
         <script
           id="avatar-boot"
           dangerouslySetInnerHTML={{ __html: AVATAR_BOOT_SCRIPT }}
+        />
+        {/* Inicio con sesión: pide ya las filas del dashboard, sin esperar a
+            hidratar (ver earlyEngineRows.js). */}
+        <script
+          id="early-engine-rows"
+          dangerouslySetInnerHTML={{ __html: EARLY_ENGINE_ROWS_SCRIPT }}
         />
         {/* App nativa de Android (su WebView añade `TheShowVerseApp/` al user
             agent): `data-android-app` en <html> y el alto de la barra de

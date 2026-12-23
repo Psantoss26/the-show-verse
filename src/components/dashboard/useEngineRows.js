@@ -4,6 +4,7 @@
 // recomendaciones (ya deduplicadas y rotadas por el backend) y las pinta con
 // SU propio componente de fila nativo.
 import { useAuth } from "@/context/AuthContext";
+import { takeEarlyEngineResponse } from "@/lib/dashboard/earlyEngineRows";
 import { useEffect, useMemo, useState } from "react";
 
 const ENGINE_ROWS_CACHE_TTL_MS = 5 * 60 * 1000; // "fresco" en memoria (dedup en sesión)
@@ -161,14 +162,27 @@ function setRowsStable(setRows, nextRows) {
   setRows((current) => stabilizeRows(current, nextRows));
 }
 
-async function fetchEngineRows(surface, key) {
-  if (inFlight.has(key)) return inFlight.get(key);
-
-  const promise = fetch(`/api/dashboard/${surface}`, {
+function requestEngineRows(surface) {
+  return fetch(`/api/dashboard/${surface}`, {
     cache: "no-store",
     credentials: "include",
     priority: "high",
-  })
+  });
+}
+
+async function fetchEngineRows(surface, scope, key) {
+  if (inFlight.has(key)) return inFlight.get(key);
+
+  // En la primera carga de Inicio, la que lanzó el script del <head>. Si falló,
+  // se pide como siempre.
+  const early = takeEarlyEngineResponse(surface, scope);
+  const response = early
+    ? early
+        .then((r) => (r.ok ? r : requestEngineRows(surface)))
+        .catch(() => requestEngineRows(surface))
+    : requestEngineRows(surface);
+
+  const promise = response
     .then((r) => {
       // SERVIDOR CAÍDO (5xx del túnel con el NAS apagado): tratar como FALLO, no
       // como "sin filas". Si devolviéramos [] aquí, el `.then` de abajo
@@ -268,7 +282,7 @@ export function useEngineRows(
       };
     }
 
-    fetchEngineRows(surface, key)
+    fetchEngineRows(surface, scope, key)
       .then((payload) => {
         if (cancel) return;
         writeCache(key, payload);
