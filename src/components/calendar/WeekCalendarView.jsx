@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import GroupSurface from "@/components/ui/GroupSurface";
-import { formatWeekMonth, formatWeekRange, splitDayEntries } from "@/lib/calendar/weekView";
+import { formatWeekRange, groupWeeksByMonth, splitDayEntries } from "@/lib/calendar/weekView";
 import useStickyGroup from "@/lib/hooks/useStickyGroup";
 import { GROUP_STICKY_TOP_CLASS } from "@/lib/ui/groupStickyTop";
 
@@ -35,12 +35,10 @@ const ACCENTS = {
   },
 };
 
-// Donde queda lo que se salta: la semana, con su cabecera ya acoplada; el día,
-// justo debajo de ella. Parten de GROUP_STICKY_TOP_CLASS.
-const WEEK_SCROLL_MARGIN =
-  "scroll-mt-[calc(var(--sv-page-sticky-top)+52px)] sm:scroll-mt-[calc(5rem+var(--sv-safe-top,0px)+56px)]";
-const DAY_SCROLL_MARGIN =
-  "scroll-mt-[calc(var(--sv-page-sticky-top)+112px)] sm:scroll-mt-[calc(5rem+var(--sv-safe-top,0px)+116px)]";
+// Donde queda lo que se salta (una semana o un día): justo debajo de la cabecera
+// de su mes, ya acoplada. Es GROUP_STICKY_TOP_CLASS más la cabecera y su margen.
+const SCROLL_MARGIN =
+  "scroll-mt-[calc(var(--sv-page-sticky-top)+108px)] sm:scroll-mt-[calc(5rem+var(--sv-safe-top,0px)+116px)]";
 
 const scrollToElement = (element) => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -52,7 +50,7 @@ const scrollToElement = (element) => {
 
 // La cabecera de agrupación de Favoritos y Pendientes, siempre en su tamaño
 // compacto (el que allí toma al fijarse).
-function WeekHeader({ week, colors, onPrevious, onNext }) {
+function MonthHeader({ month, colors, isStart, isEnd, onStep }) {
   const { ref, isSticky } = useStickyGroup(false, false);
   const arrowClass = `inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-200 transition-[color,background-color,opacity] duration-200 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-35 ${colors.arrow}`;
 
@@ -83,7 +81,7 @@ function WeekHeader({ week, colors, onPrevious, onNext }) {
                 data-group-title
                 className="min-w-0 truncate text-lg font-black leading-tight tracking-tight text-white drop-shadow-md sm:text-[1.75rem] lg:text-[2.25rem] lg:leading-10"
               >
-                {formatWeekMonth(week.start)}
+                {month.title}
               </h2>
               <div data-group-meta data-fit="yes" className="flex shrink-0">
                 <div className="flex items-center gap-x-2 whitespace-nowrap text-sm font-bold text-zinc-300 sm:gap-x-3 sm:text-base">
@@ -92,8 +90,8 @@ function WeekHeader({ week, colors, onPrevious, onNext }) {
                     className="h-1 w-1 rounded-full bg-zinc-500"
                   />
                   <span>
-                    <span className="tabular-nums text-white">{week.count}</span>{" "}
-                    {week.count === 1 ? "título" : "títulos"}
+                    <span className="tabular-nums text-white">{month.count}</span>{" "}
+                    {month.count === 1 ? "título" : "títulos"}
                   </span>
                 </div>
               </div>
@@ -104,8 +102,9 @@ function WeekHeader({ week, colors, onPrevious, onNext }) {
         <div className="flex shrink-0 gap-1 overflow-hidden rounded-2xl bg-gradient-to-br from-white/10 to-white/5 p-1 shadow-md backdrop-blur-lg">
           <button
             type="button"
-            onClick={onPrevious}
-            disabled={!onPrevious}
+            onClick={() => onStep(-1)}
+            // Sin acoplar, la primera cabecera tiene encima solo el principio.
+            disabled={isStart && !isSticky}
             aria-label="Ir a la semana de arriba"
             className={arrowClass}
           >
@@ -113,8 +112,8 @@ function WeekHeader({ week, colors, onPrevious, onNext }) {
           </button>
           <button
             type="button"
-            onClick={onNext}
-            disabled={!onNext}
+            onClick={() => onStep(1)}
+            disabled={isEnd && month.weeks.length === 1}
             aria-label="Ir a la semana de abajo"
             className={arrowClass}
           >
@@ -147,7 +146,7 @@ function DayColumn({
       : "text-zinc-400";
 
   return (
-    <div data-week-day={day.key} className={`min-w-0 ${DAY_SCROLL_MARGIN}`}>
+    <div data-week-day={day.key} className={`min-w-0 ${SCROLL_MARGIN}`}>
       <div
         aria-current={isToday ? "date" : undefined}
         className={`mb-2 flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 @2xl:mb-3 @2xl:gap-1 @2xl:rounded-2xl @2xl:py-2.5 ${tone}`}
@@ -286,51 +285,70 @@ export default function WeekCalendarView({
     scrollToElement(day);
   }, [scrollTarget, weekKeys]);
 
-  const stepFrom = (index, direction) => {
-    const target = weeks[index + direction];
-    if (target) {
-      return () =>
-        scrollToElement(
-          rootRef.current?.querySelector(`[data-week="${target.key}"]`),
-        );
-    }
-    return onEdge ? () => onEdge(direction) : undefined;
+  const months = useMemo(() => groupWeeksByMonth(weeks), [weeks]);
+
+  // Las flechas van de semana en semana aunque la cabecera sea del mes: parten
+  // de la última semana del mes que ya ha llegado bajo ella.
+  const stepWeek = (month, direction) => {
+    const find = (week) =>
+      rootRef.current?.querySelector(`[data-week="${week.key}"]`);
+    const current =
+      month.weeks.findLast((week) => {
+        const element = find(week);
+        if (!element) return false;
+        const dock = Number.parseFloat(getComputedStyle(element).scrollMarginTop);
+        return element.getBoundingClientRect().top <= dock + 2;
+      }) || month.weeks[0];
+    const target = weeks[weeks.indexOf(current) + direction];
+    if (!target && onEdge) onEdge(direction);
+    else scrollToElement(find(target || current));
   };
 
   return (
     <div ref={rootRef} className="@container space-y-10">
-      {weeks.map((week, weekIndex) => (
-        <section
-          key={week.key}
-          data-week={week.key}
-          aria-label={`Semana del ${formatWeekRange(week.start)}`}
-          className={WEEK_SCROLL_MARGIN}
-        >
-          <WeekHeader
-            week={week}
+      {months.map((month, monthIndex) => (
+        <div key={month.key} data-week-month={month.key}>
+          <MonthHeader
+            month={month}
             colors={colors}
-            onPrevious={stepFrom(weekIndex, -1)}
-            onNext={stepFrom(weekIndex, 1)}
+            isStart={!onEdge && monthIndex === 0}
+            isEnd={!onEdge && monthIndex === months.length - 1}
+            onStep={(direction) => stepWeek(month, direction)}
           />
 
-          <div className="grid grid-cols-7 gap-1 @2xl:gap-3">
-            {week.days.map((day, index) => (
-              <DayColumn
-                key={day.key}
-                day={day}
-                weekday={WEEKDAYS[index]}
-                colors={colors}
-                isToday={day.key === todayKey}
-                isSelected={day.key === selectedDay}
-                dimmed={dimPast && Boolean(todayKey) && day.key < todayKey}
-                expanded={expandedDays.has(day.key)}
-                onToggle={toggleDay}
-                baseIndex={offsets.get(day.key) || 0}
-                renderCard={renderCard}
-              />
-            ))}
-          </div>
-        </section>
+          {month.weeks.map((week, weekIndex) => (
+            <Fragment key={week.key}>
+              {weekIndex > 0 && (
+                <div
+                  aria-hidden="true"
+                  data-week-divider
+                  className="my-6 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent @2xl:my-8"
+                />
+              )}
+              <section
+                data-week={week.key}
+                aria-label={`Semana del ${formatWeekRange(week.start)}`}
+                className={`grid grid-cols-7 gap-1 @2xl:gap-3 ${SCROLL_MARGIN}`}
+              >
+                {week.days.map((day, index) => (
+                  <DayColumn
+                    key={day.key}
+                    day={day}
+                    weekday={WEEKDAYS[index]}
+                    colors={colors}
+                    isToday={day.key === todayKey}
+                    isSelected={day.key === selectedDay}
+                    dimmed={dimPast && Boolean(todayKey) && day.key < todayKey}
+                    expanded={expandedDays.has(day.key)}
+                    onToggle={toggleDay}
+                    baseIndex={offsets.get(day.key) || 0}
+                    renderCard={renderCard}
+                  />
+                ))}
+              </section>
+            </Fragment>
+          ))}
+        </div>
       ))}
     </div>
   );

@@ -150,6 +150,22 @@ export function formatWeekMonth(start) {
   return `${FULL_MONTHS[middle.getMonth()]} ${middle.getFullYear()}`;
 }
 
+/** Semanas seguidas del mismo mes, bajo un solo título. */
+export function groupWeeksByMonth(weeks) {
+  const months = [];
+  for (const week of weeks) {
+    const title = formatWeekMonth(week.start);
+    let month = months[months.length - 1];
+    if (month?.title !== title) {
+      month = { key: format(addDays(week.start, 3), "yyyy-MM"), title, weeks: [], count: 0 };
+      months.push(month);
+    }
+    month.weeks.push(week);
+    month.count += week.count;
+  }
+  return months;
+}
+
 /** «21 – 27 dic 2026», «30 nov – 6 dic 2026» o «28 dic 2026 – 3 ene 2027». */
 export function formatWeekRange(start, end = addDays(start, 6)) {
   const parts = [start.getDate()];

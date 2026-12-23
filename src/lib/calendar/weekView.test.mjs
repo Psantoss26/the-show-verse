@@ -4,6 +4,7 @@ import {
   buildWeeks,
   formatWeekMonth,
   formatWeekRange,
+  groupWeeksByMonth,
   splitDayEntries,
   groupDayEntries,
   weeksWindow,
@@ -122,6 +123,26 @@ test("el título de la semana es el mes que más días tiene en ella", () => {
   assert.equal(formatWeekMonth(at(2026, 11, 30)), "Diciembre 2026");
   assert.equal(formatWeekMonth(at(2026, 12, 28)), "Diciembre 2026");
   assert.equal(formatWeekMonth(at(2025, 12, 29)), "Enero 2026");
+});
+
+test("las semanas de un mismo mes van bajo un solo título", () => {
+  const range = { start: at(2026, 12, 21), end: at(2027, 1, 17) };
+  const items = [
+    episode("a", at(2026, 12, 23), 1, 1),
+    episode("b", at(2027, 1, 1), 1, 2),
+    episode("c", at(2027, 1, 5), 1, 3),
+  ];
+  const summary = (order) =>
+    groupWeeksByMonth(buildWeeks(items, { range, order })).map((month) => [
+      month.key,
+      month.title,
+      month.weeks.length,
+      month.count,
+    ]);
+  const december = ["2026-12", "Diciembre 2026", 2, 2];
+  const january = ["2027-01", "Enero 2027", 2, 1];
+  assert.deepEqual(summary("asc"), [december, january]);
+  assert.deepEqual(summary("desc"), [january, december]);
 });
 
 test("el rango puede abarcar varias semanas", () => {
