@@ -286,7 +286,7 @@ function interleaveByScore(a, b) {
  * @param {{ mediaTypes: ('movie'|'tv')[], genericRows: any[] }} surface
  * @returns {Array<{ key, title, reason?, mediaType, items, rotate, seenRatioLimit }>}
  *
- * recItem = { ...card, score, reasons: Array<{ type:'because'|'based_on_genres', seedTmdbId?, seedTitle? }> }
+ * recItem = { ...card, score, reasons: Array<{ type:'because'|'by_person'|'based_on_genres', seedTmdbId?, seedTitle?, personId?, name?, role? }> }
  */
 export function personalizedRowDefs(recsByType, surface) {
   // 1. Merge all recItems across the surface's mediaTypes, sorted by score desc
@@ -321,7 +321,33 @@ export function personalizedRowDefs(recsByType, surface) {
     seenRatioLimit: FOR_YOU_SEEN_LIMIT,
   });
 
-  // 3. "Porque te gustó {seedTitle}" (máx 3). Las razones 'because' solo provienen
+  // 3. Títulos de directores, creadores o actores que el perfil da por buenos.
+  //    Van juntos: casi nadie tiene doce títulos conocidos sin ver.
+  const personItems = [];
+  const people = new Map(); // personId → { name, strength }
+  for (const item of all) {
+    const reason = item.reasons?.find((r) => r.type === 'by_person' && r.name);
+    if (!reason) continue;
+    personItems.push(item);
+    const person = people.get(reason.personId) ?? { name: reason.name, strength: 0 };
+    person.strength += item.score;
+    people.set(reason.personId, person);
+  }
+  if (personItems.length >= 12) {
+    const ranked = [...people.values()].sort((a, b) => b.strength - a.strength);
+    const names = ranked.slice(0, 2).map((person) => person.name).join(', ');
+    rows.push({
+      key: 'by_person',
+      title: `Nombres que te gustan: ${names}${ranked.length > 2 ? ' y más' : ''}`,
+      reason: undefined,
+      mediaType: primaryMediaType,
+      items: personItems.slice(0, BECAUSE_POOL),
+      rotate: true,
+      seenRatioLimit: BECAUSE_SEEN_LIMIT,
+    });
+  }
+
+  // 4. "Porque te gustó {seedTitle}" (máx 3). Las razones 'because' solo provienen
   //    de semillas que el usuario disfrutó (rating ≥ 8 o favorito; ver score.js),
   //    así que estas filas reflejan gustos reales, no visionados casuales.
   const becauseGroups = new Map();
@@ -352,7 +378,7 @@ export function personalizedRowDefs(recsByType, surface) {
     });
   }
 
-  // 4. Afinidad de género — relleno personalizado para ampliar variedad
+  // 5. Afinidad de género — relleno personalizado para ampliar variedad
   const genreFillItems = all.filter((item) =>
     item.reasons?.some((r) => r.type === 'based_on_genres'),
   );

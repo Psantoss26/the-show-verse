@@ -4,7 +4,9 @@
 import { SURFACES, orderSurfaceRows, personalizedRowDefs } from '../dashboard/surfaces.js';
 import { getPool, dedupeCards, TOP_RATED_RANKING_SIZE } from '../dashboard/pools.js';
 import { getUserRecommendations } from '../dashboard/recommendations.js';
-import { loadLibrary, libraryBasisHash, dislikedIds } from '../dashboard/library.js';
+import { loadLibrary, libraryBasisHash } from '../dashboard/library.js';
+import { rejectedIds } from '../dashboard/personalCandidates.js';
+import { orderTitles } from '../dashboard/titleOrder.js';
 import { rankRowItems, MIXED_GENRES, cardKey, stableHash } from '../dashboard/ranking.js';
 import { assembleRows } from '../dashboard/assemble.js';
 import { dayNumber, pickRotating } from '../dashboard/rotation.js';
@@ -63,6 +65,7 @@ const NON_ROTATING_POOLS = new Set([
 // Páginas dedicadas de sección (/dashboard/sections/:key): la lista COMPLETA
 // de una fila, no los 32 del dashboard.
 const SECTION_ITEMS_LIMIT = 200;
+const TITLE_ORDER_MAX = 60;
 const SECTION_KEYS = new Set(['anticipated', 'for_you', 'trending']);
 // En Inicio, las filas de esas secciones son los primeros títulos de la MISMA
 // lista que su página (mismo orden), más largas que el resto para poder seguir
@@ -105,7 +108,7 @@ async function buildTopRatedRanking(pool, excluded = new Set()) {
  * `recsByType` permite reutilizar las recomendaciones ya calculadas.
  */
 async function buildSectionList(key, { lib = null, recsByType = null, userId = null, pool, recommend }) {
-  const excluded = new Set(lib ? dislikedIds(lib) : []);
+  const excluded = new Set(lib ? rejectedIds(lib) : []);
   let items = [];
   let personalized = false;
 
@@ -147,7 +150,7 @@ async function buildSectionList(key, { lib = null, recsByType = null, userId = n
 
 // ─── Route plugin ─────────────────────────────────────────────────────────────
 export default async function dashboardRoutes(fastify, options = {}) {
-  const { getPool: pool = getPool, loadLibrary: library = loadLibrary, getUserRecommendations: recommend = getUserRecommendations } = options.sources || {};
+  const { getPool: pool = getPool, loadLibrary: library = loadLibrary, getUserRecommendations: recommend = getUserRecommendations, orderTitles: order = orderTitles } = options.sources || {};
 
   // GET /dashboard/sections/:key — lista completa de una sección para su página
   // dedicada ("Ver todos"): ver `buildSectionList`. Sin el recorte de las filas
@@ -162,6 +165,25 @@ export default async function dashboardRoutes(fastify, options = {}) {
 
     reply.header('Cache-Control', 'private, max-age=300');
     return { key, personalized, generatedAt: new Date().toISOString(), items };
+  });
+
+  // POST /title-order — ordena para el usuario una lista que ya tiene la ficha.
+  // `order: null` = sin orden personal (sin sesión, poca actividad o perfil en
+  // preparación): el cliente conserva el orden público.
+  fastify.post('/title-order', async (req, reply) => {
+    const { type, keys } = req.body ?? {};
+    const valid = ['movie', 'tv'].includes(type) && Array.isArray(keys)
+      && keys.length > 0 && keys.length <= TITLE_ORDER_MAX
+      && keys.every((key) => typeof key === 'string' && /^(movie|tv):[1-9]\d{0,9}$/.test(key));
+    if (!valid) return reply.code(400).send({ error: 'invalid_titles' });
+    reply.header('Cache-Control', 'private, no-store');
+    if (!req.user?.id) return { order: null };
+    try {
+      return { order: await order(req.user.id, type, [...new Set(keys)]) };
+    } catch (err) {
+      req.log?.warn?.({ err }, 'title order failed');
+      return { order: null };
+    }
   });
 
   fastify.get('/:surface', async (req, reply) => {
@@ -312,7 +334,7 @@ export default async function dashboardRoutes(fastify, options = {}) {
         if (entry && entry[1].length >= DASHBOARD_MIN_ITEMS_PER_ROW) sectionRows.set(entry[0], entry[1]);
       }
       if (specs.some((spec) => spec.key === 'top_rated')) {
-        const ranking = await buildTopRatedRanking(pool, dislikedIds(lib));
+        const ranking = await buildTopRatedRanking(pool, rejectedIds(lib));
         if (ranking.length) sectionRows.set('top_rated', ranking);
       }
     }
@@ -325,7 +347,7 @@ export default async function dashboardRoutes(fastify, options = {}) {
       perRow: DASHBOARD_ITEMS_PER_ROW,
       minItems: DASHBOARD_MIN_ITEMS_PER_ROW,
       seenIds,
-      excludeIds: new Set([...dislikedIds(lib), ...sectionIds]),
+      excludeIds: new Set([...rejectedIds(lib), ...sectionIds]),
       fairAllocation: true,
       maxAppearances: 2,
       repeatRatio: 0.125,

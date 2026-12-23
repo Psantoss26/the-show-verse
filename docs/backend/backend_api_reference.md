@@ -294,6 +294,7 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | --- | --- | --- | --- |
 | `GET` | `/v1/dashboard/{surface}` | Opcional | Filas del dashboard para `home`, `movies` o `series`. Con sesion añade filas personales. Ver [dashboards-implementation](../architecture/dashboards-implementation.md) |
 | `GET` | `/v1/dashboard/sections/{key}` | Opcional | Lista completa de una seccion (`anticipated`, `for_you`, `trending`) para su pagina "Ver todos" |
+| `POST` | `/v1/dashboard/title-order` | Opcional | Ordena según los gustos del usuario los títulos recibidos (`type`, `keys`). `order: null` sin sesion o si no hay actividad o datos suficientes |
 | `GET` | `/v1/calendar/episodes` | Opcional | Proximos episodios. Anonimo: series populares; con sesion prioriza en progreso, favoritos y pendientes. Nunca consulta Trakt |
 
 ## Notificaciones push

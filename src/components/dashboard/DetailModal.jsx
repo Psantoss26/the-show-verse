@@ -67,6 +67,7 @@ import {
 import PanelCenter from "@/components/ui/icons/PanelCenter";
 
 import { useAuth } from "@/context/AuthContext";
+import { usePersonalOrder } from "@/components/details/hooks/usePersonalOrder";
 import {
   getSoundtrackFeedback,
   SOUNDTRACK_EXCLUDE_PARAM,
@@ -540,6 +541,7 @@ export default function DetailModal({
   const { loading, data, applyArtworkSelection } = useDetailModalData(item, {
     phoneView: phoneLayout,
   });
+  const recommendations = usePersonalOrder(data.recommendations, data.mediaType);
   useOfflineTitle(item?.media_type || item?.mediaType || (item?.first_air_date ? "tv" : "movie"), item?.id || item?.tmdbId, data);
 
   const scrollContainerRef = useRef(null);
@@ -4975,7 +4977,7 @@ export default function DetailModal({
             )}
 
             {/* Títulos similares */}
-            {data.recommendations?.length > 0 && (
+            {recommendations?.length > 0 && (
               <motion.section
                 initial={restoredFromHistory ? false : { opacity: 0, y: 15 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -4999,7 +5001,7 @@ export default function DetailModal({
                   }}
                   className="!overflow-visible pb-2"
                 >
-                  {data.recommendations.slice(0, 14).map((rec) => (
+                  {recommendations.slice(0, 14).map((rec) => (
                     <SwiperSlide key={`${getMediaTypeForItem(rec)}-${rec?.id}`}>
                       <SimilarBackdrop rec={rec} onOpen={openDetailModal} />
                     </SwiperSlide>

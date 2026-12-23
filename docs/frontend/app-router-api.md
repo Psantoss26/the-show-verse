@@ -29,7 +29,7 @@ Todas son *route handlers* (`route.js`) que actúan de BFF: normalizan/cachean r
 | `api/letterboxd/**` | `connection`, `sync`, `extension-sync`, `import` | Conexión, sincronización por RSS e importación de Letterboxd. |
 | `api/lists/**` | `route`, `[id]`, `[id]/collaborators/**` | Listas propias y compartidas en el backend, con sus invitaciones y participantes. |
 | `api/user/export` | — | Exportación de la biblioteca (CSV, JSON, Letterboxd). |
-| `api/dashboard/**` | `[surface]`, `sections/[section]` | Motor de filas/recomendaciones que consumen los dashboards de Inicio/Películas/Series (`useEngineRows`). |
+| `api/dashboard/**` | `[surface]`, `sections/[section]`, `title-order` (orden personal de la ficha) | Motor de filas/recomendaciones que consumen los dashboards de Inicio/Películas/Series (`useEngineRows`). |
 | `api/ai/**` | `watch-next`, `health` | Asistente (`WatchNextAssistant`, página `/assistant`): interpreta el mensaje (`lib/ai/watchNextIntent.js`), busca y filtra candidatos con esos criterios (`lib/ai/watchNextCandidates.js`), usa Pendientes, favoritos, notas e historial del backend y deja elegir a la IA entre los ya filtrados. Ver [[asistente]]. |
 | `api/calendar/**` | `upcoming-episodes`, `episodes-range` | Próximos episodios para `/calendar` (rango de fechas) y `DashboardCalendarSection`; proxy de `/v1/calendar/episodes`. |
 | `api/streaming/detections`, `api/streaming/device` | — | Detecciones de streaming (web y app Android). |

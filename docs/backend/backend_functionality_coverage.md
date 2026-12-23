@@ -173,6 +173,7 @@ Si se quiere eliminar Trakt como dependencia de produccion, hay que crear tablas
 El backend tiene TMDb trending/discover basico, pero la app usa:
 
 - `/api/dashboard/sections/[section]`
+- `/api/dashboard/title-order` (proxy de `/v1/dashboard/title-order`)
 - `/api/trakt/dashboard/trending`
 - `/api/trakt/dashboard/popular`
 - `/api/trakt/dashboard/recommended`

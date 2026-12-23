@@ -3,7 +3,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   aggregateCandidates,
-  excludeSeen,
   rankAnticipatedTitles,
   rankAnticipatedMovies,
   rankNewReleaseMovies,
@@ -45,11 +44,6 @@ test('aggregateCandidates only attaches because-reasons for strongPositive seeds
   assert.ok(fromLiked.score > 0 && fromWatched.score > 0); // ambos puntúan
   assert.deepEqual(fromLiked.reasons.map((r) => r.seedTmdbId), [1]); // razón solo del liked
   assert.deepEqual(fromWatched.reasons, []); // el visionado casual no crea "porque viste"
-});
-
-test('excludeSeen removes library items', () => {
-  const items = [card(10), card(11)];
-  assert.deepEqual(excludeSeen(items, new Set(['movie:11'])).map((c) => c.tmdbId), [10]);
 });
 
 test('soft-limited animation/documentary content is downweighted unless strongly representative', () => {

@@ -225,3 +225,22 @@ test('home «Mejor valoradas»: the 20 best rated titles, movies and series toge
     assert.deepEqual(keys.slice(0, head.length), head);
   }
 });
+
+test('POST /title-order: solo con sesión y con claves válidas', async (t) => {
+  const app = Fastify();
+  app.decorateRequest('user', null);
+  app.addHook('preHandler', async (req) => { if (req.headers['x-test-user']) req.user = { id: req.headers['x-test-user'] }; });
+  const calls = [];
+  await app.register(dashboardRoutes, { prefix: '/dashboard', sources: {
+    orderTitles: async (...args) => { calls.push(args); return ['movie:2', 'movie:1']; },
+  } });
+  t.after(() => app.close());
+  const post = (payload, headers = {}) => app.inject({ method: 'POST', url: '/dashboard/title-order', payload, headers });
+  const body = { type: 'movie', keys: ['movie:1', 'movie:2'] };
+  assert.deepEqual((await post(body)).json(), { order: null });
+  assert.equal(calls.length, 0);
+  assert.deepEqual((await post(body, { 'x-test-user': 'u1' })).json(), { order: ['movie:2', 'movie:1'] });
+  assert.deepEqual(calls[0], ['u1', 'movie', ['movie:1', 'movie:2']]);
+  assert.equal((await post({ type: 'movie', keys: ['person:1'] }, { 'x-test-user': 'u1' })).statusCode, 400);
+  assert.equal((await post({ type: 'movie', keys: Array(61).fill('movie:1') }, { 'x-test-user': 'u1' })).statusCode, 400);
+});

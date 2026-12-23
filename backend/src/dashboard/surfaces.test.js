@@ -95,3 +95,19 @@ test('orderSurfaceRows without personal rows keeps generic lead order', () => {
   const ordered = keys(orderSurfaceRows([], generic, SURFACES.series));
   assert.deepEqual(ordered.slice(0, 6), SURFACES.series.leadRowKeys);
 });
+
+test('personalizedRowDefs reúne en una fila los títulos de personas que gustan y nombra a las dos con más peso', () => {
+  const by = (id, name, score) => ({ tmdbId: id, mediaType: 'movie', title: `M${id}`, score, reasons: [{ type: 'by_person', personId: name.length, name, role: 'director' }] });
+  const items = [
+    ...Array.from({ length: 6 }, (_, i) => by(i + 1, 'Denis Villeneuve', 5)),
+    ...Array.from({ length: 5 }, (_, i) => by(i + 20, 'Christopher Nolan', 9)),
+    by(40, 'Otra', 1),
+  ];
+  const row = personalizedRowDefs({ movie: items }, SURFACES.movies).find((r) => r.key === 'by_person');
+  assert.equal(row.title, 'Nombres que te gustan: Christopher Nolan, Denis Villeneuve y más');
+  assert.equal(row.items.length, 12);
+  assert.equal(row.items[0].tmdbId, 20);
+  assert.ok(row.seenRatioLimit > 0);
+  const short = personalizedRowDefs({ movie: items.slice(0, 11) }, SURFACES.movies);
+  assert.ok(!short.some((r) => r.key === 'by_person'));
+});

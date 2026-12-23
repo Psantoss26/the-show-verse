@@ -206,6 +206,7 @@ import { useDetailsUserLists } from "@/components/details/hooks/useDetailsUserLi
 import { useTmdbAccountStates } from "@/components/details/hooks/useTmdbAccountStates";
 import { useDetailsCredits } from "@/components/details/hooks/useDetailsCredits";
 import { useRecommendationBadges } from "@/components/details/hooks/useRecommendationBadges";
+import { usePersonalOrder } from "@/components/details/hooks/usePersonalOrder";
 import { recMediaType } from "@/lib/details/recommendationBadges";
 import { traktFlagAfterToggle } from "@/lib/details/tmdbAccountStates";
 
@@ -371,7 +372,7 @@ export default function DetailsClient({
   type,
   id,
   data,
-  recommendations,
+  recommendations: publicRecommendations,
   castData,
   providers,
   watchLink,
@@ -384,6 +385,7 @@ export default function DetailsClient({
   initialCommunityArtwork = null,
 }) {
   useOfflineTitle(type, id, data);
+  const recommendations = usePersonalOrder(publicRecommendations, type);
   // Al VOLVER a esta ficha (atrás/adelante) se recupera el estado con el que se
   // dejó y no se repiten sus cargas ni sus animaciones de entrada: ver
   // `detailsBackSnapshot`. `detailsRestored` marca ese montaje.
@@ -492,13 +494,14 @@ export default function DetailsClient({
   const ladderRecommendations = useEnglishPosterItems(typedRecommendations, true, {
     holdOriginalPosters: true,
   });
+  // Con la lista pública: el orden personal no cambia qué estados hay que pedir.
   const recommendationViewerItems = useMemo(
     () =>
-      (Array.isArray(recommendations) ? recommendations : []).map((rec) => ({
+      (Array.isArray(publicRecommendations) ? publicRecommendations : []).map((rec) => ({
         tmdbId: rec?.id,
         mediaType: recMediaType(rec, type),
       })),
-    [recommendations, type],
+    [publicRecommendations, type],
   );
   // Espejo en ref para poder consultarlo desde los `catch` sin añadirlo a las
   // dependencias de los callbacks (cambiarían de identidad y re-dispararían la

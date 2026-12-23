@@ -295,52 +295,48 @@ ASIAN_MIN_KEEP  = 3     // se conservan al menos los 3 más conocidos
 ## 5. Filas personalizadas (recomendaciones)
 
 Pipeline en [`backend/src/dashboard/recommendations.js`](../../backend/src/dashboard/recommendations.js)
-+ utilidades puras en [`score.js`](../../backend/src/dashboard/score.js) y
+(caché), `personalCandidates.js` (cálculo) y utilidades puras en `taste.js`, [`score.js`](../../backend/src/dashboard/score.js) y
 [`library.js`](../../backend/src/dashboard/library.js).
 
-### 5.1 De biblioteca a "seeds"
+### 5.1 De la actividad al perfil de gustos
 
-`buildSeeds(lib)` convierte la biblioteca en semillas ponderadas (peso sumado si
-un título aparece en varias fuentes), descarta las de peso 0, ordena por peso y
-corta a 25. **Las valoraciones altas son la señal principal** y pesan por encima
-de favoritos, historial y pendientes:
+`buildSignals(lib)` ([`taste.js`](../../backend/src/dashboard/taste.js)) da **una
+señal por título**, a favor o en contra, con todo el historial agrupado por título:
 
-| Señal                                | Peso | `strongPositive` |
-| ------------------------------------ | ---- | ---------------- |
-| Valoración ≥ 9 (señal principal)     | 10   | sí               |
-| Valoración = 8 (señal positiva)      | 7    | sí               |
-| Favorito                             | 6    | sí               |
-| Valoración = 7 (señal secundaria)    | 4    | no               |
-| Historial (cada id+tipo distinto)    | 2    | no               |
-| Pendiente (watchlist)                | 1    | no               |
-| Valoración < 7                       | 0    | (no genera seed) |
+- **La nota manda** y es relativa a la media de cada usuario. De 1 a 5 siempre
+  resta, aunque el título sea favorito o esté pendiente.
+- **Favorito** pesa mucho, pero menos si el usuario marca así casi todo lo que ve.
+- **Pendiente** (0,3) y **visto sin nota** (0,2) cuentan poco.
+- **Descartado** (`recommendation_dismissals`) resta.
+- Lo que gustó pesa más si es reciente; lo que no gustó no caduca.
 
-`strongPositive` = el usuario realmente disfrutó el título (rating ≥ 8 o
-favorito). **Solo estas semillas habilitan filas "Porque viste…"** — un visionado
-casual o un pendiente nunca crean esas filas.
+`buildTasteProfile` cruza esas señales (hasta 160 títulos del tipo y 40 del otro)
+con los rasgos de cada título: géneros, temas, personas, idioma y década.
+[`titleTraits.js`](../../backend/src/dashboard/titleTraits.js) los pide a TMDb y
+los guarda 90 días en `tmdb_cache` (`title:traits:v1:`).
 
-### 5.2 De seeds a candidatos puntuados
+### 5.2 Del perfil a candidatos puntuados
 
-1. Para cada seed (filtradas al `mediaType` de la tanda, top 20), se piden a TMDB
-   `…/recommendations` y `…/similar`.
-2. `aggregateCandidates` acumula puntuación por candidato:
-   `score += seed.weight · sourceWeight · positionDecay`
-   donde `sourceWeight` = 1.0 (recommendations) / 0.6 (similar) y
-   `positionDecay = 1/(1+index·0.15)`. La razón `because` solo se adjunta si la
-   seed es `strongPositive` (los candidatos puntúan igual, pero solo los de
-   semillas que gustaron pueden formar "Porque viste…").
-3. **No se excluye la biblioteca entera.** Los títulos ya vistos **se conservan**
-   como candidatos: el límite de vistos se aplica por fila en el ensamblaje
-   (§7.2). Solo se evita que una semilla se recomiende a sí misma.
-4. **Sin infantil/reality:** `excludeKidsReality` (el cap asiático NO se aplica
-   aquí, se respeta el gusto del usuario).
-5. **Filtro de votos** de recomendaciones: `REC_MIN_VOTES = { movie: 150, tv: 60 }`.
-6. **Relleno por afinidad de género:** se cuentan los géneros más frecuentes del
-   top 30, se hace discover de los 2 géneros top con
-   `GENRE_FILL_VOTES = { movie: 1000, tv: 300 }` (en TV con `without_genres`),
-   se filtra con `excludeKidsReality` (evitando semillas) y se fusiona con
-   `mergeGenreFill` (peso 0.5, `reason: 'based_on_genres'`).
-7. Se cortan a 80 y se guardan en `user_recommendations`.
+[`personalCandidates.js`](../../backend/src/dashboard/personalCandidates.js):
+
+1. Pide `recommendations` y `similar` de los 80 títulos con mejor señal, y los
+   suma con `aggregateCandidates`.
+2. Añade búsquedas por personas (solo cine: TMDb no lo admite en series), temas y
+   géneros favoritos.
+3. Quita infantil, reality, los propios títulos de partida, lo valorado de 1 a 5 y
+   lo descartado. Lo ya visto se conserva: cada fila limita cuántos admite (§7.2).
+4. Puntúa con parecido, encaje con el perfil (`tasteMatch`), nota pública y votos.
+   `diversify` evita encadenar títulos casi iguales.
+5. Guarda hasta 240 directos y 80 de relleno por género en `user_recommendations`.
+
+Si la biblioteca cambia o la lista caduca, se sirve la anterior, sin lo rechazado
+desde entonces, y se recalcula detrás. Solo espera quien aún no tiene lista. Al
+cambiar el perfil o la puntuación hay que subir `RECS_ALGO_VERSION` (`library.js`).
+
+**Ficha.** «Recomendaciones» conserva sus títulos y `POST /v1/dashboard/title-order`
+([`titleOrder.js`](../../backend/src/dashboard/titleOrder.js)) los reordena para
+quien tiene sesión. Con menos de 10 títulos de referencia, sin sesión o si tarda más
+de 2,5 s (`usePersonalOrder`), queda el orden público.
 
 ### 5.3 De recomendaciones a filas
 
@@ -353,6 +349,7 @@ se repita el mismo set entre Inicio/Películas/Series) y un **límite de vistos*
 | Fila                | Pool | `seenRatioLimit` | Notas                                            |
 | ------------------- | ---- | ---------------- | ------------------------------------------------ |
 | **Para ti**         | 40   | 0.30             | En Inicio intercala pelis y series (mezcla real) |
+| **Nombres que te gustan** | 30 | 0.15       | Directores, creadores o actores afines, solo si ≥ 12 |
 | **Porque viste {X}**| 30   | 0.15             | Máx 2 grupos, solo seeds `strongPositive`, ≥ 15  |
 | **Más para ti**     | 40   | 0.30             | `based_on_genres`, solo si ≥ 15                   |
 
@@ -583,7 +580,11 @@ sirven por [`src/app/api/dashboard/sections/[section]/route.js`](../../src/app/a
 | `dashboard/tmdb.js`           | Cliente TMDB + `toCard` + géneros (sin "Familia")          |
 | `dashboard/filters.js`        | Reglas de contenido: excluir infantil/reality + acotar asiático |
 | `dashboard/pools.js`          | Definición/recálculo de pools genéricos + filtros de votos + caché `dashboard_pools` |
-| `dashboard/library.js`        | `loadLibrary`, `buildSeeds`, `libraryBasisHash`            |
+| `dashboard/library.js`        | `loadLibrary`, `libraryBasisHash`                          |
+| `dashboard/taste.js`          | Señales, perfil de gustos, encaje y variedad               |
+| `dashboard/titleTraits.js`    | Rasgos de cada título (TMDb + `tmdb_cache`)                |
+| `dashboard/personalCandidates.js` | Candidatos y puntuación personal                       |
+| `dashboard/titleOrder.js`     | Orden personal de «Recomendaciones» en la ficha            |
 | `dashboard/score.js`          | `aggregateCandidates`, `excludeSeen`, `mergeGenreFill`     |
 | `dashboard/recommendations.js`| Pipeline de recomendación + caché `user_recommendations`   |
 | `dashboard/surfaces.js`       | `SURFACES` (filas por superficie) + `personalizedRowDefs`  |
