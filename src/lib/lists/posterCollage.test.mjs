@@ -104,7 +104,12 @@ test('con dos y tres títulos la portada va en franjas que enseñan casi toda la
         // Con `fit` la rejilla acaba en la última franja, con el mismo alto.
         const fit = getPosterCollagePlacement(count, { strips: true, fit: true })
         assert.equal(fit.rows, cells.reduce((sum, { rowSpan }) => sum + rowSpan, 0))
-        assert.equal(getStripCoverRatio(count) / fit.rows, 1.5 / rows)
+        // En escritorio la caja recorta un poco cada imagen, nunca más de un 12 %.
+        const boxRatio = getStripCoverRatio(count)
+        assert.ok(boxRatio <= 1.5)
+        const strip = (count / boxRatio) / (16 / 9)
+        const shown = Math.min(strip, 1 / strip)
+        assert.ok(shown >= 0.88 && shown <= 0.9, `${count} títulos: ${shown}`)
 
         // El fondo móvil sigue justo debajo de la última franja.
         const background = getBackgroundCollagePlacement(count, rows * 2, { strips: true })
@@ -159,6 +164,9 @@ test('the list detail header waits for preloaded textless cover artwork instead 
     assert.match(source, /posterItems\.slice\(0, LIST_ART_SOURCE_ITEMS\)/)
     assert.match(source, /useCoverArtImages\(artItems\)/)
     assert.doesNotMatch(source, /fallbackImage/)
+    // En franjas, la portada se ensancha en vez de perder alto.
+    assert.match(source, /'--cover-widen': 1\.5 \/ \(coverRatio \?\? 1\.5\)/)
+    assert.match(source, /lg:max-w-\[calc\(320px\*var\(--cover-widen\)\)\]/)
 })
 
 test('el fondo móvil repite las celdas de la portada y sigue debajo sin huecos', () => {

@@ -1095,14 +1095,22 @@ export default function UnifiedListDetailsLayout({
 
                     {/* Columna de la portada: 320 px en póster, 600 px en
                         backdrop (los anchos de la ficha), con su transición.
+                        Una portada en franjas menos alta que 2:3 se ensancha
+                        (`--cover-widen`) hasta medir de alto lo mismo que
+                        las demás.
                         En móvil inmersivo la portada es la fija del fondo. */}
                     <div
                         className={`relative z-10 mx-auto w-full max-w-[280px] flex-shrink-0 flex-col gap-5 lg:mx-0 ${
                             mobileHero ? 'hidden sm:flex' : 'flex'
                         } ${
-                            isBackdropCover ? 'sm:max-w-full lg:max-w-[600px]' : 'lg:max-w-[320px]'
+                            isBackdropCover
+                                ? 'sm:max-w-full lg:max-w-[600px]'
+                                : 'sm:max-w-[calc(280px*var(--cover-widen))] lg:max-w-[calc(320px*var(--cover-widen))]'
                         }`}
-                        style={animateCover ? { transition: 'max-width 500ms cubic-bezier(0.25, 1, 0.5, 1)' } : undefined}
+                        style={{
+                            '--cover-widen': 1.5 / (coverRatio ?? 1.5),
+                            ...(animateCover ? { transition: 'max-width 500ms cubic-bezier(0.25, 1, 0.5, 1)' } : {}),
+                        }}
                     >
                         <CoverShape
                             backdrop={isBackdropCover}

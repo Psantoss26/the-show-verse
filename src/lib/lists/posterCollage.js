@@ -238,10 +238,16 @@ export function getPosterCollagePlacement(tileCount, { strips = false, fit = fal
     return { cols, rows, cells }
 }
 
-/** Alto de una portada en franjas respecto a su ancho (2:3 = 1,5). */
+/**
+ * Parte del ancho de cada imagen que enseña la caja de dos franjas en
+ * escritorio: con 1 salen enteras, pero la tarjeta queda demasiado ancha.
+ */
+const STRIP_COVER_SHOWN = 8 / 9
+
+/** Alto de una portada en franjas respecto a su ancho (2:3 = 1,5, el máximo). */
 export function getStripCoverRatio(tileCount) {
     const { frame, span } = STRIP_ROWS[tileCount]
-    return (1.5 * span * tileCount) / frame
+    return Math.min(1.5, (1.5 * span * tileCount) / frame / STRIP_COVER_SHOWN)
 }
 
 /**
