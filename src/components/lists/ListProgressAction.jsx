@@ -15,12 +15,13 @@ import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { ListDetailsActionButton } from "@/components/lists/ListDetailsActionRow";
 import { TitleProgressSheetHost } from "@/components/details/sectionSheet/TitleProgressSheet";
+import { useReportListActionPending } from "@/components/lists/listActionsReady";
 import { useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import { computeListProgress, normalizeProgressItem, progressItemKey } from "@/lib/lists/listProgress";
 import { formatProgressPercent } from "@/lib/progress/titleProgress";
 
 export default function ListProgressAction({ items, complete = true, loadAllItems = null, noun = "lista" }) {
-  const { authenticated = false } = useAuth();
+  const { authenticated = false, hydrated = true } = useAuth();
   const [open, setOpen] = useState(false);
   const loaded = useMemo(() => (Array.isArray(items) ? items : []), [items]);
   const missing = !complete;
@@ -65,6 +66,8 @@ export default function ListProgressAction({ items, complete = true, loadAllItem
     stateItems.every((item) => states[progressItemKey({ id: item.tmdbId, media_type: item.mediaType })]);
   const waitingAll = missing && Boolean(loadAllItems) && !allItems && !fullLoadFailed;
   const loading = authenticated && stateItems.length > 0 && (!statesReady || waitingAll);
+  // La fila de botones entra con el % ya puesto (y con la sesión resuelta).
+  useReportListActionPending(loading || !hydrated);
   const badge = authenticated && !loading && progress.watched > 0 ? formatProgressPercent(progress) : null;
 
   const label = !authenticated

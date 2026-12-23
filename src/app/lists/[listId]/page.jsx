@@ -632,6 +632,11 @@ export default function ListDetailsPage() {
             descriptionPending={loading}
             sourceLabel="Lista de usuario"
             posterItems={items}
+            // Con la vista provisional los títulos aún no han llegado: portada
+            // en carga, no la de una lista vacía. Y los botones de gestión
+            // dependen de la sesión y de los permisos del servidor.
+            itemsPending={loading && items.length === 0}
+            actionsPending={loading || !hydrated}
             backdropImage={backdropPath ? `https://image.tmdb.org/t/p/original${backdropPath}` : null}
             scoreboardStats={[
                 { icon: ListVideo, label: 'ELEMENTOS', value: items.length || Number(data?.item_count) || 0, tooltip: 'Títulos de la lista' },

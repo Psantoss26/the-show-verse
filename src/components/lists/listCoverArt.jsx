@@ -86,6 +86,13 @@ function settledCover(key, targets) {
     }
 }
 
+// TOPE DE ESPERA de la portada: una sola imagen lenta la dejaba en hueco
+// durante segundos. Pasado el tope sale con las que haya si son al menos la
+// mitad; con menos sigue esperando (nunca sale vacía por ir lenta la red). Lo
+// que llegue después no cambia las celdas. Las de dos y tres títulos esperan
+// siempre: con una imagen menos cambiarían de forma.
+const COVER_ART_WAIT_CAP_MS = 2500
+
 /**
  * Arte de la portada de una lista: `images`, los pósters de sus títulos, y
  * `strips`, sus imágenes horizontales si la portada va en franjas (si no, []).
@@ -112,29 +119,44 @@ export function useCoverArtImages(items) {
         }
 
         setState({ key: targetKey, pending: true, images: [], strips: [] })
+        let settled = false
+        let expired = false
+        const settle = (images, strips = []) => {
+            if (cancelled || settled) return
+            settled = true
+            setState({ key: targetKey, pending: false, images, strips })
+        }
+        const loadedImages = targets.map(() => null)
+        const settlePartial = () => {
+            const images = loadedImages.filter(Boolean)
+            if (expired && images.length * 2 >= targets.length) settle(images)
+        }
+        const timer = isStripCoverCount(targets.length)
+            ? null
+            : window.setTimeout(() => {
+                expired = true
+                settlePartial()
+            }, COVER_ART_WAIT_CAP_MS)
         void Promise.all(
             targets.map(async (target, index) => {
                 const posterPath = await resolveCoverArt(
                     target,
                     index === 0 ? 'high' : 'normal',
                 )
-                return preloadPoster(posterUrl(posterPath))
+                loadedImages[index] = await preloadPoster(posterUrl(posterPath))
+                settlePartial()
+                return loadedImages[index]
             }),
         ).then(async (images) => {
-            if (cancelled) return
+            if (cancelled || settled) return
             const { strips } = settledCover(targetKey, targets)
             const loaded = await Promise.all(strips.map(preloadPoster))
-            if (cancelled) return
-            setState({
-                key: targetKey,
-                pending: false,
-                images: images.filter(Boolean),
-                strips: loaded.every(Boolean) ? strips : [],
-            })
+            settle(images.filter(Boolean), loaded.every(Boolean) ? strips : [])
         })
 
         return () => {
             cancelled = true
+            window.clearTimeout(timer)
         }
     }, [targetKey])
 

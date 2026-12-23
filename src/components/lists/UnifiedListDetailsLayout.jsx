@@ -36,6 +36,7 @@ import {
     resolveCoverArt,
     useCoverArtImages,
 } from '@/components/lists/listCoverArt'
+import { ListActionsPendingContext, useListActionsReady } from '@/components/lists/listActionsReady'
 import {
     MOBILE_ACTIONS_ENTRY_ANIMATION,
     MOBILE_POSTER_OVERSCAN,
@@ -656,6 +657,8 @@ function StatusStripCollage({ tiles, strips }) {
  *   texto: ver `resolveCoverArt`)
  * - itemsPending?: boolean (aún no han llegado los títulos: portada pendiente,
  *   no vacía)
+ * - actionsPending?: boolean (aún no se sabe qué botones lleva la fila: en móvil
+ *   espera, con tope, para que entren todos a la vez)
  * - heroBackground?: { desktop?: string, mobile?: string } (fondo estilo
  *   DetailsClient: backdrop en escritorio, póster en móvil; sustituye al
  *   `backdropImage` tenue)
@@ -680,6 +683,7 @@ export default function UnifiedListDetailsLayout({
     coverBackdropPending = false,
     posterPending = false,
     itemsPending = false,
+    actionsPending = false,
     backdropImage,
     heroBackground,
     sourceLabel = 'Lista',
@@ -765,6 +769,10 @@ export default function UnifiedListDetailsLayout({
     const mobileCoverReady = mobileCoverFirstSrc
         ? mobileCoverLoad.ready || mobileCoverFailed
         : !posterPending && !coverArtPending
+    const { ready: mobileActionsReady, report: reportActionPending } = useListActionsReady({
+        pending: actionsPending,
+        coverReady: mobileCoverReady,
+    })
     // Al volver atrás todo se pinta tal cual, sin entrada.
     const animateMobileEntry = !isBackNav
 
@@ -1182,7 +1190,8 @@ export default function UnifiedListDetailsLayout({
                         {/* MÓVIL: fila de acciones como la de la ficha, pegada
                             a la portada (`-top-2`) y con su entrada (la fila
                             sube y los botones caen en cascada) cuando la
-                            portada está lista; hasta entonces, invisible pero
+                            portada está lista y se sabe qué botones lleva
+                            (listActionsReady: entran todos a la vez); hasta entonces, invisible pero
                             ocupando su sitio. */}
                         {heroActions ? (
                             <div className={`relative mb-6 px-1 ${mobileHero ? 'max-sm:-top-2 max-sm:mb-4' : ''}`}>
@@ -1191,12 +1200,14 @@ export default function UnifiedListDetailsLayout({
                                     className={
                                         !mobileHero || !animateMobileEntry
                                             ? ''
-                                            : mobileCoverReady
+                                            : mobileActionsReady
                                                 ? MOBILE_ACTIONS_ENTRY_ANIMATION
                                                 : 'max-sm:invisible'
                                     }
                                 >
-                                    {heroActions}
+                                    <ListActionsPendingContext.Provider value={reportActionPending}>
+                                        {heroActions}
+                                    </ListActionsPendingContext.Provider>
                                 </div>
                             </div>
                         ) : null}
@@ -1235,7 +1246,7 @@ export default function UnifiedListDetailsLayout({
                                             ? `${MOBILE_REVEAL_BASE} ${animateMobileEntry ? MOBILE_SCOREBOARD_REVEAL_ANIMATION : ''}`
                                             : !animateMobileEntry
                                             ? ''
-                                            : mobileCoverReady
+                                            : mobileActionsReady
                                                 ? MOBILE_SCOREBOARD_ENTRY_ANIMATION
                                                 : 'max-sm:invisible'
                                     }`

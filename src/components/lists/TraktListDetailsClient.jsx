@@ -160,8 +160,8 @@ export default function TraktListDetailsClient({ username, listId }) {
     // pinta primero sale de la caché de la ficha o del índice de /lists (el
     // índice ni siquiera lo trae), y el botón solo leía su estado al montarse:
     // al volver o recargar, el corazón salía vacío aunque el me gusta estuviera
-    // guardado. Como en la ficha de colección, el botón espera a la respuesta y
-    // se monta de nuevo con ella.
+    // guardado. Como en la ficha de colección, el botón espera a la respuesta;
+    // sigue sus props, así que no hay que montarlo de nuevo.
     const [likeReady, setLikeReady] = useState(false)
 
     // `listId` ahora es el uuid interno de community_lists (lo llevan las
@@ -454,6 +454,7 @@ export default function TraktListDetailsClient({ username, listId }) {
             sourceLabel="Lista de la comunidad"
             posterItems={items}
             itemsPending={itemsPending}
+            actionsPending={!likeReady}
             backdropImage={tmdbImg(firstBackdrop, 'original')}
             scoreboardStats={[
                 { icon: ListVideo, label: 'ELEMENTOS', value: listItemCount, tooltip: 'Títulos de la lista' },
@@ -473,8 +474,6 @@ export default function TraktListDetailsClient({ username, listId }) {
                     share={share}
                     favoriteAction={list?.id ? (
                     <ListLikeButton
-                        // Se monta de nuevo con el estado del servidor al llegar.
-                        key={likeReady ? 'ready' : 'pending'}
                         listId={list.id}
                         likes={Number(list?.likes || 0)}
                         liked={Boolean(list?.liked)}

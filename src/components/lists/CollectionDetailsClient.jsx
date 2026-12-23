@@ -439,7 +439,8 @@ export default function CollectionDetailsClient({ collectionId }) {
                 src: `https://image.tmdb.org/t/p/w1280${coverBackdropPath}`,
                 lowSrc: `https://image.tmdb.org/t/p/w780${coverBackdropPath}`,
             } : null}
-            coverBackdropPending={!gallery.done && !customCoverBackdrop}
+            coverBackdropPending={(communityPending || !gallery.done) && !customCoverBackdrop}
+            actionsPending={state.loading || !like.ready}
             heroBackground={{
                 desktop: backgroundBackdrop ? `https://image.tmdb.org/t/p/original${backgroundBackdrop}` : null,
                 mobile: backgroundPoster ? `https://image.tmdb.org/t/p/w780${backgroundPoster}` : null,
@@ -458,8 +459,6 @@ export default function CollectionDetailsClient({ collectionId }) {
             showTopBar={false}
             heroActions={<ListDetailsActionRow onEdit={() => setEditing(true)} editLabel="Editar colección" externalHref={tmdbUrl} externalLabel="Ver colección en TMDb" favoriteAction={(
                 <ListLikeButton
-                    // Se monta de nuevo con el estado del servidor al llegar.
-                    key={like.ready ? 'ready' : 'pending'}
                     endpoint={`/api/community/collections/${encodeURIComponent(collectionId)}/like`}
                     likes={like.likes}
                     liked={like.liked}

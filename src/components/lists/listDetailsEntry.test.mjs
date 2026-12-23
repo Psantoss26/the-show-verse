@@ -59,3 +59,43 @@ test("el recuadro de la descripción sale también sin texto", async () => {
     assert.match(client, /descriptionPending=/, path);
   }
 });
+
+// Con la vista provisional los títulos aún no han llegado: si la página no lo
+// dice, la portada sale como la de una lista vacía y luego cambia.
+test("las listas avisan de que sus títulos aún no han llegado", async () => {
+  for (const path of ["./TraktListDetailsClient.jsx", "../../app/lists/[listId]/page.jsx"]) {
+    const client = await readFile(new URL(path, import.meta.url), "utf8");
+    assert.match(client, /itemsPending=\{/, path);
+  }
+  const collection = await readFile(new URL("./CollectionDetailsClient.jsx", import.meta.url), "utf8");
+  assert.match(collection, /coverBackdropPending=\{\(communityPending \|\| !gallery\.done\)/);
+});
+
+// Los botones entran todos a la vez, como en la ficha: la fila espera (con
+// tope) a que se sepa cuáles lleva, y ninguno se vuelve a montar después.
+test("la fila de botones entra entera, con tope de espera", async () => {
+  const layout = await readFile(layoutUrl, "utf8");
+  assert.match(layout, /mobileActionsReady\s*\? MOBILE_ACTIONS_ENTRY_ANIMATION/);
+  assert.match(layout, /mobileActionsReady\s*\? MOBILE_SCOREBOARD_ENTRY_ANIMATION/);
+
+  const ready = await readFile(new URL("./listActionsReady.js", import.meta.url), "utf8");
+  assert.match(ready, /setTimeout\(\(\) => setReady\(true\), LIST_ACTIONS_WAIT_CAP_MS\)/);
+  const progress = await readFile(new URL("./ListProgressAction.jsx", import.meta.url), "utf8");
+  assert.match(progress, /useReportListActionPending\(/);
+
+  for (const path of [
+    "./TraktListDetailsClient.jsx",
+    "./CollectionDetailsClient.jsx",
+    "../../app/lists/[listId]/page.jsx",
+  ]) {
+    const client = await readFile(new URL(path, import.meta.url), "utf8");
+    assert.match(client, /actionsPending=\{/, path);
+    assert.doesNotMatch(client, /key=\{[\w.]*[rR]eady \? 'ready' : 'pending'\}/, path);
+  }
+});
+
+test("una imagen lenta no deja la portada en hueco sin límite", async () => {
+  const art = await readFile(new URL("./listCoverArt.jsx", import.meta.url), "utf8");
+  assert.match(art, /COVER_ART_WAIT_CAP_MS\)/);
+  assert.match(art, /expired && images\.length \* 2 >= targets\.length/);
+});
