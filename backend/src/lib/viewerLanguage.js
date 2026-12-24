@@ -6,6 +6,16 @@ const supported = (value) => {
   return ['es', 'en'].includes(language) ? language : null;
 };
 
+/** Idioma de la web elegido en Ajustes ('es' | 'en'), para lo que sale sin petición suya (push). */
+export async function viewerLanguage(db, userId) {
+  const [row] = await db
+    .select({ language: userPreferences.language })
+    .from(userPreferences)
+    .where(eq(userPreferences.userId, userId))
+    .limit(1);
+  return supported(row?.language) || 'es';
+}
+
 // Idioma de portadas de quien mira ('es' | 'en'), con el mismo criterio que la
 // web (contentLanguage.js). null sin sesión: el orden de siempre.
 export async function viewerArtLanguage(db, userId) {

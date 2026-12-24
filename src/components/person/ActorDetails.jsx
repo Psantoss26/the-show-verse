@@ -106,6 +106,9 @@ import {
   useTouchRowScrollImmediate,
 } from "@/lib/ui/rowSwiperTouch";
 import { syncRowEdgeFade } from "@/lib/ui/rowEdgeFade";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 /* --- CONFIG & UTILS --- */
 // Cabecera móvil (ver el ajuste en ActorDetails): hueco del pie de los
@@ -199,6 +202,7 @@ function PopularityTrendIcon({ delta, className = "size-5 sm:size-[22px]" }) {
 }
 
 function ActorPopularity({ value, personId }) {
+  const { t } = useLanguage();
   const [snapshot, setSnapshot] = useState(null);
   const [rankingUnavailable, setRankingUnavailable] = useState(false);
   const [delta, setDelta] = useState(null);
@@ -230,18 +234,18 @@ function ActorPopularity({ value, personId }) {
   const rank = snapshot?.ranks?.[personId];
   const hasScore = typeof value === "number" && Number.isFinite(value) && value >= 0;
   const formattedScore = hasScore
-    ? new Intl.NumberFormat("es-ES", { maximumFractionDigits: 2 }).format(value)
+    ? new Intl.NumberFormat(activeLocale(), { maximumFractionDigits: 2 }).format(value)
     : null;
 
   const inTop500 = typeof rank === "number" && rank > 0 && rank <= 500;
 
   const tooltipText = inTop500
-    ? `Puesto N.º ${rank} en los 500 más populares de TMDb${formattedScore ? ` (${formattedScore} puntos)` : ""}`
+    ? t("Puesto N.º {rank} en los 500 más populares de TMDb{value}", { rank, value: formattedScore ? t(" ({n} puntos)", { n: formattedScore }) : "" })
     : rankingUnavailable
-      ? "Ranking de popularidad temporalmente no disponible"
+      ? t("Ranking de popularidad temporalmente no disponible")
       : snapshot
-        ? `Fuera de los 500 más populares de TMDb${formattedScore ? ` (${formattedScore} puntos)` : ""}`
-        : "Consultando ranking de popularidad TMDb…";
+        ? t("Fuera de los 500 más populares de TMDb{value}", { value: formattedScore ? t(" ({n} puntos)", { n: formattedScore }) : "" })
+        : t("Consultando ranking de popularidad TMDb…");
 
   return (
     <div data-phone-scaled className="shrink-0 pb-1 sm:pb-1.5 leading-none">
@@ -250,7 +254,7 @@ function ActorPopularity({ value, personId }) {
         className="flex items-center gap-2 select-none"
         title={tooltipText}
       >
-        <dt className="sr-only">Popularidad en TMDb</dt>
+        <dt className="sr-only">{t("Popularidad en TMDb")}</dt>
 
         <dd className="flex items-center gap-2">
           {!snapshot && !rankingUnavailable ? (
@@ -286,12 +290,12 @@ function ActorPopularity({ value, personId }) {
             <div className="flex items-center gap-2">
               <PopularityTrendIcon delta={0} className="size-5 sm:size-[22px] text-zinc-500" />
               <span className="text-sm sm:text-base font-bold text-zinc-300 tracking-tight leading-none">
-                Top 500+
+                {t("Top 500+")}
               </span>
             </div>
           )}
 
-          <span className="sr-only">{tooltipText}{delta !== null ? ` · ${delta > 0 ? "Sube" : delta < 0 ? "Baja" : "Sin cambios:"} ${Math.abs(delta)} puestos respecto a la última consulta guardada en este navegador.` : ""}</span>
+          <span className="sr-only">{tooltipText}{delta !== null ? (" " + t("· {value} {value2} puestos respecto a la última consulta guardada en este navegador.", { value: delta > 0 ? t("Sube") : delta < 0 ? t("Baja") : t("Sin cambios:"), value2: Math.abs(delta) })) : ""}</span>
         </dd>
       </dl>
     </div>
@@ -321,9 +325,9 @@ const safeText = (v, fallback = "—") =>
   v == null || v === "" ? fallback : String(v);
 
 function awardResultLabel(result) {
-  if (result === "winner") return "Ganador";
-  if (result === "nominee") return "Nominado";
-  return "Reconocimiento";
+  if (result === "winner") return tr("Ganador");
+  if (result === "nominee") return tr("Nominado");
+  return tr("Reconocimiento");
 }
 
 function awardResultClass(result) {
@@ -444,33 +448,34 @@ function getAwardInitials(name) {
     .map((word) => word[0])
     .join("")
     .toUpperCase();
-  return initials || "PREMIO";
+  return initials || tr("PREMIO");
 }
 
 function formatAwardGroupName(name) {
   const raw = cleanAwardTitle(name);
-  if (!raw) return "Premio";
+  if (!raw) return tr("Premio");
 
   const n = raw.toLowerCase();
   if (/academy awards?|oscars?|óscars?|oscar|óscar/.test(n))
-    return "Premios Oscar";
-  if (/golden\s+globes?|globos?\s+de\s+oro/.test(n)) return "Globos de Oro";
-  if (/bafta/.test(n)) return "Premios BAFTA";
-  if (/emmy/.test(n)) return "Premios Emmy";
+    return tr("Premios Oscar");
+  if (/golden\s+globes?|globos?\s+de\s+oro/.test(n)) return tr("Globos de Oro");
+  if (/bafta/.test(n)) return tr("Premios BAFTA");
+  if (/emmy/.test(n)) return tr("Premios Emmy");
   if (/screen\s+actors\s+guild|sag/.test(n)) {
-    return "Premios del Sindicato de Actores";
+    return tr("Premios del Sindicato de Actores");
   }
-  if (/actor awards?/.test(n)) return "Premios de Interpretación";
+  if (/actor awards?/.test(n)) return tr("Premios de Interpretación");
   if (/writers?\s+guild|wga/.test(n)) {
-    return "Premios del Sindicato de Guionistas";
+    return tr("Premios del Sindicato de Guionistas");
   }
   if (/directors?\s+guild|dga/.test(n)) {
-    return "Premios del Sindicato de Directores";
+    return tr("Premios del Sindicato de Directores");
   }
-  if (/cannes/.test(n)) return "Festival de Cannes";
-  if (/venice/.test(n)) return "Festival de Venecia";
-  if (/berlin/.test(n)) return "Festival de Berlín";
+  if (/cannes/.test(n)) return tr("Festival de Cannes");
+  if (/venice/.test(n)) return tr("Festival de Venecia");
+  if (/berlin/.test(n)) return tr("Festival de Berlín");
 
+  if (!activeLocale().startsWith("es")) return raw;
   return raw
     .replace(/\bAwards?\b/g, "Premios")
     .replace(/\bAward\b/g, "Premio")
@@ -485,7 +490,7 @@ function getAwardVisual(name) {
 
   if (/\bacademy\b|oscar|óscar/.test(n)) {
     return {
-      label: "OSCAR",
+      label: tr("OSCAR"),
       background:
         "radial-gradient(circle at 50% 18%, rgba(255,231,138,0.36), transparent 30%), linear-gradient(145deg, #3d2a08 0%, #090807 48%, #000 100%)",
       accent: "text-yellow-200",
@@ -494,7 +499,7 @@ function getAwardVisual(name) {
 
   if (/golden\s+globes?|globos?\s+de\s+oro/.test(n)) {
     return {
-      label: "GLOBOS",
+      label: tr("GLOBOS"),
       background:
         "radial-gradient(circle at 50% 26%, rgba(252,211,77,0.34), transparent 32%), linear-gradient(145deg, #2c1d08 0%, #071716 52%, #010101 100%)",
       accent: "text-amber-200",
@@ -503,7 +508,7 @@ function getAwardVisual(name) {
 
   if (/actor|screen\s+actors|sag/.test(n)) {
     return {
-      label: "ACTORES",
+      label: tr("ACTORES"),
       background:
         "radial-gradient(circle at 50% 18%, rgba(125,211,252,0.24), transparent 34%), linear-gradient(145deg, #071b2b 0%, #060b12 52%, #000 100%)",
       accent: "text-sky-200",
@@ -512,7 +517,7 @@ function getAwardVisual(name) {
 
   if (/writers?|screenplay|wga|guild|guion/.test(n)) {
     return {
-      label: "GUION",
+      label: tr("GUION"),
       background:
         "radial-gradient(circle at 50% 18%, rgba(216,180,254,0.22), transparent 34%), linear-gradient(145deg, #241035 0%, #100817 52%, #000 100%)",
       accent: "text-violet-200",
@@ -521,7 +526,7 @@ function getAwardVisual(name) {
 
   if (/bafta/.test(n)) {
     return {
-      label: "BAFTA",
+      label: tr("BAFTA"),
       background:
         "radial-gradient(circle at 50% 22%, rgba(251,191,36,0.28), transparent 33%), linear-gradient(145deg, #301f0c 0%, #16100c 42%, #000 100%)",
       accent: "text-orange-200",
@@ -618,7 +623,7 @@ const formatHumanDate = (iso) => {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
-  return d.toLocaleDateString("es-ES", {
+  return d.toLocaleDateString(activeLocale(), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -651,7 +656,7 @@ function fetchWikidataClaims(wikidataId) {
       .then(async (response) => {
         const json = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error("No se pudieron cargar los datos de Wikidata");
+          throw new Error(tr("No se pudieron cargar los datos de Wikidata"));
         }
         return json?.entities?.[wikidataId]?.claims || {};
       })
@@ -838,9 +843,10 @@ function SelectInput({
   onChange,
   options,
   icon: Icon,
-  placeholder = "Seleccionar",
+  placeholder = tr("Seleccionar"),
   className = "",
 }) {
+  useLanguage();
   return (
     <div className={`relative group ${className}`}>
       <div className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none group-focus-within:text-emerald-400 transition-colors">
@@ -947,6 +953,7 @@ function CreditsMediaSection({
   onOpen,
   renderCard,
 }) {
+  const { t } = useLanguage();
   const defaults = useMemo(
     () => defaultCreditFiltersFor(person, credits),
     [person, credits],
@@ -982,7 +989,7 @@ function CreditsMediaSection({
         type="text"
         value={filters.q}
         onChange={(e) => setFilter("q")(e.target.value)}
-        placeholder="Buscar por título o rol..."
+        placeholder={t("Buscar por título o rol...")}
         className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
       />
       {filters.q && (
@@ -990,7 +997,7 @@ function CreditsMediaSection({
           type="button"
           onClick={() => setFilter("q")("")}
           className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-white/10 rounded-md transition-colors"
-          aria-label="Limpiar búsqueda"
+          aria-label={t("Limpiar búsqueda")}
         >
           <X className="w-3.5 h-3.5 text-zinc-400 hover:text-white" />
         </button>
@@ -1010,14 +1017,14 @@ function CreditsMediaSection({
         title={title}
         icon={icon}
         onOpen={onOpen}
-        subtitle={`${items.length} de ${totalCount} ${countLabel}`}
+        subtitle={t("{n} de {total}", { n: items.length, total: `${totalCount} ${countLabel}` })}
         right={
           <button
             type="button"
             onClick={() => setFiltersOpen((open) => !open)}
             aria-expanded={filtersOpen}
-            aria-label={`Filtros y ajustes de ${title.toLowerCase()}`}
-            title="Filtros y ajustes"
+            aria-label={t("Filtros y ajustes de {value}", { value: title.toLowerCase() })}
+            title={t("Filtros y ajustes")}
             className={`${FILTER_TOGGLE_BASE} ${
               filtersOpen
                 ? "text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.3)]"
@@ -1041,7 +1048,7 @@ function CreditsMediaSection({
         <MobileOptionsSheet
           open={filtersOpen}
           onClose={() => setFiltersOpen(false)}
-          title={`Filtros de ${title.toLowerCase()}`}
+          title={t("Filtros de {value}", { value: title.toLowerCase() })}
           accent="emerald"
         >
           {searchField("relative w-full")}
@@ -1052,20 +1059,20 @@ function CreditsMediaSection({
             setSort={setFilter("sort")}
           />
           <YearFilterDropdown
-            label="Desde"
+            label={t("Desde")}
             value={filters.yearFrom}
             setValue={setFilter("yearFrom")}
             options={yearOptions}
           />
           <YearFilterDropdown
-            label="Hasta"
+            label={t("Hasta")}
             value={filters.yearTo}
             setValue={setFilter("yearTo")}
             options={yearOptions}
           />
-          <SheetOptionGroup label="Acciones" layout="stack">
+          <SheetOptionGroup label={t("Acciones")} layout="stack">
             <SheetAction icon={RotateCcw} disabled={!filtersChanged} onClick={resetFilters}>
-              Limpiar filtros
+              {t("Limpiar filtros")}
             </SheetAction>
           </SheetOptionGroup>
         </MobileOptionsSheet>
@@ -1086,14 +1093,14 @@ function CreditsMediaSection({
               />
               <YearFilterDropdown
                 className="lg:w-[150px] lg:shrink-0"
-                label="Desde"
+                label={t("Desde")}
                 value={filters.yearFrom}
                 setValue={setFilter("yearFrom")}
                 options={yearOptions}
               />
               <YearFilterDropdown
                 className="lg:w-[150px] lg:shrink-0"
-                label="Hasta"
+                label={t("Hasta")}
                 value={filters.yearTo}
                 setValue={setFilter("yearTo")}
                 options={yearOptions}
@@ -1105,7 +1112,7 @@ function CreditsMediaSection({
               disabled={!filtersChanged}
               className="h-11 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm font-semibold text-zinc-200 shadow-lg backdrop-blur-lg transition hover:from-white/15 hover:to-white/10 hover:text-white disabled:opacity-40 lg:shrink-0"
             >
-              Limpiar filtros
+              {t("Limpiar filtros")}
             </button>
           </div>
         </MobileFiltersPanel>
@@ -1121,14 +1128,14 @@ function CreditsMediaSection({
         <div className="py-16 text-center border border-dashed border-white/10 rounded-[2rem] bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
           {icon ? createElement(icon, { className: "w-12 h-12 text-zinc-600 mx-auto mb-3" }) : null}
           <p className="text-zinc-400">
-            No se encontraron créditos con estos filtros.
+            {t("No se encontraron créditos con estos filtros.")}
           </p>
           <button
             type="button"
             onClick={resetFilters}
             className="mt-4 text-sm text-emerald-400 hover:underline"
           >
-            Limpiar filtros
+            {t("Limpiar filtros")}
           </button>
         </div>
       )}
@@ -1138,6 +1145,7 @@ function CreditsMediaSection({
 }
 
 function ActorRowCarousel({ children, variant = "poster" }) {
+  const { t } = useLanguage();
   const swiperRef = useRef(null);
   const fadeRef = useRef(null);
   const [isHoveredRow, setIsHoveredRow] = useState(false);
@@ -1322,7 +1330,7 @@ function ActorRowCarousel({ children, variant = "poster" }) {
               type="button"
               onClick={handlePrevClick}
               className="absolute inset-y-0 -left-8 z-30 hidden w-7 items-center justify-center text-white/75 transition-colors hover:text-white pointer-events-auto sm:flex xl:-left-10"
-              aria-label="Anterior"
+              aria-label={t("Anterior")}
             >
               <motion.span
                 className="relative text-4xl font-semibold drop-shadow-[0_0_12px_rgba(0,0,0,0.95)]"
@@ -1343,7 +1351,7 @@ function ActorRowCarousel({ children, variant = "poster" }) {
               type="button"
               onClick={handleNextClick}
               className="absolute inset-y-0 -right-8 z-30 hidden w-7 items-center justify-center text-white/75 transition-colors hover:text-white pointer-events-auto sm:flex xl:-right-10"
-              aria-label="Siguiente"
+              aria-label={t("Siguiente")}
             >
               <motion.span
                 className="relative text-4xl font-semibold drop-shadow-[0_0_12px_rgba(0,0,0,0.95)]"
@@ -1370,7 +1378,8 @@ function PosterCard({
   accountStates,
   onPrefetchHover,
 }) {
-  const title = item?.title || item?.name || "Sin título";
+  const { t } = useLanguage();
+  const title = item?.title || item?.name || t("Sin título");
   const mediaType =
     item?.media_type === "tv" || item?.kind === "tv" ? "tv" : "movie";
   // Criterio de las páginas de usuario: propia, más votada o escalera de
@@ -1458,6 +1467,7 @@ function PosterCard({
 }
 
 function AwardCard({ item }) {
+  useLanguage();
   const awardTitle = cleanAwardTitle(item?.award);
   const visual = getAwardVisual(awardTitle);
   const groupLabel = formatAwardGroupName(awardTitle);
@@ -1802,6 +1812,7 @@ export default function ActorDetails({
   initialWatchedCredits = [],
   collagePosters = null,
 }) {
+  const { t } = useLanguage();
   const personId = actorDetails?.id;
   const contentTopRef = useRef(null);
   const initialExternalIds = actorDetails?.external_ids || null;
@@ -2086,10 +2097,10 @@ export default function ActorDetails({
       .then((items) => setAwards(items))
       .catch((err) => {
         console.warn("No se pudieron cargar los premios de Wikidata:", err);
-        setAwardsErr("No se pudieron cargar los premios.");
+        setAwardsErr(tr("No se pudieron cargar los premios."));
       })
       .finally(() => setLoadingAwards(false));
-  }, []);
+  }, [t]);
 
   const loadAll = useCallback(async () => {
     if (!TMDB_API_KEY || !personId) return;
@@ -2099,7 +2110,7 @@ export default function ActorDetails({
     setAwards([]);
     setTmdbKnownFor([]);
     const qs = `api_key=${encodeURIComponent(TMDB_API_KEY)}`;
-    const lang = `&language=es-ES`;
+    const lang = `&language=${readClientLanguage().tmdb}`;
 
     const endpoints = {
       external: `${TMDB_BASE}/person/${personId}/external_ids?${qs}`,
@@ -2209,7 +2220,7 @@ export default function ActorDetails({
       signal: controller.signal,
     })
       .then((res) => {
-        if (!res.ok) throw new Error("No se pudieron actualizar los títulos vistos");
+        if (!res.ok) throw new Error(tr("No se pudieron actualizar los títulos vistos"));
         return res.json();
       })
       .then((payload) => {
@@ -2248,7 +2259,7 @@ export default function ActorDetails({
             media_type,
             year: yearFromDate(date),
             date,
-            subtitle: c.character ? `como ${c.character}` : c.job ? c.job : "",
+            subtitle: c.character ? tr("como {value}", { value: c.character }) : c.job ? c.job : "",
           };
         });
     }
@@ -2262,10 +2273,10 @@ export default function ActorDetails({
         media_type: "movie",
         year: yearFromDate(m.release_date),
         date: m.release_date,
-        subtitle: m.character ? `como ${m.character}` : "",
+        subtitle: m.character ? tr("como {value}", { value: m.character }) : "",
       }))
       .filter((x) => x.id);
-  }, [combinedCredits, actorMovies]);
+  }, [combinedCredits, actorMovies, t]);
 
   // Créditos de cada tipo, sin filtrar: cada sección (Películas, Series)
   // aplica los suyos (CreditsMediaSection).
@@ -2378,7 +2389,7 @@ export default function ActorDetails({
       socials.homepage
         ? {
             id: "web",
-            label: "Web oficial",
+            label: t("Web oficial"),
             icon: "/logo-Web.png",
             href: socials.homepage,
           }
@@ -2397,7 +2408,7 @@ export default function ActorDetails({
       socials.instagram
         ? {
             id: "instagram",
-            label: "Instagram",
+            label: t("Instagram"),
             icon: "/instagram.png",
             href: socials.instagram,
             iconSize: { width: 24, height: 24 },
@@ -2419,7 +2430,7 @@ export default function ActorDetails({
       socials.facebook
         ? {
             id: "facebook",
-            label: "Facebook",
+            label: t("Facebook"),
             icon: "/facebook.png",
             href: socials.facebook,
             iconSize: { width: 24, height: 24 },
@@ -2458,26 +2469,26 @@ export default function ActorDetails({
       seen.add(link.href);
       return true;
     });
-  }, [socials]);
+  }, [socials, t]);
 
   const age = calcAge(actorDetails?.birthday, actorDetails?.deathday);
   const formattedActorHeight = actorHeight
-    ? `${actorHeight.toLocaleString("es-ES", { maximumFractionDigits: 2 })} m`
+    ? `${actorHeight.toLocaleString(activeLocale(), { maximumFractionDigits: 2 })} m`
     : null;
   // «Conocido/a por» y «Crédito más popular»: desde `sm` van en Detalles y en
   // Popular; en teléfono no hay pestaña Popular, así que el crédito pasa a
   // Detalles y «Conocido/a por» a Perfil.
   const knownForDepartmentCard = {
-    label: "Conocido/a por",
+    label: t("Conocido/a por"),
     value: actorDetails?.known_for_department || "—",
     icon: Briefcase,
   };
   const mostPopularCreditCard = {
-    label: "Crédito más popular",
+    label: t("Crédito más popular"),
     icon: Star,
     value: mostPopularCredit
       ? `${mostPopularCredit.title || mostPopularCredit.name}${mostPopularCredit.year ? ` · ${mostPopularCredit.year}` : ""}`
-      : "Sin créditos disponibles.",
+      : t("Sin créditos disponibles."),
   };
   // TELÉFONO: nacimiento, fallecimiento, altura y lugar (con banderas) no van
   // en la cabecera sino como primera pestaña del menú Perfil · Detalles ·
@@ -2485,22 +2496,22 @@ export default function ActorDetails({
   const actorProfileTab = isPhone
     ? {
         id: "profile",
-        label: "Perfil",
+        label: t("Perfil"),
         cards: [
           {
-            label: "Nacimiento",
+            label: t("Nacimiento"),
             icon: Cake,
             value: actorDetails?.birthday ? (
               <span>
                 {formatHumanDate(actorDetails.birthday)}
                 {age ? (
-                  <span className="ml-1.5 text-emerald-400">({age} años)</span>
+                  <span className="ml-1.5 text-emerald-400">{t("({age} años)", { age })}</span>
                 ) : null}
               </span>
             ) : null,
           },
           {
-            label: "Fallecimiento",
+            label: t("Fallecimiento"),
             icon: Skull,
             value: actorDetails?.deathday ? (
               <span className="text-red-400">
@@ -2509,12 +2520,12 @@ export default function ActorDetails({
             ) : null,
           },
           {
-            label: "Altura",
+            label: t("Altura"),
             icon: Ruler,
             value: formattedActorHeight,
           },
           {
-            label: "Lugar de nacimiento",
+            label: t("Lugar de nacimiento"),
             icon: MapPin,
             value: actorDetails?.place_of_birth ? (
               <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -2523,7 +2534,7 @@ export default function ActorDetails({
                   <span
                     key={countryCode}
                     role="img"
-                    aria-label={`Bandera de nacionalidad ${countryCode}`}
+                    aria-label={t("Bandera de nacionalidad {countryCode}", { countryCode })}
                     className="text-base leading-none"
                   >
                     {countryFlagEmoji(countryCode)}
@@ -2652,34 +2663,34 @@ export default function ActorDetails({
   const actorShare = useMemo(() => {
     const facts = [
       stats.movies > 0
-        ? { icon: "film", label: "Películas", value: String(stats.movies) }
+        ? { icon: "film", label: t("Películas"), value: String(stats.movies) }
         : null,
       stats.tv > 0
-        ? { icon: "tv", label: "Series", value: String(stats.tv) }
+        ? { icon: "tv", label: t("Series"), value: String(stats.tv) }
         : null,
       careerYears && careerYears !== "—"
-        ? { icon: "calendar", label: "Trayectoria", value: careerYears }
+        ? { icon: "calendar", label: t("Trayectoria"), value: careerYears }
         : null,
       actorDetails?.birthday
         ? {
             icon: "calendar",
-            label: actorDetails?.deathday ? "Nacimiento" : "Edad",
+            label: actorDetails?.deathday ? t("Nacimiento") : t("Edad"),
             value: actorDetails?.deathday
               ? formatHumanDate(actorDetails.birthday)
-              : `${age} años`,
+              : t("{age} años", { age }),
           }
         : null,
       awardStats.wins > 0
-        ? { icon: "trophy", label: "Premios", value: String(awardStats.wins) }
+        ? { icon: "trophy", label: t("Premios"), value: String(awardStats.wins) }
         : null,
       awardStats.nominations > 0
-        ? { icon: "star", label: "Nominaciones", value: String(awardStats.nominations) }
+        ? { icon: "star", label: t("Nominaciones"), value: String(awardStats.nominations) }
         : null,
       watchedCredits.length > 0
-        ? { icon: "eye", label: "Vistos", value: String(watchedCredits.length) }
+        ? { icon: "eye", label: t("Vistos"), value: String(watchedCredits.length) }
         : null,
       actorDetails?.place_of_birth
-        ? { icon: "users", label: "Lugar de nacimiento", value: actorDetails.place_of_birth, wide: true }
+        ? { icon: "users", label: t("Lugar de nacimiento"), value: actorDetails.place_of_birth, wide: true }
         : null,
     ].filter(Boolean);
     return buildActorShare({
@@ -2702,7 +2713,7 @@ export default function ActorDetails({
     popularItems,
     stats.movies,
     stats.tv,
-    watchedCredits.length,
+    watchedCredits.length, t,
   ]);
   const {
     handleShare: handleShareActor,
@@ -2712,7 +2723,7 @@ export default function ActorDetails({
     warmProps: actorShareWarmProps,
   } = useShareAction({
     title: actorShare.title,
-    text: `Descubre la ficha de ${actorDetails?.name || "esta persona"} en The Show Verse.`,
+    text: t("Descubre la ficha de {value} en The Show Verse.", { value: actorDetails?.name || t("esta persona") }),
     card: actorShare.card,
     story: actorShare.story,
     kind: "list",
@@ -2831,7 +2842,7 @@ export default function ActorDetails({
   const sectionSheetStore = useMemo(() => createValueStore(null), []);
   const sectionSheetOpener = useCallback(
     (id) => () => openActorSectionSheet(sectionSheetStore, id),
-    [sectionSheetStore],
+    [sectionSheetStore, t],
   );
   const sectionSheetData = useMemo(
     () => ({
@@ -2874,45 +2885,45 @@ export default function ActorDetails({
   const sectionItems = useMemo(() => {
     const items = [];
     if (popularItems.length > 0)
-      items.push({ id: "popular", label: "Destacados", icon: Star });
+      items.push({ id: "popular", label: t("Destacados"), icon: Star });
     if (watchedCredits.length > 0)
       items.push({
         id: "watched",
-        label: "Vistos",
+        label: t("Vistos"),
         icon: CheckCircle2,
         count: watchedCredits.length,
       });
     if (movieCreditsAll.length > 0)
       items.push({
         id: "movies",
-        label: "Películas",
+        label: t("Películas"),
         icon: Film,
         count: movieCreditsAll.length,
       });
     if (seriesCreditsAll.length > 0)
       items.push({
         id: "series",
-        label: "Series",
+        label: t("Series"),
         icon: TvIcon,
         count: seriesCreditsAll.length,
       });
     items.push({
       id: "awards",
-      label: "Premios",
+      label: t("Premios"),
       icon: Trophy,
       count: awardStats.total,
     });
     if (photosCount > 0)
       items.push({
         id: "photos",
-        label: "Fotos",
+        label: t("Fotos"),
         icon: Images,
         count: photosCount,
       });
     if (taggedCount > 0)
       items.push({
         id: "tagged",
-        label: "En medios",
+        label: t("En medios"),
         icon: Tags,
         count: taggedCount,
       });
@@ -2924,7 +2935,7 @@ export default function ActorDetails({
     seriesCreditsAll.length,
     awardStats.total,
     photosCount,
-    taggedCount,
+    taggedCount, t,
   ]);
 
   // El navbar superior se hace compacto en móvil: el menú tiene que pegarse a
@@ -3067,7 +3078,7 @@ export default function ActorDetails({
             collage={(
               <div
                 role="img"
-                aria-label={`Sin foto de ${actorDetails?.name || "esta persona"}`}
+                aria-label={t("Sin foto de {value}", { value: actorDetails?.name || t("esta persona") })}
                 className="flex h-full w-full items-center justify-center text-zinc-700"
               >
                 <User className="h-20 w-20" />
@@ -3160,7 +3171,7 @@ export default function ActorDetails({
                         className="actor-profile-image w-full h-full object-cover"
                       />
                     ) : (
-                      <div role="img" aria-label={`Sin foto de ${actorDetails?.name || "esta persona"}`} className="w-full h-full flex items-center justify-center text-zinc-600">
+                      <div role="img" aria-label={t("Sin foto de {value}", { value: actorDetails?.name || t("esta persona") })} className="w-full h-full flex items-center justify-center text-zinc-600">
                         <User className="w-16 h-16" />
                       </div>
                     )}
@@ -3210,9 +3221,7 @@ export default function ActorDetails({
                       <Cake className="w-4 h-4 text-zinc-300 shrink-0" />
                       <span>{formatHumanDate(actorDetails.birthday)}</span>
                       {age && (
-                        <span className="text-emerald-400 font-semibold">
-                          ({age} años)
-                        </span>
+                        <span className="text-emerald-400 font-semibold">{t("({age} años)", { age })}</span>
                       )}
                     </span>
                   )}
@@ -3246,7 +3255,7 @@ export default function ActorDetails({
                             <span
                               key={countryCode}
                               role="img"
-                              aria-label={`Bandera de nacionalidad ${countryCode}`}
+                              aria-label={t("Bandera de nacionalidad {countryCode}", { countryCode })}
                               className="text-base leading-none"
                             >
                               {countryFlagEmoji(countryCode)}
@@ -3290,7 +3299,7 @@ export default function ActorDetails({
                       canLike={authenticated && actorLike.ready}
                       onChange={actorLike.update}
                       groupId="actor-details-actions"
-                      confirmSubject="esta persona"
+                      confirmSubject={t("esta persona")}
                       confirmTitle={actorDetails?.name || ""}
                       liquidGlass
                     />
@@ -3312,10 +3321,10 @@ export default function ActorDetails({
                       groupId="actor-details-actions"
                       title={
                         !canTrackProgress
-                          ? "Inicia sesión para ver tu progreso"
+                          ? t("Inicia sesión para ver tu progreso")
                           : progressBadge
-                            ? `Tu progreso: ${progressBadge} de su filmografía`
-                            : "Tu progreso en su filmografía"
+                            ? t("Tu progreso: {progressBadge} de su filmografía", { progressBadge })
+                            : t("Tu progreso en su filmografía")
                       }
                       aria-haspopup="dialog"
                     >
@@ -3332,7 +3341,7 @@ export default function ActorDetails({
                       aria-haspopup="dialog"
                       activeColor="blue"
                       groupId="actor-details-actions"
-                      title={actorLinkCopied ? "Enlace copiado" : "Compartir ficha"}
+                      title={actorLinkCopied ? t("Enlace copiado") : t("Compartir ficha")}
                     >
                       {actorLinkCopied ? (
                         <Check aria-hidden="true" />
@@ -3345,7 +3354,7 @@ export default function ActorDetails({
                       onClick={() => setExternalLinksOpen(true)}
                       activeColor="purple"
                       groupId="actor-details-actions"
-                      title="Enlaces externos"
+                      title={t("Enlaces externos")}
                       aria-haspopup="dialog"
                       aria-expanded={externalLinksOpen}
                     >
@@ -3358,7 +3367,7 @@ export default function ActorDetails({
                       onClick={sectionSheetOpener("filmography")}
                       activeColor="emerald"
                       groupId="actor-details-actions"
-                      title="Ver filmografía"
+                      title={t("Ver filmografía")}
                       aria-haspopup="dialog"
                     >
                       <Film aria-hidden="true" />
@@ -3393,10 +3402,10 @@ export default function ActorDetails({
                 key={personId}
                 layoutId={`actor-info-tabs-${personId}`}
                 leadingTab={actorProfileTab}
-                productionTabLabel="Popular"
+                productionTabLabel={t("Popular")}
                 // En teléfono no hay pestaña Popular: su tarjeta va en Detalles.
                 showProductionTab={!isPhone}
-                synopsisTabLabel="Biografía"
+                synopsisTabLabel={t("Biografía")}
                 // En teléfono la biografía es una pestaña más (Perfil · Detalles ·
                 // Biografía); desde `sm`, debajo de las pestañas.
                 synopsisBelowTabs={!isPhone}
@@ -3411,23 +3420,23 @@ export default function ActorDetails({
                 detailCards={[
                   isPhone ? mostPopularCreditCard : knownForDepartmentCard,
                   {
-                    label: "Créditos",
+                    label: t("Créditos"),
                     value: (
-                      <span title={`${stats.movies} películas · ${stats.tv} series`}>
+                      <span title={t("{movies} películas · {tv} series", { movies: stats.movies, tv: stats.tv })}>
                         {stats.total}
                       </span>
                     ),
                     icon: Film,
                   },
                   {
-                    label: "Trayectoria",
+                    label: t("Trayectoria"),
                     value: careerYears || "—",
                     icon: Calendar,
                   },
                   {
-                    label: "Premios",
-                    value: loadingAwards ? "Cargando…" : (
-                      <span title={`${awardStats.wins} ganados · ${awardStats.nominations} nominaciones`}>
+                    label: t("Premios"),
+                    value: loadingAwards ? t("Cargando…") : (
+                      <span title={t("{wins} ganados · {nominations} nominaciones", { wins: awardStats.wins, nominations: awardStats.nominations })}>
                         {awardStats.total || "—"}
                       </span>
                     ),
@@ -3435,7 +3444,7 @@ export default function ActorDetails({
                   },
                 ]}
                 productionCards={[mostPopularCreditCard]}
-                overview={bio || "Sin biografía disponible."}
+                overview={bio || t("Sin biografía disponible.")}
               />
             </div>
 
@@ -3480,7 +3489,7 @@ export default function ActorDetails({
                   <section className="mb-16 group/section">
                     <SectionTitle
                       accent="emerald"
-                      title="Conocido por"
+                      title={t("Conocido por")}
                       icon={Star}
                       onOpen={sectionSheetOpener("popular")}
                     />
@@ -3507,8 +3516,8 @@ export default function ActorDetails({
                     <SectionTitle
                       accent="emerald"
                       onOpen={sectionSheetOpener("watched")}
-                      title="Títulos vistos"
-                      subtitle={`${watchedCredits.length} títulos vistos de ${safeText(actorDetails?.name)}`}
+                      title={t("Títulos vistos")}
+                      subtitle={t("{n} títulos vistos de {value}", { n: watchedCredits.length, value: safeText(actorDetails?.name) })}
                       icon={CheckCircle2}
                     />
                     <ActorRowCarousel>
@@ -3534,11 +3543,11 @@ export default function ActorDetails({
                 <AnimatedSection delay={0.04}>
                   <CreditsMediaSection
                     key={`movies-${personId}`}
-                    title="Películas"
+                    title={t("Películas")}
                     icon={Film}
                     credits={movieCredits}
                     totalCount={movieCreditsAll.length}
-                    countLabel="películas"
+                    countLabel={t("películas")}
                     person={actorDetails}
                     onOpen={sectionSheetOpener("movies")}
                     renderCard={renderCreditCard}
@@ -3552,7 +3561,7 @@ export default function ActorDetails({
                 <AnimatedSection delay={0.04}>
                   <CreditsMediaSection
                     key={`series-${personId}`}
-                    title="Series"
+                    title={t("Series")}
                     icon={TvIcon}
                     credits={seriesCredits}
                     totalCount={seriesCreditsAll.length}
@@ -3571,13 +3580,13 @@ export default function ActorDetails({
                   <SectionTitle
                     accent="emerald"
                     onOpen={sectionSheetOpener("awards")}
-                    title="Premios"
+                    title={t("Premios")}
                     subtitle={
                       loadingAwards
-                        ? "Cargando reconocimientos..."
+                        ? t("Cargando reconocimientos...")
                         : awardStats.total > 0
-                          ? `${awardStats.wins} ganados · ${awardStats.nominations} nominaciones`
-                          : "Reconocimientos públicos disponibles"
+                          ? t("{wins} ganados · {nominations} nominaciones", { wins: awardStats.wins, nominations: awardStats.nominations })
+                          : t("Reconocimientos públicos disponibles")
                     }
                     icon={Trophy}
                   />
@@ -3601,11 +3610,11 @@ export default function ActorDetails({
                     <div className="rounded-[2rem] border border-dashed border-white/10 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg px-6 py-12 text-center">
                       <Trophy className="mx-auto mb-3 h-12 w-12 text-zinc-600" />
                       <p className="font-semibold text-zinc-300">
-                        No hay premios públicos disponibles para esta persona.
+                        {t("No hay premios públicos disponibles para esta persona.")}
                       </p>
                       <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-500">
                         {awardsErr ||
-                          "Cuando TMDb incluye un identificador de Wikidata, se muestran aquí premios y nominaciones registrados públicamente."}
+                          t("Cuando TMDb incluye un identificador de Wikidata, se muestran aquí premios y nominaciones registrados públicamente.")}
                       </p>
                     </div>
                   )}
@@ -3620,8 +3629,8 @@ export default function ActorDetails({
                     <SectionTitle
                       accent="emerald"
                       onOpen={sectionSheetOpener("photos")}
-                      title="Fotos"
-                      subtitle={`${photos.length} imágenes`}
+                      title={t("Fotos")}
+                      subtitle={t("{n} imágenes", { n: photos.length })}
                       icon={Images}
                     />
                     <ActorRowCarousel>
@@ -3641,8 +3650,8 @@ export default function ActorDetails({
                     <SectionTitle
                       accent="emerald"
                       onOpen={sectionSheetOpener("tagged")}
-                      title="Apariciones en medios"
-                      subtitle="Imágenes donde aparece etiquetado/a"
+                      title={t("Apariciones en medios")}
+                      subtitle={t("Imágenes donde aparece etiquetado/a")}
                       icon={Tags}
                     />
                     <TaggedMediaRow images={taggedImages.results} />

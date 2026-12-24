@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/lib/language/LanguageProvider";
+
 // Progreso de un cálculo por lotes: anillo que se llena y «hechos/total».
 // Es el mismo indicador del botón de calcular una media en la cabecera de las
 // agrupaciones (GroupScoreStats) y el del menú «Agrupar» de Favoritos y
@@ -49,13 +51,14 @@ export default function GroupingProgress({
   textClassName = "text-xs text-zinc-300",
   ringClassName = "h-4 w-4",
 }) {
+  const { t } = useLanguage();
   if (!progress || !(progress.total > 0)) return null;
   const done = Math.min(progress.done, progress.total);
   return (
     <span
       role="status"
-      aria-label={`${label}: ${done} de ${progress.total}`}
-      title={`${label}: ${done} de ${progress.total}`}
+      aria-label={t("{label}: {done} de {total}", { label, done, total: progress.total })}
+      title={t("{label}: {done} de {total}", { label, done, total: progress.total })}
       className={`inline-flex shrink-0 items-center gap-1.5 ${className}`}
     >
       <span aria-hidden="true" className={`font-bold leading-none tabular-nums ${textClassName}`}>

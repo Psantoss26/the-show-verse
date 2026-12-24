@@ -2,12 +2,15 @@
 
 import { useEffect } from "react";
 import { pageTitleRegistry } from "@/lib/navigation/documentTitle";
+import { languagePending } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import { formatPageTitle } from "@/lib/pageTitle";
 
 // Título de la pestaña mientras el componente esté montado y visible. Usar
 // SIEMPRE esto en vez de `document.title = …`: ver lib/navigation/documentTitle.js.
 // `title` sin el sufijo del sitio (se añade aquí, igual que la plantilla de la
 // metadata del layout raíz). Vacío = no registra nada (manda el de Next).
+// Mientras bajan los textos en inglés tampoco: `title` aún vendría en español.
 
 let headObserver = null;
 
@@ -21,8 +24,9 @@ function watchHead() {
 }
 
 export function usePageTitle(title) {
+  const pending = languagePending(useLanguage());
   const clean = String(title ?? "").trim();
-  const fullTitle = clean ? formatPageTitle(clean) : "";
+  const fullTitle = clean && !pending ? formatPageTitle(clean) : "";
 
   useEffect(() => {
     if (!fullTitle) return undefined;

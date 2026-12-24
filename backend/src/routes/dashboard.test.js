@@ -244,3 +244,41 @@ test('POST /title-order: solo con sesión y con claves válidas', async (t) => {
   assert.equal((await post({ type: 'movie', keys: ['person:1'] }, { 'x-test-user': 'u1' })).statusCode, 400);
   assert.equal((await post({ type: 'movie', keys: Array(61).fill('movie:1') }, { 'x-test-user': 'u1' })).statusCode, 400);
 });
+
+test('?language=en: títulos en inglés, y lo que no llega a tiempo queda en español', async (t) => {
+  const app = Fastify();
+  app.decorateRequest('user', null);
+  app.addHook('preHandler', async (req) => { if (req.headers['x-test-user']) req.user = { id: req.headers['x-test-user'] }; });
+  const asked = [];
+  await app.register(dashboardRoutes, { prefix: '/dashboard', titleNamesTimeoutMs: 20, sources: {
+    loadLibrary: async () => ({ ...emptyLibrary, favorites: [card(900, 'movie')] }),
+    getUserRecommendations: async (_, mt) => Array.from({ length: 160 }, (_, i) => card(i + 1, mt, { score: 100 - i / 2,
+      reasons: [{ type: 'because', seedTmdbId: 900, seedMediaType: 'movie', seedTitle: 'Gustada', strength: 10 }] })),
+    getPool: async (key, mt) => Array.from({ length: 145 }, (_, i) => card(stableHash(key) % 100000 + 1000 + i, mt)),
+    // Resuelve uno y no termina nunca: el motor no puede quedarse esperando.
+    resolveTitleNames: (keys, resolved) => {
+      asked.push(keys);
+      for (const key of keys) if (key !== keys.at(-1)) resolved.set(key, { en: `EN ${key}`, es: 'x', original: 'x' });
+      return new Promise(() => {});
+    },
+  } });
+  t.after(() => app.close());
+  const get = async (url) => (await app.inject({ url, headers: { 'x-test-user': 'u1' } })).json();
+
+  const spanish = await get('/dashboard/home');
+  assert.equal(asked.length, 0);
+  assert.ok(spanish.rows.every((row) => row.items.every((c) => c.title.startsWith('Title '))));
+
+  const english = await get('/dashboard/home?language=en');
+  assert.equal(asked.length, 1);
+  assert.equal(new Set(asked[0]).size, asked[0].length);
+  for (const row of english.rows) {
+    for (const c of row.items) {
+      const key = `${c.mediaType}:${c.tmdbId}`;
+      assert.equal(c.title, key === asked[0].at(-1) ? `Title ${c.tmdbId}` : `EN ${key}`);
+    }
+  }
+  assert.ok(english.rows.some((row) => row.title === 'Porque te gustó EN movie:900'));
+  // Los pools son compartidos: traducir no puede tocarlos.
+  assert.deepEqual((await get('/dashboard/home')).rows.map((r) => r.title), spanish.rows.map((r) => r.title));
+});

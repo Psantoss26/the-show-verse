@@ -73,6 +73,9 @@ import {
   Wallet,
 } from "lucide-react";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 /* =========================
    Helpers & Hooks
@@ -80,7 +83,6 @@ import MenuCheckMark from "@/components/ui/MenuCheckMark";
 const TMDB = "https://api.themoviedb.org/3";
 const IMG = "https://image.tmdb.org/t/p";
 const REGION = "ES";
-const LANG = "es-ES";
 
 // LocalStorage keys para persistencia entre sesiones
 const STORAGE_KEYS = {
@@ -265,7 +267,7 @@ async function tmdbFetch(path, params = {}, signal) {
 
   const usp = new URLSearchParams({
     api_key: apiKey,
-    language: LANG,
+    language: readClientLanguage().tmdb,
     ...Object.fromEntries(
       Object.entries(params).filter(
         ([, v]) => v !== undefined && v !== null && v !== "",
@@ -286,7 +288,7 @@ async function tmdbFetch(path, params = {}, signal) {
 //    `cardBackdrop`) y, sin ella, la más votada por todos;
 // 2) si no, la escalera de idioma (inglés → español → original → sin idioma)
 //    del lote de arte (/api/tmdb/artwork), con el mismo selector de backdrop;
-// 3) sin ninguna, la del motor (llega en es-ES).
+// 3) sin ninguna, la del motor (llega en el idioma elegido).
 // Mientras el voto o el lote están en camino no se pinta la del motor: se veía
 // un instante y se cambiaba por la buena.
 function DiscoverCardImage({ item, type, mode, title }) {
@@ -614,6 +616,7 @@ function DualRange({
   label,
   format = (v) => v,
 }) {
+  const { t } = useLanguage();
   const [a, setA] = useState(valueMin);
   const [b, setB] = useState(valueMax);
 
@@ -659,7 +662,7 @@ function DualRange({
             max={max}
             step={step}
             value={value}
-            aria-label={`${label} ${index === 0 ? "mínimo" : "máximo"}`}
+            aria-label={`${label} ${index === 0 ? t("mínimo") : t("máximo")}`}
             onChange={(e) => {
               const v = Number(e.target.value);
               setValue(v);
@@ -720,55 +723,55 @@ const SHEET_INPUT =
   "w-full h-10 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 shadow-lg text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-orange-500/50 [color-scheme:dark]";
 
 const SORT_OPTIONS = [
-  { id: "pop_desc", label: "Popularidad ↓", short: "Popular" },
-  { id: "pop_asc", label: "Popularidad ↑", short: "Menos popular" },
-  { id: "rating_desc", label: "Mejor valoradas", short: "Mejor" },
-  { id: "rating_asc", label: "Peor valoradas", short: "Peor" },
-  { id: "date_desc", label: "Más recientes", short: "Reciente" },
-  { id: "date_asc", label: "Más antiguas", short: "Antigua" },
+  { id: "pop_desc", get label() { return tr("Popularidad ↓"); }, get short() { return tr("Popular"); } },
+  { id: "pop_asc", get label() { return tr("Popularidad ↑"); }, get short() { return tr("Menos popular"); } },
+  { id: "rating_desc", get label() { return tr("Mejor valoradas"); }, get short() { return tr("Mejor"); } },
+  { id: "rating_asc", get label() { return tr("Peor valoradas"); }, get short() { return tr("Peor"); } },
+  { id: "date_desc", get label() { return tr("Más recientes"); }, get short() { return tr("Reciente"); } },
+  { id: "date_asc", get label() { return tr("Más antiguas"); }, get short() { return tr("Antigua"); } },
 ];
 
 const CONTENT_OPTIONS = [
-  { id: "movie", label: "Películas" },
-  { id: "tv", label: "Series" },
-  { id: "all", label: "Todo" },
+  { id: "movie", get label() { return tr("Películas"); } },
+  { id: "tv", get label() { return tr("Series"); } },
+  { id: "all", get label() { return tr("Todo"); } },
 ];
 
 const MONETIZATION_OPTIONS = [
-  { id: "flatrate", label: "Suscripción" },
-  { id: "free", label: "Gratis" },
-  { id: "ads", label: "Con anuncios" },
-  { id: "rent", label: "Alquiler" },
-  { id: "buy", label: "Compra" },
+  { id: "flatrate", get label() { return tr("Suscripción"); } },
+  { id: "free", get label() { return tr("Gratis"); } },
+  { id: "ads", get label() { return tr("Con anuncios"); } },
+  { id: "rent", get label() { return tr("Alquiler"); } },
+  { id: "buy", get label() { return tr("Compra"); } },
 ];
 
 const LANGUAGE_OPTIONS = [
-  { id: "", label: "Cualquiera" },
-  { id: "en", label: "Inglés" },
+  { id: "", get label() { return tr("Cualquiera"); } },
+  { id: "en", get label() { return tr("Inglés"); } },
   { id: "es", label: "Español" },
-  { id: "fr", label: "Francés" },
-  { id: "it", label: "Italiano" },
-  { id: "de", label: "Alemán" },
-  { id: "ja", label: "Japonés" },
-  { id: "ko", label: "Coreano" },
-  { id: "zh", label: "Chino" },
-  { id: "pt", label: "Portugués" },
-  { id: "hi", label: "Hindi" },
-  { id: "da", label: "Danés" },
-  { id: "sv", label: "Sueco" },
-  { id: "no", label: "Noruego" },
+  { id: "fr", get label() { return tr("Francés"); } },
+  { id: "it", get label() { return tr("Italiano"); } },
+  { id: "de", get label() { return tr("Alemán"); } },
+  { id: "ja", get label() { return tr("Japonés"); } },
+  { id: "ko", get label() { return tr("Coreano"); } },
+  { id: "zh", get label() { return tr("Chino"); } },
+  { id: "pt", get label() { return tr("Portugués"); } },
+  { id: "hi", get label() { return tr("Hindi"); } },
+  { id: "da", get label() { return tr("Danés"); } },
+  { id: "sv", get label() { return tr("Sueco"); } },
+  { id: "no", get label() { return tr("Noruego"); } },
 ];
 
 // Atajos de fechas de estreno: [desde, hasta] en AAAA-MM-DD.
 function getDatePresets() {
   const year = new Date().getFullYear();
   return [
-    { id: "this_year", label: "Este año", from: `${year}-01-01`, to: `${year}-12-31` },
-    { id: "last_5", label: "Últimos 5 años", from: `${year - 4}-01-01`, to: "" },
-    { id: "2010s", label: "Años 2010", from: "2010-01-01", to: "2019-12-31" },
-    { id: "2000s", label: "Años 2000", from: "2000-01-01", to: "2009-12-31" },
-    { id: "90s", label: "Años 90", from: "1990-01-01", to: "1999-12-31" },
-    { id: "classic", label: "Clásicos", from: "", to: "1979-12-31" },
+    { id: "this_year", label: tr("Este año"), from: `${year}-01-01`, to: `${year}-12-31` },
+    { id: "last_5", label: tr("Últimos 5 años"), from: `${year - 4}-01-01`, to: "" },
+    { id: "2010s", label: tr("Años 2010"), from: "2010-01-01", to: "2019-12-31" },
+    { id: "2000s", label: tr("Años 2000"), from: "2000-01-01", to: "2009-12-31" },
+    { id: "90s", label: tr("Años 90"), from: "1990-01-01", to: "1999-12-31" },
+    { id: "classic", label: tr("Clásicos"), from: "", to: "1979-12-31" },
   ];
 }
 
@@ -862,13 +865,14 @@ function DiscoverCard({
   totalItems = 0,
   animateWithin = 24,
 }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const scoreKey = discoverScoreKey(item);
   const [hoverImdbScore, setImdbScore] = useState(null);
   // El filtro de IMDb deja las notas de toda la página en la caché.
   const imdbScore = hoverImdbScore ?? discoverImdbScores.get(scoreKey) ?? null;
   const type = item.media_type === "tv" ? "tv" : "movie";
-  const title = (type === "movie" ? item.title : item.name) || "Sin título";
+  const title = (type === "movie" ? item.title : item.name) || t("Sin título");
   const year = itemYear(item);
   const href = `/details/${type}/${item.id}`;
   const previewClick = usePreviewOpen();
@@ -1026,15 +1030,16 @@ function ProviderIcon({ provider, active, onToggle }) {
 
 // Botón segmentado de la barra (vista): mismo dibujo que Favoritos en naranja.
 function ViewModeSegmented({ value, onChange }) {
+  const { t } = useLanguage();
   const options = [
-    { id: "list", label: "Lista", Icon: List },
-    { id: "compact", label: "Compacta", Icon: Grid2X2 },
-    { id: "grid", label: "Cuadrícula", Icon: LayoutGrid },
+    { id: "list", label: t("Lista"), Icon: List },
+    { id: "compact", label: t("Compacta"), Icon: Grid2X2 },
+    { id: "grid", label: t("Cuadrícula"), Icon: LayoutGrid },
   ];
   return (
     <div
       role="group"
-      aria-label="Vista"
+      aria-label={t("Vista")}
       className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg"
     >
       {options.map(({ id, label, Icon }) => (
@@ -1062,6 +1067,7 @@ function ViewModeSegmented({ value, onChange }) {
    DiscoverClient Main
 ========================= */
 export default function DiscoverClient() {
+  const { t } = useLanguage();
   const { session, account, hydrated } = useAuth();
   const [filtersReady, setFiltersReady] = useState(false);
   const toolbarSearchFitRef = usePageToolbarSearchFit();
@@ -1632,7 +1638,7 @@ export default function DiscoverClient() {
       } catch (e) {
         if (!isAbortError(e) && !ac.signal.aborted) {
           console.error(e);
-          setError(e?.message || "Error cargando.");
+          setError(e?.message || t("Error cargando."));
         }
       } finally {
         if (!ac.signal.aborted) setLoading(false);
@@ -1675,8 +1681,8 @@ export default function DiscoverClient() {
       prev.includes(value) ? prev.filter((x) => x !== value) : [...prev, value],
     );
 
-  const contentNoun = content === "tv" ? "Series" : content === "all" ? "Títulos" : "Películas";
-  const datePresets = useMemo(getDatePresets, []);
+  const contentNoun = content === "tv" ? t("Series") : content === "all" ? t("Títulos") : t("Películas");
+  const datePresets = useMemo(getDatePresets, [t]);
 
   // Filtros avanzados activos, como píldoras que se quitan con un toque (bajo
   // la barra) y para la cifra del botón y de la tarjeta.
@@ -1688,7 +1694,7 @@ export default function DiscoverClient() {
         .map((p) => p.provider_name);
       chips.push({
         key: "providers",
-        label: names.length === 1 ? names[0] : `${selectedProviders.length} plataformas`,
+        label: names.length === 1 ? names[0] : tr("{n} plataformas", { n: selectedProviders.length }),
         clear: () => setSelectedProviders([]),
       });
     }
@@ -1703,7 +1709,7 @@ export default function DiscoverClient() {
     if (seenMode !== "all")
       chips.push({
         key: "seen",
-        label: seenMode === "seen" ? "Vistas" : "Por ver",
+        label: seenMode === "seen" ? t("Vistas") : t("Por ver"),
         clear: () => setSeenMode("all"),
       });
     if (dateFrom || dateTo)
@@ -1712,8 +1718,8 @@ export default function DiscoverClient() {
         label: dateFrom && dateTo
           ? `${formatDateDMY(dateFrom)} – ${formatDateDMY(dateTo)}`
           : dateFrom
-            ? `Desde ${formatDateDMY(dateFrom)}`
-            : `Hasta ${formatDateDMY(dateTo)}`,
+            ? t("Desde {value}", { value: formatDateDMY(dateFrom) })
+            : t("Hasta {value}", { value: formatDateDMY(dateTo) }),
         clear: () => {
           setDateFrom("");
           setDateTo("");
@@ -1725,14 +1731,14 @@ export default function DiscoverClient() {
         .map((g) => g.name);
       chips.push({
         key: "genres",
-        label: names.length ? names.join(" · ") : `${selectedGenres.length} géneros`,
+        label: names.length ? names.join(" · ") : t("{n} géneros", { n: selectedGenres.length }),
         clear: () => setSelectedGenres([]),
       });
     }
     if (selectedCerts.length)
       chips.push({
         key: "certs",
-        label: `Edad: ${selectedCerts.join(" · ")}`,
+        label: t("Edad: {value}", { value: selectedCerts.join(" · ") }),
         clear: () => setSelectedCerts([]),
       });
     if (lang)
@@ -1744,25 +1750,25 @@ export default function DiscoverClient() {
     if (scoreRange[0] > 0 || scoreRange[1] < 10)
       chips.push({
         key: "score",
-        label: `TMDb ${scoreRange[0]}–${scoreRange[1]}`,
+        label: t("TMDb {n}–{n2}", { n: scoreRange[0], n2: scoreRange[1] }),
         clear: () => setScoreRange([0, 10]),
       });
     if (imdbRange[0] > 0 || imdbRange[1] < 10)
       chips.push({
         key: "imdb",
-        label: `IMDb ${imdbRange[0]}–${imdbRange[1]}`,
+        label: t("IMDb {n}–{n2}", { n: imdbRange[0], n2: imdbRange[1] }),
         clear: () => setImdbRange([0, 10]),
       });
     if (minVotes > 0)
       chips.push({
         key: "votes",
-        label: `≥ ${minVotes.toLocaleString("es-ES")} votos`,
+        label: t("≥ {n} votos", { n: minVotes.toLocaleString(activeLocale()) }),
         clear: () => setMinVotes(0),
       });
     if (runtimeRange[0] > 0 || runtimeRange[1] < 360)
       chips.push({
         key: "runtime",
-        label: `${runtimeRange[0]}–${runtimeRange[1]} min`,
+        label: t("{n}–{n2} min", { n: runtimeRange[0], n2: runtimeRange[1] }),
         clear: () => setRuntimeRange([0, 360]),
       });
     if (selectedKeywords.length)
@@ -1789,7 +1795,7 @@ export default function DiscoverClient() {
     minVotes,
     runtimeRange,
     selectedKeywords,
-    keywordNames,
+    keywordNames, t,
   ]);
 
   const averageScore = useMemo(() => {
@@ -1883,9 +1889,9 @@ export default function DiscoverClient() {
   // encontrado cuando ya no quedan páginas.
   const resultsValue =
     totalResults != null
-      ? totalResults.toLocaleString("es-ES")
+      ? totalResults.toLocaleString(activeLocale())
       : searchInFiltered && !hasMore && !loading
-        ? items.length.toLocaleString("es-ES")
+        ? items.length.toLocaleString(activeLocale())
         : "—";
 
   // La barra y las píldoras de filtros entran JUNTAS y ya en su estado final:
@@ -1917,7 +1923,7 @@ export default function DiscoverClient() {
     transition: { duration: 0.4 },
   };
   const sortLabel = SORT_OPTIONS.find((o) => o.id === sortPreset)?.label || SORT_OPTIONS[0].label;
-  const contentLabel = CONTENT_OPTIONS.find((o) => o.id === content)?.label || "Películas";
+  const contentLabel = CONTENT_OPTIONS.find((o) => o.id === content)?.label || t("Películas");
 
   const gridClassName = (() => {
     if (viewMode === "list") return "grid grid-cols-1 xl:grid-cols-2 gap-4";
@@ -1936,7 +1942,7 @@ export default function DiscoverClient() {
   })();
 
   const contentDropdown = (
-    <InlineDropdown label="Tipo" valueLabel={contentLabel} icon={Filter}>
+    <InlineDropdown label={t("Tipo")} valueLabel={contentLabel} icon={Filter}>
       {({ close }) =>
         CONTENT_OPTIONS.map((opt) => (
           <DropdownItem
@@ -1955,7 +1961,7 @@ export default function DiscoverClient() {
   );
 
   const sortDropdown = (
-    <InlineDropdown label="Ordenar" valueLabel={sortLabel} icon={ArrowUpDown}>
+    <InlineDropdown label={t("Ordenar")} valueLabel={sortLabel} icon={ArrowUpDown}>
       {({ close }) =>
         SORT_OPTIONS.map((opt) => (
           <DropdownItem
@@ -1980,14 +1986,14 @@ export default function DiscoverClient() {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder={placeholder}
-        aria-label="Buscar por título"
+        aria-label={t("Buscar por título")}
         className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-orange-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
       />
       {q && (
         <button
           type="button"
           onClick={() => setQ("")}
-          aria-label="Borrar búsqueda"
+          aria-label={t("Borrar búsqueda")}
           className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-white/10 rounded-md transition-colors"
         >
           <X className="w-3.5 h-3.5 text-zinc-400 hover:text-white" />
@@ -2017,10 +2023,10 @@ export default function DiscoverClient() {
         >
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <UserPageHeading
-              eyebrow="EXPLORAR"
-              title="Descubrir"
+              eyebrow={t("EXPLORAR")}
+              title={t("Descubrir")}
               accent="orange"
-              description="Filtra y busca películas o series con criterios avanzados."
+              description={t("Filtra y busca películas o series con criterios avanzados.")}
             />
 
             <motion.div
@@ -2031,21 +2037,21 @@ export default function DiscoverClient() {
             >
               {[
                 {
-                  label: "Resultados",
+                  label: t("Resultados"),
                   value: resultsValue,
                   icon: Compass,
                   colorClass: "text-orange-400",
                 },
                 {
-                  label: "Filtros activos",
-                  shortLabel: "Filtros",
+                  label: t("Filtros activos"),
+                  shortLabel: t("Filtros"),
                   value: activeFilters.length,
                   icon: SlidersHorizontal,
                   colorClass: "text-sky-400",
                 },
                 {
-                  label: "Nota media",
-                  shortLabel: "Nota",
+                  label: t("Nota media"),
+                  shortLabel: t("Nota"),
                   value: averageScore,
                   icon: Star,
                   colorClass: "text-amber-300",
@@ -2076,11 +2082,11 @@ export default function DiscoverClient() {
         >
           {/* Mobile: search + toggle */}
           <div className="relative z-10 flex gap-2 lg:hidden">
-            <div className="relative flex-1">{searchInput("Buscar...")}</div>
+            <div className="relative flex-1">{searchInput(t("Buscar..."))}</div>
             <button
               type="button"
               onClick={() => setFiltersOpen(true)}
-              aria-label="Filtros y vista"
+              aria-label={t("Filtros y vista")}
               className={`relative h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
                 filtersOpen
                   ? "text-orange-400 shadow-[0_0_15px_rgba(249,115,22,0.3)]"
@@ -2097,7 +2103,7 @@ export default function DiscoverClient() {
           {/* Desktop: Single row */}
           <div ref={toolbarSearchFitRef} className="sv-page-toolbar relative z-10 hidden lg:flex gap-3">
             <div className="sv-page-toolbar-search relative flex-1">
-              {searchInput("Buscar por título...")}
+              {searchInput(t("Buscar por título..."))}
             </div>
             {contentDropdown}
             {sortDropdown}
@@ -2111,7 +2117,7 @@ export default function DiscoverClient() {
               >
                 <SlidersHorizontal className="w-4 h-4 shrink-0 text-orange-500" />
                 <span className="sv-page-toolbar-value whitespace-nowrap font-semibold text-white">
-                  Filtros avanzados
+                  {t("Filtros avanzados")}
                 </span>
                 {filterCountBadge}
               </button>
@@ -2132,7 +2138,7 @@ export default function DiscoverClient() {
                 type="button"
                 onClick={chip.clear}
                 className="inline-flex min-h-8 max-w-full items-center gap-1.5 rounded-full bg-gradient-to-br from-white/10 to-white/5 px-3 text-xs font-bold text-zinc-200 shadow-lg transition hover:from-white/15 hover:to-white/10"
-                title="Quitar filtro"
+                title={t("Quitar filtro")}
               >
                 <span className="min-w-0 truncate">{chip.label}</span>
                 <X className="h-3.5 w-3.5 shrink-0 text-orange-400" aria-hidden="true" />
@@ -2144,7 +2150,7 @@ export default function DiscoverClient() {
                 onClick={resetFilters}
                 className="px-2 text-xs font-bold text-orange-400 hover:text-orange-300"
               >
-                Quitar todos
+                {t("Quitar todos")}
               </button>
             ) : null}
           </div>
@@ -2163,7 +2169,7 @@ export default function DiscoverClient() {
           {toolbarShown && !loading && !hasMore && !error && items.length === 0 && (
             <div className="py-24 text-center border border-dashed border-zinc-800 rounded-3xl bg-zinc-900/20">
               <Compass className="w-16 h-16 text-zinc-800 mx-auto mb-4" />
-              <p className="text-zinc-500 font-medium">No se encontraron resultados.</p>
+              <p className="text-zinc-500 font-medium">{t("No se encontraron resultados.")}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -2172,7 +2178,7 @@ export default function DiscoverClient() {
                 }}
                 className="mt-4 text-orange-500 text-sm font-bold hover:underline"
               >
-                Limpiar búsqueda y filtros
+                {t("Limpiar búsqueda y filtros")}
               </button>
             </div>
           )}
@@ -2215,11 +2221,11 @@ export default function DiscoverClient() {
       <MobileOptionsSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        title="Filtros avanzados"
+        title={t("Filtros avanzados")}
         subtitle={
           activeFilters.length
-            ? `${activeFilters.length} ${activeFilters.length === 1 ? "filtro activo" : "filtros activos"}`
-            : "Sin filtros"
+            ? `${activeFilters.length} ${activeFilters.length === 1 ? t("filtro activo") : t("filtros activos")}`
+            : t("Sin filtros")
         }
         accent="orange"
         placement="side"
@@ -2232,7 +2238,7 @@ export default function DiscoverClient() {
               className="flex min-h-11 items-center gap-2 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm font-bold text-zinc-200 shadow-lg transition hover:from-white/15 hover:to-white/10 disabled:pointer-events-none disabled:opacity-40"
             >
               <RotateCcw className="h-4 w-4 text-orange-400" />
-              Restablecer
+              {t("Restablecer")}
             </button>
             <button
               type="button"
@@ -2240,8 +2246,8 @@ export default function DiscoverClient() {
               className="flex min-h-11 flex-1 items-center justify-center rounded-2xl bg-gradient-to-br from-orange-500 to-orange-600 px-4 text-sm font-black text-white shadow-lg shadow-orange-500/20 transition hover:from-orange-400 hover:to-orange-500"
             >
               {totalResults == null
-                ? "Ver resultados"
-                : `Ver ${totalResults.toLocaleString("es-ES")} resultados`}
+                ? t("Ver resultados")
+                : t("Ver {n} resultados", { n: totalResults.toLocaleString(activeLocale()) })}
             </button>
           </div>
         }
@@ -2250,34 +2256,34 @@ export default function DiscoverClient() {
         <div className="space-y-5 lg:hidden">
           {contentDropdown}
           {sortDropdown}
-          <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+          <SheetOptionGroup label={t("Vista")} icon={LayoutGrid}>
             <SheetOption icon={List} active={viewMode === "list"} onClick={() => setViewMode("list")}>
-              Lista
+              {t("Lista")}
             </SheetOption>
             <SheetOption icon={Grid2X2} active={viewMode === "compact"} onClick={() => setViewMode("compact")}>
-              Compacta
+              {t("Compacta")}
             </SheetOption>
             <SheetOption icon={LayoutGrid} active={viewMode === "grid"} onClick={() => setViewMode("grid")}>
-              Cuadrícula
+              {t("Cuadrícula")}
             </SheetOption>
           </SheetOptionGroup>
           <ImageModeSheetGroup value={imageMode} onChange={setImageMode} />
         </div>
 
-        <SheetOptionGroup label="Dónde se puede ver" icon={Tv} layout="stack">
+        <SheetOptionGroup label={t("Dónde se puede ver")} icon={Tv} layout="stack">
           <div className="relative">
             <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
             <input
               value={providerQuery}
               onChange={(e) => setProviderQuery(e.target.value)}
-              placeholder="Buscar plataforma..."
+              placeholder={t("Buscar plataforma...")}
               className={`${SHEET_INPUT} pl-10 pr-3`}
             />
           </div>
           <div className="grid grid-cols-6 gap-2 max-h-[200px] overflow-y-auto p-1">
             {providersFiltered.length === 0 ? (
               <div className="col-span-6 text-center text-xs text-zinc-500 py-2">
-                Sin resultados
+                {t("Sin resultados")}
               </div>
             ) : (
               providersFiltered.map((p) => (
@@ -2292,7 +2298,7 @@ export default function DiscoverClient() {
           </div>
         </SheetOptionGroup>
 
-        <SheetOptionGroup label="Tipo de acceso" icon={Wallet}>
+        <SheetOptionGroup label={t("Tipo de acceso")} icon={Wallet}>
           {MONETIZATION_OPTIONS.map((opt) => (
             <SheetOption
               key={opt.id}
@@ -2304,27 +2310,27 @@ export default function DiscoverClient() {
           ))}
         </SheetOptionGroup>
 
-        <SheetOptionGroup label="Muéstrame" icon={Eye}>
+        <SheetOptionGroup label={t("Muéstrame")} icon={Eye}>
           <SheetOption active={seenMode === "all"} onClick={() => setSeenMode("all")}>
-            Todo
+            {t("Todo")}
           </SheetOption>
           <SheetOption
             active={seenMode === "unseen"}
             onClick={() => setSeenMode("unseen")}
             disabled={!hasSession}
           >
-            {contentNoun} por ver
+            {contentNoun} {t("por ver")}
           </SheetOption>
           <SheetOption
             active={seenMode === "seen"}
             onClick={() => setSeenMode("seen")}
             disabled={!hasSession}
           >
-            {contentNoun} vistas
+            {contentNoun} {t("vistas")}
           </SheetOption>
         </SheetOptionGroup>
 
-        <SheetOptionGroup label="Fechas de estreno" icon={Calendar} layout="stack">
+        <SheetOptionGroup label={t("Fechas de estreno")} icon={Calendar} layout="stack">
           <div className="flex flex-wrap gap-2">
             {datePresets.map((preset) => (
               <SheetOption
@@ -2341,8 +2347,8 @@ export default function DiscoverClient() {
           </div>
           <div className="grid grid-cols-2 gap-2">
             {[
-              ["Desde", dateFrom, setDateFrom],
-              ["Hasta", dateTo, setDateTo],
+              [t("Desde"), dateFrom, setDateFrom],
+              [t("Hasta"), dateTo, setDateTo],
             ].map(([label, value, setValue]) => (
               <label key={label} className="space-y-1">
                 <span className="block text-[11px] font-bold text-zinc-500">{label}</span>
@@ -2357,7 +2363,7 @@ export default function DiscoverClient() {
           </div>
         </SheetOptionGroup>
 
-        <SheetOptionGroup label="Géneros" icon={Tag}>
+        <SheetOptionGroup label={t("Géneros")} icon={Tag}>
           {genresAll.map((g) => (
             <SheetOption
               key={g.id}
@@ -2369,7 +2375,7 @@ export default function DiscoverClient() {
           ))}
         </SheetOptionGroup>
 
-        <SheetOptionGroup label="Certificación" icon={ShieldCheck}>
+        <SheetOptionGroup label={t("Certificación")} icon={ShieldCheck}>
           {certsAll.map((c) => (
             <SheetOption
               key={c}
@@ -2381,7 +2387,7 @@ export default function DiscoverClient() {
           ))}
         </SheetOptionGroup>
 
-        <SheetOptionGroup label="Idioma original" icon={Globe} layout="scroll">
+        <SheetOptionGroup label={t("Idioma original")} icon={Globe} layout="scroll">
           {LANGUAGE_OPTIONS.map((opt) => (
             <SheetOption key={opt.id || "any"} active={lang === opt.id} onClick={() => setLang(opt.id)}>
               {opt.label}
@@ -2389,7 +2395,7 @@ export default function DiscoverClient() {
           ))}
         </SheetOptionGroup>
 
-        <SheetOptionGroup label="Puntuación" icon={Star} layout="stack">
+        <SheetOptionGroup label={t("Puntuación")} icon={Star} layout="stack">
           <DualRange
             label="TMDb"
             min={0}
@@ -2409,19 +2415,19 @@ export default function DiscoverClient() {
             onChange={setImdbRange}
           />
           <SingleRange
-            label="Mínimo de votos en TMDb"
+            label={t("Mínimo de votos en TMDb")}
             min={0}
             max={5000}
             step={50}
             value={minVotes}
             onChange={setMinVotes}
-            format={(v) => v.toLocaleString("es-ES")}
+            format={(v) => v.toLocaleString(activeLocale())}
           />
         </SheetOptionGroup>
 
-        <SheetOptionGroup label="Duración" icon={Clock} layout="stack">
+        <SheetOptionGroup label={t("Duración")} icon={Clock} layout="stack">
           <DualRange
-            label="Minutos"
+            label={t("Minutos")}
             min={0}
             max={360}
             step={15}
@@ -2431,13 +2437,13 @@ export default function DiscoverClient() {
           />
         </SheetOptionGroup>
 
-        <SheetOptionGroup label="Keywords" icon={Hash} layout="stack">
+        <SheetOptionGroup label={t("Keywords")} icon={Hash} layout="stack">
           <div className="relative">
             <SearchIcon className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 pointer-events-none" />
             <input
               value={keywordQuery}
               onChange={(e) => setKeywordQuery(e.target.value)}
-              placeholder="Buscar keyword (en inglés)..."
+              placeholder={t("Buscar keyword (en inglés)...")}
               className={`${SHEET_INPUT} pl-10 pr-3`}
             />
           </div>

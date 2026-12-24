@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { formatVoteCount } from "@/lib/details/formatters";
 import { offlineMutationFetch } from "@/lib/offline/syncQueue";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function CompactBadge({
   logo,
@@ -24,6 +26,7 @@ function CompactBadge({
   href,
   tooltip,
 }) {
+  const { t } = useLanguage();
   const inner = (
     <div className="flex items-center gap-2">
       <span
@@ -65,7 +68,7 @@ function CompactBadge({
       draggable={false}
       onDragStart={(event) => event.preventDefault()}
       className={baseClass}
-      aria-label={tooltip || "Abrir enlace"}
+      aria-label={tooltip || t("Abrir enlace")}
     >
       {inner}
       {tooltipEl}
@@ -98,6 +101,7 @@ function MiniStat({ icon: Icon, value, tooltip }) {
 }
 
 function StarRating10({ rating, loading, connected, onConnect, onRate }) {
+  const { t } = useLanguage();
   const [hover, setHover] = useState(null);
 
   const effective = hover != null ? hover : rating;
@@ -126,13 +130,13 @@ function StarRating10({ rating, loading, connected, onConnect, onRate }) {
                 onMouseLeave={() => setHover(null)}
                 onClick={() => clickStar(v)}
                 className="p-0.5 relative group/starbtn"
-                aria-label={!connected ? "Conectar Trakt" : `Puntuar ${v}/10`}
+                aria-label={!connected ? t("Conectar Trakt") : t("Puntuar {v}/10", { v })}
               >
                 <StarIcon
                   className={`h-4 w-4 transition ${active ? "text-yellow-400 fill-yellow-400" : "text-white/25"}`}
                 />
                 <div className="pointer-events-none absolute top-full mt-2 left-1/2 z-[100] -translate-x-1/2 scale-95 whitespace-nowrap rounded-lg border border-white/10 bg-black/90 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-xl transition-all duration-200 ease-out group-hover/starbtn:scale-100 group-hover/starbtn:opacity-100 group-hover/starbtn:delay-[2000ms]">
-                  {!connected ? "Conectar Trakt" : `Puntuar ${v}/10`}
+                  {!connected ? t("Conectar Trakt") : t("Puntuar {v}/10", { v })}
                 </div>
               </button>
             );
@@ -146,7 +150,7 @@ function StarRating10({ rating, loading, connected, onConnect, onRate }) {
           onClick={() => onConnect?.()}
           className="ml-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-zinc-200 hover:bg-white/10 transition"
         >
-          Conectar Trakt
+          {t("Conectar Trakt")}
         </button>
       ) : null}
     </div>
@@ -167,6 +171,7 @@ export default function ScoreboardBar({
   traktParams, // { type:'season'|'episode', tmdbId:number, season:number, episode?:number }
   imdb, // { id?: string, rating?: number|null, votes?: string|null }
 }) {
+  const { t } = useLanguage();
   const [tScoreboard, setTScoreboard] = useState({
     loading: true,
     found: false,
@@ -294,7 +299,7 @@ export default function ScoreboardBar({
             }),
           },
           {
-            label: val == null ? "Quitar valoracion" : "Guardar valoracion",
+            label: val == null ? tr("Quitar valoracion") : tr("Guardar valoracion"),
             dedupeKey: `trakt:scoreboard-rating:${traktParams.type}:${traktIdForUserRating}`,
           },
         );
@@ -315,7 +320,7 @@ export default function ScoreboardBar({
         setRatingBusy(false);
       }
     },
-    [traktIdForUserRating, traktParams?.type, userRating, onConnect],
+    [traktIdForUserRating, traktParams?.type, userRating, onConnect, t],
   );
 
   const imdbHref = imdb?.id ? `https://www.imdb.com/title/${imdb.id}` : null;
@@ -355,7 +360,7 @@ export default function ScoreboardBar({
                 : null
             }
             href={tmdb?.href}
-            tooltip={tmdb?.href ? "Ver en TMDb" : "TMDb"}
+            tooltip={tmdb?.href ? t("Ver en TMDb") : "TMDb"}
           />
 
           {traktCommunityPct != null ? (
@@ -370,7 +375,7 @@ export default function ScoreboardBar({
                       : null
                   }
                   href={traktUrl}
-                  tooltip={traktUrl ? "Ver en Trakt" : "Trakt"}
+                  tooltip={traktUrl ? t("Ver en Trakt") : "Trakt"}
                 />
               </div>
               <div className="hidden sm:block">
@@ -384,7 +389,7 @@ export default function ScoreboardBar({
                       : null
                   }
                   href={traktUrl}
-                  tooltip={traktUrl ? "Ver en Trakt" : "Trakt"}
+                  tooltip={traktUrl ? t("Ver en Trakt") : "Trakt"}
                 />
               </div>
             </>
@@ -400,7 +405,7 @@ export default function ScoreboardBar({
               }
               sub={imdb?.votes ? `${formatVoteCount(imdb.votes)} votes` : null}
               href={imdbHref}
-              tooltip={imdbHref ? "Ver en IMDb" : "IMDb"}
+              tooltip={imdbHref ? t("Ver en IMDb") : "IMDb"}
             />
           ) : null}
         </div>
@@ -436,28 +441,28 @@ export default function ScoreboardBar({
                 <MiniStat
                   icon={Eye}
                   value={formatVoteCount(tScoreboard?.stats?.watchers ?? 0)}
-                  tooltip="Watchers"
+                  tooltip={t("Watchers")}
                 />
               </div>
               <div className="shrink-0">
                 <MiniStat
                   icon={Play}
                   value={formatVoteCount(tScoreboard?.stats?.plays ?? 0)}
-                  tooltip="Plays"
+                  tooltip={t("Plays")}
                 />
               </div>
               <div className="shrink-0">
                 <MiniStat
                   icon={List}
                   value={formatVoteCount(tScoreboard?.stats?.lists ?? 0)}
-                  tooltip="Lists"
+                  tooltip={t("Lists")}
                 />
               </div>
               <div className="shrink-0">
                 <MiniStat
                   icon={Heart}
                   value={formatVoteCount(tScoreboard?.stats?.favorited ?? 0)}
-                  tooltip="Favorited"
+                  tooltip={t("Favorited")}
                 />
               </div>
             </div>

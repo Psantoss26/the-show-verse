@@ -13,6 +13,7 @@ import { buildPosterCollageTargets } from "@/lib/lists/posterCollage";
 import { peekListArtwork, requestListArtwork } from "@/lib/tmdb/artworkBatch";
 import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 import { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Tamaños de TMDb para la miniatura 16:9 de la vista «Lista con backdrop»
 // (≈136-224 px de ancho según la pantalla, a 2-3× de densidad).
@@ -92,8 +93,9 @@ function PersonPortrait({ item, alt }) {
 // Seguimiento: el avatar de la otra cuenta, redondo y centrado como la foto de
 // una persona (la caja va sin fondo, ver `isPortraitActivity`).
 function UserPortrait({ item, alt }) {
+  const { t } = useLanguage();
   const user = item?.targetUser;
-  const name = user?.displayName || user?.username || "Usuario";
+  const name = user?.displayName || user?.username || t("Usuario");
   return (
     <span className="flex h-full w-full items-center justify-center">
       <span className="flex aspect-square h-full items-center justify-center overflow-hidden rounded-full border border-white/10 bg-zinc-900 text-2xl font-black text-zinc-300">

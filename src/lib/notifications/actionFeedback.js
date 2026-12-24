@@ -10,6 +10,11 @@
 //     title?, posterPath?, url? }
 // o null si la petición no es una acción que se avise (login, sondeos, etc.).
 
+import { createTranslator } from "../language/translate.js";
+
+// Sin diccionario solo rellena los huecos: deja la frase en español.
+const fillTemplate = createTranslator(null);
+
 function parseBody(body) {
   if (body == null) return {};
   if (typeof body === "object" && !(body instanceof ArrayBuffer) && !ArrayBuffer.isView(body)) {
@@ -57,6 +62,19 @@ function titleRef(body, { tmdbId, mediaType, season = null, episode = null } = {
     title: typeof body?.title === "string" && body.title.trim() ? body.title.trim() : null,
     posterPath: typeof body?.posterPath === "string" && body.posterPath.startsWith("/") ? body.posterPath : null,
   };
+}
+
+/**
+ * Texto con datos: `text` en español y, aparte, la plantilla y sus valores
+ * para que el aviso se traduzca al pintarse (ver toastText).
+ */
+function say(textKey, textValues) {
+  return { text: fillTemplate(textKey, textValues), textKey, textValues };
+}
+
+/** Frase del aviso en el idioma de `t`. */
+export function toastText(toast, t) {
+  return toast?.textKey ? t(toast.textKey, toast.textValues) : t(toast?.text || toast?.label || "Aviso");
 }
 
 // La nota (1-10, con un decimal como mucho) o null si se ha quitado.
@@ -113,7 +131,11 @@ const RULES = [
     tmdbId: b.tmdbId, mediaType: "tv", season: b.season,
   })],
   ["POST", /^\/api\/trakt\/episode\/play$/, (_, b) => ({
-    icon: "watched", label: "Visto", text: `Nuevo visionado de ${episodeLabel(num(b.season), num(b.episode)) || "este episodio"}`,
+    icon: "watched", label: "Visto", ...(num(b.season) == null
+      ? { text: "Nuevo visionado de este episodio" }
+      : num(b.episode) == null
+        ? say("Nuevo visionado de la temporada {n}", { n: num(b.season) })
+        : say("Nuevo visionado de {episode}", { episode: episodeLabel(num(b.season), num(b.episode)) })),
     ...titleRef(b, { tmdbId: b.tmdbId, mediaType: "tv", season: b.season, episode: b.episode }),
   })],
   ["POST", /^\/api\/trakt\/show\/plays$/, (_, b) => ({
@@ -122,9 +144,9 @@ const RULES = [
   })],
   ["POST", /^\/api\/trakt\/history\/show$/, (_, b) => ({
     icon: "watched", label: "Visto",
-    text: Array.isArray(b.seasonNumbers) && b.seasonNumbers.length === 1
-      ? `Temporada ${b.seasonNumbers[0]} marcada como vista`
-      : "Temporadas marcadas como vistas",
+    ...(Array.isArray(b.seasonNumbers) && b.seasonNumbers.length === 1
+      ? say("Temporada {n} marcada como vista", { n: b.seasonNumbers[0] })
+      : { text: "Temporadas marcadas como vistas" }),
     ...titleRef(b, { tmdbId: b.tmdbId, mediaType: "tv" }),
   })],
   ["POST", /^\/api\/trakt\/item\/history\/add$/, (_, b) => watched(b, true, { tmdbId: b.tmdbId, mediaType: mediaTypeOf(b.type) })],
@@ -147,7 +169,7 @@ const RULES = [
 
   // ── Listas ──────────────────────────────────────────────────────────────
   ["POST", /^\/api\/lists$/, (_, b) => ({
-    icon: "list", label: "Listas", text: b.name ? `Lista «${b.name}» creada` : "Lista creada",
+    icon: "list", label: "Listas", ...(b.name ? say("Lista «{name}» creada", { name: b.name }) : { text: "Lista creada" }),
   })],
   ["PATCH", /^\/api\/lists\/[^/]+$/, () => ({ icon: "list", label: "Listas", text: "Lista actualizada" })],
   ["DELETE", /^\/api\/lists\/[^/]+$/, () => ({ icon: "listRemove", label: "Listas", text: "Lista eliminada" })],
@@ -174,8 +196,8 @@ const RULES = [
   ["DELETE", /^\/api\/community\/(movie|tv)\/(\d+)\/comments\/[^/]+\/like$/, () => ({ icon: "unlike", label: "Comunidad", text: "Ya no te gusta esta reseña" })],
   ["POST", /^\/api\/community\/lists\/[^/]+\/like$/, () => ({ icon: "like", label: "Comunidad", text: "Te gusta esta lista" })],
   ["DELETE", /^\/api\/community\/lists\/[^/]+\/like$/, () => ({ icon: "unlike", label: "Comunidad", text: "Ya no te gusta esta lista" })],
-  ["POST", /^\/api\/users\/([^/]+)\/follow$/, (m) => ({ icon: "follow", label: "Social", text: `Ahora sigues a @${decodeURIComponent(m[1])}` })],
-  ["DELETE", /^\/api\/users\/([^/]+)\/follow$/, (m) => ({ icon: "unfollow", label: "Social", text: `Has dejado de seguir a @${decodeURIComponent(m[1])}` })],
+  ["POST", /^\/api\/users\/([^/]+)\/follow$/, (m) => ({ icon: "follow", label: "Social", ...say("Ahora sigues a @{name}", { name: decodeURIComponent(m[1]) }) })],
+  ["DELETE", /^\/api\/users\/([^/]+)\/follow$/, (m) => ({ icon: "unfollow", label: "Social", ...say("Has dejado de seguir a @{name}", { name: decodeURIComponent(m[1]) }) })],
 
   // ── Perfil y ajustes ────────────────────────────────────────────────────
   ["PUT", /^\/api\/users\/me\/profile-favorites$/, () => ({ icon: "profile", label: "Perfil", text: "Destacados del perfil guardados" })],
@@ -197,7 +219,7 @@ const RULES = [
   ["POST", /^\/api\/spotify\/auth\/disconnect$/, () => ({ icon: "disconnect", label: "Conexiones", text: "Spotify desconectado" })],
   ["POST", /^\/api\/trakt\/auth\/disconnect$/, () => ({ icon: "disconnect", label: "Conexiones", text: "Trakt desconectado" })],
   ["POST", /^\/api\/(trakt|tmdb)\/import\/start$/, (m) => ({
-    icon: "import", label: "Importación", text: `Importación de ${m[1] === "trakt" ? "Trakt" : "TMDb"} en marcha`,
+    icon: "import", label: "Importación", ...say("Importación de {service} en marcha", { service: m[1] === "trakt" ? "Trakt" : "TMDb" }),
   })],
   ["POST", /^\/api\/netflix\/(import|extension-import)$/, () => ({ icon: "import", label: "Importación", text: "Historial de Netflix importado" })],
   ["POST", /^\/api\/plex\/sync$/, () => ({ icon: "import", label: "Plex", text: "Plex sincronizado" })],
@@ -209,35 +231,39 @@ const RULES = [
 // llegado (ver resolveTitleArt).
 function rating(body, ref) {
   const value = ratingValue(body.rating);
-  const target = episodeLabel(num(ref.season), num(ref.episode));
+  const n = num(ref.season);
+  const isSeason = n != null && num(ref.episode) == null;
+  const target = episodeLabel(n, num(ref.episode));
   if (value == null) {
-    return { icon: "unrate", label: "Nota", text: target ? `Nota de ${target} quitada` : "Nota quitada", ...titleRef(body, ref) };
+    const removed = !target
+      ? { text: "Nota quitada" }
+      : isSeason
+        ? say("Nota de la temporada {n} quitada", { n })
+        : say("Nota de {episode} quitada", { episode: target });
+    return { icon: "unrate", label: "Nota", ...removed, ...titleRef(body, ref) };
   }
-  return {
-    icon: "rate", label: "Nota", rating: value, ratingTarget: target || null,
-    text: target ? `Has puntuado ${target}` : "Has puntuado",
-    ...titleRef(body, ref),
-  };
+  const rated = !target
+    ? { text: "Has puntuado" }
+    : isSeason
+      ? say("Has puntuado la temporada {n}", { n })
+      : say("Has puntuado {episode}", { episode: target });
+  return { icon: "rate", label: "Nota", rating: value, ratingTarget: target || null, ...(isSeason ? { ratingTargetKey: "Temporada {n}", ratingTargetValues: { n } } : {}), ...rated, ...titleRef(body, ref) };
 }
 
 function watched(body, isWatched, ref, showText = null) {
-  const target = episodeLabel(num(ref.season), num(ref.episode));
+  const n = num(ref.season);
+  const isSeason = n != null && num(ref.episode) == null;
+  const episode = isSeason ? null : episodeLabel(n, num(ref.episode));
   // "Temporada 2" es femenino; "S01E03" (episodio) y el título, masculino.
-  const isSeason = ref.season != null && ref.episode == null;
-  const done = isSeason ? "marcada como vista" : "marcado como visto";
-  const undone = isSeason ? "marcada como no vista" : "marcado como no visto";
-  if (!isWatched) {
-    return {
-      icon: "unwatched", label: "Visto",
-      text: target ? `${target} ${undone}` : "Marcado como no visto",
-      ...titleRef(body, ref),
-    };
-  }
-  return {
-    icon: "watched", label: "Visto",
-    text: showText || (target ? `${target} ${done}` : "Marcado como visto"),
-    ...titleRef(body, ref),
-  };
+  const phrase = isWatched
+    ? showText ? { text: showText }
+      : isSeason ? say("Temporada {n} marcada como vista", { n })
+      : episode ? say("{episode} marcado como visto", { episode })
+      : { text: "Marcado como visto" }
+    : isSeason ? say("Temporada {n} marcada como no vista", { n })
+      : episode ? say("{episode} marcado como no visto", { episode })
+      : { text: "Marcado como no visto" };
+  return { icon: isWatched ? "watched" : "unwatched", label: "Visto", ...phrase, ...titleRef(body, ref) };
 }
 
 /**

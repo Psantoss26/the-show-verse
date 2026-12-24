@@ -18,6 +18,7 @@ import {
   LIQUID_GLASS_ELEVATION,
   LIQUID_GLASS_SURFACE_CARD,
 } from "@/lib/ui/liquidGlass";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const ROW_CLASS = `flex w-full flex-nowrap items-center justify-center gap-1 sm:justify-start sm:gap-3
   ${DETAIL_ACTION_ITEM_SIZING_CLASS}
@@ -147,9 +148,10 @@ function ButtonAction({ label, onClick, children }) {
 // «Ver tráiler»: sin vídeos va apagado (el mismo estado que «Sin tráiler» en
 // la ficha) y no abre nada; mientras se buscan, el spinner del propio botón.
 function TrailerAction({ available, loading, onOpen }) {
+  const { t } = useLanguage();
   return (
     <PrimaryAction
-      title={loading ? "Buscando vídeos" : available ? "Ver tráiler" : "No hay vídeos disponibles"}
+      title={loading ? t("Buscando vídeos") : available ? t("Ver tráiler") : t("No hay vídeos disponibles")}
       onClick={onOpen}
       disabled={!available && !loading}
       loading={loading}
@@ -180,10 +182,11 @@ export default function SubrouteDetailsActionRow({
   // Sin Anterior / Siguiente (la vista previa de pulsación larga).
   sequence = true,
 }) {
+  const { t } = useLanguage();
   return (
     <div className={ROW_CLASS}>
       {sequence ? (
-        <NavigationAction href={previousHref} label="Anterior">
+        <NavigationAction href={previousHref} label={t("Anterior")}>
           <ArrowLeft />
         </NavigationAction>
       ) : null}
@@ -196,12 +199,12 @@ export default function SubrouteDetailsActionRow({
         />
       ) : null}
 
-      <NavigationAction primary href={seriesHref} label="Ver detalles de la serie">
+      <NavigationAction primary href={seriesHref} label={t("Ver detalles de la serie")}>
         <MonitorPlay />
       </NavigationAction>
 
       {seasonHref ? (
-        <NavigationAction primary href={seasonHref} label="Ver temporada">
+        <NavigationAction primary href={seasonHref} label={t("Ver temporada")}>
           <Layers />
         </NavigationAction>
       ) : null}
@@ -236,13 +239,13 @@ export default function SubrouteDetailsActionRow({
       ) : null}
 
       {onEditCover ? (
-        <ButtonAction label="Editar portada" onClick={onEditCover}>
+        <ButtonAction label={t("Editar portada")} onClick={onEditCover}>
           <Pencil />
         </ButtonAction>
       ) : null}
 
       {sequence ? (
-        <NavigationAction href={nextHref} label="Siguiente">
+        <NavigationAction href={nextHref} label={t("Siguiente")}>
           <ArrowRight />
         </NavigationAction>
       ) : null}

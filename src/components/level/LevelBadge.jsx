@@ -8,6 +8,7 @@
 // distinta de la PT Sans del resto de la interfaz.
 
 import { tierVisual } from "@/lib/level/tiers.mjs";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // `fill` no lleva alto propio: se estira al de su fila (por eso el contenedor
 // necesita `items-stretch`) y la proporción del fotograma deriva el ancho. Así la
@@ -45,6 +46,7 @@ export default function LevelBadge({
   showTierName = false,
   className = "",
 }) {
+  const { t } = useLanguage();
   const visual = tierVisual(tier);
   const dims = SIZES[size] || SIZES.md;
   const shownLevel = Number.isFinite(Number(level)) ? Math.trunc(Number(level)) : 1;
@@ -59,7 +61,7 @@ export default function LevelBadge({
           viewBox="0 0 56 72"
           className="h-full w-full"
           role="img"
-          aria-label={`Nivel ${shownLevel}, ${visual.name}`}
+          aria-label={t("Nivel {shownLevel}, {name}", { shownLevel, name: visual.name })}
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -113,8 +115,7 @@ export default function LevelBadge({
 
       {showTierName && dims.label && (
         <span className="min-w-0">
-          <span className={`block font-bold uppercase tracking-[0.14em] text-zinc-400 ${dims.label}`}>
-            Nivel {shownLevel}
+          <span className={`block font-bold uppercase tracking-[0.14em] text-zinc-400 ${dims.label}`}>{t("Nivel {shownLevel}", { shownLevel })}
           </span>
           <span className={`block truncate font-black tracking-tight ${dims.name} ${visual.accent}`}>
             {visual.name}

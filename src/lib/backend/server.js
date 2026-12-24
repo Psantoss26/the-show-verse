@@ -1,4 +1,5 @@
-import { createRefreshCoalescer } from "./refreshCoalescer";
+import { backendLanguageHeaders } from "@/lib/language/contentLanguage";
+import { createRefreshCoalescer } from "./refreshCoalescer.js";
 
 // Un único coalescedor por proceso: todas las rutas proxy que refresquen el
 // mismo refresh token a la vez comparten la llamada y reciben el mismo token
@@ -176,7 +177,10 @@ async function fetchBackendOnce(baseUrl, path, init, accessToken, request = null
   const headers = new Headers(init.headers || {});
   headers.set("Accept", "application/json");
   if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
-  for (const [name, value] of Object.entries(clientIpHeaders(request))) {
+  for (const [name, value] of Object.entries({
+    ...clientIpHeaders(request),
+    ...backendLanguageHeaders(request),
+  })) {
     if (!headers.has(name)) headers.set(name, value);
   }
 

@@ -6,6 +6,8 @@
 // y los manda por tandas a /api/imdb/import, que resuelve cada título con TMDb
 // por su id de IMDb.
 
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { msg } from "@/lib/language/translate";
 import { useCallback, useId, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, DownloadCloud, ExternalLink, FileText, Loader2, X } from "lucide-react";
@@ -15,23 +17,21 @@ import { buildImdbImport, IMDB_LIST_NAME_MAX, readImdbFiles, runImdbImport } fro
 // suya (sin ella, IMDb pide entrar y vuelve). Comprobados el 2026-10-13.
 const IMDB_EXPORTS_URL = "https://www.imdb.com/exports/";
 const IMDB_SOURCES = [
-  { label: "Valoraciones", href: "https://www.imdb.com/list/ratings" },
-  { label: "Watchlist", href: "https://www.imdb.com/list/watchlist" },
-  { label: "Check-ins", href: "https://www.imdb.com/list/checkins" },
-  { label: "Tus listas", href: "https://www.imdb.com/profile/lists" },
+  { label: msg("Valoraciones"), href: "https://www.imdb.com/list/ratings" },
+  { label: msg("Watchlist"), href: "https://www.imdb.com/list/watchlist" },
+  { label: msg("Check-ins"), href: "https://www.imdb.com/list/checkins" },
+  { label: msg("Tus listas"), href: "https://www.imdb.com/profile/lists" },
 ];
 const LIST_TARGETS = [
-  { value: "watchlist", label: "Pendientes" },
-  { value: "watched", label: "Vistos" },
-  { value: "list", label: "Lista propia" },
+  { value: "watchlist", label: msg("Pendientes") },
+  { value: "watched", label: msg("Vistos") },
+  { value: "list", label: msg("Lista propia") },
 ];
 const MISSING_SAMPLES = 12;
 
-function plural(count, one, many) {
-  return `${count.toLocaleString("es-ES")} ${count === 1 ? one : many}`;
-}
-
 export default function ImdbImportPanel({ className = "" }) {
+  const { t, locale } = useLanguage();
+  const plural = (count, one, many) => `${count.toLocaleString(locale)} ${t(count === 1 ? one : many)}`;
   const inputId = useId();
   const markWatchedId = useId();
   const cancelRef = useRef(false);
@@ -44,7 +44,7 @@ export default function ImdbImportPanel({ className = "" }) {
   const [finished, setFinished] = useState(false);
   const [error, setError] = useState("");
 
-  const data = useMemo(() => (files.length ? buildImdbImport(files) : null), [files]);
+  const data = useMemo(() => (files.length ? buildImdbImport(files) : null), [files, t]);
 
   const resetResult = () => {
     setTotals(null);
@@ -62,16 +62,16 @@ export default function ImdbImportPanel({ className = "" }) {
     try {
       const next = await readImdbFiles(picked);
       if (!next.length) {
-        throw new Error("No se reconoció ningún CSV de IMDb. Sube los archivos que descargas en «Tus exportaciones».");
+        throw new Error(t("No se reconoció ningún CSV de IMDb. Sube los archivos que descargas en «Tus exportaciones»."));
       }
       setFiles(next);
     } catch (err) {
       setFiles([]);
-      setError(err?.message || "No se pudieron leer los archivos.");
+      setError(err?.message || t("No se pudieron leer los archivos."));
     } finally {
       setReading(false);
     }
-  }, []);
+  }, [t]);
 
   const updateFile = (id, patch) => {
     resetResult();
@@ -97,11 +97,11 @@ export default function ImdbImportPanel({ className = "" }) {
       });
       setFinished(!cancelled);
     } catch (err) {
-      setError(err?.message || "No se pudo importar desde IMDb.");
+      setError(err?.message || t("No se pudo importar desde IMDb."));
     } finally {
       setRunning(false);
     }
-  }, [data, markWatched, running]);
+  }, [data, markWatched, running, t]);
 
   const percent = progress.total ? Math.round((progress.done / progress.total) * 100) : 0;
   const listItems = data?.lists.reduce((sum, list) => sum + list.items.length, 0) || 0;
@@ -115,19 +115,18 @@ export default function ImdbImportPanel({ className = "" }) {
             <img src="/logo-IMDb.png" alt="" className="h-auto w-12 object-contain" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-base font-extrabold text-white tracking-wide">Importar desde IMDb</h3>
+            <h3 className="text-base font-extrabold text-white tracking-wide">{t("Importar desde IMDb")}</h3>
             <p className="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              Trae tus valoraciones (películas, series y episodios), tu watchlist, tus check-ins y tus listas. En IMDb
-              pulsa <strong className="text-zinc-200">Exportar</strong> en cada una, descarga los CSV en{" "}
+              {t("Trae tus valoraciones (películas, series y episodios), tu watchlist, tus check-ins y tus listas. En IMDb pulsa")} <strong className="text-zinc-200">{t("Exportar")}</strong> {t("en cada una, descarga los CSV en")}{" "}
               <a
                 href={IMDB_EXPORTS_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-bold text-zinc-200 underline decoration-white/30 underline-offset-2 hover:text-white"
               >
-                Tus exportaciones
+                {t("Tus exportaciones")}
               </a>{" "}
-              y súbelos aquí juntos.
+              {t("y súbelos aquí juntos.")}
             </p>
           </div>
         </div>
@@ -145,7 +144,7 @@ export default function ImdbImportPanel({ className = "" }) {
               >
                 <span className="truncate">
                   <span className="mr-1.5 tabular-nums text-zinc-500">{index + 1}</span>
-                  {source.label}
+                  {t(source.label)}
                 </span>
                 <ExternalLink className="h-3.5 w-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
               </a>
@@ -159,11 +158,10 @@ export default function ImdbImportPanel({ className = "" }) {
           className="mt-2 flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#f5c518]/10 px-3 text-xs font-bold text-[#f5c518] transition hover:bg-[#f5c518]/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f5c518]"
         >
           <DownloadCloud className="h-4 w-4" aria-hidden="true" />
-          Descargar mis exportaciones de IMDb
+          {t("Descargar mis exportaciones de IMDb")}
         </a>
         <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
-          IMDb solo permite exportar desde su web de escritorio. Cada exportación tarda unos segundos en aparecer en
-          «Tus exportaciones».
+          {t("IMDb solo permite exportar desde su web de escritorio. Cada exportación tarda unos segundos en aparecer en «Tus exportaciones».")}
         </p>
 
         <div className="mt-4 rounded-2xl bg-white/[0.02] border border-white/5 p-4 space-y-3 text-xs">
@@ -176,13 +174,13 @@ export default function ImdbImportPanel({ className = "" }) {
                       <FileText className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
                       <span className="truncate font-bold">{file.name}</span>
                       <span className="ml-auto shrink-0 text-zinc-500">
-                        {file.kind === "ratings" ? "Valoraciones" : plural(file.rows.length, "título", "títulos")}
+                        {file.kind === "ratings" ? t("Valoraciones") : plural(file.rows.length, msg("título"), msg("títulos"))}
                       </span>
                     </div>
                     {file.kind === "list" && (
                       <div className="flex flex-col gap-2 pl-6 sm:flex-row">
                         <label className="sr-only" htmlFor={`${inputId}-${file.id}-target`}>
-                          Destino de {file.name}
+                          {t("Destino de {name}", { name: file.name })}
                         </label>
                         <select
                           id={`${inputId}-${file.id}-target`}
@@ -193,14 +191,14 @@ export default function ImdbImportPanel({ className = "" }) {
                         >
                           {LIST_TARGETS.map((target) => (
                             <option key={target.value} value={target.value}>
-                              {target.label}
+                              {t(target.label)}
                             </option>
                           ))}
                         </select>
                         {file.target === "list" && (
                           <>
                             <label className="sr-only" htmlFor={`${inputId}-${file.id}-name`}>
-                              Nombre de la lista
+                              {t("Nombre de la lista")}
                             </label>
                             <input
                               id={`${inputId}-${file.id}-name`}
@@ -209,7 +207,7 @@ export default function ImdbImportPanel({ className = "" }) {
                               maxLength={IMDB_LIST_NAME_MAX}
                               disabled={busy}
                               onChange={(event) => updateFile(file.id, { listName: event.target.value })}
-                              placeholder="Nombre de la lista"
+                              placeholder={t("Nombre de la lista")}
                               className="min-h-9 flex-1 rounded-lg border border-white/10 bg-zinc-900 px-2.5 text-xs text-zinc-200 placeholder:text-zinc-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
                             />
                           </>
@@ -221,14 +219,14 @@ export default function ImdbImportPanel({ className = "" }) {
               </ul>
 
               <div className="space-y-3 border-t border-white/5 pt-3">
-                <Row label="Títulos" value={plural(data.titles.length, "título", "títulos")} />
+                <Row label={t("Títulos")} value={plural(data.titles.length, msg("título"), msg("títulos"))} />
                 {data.ratings.length > 0 && (
                   <Row
-                    label="Puntuaciones"
-                    value={plural(data.ratings.length, "puntuación", "puntuaciones")}
+                    label={t("Puntuaciones")}
+                    value={plural(data.ratings.length, msg("puntuación"), msg("puntuaciones"))}
                     status={
                       totals
-                        ? `${plural(totals.ratingsImported, "nueva", "nuevas")} · ${plural(totals.ratingsUpdated, "actualizada", "actualizadas")}`
+                        ? `${plural(totals.ratingsImported, msg("nueva"), msg("nuevas"))} · ${plural(totals.ratingsUpdated, msg("actualizada"), msg("actualizadas"))}`
                         : null
                     }
                     done={finished}
@@ -236,31 +234,31 @@ export default function ImdbImportPanel({ className = "" }) {
                 )}
                 {(data.watched.length > 0 || (markWatched && data.ratings.length > 0)) && (
                   <Row
-                    label="Vistos"
+                    label={t("Vistos")}
                     value={
                       data.watched.length
-                        ? plural(data.watched.length, "check-in", "check-ins")
-                        : "Películas y episodios puntuados"
+                        ? plural(data.watched.length, msg("check-in"), msg("check-ins"))
+                        : t("Películas y episodios puntuados")
                     }
-                    status={totals ? plural(totals.historyImported, "nuevo", "nuevos") : null}
+                    status={totals ? plural(totals.historyImported, msg("nuevo"), msg("nuevos")) : null}
                     done={finished}
                   />
                 )}
                 {data.watchlist.length > 0 && (
                   <Row
-                    label="Pendientes"
-                    value={plural(data.watchlist.length, "título", "títulos")}
-                    status={totals ? plural(totals.watchlistImported, "nuevo", "nuevos") : null}
+                    label={t("Pendientes")}
+                    value={plural(data.watchlist.length, msg("título"), msg("títulos"))}
+                    status={totals ? plural(totals.watchlistImported, msg("nuevo"), msg("nuevos")) : null}
                     done={finished}
                   />
                 )}
                 {data.lists.length > 0 && (
                   <Row
-                    label="Listas"
-                    value={`${plural(data.lists.length, "lista", "listas")} · ${plural(listItems, "título", "títulos")}`}
+                    label={t("Listas")}
+                    value={`${plural(data.lists.length, msg("lista"), msg("listas"))} · ${plural(listItems, msg("título"), msg("títulos"))}`}
                     status={
                       totals
-                        ? `${plural(totals.listsCreated, "creada", "creadas")} · ${plural(totals.listItemsImported, "título nuevo", "títulos nuevos")}`
+                        ? `${plural(totals.listsCreated, msg("creada"), msg("creadas"))} · ${plural(totals.listItemsImported, msg("título nuevo"), msg("títulos nuevos"))}`
                         : null
                     }
                     done={finished}
@@ -282,8 +280,7 @@ export default function ImdbImportPanel({ className = "" }) {
                     className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-400"
                   />
                   <span>
-                    Marcar como vistas las películas y episodios puntuados, con la fecha de la valoración (si aún no
-                    los tienes vistos).
+                    {t("Marcar como vistas las películas y episodios puntuados, con la fecha de la valoración (si aún no los tienes vistos).")}
                   </span>
                 </label>
               )}
@@ -293,19 +290,18 @@ export default function ImdbImportPanel({ className = "" }) {
                   <progress
                     value={progress.done}
                     max={progress.total || 1}
-                    aria-label="Progreso de la importación"
+                    aria-label={t("Progreso de la importación")}
                     className="h-1.5 w-full overflow-hidden rounded-full accent-emerald-400 [&::-moz-progress-bar]:bg-emerald-400 [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-emerald-400"
                   />
                   <p className="mt-1.5 text-zinc-500 tabular-nums" aria-live="polite">
-                    {progress.done.toLocaleString("es-ES")} / {progress.total.toLocaleString("es-ES")} títulos · {percent}%
+                    {progress.done.toLocaleString(locale)} / {progress.total.toLocaleString(locale)} {t("títulos")} · {percent}%
                   </p>
                 </div>
               )}
             </>
           ) : (
             <p className="text-zinc-500">
-              Se importan tus puntuaciones (de 1 a 10, como en IMDb), tu watchlist como pendientes, tus check-ins como
-              vistos y cada lista como una lista privada tuya. Repetir la importación no duplica nada.
+              {t("Se importan tus puntuaciones (de 1 a 10, como en IMDb), tu watchlist como pendientes, tus check-ins como vistos y cada lista como una lista privada tuya. Repetir la importación no duplica nada.")}
             </p>
           )}
         </div>
@@ -317,7 +313,7 @@ export default function ImdbImportPanel({ className = "" }) {
             className="mt-4 text-xs text-red-300"
             role="alert"
           >
-            {error}
+            {t(error)}
           </motion.p>
         )}
         {finished && totals && (
@@ -326,16 +322,18 @@ export default function ImdbImportPanel({ className = "" }) {
             animate={{ opacity: 1, y: 0 }}
             className="mt-4 text-xs font-bold text-emerald-300"
           >
-            Importación completada: {plural(totals.ratingsImported + totals.ratingsUpdated, "puntuación", "puntuaciones")},{" "}
-            {plural(totals.historyImported, "visto nuevo", "vistos nuevos")},{" "}
-            {plural(totals.watchlistImported, "pendiente", "pendientes")} y{" "}
-            {plural(totals.listItemsImported, "título en listas", "títulos en listas")}.
+            {t("Importación completada: {ratings}, {history}, {watchlist} y {lists}.", {
+              ratings: plural(totals.ratingsImported + totals.ratingsUpdated, msg("puntuación"), msg("puntuaciones")),
+              history: plural(totals.historyImported, msg("visto nuevo"), msg("vistos nuevos")),
+              watchlist: plural(totals.watchlistImported, msg("pendiente"), msg("pendientes")),
+              lists: plural(totals.listItemsImported, msg("título en listas"), msg("títulos en listas")),
+            })}
           </motion.p>
         )}
         {totals?.missing.length > 0 && !running && (
           <details className="mt-3 text-xs text-zinc-400">
             <summary className="cursor-pointer font-bold text-amber-300/90">
-              {plural(totals.missing.length, "título no encontrado", "títulos no encontrados")} en TMDb
+              {plural(totals.missing.length, msg("título no encontrado"), msg("títulos no encontrados"))} {t("en TMDb")}
             </summary>
             <ul className="mt-2 space-y-0.5">
               {totals.missing.slice(0, MISSING_SAMPLES).map((title) => (
@@ -345,7 +343,7 @@ export default function ImdbImportPanel({ className = "" }) {
                 </li>
               ))}
               {totals.missing.length > MISSING_SAMPLES && (
-                <li className="text-zinc-500">y {totals.missing.length - MISSING_SAMPLES} más</li>
+                <li className="text-zinc-500">{t("y {count} más", { count: totals.missing.length - MISSING_SAMPLES })}</li>
               )}
             </ul>
           </details>
@@ -378,7 +376,7 @@ export default function ImdbImportPanel({ className = "" }) {
           ) : (
             <FileText className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
-          {data ? "Cambiar archivos" : "Elegir CSV de IMDb"}
+          {data ? t("Cambiar archivos") : t("Elegir CSV de IMDb")}
         </label>
         {running ? (
           <button
@@ -389,7 +387,7 @@ export default function ImdbImportPanel({ className = "" }) {
             className="flex-1 inline-flex min-h-11 items-center justify-center rounded-xl bg-white/10 px-4 text-xs sm:text-sm font-bold text-white transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             <X className="mr-2 h-4 w-4" aria-hidden="true" />
-            Detener
+            {t("Detener")}
           </button>
         ) : (
           <button
@@ -400,7 +398,7 @@ export default function ImdbImportPanel({ className = "" }) {
             className="flex-1 inline-flex min-h-11 items-center justify-center rounded-xl bg-white px-4 text-xs sm:text-sm font-bold text-black transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             <DownloadCloud className="mr-2 h-4 w-4" aria-hidden="true" />
-            {finished ? "Importar de nuevo" : "Importar IMDb"}
+            {finished ? t("Importar de nuevo") : t("Importar IMDb")}
           </button>
         )}
       </div>

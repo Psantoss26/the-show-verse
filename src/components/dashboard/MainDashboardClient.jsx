@@ -22,7 +22,8 @@ import {
 } from "@/lib/hooks/useHasScrolled";
 import {
   deriveSectionLabel,
-  normalizeDashboardSectionTitle,
+  translateSectionLabel,
+  translateSectionTitle,
 } from "@/lib/dashboard/sectionLabel";
 import { shouldUseDashboardBackdropRow } from "@/lib/dashboard/rowLayout";
 import {
@@ -134,6 +135,8 @@ import {
   rowSwiperScrollProps,
   useTouchRowScroll,
 } from "@/lib/ui/rowSwiperTouch";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { seasonsEpisodesLabel } from "@/lib/dashboard/seasonsEpisodesLabel";
 
 // Constantes para evitar recreación de referencias
 const EMPTY_ARRAY = [];
@@ -382,7 +385,8 @@ const SECTION_ACCENTS = {
 const SECTION_TITLE_TAP_MAX_MOVE_PX = 10;
 
 function ExpandableSectionTitle({ title, href, className = "", accent = "amber" }) {
-  const displayTitle = normalizeDashboardSectionTitle(title);
+  const { t } = useLanguage();
+  const displayTitle = translateSectionTitle(title, t);
   const sectionAccent = SECTION_ACCENTS[accent] || SECTION_ACCENTS.amber;
   const router = useRouter();
   const tapRef = useRef(null);
@@ -454,7 +458,7 @@ function ExpandableSectionTitle({ title, href, className = "", accent = "amber" 
       href={href}
       {...tapHandlers}
       className={`group/title inline-flex w-fit items-center text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent transition-all duration-200 ${sectionAccent.hover} active:scale-[0.98] active:opacity-90 ${className}`}
-      aria-label={`Ver todos los títulos de ${displayTitle}`}
+      aria-label={t("Ver todos los títulos de {displayTitle}", { displayTitle })}
     >
       {content}
     </Link>
@@ -488,6 +492,7 @@ function InlinePreviewCard({
   backdropOverride,
   alignment = "center",
 }) {
+  const { t } = useLanguage();
   const { session, account } = useAuth();
   const { openDetailModal } = useDetailModal();
   const mediaType = getMediaTypeForItem(movie);
@@ -742,12 +747,7 @@ function InlinePreviewCard({
                   null;
                 // Para series mostramos temporadas y episodios (mismo formato
                 // que FeaturedHero).
-                if (details.number_of_seasons) {
-                  runtime = `${details.number_of_seasons} Temp.`;
-                  if (details.number_of_episodes) {
-                    runtime += ` · ${details.number_of_episodes} Eps.`;
-                  }
-                }
+                runtime = seasonsEpisodesLabel(details?.number_of_seasons, details?.number_of_episodes, t) ?? runtime;
               }
             }
           } catch {}
@@ -802,6 +802,7 @@ function InlinePreviewCard({
     stableBackdropOverride,
     cardBackdrop,
     cardBackdropPending,
+    t,
   ]);
 
   // Carga perezosa (en hover == al montar) de los datos que alimentan la fila
@@ -829,7 +830,7 @@ function InlinePreviewCard({
         } else {
           const ids = movie.genre_ids || [];
           genreObjects = (Array.isArray(ids) ? ids : [])
-            .map((gid) => (GENRES[gid] ? { id: gid, name: GENRES[gid] } : null))
+            .map((gid) => (GENRES[gid] ? { id: gid, name: t(GENRES[gid]) } : null))
             .filter(Boolean);
         }
 
@@ -837,12 +838,7 @@ function InlinePreviewCard({
         // series (mismo formato que useDetailModalData / DetailModal).
         let runtimeFallback = null;
         if (isTv) {
-          if (details?.number_of_seasons) {
-            runtimeFallback = `${details.number_of_seasons} Temp.`;
-            if (details?.number_of_episodes) {
-              runtimeFallback += ` · ${details.number_of_episodes} Eps.`;
-            }
-          }
+          runtimeFallback = seasonsEpisodesLabel(details?.number_of_seasons, details?.number_of_episodes, t) ?? runtimeFallback;
         } else {
           runtimeFallback = formatRuntime(details?.runtime) || null;
         }
@@ -958,7 +954,7 @@ function InlinePreviewCard({
     return () => {
       cancelled = true;
     };
-  }, [mediaType, movie?.id]);
+  }, [mediaType, movie?.id, t]);
 
   const cardRef = useRef(null);
   const reduceMotion = useReducedMotion();
@@ -1005,7 +1001,7 @@ function InlinePreviewCard({
     } catch {
       setFavorite((v) => !v);
       setWatchlist(wasInWatchlist);
-      setError("No se pudo actualizar favoritos.");
+      setError(t("No se pudo actualizar favoritos."));
     } finally {
       setUpdating(false);
     }
@@ -1030,7 +1026,7 @@ function InlinePreviewCard({
       });
     } catch {
       setWatchlist((v) => !v);
-      setError("No se pudo actualizar pendientes.");
+      setError(t("No se pudo actualizar pendientes."));
     } finally {
       setUpdating(false);
     }
@@ -1076,7 +1072,7 @@ function InlinePreviewCard({
       return true;
     } catch {
       setRating(previousRating);
-      setError("No se pudo guardar la puntuación.");
+      setError(t("No se pudo guardar la puntuación."));
       return false;
     } finally {
       setRatingLoading(false);
@@ -1132,7 +1128,7 @@ function InlinePreviewCard({
 
       if (!track?.previewUrl) {
         setSoundtrackError(
-          "No se encontró una canción con preview para este título.",
+          t("No se encontró una canción con preview para este título."),
         );
         return;
       }
@@ -1147,7 +1143,7 @@ function InlinePreviewCard({
       });
     } catch (requestError) {
       if (requestError?.name !== "AbortError") {
-        setSoundtrackError("No se pudo cargar el soundtrack.");
+        setSoundtrackError(t("No se pudo cargar el soundtrack."));
       }
     } finally {
       if (soundtrackAbortRef.current === controller) {
@@ -1186,7 +1182,7 @@ function InlinePreviewCard({
       movie.genre_ids ||
       (Array.isArray(movie.genres) ? movie.genres.map((g) => g.id) : []);
     return (Array.isArray(ids) ? ids : [])
-      .map((id) => (GENRES[id] ? { id, name: GENRES[id] } : null))
+      .map((id) => (GENRES[id] ? { id, name: t(GENRES[id]) } : null))
       .filter(Boolean);
   })();
 
@@ -1325,7 +1321,7 @@ function InlinePreviewCard({
                 onTrailer={handleToggleTrailer}
                 trailerAvailable
                 trailerLoading={trailerLoading}
-                trailerLabel="Ver tráiler"
+                trailerLabel={t("Ver tráiler")}
                 trailerPlaying={showTrailer}
                 onSoundtrack={handleToggleSoundtrack}
                 soundtrackAvailable
@@ -1414,7 +1410,7 @@ function InlinePreviewCard({
             transition={{ duration: 0.2 }}
             className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden rounded-[inherit] p-4"
             role="dialog"
-            aria-label={`Soundtrack de ${movie.title || movie.name}`}
+            aria-label={t("Soundtrack de {title}", { title: movie.title || movie.name })}
             onClick={(e) => e.stopPropagation()}
           >
             {bgSrc && (
@@ -1441,7 +1437,7 @@ function InlinePreviewCard({
                 onClick={closeSoundtrackOverlay}
                 autoFocus
                 className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.07] text-white/70 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-10 sm:w-10"
-                aria-label="Cerrar soundtrack"
+                aria-label={t("Cerrar soundtrack")}
               >
                 <X className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
@@ -1453,7 +1449,7 @@ function InlinePreviewCard({
                 >
                   <Loader2 className="h-7 w-7 animate-spin text-amber-300" />
                   <span className="text-sm font-semibold">
-                    Buscando música...
+                    {t("Buscando música...")}
                   </span>
                 </div>
               ) : soundtrackTrack ? (
@@ -1462,7 +1458,7 @@ function InlinePreviewCard({
                     {soundtrackTrack.artworkUrl ? (
                       <OptimizedImage
                         src={soundtrackTrack.artworkUrl}
-                        alt={`Portada de ${soundtrackTrack.trackName}`}
+                        alt={t("Portada de {trackName}", { trackName: soundtrackTrack.trackName })}
                         decoding="async"
                         fetchPriority="high"
                         className="h-full w-full object-cover"
@@ -1496,8 +1492,8 @@ function InlinePreviewCard({
                       className="mt-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_10px_30px_-12px_rgba(255,255,255,0.35)] backdrop-blur-xl transition hover:scale-105 hover:bg-white/20 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                       aria-label={
                         soundtrackPlaying
-                          ? "Pausar canción"
-                          : "Reproducir canción"
+                          ? t("Pausar canción")
+                          : t("Reproducir canción")
                       }
                     >
                       {soundtrackPlaying ? (
@@ -1530,7 +1526,7 @@ function InlinePreviewCard({
                   <Music2 className="h-8 w-8 text-amber-300/50" />
                   <p className="max-w-72 text-sm font-medium">
                     {soundtrackError ||
-                      "No se encontró música para este título."}
+                      t("No se encontró música para este título.")}
                   </p>
                 </div>
               )}
@@ -1568,15 +1564,16 @@ const RowWithTimeFilter = memo(function RowWithTimeFilter({
   overridesReady,
   eager = false,
 }) {
+  const { t } = useLanguage();
   const [selectedPeriod, setSelectedPeriod] = useState("weekly");
 
   const periodMap = useMemo(
     () => ({
-      weekly: { label: "Semana", data: toItemsArray(weeklyData) },
-      monthly: { label: "Mes", data: toItemsArray(monthlyData) },
-      yearly: { label: "Año", data: toItemsArray(yearlyData) },
+      weekly: { label: t("Semana"), data: toItemsArray(weeklyData) },
+      monthly: { label: t("Mes"), data: toItemsArray(monthlyData) },
+      yearly: { label: t("Año"), data: toItemsArray(yearlyData) },
     }),
-    [weeklyData, monthlyData, yearlyData],
+    [weeklyData, monthlyData, yearlyData, t],
   );
 
   // Filtrar solo los períodos que tienen datos
@@ -1606,7 +1603,7 @@ const RowWithTimeFilter = memo(function RowWithTimeFilter({
     <div className="relative">
       {/* Título con selector de período */}
       <div className="mb-5 px-1 sm:px-0">
-        <SectionEyebrow size="sm" accent="amber">TRAKT</SectionEyebrow>
+        <SectionEyebrow size="sm" accent="amber">{t("TRAKT")}</SectionEyebrow>
         <div className="flex items-center justify-between gap-4">
           <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
             {title}
@@ -1758,6 +1755,7 @@ export function Row({
   // todo (en móvil asoma tras la navbar inferior) y se reproduce al volver.
   replayRevealAtTop = false,
 }) {
+  const { t } = useLanguage();
   const nativeTouch = useTouchRowScroll();
   const reduceMotion = useReducedMotion();
   const normalizedItems = Array.isArray(items) ? items : EMPTY_ARRAY;
@@ -1766,7 +1764,7 @@ export function Row({
 
   // Etiqueta superior representativa (centralizada). Respeta la que llega como
   // prop; si no, la deriva del título (todas las filas tienen etiqueta).
-  labelText = deriveSectionLabel(title, labelText);
+  labelText = translateSectionLabel(deriveSectionLabel(title, labelText), t);
   const resolvedSectionHref =
     sectionHref === false
       ? undefined
@@ -2243,7 +2241,7 @@ export function Row({
                   className="block h-full w-full cursor-pointer text-left"
                   onClick={() => openDetailModal?.(m)}
                   {...titlePeekAttrs(m)}
-                  aria-label={`Abrir vista previa de ${m.title || m.name || "este título"}`}
+                  aria-label={t("Abrir vista previa de {title}", { title: m.title || m.name || t("este título") })}
                 >
                   <PosterImage
                     movie={m}
@@ -2358,6 +2356,7 @@ export function Row({
 }
 
 function TraktMixedRow({ title, items, isMobile, hydrated }) {
+  const { t } = useLanguage();
   const nativeTouch = useTouchRowScroll();
   const { openDetailModal } = useDetailModal();
   const { preferences } = useAuth();
@@ -2366,7 +2365,7 @@ function TraktMixedRow({ title, items, isMobile, hydrated }) {
   if (!items || items.length === 0) return null;
 
   // Etiqueta superior representativa (centralizada): todas las filas la tienen.
-  const labelText = deriveSectionLabel(title);
+  const labelText = translateSectionLabel(deriveSectionLabel(title), t);
 
   const rowRef = useRef(null);
   const isInView = useInView(rowRef, { once: true, margin: "-100px" });
@@ -2387,7 +2386,7 @@ function TraktMixedRow({ title, items, isMobile, hydrated }) {
     const year = (m?.release_date || m?.first_air_date || "").slice(0, 4);
     if (m?.media_type === "tv") {
       const eps = m?.number_of_episodes;
-      return `${year || "—"}${eps ? ` • ${eps} eps.` : ""}`;
+      return `${year || "—"}${eps ? ` • ${t("{n} eps.", { n: eps })}` : ""}`;
     }
     const rt = m?.runtime;
     return `${year || "—"}${rt ? ` • ${formatRuntime(rt)}` : ""}`;
@@ -2447,7 +2446,7 @@ function TraktMixedRow({ title, items, isMobile, hydrated }) {
                       className="block h-full w-full cursor-pointer text-left"
                       onClick={() => openDetailModal?.(m)}
                       {...titlePeekAttrs(m, type)}
-                      aria-label={`Abrir vista previa de ${m.title || m.name || "este título"}`}
+                      aria-label={t("Abrir vista previa de {title}", { title: m.title || m.name || t("este título") })}
                     >
                       <div className="w-full h-full">
                       <NextImage
@@ -2489,6 +2488,7 @@ const AnticipatedSection = memo(function AnticipatedSection({
   backdropOverrides,
   overridesReady,
 }) {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("movies");
   const hasMovieItems = Array.isArray(movieItems) && movieItems.length > 0;
   const hasTvItems = Array.isArray(tvItems) && tvItems.length > 0;
@@ -2534,9 +2534,9 @@ const AnticipatedSection = memo(function AnticipatedSection({
       {/* Título con selector */}
       <div className="flex items-center justify-between mb-5 px-1 sm:px-0">
         <div>
-          <SectionEyebrow size="sm" accent="amber">PRÓXIMAMENTE</SectionEyebrow>
+          <SectionEyebrow size="sm" accent="amber">{t("PRÓXIMAMENTE")}</SectionEyebrow>
           <ExpandableSectionTitle
-            title="Más esperadas"
+            title={t("Más esperadas")}
             href={EXPANDABLE_SECTION_HREFS["Más esperadas"]}
           />
         </div>
@@ -2548,7 +2548,7 @@ const AnticipatedSection = memo(function AnticipatedSection({
                 onClick={() => setActiveTab("movies")}
                 className={dashboardSegmentButtonClass(activeTab === "movies")}
               >
-                Películas
+                {t("Películas")}
               </button>
             )}
             {tvItems?.length > 0 && (
@@ -2556,7 +2556,7 @@ const AnticipatedSection = memo(function AnticipatedSection({
                 onClick={() => setActiveTab("series")}
                 className={dashboardSegmentButtonClass(activeTab === "series")}
               >
-                Series
+                {t("Series")}
               </button>
             )}
           </div>
@@ -2606,6 +2606,7 @@ const RecommendedSection = memo(function RecommendedSection({
   backdropOverrides,
   overridesReady,
 }) {
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState("movies");
   const hasMovieItems = Array.isArray(movieItems) && movieItems.length > 0;
   const hasTvItems = Array.isArray(tvItems) && tvItems.length > 0;
@@ -2648,9 +2649,9 @@ const RecommendedSection = memo(function RecommendedSection({
     >
       <div className="flex items-center justify-between mb-5 px-1 sm:px-0">
         <div>
-          <SectionEyebrow size="sm" accent="amber">TRAKT</SectionEyebrow>
+          <SectionEyebrow size="sm" accent="amber">{t("TRAKT")}</SectionEyebrow>
           <ExpandableSectionTitle
-            title="Recomendados"
+            title={t("Recomendados")}
             href={EXPANDABLE_SECTION_HREFS["Recomendados"]}
           />
         </div>
@@ -2662,7 +2663,7 @@ const RecommendedSection = memo(function RecommendedSection({
                 onClick={() => setActiveTab("movies")}
                 className={dashboardSegmentButtonClass(activeTab === "movies")}
               >
-                Películas
+                {t("Películas")}
               </button>
             )}
             {hasTvItems && (
@@ -2670,7 +2671,7 @@ const RecommendedSection = memo(function RecommendedSection({
                 onClick={() => setActiveTab("series")}
                 className={dashboardSegmentButtonClass(activeTab === "series")}
               >
-                Series
+                {t("Series")}
               </button>
             )}
           </div>
@@ -2715,6 +2716,7 @@ function TopRatedHero({
   hydrated,
   backdropOverrides,
 }) {
+  const { t } = useLanguage();
   const nativeTouch = useTouchRowScroll();
   const { openDetailModal } = useDetailModal();
   const { showHoverBackdrop, clearHoverBackdrop, prewarmHoverBackdrop } =
@@ -2879,9 +2881,9 @@ function TopRatedHero({
     >
       {/* Título de la clasificación mixta */}
       <motion.div variants={titleReveal} className="mb-5 px-1 sm:px-0">
-        <SectionEyebrow size="sm" accent="amber">DESTACADAS</SectionEyebrow>
+        <SectionEyebrow size="sm" accent="amber">{t("DESTACADAS")}</SectionEyebrow>
         <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
-          Mejor valoradas<span className="text-amber-500">.</span>
+          {t("Mejor valoradas")}<span className="text-amber-500">.</span>
         </h3>
       </motion.div>
 
@@ -2961,7 +2963,7 @@ function TopRatedHero({
                           onBlur={() => handleTopRatedCardLeave(movie)}
                           onClick={() => openDetailModal?.(movie)}
                           {...titlePeekAttrs(movie, mediaType)}
-                          aria-label={`Abrir vista previa de ${movie.title || movie.name || "este título"}`}
+                          aria-label={t("Abrir vista previa de {title}", { title: movie.title || movie.name || t("este título") })}
                         >
                           <div className="relative rounded-xl bg-neutral-900 aspect-[16/9]" />
                         </button>
@@ -2980,7 +2982,7 @@ function TopRatedHero({
                         onBlur={() => handleTopRatedCardLeave(movie)}
                         onClick={() => openDetailModal?.(movie)}
                         {...titlePeekAttrs(movie, mediaType)}
-                        aria-label={`Abrir vista previa de ${movie.title || movie.name || "este título"}`}
+                        aria-label={t("Abrir vista previa de {title}", { title: movie.title || movie.name || t("este título") })}
                       >
                         <motion.div className="relative cursor-pointer overflow-hidden rounded-xl aspect-[16/9] bg-neutral-900 group/hero">
                         <NextImage
@@ -3139,6 +3141,7 @@ function usePriorityPosters(engineRows, personalized, isMobile) {
 
 /* =================== MainDashboard (CLIENTE) =================== */
 export default function MainDashboardClient({ initialData, initialEngineRows = EMPTY_ARRAY }) {
+  const { t } = useLanguage();
   const isMobile = useIsMobileLayout(768);
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => setHydrated(true), []);
@@ -3458,7 +3461,7 @@ export default function MainDashboardClient({ initialData, initialEngineRows = E
               dashboardData.nowInCinemas.length > 0
                 ? {
                     key: "now_in_cinemas",
-                    title: "En cines",
+                    title: t("En cines"),
                     items: dashboardData.nowInCinemas,
                   }
                 : null;

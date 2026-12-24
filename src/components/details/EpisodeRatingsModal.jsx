@@ -16,6 +16,8 @@ import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import EpisodeRatingsGrid from "@/components/details/EpisodeRatingsGrid";
 import { getDetails } from "@/lib/api/tmdb";
 import useModalGuard from "@/hooks/useModalGuard";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const EMPTY_ARRAY = [];
 
@@ -42,6 +44,7 @@ export default function EpisodeRatingsModal({
   initialRatings = null,
   initialTmdbSeasons = EMPTY_ARRAY,
 }) {
+  const { t } = useLanguage();
   const mounted = useClientReady();
   const [ratings, setRatings] = useState(null);
   const [tmdbSeasons, setTmdbSeasons] = useState([]);
@@ -90,7 +93,7 @@ export default function EpisodeRatingsModal({
         if (!ratingsResponse.ok) {
           throw new Error(
             ratingsPayload?.error ||
-              "No se pudieron cargar las valoraciones de episodios.",
+              tr("No se pudieron cargar las valoraciones de episodios."),
           );
         }
 
@@ -105,7 +108,7 @@ export default function EpisodeRatingsModal({
         setTmdbSeasons([]);
         setError(
           loadError?.message ||
-            "No se pudieron cargar las valoraciones de episodios.",
+            tr("No se pudieron cargar las valoraciones de episodios."),
         );
       } finally {
         if (!cancelled) setLoading(false);
@@ -168,19 +171,19 @@ export default function EpisodeRatingsModal({
             <ModalTitleIcon icon={BarChart3} tone="neutral" />
             <div className="min-w-0">
               <p className="mb-0.5 text-[10px] font-black uppercase tracking-[0.22em] text-amber-300">
-                Serie
+                {t("Serie")}
               </p>
               <h2
                 id={titleId}
                 className="truncate text-lg font-black tracking-tight text-white sm:text-2xl"
               >
-                Valoración de episodios
+                {t("Valoración de episodios")}
               </h2>
               <p
                 id={descriptionId}
                 className="truncate text-xs font-medium text-zinc-400 sm:text-sm"
               >
-                {title || "Serie"} · puntuaciones por temporada
+                {title || t("Serie")} {t("· puntuaciones por temporada")}
               </p>
             </div>
           </div>
@@ -189,8 +192,8 @@ export default function EpisodeRatingsModal({
             type="button"
             onClick={closeFromEvent}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white"
-            aria-label="Cerrar valoraciones de episodios"
-            title="Cerrar (Esc)"
+            aria-label={t("Cerrar valoraciones de episodios")}
+            title={t("Cerrar (Esc)")}
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -208,7 +211,7 @@ export default function EpisodeRatingsModal({
                   aria-hidden="true"
                 />
                 <p className="text-sm font-semibold">
-                  Cargando valoraciones…
+                  {t("Cargando valoraciones…")}
                 </p>
               </div>
             </div>
@@ -224,7 +227,7 @@ export default function EpisodeRatingsModal({
                   className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-white/10 px-4 text-sm font-bold text-white transition hover:bg-white/15 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                 >
                   <RotateCw className="h-4 w-4" aria-hidden="true" />
-                  Reintentar
+                  {t("Reintentar")}
                 </button>
               </div>
             </div>
@@ -233,7 +236,7 @@ export default function EpisodeRatingsModal({
           {!loading && !error && ratings && !hasEpisodeRatings(ratings) && (
             <div className="grid min-h-72 place-items-center">
               <p className="text-sm font-medium text-zinc-400">
-                Todavía no hay valoraciones disponibles para esta serie.
+                {t("Todavía no hay valoraciones disponibles para esta serie.")}
               </p>
             </div>
           )}

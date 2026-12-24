@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 export function resolveCollectionDetailsInitialState(cached) {
   return {
     loading: !cached,
@@ -127,7 +129,7 @@ export function collectionPreviewFromIndex(entry) {
   const name = String(entry.name || '').trim()
   return {
     id: String(entry.id),
-    name: name ? `${name} - Colección` : 'Colección',
+    name: name ? tr("{name} - Colección", { name }) : tr("Colección"),
     description: entry.description || '',
     item_count: Number(entry.item_count) || 0,
     poster_path: entry.poster_path || null,

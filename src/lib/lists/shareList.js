@@ -23,6 +23,7 @@ import {
   buildBackgroundCollageTargets,
   buildPosterCollageTargets,
 } from "./posterCollage.js";
+import { tr } from "../language/activeLanguage.js";
 
 // Pósters de la vista previa de la imagen (el último se convierte en «+N» si
 // la lista tiene más).
@@ -60,9 +61,9 @@ const FACT_ICONS = new Set([
 
 // Sustantivo del recuento: «8 películas», «1 serie», «12 títulos».
 const NOUNS = {
-  movie: ["película", "películas"],
+  get movie() { return [tr("película"), tr("películas")]; },
   tv: ["serie", "series"],
-  title: ["título", "títulos"],
+  get title() { return [tr("título"), tr("títulos")]; },
 };
 
 function text(value, max) {
@@ -268,7 +269,7 @@ export function sanitizeListShareCard(body) {
   const count = finite(body?.count, 0, 100_000);
   return {
     kind: body?.kind === "collection" ? "collection" : "list",
-    title: text(body?.title, 90) || "Lista",
+    title: text(body?.title, 90) || tr("Lista"),
     label: text(body?.label, 32),
     coverPath: tmdbImagePath(body?.coverPath),
     backdropPath: tmdbImagePath(body?.backdropPath),

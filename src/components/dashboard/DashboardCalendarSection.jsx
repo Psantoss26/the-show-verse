@@ -8,6 +8,8 @@ import { differenceInCalendarDays } from "date-fns";
 
 import ContinueWatchingSection from "@/components/dashboard/ContinueWatchingSection";
 import { fetchUpcomingEpisodes } from "@/lib/api/calendarEpisodes";
+import { calendarCountdown } from "@/lib/dashboard/calendarCountdown";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const EMPTY_ARRAY = [];
 // v3: el backend ahora devuelve UNA entrada por serie (antes una por episodio).
@@ -52,10 +54,10 @@ function writeCalendarCache(items) {
   }
 }
 
-function calendarMeta(airDate, season, episode) {
+function calendarMeta(airDate, season, episode, t) {
   if (!airDate) {
     return {
-      countdown: "Próximamente",
+      countdown: calendarCountdown(null, t),
       isPremiere: season === 1 && episode === 1,
     };
   }
@@ -63,23 +65,12 @@ function calendarMeta(airDate, season, episode) {
   const target = new Date(`${airDate}T00:00:00`);
   if (Number.isNaN(target.getTime())) {
     return {
-      countdown: "Próximamente",
+      countdown: calendarCountdown(null, t),
       isPremiere: season === 1 && episode === 1,
     };
   }
 
-  const days = differenceInCalendarDays(target, new Date());
-  let countdown;
-  if (days === 0) countdown = "Hoy";
-  else if (days === 1) countdown = "Mañana";
-  else if (days === 2) countdown = "Pasado mañana";
-  else if (days === -1) countdown = "Ayer";
-  else if (days < 0) countdown = `Hace ${Math.abs(days)} días`;
-  else if (days < 14) countdown = `Dentro de ${days} días`;
-  else {
-    const weeks = Math.round(days / 7);
-    countdown = `Dentro de ${weeks} semana${weeks === 1 ? "" : "s"}`;
-  }
+  const countdown = calendarCountdown(differenceInCalendarDays(target, new Date()), t);
 
   return {
     countdown,
@@ -87,7 +78,7 @@ function calendarMeta(airDate, season, episode) {
   };
 }
 
-function toLandscapeShow(item) {
+function toLandscapeShow(item, t) {
   const show = item?.show || {};
   const episode = item?.episode || {};
   const id = Number(show.tmdbId);
@@ -110,7 +101,7 @@ function toLandscapeShow(item) {
       (Number.isFinite(season) && Number.isFinite(number)
         ? `tv:${id}:${season}:${number}`
         : `tv:${id}`),
-    title: show.title || "Serie",
+    title: show.title || t("Serie"),
     backdrop_path: show.backdropPath || null,
     poster_path: show.posterPath || null,
     overview: null,
@@ -125,13 +116,14 @@ function toLandscapeShow(item) {
           }
         : null,
     calendar: {
-      ...calendarMeta(episode.airDate, season, number),
+      ...calendarMeta(episode.airDate, season, number, t),
       sources: Array.isArray(item?.sources) ? item.sources : EMPTY_ARRAY,
     },
   };
 }
 
 function DashboardCalendarSection({ isMobile, hydrated }) {
+  const { t } = useLanguage();
   const [items, setItems] = useState(EMPTY_ARRAY);
 
   useEffect(() => {
@@ -153,8 +145,8 @@ function DashboardCalendarSection({ isMobile, hydrated }) {
   }, []);
 
   const shows = useMemo(
-    () => items.map(toLandscapeShow).filter(Boolean),
-    [items],
+    () => items.map((item) => toLandscapeShow(item, t)).filter(Boolean),
+    [items, t],
   );
 
   if (shows.length === 0) return null;

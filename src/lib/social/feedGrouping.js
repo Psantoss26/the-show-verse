@@ -11,51 +11,41 @@
 // que es lo que hace útil la cabecera.
 
 import { activityActionKey } from "../profile/activityLikes.js";
+import { activeDateFormat, tr, trRows } from "../language/activeLanguage.js";
 
-export const SOCIAL_GROUP_OPTIONS = [
+export const SOCIAL_GROUP_OPTIONS = trRows([
   ["none", "Sin agrupar"],
   ["day", "Día"],
   ["month", "Mes"],
   ["action", "Acción"],
   ["person", "Persona"],
-];
+]);
 
 // Rótulo corto para el botón del menú en móvil, donde no cabe el largo.
 export const SOCIAL_GROUP_SHORT_LABELS = {
-  none: "Sin agr.",
-  day: "Día",
-  month: "Mes",
-  action: "Acción",
-  person: "Persona",
+  get none() { return tr("Sin agr."); },
+  get day() { return tr("Día"); },
+  get month() { return tr("Mes"); },
+  get action() { return tr("Acción"); },
+  get person() { return tr("Persona"); },
 };
 
 // Mismos nombres que el filtro de acción: si el filtro dice "Visionados", la
 // cabecera del grupo no puede decir otra cosa.
 const ACCION_LABELS = {
-  watched: "Visionados",
-  rating: "Puntuaciones",
-  review: "Reseñas",
-  favorite: "Favoritos",
-  watchlist: "Pendientes",
-  list: "Listas",
+  get watched() { return tr("Visionados"); },
+  get rating() { return tr("Puntuaciones"); },
+  get review() { return tr("Reseñas"); },
+  get favorite() { return tr("Favoritos"); },
+  get watchlist() { return tr("Pendientes"); },
+  get list() { return tr("Listas"); },
   like: "Likes",
-  follow: "Seguimientos",
+  get follow() { return tr("Seguimientos"); },
 };
 
-const MESES = [
-  "enero",
-  "febrero",
-  "marzo",
-  "abril",
-  "mayo",
-  "junio",
-  "julio",
-  "agosto",
-  "septiembre",
-  "octubre",
-  "noviembre",
-  "diciembre",
-];
+const DAY = activeDateFormat({ day: "numeric", month: "long" });
+const DAY_YEAR = activeDateFormat({ day: "numeric", month: "long", year: "numeric" });
+const MONTH = activeDateFormat({ month: "long", year: "numeric" });
 
 function conMayuscula(texto) {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
@@ -83,11 +73,10 @@ function etiquetaDeDia(fecha, hoy) {
   const dia = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
   const referencia = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
   const diferencia = Math.round((referencia - dia) / 86400000);
-  if (diferencia === 0) return "Hoy";
-  if (diferencia === 1) return "Ayer";
+  if (diferencia === 0) return tr("Hoy");
+  if (diferencia === 1) return tr("Ayer");
   const mismoAno = fecha.getFullYear() === hoy.getFullYear();
-  const base = `${fecha.getDate()} de ${MESES[fecha.getMonth()]}`;
-  return mismoAno ? base : `${base} de ${fecha.getFullYear()}`;
+  return (mismoAno ? DAY : DAY_YEAR).format(fecha);
 }
 
 function claveDeDia(fecha) {
@@ -127,16 +116,14 @@ export function groupSocialFeed(eventos, agrupar, { orden = "recent", ahora } = 
     if (agrupar === "day" || agrupar === "month") {
       const fecha = fechaValida(evento);
       if (!fecha) {
-        anadir("sin-fecha", "Sin fecha", evento, -Infinity);
+        anadir("sin-fecha", tr("Sin fecha"), evento, -Infinity);
         continue;
       }
       if (agrupar === "day") {
         anadir(claveDeDia(fecha), etiquetaDeDia(fecha, hoy), evento, fecha.getTime());
       } else {
         const clave = `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, "0")}`;
-        const etiqueta = conMayuscula(
-          `${MESES[fecha.getMonth()]} de ${fecha.getFullYear()}`,
-        );
+        const etiqueta = conMayuscula(MONTH.format(fecha));
         // El peso del mes es su primer día: así ordena igual con o sin datos.
         anadir(clave, etiqueta, evento, new Date(fecha.getFullYear(), fecha.getMonth(), 1).getTime());
       }
@@ -145,14 +132,14 @@ export function groupSocialFeed(eventos, agrupar, { orden = "recent", ahora } = 
 
     if (agrupar === "action") {
       const accion = accionDeEvento(evento);
-      anadir(accion || "otros", ACCION_LABELS[accion] || "Otros", evento, 0);
+      anadir(accion || "otros", ACCION_LABELS[accion] || tr("Otros"), evento, 0);
       continue;
     }
 
     // person
     const autor = evento?.author;
     const clave = autor?.username || autor?.id || "yo";
-    anadir(clave, autor?.displayName || "Tu actividad", evento, 0);
+    anadir(clave, autor?.displayName || tr("Tu actividad"), evento, 0);
   }
 
   const lista = Array.from(grupos.values());

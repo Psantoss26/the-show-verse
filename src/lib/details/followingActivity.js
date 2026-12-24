@@ -3,6 +3,7 @@
 // vienen de backend/src/lib/followingTitleActivity.js.
 
 import { SPANISH } from "../language/spanish.js";
+import { tr } from "../language/activeLanguage.js";
 
 // Decimales con punto (7.5), como el resto de notas de la app.
 const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, useGrouping: false });
@@ -24,9 +25,9 @@ export function summaryChips(data) {
   if (!s) return [];
   const chips = [];
   // La nota va como número, sin estrella (mismo lenguaje que la actividad).
-  if (s.averageRating != null) chips.push({ id: "rating", label: formatScore(s.averageRating), prefix: s.rated === 1 ? "Puntuación:" : null, hint: s.rated === 1 ? null : `media de ${s.rated}` });
-  if (s.watching && s.watching < s.watched) chips.push({ id: "watching", label: `${s.watching} viéndola` });
-  if (s.reviews) chips.push({ id: "reviews", label: `${s.reviews} reseña${s.reviews === 1 ? "" : "s"}` });
+  if (s.averageRating != null) chips.push({ id: "rating", label: formatScore(s.averageRating), prefix: s.rated === 1 ? tr("Puntuación:") : null, hint: s.rated === 1 ? null : tr("media de {rated}", { rated: s.rated }) });
+  if (s.watching && s.watching < s.watched) chips.push({ id: "watching", label: tr("{watching} viéndola", { watching: s.watching }) });
+  if (s.reviews) chips.push({ id: "reviews", label: tr("{reviews} reseña{value}", { reviews: s.reviews, value: s.reviews === 1 ? "" : "s" }) });
   return chips;
 }
 
@@ -35,23 +36,23 @@ export function statusLabel(item, mediaType = "movie") {
   const isTv = mediaType === "tv";
   switch (item?.status) {
     case "completed":
-      return { text: item.watched?.rewatching ? "La está volviendo a ver" : "Terminada", tone: "emerald" };
+      return { text: item.watched?.rewatching ? tr("La está volviendo a ver") : tr("Terminada"), tone: "emerald" };
     case "watching":
-      return { text: "Viéndola", tone: "sky" };
+      return { text: tr("Viéndola"), tone: "sky" };
     case "rewatched":
-      return { text: `Vista ${item.watched?.plays || 2} veces`, tone: "emerald" };
+      return { text: tr("Vista {value} veces", { value: item.watched?.plays || 2 }), tone: "emerald" };
     case "watched":
-      return { text: isTv ? "Vista" : "Vista", tone: "emerald" };
+      return { text: isTv ? tr("Vista") : tr("Vista"), tone: "emerald" };
     case "planned":
-      return { text: "En pendientes", tone: "amber" };
+      return { text: tr("En pendientes"), tone: "amber" };
     case "rated":
-      return { text: "Puntuada", tone: "yellow" };
+      return { text: tr("Puntuada"), tone: "yellow" };
     case "favorite":
-      return { text: "En favoritos", tone: "rose" };
+      return { text: tr("En favoritos"), tone: "rose" };
     case "reviewed":
-      return { text: "Reseñada", tone: "orange" };
+      return { text: tr("Reseñada"), tone: "orange" };
     default:
-      return { text: "En una lista", tone: "zinc" };
+      return { text: tr("En una lista"), tone: "zinc" };
   }
 }
 

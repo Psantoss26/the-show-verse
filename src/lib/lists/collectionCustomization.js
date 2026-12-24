@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // Personalización por usuario de una colección de TMDb: SOLO sus imágenes.
 // El nombre y la descripción son siempre los de TMDb (antes se podían editar y
 // se guardaban en `uiSettings[collectionCustomization:<id>]`; esas entradas ya
@@ -81,7 +83,7 @@ export function buildCollectionArtworkChanges(currentOwn, nextOwn) {
   const changes = [];
   for (const [kind, field] of ARTWORK_FIELDS) {
     const value = nextOwn?.[field] || null;
-    if (value && !TMDB_PATH.test(value)) throw new Error('Selecciona una imagen válida de TMDb.');
+    if (value && !TMDB_PATH.test(value)) throw new Error(tr("Selecciona una imagen válida de TMDb."));
     if (value === (currentOwn?.[field] || null)) continue;
     changes.push({ kind, filePath: value });
   }

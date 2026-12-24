@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import { isHistoryNavigation } from "@/lib/navigation/historyNavigation";
 
 export {

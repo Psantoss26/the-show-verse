@@ -31,7 +31,10 @@ import {
   runtimeRange,
   scoreCandidate,
 } from "@/lib/ai/watchNextCandidates";
+import { buildSelectionReply, watchNextTexts } from "@/lib/ai/watchNextTexts";
 import { extractJsonText, nvidiaChat, nvidiaEnabled } from "@/lib/ai/nvidia";
+import { readRequestLanguage } from "@/lib/language/language.server";
+import { fetchTmdbMetadata } from "@/app/api/_utils/tmdbMetadata";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -71,7 +74,7 @@ const WATCH_NEXT_AI_PROVIDER =
   process.env.WATCH_NEXT_AI_PROVIDER || DEFAULT_AI_PROVIDER;
 const AI_ENABLED = !!(NVIDIA_ENABLED || GEMINI_API_KEY || OPENAI_API_KEY);
 
-const WATCH_NEXT_RESPONSE_FORMAT = {
+const buildResponseFormat = (texts) => ({
   type: "json_schema",
   name: "watch_next_recommendations",
   strict: true,
@@ -81,7 +84,7 @@ const WATCH_NEXT_RESPONSE_FORMAT = {
     properties: {
       reply: {
         type: "string",
-        description: "Respuesta breve en español que explique el criterio general.",
+        description: texts.schema.reply,
       },
       recommendations: {
         type: "array",
@@ -93,11 +96,11 @@ const WATCH_NEXT_RESPONSE_FORMAT = {
           properties: {
             key: {
               type: "string",
-              description: "Clave exacta del candidato elegido, por ejemplo movie:123.",
+              description: texts.schema.key,
             },
             reason: {
               type: "string",
-              description: "Motivo concreto, en español, para recomendar este título.",
+              description: texts.schema.reason,
             },
             matchTags: {
               type: "array",
@@ -112,7 +115,7 @@ const WATCH_NEXT_RESPONSE_FORMAT = {
     },
     required: ["reply", "recommendations"],
   },
-};
+});
 
 function safeArray(value) {
   return Array.isArray(value) ? value : [];
@@ -240,7 +243,7 @@ async function tmdbList(path, params = {}) {
   if (!TMDB_API_KEY) return [];
   const url = new URL(`${TMDB_BASE}${path}`);
   url.searchParams.set("api_key", TMDB_API_KEY);
-  url.searchParams.set("language", "es-ES");
+  url.searchParams.set("language", (await readRequestLanguage()).tmdb);
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null) {
       url.searchParams.set(key, String(value));
@@ -307,7 +310,7 @@ async function tmdbJson(path, params = {}, revalidate = 60 * 60 * 12) {
   if (!TMDB_API_KEY) return null;
   const url = new URL(`${TMDB_BASE}${path}`);
   url.searchParams.set("api_key", TMDB_API_KEY);
-  url.searchParams.set("language", "es-ES");
+  url.searchParams.set("language", (await readRequestLanguage()).tmdb);
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null) url.searchParams.set(key, String(value));
   }
@@ -401,6 +404,25 @@ function applyTitleFacts(item, f) {
   item.releaseDate = item.releaseDate || f.releaseDate;
   item.numberOfSeasons = f.numberOfSeasons;
   item.factsChecked = true;
+}
+
+// La biblioteca guarda los títulos en español: en otro idioma, los candidatos
+// que salen de ella (o de Trakt) toman el título, la portada y la sinopsis de
+// TMDb. Los de las búsquedas ya vienen en el idioma de la petición.
+async function localizeItems(items, lang) {
+  if (lang === "es") return;
+  const pending = items.filter(
+    (item) => !item.localized && item.sources.some((s) => s === "watchlist" || s.startsWith("trakt_")),
+  );
+  await mapLimit(pending, 8, async (item) => {
+    const meta = await fetchTmdbMetadata(item.id, item.mediaType);
+    if (!meta) return;
+    item.title = meta.title || item.title;
+    item.overview = meta.overview || item.overview;
+    item.posterPath = meta.poster_path || item.posterPath;
+    item.backdropPath = meta.backdrop_path || item.backdropPath;
+    item.localized = true;
+  });
 }
 
 // Pendientes, favoritos, valoraciones e historial del backend propio (lo que
@@ -689,10 +711,10 @@ function diversifyRecommendations({
   return selected.slice(0, limit);
 }
 
-function genreLabelsOf(item) {
+function genreLabelsOf(item, lang) {
   const labels = [];
   for (const def of Object.values(GENRES)) {
-    if ((def[item.mediaType] || []).some((id) => (item.genreIds || []).includes(id))) labels.push(def.label);
+    if ((def[item.mediaType] || []).some((id) => (item.genreIds || []).includes(id))) labels.push(watchNextTexts(lang).label(def.label));
   }
   return [...new Set(labels)];
 }
@@ -706,52 +728,54 @@ function providerLabelsOf(item, intent) {
 
 // Motivo de cada título a partir de lo que encaja con la petición (lo que
 // cumple), no de su origen.
-function buildReason(item, intent) {
+function buildReason(item, intent, lang) {
+  const t = watchNextTexts(lang);
   const bits = [];
   const wanted = genreIdsFor(intent.genres, item.mediaType);
   const genreHits = Object.entries(GENRES)
     .filter(([key, def]) => intent.genres.includes(key) && (def[item.mediaType] || []).some((id) => item.genreIds.includes(id)))
-    .map(([, def]) => def.label);
-  if (genreHits.length) bits.push(genreHits.join(" y "));
-  else if (wanted.length === 0 && genreLabelsOf(item).length) bits.push(genreLabelsOf(item).slice(0, 2).join(" y "));
+    .map(([, def]) => t.label(def.label));
+  if (genreHits.length) bits.push(genreHits.join(t.and));
+  else if (wanted.length === 0 && genreLabelsOf(item).length) bits.push(genreLabelsOf(item, lang).slice(0, 2).join(t.and));
   const minutes = item.mediaType === "tv" ? item.episodeRuntime : item.runtime;
   if (Number.isFinite(minutes) && minutes > 0) {
-    bits.push(item.mediaType === "tv" ? `episodios de ${minutes} min` : `${minutes} min`);
+    bits.push(item.mediaType === "tv" ? t.reason.episodes(minutes) : `${minutes} min`);
   }
   if (item.mediaType === "tv" && Number.isFinite(item.numberOfSeasons) && item.numberOfSeasons > 0) {
-    bits.push(item.numberOfSeasons === 1 ? "1 temporada" : `${item.numberOfSeasons} temporadas`);
+    bits.push(t.reason.seasons(item.numberOfSeasons));
   }
   const providers = providerLabelsOf(item, intent);
-  if (providers.length) bits.push(`en ${providers.join(" y ")}`);
-  if (intent.inCinemas) bits.push("en cartelera");
-  if (item.voteAverage) bits.push(`nota ${Number(item.voteAverage).toFixed(1)}`);
-  if (item.sources.includes("similar") && intent.similar?.seedTitle) bits.push(`en la línea de ${intent.similar.seedTitle}`);
-  if (item.sources.includes("similar_favorites")) bits.push("en la línea de tus favoritas");
-  if (item.sources.includes("watchlist")) bits.push("la tienes en Pendientes");
+  if (providers.length) bits.push(t.reason.providers(providers));
+  if (intent.inCinemas) bits.push(t.reason.inCinemas);
+  if (item.voteAverage) bits.push(t.reason.rating(Number(item.voteAverage).toFixed(1)));
+  if (item.sources.includes("similar") && intent.similar?.seedTitle) bits.push(t.reason.similar(intent.similar.seedTitle));
+  if (item.sources.includes("similar_favorites")) bits.push(t.reason.similarFavorites);
+  if (item.sources.includes("watchlist")) bits.push(t.reason.watchlist);
   if (!intent.hasIntent) {
-    if (item.sources.includes("tmdb_now_playing")) bits.push("recién estrenada en cines");
-    else if (item.sources.includes("tmdb_on_the_air")) bits.push("en emisión");
-    else if (item.sources.some((s) => s.includes("trending"))) bits.push("en tendencia");
+    if (item.sources.includes("tmdb_now_playing")) bits.push(t.reason.nowPlaying);
+    else if (item.sources.includes("tmdb_on_the_air")) bits.push(t.reason.onTheAir);
+    else if (item.sources.some((s) => s.includes("trending"))) bits.push(t.reason.trending);
   }
-  if (!bits.length) bits.push("encaja con tu perfil");
+  if (!bits.length) bits.push(t.reason.profile);
   const text = bits.slice(0, 4).join(" · ");
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 }
 
-function serializeRecommendation(item, intent) {
+function serializeRecommendation(item, intent, lang) {
+  const t = watchNextTexts(lang);
   const tags = [];
-  if (item.sources.includes("watchlist")) tags.push("Pendiente");
+  if (item.sources.includes("watchlist")) tags.push(t.tags.watchlist);
   const genreHits = Object.entries(GENRES)
     .filter(([key, def]) => intent.genres.includes(key) && (def[item.mediaType] || []).some((id) => item.genreIds.includes(id)))
-    .map(([, def]) => def.label);
-  for (const label of genreHits.length ? genreHits : genreLabelsOf(item).slice(0, 1)) {
+    .map(([, def]) => t.label(def.label));
+  for (const label of genreHits.length ? genreHits : genreLabelsOf(item, lang).slice(0, 1)) {
     tags.push(label.charAt(0).toUpperCase() + label.slice(1));
   }
   for (const label of providerLabelsOf(item, intent)) tags.push(label);
-  if (intent.inCinemas || item.sources.includes("tmdb_now_playing")) tags.push("En cines");
-  if (item.sources.includes("tmdb_on_the_air")) tags.push("En emisión");
-  if (!intent.hasIntent && item.sources.some((s) => s.includes("trending"))) tags.push("Tendencia");
-  if (item.voteAverage >= 7.5 && (item.voteCount == null || item.voteCount >= 200)) tags.push("Valoración alta");
+  if (intent.inCinemas || item.sources.includes("tmdb_now_playing")) tags.push(t.tags.inCinemas);
+  if (item.sources.includes("tmdb_on_the_air")) tags.push(t.tags.onTheAir);
+  if (!intent.hasIntent && item.sources.some((s) => s.includes("trending"))) tags.push(t.tags.trending);
+  if (item.voteAverage >= 7.5 && (item.voteCount == null || item.voteCount >= 200)) tags.push(t.tags.highRated);
 
   return {
     id: item.id,
@@ -762,53 +786,9 @@ function serializeRecommendation(item, intent) {
     backdropPath: item.backdropPath,
     voteAverage: item.voteAverage,
     href: `/details/${item.mediaType}/${item.id}`,
-    reason: item.reason || buildReason(item, intent),
+    reason: item.reason || buildReason(item, intent, lang),
     matchTags: item.matchTags || [...new Set(tags)].slice(0, 3),
   };
-}
-
-// Qué criterio no se pudo cumplir del todo, dicho para el usuario.
-const RELAXED_LABELS = {
-  rating: "la nota mínima",
-  years: "la época",
-  runtime: "la duración exacta",
-  genres: "el género",
-  keywords: "el tema concreto",
-  seasons: "el número de temporadas",
-  similar: "el parecido",
-};
-
-function buildSelectionReply({ intent, selected, contextSummary, quickPick, relaxed, watchlistHits, seedTitle, emptyReason }) {
-  const count = safeArray(selected).length;
-  if (emptyReason) return emptyReason;
-  if (quickPick) {
-    return `He elegido ${count || 3} opciones variadas para decidir rápido, evitando lo que ya te recomendé hace poco.`;
-  }
-
-  const parts = [];
-  if (intent.hasIntent) {
-    const criteria = describeIntent({ ...intent, similar: seedTitle ? { title: seedTitle } : intent.similar });
-    parts.push(`He buscado ${criteria}.`);
-  } else {
-    parts.push(
-      contextSummary.watchlistCount || contextSummary.favoritesCount || contextSummary.historyCount
-        ? "He combinado tus pendientes y tus gustos con novedades y tendencias."
-        : "Sin mucho contexto tuyo todavía, he tirado de novedades, tendencias y títulos muy bien valorados.",
-    );
-  }
-  if (watchlistHits > 0 && !intent.onlyWatchlist) {
-    parts.push(
-      watchlistHits === 1
-        ? "Una de ellas la tienes en Pendientes."
-        : `${watchlistHits} de ellas las tienes en Pendientes.`,
-    );
-  }
-  if (relaxed?.length) {
-    parts.push(
-      `No había suficientes que lo cumplieran todo, así que en alguna he relajado ${relaxed.map((r) => RELAXED_LABELS[r] || r).join(" y ")}.`,
-    );
-  }
-  return parts.join(" ");
 }
 
 function extractOutputText(json) {
@@ -837,13 +817,14 @@ function parseJsonLoose(text) {
   }
 }
 
-function compactCandidatesForAi(candidates, intent) {
+function compactCandidatesForAi(candidates, intent, lang) {
+  const { ai } = watchNextTexts(lang);
   return safeArray(candidates).slice(0, 30).map((item) => ({
     key: itemKey(item),
     title: item.title,
-    type: item.mediaType === "tv" ? "serie" : "película",
+    type: item.mediaType === "tv" ? ai.show : ai.movie,
     year: item.year,
-    genres: genreLabelsOf(item),
+    genres: genreLabelsOf(item, lang),
     voteAverage: item.voteAverage,
     votes: item.voteCount,
     minutes: (item.mediaType === "tv" ? item.episodeRuntime : item.runtime) || undefined,
@@ -856,33 +837,24 @@ function compactCandidatesForAi(candidates, intent) {
   }));
 }
 
-function buildAiSystemPrompt() {
+function buildAiSystemPrompt(lang) {
   return [
-    "Eres un recomendador experto de cine y series para The Show Verse. Tu misión es elegir exactamente entre 4 y 6 títulos de la lista de candidatos.",
-    "REGLAS ESTRICTAS:",
-    "1. Elige ÚNICAMENTE títulos de 'candidates', con su 'key' exacta. No inventes títulos ni claves.",
-    "2. Los candidatos ya cumplen los criterios de 'criteria' (género, duración, nota, plataforma, época…). Ordénalos por lo bien que encajan con la intención del usuario, incluido el tono o el ánimo que pide (ligero, para llorar, que dé miedo, para pensar…), usando la sinopsis.",
-    "3. Evita los que tengan 'partialMatch' salvo que no haya suficientes que encajen del todo.",
-    "4. Si un candidato tiene 'inWatchlist' y encaja tan bien como otro, prefiérelo: el usuario ya quería verlo.",
-    "5. Mezcla películas y series solo si el usuario no pidió un tipo concreto. Evita títulos casi iguales o de la misma saga.",
-    "6. 'reason': máximo 2 frases, en español, explicando por qué encaja con LO QUE PIDE el usuario.",
-    "7. 'matchTags': 2-3 etiquetas cortas en español (ej: 'Comedia', 'En Netflix', 'Valoración alta', 'Pendiente').",
-    "8. 'reply': 1-2 frases en español con el criterio general.",
-    "FORMATO DE RESPUESTA (JSON estricto):",
+    ...watchNextTexts(lang).ai.system,
     '{"reply":"string","recommendations":[{"key":"movie:123","reason":"string","matchTags":["string"]}]}',
   ].join(" ");
 }
 
-function buildAiUserPayload({ message, candidates, contextSummary, intent }) {
-  const compactCandidates = compactCandidatesForAi(candidates, intent);
+function buildAiUserPayload({ message, candidates, contextSummary, intent, lang }) {
+  const { ai } = watchNextTexts(lang);
+  const compactCandidates = compactCandidatesForAi(candidates, intent, lang);
   return JSON.stringify({
     userRequest: message,
-    criteria: intent?.hasIntent ? describeIntent(intent) : "sin criterios concretos: variedad, novedades y afinidad",
+    criteria: intent?.hasIntent ? describeIntent(intent, lang) : ai.noCriteria,
     moods: intent?.moods || [],
     user:
       contextSummary.backendConnected || contextSummary.traktConnected || contextSummary.tmdbConnected
-        ? `${contextSummary.historyCount} títulos vistos, ${contextSummary.favoritesCount} favoritos, ${contextSummary.watchlistCount} pendientes, ${contextSummary.ratedCount} valorados.`
-        : "sin datos personales",
+        ? ai.user(contextSummary)
+        : ai.noUserData,
     candidates: compactCandidates,
   });
 }
@@ -947,13 +919,13 @@ function normalizeAiSelection({ parsed, candidates }) {
   };
 }
 
-function openAiRequestBody(input) {
+function openAiRequestBody(input, lang) {
   const body = {
     model: OPENAI_MODEL,
     max_output_tokens: 1800,
     store: false,
     text: {
-      format: WATCH_NEXT_RESPONSE_FORMAT,
+      format: buildResponseFormat(watchNextTexts(lang).ai),
       verbosity: "low",
     },
     input,
@@ -968,7 +940,7 @@ function openAiRequestBody(input) {
   return body;
 }
 
-async function getOpenAiRecommendation({ message, candidates, contextSummary, intent }) {
+async function getOpenAiRecommendation({ message, candidates, contextSummary, intent, lang }) {
   if (!OPENAI_API_KEY) return null;
 
   const res = await fetch("https://api.openai.com/v1/responses", {
@@ -981,13 +953,13 @@ async function getOpenAiRecommendation({ message, candidates, contextSummary, in
       openAiRequestBody([
         {
           role: "system",
-          content: buildAiSystemPrompt(),
+          content: buildAiSystemPrompt(lang),
         },
         {
           role: "user",
-          content: buildAiUserPayload({ message, candidates, contextSummary, intent }),
+          content: buildAiUserPayload({ message, candidates, contextSummary, intent, lang }),
         },
-      ]),
+      ], lang),
     ),
     cache: "no-store",
   });
@@ -1030,7 +1002,7 @@ function extractGeminiText(json) {
   return text;
 }
 
-async function getGeminiRecommendation({ message, candidates, contextSummary, intent }) {
+async function getGeminiRecommendation({ message, candidates, contextSummary, intent, lang }) {
   if (!GEMINI_API_KEY) return null;
 
   const model = encodeURIComponent(GEMINI_MODEL);
@@ -1059,7 +1031,7 @@ async function getGeminiRecommendation({ message, candidates, contextSummary, in
         },
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: buildAiSystemPrompt() }],
+            parts: [{ text: buildAiSystemPrompt(lang) }],
           },
           contents: [
             {
@@ -1071,6 +1043,7 @@ async function getGeminiRecommendation({ message, candidates, contextSummary, in
                     candidates,
                     contextSummary,
                     intent,
+                    lang,
                   }),
                 },
               ],
@@ -1130,13 +1103,13 @@ async function getGeminiRecommendation({ message, candidates, contextSummary, in
 // reply, motivos y etiquetas). Sin `response_format` (algunos modelos se
 // cuelgan con él): el JSON se pide en el prompt y se valida contra los
 // candidatos con normalizeAiSelection.
-async function getNvidiaRecommendation({ message, candidates, contextSummary, intent }) {
+async function getNvidiaRecommendation({ message, candidates, contextSummary, intent, lang }) {
   if (!NVIDIA_ENABLED) return null;
   let content;
   try {
     ({ content } = await nvidiaChat({
-      system: buildAiSystemPrompt(),
-      user: buildAiUserPayload({ message, candidates, contextSummary, intent }),
+      system: buildAiSystemPrompt(lang),
+      user: buildAiUserPayload({ message, candidates, contextSummary, intent, lang }),
       temperature: 0.4,
       maxTokens: 2048,
       timeoutMs: NVIDIA_TIMEOUT_MS,
@@ -1166,7 +1139,7 @@ async function getNvidiaRecommendation({ message, candidates, contextSummary, in
   };
 }
 
-async function getAiRecommendation({ message, candidates, contextSummary, intent }) {
+async function getAiRecommendation({ message, candidates, contextSummary, intent, lang }) {
   const providers = String(WATCH_NEXT_AI_PROVIDER)
     .split(",")
     .map((provider) => provider.trim().toLowerCase())
@@ -1185,6 +1158,7 @@ async function getAiRecommendation({ message, candidates, contextSummary, intent
               candidates,
               contextSummary,
               intent,
+              lang,
             })
           : provider === "gemini"
             ? await getGeminiRecommendation({
@@ -1192,6 +1166,7 @@ async function getAiRecommendation({ message, candidates, contextSummary, intent
                 candidates,
                 contextSummary,
                 intent,
+                lang,
               })
             : provider === "nvidia"
               ? await getNvidiaRecommendation({
@@ -1199,6 +1174,7 @@ async function getAiRecommendation({ message, candidates, contextSummary, intent
                   candidates,
                   contextSummary,
                   intent,
+                  lang,
                 })
               : null;
     } catch (error) {
@@ -1223,16 +1199,18 @@ const EMPTY_NOVELTY = { nowPlaying: [], upcoming: [], onTheAir: [], airingToday:
 
 export async function POST(request) {
   const cookieStore = await cookies();
+  const { lang } = await readRequestLanguage();
+  const texts = watchNextTexts(lang);
   const body = await request.json().catch(() => ({}));
   const mode = body?.mode === "quick_pick" ? "quick_pick" : "chat";
   const quickPick = mode === "quick_pick";
   const message = String(
-    body?.message || (quickPick ? "Recomiéndame 3 cosas para ver ahora" : ""),
+    body?.message || (quickPick ? texts.quickPickMessage : ""),
   )
     .trim()
     .slice(0, 800);
   const today = new Date();
-  const intent = parseWatchIntent(message, { now: today });
+  const intent = parseWatchIntent(message, { now: today, lang });
   // «Dame dos pelis…»: el número del mensaje manda sobre el de la petición.
   const limit = clampRecommendationLimit(
     !quickPick && intent.count ? intent.count : body?.limit,
@@ -1411,7 +1389,7 @@ export async function POST(request) {
     },
     quickPick,
     recentKeysCount: recentKeys.length,
-    intent: intent.hasIntent ? describeIntent(intent) : null,
+    intent: intent.hasIntent ? describeIntent(intent, lang) : null,
     candidatesStrict: byLevel[0].length,
     candidatesTotal: pool.length,
   };
@@ -1420,12 +1398,14 @@ export async function POST(request) {
   // puede saltarse los criterios.
   const strictCount = pool.filter((item) => item.relaxedLevel === 0).length;
   const aiCandidates = strictCount >= limit + 2 ? pool.filter((item) => item.relaxedLevel === 0) : pool;
+  await localizeItems(aiCandidates.slice(0, 30), lang);
   const ai = aiCandidates.length >= 4
     ? await getAiRecommendation({
         message,
         candidates: aiCandidates,
         contextSummary,
         intent,
+        lang,
       }).catch(() => null)
     : null;
 
@@ -1484,6 +1464,8 @@ export async function POST(request) {
     selected = confirmed;
   }
 
+  await localizeItems(selected, lang);
+
   const relaxed = new Set();
   for (const item of selected) {
     if (!item.relaxedLevel) continue;
@@ -1497,15 +1479,16 @@ export async function POST(request) {
   if (!selected.length) {
     emptyReason = intent.onlyWatchlist
       ? watchlist.length
-        ? "No he encontrado en tus Pendientes nada que encaje con eso. Prueba a quitar algún criterio o pídemelo fuera de tus pendientes."
-        : "No tienes títulos en Pendientes todavía, así que no puedo elegir entre ellos."
-      : `No he encontrado títulos que encajen con ${describeIntent(intent)}. Prueba a quitar algún criterio.`;
+        ? texts.empty.watchlistNoMatch
+        : texts.empty.watchlistEmpty
+      : texts.empty.noMatch(describeIntent(intent, lang));
   }
 
   const payload = {
     reply: buildSelectionReply({
+      lang,
       intent,
-      selected,
+      count: selected.length,
       contextSummary,
       quickPick,
       relaxed: [...relaxed],
@@ -1514,7 +1497,7 @@ export async function POST(request) {
       emptyReason,
     }),
     recommendations: selected.map((item) =>
-      serializeRecommendation(item, { ...intent, similar: intent.similar ? { ...intent.similar, seedTitle } : null }),
+      serializeRecommendation(item, { ...intent, similar: intent.similar ? { ...intent.similar, seedTitle } : null }, lang),
     ),
     contextSummary,
     mode: ai ? "ai" : "ranking",

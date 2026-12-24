@@ -9,9 +9,9 @@ const listsPage = readFileSync(
 
 test("las tres fuentes se muestran en un selector segmentado con iconos", () => {
   assert.match(listsPage, /function ListsSourceSelector/);
-  assert.match(listsPage, /label: "Mis listas"[\s\S]*?Icon: ListVideo/);
-  assert.match(listsPage, /label: "Comunidad"[\s\S]*?Icon: Users/);
-  assert.match(listsPage, /label: "Colecciones"[\s\S]*?Icon: Layers/);
+  assert.match(listsPage, /get label\(\) \{ return tr\("Mis listas"\); \}[\s\S]*?Icon: ListVideo/);
+  assert.match(listsPage, /get label\(\) \{ return tr\("Comunidad"\); \}[\s\S]*?Icon: Users/);
+  assert.match(listsPage, /get label\(\) \{ return tr\("Colecciones"\); \}[\s\S]*?Icon: Layers/);
   assert.match(listsPage, /aria-pressed={active}/);
   // En escritorio cada sección muestra su título, no solo la activa (como en
   // el resto de menús de secciones); en móvil, solo iconos.

@@ -27,6 +27,8 @@ import {
 import { SLIDE_COMPONENTS } from "./RecapSlides";
 import { ANTON, Equalizer, Grain, recapStyles as styles } from "./recapUi";
 import useRecapSoundtrack from "./useRecapSoundtrack";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const HOLD_MS = 220;
 const MUTE_KEY = "showverse:recap:muted";
@@ -128,8 +130,9 @@ const reducedVariants = {
 };
 
 export default function RecapStory({ recap, user, onClose }) {
+  const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
-  const slides = useMemo(() => buildRecapSlides(recap), [recap]);
+  const slides = useMemo(() => buildRecapSlides(recap), [recap, t]);
   const subjects = useMemo(() => soundtrackSubjects(recap, slides), [recap, slides]);
 
   const [index, setIndex] = useState(0);
@@ -351,8 +354,8 @@ export default function RecapStory({ recap, user, onClose }) {
         if (mode === "share" && navigator.canShare?.({ files: [file] })) {
           await navigator.share({
             files: [file],
-            title: `Mi ${recap.year} en The Show Verse`,
-            text: `Mi ${recap.year} en The Show Verse: ${recap.persona?.name || ""}`.trim(),
+            title: tr("Mi {year} en The Show Verse", { year: recap.year }),
+            text: `${tr("Mi {year} en The Show Verse", { year: recap.year })}: ${recap.persona?.name || ""}`.trim(),
           });
         } else {
           const url = URL.createObjectURL(blob);
@@ -369,7 +372,7 @@ export default function RecapStory({ recap, user, onClose }) {
         setShareState(error?.name === "AbortError" ? "idle" : "error");
       }
     },
-    [recap, user],
+    [recap, user, t],
   );
 
   if (!slide || !Component) return null;
@@ -378,7 +381,7 @@ export default function RecapStory({ recap, user, onClose }) {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`Tu ${recap.year} en The Show Verse`}
+      aria-label={t("Tu {year} en The Show Verse", { year: recap.year })}
       className="fixed inset-0 z-[2147483000] flex items-center justify-center overflow-hidden bg-black text-white"
     >
       {/* Fondo ambiental del escritorio: el color de la pantalla activa. */}
@@ -395,7 +398,7 @@ export default function RecapStory({ recap, user, onClose }) {
           type="button"
           onClick={prev}
           disabled={index === 0}
-          aria-label="Pantalla anterior"
+          aria-label={t("Pantalla anterior")}
           className="absolute -left-20 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70 disabled:opacity-0 sm:flex"
         >
           <ChevronLeft aria-hidden="true" className="h-6 w-6" />
@@ -404,7 +407,7 @@ export default function RecapStory({ recap, user, onClose }) {
           type="button"
           onClick={next}
           disabled={index === slides.length - 1}
-          aria-label="Pantalla siguiente"
+          aria-label={t("Pantalla siguiente")}
           className="absolute -right-20 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70 disabled:opacity-0 sm:flex"
         >
           <ChevronRight aria-hidden="true" className="h-6 w-6" />
@@ -430,7 +433,7 @@ export default function RecapStory({ recap, user, onClose }) {
               animate="center"
               exit="exit"
               aria-roledescription="diapositiva"
-              aria-label={`${index + 1} de ${slides.length}: ${slide.label}`}
+              aria-label={t("{value} de {n}: {label}", { value: index + 1, n: slides.length, label: slide.label })}
               className="absolute inset-y-0"
               style={{ left: -SLIDE_LEAD, right: -SLIDE_LEAD, background: theme.bg, color: theme.fg }}
             >
@@ -498,7 +501,7 @@ export default function RecapStory({ recap, user, onClose }) {
                   type="button"
                   onClick={() => setSongOpen((value) => !value)}
                   aria-expanded={songOpen}
-                  aria-label={songOpen ? "Ocultar la canción que suena" : "Ver la canción que suena"}
+                  aria-label={songOpen ? t("Ocultar la canción que suena") : t("Ver la canción que suena")}
                   className={`pointer-events-auto flex h-9 min-w-9 max-w-[min(58cqw,260px)] items-center justify-center gap-2 overflow-hidden rounded-full px-[11px] text-[11px] font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-current ${theme.light ? "bg-black/10 hover:bg-black/20" : "bg-black/30 hover:bg-black/50"}`}
                 >
                   <Equalizer playing={playing && !paused} />
@@ -523,7 +526,7 @@ export default function RecapStory({ recap, user, onClose }) {
                 <button
                   type="button"
                   onClick={() => setUserPaused((value) => !value)}
-                  aria-label={userPaused ? "Reanudar" : "Pausar"}
+                  aria-label={userPaused ? t("Reanudar") : t("Pausar")}
                   aria-pressed={userPaused}
                   className={`pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-current ${theme.light ? "bg-black/10 hover:bg-black/20" : "bg-black/30 hover:bg-black/50"}`}
                 >
@@ -533,7 +536,7 @@ export default function RecapStory({ recap, user, onClose }) {
               <button
                 type="button"
                 onClick={toggleMute}
-                aria-label={muted ? "Activar banda sonora" : "Silenciar banda sonora"}
+                aria-label={muted ? t("Activar banda sonora") : t("Silenciar banda sonora")}
                 aria-pressed={muted}
                 className={`pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-current ${theme.light ? "bg-black/10 hover:bg-black/20" : "bg-black/30 hover:bg-black/50"}`}
               >
@@ -543,7 +546,7 @@ export default function RecapStory({ recap, user, onClose }) {
                 ref={closeRef}
                 type="button"
                 onClick={onClose}
-                aria-label="Cerrar resumen"
+                aria-label={t("Cerrar resumen")}
                 className={`pointer-events-auto flex h-9 w-9 items-center justify-center rounded-full transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-current ${theme.light ? "bg-black/10 hover:bg-black/20" : "bg-black/30 hover:bg-black/50"}`}
               >
                 <X aria-hidden="true" className="h-5 w-5" />
@@ -562,17 +565,17 @@ export default function RecapStory({ recap, user, onClose }) {
                   exit={{ y: 10, opacity: 0 }}
                   className="rounded-full bg-black/60 px-3 py-1 text-[12px] font-bold text-white"
                 >
-                  En pausa
+                  {t("En pausa")}
                 </motion.span>
               ) : started && reduceMotion && index < slides.length - 1 ? (
                 <span key="manual" className="rounded-full bg-black/50 px-3 py-1 text-[12px] font-bold text-white">
-                  Toca o pulsa → para seguir
+                  {t("Toca o pulsa → para seguir")}
                 </span>
               ) : null}
             </AnimatePresence>
           </div>
 
-          <p className="sr-only" aria-live="polite">{`${index + 1} de ${slides.length}: ${slide.label}`}</p>
+          <p className="sr-only" aria-live="polite">{t("{value} de {n}: {label}", { value: index + 1, n: slides.length, label: slide.label })}</p>
         </div>
       </div>
     </div>

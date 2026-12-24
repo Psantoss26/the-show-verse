@@ -12,21 +12,22 @@ import {
   buildListShareStory,
   normalizeListShareItem,
 } from "../lists/shareList.js";
+import { tr } from "../language/activeLanguage.js";
 
 const DEPARTMENTS = {
-  acting: "Interpretación",
-  directing: "Dirección",
-  writing: "Guion",
-  production: "Producción",
-  camera: "Fotografía",
-  editing: "Montaje",
-  sound: "Sonido",
-  art: "Dirección de arte",
-  "costume & make-up": "Vestuario y maquillaje",
-  "visual effects": "Efectos visuales",
-  lighting: "Iluminación",
-  crew: "Equipo técnico",
-  creator: "Creación",
+  get acting() { return tr("Interpretación"); },
+  get directing() { return tr("Dirección"); },
+  get writing() { return tr("Guion"); },
+  get production() { return tr("Producción"); },
+  get camera() { return tr("Fotografía"); },
+  get editing() { return tr("Montaje"); },
+  get sound() { return tr("Sonido"); },
+  get art() { return tr("Dirección de arte"); },
+  get "costume & make-up"() { return tr("Vestuario y maquillaje"); },
+  get "visual effects"() { return tr("Efectos visuales"); },
+  get lighting() { return tr("Iluminación"); },
+  get crew() { return tr("Equipo técnico"); },
+  get creator() { return tr("Creación"); },
 };
 
 // Por debajo de estos votos la nota de TMDb no dice nada (un 10 con dos votos
@@ -35,7 +36,7 @@ const MIN_VOTES = 20;
 
 export function departmentLabel(department) {
   const key = String(department || "").trim().toLowerCase();
-  return DEPARTMENTS[key] || String(department || "").trim() || "Persona";
+  return DEPARTMENTS[key] || String(department || "").trim() || tr("Persona");
 }
 
 const creditKey = (item) => `${item?.media_type === "tv" ? "tv" : "movie"}:${item?.id}`;
@@ -67,7 +68,7 @@ export function buildActorShare({
   careerYears = null,
   facts = [],
 }) {
-  const name = person?.name || "Persona";
+  const name = person?.name || tr("Persona");
   const titles = uniqueCredits(credits);
   const career = careerYears && careerYears !== "—" ? careerYears : null;
 

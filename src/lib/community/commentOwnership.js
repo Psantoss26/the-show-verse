@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 function normalizeUsername(value) {
   return String(value || "").trim().toLocaleLowerCase();
 }
@@ -17,7 +19,7 @@ export function isOwnedComment(
   const authorUsername = normalizeUsername(comment?.user?.username);
   if (!authorUsername) return false;
 
-  return ["tú", appUsername, traktUsername]
+  return [tr("tú"), appUsername, traktUsername]
     .map(normalizeUsername)
     .filter(Boolean)
     .includes(authorUsername);

@@ -1,3 +1,5 @@
+import { activeLocale, tr } from "../language/activeLanguage.js";
+
 // /src/lib/userLists/advancedFilters.js
 // Filtros avanzados de las páginas de usuario (Favoritos, Pendientes): rangos
 // de puntuación (mía, IMDb, TMDb) y de año, géneros, plataformas y estado de
@@ -19,49 +21,49 @@ export const ADVANCED_PROVIDER_OPTIONS = [
   { key: "netflix", label: "Netflix" },
   { key: "prime", label: "Prime Video" },
   { key: "hbo-max", label: "HBO Max" },
-  { key: "crunchyroll", label: "Crunchyroll" },
-  { key: "movistar", label: "Movistar +" },
-  { key: "disney", label: "Disney +" },
+  { key: "crunchyroll", get label() { return tr("Crunchyroll"); } },
+  { key: "movistar", get label() { return tr("Movistar +"); } },
+  { key: "disney", get label() { return tr("Disney +"); } },
   { key: "plex", label: "Plex" },
 ];
 // Pseudo-plataforma: títulos sin ninguna de las anteriores.
 export const NO_PROVIDER_KEY = "none";
 
 export const WATCHED_OPTIONS = [
-  { key: "all", label: "Todo" },
-  { key: "watched", label: "Vistos" },
-  { key: "unwatched", label: "Sin ver" },
-  { key: "rewatched", label: "Vistos varias veces" },
+  { key: "all", get label() { return tr("Todo"); } },
+  { key: "watched", get label() { return tr("Vistos"); } },
+  { key: "unwatched", get label() { return tr("Sin ver"); } },
+  { key: "rewatched", get label() { return tr("Vistos varias veces"); } },
 ];
 
 const GENRE_NAMES = {
-  28: "Acción",
-  12: "Aventura",
-  16: "Animación",
-  35: "Comedia",
-  80: "Crimen",
-  99: "Documental",
+  get 28() { return tr("Acción"); },
+  get 12() { return tr("Aventura"); },
+  get 16() { return tr("Animación"); },
+  get 35() { return tr("Comedia"); },
+  get 80() { return tr("Crimen"); },
+  get 99() { return tr("Documental"); },
   18: "Drama",
-  10751: "Familiar",
-  14: "Fantasía",
-  36: "Historia",
-  27: "Terror",
-  10402: "Música",
-  9648: "Misterio",
+  get 10751() { return tr("Familiar"); },
+  get 14() { return tr("Fantasía"); },
+  get 36() { return tr("Historia"); },
+  get 27() { return tr("Terror"); },
+  get 10402() { return tr("Música"); },
+  get 9648() { return tr("Misterio"); },
   10749: "Romance",
-  878: "Ciencia ficción",
-  10770: "Película de TV",
-  53: "Suspense",
-  10752: "Bélica",
+  get 878() { return tr("Ciencia ficción"); },
+  get 10770() { return tr("Película de TV"); },
+  get 53() { return tr("Suspense"); },
+  get 10752() { return tr("Bélica"); },
   37: "Western",
-  10759: "Acción y aventura",
-  10762: "Infantil",
-  10763: "Noticias",
+  get 10759() { return tr("Acción y aventura"); },
+  get 10762() { return tr("Infantil"); },
+  get 10763() { return tr("Noticias"); },
   10764: "Reality",
-  10765: "Ciencia ficción y fantasía",
-  10766: "Telenovela",
+  get 10765() { return tr("Ciencia ficción y fantasía"); },
+  get 10766() { return tr("Telenovela"); },
   10767: "Talk show",
-  10768: "Bélica y política",
+  get 10768() { return tr("Bélica y política"); },
 };
 
 // Duración: de la película o, en series, de un episodio (minutos). Barra de
@@ -70,11 +72,11 @@ const GENRE_NAMES = {
 export const RUNTIME_MAX = 240;
 const FULL_RUNTIME = [0, RUNTIME_MAX];
 export const RUNTIME_OPTIONS = [
-  { key: "lt30", label: "Menos de 30 min", range: [0, 30] },
-  { key: "30-60", label: "30 min – 1 h", range: [30, 60] },
-  { key: "60-90", label: "1 h – 1 h 30", range: [60, 90] },
-  { key: "90-120", label: "1 h 30 – 2 h", range: [90, 120] },
-  { key: "gt120", label: "Más de 2 h", range: [120, RUNTIME_MAX] },
+  { key: "lt30", get label() { return tr("Menos de 30 min"); }, range: [0, 30] },
+  { key: "30-60", get label() { return tr("30 min – 1 h"); }, range: [30, 60] },
+  { key: "60-90", get label() { return tr("1 h – 1 h 30"); }, range: [60, 90] },
+  { key: "90-120", get label() { return tr("1 h 30 – 2 h"); }, range: [90, 120] },
+  { key: "gt120", get label() { return tr("Más de 2 h"); }, range: [120, RUNTIME_MAX] },
 ];
 
 // «45 min», «1 h 30», «4 h+» (el tope).
@@ -87,10 +89,10 @@ export function formatRuntimeMinutes(minutes) {
 
 // Estado de TMDb de una serie (`status` de su ficha).
 export const SERIES_STATUS_OPTIONS = [
-  { key: "returning", label: "En emisión", match: ["returning series"] },
-  { key: "ended", label: "Finalizada", match: ["ended"] },
-  { key: "canceled", label: "Cancelada", match: ["canceled", "cancelled"] },
-  { key: "upcoming", label: "Próximamente", match: ["in production", "planned", "pilot"] },
+  { key: "returning", get label() { return tr("En emisión"); }, match: ["returning series"] },
+  { key: "ended", get label() { return tr("Finalizada"); }, match: ["ended"] },
+  { key: "canceled", get label() { return tr("Cancelada"); }, match: ["canceled", "cancelled"] },
+  { key: "upcoming", get label() { return tr("Próximamente"); }, match: ["in production", "planned", "pilot"] },
 ];
 
 // Mínimo de votos en TMDb: quita los títulos con dos votos y nota 10. La
@@ -103,7 +105,7 @@ export function formatVotes(value) {
 }
 
 export const MIN_VOTES_OPTIONS = [
-  { value: 0, label: "Cualquiera" },
+  { value: 0, get label() { return tr("Cualquiera"); } },
   { value: 100, label: "100+" },
   { value: 1000, label: "1.000+" },
   { value: 10000, label: "10.000+" },
@@ -112,42 +114,42 @@ export const MIN_VOTES_OPTIONS = [
 const DAY_MS = 86_400_000;
 // Última vez visto, relativo a hoy.
 export const LAST_WATCHED_OPTIONS = [
-  { key: "any", label: "Cuando sea" },
-  { key: "week", label: "Esta semana", maxDays: 7 },
-  { key: "month", label: "Este mes", maxDays: 30 },
-  { key: "half", label: "Últimos 6 meses", maxDays: 183 },
-  { key: "older", label: "Hace más de 6 meses", minDays: 183 },
+  { key: "any", get label() { return tr("Cuando sea"); } },
+  { key: "week", get label() { return tr("Esta semana"); }, maxDays: 7 },
+  { key: "month", get label() { return tr("Este mes"); }, maxDays: 30 },
+  { key: "half", get label() { return tr("Últimos 6 meses"); }, maxDays: 183 },
+  { key: "older", get label() { return tr("Hace más de 6 meses"); }, minDays: 183 },
 ];
 
 export const RELEASE_OPTIONS = [
-  { key: "all", label: "Todo" },
-  { key: "released", label: "Ya estrenados" },
-  { key: "upcoming", label: "Sin estrenar" },
+  { key: "all", get label() { return tr("Todo"); } },
+  { key: "released", get label() { return tr("Ya estrenados"); } },
+  { key: "upcoming", get label() { return tr("Sin estrenar"); } },
 ];
 
 // Episodios que faltan (En progreso).
 export const REMAINING_OPTIONS = [
   { key: "1-3", label: "1–3", min: 1, max: 3 },
   { key: "4-10", label: "4–10", min: 4, max: 10 },
-  { key: "gt10", label: "Más de 10", min: 11, max: Infinity },
+  { key: "gt10", get label() { return tr("Más de 10"); }, min: 11, max: Infinity },
 ];
 
 // Día de la semana (getDay: 0 = domingo), en orden de lunes a domingo.
 export const WEEKDAY_OPTIONS = [
-  { key: 1, label: "Lun" },
-  { key: 2, label: "Mar" },
-  { key: 3, label: "Mié" },
-  { key: 4, label: "Jue" },
-  { key: 5, label: "Vie" },
-  { key: 6, label: "Sáb" },
-  { key: 0, label: "Dom" },
+  { key: 1, get label() { return tr("Lun"); } },
+  { key: 2, get label() { return tr("Mar"); } },
+  { key: 3, get label() { return tr("Mié"); } },
+  { key: 4, get label() { return tr("Jue"); } },
+  { key: 5, get label() { return tr("Vie"); } },
+  { key: 6, get label() { return tr("Sáb"); } },
+  { key: 0, get label() { return tr("Dom"); } },
 ];
 
 export const DAY_PART_OPTIONS = [
-  { key: "night", label: "Madrugada", from: 0, to: 6 },
-  { key: "morning", label: "Mañana", from: 6, to: 14 },
-  { key: "afternoon", label: "Tarde", from: 14, to: 20 },
-  { key: "evening", label: "Noche", from: 20, to: 24 },
+  { key: "night", get label() { return tr("Madrugada"); }, from: 0, to: 6 },
+  { key: "morning", get label() { return tr("Mañana"); }, from: 6, to: 14 },
+  { key: "afternoon", get label() { return tr("Tarde"); }, from: 14, to: 20 },
+  { key: "evening", get label() { return tr("Noche"); }, from: 20, to: 24 },
 ];
 
 const FULL_PROGRESS = [0, 100];
@@ -304,16 +306,17 @@ export function getActiveYearRange(yearRange, yearBounds) {
 
 export function getGenreName(id) {
   if (typeof id === "string") return id;
-  return GENRE_NAMES[id] || `Género ${id}`;
+  return GENRE_NAMES[id] || tr("Género {id}", { id });
 }
 
-let languageNames = null;
+const languageNames = new Map();
 // «ja» → «Japonés». Sin Intl.DisplayNames, el código en mayúsculas.
 export function getLanguageName(code) {
   if (!code) return "";
   try {
-    languageNames ??= new Intl.DisplayNames(["es"], { type: "language" });
-    const name = languageNames.of(code);
+    const locale = activeLocale();
+    if (!languageNames.has(locale)) languageNames.set(locale, new Intl.DisplayNames([locale], { type: "language" }));
+    const name = languageNames.get(locale).of(code);
     if (name && name !== code) return name.charAt(0).toUpperCase() + name.slice(1);
   } catch {
     /* código no válido */
@@ -417,7 +420,7 @@ export function listActiveAdvancedFilters(filters, { yearBounds = null } = {}) {
   const ratingLabel = (name, range) =>
     `${name} ${formatRating(range[0])}–${formatRating(range[1])}`;
   if (isRatingRangeActive(filters.userRating)) {
-    active.push({ key: "userRating", label: ratingLabel("Mi nota", filters.userRating) });
+    active.push({ key: "userRating", label: ratingLabel(tr("Mi nota"), filters.userRating) });
   }
   if (isRatingRangeActive(filters.imdbRating)) {
     active.push({ key: "imdbRating", label: ratingLabel("IMDb", filters.imdbRating) });
@@ -438,7 +441,7 @@ export function listActiveAdvancedFilters(filters, { yearBounds = null } = {}) {
       label:
         filters.genres.length === 1
           ? getGenreName(filters.genres[0])
-          : `${filters.genres.length} géneros`,
+          : tr("{n} géneros", { n: filters.genres.length }),
     });
   }
   if (filters.providers?.length) {
@@ -447,10 +450,10 @@ export function listActiveAdvancedFilters(filters, { yearBounds = null } = {}) {
       label:
         filters.providers.length === 1
           ? filters.providers[0] === NO_PROVIDER_KEY
-            ? "Sin plataforma"
+            ? tr("Sin plataforma")
             : ADVANCED_PROVIDER_OPTIONS.find((p) => p.key === filters.providers[0])
-                ?.label || "1 plataforma"
-          : `${filters.providers.length} plataformas`,
+                ?.label || tr("1 plataforma")
+          : tr("{n} plataformas", { n: filters.providers.length }),
     });
   }
   if (filters.watched && filters.watched !== "all") {
@@ -466,7 +469,7 @@ export function listActiveAdvancedFilters(filters, { yearBounds = null } = {}) {
     if (!list?.length) return;
     active.push({ key, label: list.length === 1 ? single(list[0]) : plural(list.length) });
   };
-  listLabel("originalLanguages", filters.originalLanguages, getLanguageName, (n) => `${n} idiomas`);
+  listLabel("originalLanguages", filters.originalLanguages, getLanguageName, (n) => tr("{n} idiomas", { n }));
   const optionLabel = (options) => (key) => options.find((o) => o.key === key)?.label;
   if (isRuntimeRangeActive(filters.runtimeRange)) {
     const [from, to] = filters.runtimeRange;
@@ -476,21 +479,21 @@ export function listActiveAdvancedFilters(filters, { yearBounds = null } = {}) {
       label:
         preset?.label ||
         (to >= RUNTIME_MAX
-          ? `${formatRuntimeMinutes(from)} o más`
+          ? tr("{value} o más", { value: formatRuntimeMinutes(from) })
           : `${formatRuntimeMinutes(from)} – ${formatRuntimeMinutes(to)}`),
     });
   }
-  listLabel("seriesStatus", filters.seriesStatus, optionLabel(SERIES_STATUS_OPTIONS), (n) => `${n} estados`);
+  listLabel("seriesStatus", filters.seriesStatus, optionLabel(SERIES_STATUS_OPTIONS), (n) => tr("{n} estados", { n }));
   if (Number(filters.minVotes) > 0) {
     active.push({
       key: "minVotes",
-      label: `${formatVotes(filters.minVotes)}+ votos`,
+      label: tr("{value}+ votos", { value: formatVotes(filters.minVotes) }),
     });
   }
   if (filters.lastWatched && filters.lastWatched !== "any") {
     active.push({
       key: "lastWatched",
-      label: `Visto: ${optionLabel(LAST_WATCHED_OPTIONS)(filters.lastWatched)?.toLowerCase()}`,
+      label: tr("Visto: {value}", { value: optionLabel(LAST_WATCHED_OPTIONS)(filters.lastWatched)?.toLowerCase() }),
     });
   }
   if (filters.release && filters.release !== "all") {
@@ -502,16 +505,16 @@ export function listActiveAdvancedFilters(filters, { yearBounds = null } = {}) {
   listLabel(
     "remaining",
     filters.remaining,
-    (key) => `Faltan ${optionLabel(REMAINING_OPTIONS)(key)?.toLowerCase()}`,
-    (n) => `${n} tramos de episodios`,
+    (key) => tr("Faltan {value}", { value: optionLabel(REMAINING_OPTIONS)(key)?.toLowerCase() }),
+    (n) => tr("{n} tramos de episodios", { n }),
   );
   listLabel(
     "weekdays",
     filters.weekdays,
     (key) => WEEKDAY_OPTIONS.find((o) => o.key === key)?.label,
-    (n) => `${n} días`,
+    (n) => tr("{n} días", { n }),
   );
-  listLabel("dayParts", filters.dayParts, optionLabel(DAY_PART_OPTIONS), (n) => `${n} franjas`);
+  listLabel("dayParts", filters.dayParts, optionLabel(DAY_PART_OPTIONS), (n) => tr("{n} franjas", { n }));
   return active;
 }
 
@@ -699,12 +702,12 @@ export const WATCH_COUNT_GROUP_SHOWS = "wc_shows";
 
 export function buildWatchCountGroupMeta(item, count) {
   const plays = Math.max(0, Number(count) || 0);
-  if (plays === 0) return { key: WATCH_COUNT_GROUP_UNWATCHED, label: "Sin ver" };
+  if (plays === 0) return { key: WATCH_COUNT_GROUP_UNWATCHED, label: tr("Sin ver") };
   const isMovie = (item?.media_type || (item?.title ? "movie" : "tv")) === "movie";
-  if (!isMovie) return { key: WATCH_COUNT_GROUP_SHOWS, label: "Series vistas" };
+  if (!isMovie) return { key: WATCH_COUNT_GROUP_SHOWS, label: tr("Series vistas") };
   return {
     key: `wc_${plays}`,
-    label: plays === 1 ? "Vista 1 vez" : `Vista ${plays} veces`,
+    label: plays === 1 ? tr("Vista 1 vez") : tr("Vista {plays} veces", { plays }),
   };
 }
 

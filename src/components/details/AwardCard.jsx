@@ -12,11 +12,12 @@
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
 
 function awardResultLabel(result) {
-  if (result === "winner") return "Ganador";
-  if (result === "nominee") return "Nominado";
-  return "Reconocimiento";
+  if (result === "winner") return tr("Ganador");
+  if (result === "nominee") return tr("Nominado");
+  return tr("Reconocimiento");
 }
 
 function awardResultClass(result) {
@@ -82,50 +83,51 @@ function formatAwardGroupName(name) {
 
   const n = raw.toLowerCase();
 
-  if (/academy awards?|oscars?/.test(n)) return "Premios Oscar";
-  if (/primetime emmy|emmy/.test(n)) return "Premios Emmy";
-  if (/golden\s+globes?/.test(n)) return "Globos de Oro";
-  if (/bafta/.test(n)) return "Premios BAFTA";
-  if (/goya/.test(n)) return "Premios Goya";
-  if (/c[eé]sar/.test(n)) return "Premios César";
+  if (/academy awards?|oscars?/.test(n)) return tr("Premios Oscar");
+  if (/primetime emmy|emmy/.test(n)) return tr("Premios Emmy");
+  if (/golden\s+globes?/.test(n)) return tr("Globos de Oro");
+  if (/bafta/.test(n)) return tr("Premios BAFTA");
+  if (/goya/.test(n)) return tr("Premios Goya");
+  if (/c[eé]sar/.test(n)) return tr("Premios César");
   if (/screen\s+actors\s+guild|sag/.test(n)) {
-    return "Premios del Sindicato de Actores";
+    return tr("Premios del Sindicato de Actores");
   }
-  if (/actor awards?/.test(n)) return "Premios de Interpretación";
+  if (/actor awards?/.test(n)) return tr("Premios de Interpretación");
   if (/writers?\s+guild|wga/.test(n)) {
-    return "Premios del Sindicato de Guionistas";
+    return tr("Premios del Sindicato de Guionistas");
   }
   if (/directors?\s+guild|dga/.test(n)) {
-    return "Premios del Sindicato de Directores";
+    return tr("Premios del Sindicato de Directores");
   }
   if (/producers?\s+guild|pga/.test(n)) {
-    return "Premios del Sindicato de Productores";
+    return tr("Premios del Sindicato de Productores");
   }
   if (/japan academy film prize/.test(n)) {
-    return "Premios de la Academia Japonesa de Cine";
+    return tr("Premios de la Academia Japonesa de Cine");
   }
-  if (/mainichi film awards?/.test(n)) return "Premios Mainichi de Cine";
+  if (/mainichi film awards?/.test(n)) return tr("Premios Mainichi de Cine");
   if (/american film institute|\bafi\b/.test(n)) {
-    return "Instituto Americano de Cine";
+    return tr("Instituto Americano de Cine");
   }
-  if (/critics'? choice/.test(n)) return "Premios de la Crítica";
-  if (/independent spirit/.test(n)) return "Premios Independent Spirit";
-  if (/saturn awards?/.test(n)) return "Premios Saturn";
-  if (/annie awards?/.test(n)) return "Premios Annie";
-  if (/hugo awards?/.test(n)) return "Premios Hugo";
-  if (/grammy awards?/.test(n)) return "Premios Grammy";
-  if (/cannes/.test(n)) return "Festival de Cannes";
-  if (/venice/.test(n)) return "Festival de Venecia";
-  if (/berlin/.test(n)) return "Festival de Berlín";
+  if (/critics'? choice/.test(n)) return tr("Premios de la Crítica");
+  if (/independent spirit/.test(n)) return tr("Premios Independent Spirit");
+  if (/saturn awards?/.test(n)) return tr("Premios Saturn");
+  if (/annie awards?/.test(n)) return tr("Premios Annie");
+  if (/hugo awards?/.test(n)) return tr("Premios Hugo");
+  if (/grammy awards?/.test(n)) return tr("Premios Grammy");
+  if (/cannes/.test(n)) return tr("Festival de Cannes");
+  if (/venice/.test(n)) return tr("Festival de Venecia");
+  if (/berlin/.test(n)) return tr("Festival de Berlín");
   if (/national board of review/.test(n)) return "National Board of Review";
   if (/new york film critics/.test(n)) {
-    return "Críticos de Cine de Nueva York";
+    return tr("Críticos de Cine de Nueva York");
   }
   if (/los angeles film critics/.test(n)) {
-    return "Críticos de Cine de Los Ángeles";
+    return tr("Críticos de Cine de Los Ángeles");
   }
-  if (/online film critics/.test(n)) return "Críticos de Cine Online";
+  if (/online film critics/.test(n)) return tr("Críticos de Cine Online");
 
+  if (!activeLocale().startsWith("es")) return raw;
   return raw
     .replace(/\bAwards?\b/g, "Premios")
     .replace(/\bFilm\b/g, "Cine")
@@ -139,7 +141,7 @@ function getAwardVisual(name) {
 
   if (/\bacademy\b|oscar/.test(n)) {
     return {
-      label: "OSCAR",
+      label: tr("OSCAR"),
       background:
         "radial-gradient(circle at 50% 18%, rgba(255,231,138,0.36), transparent 30%), linear-gradient(145deg, #3d2a08 0%, #090807 48%, #000 100%)",
       accent: "text-yellow-200",
@@ -149,7 +151,7 @@ function getAwardVisual(name) {
 
   if (/golden\s+globes?/.test(n)) {
     return {
-      label: "GLOBOS",
+      label: tr("GLOBOS"),
       background:
         "radial-gradient(circle at 50% 26%, rgba(252,211,77,0.34), transparent 32%), linear-gradient(145deg, #2c1d08 0%, #071716 52%, #010101 100%)",
       accent: "text-amber-200",
@@ -159,7 +161,7 @@ function getAwardVisual(name) {
 
   if (/bafta/.test(n)) {
     return {
-      label: "BAFTA",
+      label: tr("BAFTA"),
       background:
         "radial-gradient(circle at 50% 22%, rgba(251,191,36,0.28), transparent 33%), linear-gradient(145deg, #301f0c 0%, #16100c 42%, #000 100%)",
       accent: "text-orange-200",
@@ -169,7 +171,7 @@ function getAwardVisual(name) {
 
   if (/actor|screen\s+actors|sag/.test(n)) {
     return {
-      label: "ACTORES",
+      label: tr("ACTORES"),
       background:
         "radial-gradient(circle at 50% 18%, rgba(125,211,252,0.24), transparent 34%), linear-gradient(145deg, #071b2b 0%, #060b12 52%, #000 100%)",
       accent: "text-sky-200",
@@ -179,7 +181,7 @@ function getAwardVisual(name) {
 
   if (/writers?|screenplay|wga|guild/.test(n)) {
     return {
-      label: "GUION",
+      label: tr("GUION"),
       background:
         "radial-gradient(circle at 50% 18%, rgba(216,180,254,0.22), transparent 34%), linear-gradient(145deg, #241035 0%, #100817 52%, #000 100%)",
       accent: "text-violet-200",
@@ -189,7 +191,7 @@ function getAwardVisual(name) {
 
   if (/\bafi\b/.test(n)) {
     return {
-      label: "AFI",
+      label: tr("AFI"),
       background:
         "radial-gradient(circle at 50% 18%, rgba(248,113,113,0.22), transparent 34%), linear-gradient(145deg, #2f0d0d 0%, #130809 50%, #000 100%)",
       accent: "text-red-200",
@@ -199,7 +201,7 @@ function getAwardVisual(name) {
 
   if (/japan/.test(n)) {
     return {
-      label: "JAPÓN",
+      label: tr("JAPÓN"),
       background:
         "radial-gradient(circle at 50% 18%, rgba(244,114,182,0.22), transparent 34%), linear-gradient(145deg, #2a0d1d 0%, #13080f 52%, #000 100%)",
       accent: "text-pink-200",
@@ -209,7 +211,7 @@ function getAwardVisual(name) {
 
   if (/czech|lion/.test(n)) {
     return {
-      label: "LEÓN",
+      label: tr("LEÓN"),
       background:
         "radial-gradient(circle at 50% 18%, rgba(250,204,21,0.25), transparent 34%), linear-gradient(145deg, #2f2608 0%, #101006 52%, #000 100%)",
       accent: "text-yellow-200",
@@ -229,33 +231,33 @@ function getAwardVisual(name) {
 function awardCategoryContextLabel(category) {
   const c = String(category || "").toLowerCase();
   if (/motion picture.*drama|drama.*motion picture/.test(c)) {
-    return "en película dramática";
+    return tr("en película dramática");
   }
   if (
     /motion picture.*(musical or comedy|comedy or musical)/.test(c) ||
     /(musical or comedy|comedy or musical).*motion picture/.test(c)
   ) {
-    return "en película musical o comedia";
+    return tr("en película musical o comedia");
   }
   if (/television series.*drama|drama.*television series/.test(c)) {
-    return "en serie dramática";
+    return tr("en serie dramática");
   }
   if (
     /television series.*(musical or comedy|comedy or musical)/.test(c) ||
     /(musical or comedy|comedy or musical).*television series/.test(c)
   ) {
-    return "en serie musical o comedia";
+    return tr("en serie musical o comedia");
   }
   if (/musical or comedy|comedy or musical/.test(c)) {
-    return "en musical o comedia";
+    return tr("en musical o comedia");
   }
-  if (/drama series/.test(c)) return "en drama";
-  if (/comedy series/.test(c)) return "en comedia";
+  if (/drama series/.test(c)) return tr("en drama");
+  if (/comedy series/.test(c)) return tr("en comedia");
   if (/limited series|miniseries|television movie|tv movie/.test(c)) {
-    return "en miniserie/TV";
+    return tr("en miniserie/TV");
   }
-  if (/motion picture|feature film|film\b/.test(c)) return "en película";
-  if (/series/.test(c)) return "en serie";
+  if (/motion picture|feature film|film\b/.test(c)) return tr("en película");
+  if (/series/.test(c)) return tr("en serie");
   return "";
 }
 
@@ -271,107 +273,107 @@ function formatCommonAwardCategory(category) {
   const c = normalizeAwardCategoryKey(category);
 
   const exact = {
-    "best picture": "Mejor película",
-    "best film": "Mejor película",
-    "best director": "Mejor dirección",
-    "best original screenplay": "Mejor guion original",
-    "best adapted screenplay": "Mejor guion adaptado",
+    "best picture": tr("Mejor película"),
+    "best film": tr("Mejor película"),
+    "best director": tr("Mejor dirección"),
+    "best original screenplay": tr("Mejor guion original"),
+    "best adapted screenplay": tr("Mejor guion adaptado"),
     "best screenplay based on material from another medium":
-      "Mejor guion adaptado",
+      tr("Mejor guion adaptado"),
     "best screenplay based on material previously produced or published":
-      "Mejor guion adaptado",
-    "best screenplay": "Mejor guion",
-    "best original score": "Mejor música original",
-    "best original song": "Mejor canción original",
-    "best cinematography": "Mejor fotografía",
-    "best editing": "Mejor montaje",
-    "best film editing": "Mejor montaje",
-    "best production design": "Mejor diseño de producción",
-    "best art direction": "Mejor dirección artística",
-    "best costume design": "Mejor vestuario",
-    "best makeup": "Mejor maquillaje",
-    "best make-up and hair": "Mejor maquillaje y peluquería",
-    "best visual effects": "Mejores efectos visuales",
-    "best special effects": "Mejores efectos especiales",
-    "best sound": "Mejor sonido",
-    "best sound editing": "Mejor edición de sonido",
-    "best sound mixing": "Mejor mezcla de sonido",
-    "best foreign film": "Mejor película extranjera",
-    "best international feature film": "Mejor película internacional",
-    "best foreign language film": "Mejor película en lengua extranjera",
-    "outstanding foreign language film": "Mejor película en lengua extranjera",
-    "afi movies of the year": "Película del año",
+      tr("Mejor guion adaptado"),
+    "best screenplay": tr("Mejor guion"),
+    "best original score": tr("Mejor música original"),
+    "best original song": tr("Mejor canción original"),
+    "best cinematography": tr("Mejor fotografía"),
+    "best editing": tr("Mejor montaje"),
+    "best film editing": tr("Mejor montaje"),
+    "best production design": tr("Mejor diseño de producción"),
+    "best art direction": tr("Mejor dirección artística"),
+    "best costume design": tr("Mejor vestuario"),
+    "best makeup": tr("Mejor maquillaje"),
+    "best make-up and hair": tr("Mejor maquillaje y peluquería"),
+    "best visual effects": tr("Mejores efectos visuales"),
+    "best special effects": tr("Mejores efectos especiales"),
+    "best sound": tr("Mejor sonido"),
+    "best sound editing": tr("Mejor edición de sonido"),
+    "best sound mixing": tr("Mejor mezcla de sonido"),
+    "best foreign film": tr("Mejor película extranjera"),
+    "best international feature film": tr("Mejor película internacional"),
+    "best foreign language film": tr("Mejor película en lengua extranjera"),
+    "outstanding foreign language film": tr("Mejor película en lengua extranjera"),
+    "afi movies of the year": tr("Película del año"),
   };
 
   if (exact[c]) return exact[c];
 
-  if (/best motion picture - drama/.test(c)) return "Mejor película dramática";
+  if (/best motion picture - drama/.test(c)) return tr("Mejor película dramática");
   if (/best motion picture - musical or comedy/.test(c)) {
-    return "Mejor película musical o comedia";
+    return tr("Mejor película musical o comedia");
   }
   if (/best television series - drama/.test(c)) {
-    return "Mejor serie dramática";
+    return tr("Mejor serie dramática");
   }
   if (/best television series - musical or comedy/.test(c)) {
-    return "Mejor serie musical o comedia";
+    return tr("Mejor serie musical o comedia");
   }
   if (/best limited series|best television movie/.test(c)) {
-    return "Mejor miniserie o película de TV";
+    return tr("Mejor miniserie o película de TV");
   }
 
   if (/best performance by/.test(c)) {
     const context = awardCategoryContextLabel(category);
     const withContext = (base) => [base, context].filter(Boolean).join(" ");
 
-    if (/ensemble|cast/.test(c)) return withContext("Mejor reparto");
+    if (/ensemble|cast/.test(c)) return withContext(tr("Mejor reparto"));
     if (/supporting/.test(c) && /(female actor|actress|actriz)/.test(c)) {
-      return withContext("Mejor actriz de reparto");
+      return withContext(tr("Mejor actriz de reparto"));
     }
     if (/supporting/.test(c) && /(male actor|actor)/.test(c)) {
-      return withContext("Mejor actor de reparto");
+      return withContext(tr("Mejor actor de reparto"));
     }
-    if (/female actor|actress/.test(c)) return withContext("Mejor actriz");
-    if (/male actor|actor/.test(c)) return withContext("Mejor actor");
+    if (/female actor|actress/.test(c)) return withContext(tr("Mejor actriz"));
+    if (/male actor|actor/.test(c)) return withContext(tr("Mejor actor"));
   }
 
-  if (/best director/.test(c)) return "Mejor dirección";
-  if (/best screenplay/.test(c)) return "Mejor guion";
-  if (/best original score/.test(c)) return "Mejor música original";
-  if (/best original song/.test(c)) return "Mejor canción original";
+  if (/best director/.test(c)) return tr("Mejor dirección");
+  if (/best screenplay/.test(c)) return tr("Mejor guion");
+  if (/best original score/.test(c)) return tr("Mejor música original");
+  if (/best original song/.test(c)) return tr("Mejor canción original");
 
   if (/best (lead )?actor/.test(c)) {
     const context = awardCategoryContextLabel(category);
-    return ["Mejor actor", context].filter(Boolean).join(" ");
+    return [tr("Mejor actor"), context].filter(Boolean).join(" ");
   }
   if (/best (lead )?actress/.test(c)) {
     const context = awardCategoryContextLabel(category);
-    return ["Mejor actriz", context].filter(Boolean).join(" ");
+    return [tr("Mejor actriz"), context].filter(Boolean).join(" ");
   }
   if (/best supporting actor/.test(c)) {
     const context = awardCategoryContextLabel(category);
-    return ["Mejor actor de reparto", context].filter(Boolean).join(" ");
+    return [tr("Mejor actor de reparto"), context].filter(Boolean).join(" ");
   }
   if (/best supporting actress/.test(c)) {
     const context = awardCategoryContextLabel(category);
-    return ["Mejor actriz de reparto", context].filter(Boolean).join(" ");
+    return [tr("Mejor actriz de reparto"), context].filter(Boolean).join(" ");
   }
 
-  if (/outstanding drama series/.test(c)) return "Mejor serie dramática";
-  if (/outstanding comedy series/.test(c)) return "Mejor serie de comedia";
+  if (/outstanding drama series/.test(c)) return tr("Mejor serie dramática");
+  if (/outstanding comedy series/.test(c)) return tr("Mejor serie de comedia");
   if (/outstanding limited|outstanding television movie/.test(c)) {
-    return "Mejor miniserie o película de TV";
+    return tr("Mejor miniserie o película de TV");
   }
   if (/outstanding directing/.test(c)) {
     const context = awardCategoryContextLabel(category);
-    return ["Mejor dirección", context].filter(Boolean).join(" ");
+    return [tr("Mejor dirección"), context].filter(Boolean).join(" ");
   }
   if (/outstanding writing/.test(c)) {
     const context = awardCategoryContextLabel(category);
-    return ["Mejor guion", context].filter(Boolean).join(" ");
+    return [tr("Mejor guion"), context].filter(Boolean).join(" ");
   }
   if (/outstanding casting/.test(c)) {
     const context = awardCategoryContextLabel(category);
-    return ["Mejor casting", context].filter(Boolean).join(" ");
+    return [tr("Mejor casting"), context].filter(Boolean).join(" ");
   }
 
   return null;
@@ -390,12 +392,12 @@ function formatAwardCategory(category, groupName) {
     const withContext = (base) => [base, context].filter(Boolean).join(" ");
 
     if (/stunt ensemble|action performance/.test(c)) {
-      return withContext("Mejor equipo de especialistas");
+      return withContext(tr("Mejor equipo de especialistas"));
     }
-    if (/ensemble|cast/.test(c)) return withContext("Mejor reparto");
-    if (/guest actor/.test(c)) return withContext("Mejor actor invitado");
-    if (/female actor|actress/.test(c)) return withContext("Mejor actriz");
-    if (/male actor|actor/.test(c)) return withContext("Mejor actor");
+    if (/ensemble|cast/.test(c)) return withContext(tr("Mejor reparto"));
+    if (/guest actor/.test(c)) return withContext(tr("Mejor actor invitado"));
+    if (/female actor|actress/.test(c)) return withContext(tr("Mejor actriz"));
+    if (/male actor|actor/.test(c)) return withContext(tr("Mejor actor"));
   }
 
   return formatCommonAwardCategory(raw) || raw;

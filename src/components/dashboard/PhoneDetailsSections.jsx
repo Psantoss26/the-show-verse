@@ -128,6 +128,7 @@ import { prefetchSubrouteDetails } from "@/lib/navigation/subroutePrefetch";
 import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
 import { useLadderListPreviews } from "@/lib/lists/useLadderListPreviews";
 import ListCountPills from "@/components/lists/ListCountPills";
+import { contentLocale, tr } from "@/lib/language/activeLanguage";
 // El menú se pega por debajo de los controles flotantes del panel (cerrar,
 // acoplar, ficha completa): están en `top-4` y miden 40px, así que 56px es
 // justo donde dejan de estorbar. En la ficha completa este hueco lo marca el
@@ -177,14 +178,14 @@ function getSoundtrackSourceBadge(source) {
   const key = String(source || "Spotify").toLowerCase();
   if (key === "itunes") {
     return {
-      label: "iTunes",
+      label: tr("iTunes"),
       textClass: "text-fuchsia-300",
       dotClass: "bg-fuchsia-400 shadow-[0_0_6px_rgba(232,121,249,0.8)]",
     };
   }
   if (key === "deezer") {
     return {
-      label: "Deezer",
+      label: tr("Deezer"),
       textClass: "text-orange-300",
       dotClass: "bg-orange-400 shadow-[0_0_6px_rgba(251,146,60,0.8)]",
     };
@@ -542,7 +543,7 @@ export default function PhoneDetailsSections({
     (async () => {
       try {
         const [es, en] = await Promise.all([
-          safeFetchVideos("es-ES"),
+          safeFetchVideos(contentLocale()),
           safeFetchVideos("en-US"),
         ]);
         if (cancelled) return;
@@ -928,24 +929,24 @@ export default function PhoneDetailsSections({
   const sectionItems = useMemo(() => {
     const items = [];
     if (type === "tv") {
-      items.push({ id: "seasons", label: "Temporadas", icon: Layers, count: visibleSeasons.length || undefined });
+      items.push({ id: "seasons", label: t("Temporadas"), icon: Layers, count: visibleSeasons.length || undefined });
     }
     items.push({
       id: "cast",
-      label: "Reparto",
+      label: tr("Reparto"),
       icon: Users,
       count: cast.length || undefined,
     });
     items.push({
       id: "recs",
-      label: "Recomendaciones",
+      label: tr("Recomendaciones"),
       icon: MonitorPlay,
       count: recommendations.length || undefined,
     });
     if (collectionId) {
       items.push({
         id: "collection",
-        label: "Colección",
+        label: t("Colección"),
         icon: Layers,
         count: collectionData?.items?.length || undefined,
         loading: collectionLoading && !collectionData,
@@ -954,7 +955,7 @@ export default function PhoneDetailsSections({
     if (awardsLoading || awardItems.length > 0) {
       items.push({
         id: "awards",
-        label: "Premios",
+        label: tr("Premios"),
         icon: Trophy,
         count: awardItems.length || undefined,
         loading: awardsLoading && awardItems.length === 0,
@@ -964,23 +965,23 @@ export default function PhoneDetailsSections({
     // completa: es una sola entrada del menú aunque sean tres bloques.
     items.push({
       id: "media",
-      label: "Media",
+      label: tr("Media"),
       icon: ImageIcon,
       count:
         (images?.posters?.length || 0) +
           (images?.logos?.length || 0) +
           videos.length || undefined,
     });
-    items.push({ id: "sentiment", label: "Sentimientos", icon: Sparkles });
+    items.push({ id: "sentiment", label: tr("Sentimientos"), icon: Sparkles });
     items.push({
       id: "comments",
-      label: "Comentarios",
+      label: tr("Comentarios"),
       icon: MessageSquare,
       count: comments.total || undefined,
     });
     items.push({
       id: "lists",
-      label: "Listas",
+      label: tr("Listas"),
       icon: ListVideo,
       count: lists.items.length || undefined,
     });
@@ -1000,6 +1001,7 @@ export default function PhoneDetailsSections({
     videos.length,
     type,
     visibleSeasons.length,
+    t,
   ]);
 
   const [sectionSheetStore] = useState(() => createValueStore(null));
@@ -1124,7 +1126,7 @@ export default function PhoneDetailsSections({
           <AnimatedSection delay={0.04}>
             {cast.length > 0 && (
               <section className="group/section">
-                <SectionTitle title="Reparto Principal" icon={Users} onOpen={sectionSheetOpener("cast")} />
+                <SectionTitle title={t("Reparto Principal")} icon={Users} onOpen={sectionSheetOpener("cast")} />
                 <DetailsArrowCarousel
                   {...PHONE_POSTER_CAROUSEL}
                   className="pb-2"
@@ -1182,7 +1184,7 @@ export default function PhoneDetailsSections({
           <AnimatedSection delay={0.04}>
             {recommendations.length > 0 && (
               <section className="group/section">
-                <SectionTitle title="Recomendaciones" icon={MonitorPlay} onOpen={sectionSheetOpener("recs")} />
+                <SectionTitle title={t("Recomendaciones")} icon={MonitorPlay} onOpen={sectionSheetOpener("recs")} />
                 <DetailsArrowCarousel
                   {...PHONE_POSTER_CAROUSEL}
                   className="pb-2"
@@ -1225,11 +1227,11 @@ export default function PhoneDetailsSections({
           <section className="sv-phone-section" id="phone-section-collection" ref={registerSection("collection")}>
             <AnimatedSection delay={0.04}>
               <section className="group/section">
-                <SectionTitle title="Colección" icon={Layers} onOpen={sectionSheetOpener("collection")} />
+                <SectionTitle title={t("Colección")} icon={Layers} onOpen={sectionSheetOpener("collection")} />
 
                 {collectionLoading ? (
                   <div className="mt-3 sm:mt-4 text-sm text-zinc-400">
-                    Cargando colección…
+                    {t("Cargando colección…")}
                   </div>
                 ) : collectionData?.items?.length ? (
                   <DetailsArrowCarousel
@@ -1275,7 +1277,7 @@ export default function PhoneDetailsSections({
           <section className="sv-phone-section" id="phone-section-awards" ref={registerSection("awards")}>
             <AnimatedSection delay={0.04}>
               <section className="group/section">
-                <SectionTitle title="Premios" icon={Trophy} onOpen={sectionSheetOpener("awards")} />
+                <SectionTitle title={t("Premios")} icon={Trophy} onOpen={sectionSheetOpener("awards")} />
                 <DetailsArrowCarousel
                   {...PHONE_POSTER_CAROUSEL}
                   className="pb-2"
@@ -1314,7 +1316,7 @@ export default function PhoneDetailsSections({
               {/* Sin botones en la fila del título, como en la ficha móvil: las
                   pestañas, los filtros y Restaurar están en la vista lateral que
                   abre el título. */}
-              <SectionTitle title="Portadas y fondos" icon={ImageIcon} onOpen={sectionSheetOpener("images")} />
+              <SectionTitle title={t("Portadas y fondos")} icon={ImageIcon} onOpen={sectionSheetOpener("images")} />
 
               {imagesLoading && artworkSelection.ordered.length === 0 ? (
                 <div className="grid grid-cols-3 gap-3">
@@ -1328,7 +1330,7 @@ export default function PhoneDetailsSections({
                 </div>
               ) : artworkSelection.ordered.length === 0 ? (
                 <div className="text-sm text-zinc-400">
-                  No hay imágenes disponibles con los filtros actuales.
+                  {t("No hay imágenes disponibles con los filtros actuales.")}
                 </div>
               ) : (
                 <DetailsArrowCarousel
@@ -1374,7 +1376,7 @@ export default function PhoneDetailsSections({
                             ? "shadow-[0_0_12px_rgba(16,185,129,0.35)] after:shadow-[inset_0_0_0_2px_rgba(52,211,153,1)]"
                             : ""
                         }`}
-                          aria-label="Seleccionar"
+                          aria-label={tr("Seleccionar")}
                         >
                           <div
                             className={`relative w-full overflow-hidden ${artworkSelection.aspect} ${
@@ -1389,8 +1391,8 @@ export default function PhoneDetailsSections({
                               sizes={isLogoTab ? undefined : "(max-width: 639px) 30vw, 200px"}
                               alt={
                                 isLogoTab
-                                  ? `Logo de ${title}`
-                                  : `Portada sin idioma de ${title}`
+                                  ? t("Logo de {title}", { title })
+                                  : t("Portada sin idioma de {title}", { title })
                               }
                               loading="lazy"
                               decoding="async"
@@ -1414,7 +1416,7 @@ export default function PhoneDetailsSections({
           {/* === TRÁILER Y VÍDEOS === */}
           <AnimatedSection delay={0.04}>
             <section className="mt-6 group/section">
-              <SectionTitle title="Tráiler y vídeos" icon={MonitorPlay} onOpen={sectionSheetOpener("videos")} />
+              <SectionTitle title={t("Tráiler y vídeos")} icon={MonitorPlay} onOpen={sectionSheetOpener("videos")} />
               {videosLoading && videos.length === 0 ? (
                 <div className="grid grid-cols-1 gap-3">
                   {Array.from({ length: 2 }).map((_, index) => (
@@ -1433,7 +1435,7 @@ export default function PhoneDetailsSections({
                 </div>
               ) : videos.length === 0 ? (
                 <div className="text-sm text-zinc-400">
-                  No hay tráileres o vídeos disponibles en TMDb para este título.
+                  {t("No hay tráileres o vídeos disponibles en TMDb para este título.")}
                 </div>
               ) : (
                 <DetailsArrowCarousel {...PHONE_WIDE_CAROUSEL} className="pb-2">
@@ -1451,13 +1453,13 @@ export default function PhoneDetailsSections({
                         <button
                           type="button"
                           onClick={() => setActiveVideo(video)}
-                          aria-label={video.name || "Ver vídeo"}
+                          aria-label={video.name || t("Ver vídeo")}
                           className="relative isolate w-full h-full text-left flex flex-col rounded-2xl overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu group"
                         >
                           <div className="relative z-10 aspect-video overflow-hidden">
                             <OptimizedImage
                               src={thumb || fallback}
-                              alt={video.name || "Video"}
+                              alt={video.name || tr("Video")}
                               className="w-full h-full object-cover"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
@@ -1471,7 +1473,7 @@ export default function PhoneDetailsSections({
                           <div className="relative z-10 flex flex-col shrink-0 h-[120px] p-4 items-start w-full">
                             <div className="w-full min-h-[22px]">
                               <div className="font-bold text-white leading-snug text-[16px] line-clamp-1 truncate">
-                                {video.name || "Vídeo"}
+                                {video.name || t("Vídeo")}
                               </div>
                             </div>
 
@@ -1480,7 +1482,7 @@ export default function PhoneDetailsSections({
                                 {video.official && (
                                   <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-yellow-400">
                                     <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.8)]" />
-                                    OFFICIAL
+                                    {t("OFFICIAL")}
                                   </span>
                                 )}
                                 {video.type && (
@@ -1539,7 +1541,7 @@ export default function PhoneDetailsSections({
           {soundtrack?.query ? (
             <AnimatedSection delay={0.04}>
               <section className="mt-6 group/section">
-                <SectionTitle title="Soundtrack y música" icon={Music2} onOpen={sectionSheetOpener("soundtrack")} />
+                <SectionTitle title={t("Soundtrack y música")} icon={Music2} onOpen={sectionSheetOpener("soundtrack")} />
                 {soundtrack.loading && soundtrack.tracks.length === 0 ? (
                   <div className="grid grid-cols-2 gap-3">
                     {Array.from({ length: 2 }).map((_, index) => (
@@ -1560,7 +1562,7 @@ export default function PhoneDetailsSections({
                   <div className="relative isolate overflow-hidden rounded-2xl bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg p-5 text-sm text-zinc-400">
                     <div className="relative z-10">
                       {soundtrack.error ||
-                        "No se encontraron canciones de Spotify para este título."}
+                        t("No se encontraron canciones de Spotify para este título.")}
                       {soundtrack.spotifyUrl && (
                         <a
                           href={soundtrack.spotifyUrl}
@@ -1568,7 +1570,7 @@ export default function PhoneDetailsSections({
                           rel="noreferrer"
                           className="ml-2 font-bold text-yellow-300 hover:text-yellow-200"
                         >
-                          Buscar en Spotify
+                          {t("Buscar en Spotify")}
                         </a>
                       )}
                     </div>
@@ -1582,7 +1584,7 @@ export default function PhoneDetailsSections({
                           <button
                             type="button"
                             onClick={() => soundtrack.onOpen?.(track.id)}
-                            aria-label={track.trackName || "Reproducir música"}
+                            aria-label={track.trackName || t("Reproducir música")}
                             className="relative isolate w-full h-full text-left flex flex-col rounded-2xl overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu group"
                           >
                             <div className="relative z-10 aspect-square overflow-hidden bg-black/40">
@@ -1652,7 +1654,7 @@ export default function PhoneDetailsSections({
         <section className="sv-phone-section" id="phone-section-sentiment" ref={registerSection("sentiment")}>
           <AnimatedSection delay={0.04}>
             <section className="group/section">
-              <SectionTitle title="Análisis de sentimientos" icon={Sparkles} onOpen={sectionSheetOpener("sentiment")} />
+              <SectionTitle title={t("Análisis de sentimientos")} icon={Sparkles} onOpen={sectionSheetOpener("sentiment")} />
               <div
                 className={`mt-3 sm:mt-4 relative isolate overflow-hidden rounded-2xl transform-gpu ${LIQUID_GLASS_BAR}`}
               >
@@ -1668,10 +1670,10 @@ export default function PhoneDetailsSections({
                     </div>
                     <div>
                       <h3 className="text-base font-bold leading-tight text-white">
-                        Opiniones de la comunidad de Trakt
+                        {t("Opiniones de la comunidad de Trakt")}
                       </h3>
                       <p className="text-xs font-medium text-zinc-400">
-                        Resumen oficial de sentimientos de Trakt sobre{" "}
+                        {t("Resumen oficial de sentimientos de Trakt sobre")}{" "}
                         <span className="text-zinc-200">{title}</span>
                       </p>
                     </div>
@@ -1689,7 +1691,7 @@ export default function PhoneDetailsSections({
                           <ThumbsUp className="h-4 w-4" />
                         </div>
                         <span className="font-bold tracking-wide text-emerald-100">
-                          Positivo
+                          {t("Positivo")}
                         </span>
                       </div>
                       {sentimentPros.length ? (
@@ -1706,7 +1708,7 @@ export default function PhoneDetailsSections({
                         </ul>
                       ) : (
                         <div className="relative z-10 text-sm italic text-zinc-500">
-                          No hay suficientes datos positivos.
+                          {t("No hay suficientes datos positivos.")}
                         </div>
                       )}
                     </div>
@@ -1717,7 +1719,7 @@ export default function PhoneDetailsSections({
                           <ThumbsDown className="h-4 w-4" />
                         </div>
                         <span className="font-bold tracking-wide text-rose-100">
-                          Negativo
+                          {t("Negativo")}
                         </span>
                       </div>
                       {sentimentCons.length ? (
@@ -1734,7 +1736,7 @@ export default function PhoneDetailsSections({
                         </ul>
                       ) : (
                         <div className="relative z-10 text-sm italic text-zinc-500">
-                          No hay suficientes datos negativos.
+                          {t("No hay suficientes datos negativos.")}
                         </div>
                       )}
                     </div>
@@ -1749,7 +1751,7 @@ export default function PhoneDetailsSections({
         <section className="sv-phone-section" id="phone-section-comments" ref={registerSection("comments")}>
           <AnimatedSection delay={0.04}>
             <section className="group/section">
-              <SectionTitle title="Comentarios" icon={MessageSquare} onOpen={sectionSheetOpener("comments")} />
+              <SectionTitle title={t("Comentarios")} icon={MessageSquare} onOpen={sectionSheetOpener("comments")} />
               <div
                 className={`relative isolate overflow-hidden rounded-2xl transform-gpu ${LIQUID_GLASS_HOST} ${LIQUID_GLASS_ELEVATION}`}
               >
@@ -1772,7 +1774,7 @@ export default function PhoneDetailsSections({
                   {!comments.loading && comments.items.length === 0 && (
                     <div className="flex flex-col items-center justify-center py-10 text-zinc-500">
                       <MessageSquare className="mb-2 h-8 w-8 opacity-20" />
-                      <p className="text-sm">Sé el primero en comentar.</p>
+                      <p className="text-sm">{t("Sé el primero en comentar.")}</p>
                     </div>
                   )}
 
@@ -1812,7 +1814,7 @@ export default function PhoneDetailsSections({
                               {user?.vip && (
                                 <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]">
                                   <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.8)]" />
-                                  VIP
+                                  {t("VIP")}
                                 </span>
                               )}
                             </div>
@@ -1844,12 +1846,12 @@ export default function PhoneDetailsSections({
                   {comments.pageCount > 1 && (
                     <nav
                       className="flex flex-wrap items-center justify-between gap-3 pt-2"
-                      aria-label="Paginación de comentarios"
+                      aria-label={t("Paginación de comentarios")}
                     >
                       <p className="text-xs text-zinc-500" aria-live="polite">
-                        Página {comments.page} de {comments.pageCount}
+                        {t("Página")} {comments.page} {t("de")} {comments.pageCount}
                         {comments.total > 0
-                          ? ` · ${comments.total} comentarios`
+                          ? (" " + tr("· {total} comentarios", { total: comments.total }))
                           : ""}
                       </p>
                       <div className="flex items-center gap-2">
@@ -1860,7 +1862,7 @@ export default function PhoneDetailsSections({
                           className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-                          Anterior
+                          {t("Anterior")}
                         </button>
                         <button
                           type="button"
@@ -1871,7 +1873,7 @@ export default function PhoneDetailsSections({
                           }
                           className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-3 py-2 text-xs font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                         >
-                          Siguiente
+                          {t("Siguiente")}
                           <ChevronRight className="h-4 w-4" aria-hidden="true" />
                         </button>
                       </div>
@@ -1888,14 +1890,14 @@ export default function PhoneDetailsSections({
           <section className="sv-phone-section" id="phone-section-lists" ref={registerSection("lists")}>
             <AnimatedSection delay={0.04}>
               <section className="group/section">
-                <SectionTitle title="Listas" icon={ListVideo} onOpen={sectionSheetOpener("lists")} />
+                <SectionTitle title={t("Listas")} icon={ListVideo} onOpen={sectionSheetOpener("lists")} />
                 {/* Una tarjeta por fila, por el mismo motivo que Temporadas. */}
                 <div className="grid grid-cols-1 gap-6">
                   {lists.loading && lists.items.length === 0 ? (
                     <div className="py-20 flex flex-col items-center justify-center text-zinc-500 gap-3">
                       <Loader2 className="h-8 w-8 animate-spin text-indigo-500" />
                       <span className="text-sm font-medium animate-pulse">
-                        Buscando listas y portadas...
+                        {t("Buscando listas y portadas...")}
                       </span>
                     </div>
                   ) : (
@@ -1903,7 +1905,7 @@ export default function PhoneDetailsSections({
                       const list = row?.list || row || {};
                       const user = row?.user || list?.user || {};
                       const previews = row?.previewPosters || [];
-                      const name = list?.name || "Lista";
+                      const name = list?.name || tr("Lista");
                       const itemCount = Number(list?.item_count || list?.items || 0);
                       const likes = Number(list?.likes || 0);
                       const username = user?.username || user?.name || null;
@@ -1979,13 +1981,13 @@ export default function PhoneDetailsSections({
                     >
                       {expandedTitleLists ? (
                         <>
-                          Ver menos
+                          {t("Ver menos")}
                           <ChevronUp className="h-4 w-4" aria-hidden="true" />
                         </>
                       ) : (
                         <>
-                          Ver {hiddenTitleListsCount}{" "}
-                          {hiddenTitleListsCount === 1 ? "lista más" : "listas más"}
+                          {t("Ver")} {hiddenTitleListsCount}{" "}
+                          {hiddenTitleListsCount === 1 ? t("lista más") : t("listas más")}
                           <ChevronDown className="h-4 w-4" aria-hidden="true" />
                         </>
                       )}

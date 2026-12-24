@@ -1,4 +1,5 @@
 import { AdFreePlanIcon, FreePlanIcon, ProPlanIcon, VipPlanIcon } from "@/components/billing/planIcons";
+import { tr } from "@/lib/language/activeLanguage";
 
 // Logo y colores de cada plan: los comparten las tarjetas de /planes
 // (PlanPicker) y la insignia del perfil y de las filas de miembros
@@ -41,7 +42,7 @@ export const PLAN_VISUALS = {
     label: "bg-gradient-to-r from-emerald-200 to-teal-100 bg-clip-text text-transparent",
   },
   vip: {
-    name: "VIP",
+    get name() { return tr("VIP"); },
     icon: VipPlanIcon,
     tile: "bg-amber-400/15 text-amber-300",
     check: "text-amber-300",

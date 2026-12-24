@@ -51,6 +51,8 @@ import {
 import { useTitleNameSearch } from "@/lib/search/useTitleNameSearch";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 import { useRevealSkippedEffect } from "@/lib/navigation/useRevealSkippedEffect";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const DETAILS_HREF_RE = /^\/details\/(movie|tv)\/(\d+)(?:[/?#]|$)/;
 // Lo que ha de pasar sin scroll para dar el hover por intencionado: los
@@ -251,7 +253,7 @@ function DropdownMenuItem({ active, onClick, children }) {
 export function getListItemMeta(item) {
   const mediaType =
     item?.media_type || (item?.name && !item?.title ? "tv" : "movie");
-  const title = item?.title || item?.name || "Sin título";
+  const title = item?.title || item?.name || tr("Sin título");
   const date = item?.release_date || item?.first_air_date || "";
   const year = /^\d{4}/.test(date)
     ? date.slice(0, 4)
@@ -280,29 +282,29 @@ export function getListItemMeta(item) {
 }
 
 const typeLabel = {
-  all: "Todo",
-  movies: "Películas",
-  shows: "Series",
+  get all() { return tr("Todo"); },
+  get movies() { return tr("Películas"); },
+  get shows() { return tr("Series"); },
 };
 
 const sortLabel = {
-  "list-order": "Orden de lista",
+  get "list-order"() { return tr("Orden de lista"); },
   "title-asc": "A-Z",
   "title-desc": "Z-A",
-  "rating-desc": "Mejor valorados",
-  "rating-asc": "Peor valorados",
-  "year-desc": "Más recientes",
-  "year-asc": "Más antiguos",
-  "added-desc": "Añadido reciente",
-  "added-asc": "Añadido antiguo",
+  get "rating-desc"() { return tr("Mejor valorados"); },
+  get "rating-asc"() { return tr("Peor valorados"); },
+  get "year-desc"() { return tr("Más recientes"); },
+  get "year-asc"() { return tr("Más antiguos"); },
+  get "added-desc"() { return tr("Añadido reciente"); },
+  get "added-asc"() { return tr("Añadido antiguo"); },
 };
 
 const groupLabel = {
-  none: "Sin agrupar",
-  type: "Tipo",
-  year: "Año",
-  decade: "Década",
-  rating: "Puntuación",
+  get none() { return tr("Sin agrupar"); },
+  get type() { return tr("Tipo"); },
+  get year() { return tr("Año"); },
+  get decade() { return tr("Década"); },
+  get rating() { return tr("Puntuación"); },
 };
 
 function filterAndSortItems(items, getMeta, q, typeFilter, sortBy) {
@@ -337,28 +339,28 @@ function filterAndSortItems(items, getMeta, q, typeFilter, sortBy) {
 }
 
 function groupItems(entries, groupBy) {
-  if (groupBy === "none") return [{ key: "all", title: "Todos", entries }];
+  if (groupBy === "none") return [{ key: "all", title: tr("Todos"), entries }];
 
   const map = new Map();
   for (const entry of entries) {
-    let key = "Sin datos";
+    let key = tr("Sin datos");
     if (groupBy === "type")
-      key = entry.meta.mediaType === "tv" ? "Series" : "Películas";
-    if (groupBy === "year") key = entry.meta.year || "Sin año";
+      key = entry.meta.mediaType === "tv" ? tr("Series") : tr("Películas");
+    if (groupBy === "year") key = entry.meta.year || tr("Sin año");
     if (groupBy === "decade") {
       const year = Number(entry.meta.year || 0);
-      key = year ? `${Math.floor(year / 10) * 10}s` : "Sin década";
+      key = year ? `${Math.floor(year / 10) * 10}s` : tr("Sin década");
     }
     if (groupBy === "rating") {
       const rating = Number(entry.meta.voteAverage || 0);
       key =
         rating >= 8
-          ? "Excelente"
+          ? tr("Excelente")
           : rating >= 7
-            ? "Notable"
+            ? tr("Notable")
             : rating > 0
-              ? "Correcta"
-              : "Sin nota";
+              ? tr("Correcta")
+              : tr("Sin nota");
     }
     if (!map.has(key)) map.set(key, []);
     map.get(key).push(entry);
@@ -372,16 +374,17 @@ function groupItems(entries, groupBy) {
 }
 
 const VIEW_SWITCHER_OPTIONS = [
-  { id: "grid", icon: Grid3X3, label: "Grid", sheetLabel: "Cuadrícula" },
-  { id: "compact", icon: Rows3, label: "Compacto", sheetLabel: "Compacta" },
-  { id: "list", icon: List, label: "Lista", sheetLabel: "Lista" },
+  { id: "grid", icon: Grid3X3, get label() { return tr("Grid"); }, get sheetLabel() { return tr("Cuadrícula"); } },
+  { id: "compact", icon: Rows3, get label() { return tr("Compacto"); }, get sheetLabel() { return tr("Compacta"); } },
+  { id: "list", icon: List, get label() { return tr("Lista"); }, get sheetLabel() { return tr("Lista"); } },
 ];
 
 function ViewSwitcher({ viewMode, setViewMode, className = "", fill = false }) {
+  const { t } = useLanguage();
   // En la hoja de filtros móvil, las vistas como píldoras con su nombre.
   if (useInOptionsSheet()) {
     return (
-      <SheetOptionGroup label="Vista" icon={Grid3X3}>
+      <SheetOptionGroup label={t("Vista")} icon={Grid3X3}>
         {VIEW_SWITCHER_OPTIONS.map(({ id, icon, sheetLabel }) => (
           <SheetOption key={id} icon={icon} active={viewMode === id} onClick={() => setViewMode(id)}>
             {sheetLabel}
@@ -424,12 +427,13 @@ function ViewSwitcher({ viewMode, setViewMode, className = "", fill = false }) {
 // ListItemRemoveControl). Va en la barra: junto al buscador en móvil y tras los
 // modos de vista en escritorio.
 function DeleteModeToggle({ editMode, setEditMode }) {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
       onClick={() => setEditMode(!editMode)}
-      title={editMode ? "Salir del modo borrar" : "Borrar títulos"}
-      aria-label={editMode ? "Salir del modo borrar" : "Borrar títulos"}
+      title={editMode ? t("Salir del modo borrar") : t("Borrar títulos")}
+      aria-label={editMode ? t("Salir del modo borrar") : t("Borrar títulos")}
       aria-pressed={editMode}
       className={`flex h-11 w-11 shrink-0 items-center justify-center text-sm font-bold transition-colors ${LIST_TOOL_GLASS} ${
         editMode ? "text-red-400" : "text-zinc-200 hover:text-white"
@@ -490,8 +494,8 @@ export default function FilterableListItems({
   getMeta = getListItemMeta,
   renderCard,
   renderAction,
-  emptyTitle = "No hay elementos",
-  emptyText = "No se encontraron títulos con estos filtros.",
+  emptyTitle = tr("No hay elementos"),
+  emptyText = tr("No se encontraron títulos con estos filtros."),
   // Solo quien puede gestionar la lista ve el modo borrar.
   editable = false,
   // Listas de la comunidad: los títulos sin portada (sin póster inglés en
@@ -509,6 +513,7 @@ export default function FilterableListItems({
   // Con qué ajustes guardados va esta página (ver useListPref).
   prefsKey = "list",
 }) {
+  const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   const [q, setQ] = useState("");
   const [typeFilter, setTypeFilter] = useListPref(prefsKey, "typeFilter", "all", isTypeFilter);
@@ -553,7 +558,7 @@ export default function FilterableListItems({
   );
   const groups = useMemo(
     () => groupItems(entries, groupBy),
-    [entries, groupBy],
+    [entries, groupBy, t],
   );
   const visibleGroups = useMemo(() => {
     let remaining = visibleCount;
@@ -838,7 +843,7 @@ export default function FilterableListItems({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar..."
+              placeholder={t("Buscar...")}
               className="relative z-10 h-11 w-full rounded-2xl bg-transparent py-2.5 pl-10 pr-10 text-sm text-white placeholder:text-zinc-400 focus:outline-none"
             />
             {q ? (
@@ -888,7 +893,7 @@ export default function FilterableListItems({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar por título..."
+              placeholder={t("Buscar por título...")}
               className="relative z-10 h-11 w-full rounded-2xl bg-transparent py-2.5 pl-10 pr-10 text-sm text-white placeholder:text-zinc-400 focus:outline-none"
             />
             {q ? (
@@ -950,8 +955,7 @@ export default function FilterableListItems({
               <div className="flex items-center justify-between rounded-2xl bg-black/[0.08] bg-gradient-to-br from-white/10 via-transparent to-black/15 px-4 py-3 shadow-none backdrop-blur-[28px]">
                 <h2 className="text-xl font-black text-white">{group.title}</h2>
                 <span className="text-xs font-bold text-zinc-500">
-                  {group.entries.length} títulos
-                </span>
+                  {t("{n} títulos", { n: group.entries.length })}</span>
               </div>
             ) : null}
 
@@ -1032,18 +1036,19 @@ export default function FilterableListItems({
 // Cada filtro por separado para poder COLOCARLOS: el panel de móvil los reparte
 // en filas de dos, y el de escritorio los pone seguidos.
 function TypeDropdown({ typeFilter, setTypeFilter }) {
+  const { t } = useLanguage();
   return (
     <InlineDropdown
-      label="Tipo"
+      label={t("Tipo")}
       valueLabel={typeLabel[typeFilter]}
       icon={Filter}
     >
       {({ close }) => (
         <>
           {[
-            ["all", "Todo"],
-            ["movies", "Películas"],
-            ["shows", "Series"],
+            ["all", t("Todo")],
+            ["movies", t("Películas")],
+            ["shows", t("Series")],
           ].map(([value, label]) => (
             <DropdownItem
               key={value}
@@ -1063,9 +1068,10 @@ function TypeDropdown({ typeFilter, setTypeFilter }) {
 }
 
 function SortDropdown({ sortBy, setSortBy }) {
+  const { t } = useLanguage();
   return (
     <InlineDropdown
-      label="Ordenar"
+      label={t("Ordenar")}
       valueLabel={sortLabel[sortBy]}
       icon={ArrowUpDown}
     >
@@ -1090,9 +1096,10 @@ function SortDropdown({ sortBy, setSortBy }) {
 }
 
 function GroupDropdown({ groupBy, setGroupBy }) {
+  const { t } = useLanguage();
   return (
     <InlineDropdown
-      label="Agrupar"
+      label={t("Agrupar")}
       valueLabel={groupLabel[groupBy]}
       icon={Layers3}
     >

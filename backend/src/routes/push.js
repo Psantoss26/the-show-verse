@@ -11,6 +11,8 @@ import { and, eq, sql } from 'drizzle-orm';
 
 import { db } from '../db/client.js';
 import { pushSubscriptions } from '../db/schema.js';
+import { testPushBody } from '../lib/pushMessages.js';
+import { viewerLanguage } from '../lib/viewerLanguage.js';
 import { getVapidPublicKey, pushStatus, sendToSubscriptions } from '../lib/push.js';
 
 const subscriptionSchema = z.discriminatedUnion('kind', [
@@ -88,7 +90,7 @@ export default async function pushRoutes(fastify) {
     const sent = await sendToSubscriptions(subscriptions, {
       alertIds: [],
       title: 'The Show Verse',
-      body: 'Las notificaciones funcionan en este dispositivo.',
+      body: testPushBody(await viewerLanguage(db, req.user.id)),
       url: '/',
       image: null,
       tag: 'tsv:test',

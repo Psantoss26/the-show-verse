@@ -7,6 +7,7 @@
 import { resolveTraktEntityFromTmdb } from "@/lib/trakt/resolve";
 import { rankRecommendations } from "@/lib/details/recommendationRanking";
 import { createLimiter, fetchTmdbJson } from "@/lib/tmdb/tmdbFetch.server";
+import { contentLocale } from "@/lib/language/activeLanguage";
 
 const TMDB_API = "https://api.themoviedb.org/3";
 const TRAKT_API = "https://api.trakt.tv";
@@ -118,7 +119,7 @@ async function traktRelatedTmdbIds(type, id) {
  * @param {{ tmdb?: string }} [language] idioma de títulos y sinopsis
  * @returns {Promise<{ results: Array }>}
  */
-export async function fetchTitleRecommendations(type, id, { tmdb: language = "es-ES" } = {}) {
+export async function fetchTitleRecommendations(type, id, { tmdb: language = contentLocale() } = {}) {
   if ((type !== "movie" && type !== "tv") || !id) return { results: [] };
 
   const tmdbPages = Promise.all([

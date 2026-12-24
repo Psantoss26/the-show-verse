@@ -30,9 +30,12 @@ Las dos filas usan `SettingChoiceRow` (también «Vista por defecto» y «Tarjet
 - **Al cambiarlo:** se guarda, se borran las copias locales con textos o portadas (`src/lib/language/languageStorage.js`; incluye la copia sin conexión) y se recarga la página. La copia sin conexión se rehace sola cuando la elección lleva 5 minutos quieta (`LANGUAGE_SETTLE_MS`, `src/lib/offline/schedule.js`): probar el otro idioma y volver no la descarga dos veces. «Actualizar» en Ajustes la rehace al momento.
 - **Peticiones a TMDb al cambiar:** la respuesta de imágenes de cada título trae todos los idiomas y se guarda un día para todos, así que con ella guardada el cambio no vuelve a pedirla. Sin ella, las peticiones van con límite y reintento (`src/lib/tmdb/tmdbFetch.server.js`), también las de las recomendaciones de la ficha. Lo que sí se pide por idioma son títulos y sinopsis.
 - **Orden de las portadas:** en español, español → inglés → original → sin texto; en inglés, inglés → original → sin texto → español. La elegida a mano se respeta siempre, y la más votada solo cuenta si está en el idioma elegido.
-- **Fuera de la ficha:** las colecciones (destacadas, búsqueda y detalle) salen en el idioma elegido, con `lang` y `art` en la URL para no mezclar cachés. En el perfil y la comunidad cambian solo las portadas que elige el backend (`viewerArtLanguage`); los títulos siguen en español. Las notificaciones y las portadas ya guardadas en la base de datos no cambian.
+- **Toda la web:** el HTML de la mayoría de páginas es el mismo para todos, en español, para no perder la caché. `ClientLanguageProvider` (layout raíz) descarga los textos en inglés al cargar la página y, hasta que llegan, `sv-lang-pending` deja las letras transparentes (`globals.css`): al recargar no se ve el español. Si la descarga falla, la web sale en español.
+- **Páginas que ya salen en inglés del servidor:** la ficha, y Inicio, Películas y Series con una versión estática por idioma. `src/proxy.js` las sirve desde la ruta interna `/i18n/en/…` (`pageRewrite.js`) sin cambiar la dirección; en componentes, la ruta se lee con `usePathname` de `src/lib/navigation/usePathname.js`.
+- **Título de la pestaña y `<html lang>`:** los cambia un script del `<head>` (`pageTitles.js`, `layout.jsx`).
+- **Datos del backend:** guarda los nombres en español y los cambia al responder (`localizeTitles.js`, `localizeLabels.js`, `localizeNeural.js`) si llega la cabecera `x-showverse-language`. Un nombre que tarda demasiado sale en español esa vez y queda guardado para la siguiente. Las notificaciones push se envían en el idioma de quien las recibe (`viewerLanguage.js`).
 
-Qué páginas están traducidas y sus límites: [[ficha]].
+Cómo se traduce un texto y qué sigue en español: [[ficha]].
 
 ## Cuenta
 

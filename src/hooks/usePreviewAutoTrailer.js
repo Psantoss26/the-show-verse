@@ -15,6 +15,8 @@ import {
   getCachedTrailerAspect,
   getTrailerContentAspect,
 } from "@/lib/dashboard/trailerAspect";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Proporción de la imagen útil del tráiler (sin bandas de panorámico) para
 // encajarlo con «cover» exacto. Al instante si ya se midió; si no, como mucho
@@ -70,6 +72,7 @@ export default function usePreviewAutoTrailer({
   autoplay = true,
   onBeforeOpen,
 }) {
+  const { lang } = useLanguage();
   const [showTrailer, setShowTrailer] = useState(false);
   const [trailer, setTrailer] = useState(null);
   const [trailerLoading, setTrailerLoading] = useState(false);
@@ -130,11 +133,11 @@ export default function usePreviewAutoTrailer({
     } catch {
       setTrailer(null);
       setShowTrailer(false);
-      setError("No se pudo cargar el trailer.");
+      setError(tr("No se pudo cargar el trailer."));
     } finally {
       setTrailerLoading(false);
     }
-  }, []);
+  }, [lang]);
 
   const toggleTrailer = useCallback(
     (event) => {

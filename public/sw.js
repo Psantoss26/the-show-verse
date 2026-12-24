@@ -60,7 +60,15 @@ const unavailable = (response) => response.status >= 500 || [408, 429].includes(
 const jsonResponse = (body, status = 503) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
-const missing = () => jsonResponse({ offline: true, error: "No hay una copia guardada de estos datos en este dispositivo." });
+// Idioma de la web (cookie `showverse_lang`). Un navegador sin `cookieStore` en
+// los workers se queda en español. Las copias NO llevan idioma en la clave: al
+// cambiarlo la página las borra enteras (OFFLINE_CLEAR) y recarga.
+async function inEnglish() {
+  try { return (await self.cookieStore?.get("showverse_lang"))?.value === "en"; } catch { return false; }
+}
+const missing = async () => jsonResponse({ offline: true, error: await inEnglish()
+  ? "There is no saved copy of this data on this device."
+  : "No hay una copia guardada de estos datos en este dispositivo." });
 const isRscRequest = (request, url) => url.searchParams.has("_rsc") || request.headers.get("RSC") === "1" || (request.headers.get("Accept") || "").includes("text/x-component");
 const isNavigation = (request) => request.mode === "navigate" || (request.headers.get("Accept") || "").includes("text/html");
 // La exportación de datos (/api/user/export) va siempre a la red: es la
@@ -92,10 +100,11 @@ async function confirmOriginFailure() {
   await originProbe;
 }
 
-function changeOwner(owner) {
+// `force`: vaciar aunque la cuenta sea la misma (un visitante que cambia de idioma).
+function changeOwner(owner, { force = false } = {}) {
   identityChange = identityChange.then(async () => {
     const current = await session();
-    if (current.owner === owner) return;
+    if (current.owner === owner && !force) return;
     epoch += 1;
     sessionPromise = Promise.resolve({ owner });
     const meta = await caches.open(META_CACHE);
@@ -497,8 +506,10 @@ async function prepareTitle(message) {
       `/api/community/${mediaType}/${id}/comments?tab=comments&page=1&limit=20`,
       `/api/community/${mediaType}/${id}/lists?limit=20`,
     ];
+    // La misma URL que pide la ficha (contentLocaleQuery): el español no la cambia.
+    const locale = await inEnglish() ? "?language=en-US" : "";
     if (mediaType === "tv") for (const season of message.seasons || []) {
-      if (Number.isInteger(season) && season >= 0) paths.push(`/api/tmdb/tv/${id}/season/${season}`);
+      if (Number.isInteger(season) && season >= 0) paths.push(`/api/tmdb/tv/${id}/season/${season}${locale}`);
     }
     // Owned by event.waitUntil, not by the lifetime of DetailsClient/modal.
     await Promise.all([
@@ -586,7 +597,7 @@ self.addEventListener("message", (event) => {
   if (message === "SKIP_WAITING") { self.skipWaiting(); return; }
   event.waitUntil((async () => {
     let result = { ok: true };
-    if (message?.type === "OFFLINE_CLEAR") await changeOwner(null);
+    if (message?.type === "OFFLINE_CLEAR") await changeOwner(null, { force: true });
     if (message?.type === "OFFLINE_PREPARE_BEGIN") storageFull = false;
     if (message?.type === "OFFLINE_STATUS") result = { owner: (await session()).owner, online: Date.now() >= offlineUntil, storageFull, servedOffline: servedOffline.has(event.source?.id) };
     if (message?.type === "OFFLINE_PREPARE_TITLE") result = await prepareTitle(message);
@@ -754,7 +765,9 @@ self.addEventListener("fetch", (event) => {
     if (request.method !== "GET" && !READ_POSTS.has(url.pathname)) {
       event.respondWith((async () => {
         if (url.pathname === "/api/auth/logout") await changeOwner(null);
-        if (Date.now() < offlineUntil) return jsonResponse({ offline: true, error: "Modo sin conexión: solo consulta. No se ha guardado ningún cambio." });
+        if (Date.now() < offlineUntil) return jsonResponse({ offline: true, error: await inEnglish()
+          ? "Offline mode: view only. No changes have been saved."
+          : "Modo sin conexión: solo consulta. No se ha guardado ningún cambio." });
         const response = await fetch(request);
         if (response.ok && ["/api/auth/login", "/api/auth/register", "/api/auth/google/native"].includes(url.pathname)) {
           const auth = await response.clone().json().catch(() => null);

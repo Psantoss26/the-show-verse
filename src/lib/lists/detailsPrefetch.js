@@ -21,6 +21,7 @@ import {
   getPersonalListDetailsCacheKey,
   listDetailsTargetFromHref,
 } from "@/lib/lists/detailsInitialState";
+import { contentLocale } from "@/lib/language/activeLanguage";
 
 // Las fichas de comunidad piden de 48 en 48 (TraktListDetailsClient).
 const COMMUNITY_PAGE_SIZE = 48;
@@ -116,7 +117,7 @@ async function prefetchPersonal(id) {
   const toRef = (item) => ({ mediaType: item?.media_type === "tv" ? "tv" : "movie", id: item?.id });
   const cached = readFresh(key, LIST_DETAILS_CACHE_TTL_MS.personal);
   if (cached) return warmArtwork(cached.items, toRef);
-  const json = await getListDetails({ listId: id, page: 1, language: "es-ES" });
+  const json = await getListDetails({ listId: id, page: 1, language: contentLocale() });
   if (!json) return;
   write(key, json);
   warmArtwork(json.items, toRef);

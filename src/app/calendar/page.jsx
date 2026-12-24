@@ -28,6 +28,8 @@ import {
   readCalendarSettings,
   todayYmdInTimeZone,
 } from "@/lib/calendar/calendarWindow";
+import { tr } from "@/lib/language/activeLanguage";
+import { readRequestLanguage } from "@/lib/language/language.server";
 
 export const metadata = {
   title: "Calendario",
@@ -62,28 +64,28 @@ function slimMovie(movie) {
 // descuadrada) y el trabajo de juntarlas. Los estrenos no dependen del usuario:
 // la lista final se guarda por ventana y una visita la lee de una vez.
 const getCachedMovies = unstable_cache(
-  async (startYmd, endYmd) => {
+  async (startYmd, endYmd, language) => {
     const movies = await getMoviesByWindow(
       dateFromYmd(startYmd),
       dateFromYmd(endYmd),
-      { fetchInit: TMDB_FETCH },
+      { fetchInit: TMDB_FETCH, language },
     );
     return movies.map(slimMovie);
   },
-  ["calendar-movies-window-v2"],
+  ["calendar-movies-window-v3"],
   { revalidate: 60 * 60 },
 );
 
 const getCachedMonthMovies = unstable_cache(
-  async (startYmd, endYmd) => {
+  async (startYmd, endYmd, language) => {
     const movies = await getMoviesByDateRange(
       dateFromYmd(startYmd),
       dateFromYmd(endYmd),
-      { fetchInit: TMDB_FETCH },
+      { fetchInit: TMDB_FETCH, language },
     );
     return movies.map(slimMovie);
   },
-  ["calendar-movies-month-v2"],
+  ["calendar-movies-month-v3"],
   { revalidate: 60 * 60 },
 );
 
@@ -105,7 +107,7 @@ function withBudget(promise) {
 // rotaría el token del usuario sin guardar el nuevo. Si solo queda el de
 // refresco, los episodios serían los anónimos: no se entrega nada y lo pide
 // el cliente por la ruta de la API, que sí refresca y guarda.
-async function loadInitialCalendar({ today, mode, cookieStore, headerList }) {
+async function loadInitialCalendar({ today, mode, cookieStore, headerList, language }) {
   const accessCookies = {
     get: (name) => (/refresh/i.test(name) ? undefined : cookieStore.get(name)),
   };
@@ -125,7 +127,7 @@ async function loadInitialCalendar({ today, mode, cookieStore, headerList }) {
 
   const getEpisodes = async (path) => {
     const result = await backendFetchPublicJson(request, path, { method: "GET" });
-    if (!result?.ok) throw new Error(result?.error || "Sin episodios");
+    if (!result?.ok) throw new Error(result?.error || tr("Sin episodios"));
     return result.json;
   };
 
@@ -149,7 +151,7 @@ async function loadInitialCalendar({ today, mode, cookieStore, headerList }) {
           const json = await getEpisodes(
             `/v1/calendar/episodes?start=${ymd(start)}&days=${days}`,
           );
-          if (!Array.isArray(json?.items)) throw new Error("Sin episodios");
+          if (!Array.isArray(json?.items)) throw new Error(tr("Sin episodios"));
           return mapEpisodeRangeItems(json);
         }),
       ));
@@ -161,11 +163,11 @@ async function loadInitialCalendar({ today, mode, cookieStore, headerList }) {
 
   const load = async () => {
     const [movies, episodeData, monthMovies] = await Promise.all([
-      getCachedMovies(ymd(range.start), ymd(range.end)),
+      getCachedMovies(ymd(range.start), ymd(range.end), language),
       loadEpisodes(),
       sameAsMonth
         ? null
-        : getCachedMonthMovies(ymd(monthStart), ymd(monthEnd)).catch(() => []),
+        : getCachedMonthMovies(ymd(monthStart), ymd(monthEnd), language).catch(() => []),
     ]);
     const episodes = episodeData.window;
     const monthEpisodes = episodeData.month;
@@ -190,6 +192,7 @@ async function loadInitialCalendar({ today, mode, cookieStore, headerList }) {
 
 export default async function CalendarPage() {
   const [cookieStore, headerList] = await Promise.all([cookies(), headers()]);
+  const language = await readRequestLanguage();
   const settings = readCalendarSettings(cookieStore);
   let timeZone = "";
   try {
@@ -203,6 +206,7 @@ export default async function CalendarPage() {
     mode: calendarMode(settings),
     cookieStore,
     headerList,
+    language: language.tmdb,
   });
 
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const EASE_OUT = [0.22, 1, 0.36, 1];
 const EASE_IN = [0.4, 0, 1, 1];
@@ -39,9 +40,11 @@ const swapMotion = (delay) => ({
 // etiqueta quedaba limitada al ancho de la nueva y `truncate` la cortaba con
 // «…». Centradas en la celda, el ajuste de ancho al terminar no se ve.
 export default function StatSwap({ swapKey, className = "", delay = 0, children }) {
+  const { lang } = useLanguage();
   return (
     <span className="grid max-w-full grid-cols-[minmax(0,auto)] justify-center justify-items-center">
-      <AnimatePresence initial={false}>
+      {/* Al llegar los textos del idioma elegido se cambian en seco: es la misma pieza. */}
+      <AnimatePresence key={lang} initial={false}>
         <motion.span key={swapKey} className={`[grid-area:1/1] ${className}`} {...swapMotion(delay)}>
           {children}
         </motion.span>

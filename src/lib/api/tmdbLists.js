@@ -1,3 +1,5 @@
+import { contentLocale, tr } from "../language/activeLanguage.js";
+
 // src/lib/api/tmdbLists.jsx
 // API TMDb (v3) - Listas de usuario + operaciones sobre listas
 
@@ -51,7 +53,7 @@ export async function createUserList({
     language = 'es'
 }) {
     if (!sessionId) throw new Error('sessionId requerido')
-    if (!name?.trim()) throw new Error('Nombre de lista requerido')
+    if (!name?.trim()) throw new Error(tr("Nombre de lista requerido"))
 
     const url = buildUrl('/list', { session_id: sessionId })
     return tmdbJson(url, {
@@ -80,12 +82,12 @@ export async function updateUserList({
 }) {
     if (!listId) throw new Error('listId requerido')
     if (!sessionId) throw new Error('sessionId requerido')
-    if (!name?.trim()) throw new Error('Nombre de lista requerido')
+    if (!name?.trim()) throw new Error(tr("Nombre de lista requerido"))
 
     // 1) leer items actuales (si no vienen)
     let currentItems = Array.isArray(items) ? items : null
     if (!currentItems) {
-        const details = await getListDetails({ listId, page: 1, language: 'es-ES', sessionId })
+        const details = await getListDetails({ listId, page: 1, language: contentLocale(), sessionId })
         currentItems = Array.isArray(details?.items) ? details.items : []
     }
 
@@ -98,7 +100,7 @@ export async function updateUserList({
     })
 
     const newListId = created?.list_id
-    if (!newListId) throw new Error('No se pudo crear la nueva lista')
+    if (!newListId) throw new Error(tr("No se pudo crear la nueva lista"))
 
     // 3) copiar items (solo ids)
     const ids = currentItems.map((x) => x?.id).filter(Boolean)
@@ -110,7 +112,7 @@ export async function updateUserList({
     } catch (e) {
         // No borramos la vieja si falla la copia
         throw new Error(
-            `Se creó la lista nueva (${newListId}), pero falló la copia de películas: ${e?.message || 'error'}`
+            tr("Se creó la lista nueva ({newListId}), pero falló la copia de películas: {value}", { newListId, value: e?.message || 'error' })
         )
     }
 
@@ -137,7 +139,7 @@ export async function deleteUserList({ listId, sessionId }) {
 export async function getListDetails({
     listId,
     page = 1,
-    language = 'es-ES',
+    language = contentLocale(),
     sessionId // opcional
 }) {
     if (!listId) throw new Error('listId requerido')
@@ -280,7 +282,7 @@ function mergeSearchMoviePages(pages, mediaType = 'movie') {
     }
 }
 
-export async function searchMovies({ query, page = 1, language = 'es-ES', languages = null }) {
+export async function searchMovies({ query, page = 1, language = contentLocale(), languages = null }) {
     return searchTitles({ query, page, language, languages, mediaTypes: ['movie'] })
 }
 
@@ -302,7 +304,7 @@ export async function searchMovies({ query, page = 1, language = 'es-ES', langua
 export async function searchTitles({
     query,
     page = 1,
-    language = 'es-ES',
+    language = contentLocale(),
     languages = null,
     mediaTypes = ['movie', 'tv']
 }) {
@@ -358,7 +360,7 @@ export async function searchTitles({
 export async function fetchMovieCatalogList({
     category = 'popular',
     page = 1,
-    language = 'es-ES',
+    language = contentLocale(),
     region = 'ES'
 }) {
     const url = buildUrl(`/movie/${category}`, { page, language, region })

@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState } from "react";
 import { restoredValue } from "@/lib/details/detailsBackSnapshot";
 import { pickPrimaryProvider } from "@/lib/streaming/platformWordmark";
 import { createPlatformItem, dedupeStreamingProviders } from "@/lib/streaming/providers";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import { createCinemaPlatformItems, resolveCinemaStatus } from "@/lib/streaming/cinema";
 import { fetchStreamingAvailability } from "@/lib/streaming/streamingClient";
 import {
@@ -135,10 +136,12 @@ export function useStreamingAvailability({ backSnapshot, type, id, endpointType,
     })();
   }, [title, id, endpointType, yearIso, imdbId]);
 
+  const language = useLanguage();
+
   // JustWatch + Plex, sin duplicados y con un máximo de seis.
   const limitedProviders = useMemo(
     () => dedupeStreamingProviders(withPlexProvider(streamingProviders, plexAvailable, plexUrl)).slice(0, 6),
-    [streamingProviders, plexAvailable, plexUrl],
+    [streamingProviders, plexAvailable, plexUrl, language],
   );
 
   const platformItems = useMemo(
@@ -146,7 +149,7 @@ export function useStreamingAvailability({ backSnapshot, type, id, endpointType,
       limitedProviders
         .map((provider) => createPlatformItem(provider, { endpointType, justwatchUrl, title }))
         .filter((provider) => provider.icon),
-    [limitedProviders, endpointType, justwatchUrl, title],
+    [limitedProviders, endpointType, justwatchUrl, title, language],
   );
 
   // Cines: el estado (en cartelera / preventa) se calcula aquí con la fecha de
@@ -159,8 +162,8 @@ export function useStreamingAvailability({ backSnapshot, type, id, endpointType,
   // Fila de escritorio y modal móvil: primero las cadenas de cine y después
   // el streaming.
   const platformModalItems = useMemo(
-    () => [...createCinemaPlatformItems(cinemaStatus), ...platformItems],
-    [cinemaStatus, platformItems],
+    () => [...createCinemaPlatformItems(cinemaStatus, language), ...platformItems],
+    [cinemaStatus, platformItems, language],
   );
 
   // Plataforma principal del distintivo de la portada, según orden de

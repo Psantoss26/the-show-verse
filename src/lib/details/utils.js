@@ -1,3 +1,5 @@
+import { activeLocale } from "../language/activeLanguage.js";
+
 /* Auto-extracted from DetailsClient.jsx */
 
 export const mixedCount = (a, b) => {
@@ -30,7 +32,7 @@ export const formatDateEs = (iso) => {
     if (!iso) return null
     try {
         const d = new Date(iso)
-        return d.toLocaleDateString('es-ES', { year: 'numeric', month: 'short', day: 'numeric' })
+        return d.toLocaleDateString(activeLocale(), { year: 'numeric', month: 'short', day: 'numeric' })
     } catch {
         return iso
     }
@@ -39,7 +41,7 @@ export const formatDateEs = (iso) => {
 export const formatVoteCount = (n) => {
     const num = Number(n)
     if (!Number.isFinite(num)) return null
-    return new Intl.NumberFormat('es-ES').format(num)
+    return new Intl.NumberFormat(activeLocale()).format(num)
 }
 
 export const stripHtml = (html) =>
@@ -49,7 +51,7 @@ export const formatDateTimeEs = (iso) => {
     if (!iso) return null
     try {
         const d = new Date(iso)
-        return d.toLocaleString('es-ES', {
+        return d.toLocaleString(activeLocale(), {
             year: 'numeric',
             month: 'short',
             day: 'numeric',

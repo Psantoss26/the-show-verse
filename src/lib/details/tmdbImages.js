@@ -4,6 +4,7 @@ import {
     pickPreferredResolutionBackdrop,
     pickFirstImage,
 } from '../tmdb/imageLanguageLadder.js'
+import { tr } from "../language/activeLanguage.js";
 
 export const mergeUniqueImages = (current = [], incoming = []) => {
     const map = new Map()
@@ -42,7 +43,7 @@ export async function fetchTVImages({ showId, apiKey }) {
     const url = `https://api.themoviedb.org/3/tv/${showId}/images?api_key=${apiKey}&${TMDB_IMAGE_LANGS_PARAM}`
     const res = await fetch(url)
     const json = await res.json()
-    if (!res.ok) throw new Error(json?.status_message || 'Error al cargar imágenes')
+    if (!res.ok) throw new Error(json?.status_message || tr("Error al cargar imágenes"))
     return {
         posters: Array.isArray(json.posters) ? json.posters : [],
         backdrops: Array.isArray(json.backdrops) ? json.backdrops : []

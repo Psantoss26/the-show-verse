@@ -13,6 +13,8 @@
 // Mientras se vincula no se puede cerrar (a medias quedaría la extensión con un
 // token y la cuenta sin él).
 
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { msg } from "@/lib/language/translate";
 import { AlertTriangle, CheckCircle2, Circle, ExternalLink, Loader2, RotateCw } from "lucide-react";
 
 import SettingsGlassModal from "@/components/settings/SettingsGlassModal";
@@ -54,10 +56,10 @@ function StepRow({ state, title, detail }) {
 }
 
 const STEPS = [
-  { title: "Comprobando la extensión", detail: "Buscando The Show Verse Sync en este navegador." },
-  { title: "Preparando la vinculación", detail: null },
-  { title: "Activando la sincronización", detail: "Guardando la vinculación en la extensión." },
-  { title: "Sincronización activada", detail: "Lo que reproduzcas en servicios compatibles llegará a tu historial." },
+  { title: msg("Comprobando la extensión"), detail: msg("Buscando The Show Verse Sync en este navegador.") },
+  { title: msg("Preparando la vinculación"), detail: null },
+  { title: msg("Activando la sincronización"), detail: msg("Guardando la vinculación en la extensión.") },
+  { title: msg("Sincronización activada"), detail: msg("Lo que reproduzcas en servicios compatibles llegará a tu historial.") },
 ];
 
 export default function ExtensionConnectModal({
@@ -72,18 +74,19 @@ export default function ExtensionConnectModal({
   onOpenInstall,
   onRetry,
 }) {
+  const { t } = useLanguage();
   const busy = loading && !awaitingInstall;
   const close = busy ? () => {} : onClose;
 
   const subtitle = awaitingInstall
-    ? "Instala la extensión"
+    ? t("Instala la extensión")
     : busy
       ? step >= 3
-        ? "Conectada"
-        : "Conectando"
+        ? t("Conectada")
+        : t("Conectando")
       : error
-        ? "No se pudo conectar"
-        : "Extensión del navegador";
+        ? t("No se pudo conectar")
+        : t("Extensión del navegador");
 
   return (
     <SettingsGlassModal
@@ -101,25 +104,25 @@ export default function ExtensionConnectModal({
         <div className="space-y-5">
           <p className="text-sm leading-relaxed text-zinc-300">
             {installUrl
-              ? "Te hemos abierto la Chrome Web Store en una pestaña nueva. Pulsa «Añadir a Chrome» y, en cuanto se instale, la conexión seguirá sola."
-              : "Añade The Show Verse Sync a este navegador y la conexión seguirá sola. Si ya la has añadido y no avanza, recarga esta página."}
+              ? t("Te hemos abierto la Chrome Web Store en una pestaña nueva. Pulsa «Añadir a Chrome» y, en cuanto se instale, la conexión seguirá sola.")
+              : t("Añade The Show Verse Sync a este navegador y la conexión seguirá sola. Si ya la has añadido y no avanza, recarga esta página.")}
           </p>
           <div className={`${ROW} items-center`} role="status">
             <Loader2 className="h-4 w-4 shrink-0 animate-spin text-emerald-400" aria-hidden="true" />
-            <p className="text-xs font-bold text-white">Esperando la instalación…</p>
+            <p className="text-xs font-bold text-white">{t("Esperando la instalación…")}</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
-              Cancelar
+              {t("Cancelar")}
             </button>
             {installUrl ? (
               <button type="button" onClick={onOpenInstall} className={PRIMARY_BUTTON}>
-                Abrir Chrome Web Store
+                {t("Abrir Chrome Web Store")}
                 <ExternalLink className="h-4 w-4" aria-hidden="true" />
               </button>
             ) : (
               <button type="button" onClick={() => window.location.reload()} className={PRIMARY_BUTTON}>
-                Recargar página
+                {t("Recargar página")}
                 <RotateCw className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
@@ -131,8 +134,8 @@ export default function ExtensionConnectModal({
             <StepRow
               key={item.title}
               state={step > index || (index === 3 && step >= 3) ? "done" : step === index ? "active" : "pending"}
-              title={item.title}
-              detail={index === 1 ? (email ? `Cuenta: ${email}` : "Autorizando tu cuenta.") : item.detail}
+              title={t(item.title)}
+              detail={index === 1 ? (email ? t("Cuenta: {email}", { email }) : t("Autorizando tu cuenta.")) : item.detail && t(item.detail)}
             />
           ))}
         </ol>
@@ -144,10 +147,10 @@ export default function ExtensionConnectModal({
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>
-              Cancelar
+              {t("Cancelar")}
             </button>
             <button type="button" data-online-only="true" onClick={onRetry} className={PRIMARY_BUTTON}>
-              Reintentar
+              {t("Reintentar")}
             </button>
           </div>
         </div>

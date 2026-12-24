@@ -5,6 +5,7 @@
 
 import { slugifyForSeriesGraph } from "./formatters.js";
 import { withTitleExternalLinks } from "./titleExternalLinks.js";
+import { tr } from "../language/activeLanguage.js";
 
 // Añade https:// a una URL sin protocolo; vacía → null.
 export function normalizeUrl(u) {
@@ -70,13 +71,13 @@ export function buildExternalLinks({
 }) {
   const items = [];
   if (officialSiteUrl)
-    items.push({ id: "web", label: "Web oficial", icon: "/logo-Web.png", href: officialSiteUrl });
+    items.push({ id: "web", label: tr("Web oficial"), icon: "/logo-Web.png", href: officialSiteUrl });
   if (justwatchHref)
     items.push({ id: "jw", label: "JustWatch", icon: "/logo-JustWatch.png", href: justwatchHref });
   if (isMovie && letterboxdHref)
     items.push({ id: "lb", label: "Letterboxd", icon: "/logo-Letterboxd.png", href: letterboxdHref });
   if (type === "tv" && seriesGraphHref)
-    items.push({ id: "sg", label: "SeriesGraph", icon: "/logoseriesgraph.png", href: seriesGraphHref });
+    items.push({ id: "sg", label: tr("SeriesGraph"), icon: "/logoseriesgraph.png", href: seriesGraphHref });
   items.push({
     id: "fa",
     label: "FilmAffinity",

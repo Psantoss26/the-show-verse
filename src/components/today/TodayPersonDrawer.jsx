@@ -18,18 +18,21 @@ import { TitleRow } from "@/components/details/sectionSheet/SectionSheetRows";
 import { relativeTime } from "@/lib/notifications/alerts";
 import { UserAvatar } from "./TodayParts";
 import { actionPhrase, displayName, profileHref, ratingTen } from "./todayUi";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TABS = [
-  { id: "all", label: "Todo", match: () => true },
-  { id: "watch", label: "Vistos", match: (a) => a.kind === "watch" },
-  { id: "rating", label: "Notas", match: (a) => a.kind === "rating" || a.rating != null },
-  { id: "comment", label: "Reseñas", match: (a) => a.kind === "comment" },
+  { id: "all", get label() { return tr("Todo"); }, match: () => true },
+  { id: "watch", get label() { return tr("Vistos"); }, match: (a) => a.kind === "watch" },
+  { id: "rating", get label() { return tr("Notas"); }, match: (a) => a.kind === "rating" || a.rating != null },
+  { id: "comment", get label() { return tr("Reseñas"); }, match: (a) => a.kind === "comment" },
 ];
 
 // «Ha visto T6 · E6 · 9/10 · hace 2 h» y, si es una reseña, su texto.
+const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 function detailOf(action) {
   const line = [
-    actionPhrase(action).replace(/^ha /, "Ha "),
+    capitalize(actionPhrase(action)),
     action.rating != null ? `${ratingTen(action.rating)}/10` : null,
     relativeTime(action.activityAt),
   ].filter(Boolean).join(" · ");
@@ -38,13 +41,14 @@ function detailOf(action) {
     <>
       {line}
       <span className="mt-1 block text-zinc-300">
-        {action.comment.spoiler ? "Reseña con spoilers" : `“${action.comment.body}”`}
+        {action.comment.spoiler ? tr("Reseña con spoilers") : `“${action.comment.body}”`}
       </span>
     </>
   );
 }
 
 export default function TodayPersonDrawer({ person, actions, following, onFollowChange, viewerId, onClose }) {
+  const { t } = useLanguage();
   const { openDetailModal } = useDetailModal();
   const [tab, setTab] = useState("all");
   const [query, setQuery] = useState("");
@@ -75,7 +79,7 @@ export default function TodayPersonDrawer({ person, actions, following, onFollow
       onClose={close}
       accent="pink"
       title={displayName(person)}
-      subtitle={[person?.username ? `@${person.username}` : null, `${own.length} ${own.length === 1 ? "historia" : "historias"}`].filter(Boolean).join(" · ")}
+      subtitle={[person?.username ? `@${person.username}` : null, `${own.length} ${own.length === 1 ? t("historia") : t("historias")}`].filter(Boolean).join(" · ")}
       leading={person ? <UserAvatar user={person} className="h-10 w-10" /> : null}
       headerAction={
         <div className="flex shrink-0 items-center gap-2">
@@ -87,8 +91,8 @@ export default function TodayPersonDrawer({ person, actions, following, onFollow
               href={href}
               onClick={close}
               className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white"
-              aria-label="Ver perfil"
-              title="Ver perfil"
+              aria-label={t("Ver perfil")}
+              title={t("Ver perfil")}
             >
               <ArrowUpRight className="h-5 w-5" />
             </Link>
@@ -98,7 +102,7 @@ export default function TodayPersonDrawer({ person, actions, following, onFollow
       tabs={tabs}
       activeTab={activeTab}
       onTabChange={setTab}
-      search={own.length > 4 ? { value: query, onChange: setQuery, placeholder: "Buscar un título…" } : null}
+      search={own.length > 4 ? { value: query, onChange: setQuery, placeholder: t("Buscar un título…") } : null}
     >
       {visible.length ? (
         <ul className="space-y-2">
@@ -124,7 +128,7 @@ export default function TodayPersonDrawer({ person, actions, following, onFollow
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>{text ? "Ningún título coincide con la búsqueda." : "Nada en esta pestaña."}</SectionSheetEmpty>
+        <SectionSheetEmpty>{text ? t("Ningún título coincide con la búsqueda.") : t("Nada en esta pestaña.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );

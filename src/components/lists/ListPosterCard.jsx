@@ -10,6 +10,8 @@ import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import { useCardArtworkState } from "@/lib/hooks/useOwnCardPoster";
 import { usePosterRevealGate } from "@/lib/ui/posterRevealGroup";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Grupo de revelado conjunto de la primera pantalla (lib/ui/posterRevealGroup):
 // lo da FilterableListItems solo a las tarjetas que caben al entrar.
@@ -129,7 +131,7 @@ export const listPosterGridClass =
 
 export default function ListPosterCard({
   href,
-  title = "Sin título",
+  title = tr("Sin título"),
   mediaType = "movie",
   posterPath,
   voteAverage,
@@ -143,6 +145,7 @@ export default function ListPosterCard({
   className = "",
   disableHover = false,
 }) {
+  useLanguage();
   // Sin onClick propio, un enlace a la ficha de un título abre la ficha rápida
   // (drawer lateral) si hay un DetailModalProvider encima; si no, navega.
   const previewClick = usePreviewOpen();

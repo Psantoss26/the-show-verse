@@ -11,6 +11,8 @@ import {
   shouldRefreshScore,
   writeScoreCache,
 } from '@/lib/userLists/listScoreCache'
+import { tr } from "../lib/language/activeLanguage.js";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Memoria de la pestaña: abrir la misma lista, volver atrás o cargar más
 // títulos no repite resoluciones IMDb ya efectuadas en esta sesión.
@@ -60,7 +62,7 @@ async function fetchAndCacheRatings(items) {
     cache: 'no-store',
   })
   const json = await response.json().catch(() => ({}))
-  if (!response.ok) throw new Error(json?.error || 'No se pudieron cargar las puntuaciones IMDb')
+  if (!response.ok) throw new Error(json?.error || tr("No se pudieron cargar las puntuaciones IMDb"))
 
   const returned = json?.items && typeof json.items === 'object' ? json.items : {}
   // `unresolved`: no se pudo averiguar su id de IMDb (fallo pasajero de TMDb).
@@ -108,6 +110,7 @@ function queueHoverRating(item) {
 }
 
 export default function useListImdbRatings(items, { totalCount, limit } = {}) {
+  const { lang } = useLanguage();
   const sample = useMemo(
     () => selectListImdbSample(items, limit),
     [items, limit],
@@ -189,7 +192,7 @@ export default function useListImdbRatings(items, { totalCount, limit } = {}) {
     const missing = items.filter((item) => !resolvedKeys.has(item.key))
     if (!missing.length) return
     Promise.all(missing.map(queueHoverRating)).then(publish)
-  }, [])
+  }, [lang])
 
   const ratingsByKey = useMemo(
     () => ({ ...hoverRatings, ...sampleRatings }),

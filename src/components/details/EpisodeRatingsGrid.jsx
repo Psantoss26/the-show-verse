@@ -16,6 +16,8 @@ import {
   getVisualEpisodeOrdinal,
 } from "@/lib/details/episodeRatingsStructure";
 import { getSeriesGraphEpisodeCellData } from "@/lib/details/seriesGraphRatings";
+import { activeLocale, contentLocaleQuery, tr, trRows } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const EPISODE_TOOLTIP_INTENT_DELAY_MS = 140;
@@ -185,6 +187,7 @@ export default function EpisodeRatingsGrid({
   fallbackSource = "tmdb",
   tooltipZIndex = 9999,
 }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const isTouchLike = useIsTouchLike();
   const { ref: inViewRef, inView } = useInViewOnce("450px");
@@ -282,7 +285,7 @@ export default function EpisodeRatingsGrid({
       const request = resolveTmdbEpisode(routeTarget)
         .then((resolved) =>
           fetch(
-            `/api/tmdb/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(resolved.seasonNumber)}/episode/${encodeURIComponent(resolved.episodeNumber)}`,
+            `/api/tmdb/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(resolved.seasonNumber)}/episode/${encodeURIComponent(resolved.episodeNumber)}${contentLocaleQuery()}`,
             { cache: "force-cache" },
           ),
         )
@@ -853,11 +856,11 @@ export default function EpisodeRatingsGrid({
         : null;
     const votes = ep.seriesGraphVotes ?? ep.tmdbVotes ?? ep.imdbVotes ?? null;
     const votesText =
-      votes != null ? `${votes.toLocaleString("es-ES")} votos` : null;
+      votes != null ? tr("{n} votos", { n: votes.toLocaleString(activeLocale()) }) : null;
 
     const seasonInfo = singleSeasonView
-      ? `Episodio ${episodeNumber}`
-      : `Temporada ${seasonNumber}, episodio ${episodeNumber}`;
+      ? t("Episodio {episodeNumber}", { episodeNumber })
+      : t("Temporada {seasonNumber}, episodio {episodeNumber}", { seasonNumber, episodeNumber });
 
     return {
       titleKey,
@@ -934,7 +937,7 @@ export default function EpisodeRatingsGrid({
             }
           }
         : undefined,
-      ariaLabel: clickable ? "Ver detalles del episodio" : undefined,
+      ariaLabel: clickable ? t("Ver detalles del episodio") : undefined,
       clickable,
     };
   };
@@ -1076,7 +1079,7 @@ export default function EpisodeRatingsGrid({
                   ${SZ.stickyCol}
                 `}
               >
-                AVG.
+                {t("AVG.")}
               </td>
 
               {seasonsSorted.map((s) => {
@@ -1152,7 +1155,7 @@ export default function EpisodeRatingsGrid({
                   bg-transparent
                 `}
               >
-                AVG.
+                {t("AVG.")}
               </th>
             )}
           </tr>
@@ -1290,12 +1293,11 @@ export default function EpisodeRatingsGrid({
         return (
           <div key={`wrap-s${s.season_number}`}>
             <div className="flex items-center gap-3 mb-2">
-              <span className="text-sm font-semibold text-zinc-100">
-                Season {s.season_number}
+              <span className="text-sm font-semibold text-zinc-100">{t("Season {season_number}", { season_number: s.season_number })}
               </span>
               {showSeasonAvg && avg != null && (
                 <span className="text-xs text-zinc-400">
-                  Avg{" "}
+                  {t("Avg")}{" "}
                   <span className="sv-seriesgraph-number text-white">
                     {format1(avg)}
                   </span>
@@ -1386,7 +1388,7 @@ export default function EpisodeRatingsGrid({
 
             <IconToggle
               icon={ArrowUpDown}
-              label="Invertida"
+              label={t("Invertida")}
               checked={inverted}
               disabled={layoutMode === "wrapped"}
               onChange={(v) => {
@@ -1396,7 +1398,7 @@ export default function EpisodeRatingsGrid({
 
             <IconToggle
               icon={BarChart3}
-              label="Media"
+              label={t("Media")}
               checked={showSeasonAvg}
               onChange={setShowSeasonAvg}
             />
@@ -1415,7 +1417,7 @@ export default function EpisodeRatingsGrid({
             )
           ) : (
             <div className="mt-2 rounded-xl bg-black/30 p-4 text-sm text-zinc-300">
-              Cargando vista Grid…
+              {t("Cargando vista Grid…")}
             </div>
           )
         ) : (
@@ -1437,7 +1439,7 @@ export default function EpisodeRatingsGrid({
    Controles auxiliares
 ======================= */
 
-const LEGEND_ITEMS = [
+const LEGEND_ITEMS = trRows([
   ["bg-[#26a8ea]", "Absolute Cinema"],
   ["bg-[#0b6f3d]", "Awesome"],
   ["bg-[#24b260]", "Great"],
@@ -1446,12 +1448,13 @@ const LEGEND_ITEMS = [
   ["bg-[#f04444]", "Bad"],
   ["bg-[#8b22d6]", "Garbage"],
   ["bg-[#2f3035]", "Sin nota"],
-];
+]);
 
 function ViewModeControl({ value, onChange }) {
+  const { t } = useLanguage();
   const options = [
-    { id: "grid", label: "Grid", icon: LayoutGrid },
-    { id: "wrapped", label: "Wrapped", icon: WrapText },
+    { id: "grid", label: t("Grid"), icon: LayoutGrid },
+    { id: "wrapped", label: t("Wrapped"), icon: WrapText },
   ];
 
   return (
@@ -1531,6 +1534,7 @@ function IconToggle({ icon: Icon, label, checked, onChange, disabled }) {
 }
 
 function LegendPopover({ open, setOpen }) {
+  const { t } = useLanguage();
   const show = () => setOpen(true);
   const hide = () => setOpen(false);
 
@@ -1546,7 +1550,7 @@ function LegendPopover({ open, setOpen }) {
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        aria-label="Ver leyenda de colores"
+        aria-label={t("Ver leyenda de colores")}
         className={`
           inline-flex h-9 w-9 items-center justify-center rounded-full
           transition-all duration-250 focus:outline-none
@@ -1567,7 +1571,7 @@ function LegendPopover({ open, setOpen }) {
       {open && (
         <div className="absolute right-0 top-full z-30 mt-2 w-[min(78vw,260px)] rounded-xl bg-[#111214]/95 p-3 shadow-2xl backdrop-blur-xl sm:w-[300px]">
           <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-zinc-400">
-            Leyenda
+            {t("Leyenda")}
           </div>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {LEGEND_ITEMS.map(([c, l]) => (

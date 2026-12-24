@@ -173,3 +173,35 @@ test("listas colaborativas: la invitación y la aceptación llevan a la lista", 
   assert.equal(content.image, "https://x/a.png");
   assert.equal(describeAlertGroup(groups.find((g) => g.rows[0].item.id === accepted.id).rows).text, "Ya colabora en tu lista «Terror»");
 });
+
+test("en inglés: frases, rótulos y fechas", async () => {
+  const { alertPhrase, alertLook } = await import("./alerts.js");
+  const { default: en } = await import("../language/en.js");
+  const { createTranslator } = await import("../language/translate.js");
+  const english = { tmdb: "en-US", t: createTranslator(en) };
+  const phrase = (kind, item) => alertPhrase({ kind, item }, english);
+
+  assert.equal(phrase("action", { type: "watched", season: 1, episode: 2 }), "You watched S01E02 of {title}");
+  assert.equal(phrase("reminder", { needsRating: true, needsReview: true, mediaType: "tv", season: 2 }), "Rate and review season 2 of {title}");
+  assert.equal(phrase("event", { type: "list_invite" }), "{person} invited you to collaborate on the list {list}");
+  assert.equal(
+    phrase("event", { type: "collection_next", afterTitle: "Dune", releaseDate: "2999-12-18" }),
+    "After Dune, continue with {title} · released Dec 18, 2999",
+  );
+  assert.equal(alertLook("season_completed", english).label, "Season completed");
+  assert.equal(relativeTime("2026-09-20T10:00:00Z", Date.parse("2026-09-20T13:00:00Z"), english), "3 h ago");
+  assert.equal(
+    describeAlertGroup([
+      { kind: "event", item: { type: "auto_watched", mediaType: "tv", season: 1, episode: 3, title: "Dark" } },
+      { kind: "reminder", item: { mediaType: "tv", season: 1, episode: 3, needsRating: true } },
+    ], english).text,
+    "You finished S01E03. Rate episode S01E03",
+  );
+});
+
+test("la frase de la campana en español no cambia", async () => {
+  const { alertPhrase } = await import("./alerts.js");
+  assert.equal(alertPhrase({ kind: "event", item: { type: "cw_added", platform: "netflix", season: 1, episode: 2 } }), "S01E02 de {title} se ha añadido a Continuar viendo · Netflix");
+  assert.equal(alertPhrase({ kind: "action", item: { type: "rating", mediaType: "movie" } }), "Has puntuado la película {title}");
+  assert.equal(alertPhrase({ kind: "event", item: { type: "collection_next" } }), "Siguiente de la saga: sigue con {title}");
+});

@@ -22,7 +22,11 @@ import {
   useScrollRevealProps,
   useTopResetRevealProps,
 } from "@/lib/hooks/useHasScrolled";
-import { deriveSectionLabel } from "@/lib/dashboard/sectionLabel";
+import {
+  deriveSectionLabel,
+  translateSectionLabel,
+  translateSectionTitle,
+} from "@/lib/dashboard/sectionLabel";
 import { shouldUseDashboardBackdropRow } from "@/lib/dashboard/rowLayout";
 import {
   DASHBOARD_PREVIEW_CLOSE_DELAY_MS,
@@ -93,6 +97,8 @@ import {
   rowSwiperScrollProps,
   useTouchRowScroll,
 } from "@/lib/ui/rowSwiperTouch";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const INITIAL_VISIBLE_ROWS = 6;
 const ROW_REVEAL_BATCH_SIZE = 4;
@@ -182,24 +188,24 @@ const dashboardPreviewBackdropFadeStyle = {
 };
 
 const MOVIE_GENRES = {
-  28: "Acción",
-  12: "Aventura",
-  16: "Animación",
-  35: "Comedia",
-  80: "Crimen",
-  99: "Documental",
+  get 28() { return tr("Acción"); },
+  get 12() { return tr("Aventura"); },
+  get 16() { return tr("Animación"); },
+  get 35() { return tr("Comedia"); },
+  get 80() { return tr("Crimen"); },
+  get 99() { return tr("Documental"); },
   18: "Drama",
-  10751: "Familia",
-  14: "Fantasía",
-  36: "Historia",
-  27: "Terror",
-  10402: "Música",
-  9648: "Misterio",
+  get 10751() { return tr("Familia"); },
+  get 14() { return tr("Fantasía"); },
+  get 36() { return tr("Historia"); },
+  get 27() { return tr("Terror"); },
+  get 10402() { return tr("Música"); },
+  get 9648() { return tr("Misterio"); },
   10749: "Romance",
-  878: "Ciencia ficción",
+  get 878() { return tr("Ciencia ficción"); },
   10770: "TV Movie",
   53: "Thriller",
-  10752: "Bélica",
+  get 10752() { return tr("Bélica"); },
   37: "Western",
 };
 
@@ -581,6 +587,7 @@ function Top10MobileBackdropCard({
 
 // ✅ DISEÑO NUEVO: rounded-lg
 function InlinePreviewCard({ movie, heightClass }) {
+  const { t } = useLanguage();
   const { session, account } = useAuth();
   const router = useRouter();
   // Backdrop elegido en la ficha (pestaña «Backdrop») o, sin él, el más
@@ -830,7 +837,7 @@ function InlinePreviewCard({ movie, heightClass }) {
     } catch {
       setFavorite((v) => !v);
       setWatchlist(wasInWatchlist);
-      setError("No se pudo actualizar favoritos.");
+      setError(t("No se pudo actualizar favoritos."));
     } finally {
       setUpdating(false);
     }
@@ -855,7 +862,7 @@ function InlinePreviewCard({ movie, heightClass }) {
       });
     } catch {
       setWatchlist((v) => !v);
-      setError("No se pudo actualizar pendientes.");
+      setError(t("No se pudo actualizar pendientes."));
     } finally {
       setUpdating(false);
     }
@@ -892,7 +899,7 @@ function InlinePreviewCard({ movie, heightClass }) {
     } catch {
       setTrailer(null);
       setShowTrailer(false);
-      setError("No se pudo cargar el trailer.");
+      setError(t("No se pudo cargar el trailer."));
     } finally {
       setTrailerLoading(false);
     }
@@ -1065,7 +1072,7 @@ function InlinePreviewCard({ movie, heightClass }) {
               active
               activeColor="yellow"
               groupId="movies-preview-actions"
-              title={showTrailer ? "Cerrar trailer" : "Ver trailer"}
+              title={showTrailer ? t("Cerrar trailer") : t("Ver trailer")}
               className={`!bg-white !text-black ${previewBtnClass}`}
             >
               {showTrailer ? (
@@ -1081,7 +1088,7 @@ function InlinePreviewCard({ movie, heightClass }) {
               active={favorite}
               activeColor="red"
               groupId="movies-preview-actions"
-              title={favorite ? "Quitar de favoritos" : "Añadir a favoritos"}
+              title={favorite ? t("Quitar de favoritos") : t("Añadir a favoritos")}
               className={previewBtnClass}
             >
               <Heart className={`translate-y-[4.1667%] ${favorite ? "fill-current" : ""}`} />
@@ -1094,7 +1101,7 @@ function InlinePreviewCard({ movie, heightClass }) {
               activeColor="blue"
               groupId="movies-preview-actions"
               title={
-                watchlist ? "Quitar de pendientes" : "Añadir a pendientes"
+                watchlist ? t("Quitar de pendientes") : t("Añadir a pendientes")
               }
               className={previewBtnClass}
             >
@@ -1116,6 +1123,7 @@ function Row({
   posterCacheRef,
   replayRevealAtTop = false,
 }) {
+  const { t } = useLanguage();
   const nativeTouch = useTouchRowScroll();
   const reduceMotion = useReducedMotion();
   // Tarjetas por fila en móvil (ajuste de usuario): NO afecta a filas
@@ -1144,7 +1152,8 @@ function Row({
   const hasItems = safeItems.length > 0;
 
   // ✅ Etiqueta superior representativa (centralizada): todas las filas la tienen.
-  const labelText = deriveSectionLabel(title);
+  const labelText = translateSectionLabel(deriveSectionLabel(title), t);
+  const displayTitle = translateSectionTitle(title, t);
 
   const swiperRef = useRef(null);
   const rowRef = useRef(null);
@@ -1256,7 +1265,7 @@ function Row({
       >
         <div className="mb-4 px-1 sm:px-0">
           <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
-            {title}
+            {displayTitle}
             <span className="text-sky-400">.</span>
           </h3>
         </div>
@@ -1281,7 +1290,7 @@ function Row({
         <div className="mb-4 px-1 sm:px-0">
           <SectionEyebrow size="sm" accent="sky">TOP 10</SectionEyebrow>
           <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
-            {title}<span className="text-sky-400">.</span>
+            {displayTitle}<span className="text-sky-400">.</span>
           </h3>
         </div>
         <RowEdgeFade enabled={true}>
@@ -1392,7 +1401,7 @@ function Row({
           <SectionEyebrow size="sm" accent="sky">{labelText}</SectionEyebrow>
         )}
         <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
-          {title}
+          {displayTitle}
           <span className="text-sky-400">.</span>
         </h3>
       </motion.div>

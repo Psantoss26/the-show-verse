@@ -1,3 +1,5 @@
+import { contentLocale, tr } from "../language/activeLanguage.js";
+
 // src/lib/api/ratingsHelper.js
 const TMDB_API_KEY =
   process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -17,7 +19,7 @@ const omdbSeasonInflight = g.__omdbSeasonInflight;
 async function tmdbFetch(path, searchParams = {}) {
   if (!TMDB_API_KEY) {
     throw new Error(
-      "TMDB_API_KEY o NEXT_PUBLIC_TMDB_API_KEY no está configurada en el entorno.",
+      tr("TMDB_API_KEY o NEXT_PUBLIC_TMDB_API_KEY no está configurada en el entorno."),
     );
   }
 
@@ -44,7 +46,7 @@ async function tmdbFetch(path, searchParams = {}) {
 
   if (!res.ok) {
     const msg =
-      json?.status_message || json?.error || "Error en la llamada a TMDb.";
+      json?.status_message || json?.error || tr("Error en la llamada a TMDb.");
     const err = new Error(msg);
     err.status = status;
     throw err;
@@ -267,7 +269,7 @@ async function runBatched(promisesFactories, batchSize = 4) {
  */
 export async function getEpisodeRatings(id, excludeSpecials = false) {
   const show = await tmdbFetch(`/tv/${id}`, {
-    language: "es-ES",
+    language: contentLocale(),
     append_to_response: "external_ids",
   });
 
@@ -301,7 +303,7 @@ export async function getEpisodeRatings(id, excludeSpecials = false) {
     try {
       const seasonDetail = await tmdbFetch(
         `/tv/${id}/season/${seasonMeta.season_number}`,
-        { language: "es-ES" },
+        { language: contentLocale() },
       );
 
       const tmdbEpisodes = Array.isArray(seasonDetail.episodes)
@@ -346,7 +348,7 @@ export async function getEpisodeRatings(id, excludeSpecials = false) {
           return {
             episodeNumber: ep.episode_number,
             name:
-              ep.name || omdbEntry?.title || `Episodio ${ep.episode_number}`,
+              ep.name || omdbEntry?.title || tr("Episodio {episode_number}", { episode_number: ep.episode_number }),
             airDate: ep.air_date || null,
             tmdb: tmdbRating,
             tmdbVotes,
@@ -373,7 +375,7 @@ export async function getEpisodeRatings(id, excludeSpecials = false) {
 
       return {
         seasonNumber: seasonMeta.season_number,
-        name: seasonMeta.name || `Temporada ${seasonMeta.season_number}`,
+        name: seasonMeta.name || tr("Temporada {season_number}", { season_number: seasonMeta.season_number }),
         episodeCount: seasonMeta.episode_count || mappedEpisodes.length,
         episodes: mappedEpisodes,
       };

@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, Star, Loader2 } from "lucide-react";
 import { useTraktAuth } from "@/lib/trakt/useTraktAuth";
 import { useServerOnline } from "@/context/ServerStatusContext";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function TraktActions({ mediaType, tmdbId }) {
+  const { t } = useLanguage();
   const { ready, isConnected, getValidAccessToken } = useTraktAuth();
   // Este widget escribe directo a Trakt con un token Bearer EN VIVO
   // (getValidAccessToken), que no puede obtenerse con el servidor caído y estaría
@@ -25,9 +28,9 @@ export default function TraktActions({ mediaType, tmdbId }) {
 
   const label = useMemo(() => {
     if (!ready) return "…";
-    if (!isConnected) return "Trakt (no conectado)";
+    if (!isConnected) return t("Trakt (no conectado)");
     return "Trakt";
-  }, [ready, isConnected]);
+  }, [ready, isConnected, t]);
 
   useEffect(() => {
     if (!ready || !isConnected || !mediaType || !tmdbId) return;
@@ -38,7 +41,7 @@ export default function TraktActions({ mediaType, tmdbId }) {
       setError("");
       try {
         const token = await getValidAccessToken();
-        if (!token) throw new Error("No token válido.");
+        if (!token) throw new Error(tr("No token válido."));
 
         const r = await fetch(
           `/api/trakt/item/status?mediaType=${mediaType}&tmdbId=${tmdbId}`,
@@ -57,7 +60,7 @@ export default function TraktActions({ mediaType, tmdbId }) {
           setRating(data?.rating ?? null);
         }
       } catch (e) {
-        if (!cancelled) setError(e?.message || "Error cargando Trakt.");
+        if (!cancelled) setError(e?.message || tr("Error cargando Trakt."));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -92,7 +95,7 @@ export default function TraktActions({ mediaType, tmdbId }) {
         );
     } catch (e) {
       setWatched((v) => !v); // rollback
-      setError(e?.message || "No se pudo actualizar visto.");
+      setError(e?.message || t("No se pudo actualizar visto."));
     } finally {
       setLoading(false);
     }
@@ -122,7 +125,7 @@ export default function TraktActions({ mediaType, tmdbId }) {
         );
     } catch (e) {
       setRating(prev); // rollback
-      setError(e?.message || "No se pudo guardar tu nota.");
+      setError(e?.message || t("No se pudo guardar tu nota."));
     } finally {
       setLoading(false);
     }
@@ -141,7 +144,7 @@ export default function TraktActions({ mediaType, tmdbId }) {
               ? "border-emerald-500/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30"
               : "border-white/20 bg-black/40 text-white/90 hover:bg-white/10 hover:border-white/30"
           } ${disabled ? "opacity-60 cursor-not-allowed" : ""}`}
-          title={watched ? "Marcar como no visto" : "Marcar como visto"}
+          title={watched ? t("Marcar como no visto") : t("Marcar como visto")}
         >
           {loading ? (
             <Loader2 className="w-4 h-4 animate-spin shrink-0" />
@@ -153,12 +156,12 @@ export default function TraktActions({ mediaType, tmdbId }) {
 
           <span className="whitespace-nowrap">
             {!watched
-              ? "Marcar visto"
+              ? t("Marcar visto")
               : mediaType === "show" && progress !== null
-                ? `Visto ${progress}%`
+                ? t("Visto {progress}%", { progress })
                 : mediaType === "movie" && plays > 0
-                  ? `Visto ${plays > 1 ? `${plays} veces` : "1 vez"}`
-                  : "Visto"}
+                  ? t("Visto {value}", { value: plays > 1 ? t("{n} veces", { n: plays }) : t("1 vez") })
+                  : t("Visto")}
           </span>
         </button>
 
@@ -172,9 +175,9 @@ export default function TraktActions({ mediaType, tmdbId }) {
             }
             disabled={disabled}
             className="text-xs bg-black/40 border border-white/10 rounded-lg px-2 py-2 text-white/80"
-            title="Tu nota en Trakt"
+            title={t("Tu nota en Trakt")}
           >
-            <option value="">Sin nota</option>
+            <option value="">{t("Sin nota")}</option>
             {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>
                 {n}/10

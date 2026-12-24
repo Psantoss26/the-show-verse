@@ -5,10 +5,10 @@ export const revalidate = 3600;
 const TMDB_API_KEY =
   process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
-async function tmdbFetch(path) {
+async function tmdbFetch(path, language) {
   const url = `https://api.themoviedb.org/3${path}${
     path.includes("?") ? "&" : "?"
-  }api_key=${TMDB_API_KEY}&language=es-ES`;
+  }api_key=${TMDB_API_KEY}&language=${language}`;
   const res = await fetch(url, { next: { revalidate } });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -19,7 +19,7 @@ async function tmdbFetch(path) {
   return json;
 }
 
-export async function GET(_request, context) {
+export async function GET(request, context) {
   if (!TMDB_API_KEY) {
     return NextResponse.json(
       { error: "Missing TMDB_API_KEY or NEXT_PUBLIC_TMDB_API_KEY" },
@@ -28,6 +28,8 @@ export async function GET(_request, context) {
   }
 
   const params = await context.params;
+  const language =
+    new URL(request.url).searchParams.get("language") === "en-US" ? "en-US" : "es-ES";
   const showId = Number(params?.id);
   const seasonNumber = Number(params?.season);
   const episodeNumber = Number(params?.episode);
@@ -46,6 +48,7 @@ export async function GET(_request, context) {
   try {
     const credits = await tmdbFetch(
       `/tv/${showId}/season/${seasonNumber}/episode/${episodeNumber}/credits`,
+      language,
     );
 
     return NextResponse.json(credits, {

@@ -288,6 +288,7 @@ import { useSectionNavigation } from "@/components/details/hooks/useSectionNavig
 import { usePosterFloat } from "@/components/details/hooks/usePosterFloat";
 import { POSTER_OVERSCAN } from "@/lib/details/posterFloat";
 import ListCountPills from "@/components/lists/ListCountPills";
+import { tr } from "@/lib/language/activeLanguage";
 
 // ---------------------------------------------------------------------------
 // CONSTANTES GLOBALES
@@ -3212,9 +3213,7 @@ export default function DetailsClient({
     type === "tv" ? formatEpisodeRuntimePerEpisode(data) : null;
   const seasonEpisodeValue =
     type === "tv" && data.number_of_seasons
-      ? `${data.number_of_seasons} Temp.${
-          data.number_of_episodes ? ` · ${data.number_of_episodes} Eps.` : ""
-        }`
+      ? tr("{number_of_seasons} Temp.{value}", { number_of_seasons: data.number_of_seasons, value: data.number_of_episodes ? ` · ${data.number_of_episodes} Eps.` : "" })
       : null;
   const displayRuntimeValue =
     type === "tv" ? seasonEpisodeValue : runtimeValue || episodeRuntimeValue;
@@ -3346,6 +3345,7 @@ export default function DetailsClient({
       sheetBackgroundActive,
       displayHeroLogoPath,
       sheetArtworkDefaults,
+      language,
     ],
   );
 
@@ -4269,7 +4269,7 @@ export default function DetailsClient({
         seasons: type === "tv" ? data?.number_of_seasons || null : null,
         episodes: type === "tv" ? data?.number_of_episodes || null : null,
         genres: data?.genres || [],
-        peopleLabel: type === "movie" ? "Director" : "Creadores",
+        peopleLabel: type === "movie" ? tr("Director") : tr("Creadores"),
         people: shareStoryPeople,
         overview: data?.overview || null,
         // Lo mismo que enseñan las tarjetas «Detalles» y «Producción», con el
@@ -4289,7 +4289,7 @@ export default function DetailsClient({
           awards: headerAwardsValue,
           production,
         },
-        endLabel: data?.status === "Ended" ? "Finalización" : "Última emisión",
+        endLabel: data?.status === "Ended" ? tr("Finalización") : tr("Última emisión"),
       },
     }),
     // `shareStoryPeople` se recrea en cada render: se depende de su contenido.
@@ -4388,7 +4388,7 @@ export default function DetailsClient({
           showId: id,
           seasonNumber: 0,
           seasonId: specialSeason?.id ?? null,
-          name: "Especiales",
+          name: tr("Especiales"),
           posterPath: specialSeason?.poster_path || null,
           fallbackPosterPath: data?.poster_path || null,
           airDate: specialSeason?.air_date || null,

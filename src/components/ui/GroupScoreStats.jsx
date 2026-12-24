@@ -42,6 +42,7 @@ import { motion } from "framer-motion";
 import { Plus, RotateCw, Star } from "lucide-react";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import { ProgressRing } from "@/components/ui/GroupingProgress";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const SOURCES = {
   imdb: { label: "IMDb", src: "/score-logos/imdb.png", w: 131, h: 66 },
@@ -105,15 +106,16 @@ function ScoreItem({ item, index, count }) {
 const boxKey = (source) => `od:${source}`;
 
 function OnDemandBox({ demand }) {
+  const { t } = useLanguage();
   const source = SOURCES[demand.key];
   const loading = Boolean(demand.progress);
   const failed = !loading && demand.failed;
-  const titles = `${demand.missing} ${demand.missing === 1 ? "título" : "títulos"}`;
+  const titles = `${demand.missing} ${demand.missing === 1 ? t("título") : t("títulos")}`;
   const label = loading
-    ? `Calculando la media de ${source.label}: ${demand.progress.done} de ${demand.progress.total}`
+    ? t("Calculando la media de {label}: {done} de {total}", { label: source.label, done: demand.progress.done, total: demand.progress.total })
     : failed
-      ? `No se pudo calcular la media de ${source.label}. Reintentar (${titles})`
-      : `Calcular la media de ${source.label} (${titles})`;
+      ? t("No se pudo calcular la media de {label}. Reintentar ({titles})", { label: source.label, titles })
+      : t("Calcular la media de {label} ({titles})", { label: source.label, titles });
   return (
     <button
       type="button"
@@ -247,6 +249,7 @@ export default function GroupScoreStats({
   yieldToMeta = null,
   className = "",
 }) {
+  const { t } = useLanguage();
   const rootRef = useRef(null);
   const measurerRef = useRef(null);
   // `reduced`: sin Trakt porque no cabía todo; `fit`: cuántas de la lista
@@ -262,12 +265,12 @@ export default function GroupScoreStats({
     .filter((key) => SOURCES[key] && isScore(stats?.[key]?.avg) && !boxSources.has(key))
     .map((key) => ({
       key,
-      label: `Media en ${SOURCES[key].label}`,
+      label: t("Media en {label}", { label: SOURCES[key].label }),
       value: formatAvg(stats[key].avg),
       source: SOURCES[key],
     }));
   if (isScore(stats?.my?.avg)) {
-    items.push({ key: "my", label: "Tu media", value: formatAvg(stats.my.avg) });
+    items.push({ key: "my", label: t("Tu media"), value: formatAvg(stats.my.avg) });
   }
   const rank = (key) => {
     const i = priority.indexOf(key);

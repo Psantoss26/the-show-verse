@@ -129,3 +129,11 @@ test("títulos vacíos no se registran", () => {
   assert.equal(doc.title, "TSV");
   release();
 });
+
+// React reutiliza al hidratar el primer <title> del <head> y le escribe el suyo,
+// salvo que lleve `itemprop`.
+test("el <title> propio lleva itemprop para que React no lo reutilice al hidratar", () => {
+  const { doc } = withNextTitle("TSV");
+  createTitleRegistry(() => doc).register("In progress • TSV");
+  assert.ok("itemprop" in doc.head.children[0].attrs);
+});

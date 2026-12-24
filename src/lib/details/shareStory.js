@@ -1,3 +1,5 @@
+import { activeLocale, tr } from "../language/activeLanguage.js";
+
 // Modelo del VÍDEO compartible de una ficha (formato historia, 1080×1920).
 //
 // El vídeo empieza con la imagen compartible (la portada con botones y
@@ -346,7 +348,7 @@ export function sanitizeShareStory(body) {
             .slice(0, 3),
           overview: details.overview ? truncateText(details.overview, 260) : null,
           facts: factsData(details.facts),
-          endLabel: details.endLabel === "Finalización" ? "Finalización" : "Última emisión",
+          endLabel: details.endLabel === tr("Finalización") ? tr("Finalización") : tr("Última emisión"),
         }
       : null,
   };
@@ -396,7 +398,7 @@ export function storySceneIds(card, story) {
 
 // ---------------------------------------------------------------- formatos
 
-export function formatStoryDate(iso, locale = "es-ES") {
+export function formatStoryDate(iso, locale = activeLocale()) {
   if (!iso) return "";
   const time = Date.parse(iso);
   return Number.isFinite(time)

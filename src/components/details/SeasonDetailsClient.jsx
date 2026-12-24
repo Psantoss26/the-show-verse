@@ -89,6 +89,8 @@ import {
   traktSetSeasonWatched,
   traktSetEpisodeWatched,
 } from "@/lib/api/traktClient";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Pósters SIN idioma (`iso_639_1` nulo, vacío o "xx"), normalizados a null
 // porque el selector neutro solo reconoce ese valor.
@@ -144,7 +146,7 @@ function seasonEndFact(episodes) {
   if (!last) return { end: null, endLabel: null };
   return {
     end: formatDateEs(last.air_date),
-    endLabel: last === episodes[episodes.length - 1] ? "Finalización" : "Última emisión",
+    endLabel: last === episodes[episodes.length - 1] ? tr("Finalización") : tr("Última emisión"),
   };
 }
 
@@ -235,13 +237,14 @@ export default function SeasonDetailsClient({
   // sin votos o `undefined` si no se pudo saber (se pregunta desde aquí).
   initialCommunityPoster = undefined,
 }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const traktRequestIdRef = useRef(0);
 
-  const showName = show?.name || show?.title || "Serie";
+  const showName = show?.name || show?.title || t("Serie");
   const seasonName =
     season?.name?.trim() ||
-    (Number(seasonNumber) === 0 ? "Especiales" : `Temporada ${seasonNumber}`);
+    (Number(seasonNumber) === 0 ? t("Especiales") : t("Temporada {seasonNumber}", { seasonNumber }));
   const seasonExternalLinks = useMemo(
     () =>
       buildTvExternalLinks({
@@ -251,7 +254,7 @@ export default function SeasonDetailsClient({
         homepage: show?.homepage,
         externalIds: show?.external_ids,
       }),
-    [showId, showName, show?.original_name, show?.homepage, show?.external_ids],
+    [showId, showName, show?.original_name, show?.homepage, show?.external_ids, t],
   );
   const showWikipediaQuery = useMemo(
     () => tvWikipediaQuery({ showId, externalIds: show?.external_ids }),
@@ -463,7 +466,7 @@ export default function SeasonDetailsClient({
           }),
         )
         .filter((provider) => provider.icon && provider.hasValidLink),
-    [showProviders, plexProvider, showName],
+    [showProviders, plexProvider, showName, t],
   );
   const seasonProduction = useMemo(
     () =>
@@ -495,21 +498,21 @@ export default function SeasonDetailsClient({
   );
   const seasonDetailCards = useMemo(
     () => [
-      { icon: MonitorPlay, label: "Serie", value: showName },
-      { icon: CalendarIcon, label: "Estreno", value: airDate || "—" },
+      { icon: MonitorPlay, label: t("Serie"), value: showName },
+      { icon: CalendarIcon, label: t("Estreno"), value: airDate || "—" },
       {
         icon: Layers,
-        label: "Temporada",
+        label: t("Temporada"),
         value:
-          Number(seasonNumber) === 0 ? "Especiales" : String(seasonNumber),
+          Number(seasonNumber) === 0 ? t("Especiales") : String(seasonNumber),
       },
       {
         icon: FilmIcon,
-        label: "Episodios",
+        label: t("Episodios"),
         value: totalEp ? String(totalEp) : "—",
       },
     ],
-    [showName, airDate, seasonNumber, totalEp],
+    [showName, airDate, seasonNumber, totalEp, t],
   );
   const seasonVote =
     typeof season?.vote_average === "number" && season.vote_average > 0
@@ -1151,8 +1154,8 @@ export default function SeasonDetailsClient({
           {
             label:
               val == null
-                ? "Quitar valoracion de temporada"
-                : "Guardar valoracion de temporada",
+                ? tr("Quitar valoracion de temporada")
+                : tr("Guardar valoracion de temporada"),
             dedupeKey: `trakt:season-rating:${showId}:${seasonNumber}`,
           },
         );
@@ -1175,7 +1178,7 @@ export default function SeasonDetailsClient({
         setRatingLoading(false);
       }
     },
-    [showId, seasonNumber, showName, posterPath, router],
+    [showId, seasonNumber, showName, posterPath, router, t],
   );
 
   useEffect(() => {
@@ -1485,7 +1488,7 @@ export default function SeasonDetailsClient({
         year: Number(String(season?.air_date || "").slice(0, 4)) || null,
         episodes: totalEp || null,
         genres: show?.genres || [],
-        peopleLabel: "Creadores",
+        peopleLabel: t("Creadores"),
         people: (Array.isArray(show?.created_by) ? show.created_by : [])
           .map((creator) => creator?.name)
           .filter(Boolean),
@@ -1493,7 +1496,7 @@ export default function SeasonDetailsClient({
         facts: {
           release: airDate,
           end,
-          format: totalEp ? `${totalEp} ${totalEp === 1 ? "episodio" : "episodios"}` : null,
+          format: totalEp ? `${totalEp} ${totalEp === 1 ? t("episodio") : t("episodios")}` : null,
           duration: seasonEpisodeRuntime(episodes),
           network: showNetwork || null,
           production: seasonProduction,
@@ -1519,9 +1522,9 @@ export default function SeasonDetailsClient({
     season?.overview,
     airDate,
     showNetwork,
-    seasonProduction,
+    seasonProduction, t,
   ]);
-  const shareText = `Echa un vistazo a ${seasonName} de ${showName} en The Show Verse`;
+  const shareText = t("Echa un vistazo a {seasonName} de {showName} en The Show Verse", { seasonName, showName });
 
   const prefetchEpisodeDetails = useCallback(
     (epNum) => {
@@ -1732,7 +1735,7 @@ export default function SeasonDetailsClient({
             <div className="mb-4 px-1 hidden sm:flex flex-col items-center lg:items-start text-center lg:text-left w-full">
               <div className="mb-2 flex items-center justify-center lg:justify-start gap-2 text-xs font-bold uppercase tracking-widest text-zinc-400">
                 <Layers className="w-4 h-4" />
-                <span>Serie</span>
+                <span>{t("Serie")}</span>
               </div>
 
               <h1 className="mb-0 text-4xl font-black leading-[1] tracking-tight text-balance text-white drop-shadow-xl md:text-5xl lg:text-6xl">
@@ -1754,8 +1757,8 @@ export default function SeasonDetailsClient({
               {/* MÓVIL: sin rótulo visible (el póster ya lo lleva). */}
               <h1 className="sr-only sm:hidden">
                 {Number(seasonNumber) === 0
-                  ? "Especiales"
-                  : `Temporada ${seasonNumber}`}
+                  ? t("Especiales")
+                  : t("Temporada {seasonNumber}", { seasonNumber })}
               </h1>
               <SubrouteDetailsActionRow
                 seriesHref={`/details/tv/${showId}`}
@@ -1879,10 +1882,10 @@ export default function SeasonDetailsClient({
             <div className="sv-score-tiles hidden sm:flex sm:shrink-0 sm:flex-col sm:gap-3 xl:flex-row xl:gap-2">
               <ScoreboardTile
                 icon={Link2}
-                label="Enlaces"
+                label={t("Enlaces")}
                 onClick={() => setExternalLinksOpen(true)}
                 aria-haspopup="dialog"
-                aria-label="Abrir enlaces externos"
+                aria-label={t("Abrir enlaces externos")}
               />
               <ActionShareButton
                 variant="tile"
@@ -1909,18 +1912,18 @@ export default function SeasonDetailsClient({
                 <ScoreboardPill
                   iconOnly
                   icon={MonitorPlay}
-                  label="Plataformas"
+                  label={t("Plataformas")}
                   onClick={() => setPlatformsOpen(true)}
                   aria-haspopup="dialog"
-                  aria-label="Abrir plataformas disponibles"
+                  aria-label={t("Abrir plataformas disponibles")}
                 />
                 <ScoreboardPill
                   iconOnly
                   icon={Link2}
-                  label="Enlaces"
+                  label={t("Enlaces")}
                   onClick={() => setExternalLinksOpen(true)}
                   aria-haspopup="dialog"
-                  aria-label="Abrir enlaces externos"
+                  aria-label={t("Abrir enlaces externos")}
                 />
                 <ActionShareButton
                   variant="pill"
@@ -1978,7 +1981,7 @@ export default function SeasonDetailsClient({
                 <Layers className="relative z-10 w-5 h-5 sm:w-6 sm:h-6 text-yellow-500 group-hover/section:text-yellow-400 group-hover/section:scale-110 transition-all duration-500 drop-shadow-[0_2px_8px_rgba(234,179,8,0.4)]" />
               </div>
               <h2 className="text-2xl sm:text-[28px] font-black tracking-tight text-white drop-shadow-md shrink-0">
-                Episodios
+                {t("Episodios")}
               </h2>
               <div className="ml-2 sm:ml-4 flex-1 h-px bg-gradient-to-r from-white/20 via-white/5 to-transparent relative flex items-center">
                 <div className="absolute left-0 w-2 h-2 rounded-full bg-yellow-500 shadow-[0_0_12px_rgba(234,179,8,1)] opacity-40 group-hover/section:opacity-100 group-hover/section:scale-150 transition-all duration-500" />
@@ -1989,7 +1992,7 @@ export default function SeasonDetailsClient({
 
           {episodes.length === 0 ? (
             <div className="mt-2 text-sm text-zinc-400">
-              No hay episodios disponibles para esta temporada.
+              {t("No hay episodios disponibles para esta temporada.")}
             </div>
           ) : (
             // Una sola vista: un episodio por fila, con la tarjeta de las

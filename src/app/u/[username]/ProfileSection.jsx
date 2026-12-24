@@ -122,6 +122,8 @@ import { useTitleNameSearch } from "@/lib/search/useTitleNameSearch";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
 import { ROW_PRIMARY_CLASS, ROW_PRIMARY_PROPS, openRowPrimary } from "@/lib/ui/rowPrimaryClick";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Sección de Perfil ↔ lista del store de altas optimistas.
 const PROFILE_PENDING_LIST_BY_SECTION = {
@@ -152,13 +154,13 @@ function buildPendingProfileItem(entry, section) {
 
 // Configuración por sección: tipo de layout + textos.
 const SECTIONS = {
-  watched: { layout: "posters", showStars: true, empty: "Sin visionados." },
-  watchlist: { layout: "posters", showStars: false, empty: "La watchlist está vacía." },
-  favorites: { layout: "posters", showStars: false, empty: "Sin favoritos." },
-  ratings: { layout: "posters", showStars: true, empty: "Sin puntuaciones." },
-  reviews: { layout: "reviews", empty: "Sin reseñas." },
-  lists: { layout: "lists", empty: "Sin listas." },
-  activity: { layout: "activity", empty: "Aún no hay actividad pública." },
+  watched: { layout: "posters", showStars: true, get empty() { return tr("Sin visionados."); } },
+  watchlist: { layout: "posters", showStars: false, get empty() { return tr("La watchlist está vacía."); } },
+  favorites: { layout: "posters", showStars: false, get empty() { return tr("Sin favoritos."); } },
+  ratings: { layout: "posters", showStars: true, get empty() { return tr("Sin puntuaciones."); } },
+  reviews: { layout: "reviews", get empty() { return tr("Sin reseñas."); } },
+  lists: { layout: "lists", get empty() { return tr("Sin listas."); } },
+  activity: { layout: "activity", get empty() { return tr("Aún no hay actividad pública."); } },
 };
 
 const PROFILE_MENU_SECTIONS = new Set(["activity", "watched", "favorites", "watchlist", "ratings"]);
@@ -323,7 +325,7 @@ function getDiaryEpisode(item) {
 }
 
 function formatDiaryEpisode(episode) {
-  return episode ? `T${episode.season} · E${episode.episode}` : null;
+  return episode ? tr("T{season} · E{episode}", { season: episode.season, episode: episode.episode }) : null;
 }
 
 function formatDiaryEpisodeRange(items) {
@@ -332,11 +334,11 @@ function formatDiaryEpisodeRange(items) {
   const seasons = [...new Set(episodes.map((entry) => entry.season))];
   if (seasons.length === 1) {
     const numbers = episodes.map((entry) => entry.episode).sort((a, b) => a - b);
-    return `T${seasons[0]} · E${numbers[0]}–E${numbers[numbers.length - 1]}`;
+    return `${tr("T{season}", { season: seasons[0] })} · E${numbers[0]}–E${numbers[numbers.length - 1]}`;
   }
   const first = episodes[0];
   const last = episodes[episodes.length - 1];
-  return `T${first.season} E${first.episode} – T${last.season} E${last.episode}`;
+  return `${tr("T{season}", { season: first.season })} E${first.episode} – ${tr("T{season}", { season: last.season })} E${last.episode}`;
 }
 
 function diaryEpisodeStillKey(season, episode) {
@@ -430,16 +432,16 @@ function collapseDiaryEpisodes(items) {
 
 function activityTypeLabel(type) {
   return {
-    watched: "Visionados",
-    watchlist: "Pendientes",
-    favorite: "Favoritos",
-    rating: "Puntuaciones",
-    review: "Reseñas",
-    list: "Listas",
-    list_item: "Elementos de listas",
+    watched: tr("Visionados"),
+    watchlist: tr("Pendientes"),
+    favorite: tr("Favoritos"),
+    rating: tr("Puntuaciones"),
+    review: tr("Reseñas"),
+    list: tr("Listas"),
+    list_item: tr("Elementos de listas"),
     like: "Likes",
-    follow: "Seguimientos",
-  }[type] || "Otros";
+    follow: tr("Seguimientos"),
+  }[type] || tr("Otros");
 }
 
 function groupProfileItems(items, groupBy, section) {
@@ -448,24 +450,24 @@ function groupProfileItems(items, groupBy, section) {
 
   for (const item of items) {
     let key = "unknown";
-    let label = "Sin información";
+    let label = tr("Sin información");
     if (groupBy === "type") {
       key = getItemMediaType(item);
-      label = key === "tv" ? "Series" : "Películas";
+      label = key === "tv" ? tr("Series") : tr("Películas");
     } else if (groupBy === "year") {
       const date = getItemDate(item);
       key = date ? String(date.getFullYear()) : "unknown";
-      label = date ? String(date.getFullYear()) : "Sin fecha";
+      label = date ? String(date.getFullYear()) : tr("Sin fecha");
     } else if (groupBy === "month") {
       const date = getItemDate(item);
       key = date
         ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`
         : "unknown";
       label = date
-        ? new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" })
+        ? new Intl.DateTimeFormat(activeLocale(), { month: "long", year: "numeric" })
             .format(date)
-            .toLocaleUpperCase("es-ES")
-        : "SIN FECHA";
+            .toLocaleUpperCase(activeLocale())
+        : tr("SIN FECHA");
     } else if (groupBy === "action" && section === "activity") {
       // Los me gusta forman un solo grupo, "Likes", y los seguimientos otro.
       const action = isLikeActivity(item) ? "like" : isFollowActivity(item) ? "follow" : item?.type;
@@ -516,38 +518,38 @@ function sectionMenuOptions(section, viewerSignedIn = false) {
   return {
     filters: activity
       ? [
-          ["all", "Toda la actividad"],
-          ["watched", "Visionados"],
-          ["watchlist", "Pendientes"],
-          ["favorite", "Favoritos"],
-          ["rating", "Puntuaciones"],
-          ["review", "Reseñas"],
-          ["list", "Listas"],
+          ["all", tr("Toda la actividad")],
+          ["watched", tr("Visionados")],
+          ["watchlist", tr("Pendientes")],
+          ["favorite", tr("Favoritos")],
+          ["rating", tr("Puntuaciones")],
+          ["review", tr("Reseñas")],
+          ["list", tr("Listas")],
           ["like", "Likes"],
-          ["follow", "Seguimientos"],
+          ["follow", tr("Seguimientos")],
         ]
-      : [["all", "Todo"], ["movie", "Películas"], ["tv", "Series"]],
+      : [["all", tr("Todo")], ["movie", tr("Películas")], ["tv", tr("Series")]],
     ...(titleList || {}),
     sorts: titleList?.sorts || [
-      ["recent", "Más recientes"],
-      ["oldest", "Más antiguos"],
-      ["title-asc", "Título A–Z"],
-      ["title-desc", "Título Z–A"],
+      ["recent", tr("Más recientes")],
+      ["oldest", tr("Más antiguos")],
+      ["title-asc", tr("Título A–Z")],
+      ["title-desc", tr("Título Z–A")],
     ],
     groups: titleList?.groups || [
-      ["none", "Sin agrupar"],
-      ["month", "Mes"],
-      ["year", "Año"],
-      ...(activity ? [["action", "Acción"]] : [["type", "Tipo"]]),
+      ["none", tr("Sin agrupar")],
+      ["month", tr("Mes")],
+      ["year", tr("Año")],
+      ...(activity ? [["action", tr("Acción")]] : [["type", tr("Tipo")]]),
     ],
     views: activity
       ? [
-          ["list", "Lista", List],
-          ["poster-list", "Lista con póster", Image],
-          ["backdrop-list", "Lista con backdrop", MonitorPlay],
+          ["list", tr("Lista"), List],
+          ["poster-list", tr("Lista con póster"), Image],
+          ["backdrop-list", tr("Lista con backdrop"), MonitorPlay],
         ]
       // Orden e iconos de Favoritos y Pendientes.
-      : [["list", "Lista", List], ["compact", "Compacta", Grid2X2], ["grid", "Cuadrícula", LayoutGrid]],
+      : [["list", tr("Lista"), List], ["compact", tr("Compacta"), Grid2X2], ["grid", tr("Cuadrícula"), LayoutGrid]],
   };
 }
 
@@ -680,6 +682,7 @@ function NarrowActivityDate({ value, separator = false, className = "" }) {
 }
 
 function WideActivityDate({ value }) {
+  useLanguage();
   return (
     <ActivityDate
       value={value}
@@ -695,13 +698,13 @@ function relativeActivityTime(value) {
   if (Number.isNaN(date.getTime())) return "";
   const elapsed = Math.max(0, Date.now() - date.getTime());
   const minutes = Math.floor(elapsed / 60_000);
-  if (minutes < 1) return "Ahora";
-  if (minutes < 60) return `hace ${minutes} min`;
+  if (minutes < 1) return tr("Ahora");
+  if (minutes < 60) return tr("hace {minutes} min", { minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `hace ${hours} h`;
+  if (hours < 24) return tr("hace {hours} h", { hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `hace ${days} d`;
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(date);
+  if (days < 7) return tr("hace {days} d", { days });
+  return new Intl.DateTimeFormat(activeLocale(), { day: "numeric", month: "short", year: "numeric" }).format(date);
 }
 
 // Exportado: la vista neuronal reutiliza el mismo menú que las demás secciones.
@@ -858,9 +861,10 @@ function ProfileMenuDropdownMenu({ label, valueLabel, icon: Icon, options, value
 }
 
 function ProfileViewMode({ value, options, onChange, toolbar = false }) {
+  const { t } = useLanguage();
   if (useInOptionsSheet()) {
     return (
-      <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+      <SheetOptionGroup label={t("Vista")} icon={LayoutGrid}>
         {options.map(([optionValue, label, Icon]) => (
           <SheetOption key={optionValue} icon={Icon} active={value === optionValue} onClick={() => onChange(optionValue)}>
             {label}
@@ -895,6 +899,7 @@ function ProfileViewMode({ value, options, onChange, toolbar = false }) {
 }
 
 function ProfileSectionToolbar({ section, entrance = null, controls, onChange, advanced, options, imageMode = null, onImageModeChange }) {
+  const { t } = useLanguage();
   // Entrada de la barra de Favoritos (`.sv-section-toolbar-in`: fundido y
   // subida a los 500 ms). Al entrar en la página va con el reloj de la barra de
   // pestañas, que la lleva igual: esta barra monta al llegar los datos, así que
@@ -933,21 +938,21 @@ function ProfileSectionToolbar({ section, entrance = null, controls, onChange, a
   // Barra de escritorio de Favoritos: buscador que rellena, desplegables a su
   // ancho y compactación medida (`sv-page-toolbar`, usePageToolbarSearchFit).
   const toolbarSearchFitRef = usePageToolbarSearchFit();
-  const filterLabel = options.filters.find(([value]) => value === controls.filter)?.[1] || "Todo";
+  const filterLabel = options.filters.find(([value]) => value === controls.filter)?.[1] || t("Todo");
   const sortLabel =
-    options.sortValueLabels?.get(controls.sort) || options.sorts.find(([value]) => value === controls.sort)?.[1] || "Más recientes";
+    options.sortValueLabels?.get(controls.sort) || options.sorts.find(([value]) => value === controls.sort)?.[1] || t("Más recientes");
   const groupLabel =
-    options.groupValueLabels?.get(controls.group) || options.groups.find(([value]) => value === controls.group)?.[1] || "Sin agrupar";
+    options.groupValueLabels?.get(controls.group) || options.groups.find(([value]) => value === controls.group)?.[1] || t("Sin agrupar");
   // «Subagrupar»: las mismas agrupaciones menos la ya elegida, solo con una
   // agrupación puesta (como en Favoritos y Pendientes).
   const subGroupOptions = [
-    ["none", "Sin subagrupación"],
+    ["none", t("Sin subagrupación")],
     ...options.groups.filter(([value]) => value !== "none" && value !== controls.group),
   ];
   const subGroup = subGroupOptions.some(([value]) => value === controls.subGroup) ? controls.subGroup : "none";
   const subGroupLabel =
     subGroup === "none"
-      ? "Ninguna"
+      ? t("Ninguna")
       : options.groupValueLabels?.get(subGroup) || subGroupOptions.find(([value]) => value === subGroup)[1];
   const subGroupCollapsed = controls.group === "none";
   const handleViewChange = (view) => {
@@ -969,7 +974,7 @@ function ProfileSectionToolbar({ section, entrance = null, controls, onChange, a
 
   return (
     <section
-      aria-label="Opciones de la sección"
+      aria-label={t("Opciones de la sección")}
       ref={toolbarRef}
       className={`relative z-20 mb-5 space-y-2 @[640px]/detail-page:mb-6${toolbarEntrance ? " sv-section-toolbar-in" : ""}`}
       // En el móvil, con agrupación, solo el fundido (como en Favoritos).
@@ -978,12 +983,12 @@ function ProfileSectionToolbar({ section, entrance = null, controls, onChange, a
     >
       <div className="flex gap-2 lg:hidden">
         <label className="relative min-w-0 flex-1">
-          <span className="sr-only">Buscar en esta sección</span>
+          <span className="sr-only">{t("Buscar en esta sección")}</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400" aria-hidden="true" />
           <input
             value={controls.query}
             onChange={(event) => onChange({ query: event.target.value })}
-            placeholder="Buscar..."
+            placeholder={t("Buscar...")}
             className="h-11 w-full rounded-2xl bg-black/30 bg-gradient-to-br from-white/10 to-white/5 py-2.5 pl-10 pr-10 text-base text-white shadow-lg transition placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
           />
           {controls.query ? (
@@ -991,7 +996,7 @@ function ProfileSectionToolbar({ section, entrance = null, controls, onChange, a
               type="button"
               onClick={() => onChange({ query: "" })}
               className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/10 hover:text-white"
-              aria-label="Limpiar búsqueda"
+              aria-label={t("Limpiar búsqueda")}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -1005,7 +1010,7 @@ function ProfileSectionToolbar({ section, entrance = null, controls, onChange, a
           }`}
           aria-haspopup="dialog"
           aria-expanded={mobileControlsOpen}
-          aria-label="Mostrar opciones"
+          aria-label={t("Mostrar opciones")}
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           {advancedCount ? (
@@ -1019,24 +1024,24 @@ function ProfileSectionToolbar({ section, entrance = null, controls, onChange, a
       {/* Orden de Favoritos: buscador, Tipo, Ordenar, Agrupar, Filtros, vista, imagen. */}
       <div ref={toolbarSearchFitRef} className="sv-page-toolbar relative z-10 hidden gap-3 lg:flex">
         <label className="sv-page-toolbar-search relative min-w-0 flex-1">
-          <span className="sr-only">Buscar en esta sección</span>
+          <span className="sr-only">{t("Buscar en esta sección")}</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400" aria-hidden="true" />
           <input
             value={controls.query}
             onChange={(event) => onChange({ query: event.target.value })}
-            placeholder="Buscar por título..."
+            placeholder={t("Buscar por título...")}
             className="h-11 w-full rounded-2xl bg-black/30 bg-gradient-to-br from-white/10 to-white/5 py-2.5 pl-10 pr-10 text-sm text-white shadow-lg transition placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
           />
           {controls.query ? (
-            <button type="button" onClick={() => onChange({ query: "" })} className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white" aria-label="Limpiar búsqueda">
+            <button type="button" onClick={() => onChange({ query: "" })} className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-lg text-zinc-400 hover:bg-white/10 hover:text-white" aria-label={t("Limpiar búsqueda")}>
               <X className="h-3.5 w-3.5" />
             </button>
           ) : null}
         </label>
-        <ProfileMenuDropdown label={section === "activity" ? "Acción" : "Tipo"} valueLabel={filterLabel} icon={Filter} options={options.filters} value={controls.filter} onChange={(filter) => onChange({ filter })} toolbar />
-        <ProfileMenuDropdown label="Ordenar" valueLabel={sortLabel} icon={ArrowUpDown} options={options.sorts} value={controls.sort} onChange={(sort) => onChange({ sort })} toolbar />
-        <ProfileMenuDropdown label="Agrupar" valueLabel={groupLabel} icon={Layers3} options={options.groups} value={controls.group} onChange={(group) => onChange({ group })} toolbar />
-        <ProfileMenuDropdown label="Subagrupar" valueLabel={subGroupLabel} icon={ListTree} options={subGroupOptions} value={subGroup} onChange={(next) => onChange({ subGroup: next })} collapsed={subGroupCollapsed} toolbar />
+        <ProfileMenuDropdown label={section === "activity" ? t("Acción") : t("Tipo")} valueLabel={filterLabel} icon={Filter} options={options.filters} value={controls.filter} onChange={(filter) => onChange({ filter })} toolbar />
+        <ProfileMenuDropdown label={t("Ordenar")} valueLabel={sortLabel} icon={ArrowUpDown} options={options.sorts} value={controls.sort} onChange={(sort) => onChange({ sort })} toolbar />
+        <ProfileMenuDropdown label={t("Agrupar")} valueLabel={groupLabel} icon={Layers3} options={options.groups} value={controls.group} onChange={(group) => onChange({ group })} toolbar />
+        <ProfileMenuDropdown label={t("Subagrupar")} valueLabel={subGroupLabel} icon={ListTree} options={subGroupOptions} value={subGroup} onChange={(next) => onChange({ subGroup: next })} collapsed={subGroupCollapsed} toolbar />
         {showAdvanced ? <AdvancedFiltersButton controller={advanced.sheet} count={advancedCount} accent="emerald" /> : null}
         <ProfileViewMode value={controls.view} options={options.views} onChange={handleViewChange} toolbar />
         {showImageMode ? <ImageModeSegmented value={imageMode} onChange={onImageModeChange} /> : null}
@@ -1061,10 +1066,10 @@ function ProfileSectionToolbar({ section, entrance = null, controls, onChange, a
           ) : null
         }
       >
-        <ProfileMenuDropdown label={section === "activity" ? "Acción" : "Tipo"} valueLabel={filterLabel} icon={Filter} options={options.filters} value={controls.filter} onChange={(filter) => onChange({ filter })} />
-        <ProfileMenuDropdown label="Ordenar" valueLabel={sortLabel} icon={ArrowUpDown} options={options.sorts} value={controls.sort} onChange={(sort) => onChange({ sort })} />
-        <ProfileMenuDropdown label="Agrupar" valueLabel={groupLabel} icon={Layers3} options={options.groups} value={controls.group} onChange={(group) => onChange({ group })} />
-        <ProfileMenuDropdown label="Subagrupar" valueLabel={subGroupLabel} icon={ListTree} options={subGroupOptions} value={subGroup} onChange={(next) => onChange({ subGroup: next })} collapsed={subGroupCollapsed} />
+        <ProfileMenuDropdown label={section === "activity" ? t("Acción") : t("Tipo")} valueLabel={filterLabel} icon={Filter} options={options.filters} value={controls.filter} onChange={(filter) => onChange({ filter })} />
+        <ProfileMenuDropdown label={t("Ordenar")} valueLabel={sortLabel} icon={ArrowUpDown} options={options.sorts} value={controls.sort} onChange={(sort) => onChange({ sort })} />
+        <ProfileMenuDropdown label={t("Agrupar")} valueLabel={groupLabel} icon={Layers3} options={options.groups} value={controls.group} onChange={(group) => onChange({ group })} />
+        <ProfileMenuDropdown label={t("Subagrupar")} valueLabel={subGroupLabel} icon={ListTree} options={subGroupOptions} value={subGroup} onChange={(next) => onChange({ subGroup: next })} collapsed={subGroupCollapsed} />
         <ProfileViewMode value={controls.view} options={options.views} onChange={handleViewChange} />
         {showImageMode ? <ImageModeSheetGroup value={imageMode} onChange={onImageModeChange} /> : null}
       </ControlledOptionsSheet>
@@ -1087,13 +1092,14 @@ const ACTIVITY_AVATAR_CLASS = "flex h-8 w-8 shrink-0 items-center justify-center
 
 // La foto de quien actúa abre su perfil.
 function ActivityAvatar({ actor }) {
-  const name = actor?.displayName || actor?.username || "Usuario";
+  const { t } = useLanguage();
+  const name = actor?.displayName || actor?.username || t("Usuario");
   const avatar = <Avatar src={actor?.avatarUrl} name={name} alt="" loading="lazy" />;
   if (!actor?.username) return <span className={ACTIVITY_AVATAR_CLASS}>{avatar}</span>;
   return (
     <Link
       href={`/u/${encodeURIComponent(actor.username)}`}
-      aria-label={`Ver el perfil de ${name}`}
+      aria-label={t("Ver el perfil de {name}", { name })}
       className={`${ACTIVITY_AVATAR_CLASS} transition-[border-color,transform] hover:scale-[1.06] hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70`}
     >
       {avatar}
@@ -1102,6 +1108,7 @@ function ActivityAvatar({ actor }) {
 }
 
 function ActivityTitle({ item, className = "" }) {
+  const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   if (!item.tmdbId || !item.mediaType) return null;
   const type = ["tv", "show", "season", "episode"].includes(item.mediaType) ? "tv" : "movie";
@@ -1113,12 +1120,13 @@ function ActivityTitle({ item, className = "" }) {
       className={`font-bold text-white transition-colors hover:text-emerald-300 group-hover/row:text-emerald-300 ${className}`}
       {...ROW_PRIMARY_PROPS}
     >
-      {item.title || "Ver ficha"}
+      {item.title || t("Ver ficha")}
     </Link>
   );
 }
 
 function ActivityPoster({ item, className = "", backdrop = false, size = "w185" }) {
+  const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   const type = ["tv", "show", "season", "episode"].includes(item?.mediaType) ? "tv" : "movie";
   const href = getActivityDetailsHref(item);
@@ -1149,7 +1157,7 @@ function ActivityPoster({ item, className = "", backdrop = false, size = "w185" 
       <Link
         href={likeHref}
         className={`${className} shrink-0 overflow-hidden transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70`}
-        aria-label={`Ver ${likeTargetName(item)}`}
+        aria-label={t("Ver {value}", { value: likeTargetName(item) })}
       >
         {poster}
       </Link>
@@ -1165,7 +1173,7 @@ function ActivityPoster({ item, className = "", backdrop = false, size = "w185" 
       href={href || `/details/${type}/${item.tmdbId}`}
       onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })}
       className={`${className} shrink-0 overflow-hidden transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70`}
-      aria-label={`Ver ${item.title || "ficha"}`}
+      aria-label={t("Ver {value}", { value: item.title || "ficha" })}
     >
       {poster}
     </Link>
@@ -1173,6 +1181,7 @@ function ActivityPoster({ item, className = "", backdrop = false, size = "w185" 
 }
 
 function ActivityReview({ item, actor, isSelf = false, compact = false, posterList = false, backdropList = false }) {
+  const { t } = useLanguage();
   const [showSpoiler, setShowSpoiler] = useState(false);
   const previewClick = usePreviewOpen();
   const type = ["tv", "show", "season", "episode"].includes(item.mediaType) ? "tv" : "movie";
@@ -1202,11 +1211,11 @@ function ActivityReview({ item, actor, isSelf = false, compact = false, posterLi
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-400">
             {isSelf ? (
-              <span>Has escrito una reseña de</span>
+              <span>{t("Has escrito una reseña de")}</span>
             ) : (
               <>
-                <span className="font-semibold text-zinc-300">{actor?.displayName || actor?.username || "Este usuario"}</span>
-                <span>ha escrito una reseña de</span>
+                <span className="font-semibold text-zinc-300">{actor?.displayName || actor?.username || t("Este usuario")}</span>
+                <span>{t("ha escrito una reseña de")}</span>
               </>
             )}
             <ActivityTitle item={item} />
@@ -1214,7 +1223,7 @@ function ActivityReview({ item, actor, isSelf = false, compact = false, posterLi
           </div>
           {item.spoiler && !showSpoiler ? (
             <button type="button" onClick={() => setShowSpoiler(true)} className="mt-3 text-xs font-bold uppercase tracking-widest text-amber-300 transition-colors hover:text-amber-200">
-              Contiene spoilers — mostrar reseña
+              {t("Contiene spoilers — mostrar reseña")}
             </button>
           ) : (
             <p className="mt-3 whitespace-pre-line text-sm leading-6 text-zinc-200 @[640px]/detail-page:text-[15px] @[640px]/detail-page:leading-7">{item.body}</p>
@@ -1229,20 +1238,21 @@ function ActivityReview({ item, actor, isSelf = false, compact = false, posterLi
 // En el propio perfil la frase va en segunda persona («Has visto…») y sin el
 // nombre del usuario delante.
 const SELF_ACTIVITY_TEXT = {
-  watched: "Has visto",
-  watchlist: "Has añadido a Pendientes",
-  favorite: "Has añadido a Favoritos",
-  rating: "Has puntuado",
-  list: "Has creado la lista",
+  get watched() { return tr("Has visto"); },
+  get watchlist() { return tr("Has añadido a Pendientes"); },
+  get favorite() { return tr("Has añadido a Favoritos"); },
+  get rating() { return tr("Has puntuado"); },
+  get list() { return tr("Has creado la lista"); },
 };
 
 function ActivityRow({ item, actor, isSelf = false, compact = false, posterList = false, backdropList = false }) {
+  const { t } = useLanguage();
   const definitions = {
-    watched: { icon: Eye, tone: "text-emerald-400", text: "ha visto" },
-    watchlist: { icon: BookmarkPlus, tone: "text-sky-400", text: "ha añadido a Pendientes" },
-    favorite: { icon: Heart, tone: "text-red-500", text: "ha añadido a Favoritos" },
-    rating: { tone: "text-amber-400", text: "ha puntuado" },
-    list: { icon: ListPlus, tone: "text-violet-400", text: "ha creado la lista" },
+    watched: { icon: Eye, tone: "text-emerald-400", text: t("ha visto") },
+    watchlist: { icon: BookmarkPlus, tone: "text-sky-400", text: t("ha añadido a Pendientes") },
+    favorite: { icon: Heart, tone: "text-red-500", text: t("ha añadido a Favoritos") },
+    rating: { tone: "text-amber-400", text: t("ha puntuado") },
+    list: { icon: ListPlus, tone: "text-violet-400", text: t("ha creado la lista") },
     follow: { icon: UserPlus, tone: "text-sky-400" },
     follower: { icon: UserPlus, tone: "text-sky-400" },
   };
@@ -1254,14 +1264,14 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
   const actionText = isLike
     ? likeVerb(item, { firstPerson: isSelf })
     : item.type === "watched" && item.completedShow
-      ? isSelf ? "Has completado" : "ha completado"
+      ? isSelf ? t("Has completado") : t("ha completado")
       : isSelf
         ? SELF_ACTIVITY_TEXT[item.type] || SELF_ACTIVITY_TEXT.watched
         : definition.text;
   const likeHref = likeTargetHref(item);
   const watchedEpisode = item.type === "watched" ? getEpisodePreview(item) : null;
   const episodeLabel = watchedEpisode
-    ? `S${String(watchedEpisode.seasonNumber).padStart(2, "0")}E${String(watchedEpisode.episodeNumber).padStart(2, "0")} de `
+    ? t("S{value}E{value2} de", { value: String(watchedEpisode.seasonNumber).padStart(2, "0"), value2: String(watchedEpisode.episodeNumber).padStart(2, "0") })
     : "";
   const ratingTargetLabel =
     item.type === "rating" ? `${formatActivityRatingTarget(item)} ` : "";
@@ -1291,7 +1301,7 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
       <p className="min-w-0 flex-1 text-sm leading-5 text-zinc-400">
         {isSelf ? null : (
           <>
-            <span className="font-semibold text-zinc-300">{actor?.displayName || actor?.username || "Este usuario"}</span>{" "}
+            <span className="font-semibold text-zinc-300">{actor?.displayName || actor?.username || t("Este usuario")}</span>{" "}
           </>
         )}
         {actionText}{" "}
@@ -1321,6 +1331,7 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
 // lista usan la misma fila (`targetActivitySummary`): arriba lo que se tocó y
 // debajo el icono de la acción, la lista o el autor y, en las reseñas, la cita.
 function TitleActivityRow({ item, actor, compact = false, posterList = false, backdropList = false }) {
+  useLanguage();
   const targetSummary = item.titleActivity ? null : targetActivitySummary(item);
   const summary = item.titleActivity;
   const marks = targetSummary ? targetSummary.marks : titleActivityMarks(summary, formatScore);
@@ -1413,6 +1424,7 @@ function TargetActivityDetail({ summary }) {
 }
 
 function ActivityFeed({ items, actor, isSelf = false, compact = false, posterList = false, backdropList = false, animateWithin }) {
+  useLanguage();
   // Solo se unen eventos contiguos: el orden del feed no cambia.
   const entries = useMemo(() => mergeContiguousTitleEvents(items), [items]);
   return (
@@ -1445,10 +1457,11 @@ const EMPTY_SOCIAL_RELATIONS = Object.freeze({
 // nota del autor (si la hay) y el bocadillo de reseña; en estrecho la fecha
 // sigue a las marcas y en ancho va a la derecha.
 function ReviewCard({ item }) {
+  const { t } = useLanguage();
   const ratingVal = Number(item?.rating) > 0 ? Number(item.rating) : null;
   const marks = [
-    ...(ratingVal != null ? [{ id: "rating", value: formatScore(ratingVal), label: `Nota: ${formatScore(ratingVal)}` }] : []),
-    { id: "review", label: "Reseña" },
+    ...(ratingVal != null ? [{ id: "rating", value: formatScore(ratingVal), label: t("Nota: {value}", { value: formatScore(ratingVal) }) }] : []),
+    { id: "review", label: t("Reseña") },
   ];
 
   return (
@@ -1561,6 +1574,7 @@ function useProfileListPreview(listId) {
 }
 
 function ProfileListCard({ item, actor }) {
+  const { t } = useLanguage();
   const [ref, previewItems] = useProfileListPreview(item.id);
   // Elección propia o más votada de cada título: al cambiar, se recalcula.
   useOwnCardPostersVersion();
@@ -1573,7 +1587,7 @@ function ProfileListCard({ item, actor }) {
       cardRef={ref}
       href={`/lists/${item.id}`}
       source="profile"
-      name={item.name || "Lista"}
+      name={item.name || t("Lista")}
       description={item.description}
       posters={posters}
       loading={loading}
@@ -1591,9 +1605,10 @@ function ProfileListCard({ item, actor }) {
 
 
 function ProfileMediaListItem({ item, showStars, viewerState, compact = false, statusRow = false }) {
+  const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   const type = getItemMediaType(item);
-  const title = getItemTitle(item) || "Sin título";
+  const title = getItemTitle(item) || t("Sin título");
   const src = useItemCardPosterPath(item, item?.posterPath || item?.poster_path || item?.profilePosterPath);
   const date = getItemDate(item);
   const rating = viewerState?.rating ?? item?.userRating ?? item?.user_rating ?? item?.rating;
@@ -1616,16 +1631,16 @@ function ProfileMediaListItem({ item, showStars, viewerState, compact = false, s
       <span className="min-w-0 flex-1">
         <span className={`block truncate ${PROFILE_LIST_TITLE_CLASS} font-bold text-white transition-colors group-hover:text-emerald-300`}>{title}</span>
         <span className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 ${PROFILE_LIST_META_CLASS} text-zinc-500`}>
-          <span>{type === "tv" ? "Serie" : "Película"}</span>
-          {date ? <span>{new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(date)}</span> : null}
+          <span>{type === "tv" ? t("Serie") : t("Película")}</span>
+          {date ? <span>{new Intl.DateTimeFormat(activeLocale(), { day: "numeric", month: "short", year: "numeric" }).format(date)}</span> : null}
         </span>
         {showStars && hasRating ? <span className="mt-1.5 block"><Stars rating={Number(rating)} /></span> : null}
         {showStatusRow ? (
           <span className={`mt-2.5 flex items-center gap-2 ${PROFILE_LIST_META_CLASS}`}>
             {watched ? (
-              <span className="flex items-center text-emerald-400" title="Visto">
+              <span className="flex items-center text-emerald-400" title={t("Visto")}>
                 <Eye className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only">Visto</span>
+                <span className="sr-only">{t("Visto")}</span>
               </span>
             ) : null}
             {hasRating ? <span className="font-black tabular-nums leading-none text-amber-300">{rating}</span> : null}
@@ -1648,12 +1663,13 @@ function diaryTitleState(item, viewerState, isSelfProfile) {
 }
 
 function DiaryListItem({ item, viewerState, onOpenGroup }) {
+  const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   const type = getItemMediaType(item);
   const episode = getDiaryEpisode(item);
   const episodeGroup = Array.isArray(item?.episodeGroup) ? item.episodeGroup : null;
   const grouped = episodeGroup?.length > 1;
-  const title = getItemTitle(item) || "Sin título";
+  const title = getItemTitle(item) || t("Sin título");
   const src = useItemCardPosterPath(item, item?.posterPath || item?.poster_path);
   const date = getItemDate(item);
   const href = type === "tv" && episode
@@ -1666,14 +1682,14 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
   // derecha como en Actividad. La nota
   // ya no va al borde derecho de la fila.
   const marks = [
-    ...(ratingVal != null ? [{ id: "rating", value: formatScore(ratingVal), label: `Nota: ${formatScore(ratingVal)}` }] : []),
-    { id: "watched", label: "Visto" },
+    ...(ratingVal != null ? [{ id: "rating", value: formatScore(ratingVal), label: t("Nota: {value}", { value: formatScore(ratingVal) }) }] : []),
+    { id: "watched", label: t("Visto") },
     // Ya lo había visto antes de este visionado (el backend lo marca por título
     // o episodio). En un grupo de episodios basta con que lo sea uno.
-    ...((grouped ? episodeGroup.some((ep) => ep?.rewatch) : item?.rewatch) ? [{ id: "rewatch", label: "Volver a ver" }] : []),
+    ...((grouped ? episodeGroup.some((ep) => ep?.rewatch) : item?.rewatch) ? [{ id: "rewatch", label: t("Volver a ver") }] : []),
   ];
   const episodeText = grouped
-    ? [`${episodeGroup.length} episodios`, formatDiaryEpisodeRange(episodeGroup)].filter(Boolean).join(" · ")
+    ? [tr("{n} episodios", { n: episodeGroup.length }), formatDiaryEpisodeRange(episodeGroup)].filter(Boolean).join(" · ")
     : episode
       ? formatDiaryEpisode(episode)
       : null;
@@ -1711,7 +1727,7 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
           onClick={() => onOpenGroup?.(item)}
           className={cardClassName}
           aria-haspopup="dialog"
-          aria-label={`Ver ${episodeGroup.length} episodios agrupados de ${title}`}
+          aria-label={t("Ver {n} episodios agrupados de {title}", { n: episodeGroup.length, title })}
         >
           {cardContent}
         </button>
@@ -1720,7 +1736,7 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
           href={href}
           onClick={previewClick(item, { mediaType: type, episode: getEpisodePreview(item) })}
           className={cardClassName}
-          aria-label={`Ver ${title}${ratingVal != null ? `. Nota: ${formatScore(ratingVal)}` : ""}`}
+          aria-label={t("Ver {title}{value}", { title, value: ratingVal != null ? t(". Nota: {value}", { value: formatScore(ratingVal) }) : "" })}
         >
           {cardContent}
         </Link>
@@ -1730,9 +1746,10 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
 }
 
 function DiaryGroupedEpisodeRow({ item, stillPath }) {
+  const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   const episode = getDiaryEpisode(item);
-  const title = getItemTitle(item) || "Episodio";
+  const title = getItemTitle(item) || t("Episodio");
   // Una miniatura panorámica no debe reutilizar un póster vertical: se recorta
   // y da una falsa sensación de backdrop. Sólo se muestra el still real del
   // episodio (o un estado neutro si TMDb no dispone de él).
@@ -1766,11 +1783,12 @@ function DiaryGroupedEpisodeRow({ item, stillPath }) {
 }
 
 function DiaryGroupedEpisodesModal({ entry, onClose }) {
+  const { t } = useLanguage();
   const drawerWidth = useDrawerWidth();
   const [mounted, setMounted] = useState(false);
   const previewClick = usePreviewOpen();
   const episodes = Array.isArray(entry?.episodeGroup) ? entry.episodeGroup : [];
-  const title = getItemTitle(entry) || "Serie";
+  const title = getItemTitle(entry) || t("Serie");
   const posterPath = useItemCardPosterPath(entry, entry?.posterPath || entry?.poster_path);
   const href = `/details/tv/${entry?.tmdbId || entry?.id}`;
   const episodeStills = useDiaryEpisodeStills(entry?.tmdbId, episodes);
@@ -1819,14 +1837,14 @@ function DiaryGroupedEpisodesModal({ entry, onClose }) {
               {posterPath ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${posterPath}`} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
             </div>
             <div className="min-w-0">
-              <p className="mb-0.5 text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">Serie</p>
+              <p className="mb-0.5 text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">{t("Serie")}</p>
               <h2 id="diary-grouped-episodes-title" className="truncate text-lg font-black tracking-tight text-white sm:text-xl">
                 <Link href={href} onClick={previewClick(entry, { mediaType: "tv" })} className="transition-colors hover:text-emerald-300">{title}</Link>
               </h2>
-              <p id="diary-grouped-episodes-description" className="mt-0.5 text-xs font-medium text-zinc-400 sm:text-sm">{episodes.length} episodios agrupados</p>
+              <p id="diary-grouped-episodes-description" className="mt-0.5 text-xs font-medium text-zinc-400 sm:text-sm">{t("{n} episodios agrupados", { n: episodes.length })}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300" title="Cerrar (Esc)" aria-label="Cerrar episodios agrupados">
+          <button type="button" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300" title={t("Cerrar (Esc)")} aria-label={t("Cerrar episodios agrupados")}>
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </header>
@@ -2142,6 +2160,7 @@ function ProfileEntrance({ view = "list", flipKey, index = 0, total = 0, animate
 export const PROFILE_USER_PAGE_ENTRANCE_SECTIONS = new Set(["favorites", "watchlist", "ratings"]);
 
 function ProfileContentSection({ username, section, actor, entrance = null }) {
+  const { t } = useLanguage();
   const { user: viewer } = useAuth();
   const isBackNav = useIsHistoryNavigation();
   const config = SECTIONS[section];
@@ -2282,7 +2301,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
   // valor por defecto.
   const viewerSignedIn = Boolean(viewer?.username);
   const titleList = TITLE_LIST_SECTIONS.has(section);
-  const menuOptions = useMemo(() => sectionMenuOptions(section, viewerSignedIn), [section, viewerSignedIn]);
+  const menuOptions = useMemo(() => sectionMenuOptions(section, viewerSignedIn), [section, viewerSignedIn, t]);
   const menuControls = useMemo(() => {
     const hasSort = menuOptions.sorts.some(([value]) => value === controls.sort);
     const hasGroup = menuOptions.groups.some(([value]) => value === controls.group);
@@ -2348,7 +2367,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
     });
     // titleNamesVersion: recalcular al llegar los nombres en inglés y español.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [controls, menuControls, sourceItems, menuEnabled, section, titleList, titleData, titleNamesVersion, filterAdvanced]);
+  }, [controls, menuControls, sourceItems, menuEnabled, section, titleList, titleData, titleNamesVersion, filterAdvanced, t]);
 
   // El modo con póster es una representación de títulos, no del registro
   // textual de actividad. Las acciones como crear una lista no tienen artwork
@@ -2414,7 +2433,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
       ...group,
       subgroups: groupProfileItems(group.items, effectiveSubGroup, section),
     }));
-  }, [displayItems, effectiveGroup, effectiveSubGroup, menuEnabled, section, titleList, titleGroupData]);
+  }, [displayItems, effectiveGroup, effectiveSubGroup, menuEnabled, section, titleList, titleGroupData, t]);
   // Mientras se espera a la agrupación nueva, las tarjetas se quedan como
   // estaban: cargar el resto de títulos cambiaba cuáles caben en la ventana de
   // render y las que salían entraban de nuevo antes de agrupar.
@@ -2825,7 +2844,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
   if (status === "error") {
     return (
       <p className="py-16 text-center text-sm text-zinc-500">
-        No se pudo cargar esta sección. Inténtalo de nuevo.
+        {t("No se pudo cargar esta sección. Inténtalo de nuevo.")}
       </p>
     );
   }
@@ -2925,8 +2944,8 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
           <Search className="h-8 w-8 text-zinc-700" aria-hidden="true" />
           <p className="text-sm text-zinc-500">
             {activityArtworkView
-              ? "No hay acciones con portada para mostrar."
-              : "No hay resultados con estos filtros."}
+              ? t("No hay acciones con portada para mostrar.")
+              : t("No hay resultados con estos filtros.")}
           </p>
         </div>
       ) : (
@@ -2980,7 +2999,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
           {loadingMore ? (
             <span className="inline-flex items-center gap-2 text-sm font-bold text-zinc-400">
               <Loader2 className="h-4 w-4 animate-spin text-emerald-400" aria-hidden="true" />
-              Cargando más...
+              {t("Cargando más...")}
             </span>
           ) : loadMoreError ? (
             <button
@@ -2988,10 +3007,10 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
               onClick={() => loadMore()}
               className="text-sm font-bold text-emerald-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
             >
-              Reintentar cargar más
+              {t("Reintentar cargar más")}
             </button>
           ) : (
-            <span className="sr-only">Desplázate para cargar más títulos.</span>
+            <span className="sr-only">{t("Desplázate para cargar más títulos.")}</span>
           )}
         </div>
       )}
@@ -3000,6 +3019,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
 }
 
 function SocialColumn({ title, empty, relation, data, loadingMore, onLoadMore }) {
+  const { t } = useLanguage();
   return (
     <section className="min-w-0 rounded-xl bg-zinc-900/30 p-4 shadow-sm @[640px]/detail-page:p-5">
       <h2 className="mb-4 border-b border-white/10 pb-2 text-xs font-bold uppercase tracking-widest text-zinc-400">
@@ -3022,7 +3042,7 @@ function SocialColumn({ title, empty, relation, data, loadingMore, onLoadMore })
           className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] text-xs font-bold text-zinc-300 transition-colors hover:bg-white/[0.09] disabled:opacity-60"
         >
           {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-          Cargar más
+          {t("Cargar más")}
         </button>
       )}
     </section>
@@ -3030,6 +3050,7 @@ function SocialColumn({ title, empty, relation, data, loadingMore, onLoadMore })
 }
 
 function ProfileSocialSection({ username }) {
+  const { t } = useLanguage();
   const cacheKey = profileSectionCacheKey(username, "social");
   const [relations, setRelations] = useState(() => profileSectionCache.get(cacheKey)?.relations || EMPTY_SOCIAL_RELATIONS);
   const [status, setStatus] = useState(() => profileSectionCache.has(cacheKey) ? "ready" : "loading");
@@ -3114,7 +3135,7 @@ function ProfileSocialSection({ username }) {
   if (status === "error") {
     return (
       <p className="py-16 text-center text-sm text-zinc-500">
-        No se pudo cargar la información social. Inténtalo de nuevo.
+        {t("No se pudo cargar la información social. Inténtalo de nuevo.")}
       </p>
     );
   }
@@ -3122,18 +3143,18 @@ function ProfileSocialSection({ username }) {
   return (
     <div className="grid min-w-0 gap-4 @[1024px]/detail-page:grid-cols-2">
       <SocialColumn
-        title="Seguidores"
+        title={t("Seguidores")}
         relation="followers"
         data={relations.followers}
-        empty="Todavía no tiene seguidores."
+        empty={t("Todavía no tiene seguidores.")}
         loadingMore={loadingMore === "followers"}
         onLoadMore={loadMore}
       />
       <SocialColumn
-        title="Siguiendo"
+        title={t("Siguiendo")}
         relation="following"
         data={relations.following}
-        empty="Todavía no sigue a nadie."
+        empty={t("Todavía no sigue a nadie.")}
         loadingMore={loadingMore === "following"}
         onLoadMore={loadMore}
       />

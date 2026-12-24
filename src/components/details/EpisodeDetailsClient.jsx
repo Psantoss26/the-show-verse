@@ -91,6 +91,8 @@ import {
   traktAddEpisodePlay,
   traktRemoveWatchPlay,
 } from "@/lib/api/traktClient";
+import { contentLocaleQuery, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const episodeScoreboardCache = new Map();
 const episodeScoreboardInflight = new Map();
@@ -319,12 +321,13 @@ export default function EpisodeDetailsClient({
   // (pickEpisodeBackdrop, en el servidor).
   backdropPath = null,
 }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const traktRequestIdRef = useRef(0);
 
-  const showName = show?.name || "Serie";
-  const epName = episode?.name || `Episodio ${episodeNumber}`;
-  const shareText = `Echa un vistazo a ${epName} de ${showName} en The Show Verse`;
+  const showName = show?.name || t("Serie");
+  const epName = episode?.name || t("Episodio {episodeNumber}", { episodeNumber });
+  const shareText = t("Echa un vistazo a {epName} de {showName} en The Show Verse", { epName, showName });
   const traktShowWatchedStorageKey = `showverse:trakt:showWatched:${showId}`;
   const episodeExternalLinks = useMemo(
     () =>
@@ -335,7 +338,7 @@ export default function EpisodeDetailsClient({
         homepage: show?.homepage,
         externalIds: show?.external_ids,
       }),
-    [showId, showName, show?.original_name, show?.homepage, show?.external_ids],
+    [showId, showName, show?.original_name, show?.homepage, show?.external_ids, t],
   );
   const showWikipediaQuery = useMemo(
     () => tvWikipediaQuery({ showId, externalIds: show?.external_ids }),
@@ -488,7 +491,7 @@ export default function EpisodeDetailsClient({
           }),
         )
         .filter((provider) => provider.icon && provider.hasValidLink),
-    [episodeStreamingProviders, plexProvider, showName],
+    [episodeStreamingProviders, plexProvider, showName, t],
   );
   const episodeProduction = useMemo(
     () =>
@@ -520,20 +523,20 @@ export default function EpisodeDetailsClient({
   );
   const episodeDetailCards = useMemo(
     () => [
-      { icon: MonitorPlay, label: "Serie", value: showName },
-      { icon: CalendarIcon, label: "Emisión", value: airDate || "—" },
+      { icon: MonitorPlay, label: t("Serie"), value: showName },
+      { icon: CalendarIcon, label: t("Emisión"), value: airDate || "—" },
       {
         icon: ClockIcon,
-        label: "Duración",
+        label: t("Duración"),
         value: runtime ? `${runtime} min` : "—",
       },
       {
         icon: StarIcon,
-        label: "Episodio",
-        value: `T${seasonNumber} · E${episodeNumber}`,
+        label: t("Episodio"),
+        value: t("T{season} · E{episode}", { season: seasonNumber, episode: episodeNumber }),
       },
     ],
-    [showName, airDate, runtime, seasonNumber, episodeNumber],
+    [showName, airDate, runtime, seasonNumber, episodeNumber, t],
   );
 
   useEffect(() => {
@@ -854,7 +857,7 @@ export default function EpisodeDetailsClient({
     const cancelSchedule = scheduleAfterFirstPaint(async () => {
       try {
         const res = await fetch(
-          `/api/tmdb/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(seasonNumber)}/episode/${encodeURIComponent(episodeNumber)}/credits`,
+          `/api/tmdb/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(seasonNumber)}/episode/${encodeURIComponent(episodeNumber)}/credits${contentLocaleQuery()}`,
           { cache: "force-cache", signal: controller.signal },
         );
         if (!res.ok) return;
@@ -990,8 +993,8 @@ export default function EpisodeDetailsClient({
           {
             label:
               next == null
-                ? "Quitar valoracion de episodio"
-                : "Guardar valoracion de episodio",
+                ? tr("Quitar valoracion de episodio")
+                : tr("Guardar valoracion de episodio"),
             dedupeKey: `trakt:episode-rating:${showId}:${seasonNumber}:${episodeNumber}`,
           },
         );
@@ -1012,7 +1015,7 @@ export default function EpisodeDetailsClient({
         setRatingLoading(false);
       }
     },
-    [showId, seasonNumber, episodeNumber, showName, showPosterPath, router],
+    [showId, seasonNumber, episodeNumber, showName, showPosterPath, router, t],
   );
 
   // Trigger (mismo hueco visual que antes)
@@ -1505,7 +1508,7 @@ export default function EpisodeDetailsClient({
   // nombre; la fila, los estados del usuario del episodio (visto · nota); y en
   // el vídeo, sus visionados y sus datos.
   const shareTitle = `${showName} · ${epName}`;
-  const shareKicker = `Episodio ${episodeNumber} · Temporada ${seasonNumber}`;
+  const shareKicker = t("Episodio {episodeNumber} · Temporada {seasonNumber}", { episodeNumber, seasonNumber });
   // Por contenido: `mobileStillPaths` se rehace en cada render.
   const shareStillsKey = mobileStillPaths.join("|");
   const shareCard = useMemo(() => {
@@ -1593,13 +1596,13 @@ export default function EpisodeDetailsClient({
         year: Number(String(episode?.air_date || "").slice(0, 4)) || null,
         runtime,
         genres: show?.genres || [],
-        peopleLabel: directors.length ? "Dirección" : "Creadores",
+        peopleLabel: directors.length ? t("Dirección") : t("Creadores"),
         people: (directors.length ? directors : creators).filter(Boolean),
         overview: episode?.overview || null,
         facts: {
           series: showName,
           release: airDate,
-          format: `T${seasonNumber} · E${episodeNumber}`,
+          format: t("T{season} · E{episode}", { season: seasonNumber, episode: episodeNumber }),
           duration: runtime ? `${runtime} min` : null,
           network: showNetwork || null,
           production: episodeProduction,
@@ -1624,7 +1627,7 @@ export default function EpisodeDetailsClient({
     showName,
     airDate,
     showNetwork,
-    episodeProduction,
+    episodeProduction, t,
   ]);
 
   // Fila «Episodios»: la misma tarjeta que la temporada (EpisodeCard), con la
@@ -1782,8 +1785,7 @@ export default function EpisodeDetailsClient({
                 transition={{ duration: 0.48, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
                 className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center px-4 pb-1 pt-4 text-center motion-reduce:!transform-none motion-reduce:!opacity-100"
               >
-                <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-                  Episodio {episodeNumber} · Temporada {seasonNumber}
+                <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">{t("Episodio {episodeNumber} · Temporada {seasonNumber}", { episodeNumber, seasonNumber })}
                 </div>
                 <h1
                   ref={mobileTitleRef}
@@ -1795,7 +1797,7 @@ export default function EpisodeDetailsClient({
                   // «Viendo»: el progreso que en escritorio va sobre la imagen.
                   <div className="mt-3 flex w-full max-w-[16rem] items-center gap-2">
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[0_2px_10px_rgba(16,185,129,0.55)]">
-                      <PlayIcon className="h-2.5 w-2.5 fill-current" /> Viendo
+                      <PlayIcon className="h-2.5 w-2.5 fill-current" /> {t("Viendo")}
                     </span>
                     <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/25">
                       <div
@@ -1845,7 +1847,7 @@ export default function EpisodeDetailsClient({
                       <div className="bg-gradient-to-t from-black/90 via-black/55 to-transparent px-3 pb-2.5 pt-9 sm:px-4 sm:pb-3">
                         <div className="mb-1.5 flex items-end justify-between gap-2">
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[0_2px_10px_rgba(16,185,129,0.55)]">
-                            <PlayIcon className="h-2.5 w-2.5 fill-current" /> Viendo
+                            <PlayIcon className="h-2.5 w-2.5 fill-current" /> {t("Viendo")}
                           </span>
                           <span className="text-lg font-black leading-none text-white drop-shadow-[0_2px_4px_rgba(0,0,0,1)] sm:text-xl">
                             {inProgressPct}
@@ -1920,8 +1922,7 @@ export default function EpisodeDetailsClient({
           >
             {/* MÓVIL: el título va al pie de la portada. */}
             <div className="mb-4 px-1 hidden sm:flex flex-col items-center lg:items-start text-center lg:text-left w-full">
-              <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-400">
-                Episodio {episodeNumber} · Temporada {seasonNumber}
+              <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-400">{t("Episodio {episodeNumber} · Temporada {seasonNumber}", { episodeNumber, seasonNumber })}
               </div>
 
               <h1 className="mb-0 text-4xl font-black leading-[1] tracking-tight text-balance text-white drop-shadow-xl md:text-5xl lg:text-6xl">
@@ -2069,10 +2070,10 @@ export default function EpisodeDetailsClient({
             <div className="sv-score-tiles hidden sm:flex sm:shrink-0 sm:flex-col sm:gap-3 xl:flex-row xl:gap-2">
               <ScoreboardTile
                 icon={Link2}
-                label="Enlaces"
+                label={t("Enlaces")}
                 onClick={() => setExternalLinksOpen(true)}
                 aria-haspopup="dialog"
-                aria-label="Abrir enlaces externos"
+                aria-label={t("Abrir enlaces externos")}
               />
               <ActionShareButton
                 variant="tile"
@@ -2098,18 +2099,18 @@ export default function EpisodeDetailsClient({
               <ScoreboardPill
                 iconOnly
                 icon={MonitorPlay}
-                label="Plataformas"
+                label={t("Plataformas")}
                 onClick={() => setPlatformsOpen(true)}
                 aria-haspopup="dialog"
-                aria-label="Abrir plataformas disponibles"
+                aria-label={t("Abrir plataformas disponibles")}
               />
               <ScoreboardPill
                 iconOnly
                 icon={Link2}
-                label="Enlaces"
+                label={t("Enlaces")}
                 onClick={() => setExternalLinksOpen(true)}
                 aria-haspopup="dialog"
-                aria-label="Abrir enlaces externos"
+                aria-label={t("Abrir enlaces externos")}
               />
               <ActionShareButton
                 variant="pill"
@@ -2176,7 +2177,7 @@ export default function EpisodeDetailsClient({
         {nextEpisodes.length > 0 && (
           <AnimatedSection className="sv-phone-scaled-section" delay={0.04}>
             <section className="mb-16 group/section">
-              <SectionTitle title="Episodios" icon={MonitorPlay} />
+              <SectionTitle title={t("Episodios")} icon={MonitorPlay} />
               {/* Los siguientes episodios con la vista de la temporada: uno por
                   fila con EpisodeCard (fotograma, fecha, duración, notas,
                   sinopsis desde `sm` y visto / sin ver). */}
@@ -2220,7 +2221,7 @@ export default function EpisodeDetailsClient({
         {cast.length > 0 && (
           <AnimatedSection className="sv-phone-scaled-section" delay={0.04}>
             <section className="mb-16 group/section">
-              <SectionTitle title="Reparto del episodio" icon={UsersIcon} />
+              <SectionTitle title={t("Reparto del episodio")} icon={UsersIcon} />
               <DetailsArrowCarousel
                 spaceBetween={12}
                 slidesPerView={3}
@@ -2274,7 +2275,7 @@ export default function EpisodeDetailsClient({
         {guestStars.length > 0 && (
           <AnimatedSection className="sv-phone-scaled-section" delay={0.04}>
             <section className="mb-16 group/section">
-              <SectionTitle title="Invitados" icon={UsersIcon} />
+              <SectionTitle title={t("Invitados")} icon={UsersIcon} />
               <DetailsArrowCarousel
                 spaceBetween={12}
                 slidesPerView={3}

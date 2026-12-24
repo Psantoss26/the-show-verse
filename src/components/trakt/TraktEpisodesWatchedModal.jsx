@@ -86,6 +86,9 @@ import {
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import usePixelSnappedTop from "@/hooks/usePixelSnappedTop";
 import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
@@ -114,14 +117,15 @@ function DateTimeField({
   value,
   onChange,
   disabled = false,
-  title = "Fecha y hora",
-  placeholder = "Elegir fecha y hora",
+  title = tr("Fecha y hora"),
+  placeholder = tr("Elegir fecha y hora"),
   accent = "emerald",
   allowClear = false,
   // Compacto en móvil: botón de 36px como el control segmentado de al lado.
   compact = false,
   className = "",
 }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const label = formatPickerValue(value, { withTime: true });
   const ring = accent === "purple" ? "focus-visible:ring-purple-300/50" : "focus-visible:ring-emerald-300/50";
@@ -149,7 +153,7 @@ function DateTimeField({
             type="button"
             onClick={() => onChange("")}
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${PAGE_CONTROL} text-zinc-300 transition ${PAGE_CONTROL_HOVER}`}
-            aria-label="Quitar fecha"
+            aria-label={t("Quitar fecha")}
           >
             <X className="h-4 w-4" />
           </button>
@@ -173,7 +177,7 @@ function DateTimeField({
 const formatDate = (iso) => {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleDateString("es-ES", {
+    return new Date(iso).toLocaleDateString(activeLocale(), {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -189,7 +193,7 @@ const formatShortDate = (iso) => {
   if (!iso) return "—";
   try {
     return new Date(iso)
-      .toLocaleDateString("es-ES", { year: "2-digit", month: "short", day: "numeric" })
+      .toLocaleDateString(activeLocale(), { year: "2-digit", month: "short", day: "numeric" })
       .replace(".", "");
   } catch {
     return iso;
@@ -199,7 +203,7 @@ const formatShortDate = (iso) => {
 const formatDateTime = (iso) => {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleString("es-ES", {
+    return new Date(iso).toLocaleString(activeLocale(), {
       year: "numeric",
       month: "short",
       day: "2-digit",
@@ -213,7 +217,7 @@ const formatDateTime = (iso) => {
 
 const seasonLabelText = (sn, name) => {
   if (name) return name;
-  return sn === 0 ? "Especiales" : `Temporada ${sn}`;
+  return sn === 0 ? tr("Especiales") : tr("Temporada {sn}", { sn });
 };
 
 const getAvailableEpisodeTotal = (season) => {
@@ -295,6 +299,7 @@ function EpisodesWatchedSession({
   onToggleShowWatched, // marcar serie completa (global)
   onRefreshPlays, // () => vuelve a leer plays y rewatches (quita los que quedan vacíos)
 }) {
+  const { t } = useLanguage();
   const serverOnline = useServerOnline();
   const router = useRouter();
   const [activeSeason, setActiveSeason] = useState(null);
@@ -471,7 +476,7 @@ function EpisodesWatchedSession({
         return {
           id,
           startedAt,
-          label: `Rewatch · ${formatDate(startedAt)}`,
+          label: t("Rewatch · {value}", { value: formatDate(startedAt) }),
         };
       })
       .filter(Boolean)
@@ -479,24 +484,24 @@ function EpisodesWatchedSession({
         (a, b) =>
           new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
       );
-  }, [rewatchRuns]);
+  }, [rewatchRuns, t]);
 
   const rewatchItems = useMemo(() => {
     if (normalizedRuns.length > 0) return normalizedRuns;
     return normalizedPlays.map((iso) => ({
       id: iso,
       startedAt: iso,
-      label: `Rewatch · ${formatDate(iso)}`,
+      label: t("Rewatch · {value}", { value: formatDate(iso) }),
     }));
-  }, [normalizedRuns, normalizedPlays]);
+  }, [normalizedRuns, normalizedPlays, t]);
 
   const activeViewLabel = useMemo(() => {
-    if (effectiveViewId === "global") return "Global";
+    if (effectiveViewId === "global") return t("Global");
     return (
       rewatchItems.find((item) => item.id === effectiveViewId)?.label ||
       "Rewatch"
     );
-  }, [effectiveViewId, rewatchItems]);
+  }, [effectiveViewId, rewatchItems, t]);
 
   const currentRewatchStartedAt = useMemo(() => {
     if (effectiveViewId === "global") return null;
@@ -509,7 +514,7 @@ function EpisodesWatchedSession({
 
   const viewMenuItems = useMemo(
     () => [
-      { id: "global", label: "Global", kind: "global" },
+      { id: "global", label: t("Global"), kind: "global" },
       ...rewatchItems.map((item) => ({
         id: item.id,
         label: item.label,
@@ -517,7 +522,7 @@ function EpisodesWatchedSession({
         kind: "rewatch",
       })),
     ],
-    [rewatchItems],
+    [rewatchItems, t],
   );
 
   // El historial enseña todos los visionados y rewatches, sin buscador.
@@ -659,11 +664,11 @@ function EpisodesWatchedSession({
 
       try {
         const res = await fetch(
-          `https://api.themoviedb.org/3/tv/${tmdbId}/season/${sn}?api_key=${TMDB_API_KEY}&language=es-ES`,
+          `https://api.themoviedb.org/3/tv/${tmdbId}/season/${sn}?api_key=${TMDB_API_KEY}&language=${readClientLanguage().tmdb}`,
         );
         const json = await res.json();
         if (!res.ok)
-          throw new Error(json?.status_message || "Error cargando temporada");
+          throw new Error(json?.status_message || tr("Error cargando temporada"));
         setSeasonCache((p) => ({
           ...p,
           [sn]: { loading: false, error: "", episodes: json.episodes || [] },
@@ -675,7 +680,7 @@ function EpisodesWatchedSession({
         }));
       }
     },
-    [tmdbId, seasonCache],
+    [tmdbId, seasonCache, t],
   );
 
   const selectSeason = useCallback(
@@ -912,8 +917,8 @@ function EpisodesWatchedSession({
           {
             label:
               next == null
-                ? "Quitar valoracion de episodio"
-                : "Guardar valoracion de episodio",
+                ? tr("Quitar valoracion de episodio")
+                : tr("Guardar valoracion de episodio"),
             dedupeKey: `trakt:episode-rating:${tmdbId}:${sn}:${en}`,
           },
         );
@@ -939,7 +944,7 @@ function EpisodesWatchedSession({
         setRatingBusyKey((current) => (current === key ? null : current));
       }
     },
-    [tmdbId, title],
+    [tmdbId, title, t],
   );
 
   const goToLogin = useCallback(() => {
@@ -1020,7 +1025,7 @@ function EpisodesWatchedSession({
     return usableSeasons.filter((s) =>
       seasonLabelText(s.season_number, s.name).toLowerCase().includes(q2),
     );
-  }, [usableSeasons, query]);
+  }, [usableSeasons, query, t]);
 
   const onClickToggleShow = async () => {
     setShowError("");
@@ -1039,7 +1044,7 @@ function EpisodesWatchedSession({
       );
       onRefreshPlays?.();
     } catch (e) {
-      setShowError(e?.message || "Error al actualizar la serie");
+      setShowError(e?.message || t("Error al actualizar la serie"));
     }
   };
 
@@ -1068,15 +1073,15 @@ function EpisodesWatchedSession({
     setShowError("");
 
     if (!isConnected) {
-      setAddPlayError("Inicia sesión para añadir visionados.");
+      setAddPlayError(t("Inicia sesión para añadir visionados."));
       return;
     }
     if (addPlayMode === "play" && !hasAddPlayHandler) {
-      setAddPlayError("No se puede añadir el visionado desde aquí.");
+      setAddPlayError(t("No se puede añadir el visionado desde aquí."));
       return;
     }
     if (addPlayMode === "rewatch" && !hasCreateRewatchHandler) {
-      setAddPlayError("No se puede crear el rewatch desde aquí.");
+      setAddPlayError(t("No se puede crear el rewatch desde aquí."));
       return;
     }
 
@@ -1084,7 +1089,7 @@ function EpisodesWatchedSession({
       addPlayMode === "rewatch" ? resolveRewatchStartDate() : resolvePlayDate();
 
     if (addPlayPreset === "other_date" && !watchedAt) {
-      setAddPlayError("Elige una fecha válida.");
+      setAddPlayError(t("Elige una fecha válida."));
       return;
     }
     if (
@@ -1092,7 +1097,7 @@ function EpisodesWatchedSession({
       addPlayPreset === "release_date" &&
       !showReleaseDate
     ) {
-      setAddPlayError("No tengo la fecha de estreno de la serie.");
+      setAddPlayError(t("No tengo la fecha de estreno de la serie."));
       return;
     }
 
@@ -1125,7 +1130,7 @@ function EpisodesWatchedSession({
 
       setAddPlayOpen(false);
     } catch (e) {
-      setAddPlayError(e?.message || "Error al añadir visionado");
+      setAddPlayError(e?.message || t("Error al añadir visionado"));
     } finally {
       setAddPlayBusy(false);
     }
@@ -1135,7 +1140,7 @@ function EpisodesWatchedSession({
     async (runId, startedAt) => {
       setShowError("");
       if (typeof onDeleteRewatchRun !== "function") {
-        setShowError("No se puede borrar este rewatch desde aquí.");
+        setShowError(tr("No se puede borrar este rewatch desde aquí."));
         return;
       }
 
@@ -1161,12 +1166,12 @@ function EpisodesWatchedSession({
           changeView("global");
         }
       } catch (e) {
-        setShowError(e?.message || "No se pudo borrar el rewatch.");
+        setShowError(e?.message || tr("No se pudo borrar el rewatch."));
       } finally {
         setDeleteRunBusyId("");
       }
     },
-    [onDeleteRewatchRun, effectiveViewId, changeView],
+    [onDeleteRewatchRun, effectiveViewId, changeView, t],
   );
 
   // `markedAt`: fecha elegida en el diálogo al marcar en un rewatch (ya
@@ -1193,7 +1198,7 @@ function EpisodesWatchedSession({
         .includes(Number(en));
       if (typeof onToggleEpisodeRewatch !== "function") {
         throw new Error(
-          "Falta pasar onToggleEpisodeRewatch para marcar episodios en rewatch.",
+          t("Falta pasar onToggleEpisodeRewatch para marcar episodios en rewatch."),
         );
       }
 
@@ -1204,7 +1209,7 @@ function EpisodesWatchedSession({
         watchedAt,
       });
     } catch (e) {
-      setShowError(e?.message || "Error al actualizar el episodio");
+      setShowError(e?.message || t("Error al actualizar el episodio"));
     }
   };
 
@@ -1263,7 +1268,7 @@ function EpisodesWatchedSession({
         ? fromLocalDatetimeInput(rewatchMarkOtherValue)
         : new Date().toISOString();
     if (!watchedAt) {
-      setMarkError("Elige una fecha válida para marcar el episodio.");
+      setMarkError(t("Elige una fecha válida para marcar el episodio."));
       return;
     }
     const runStartMs = currentRewatchStartedAt
@@ -1274,7 +1279,7 @@ function EpisodesWatchedSession({
       new Date(watchedAt).getTime() < runStartMs
     ) {
       setMarkError(
-        "La fecha no puede ser anterior al inicio del rewatch activo.",
+        t("La fecha no puede ser anterior al inicio del rewatch activo."),
       );
       return;
     }
@@ -1307,7 +1312,7 @@ function EpisodesWatchedSession({
       } else {
         const ok = pending.id ? await dismissLocalProgress(pending.id) : false;
         if (!ok) {
-          setShowError("No se pudo quitar el episodio de Continuar viendo");
+          setShowError(t("No se pudo quitar el episodio de Continuar viendo"));
         } else {
           setInProgressByKey((prev) => {
             const nextMap = { ...prev };
@@ -1368,11 +1373,11 @@ function EpisodesWatchedSession({
           className={`${PanelClass} sm:max-w-lg sm:h-auto`}
           role="dialog"
           aria-modal="true"
-          aria-label="Marcar película"
+          aria-label={t("Marcar película")}
         >
           <div className="flex items-start justify-between gap-4 bg-white/[0.035] p-5 backdrop-blur-xl">
             <div>
-              <h3 className="text-xl font-black text-white">Marcar película</h3>
+              <h3 className="text-xl font-black text-white">{t("Marcar película")}</h3>
               <p className="mt-0.5 line-clamp-1 text-sm text-white/55">
                 {title}
               </p>
@@ -1381,7 +1386,7 @@ function EpisodesWatchedSession({
               type="button"
               onClick={onClose}
               className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white"
-              aria-label="Cerrar"
+              aria-label={t("Cerrar")}
             >
               <X className="w-5 h-5" />
             </button>
@@ -1391,31 +1396,30 @@ function EpisodesWatchedSession({
             {!isConnected ? (
               <div className="text-center py-8">
                 <p className="text-zinc-300 font-medium mb-4">
-                  Inicia sesión para gestionar tu historial.
+                  {t("Inicia sesión para gestionar tu historial.")}
                 </p>
                 <Link
                   href="/trakt"
                   className={`${ButtonBase} px-6 py-2.5 bg-emerald-600 text-white hover:bg-emerald-500`}
                 >
-                  Ir a Conectar
+                  {t("Ir a Conectar")}
                 </Link>
               </div>
             ) : (
               <>
                 <div>
                   <label className="block text-xs font-bold text-zinc-500 uppercase tracking-wider mb-2">
-                    Fecha y hora (opcional)
+                    {t("Fecha y hora (opcional)")}
                   </label>
                   <DateTimeField
                     value={movieEditValue}
                     onChange={setMovieEditValue}
-                    title="Fecha de visionado"
-                    placeholder="Ahora"
+                    title={t("Fecha de visionado")}
+                    placeholder={t("Ahora")}
                     allowClear
                   />
                   {movieWatchedAt && (
-                    <p className="mt-2 text-xs text-emerald-400">
-                      Visto el: {new Date(movieWatchedAt).toLocaleString()}
+                    <p className="mt-2 text-xs text-emerald-400">{t("Visto el: {n}", { n: new Date(movieWatchedAt).toLocaleString() })}
                     </p>
                   )}
                 </div>
@@ -1426,7 +1430,7 @@ function EpisodesWatchedSession({
                     onClick={onClose}
                     className={`${ButtonBase} flex-1 bg-white/5 py-3 text-white/75 hover:bg-white/10 hover:text-white`}
                   >
-                    Cancelar
+                    {t("Cancelar")}
                   </button>
 
                   {movieWatched ? (
@@ -1441,7 +1445,7 @@ function EpisodesWatchedSession({
                       ) : (
                         <EyeOff className="w-4 h-4" />
                       )}
-                      Quitar de vistos
+                      {t("Quitar de vistos")}
                     </button>
                   ) : (
                     <button data-online-only="true"
@@ -1461,7 +1465,7 @@ function EpisodesWatchedSession({
                       ) : (
                         <Eye className="w-4 h-4" />
                       )}
-                      Marcar como visto
+                      {t("Marcar como visto")}
                     </button>
                   )}
                 </div>
@@ -1491,7 +1495,7 @@ function EpisodesWatchedSession({
         className={PanelClass}
         role="dialog"
         aria-modal="true"
-        aria-label="Episodios vistos"
+        aria-label={t("Episodios vistos")}
       >
         <PanelGlass />
         {/* Header */}
@@ -1507,7 +1511,7 @@ function EpisodesWatchedSession({
             />
             <div className="contents">
               <h2 className="truncate text-lg font-black leading-tight text-white drop-shadow-md sm:text-xl">
-                Episodios vistos
+                {t("Episodios vistos")}
               </h2>
               <p className="truncate text-xs text-white/55 sm:text-sm">{title}</p>
 
@@ -1528,7 +1532,7 @@ function EpisodesWatchedSession({
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={progressPct}
-                    aria-label="Episodios vistos"
+                    aria-label={t("Episodios vistos")}
                   >
                     <div
                       className={`h-full rounded-full bg-gradient-to-r ${isRewatchView ? "from-purple-400 to-purple-300" : "from-emerald-400 to-emerald-300"}`}
@@ -1548,20 +1552,20 @@ function EpisodesWatchedSession({
                     }`}
                     title={
                       isRewatchView
-                        ? `Rewatch · ${formatDate(effectiveViewId)} (vista independiente)`
-                        : "Vista global"
+                        ? t("Rewatch · {value} (vista independiente)", { value: formatDate(effectiveViewId) })
+                        : t("Vista global")
                     }
                   >
                     {isRewatchView ? (
                       <>
                         <Repeat className="h-3 w-3" aria-hidden="true" />
-                        <span className="hidden sm:inline">Rewatch ·</span>
+                        <span className="hidden sm:inline">{t("Rewatch ·")}</span>
                         <span className="tabular-nums">{formatShortDate(effectiveViewId)}</span>
                       </>
                     ) : (
                       <>
                         <Globe className="h-3 w-3" aria-hidden="true" />
-                        Global
+                        {t("Global")}
                       </>
                     )}
                   </span>
@@ -1574,7 +1578,7 @@ function EpisodesWatchedSession({
             type="button"
             onClick={onClose}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 bg-white/5 text-white/70 shadow-none transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
-            aria-label="Cerrar (Esc)"
+            aria-label={t("Cerrar (Esc)")}
           >
             <X className="w-5 h-5" />
           </button>
@@ -1591,8 +1595,8 @@ function EpisodesWatchedSession({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={
                   viewMode === "list"
-                    ? "Buscar episodio..."
-                    : "Buscar temporada..."
+                    ? t("Buscar episodio...")
+                    : t("Buscar temporada...")
                 }
                 className={`h-11 w-full rounded-2xl ${PAGE_CONTROL} py-2.5 pl-10 pr-4 text-sm text-white transition placeholder:text-zinc-400 focus:ring-2 focus:ring-emerald-300/50 focus:outline-none`}
               />
@@ -1600,7 +1604,7 @@ function EpisodesWatchedSession({
             <button
               type="button"
               onClick={() => setMobileFiltersOpen(true)}
-              aria-label="Opciones"
+              aria-label={t("Opciones")}
               aria-haspopup="dialog"
               aria-expanded={mobileFiltersOpen}
               className={`h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl ${PAGE_CONTROL} transition-all ${
@@ -1618,12 +1622,12 @@ function EpisodesWatchedSession({
           <MobileOptionsSheet
             open={mobileFiltersOpen}
             onClose={() => setMobileFiltersOpen(false)}
-            title="Opciones"
+            title={t("Opciones")}
             subtitle={title || null}
             accent="emerald"
             layerClassName="z-[100001]"
           >
-            <SheetOptionGroup label="Vista" icon={isRewatchView ? History : Tv}>
+            <SheetOptionGroup label={t("Vista")} icon={isRewatchView ? History : Tv}>
               {viewMenuItems.map((item) => (
                 <SheetOption
                   key={item.id}
@@ -1638,25 +1642,25 @@ function EpisodesWatchedSession({
               ))}
             </SheetOptionGroup>
 
-            <SheetOptionGroup label="Mostrar como" icon={viewMode === "list" ? List : Table2}>
+            <SheetOptionGroup label={t("Mostrar como")} icon={viewMode === "list" ? List : Table2}>
               <SheetOption active={viewMode === "list"} onClick={() => setViewMode("list")}>
-                Lista
+                {t("Lista")}
               </SheetOption>
               <SheetOption active={viewMode === "table"} onClick={() => setViewMode("table")}>
-                Tabla
+                {t("Tabla")}
               </SheetOption>
             </SheetOptionGroup>
 
-            <SheetOptionGroup label="Episodios" icon={Filter}>
+            <SheetOptionGroup label={t("Episodios")} icon={Filter}>
               <SheetOption active={!onlyUnwatched} onClick={() => setOnlyUnwatched(false)}>
-                Todos
+                {t("Todos")}
               </SheetOption>
               <SheetOption active={onlyUnwatched} onClick={() => setOnlyUnwatched(true)}>
-                No vistos
+                {t("No vistos")}
               </SheetOption>
             </SheetOptionGroup>
 
-            <SheetOptionGroup label="Acciones" layout="stack">
+            <SheetOptionGroup label={t("Acciones")} layout="stack">
               <SheetAction
                 icon={History}
                 disabled={!isConnected || rewatchItems.length === 0}
@@ -1665,11 +1669,9 @@ function EpisodesWatchedSession({
                   setHistoryLimit(60);
                   setHistoryOpen(true);
                 }}
-              >
-                Historial
-                {isConnected && rewatchItems.length > 0
+              >{t("Historial{value}", { value: isConnected && rewatchItems.length > 0
                   ? ` · ${rewatchItems.length}`
-                  : ""}
+                  : "" })}
               </SheetAction>
               <SheetAction
                 icon={Plus}
@@ -1679,7 +1681,7 @@ function EpisodesWatchedSession({
                   openAddPlayDialog("play");
                 }}
               >
-                Añadir / Rewatch
+                {t("Añadir / Rewatch")}
               </SheetAction>
               {/* Marcar / Quitar serie: la hoja sigue abierta para ver el
                   progreso y el resultado. */}
@@ -1691,14 +1693,14 @@ function EpisodesWatchedSession({
                 className={busyShow ? "[&>svg]:animate-spin" : ""}
               >
                 {!isConnected
-                  ? "Conecta Trakt"
+                  ? t("Conecta Trakt")
                   : isRewatchView
-                    ? "Marcar serie (solo en vista Global)"
+                    ? t("Marcar serie (solo en vista Global)")
                     : usableSeasons.length === 0
-                      ? "Sin temporadas disponibles"
+                      ? t("Sin temporadas disponibles")
                       : showCompleted
-                        ? "Quitar serie"
-                        : "Marcar serie"}
+                        ? t("Quitar serie")
+                        : t("Marcar serie")}
               </SheetAction>
             </SheetOptionGroup>
           </MobileOptionsSheet>
@@ -1712,8 +1714,8 @@ function EpisodesWatchedSession({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={
                   viewMode === "list"
-                    ? "Buscar episodio..."
-                    : "Buscar temporada..."
+                    ? t("Buscar episodio...")
+                    : t("Buscar temporada...")
                 }
                 className={`h-11 w-full rounded-2xl ${PAGE_CONTROL} py-2.5 pl-10 pr-4 text-sm text-white transition placeholder:text-zinc-400 focus:ring-2 focus:ring-emerald-300/50 focus:outline-none`}
               />
@@ -1733,7 +1735,7 @@ function EpisodesWatchedSession({
                 type="button"
                 onClick={() => setViewMenuOpen((v) => !v)}
                 disabled={!isConnected || !serverOnline}
-                aria-label="Cambiar vista (Global o Rewatch por visionado)"
+                aria-label={t("Cambiar vista (Global o Rewatch por visionado)")}
                 className={`h-11 w-full inline-flex items-center gap-2 rounded-2xl px-2.5 xl:px-3 text-[11px] xl:text-sm font-semibold transition ${
                   !isConnected
                     ? "opacity-50 cursor-not-allowed bg-black/25 text-white/30"
@@ -1816,7 +1818,7 @@ function EpisodesWatchedSession({
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
-                aria-label="Vista lista"
+                aria-label={t("Vista lista")}
                 className={`h-full w-9 rounded-xl text-xs font-bold inline-flex items-center justify-center transition-all ${
                   viewMode === "list"
                     ? "bg-white/90 text-black shadow-lg"
@@ -1828,7 +1830,7 @@ function EpisodesWatchedSession({
               <button
                 type="button"
                 onClick={() => setViewMode("table")}
-                aria-label="Vista tabla"
+                aria-label={t("Vista tabla")}
                 className={`h-full w-9 rounded-xl text-xs font-bold inline-flex items-center justify-center transition-all ${
                   viewMode === "table"
                     ? "bg-white/90 text-black shadow-lg"
@@ -1848,11 +1850,11 @@ function EpisodesWatchedSession({
                   ? "bg-emerald-500/10 text-emerald-400"
                   : `${PAGE_CONTROL} text-zinc-200 ${PAGE_CONTROL_HOVER}`
               }`}
-              aria-label={onlyUnwatched ? "Mostrar no vistos" : "Mostrar todos"}
+              aria-label={onlyUnwatched ? t("Mostrar no vistos") : t("Mostrar todos")}
             >
               <Filter className="w-4 h-4" />
               <span className="hidden xl:inline">
-                {onlyUnwatched ? "No vistos" : "Todos"}
+                {onlyUnwatched ? t("No vistos") : t("Todos")}
               </span>
             </button>
 
@@ -1870,15 +1872,15 @@ function EpisodesWatchedSession({
               }`}
               aria-label={
                 !isConnected
-                  ? "Conecta Trakt"
-                  : "Añadir un play completo o crear un rewatch vacío"
+                  ? t("Conecta Trakt")
+                  : t("Añadir un play completo o crear un rewatch vacío")
               }
             >
               <Plus className="w-4 h-4" />
               {!isRewatchView && (
                 <>
-                  <span className="hidden xl:inline">Añadir / Rewatch</span>
-                  <span className="xl:hidden">Añadir</span>
+                  <span className="hidden xl:inline">{t("Añadir / Rewatch")}</span>
+                  <span className="xl:hidden">{t("Añadir")}</span>
                 </>
               )}
             </button>
@@ -1898,14 +1900,14 @@ function EpisodesWatchedSession({
               }`}
               aria-label={
                 !isConnected
-                  ? "Conecta Trakt"
+                  ? t("Conecta Trakt")
                   : rewatchItems.length === 0
-                    ? "Sin visionados"
-                    : "Ver todos los visionados"
+                    ? t("Sin visionados")
+                    : t("Ver todos los visionados")
               }
             >
               <History className="w-4 h-4 text-emerald-400" />
-              <span className="hidden xl:inline">Historial</span>
+              <span className="hidden xl:inline">{t("Historial")}</span>
               {isConnected && rewatchItems.length > 0 && (
                 <span className="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-300">
                   {rewatchItems.length}
@@ -1929,11 +1931,11 @@ function EpisodesWatchedSession({
                 ${!canToggleShow ? "opacity-50 cursor-not-allowed" : ""}`}
               aria-label={
                 !isConnected
-                  ? "Conecta Trakt"
+                  ? t("Conecta Trakt")
                   : isRewatchView
-                    ? "En rewatch no se usa marcar serie completa"
+                    ? t("En rewatch no se usa marcar serie completa")
                     : usableSeasons.length === 0
-                      ? "Sin temporadas disponibles"
+                      ? t("Sin temporadas disponibles")
                       : undefined
               }
             >
@@ -1958,13 +1960,13 @@ function EpisodesWatchedSession({
           {!isConnected ? (
             <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
               <p className="text-zinc-400 mb-4">
-                Debes conectar Trakt para gestionar el progreso.
+                {t("Debes conectar Trakt para gestionar el progreso.")}
               </p>
               <Link
                 href="/trakt"
                 className={`${ButtonBase} px-6 py-2.5 bg-emerald-600 text-white hover:bg-emerald-500`}
               >
-                Conectar Trakt
+                {t("Conectar Trakt")}
               </Link>
             </div>
           ) : viewMode === "list" ? (
@@ -2017,7 +2019,7 @@ function EpisodesWatchedSession({
                             {seasonLabelText(sn, s.name)}
                           </div>
                           <div className="mt-1 text-[11px] font-medium tabular-nums text-zinc-400 2xl:text-xs">
-                            {watched} / {total} vistos
+                            {watched} / {total} {t("vistos")}
                           </div>
                         </div>
                         <ChevronRight
@@ -2067,7 +2069,7 @@ function EpisodesWatchedSession({
                             : `${GLASS_CONTROL} text-white/55 hover:bg-white/10 hover:text-white`
                         }`}
                       >
-                        {`T${sn}`}
+                        {t("T{season}", { season: sn })}
                       </button>
                     );
                   })}
@@ -2096,7 +2098,7 @@ function EpisodesWatchedSession({
                 <div className="space-y-3">
                   {filteredEpisodes.length === 0 && !loadingSeason ? (
                     <div className="text-center py-12 text-zinc-500 text-sm">
-                      No hay episodios que coincidan.
+                      {t("No hay episodios que coincidan.")}
                     </div>
                   ) : (
                     filteredEpisodes.map((ep) => {
@@ -2185,7 +2187,7 @@ function EpisodesWatchedSession({
                             <div className="flex justify-between items-start gap-2">
                               <div className="min-w-0">
                                 <h4 className="text-sm font-bold text-white truncate pr-2">
-                                  {en}. {ep.name || `Episodio ${en}`}
+                                  {en}. {ep.name || t("Episodio {en}", { en })}
                                 </h4>
                                 <p className="text-xs text-zinc-500 mt-0.5">
                                   {formatDate(ep.air_date)}
@@ -2214,7 +2216,7 @@ function EpisodesWatchedSession({
                                     disabled={disabled || readOnly}
                                     onClick={onClick}
                                     title={label}
-                                    aria-label={`${label}. Episodio ${en}`}
+                                    aria-label={t("{label}. Episodio {en}", { label, en })}
                                     className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition shrink-0 ${
                                       hasRating
                                         ? "text-yellow-300 bg-yellow-500/10 hover:bg-yellow-500/20"
@@ -2255,14 +2257,14 @@ function EpisodesWatchedSession({
                                 }`}
                                 aria-label={
                                   inProgress
-                                    ? `Viendo (${progressPct}%). Quitar de Continuar viendo`
+                                    ? t("Viendo ({progressPct}%). Quitar de Continuar viendo", { progressPct })
                                     : isRewatchView
                                       ? watched
-                                        ? "Quitar de vistos (este rewatch)"
-                                        : "Marcar como visto (este rewatch)"
+                                        ? t("Quitar de vistos (este rewatch)")
+                                        : t("Marcar como visto (este rewatch)")
                                       : watched
-                                        ? "Quitar de vistos"
-                                        : "Marcar como visto"
+                                        ? t("Quitar de vistos")
+                                        : t("Marcar como visto")
                                 }
                               >
                                 {busy ? (
@@ -2355,17 +2357,15 @@ function EpisodesWatchedSession({
                                   : "bg-emerald-600 text-white"
                                 : `${GLASS_CONTROL} text-white/55 hover:bg-white/10 hover:text-white`
                             } ${busy ? "opacity-50" : ""}`}
-                            aria-label={`Episodio ${en}: ${
-                              progressPct != null
-                                ? `viendo (${progressPct}%). Quitar de Continuar viendo`
+                            aria-label={t("Episodio {en}: {value}", { en, value: progressPct != null
+                                ? t("viendo ({progressPct}%). Quitar de Continuar viendo", { progressPct })
                                 : isRewatchView
                                   ? w
-                                    ? "quitar (rewatch)"
-                                    : "marcar (rewatch)"
+                                    ? t("quitar (rewatch)")
+                                    : t("marcar (rewatch)")
                                   : w
-                                    ? "quitar de vistos"
-                                    : "marcar como visto"
-                            }`}
+                                    ? t("quitar de vistos")
+                                    : t("marcar como visto") })}
                           >
                             {busy ? (
                               <Loader2 className="w-3 h-3 animate-spin" />
@@ -2417,21 +2417,21 @@ function EpisodesWatchedSession({
                 aria-modal="true"
                 aria-label={
                   addPlayMode === "rewatch"
-                    ? "Crear rewatch"
-                    : "Añadir visionado"
+                    ? t("Crear rewatch")
+                    : t("Añadir visionado")
                 }
               >
                 <div className={`flex items-start justify-between gap-4 ${LIQUID_GLASS_MODAL_HEADER} p-5`}>
                   <div>
                     <h3 className="text-lg font-black text-white">
                       {addPlayMode === "rewatch"
-                        ? "Crear rewatch"
-                        : "Añadir visionado"}
+                        ? t("Crear rewatch")
+                        : t("Añadir visionado")}
                     </h3>
                     <p className="text-xs text-zinc-400 mt-1">
                       {addPlayMode === "rewatch"
-                        ? "Crea un rewatch vacío. No marcará la serie completa y después podrás ir episodio a episodio."
-                        : "Añade un visionado completo. Si tiene fecha, también podrás usarlo como vista de rewatch."}
+                        ? t("Crea un rewatch vacío. No marcará la serie completa y después podrás ir episodio a episodio.")
+                        : t("Añade un visionado completo. Si tiene fecha, también podrás usarlo como vista de rewatch.")}
                     </p>
                   </div>
                   <button
@@ -2439,7 +2439,7 @@ function EpisodesWatchedSession({
                     disabled={addPlayBusy}
                     onClick={() => setAddPlayOpen(false)}
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white disabled:opacity-50"
-                    aria-label="Cerrar"
+                    aria-label={t("Cerrar")}
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -2448,7 +2448,7 @@ function EpisodesWatchedSession({
                 <div className="p-5 space-y-4">
                   <div className="space-y-2">
                     <div className="text-[11px] font-black text-zinc-400 uppercase tracking-wider">
-                      Tipo
+                      {t("Tipo")}
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <button
@@ -2464,9 +2464,9 @@ function EpisodesWatchedSession({
                             : "bg-black/30 text-white/70 hover:bg-white/10"
                         }`}
                       >
-                        <div>Visionado completo</div>
+                        <div>{t("Visionado completo")}</div>
                         <div className="text-[11px] font-medium text-zinc-500 mt-1">
-                          Registra la serie como visionado completo.
+                          {t("Registra la serie como visionado completo.")}
                         </div>
                       </button>
 
@@ -2483,10 +2483,9 @@ function EpisodesWatchedSession({
                             : "bg-black/30 text-white/70 hover:bg-white/10"
                         } ${!hasCreateRewatchHandler ? "opacity-50 cursor-not-allowed" : ""}`}
                       >
-                        <div>Rewatch vacío</div>
+                        <div>{t("Rewatch vacío")}</div>
                         <div className="text-[11px] font-medium text-zinc-500 mt-1">
-                          Empieza un rewatch sin completar episodios por
-                          defecto.
+                          {t("Empieza un rewatch sin completar episodios por defecto.")}
                         </div>
                       </button>
                     </div>
@@ -2494,25 +2493,25 @@ function EpisodesWatchedSession({
 
                   <div className="text-[11px] font-black text-zinc-400 uppercase tracking-wider">
                     {addPlayMode === "rewatch"
-                      ? "Inicio del rewatch"
-                      : "Fecha del visionado"}
+                      ? t("Inicio del rewatch")
+                      : t("Fecha del visionado")}
                   </div>
 
                   <div className="flex flex-wrap gap-2">
                     {(addPlayMode === "rewatch"
                       ? [
-                          { id: "just_finished", label: "Hoy" },
-                          { id: "other_date", label: "Otra fecha" },
+                          { id: "just_finished", label: t("Hoy") },
+                          { id: "other_date", label: t("Otra fecha") },
                         ]
                       : [
-                          { id: "just_finished", label: "Recién terminado" },
+                          { id: "just_finished", label: t("Recién terminado") },
                           {
                             id: "release_date",
-                            label: "Fecha de estreno",
+                            label: t("Fecha de estreno"),
                             disabled: !showReleaseDate,
                           },
-                          { id: "unknown", label: "Fecha desconocida" },
-                          { id: "other_date", label: "Otra fecha" },
+                          { id: "unknown", label: t("Fecha desconocida") },
+                          { id: "other_date", label: t("Otra fecha") },
                         ]
                     ).map((opt) => (
                       <button
@@ -2529,7 +2528,7 @@ function EpisodesWatchedSession({
                           ${opt.disabled ? "opacity-40 cursor-not-allowed" : ""}`}
                         aria-label={
                           opt.id === "release_date" && !showReleaseDate
-                            ? "Fecha de estreno no disponible"
+                            ? t("Fecha de estreno no disponible")
                             : undefined
                         }
                       >
@@ -2541,13 +2540,13 @@ function EpisodesWatchedSession({
                   {addPlayPreset === "other_date" && (
                     <div className="mt-2">
                       <label className="block text-[11px] font-bold text-zinc-500 mb-2">
-                        Elige fecha y hora
+                        {t("Elige fecha y hora")}
                       </label>
                       <DateTimeField
                         value={addPlayOtherValue}
                         onChange={setAddPlayOtherValue}
                         disabled={addPlayBusy}
-                        title={addPlayMode === "rewatch" ? "Inicio del rewatch" : "Fecha del visionado"}
+                        title={addPlayMode === "rewatch" ? t("Inicio del rewatch") : t("Fecha del visionado")}
                       />
                     </div>
                   )}
@@ -2565,7 +2564,7 @@ function EpisodesWatchedSession({
                       onClick={() => setAddPlayOpen(false)}
                       className="rounded-full bg-white/5 py-3 text-sm font-black text-white/75 transition hover:bg-white/10 hover:text-white disabled:opacity-50"
                     >
-                      Cancelar
+                      {t("Cancelar")}
                     </button>
 
                     <button
@@ -2584,16 +2583,16 @@ function EpisodesWatchedSession({
                         <Plus className="w-4 h-4" />
                       )}
                       {addPlayMode === "rewatch"
-                        ? "Crear rewatch"
-                        : "Añadir visionado"}
+                        ? t("Crear rewatch")
+                        : t("Añadir visionado")}
                     </button>
                   </div>
 
                   <div className="text-[11px] text-zinc-500 leading-relaxed">
-                    <span className="text-zinc-300 font-semibold">Consejo:</span>{" "}
+                    <span className="text-zinc-300 font-semibold">{t("Consejo:")}</span>{" "}
                     {addPlayMode === "rewatch"
-                      ? "Crea el rewatch con la fecha más antigua que vayas a usar para sus episodios."
-                      : "Si añades una fecha, aparecerá también como “Rewatch · fecha” en el selector de vista."}
+                      ? t("Crea el rewatch con la fecha más antigua que vayas a usar para sus episodios.")
+                      : t("Si añades una fecha, aparecerá también como “Rewatch · fecha” en el selector de vista.")}
                   </div>
                 </div>
               </motion.div>
@@ -2621,22 +2620,20 @@ function EpisodesWatchedSession({
                 className={`relative w-full max-w-2xl overflow-hidden rounded-[2rem] ${LIQUID_GLASS_PANEL}`}
                 role="dialog"
                 aria-modal="true"
-                aria-label="Historial de visionados"
+                aria-label={t("Historial de visionados")}
               >
                 <div className={`p-5 ${LIQUID_GLASS_MODAL_HEADER} flex items-start justify-between gap-4`}>
                   <div>
                     <h3 className="text-lg font-black text-white">
-                      Historial de visionados
+                      {t("Historial de visionados")}
                     </h3>
-                    <p className="text-xs text-zinc-400 mt-1">
-                      Plays registrados para esta serie ({rewatchItems.length}).
-                    </p>
+                    <p className="text-xs text-zinc-400 mt-1">{t("Plays registrados para esta serie ({n}).", { n: rewatchItems.length })}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setHistoryOpen(false)}
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white"
-                    aria-label="Cerrar"
+                    aria-label={t("Cerrar")}
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -2646,7 +2643,7 @@ function EpisodesWatchedSession({
                   <div className="max-h-[55vh] overflow-y-auto space-y-2 pr-1">
                     {visibleHistory.length === 0 ? (
                       <div className="text-center py-10 text-zinc-500 text-sm">
-                        Aún no hay visionados registrados.
+                        {t("Aún no hay visionados registrados.")}
                       </div>
                     ) : (
                       visibleHistory.map((item) => (
@@ -2671,9 +2668,9 @@ function EpisodesWatchedSession({
                                 setHistoryOpen(false);
                               }}
                               className="px-3 py-2 rounded-xl text-xs font-black bg-purple-500/10 text-purple-200 hover:bg-purple-500/15 transition"
-                              aria-label="Abrir esta vista rewatch"
+                              aria-label={t("Abrir esta vista rewatch")}
                             >
-                              Abrir rewatch
+                              {t("Abrir rewatch")}
                             </button>
 
                             {typeof onDeleteRewatchRun === "function" && (
@@ -2684,7 +2681,7 @@ function EpisodesWatchedSession({
                                 }
                                 disabled={deleteRunBusyId === item.id || !serverOnline}
                                 className="px-2.5 py-2 rounded-xl text-xs font-black bg-red-500/10 text-red-300 hover:bg-red-500/15 transition disabled:opacity-60"
-                                aria-label="Borrar rewatch"
+                                aria-label={t("Borrar rewatch")}
                               >
                                 {deleteRunBusyId === item.id ? (
                                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2704,7 +2701,7 @@ function EpisodesWatchedSession({
                         onClick={() => setHistoryLimit((n) => n + 60)}
                         className="w-full mt-2 py-3 rounded-2xl bg-white/5 hover:bg-white/10 text-white font-black text-sm transition"
                       >
-                        Mostrar más (
+                        {t("Mostrar más (")}
                         {filteredHistory.length - visibleHistory.length})
                       </button>
                     )}
@@ -2722,7 +2719,7 @@ function EpisodesWatchedSession({
           kind="play"
           active
           itemTitle={confirmDeleteRun?.startedAt ? formatDate(confirmDeleteRun.startedAt) : ""}
-          subject="este rewatch"
+          subject={t("este rewatch")}
           layerClassName="z-[100000]"
           onConfirm={() => {
             const run = confirmDeleteRun;
@@ -2755,10 +2752,10 @@ function EpisodesWatchedSession({
                 </span>
                 <div className="min-w-0">
                   <h3 id="episode-mark-title" className="text-base font-bold text-white">
-                    ¿Cuándo lo viste?
+                    {t("¿Cuándo lo viste?")}
                   </h3>
                   <p className="mt-1.5 truncate text-sm font-semibold text-white">
-                    T{shownPendingMark.sn} · E{shownPendingMark.en}
+                    {t("T{season} · E{episode}", { season: shownPendingMark.sn, episode: shownPendingMark.en })}
                     {shownPendingMark.name ? ` · ${shownPendingMark.name}` : ""}
                   </p>
                 </div>
@@ -2767,12 +2764,12 @@ function EpisodesWatchedSession({
               {/* Mismo control segmentado que Lista / Tabla de la barra. */}
               <div
                 role="group"
-                aria-label="Fecha del episodio"
+                aria-label={t("Fecha del episodio")}
                 className={`mt-5 flex h-11 gap-1 rounded-2xl ${PAGE_CONTROL} p-1`}
               >
                 {[
-                  { id: "today", label: "Hoy" },
-                  { id: "other_date", label: "Otra fecha" },
+                  { id: "today", label: t("Hoy") },
+                  { id: "other_date", label: t("Otra fecha") },
                 ].map((option) => (
                   <button
                     key={option.id}
@@ -2800,7 +2797,7 @@ function EpisodesWatchedSession({
                     setRewatchMarkOtherValue(next);
                     setMarkError("");
                   }}
-                  title="Fecha del episodio"
+                  title={t("Fecha del episodio")}
                   accent="purple"
                   className="mt-2 w-full"
                 />
@@ -2819,7 +2816,7 @@ function EpisodesWatchedSession({
                   disabled={markBusy}
                   className="h-11 rounded-xl bg-white/5 text-sm font-bold text-zinc-200 transition hover:bg-white/10 hover:text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
                 >
-                  Cancelar
+                  {t("Cancelar")}
                 </button>
                 <button data-online-only="true"
                   type="button"
@@ -2829,7 +2826,7 @@ function EpisodesWatchedSession({
                   className="flex h-11 items-center justify-center gap-2 rounded-xl bg-purple-500/90 text-sm font-bold text-white transition hover:bg-purple-500 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-purple-300"
                 >
                   {markBusy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  Marcar visto
+                  {t("Marcar visto")}
                 </button>
               </div>
             </div>
@@ -2867,20 +2864,20 @@ function EpisodesWatchedSession({
                 <div className="min-w-0">
                   <h3 id="episode-unmark-title" className="text-base font-bold text-white">
                     {shownPending.kind === "progress"
-                      ? "¿Quitar de Continuar viendo?"
-                      : "¿Quitar de vistos?"}
+                      ? t("¿Quitar de Continuar viendo?")
+                      : t("¿Quitar de vistos?")}
                   </h3>
                   <p id="episode-unmark-desc" className="mt-1.5 text-sm leading-relaxed text-zinc-300">
                     <span className="font-semibold text-white">
-                      T{shownPending.sn} · E{shownPending.en}
+                      {t("T{season} · E{episode}", { season: shownPending.sn, episode: shownPending.en })}
                       {shownPending.name ? ` · ${shownPending.name}` : ""}
                     </span>
                     <br />
                     {shownPending.kind === "progress"
-                      ? `Se borrará su progreso (${shownPending.pct}%). No se marcará como visto.`
+                      ? t("Se borrará su progreso ({pct}%). No se marcará como visto.", { pct: shownPending.pct })
                       : isRewatchView
-                        ? "Se desmarcará como visto en este rewatch."
-                        : "Se desmarcará como visto."}
+                        ? t("Se desmarcará como visto en este rewatch.")
+                        : t("Se desmarcará como visto.")}
                   </p>
                 </div>
               </div>
@@ -2892,7 +2889,7 @@ function EpisodesWatchedSession({
                   disabled={unmarkBusy}
                   className="h-11 rounded-xl bg-white/5 text-sm font-bold text-zinc-200 transition hover:bg-white/10 hover:text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/60"
                 >
-                  Cancelar
+                  {t("Cancelar")}
                 </button>
                 <button data-online-only="true"
                   type="button"
@@ -2901,7 +2898,7 @@ function EpisodesWatchedSession({
                   className="flex h-11 items-center justify-center gap-2 rounded-xl bg-red-500/90 text-sm font-bold text-white transition hover:bg-red-500 disabled:opacity-60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
                 >
                   {unmarkBusy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                  Quitar
+                  {t("Quitar")}
                 </button>
               </div>
             </div>

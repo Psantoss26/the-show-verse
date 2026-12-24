@@ -21,6 +21,8 @@ import {
   loadGoogleIdentityScript,
 } from "@/lib/auth/googleSignIn";
 import { LIQUID_GLASS_MODAL_BUTTON } from "@/lib/ui/liquidGlass";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export function GoogleLogo({ className = "h-[18px] w-[18px]" }) {
   return (
@@ -46,6 +48,7 @@ const brandButtonClass =
  * estado «Entrando con Google…» (`busy`) se ven igual.
  */
 export function GoogleBrandButton({ href, onClick, disabled = false, busy = false, children }) {
+  const { t } = useLanguage();
   const content = (
     <>
       {busy ? (
@@ -53,7 +56,7 @@ export function GoogleBrandButton({ href, onClick, disabled = false, busy = fals
       ) : (
         <GoogleLogo />
       )}
-      <span>{busy ? "Entrando con Google…" : children}</span>
+      <span>{busy ? t("Entrando con Google…") : children}</span>
     </>
   );
   if (busy) {
@@ -84,8 +87,9 @@ export default function GoogleSignInButton({
   onError,
   fallbackHref,
   busy = false,
-  label = "Continuar con Google",
+  label = tr("Continuar con Google"),
 }) {
+  useLanguage();
   const clientRef = useRef(null);
   const handlersRef = useRef({ onCredential, onError, fallbackHref });
 

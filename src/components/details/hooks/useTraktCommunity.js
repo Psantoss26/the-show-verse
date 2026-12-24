@@ -220,7 +220,7 @@ export function useTraktCommunity({
       tComments.items,
       traktUsername,
       viewerComments,
-      viewerCommentsKey,
+      viewerCommentsKey, t,
     ],
   );
 

@@ -5,6 +5,8 @@
 // importador de Letterboxd o JSON. En la app de Android la descarga la hace el
 // nativo (`saveFile`), porque el WebView no descarga URLs `blob:`.
 
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { msg } from "@/lib/language/translate";
 import { useId, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Download, ExternalLink, FileDown, Loader2 } from "lucide-react";
@@ -15,35 +17,36 @@ import {
   packageExport,
 } from "@/lib/userExport";
 import { canSaveFileFromApp, isAndroidApp, saveFileFromApp } from "@/lib/android/appBridge";
+import { tr } from "@/lib/language/activeLanguage";
 
 const SECTIONS = [
-  { value: "favorites", label: "Favoritos", one: "favorito", many: "favoritos" },
-  { value: "watchlist", label: "Pendientes", one: "pendiente", many: "pendientes" },
-  { value: "ratings", label: "Puntuaciones", one: "puntuación", many: "puntuaciones" },
+  { value: "favorites", label: msg("Favoritos"), one: msg("favorito"), many: msg("favoritos") },
+  { value: "watchlist", label: msg("Pendientes"), one: msg("pendiente"), many: msg("pendientes") },
+  { value: "ratings", label: msg("Puntuaciones"), one: msg("puntuación"), many: msg("puntuaciones") },
 ];
 
 const FORMATS = [
   {
     value: "csv",
-    label: "CSV",
-    description: "Para Excel o Google Sheets. Un archivo por sección, con películas, series, temporadas y episodios.",
+    get label() { return tr("CSV"); },
+    description: msg("Para Excel o Google Sheets. Un archivo por sección, con películas, series, temporadas y episodios."),
   },
   {
     value: "letterboxd",
     label: "Letterboxd",
-    description: "Listo para su importador. Solo películas: Letterboxd no tiene series.",
+    description: msg("Listo para su importador. Solo películas: Letterboxd no tiene series."),
   },
   {
     value: "json",
-    label: "JSON",
-    description: "Copia completa en un único archivo, para guardar o usar en otras herramientas.",
+    get label() { return tr("JSON"); },
+    description: msg("Copia completa en un único archivo, para guardar o usar en otras herramientas."),
   },
 ];
 
 const LETTERBOXD_IMPORT_URL = "https://letterboxd.com/import/";
 
-function plural(count, one, many) {
-  return `${count.toLocaleString("es-ES")} ${count === 1 ? one : many}`;
+function plural(count, one, many, locale) {
+  return `${count.toLocaleString(locale)} ${count === 1 ? one : many}`;
 }
 
 function blobToBase64(blob) {
@@ -58,10 +61,10 @@ function blobToBase64(blob) {
 async function deliverFile({ name, blob }) {
   if (isAndroidApp()) {
     if (!canSaveFileFromApp()) {
-      throw new Error("Actualiza la app para exportar desde ella, o hazlo desde el navegador.");
+      throw new Error(msg("Actualiza la app para exportar desde ella, o hazlo desde el navegador."));
     }
     const saved = saveFileFromApp({ base64: await blobToBase64(blob), mimeType: blob.type, fileName: name });
-    if (!saved) throw new Error("No se pudo guardar el archivo en el dispositivo.");
+    if (!saved) throw new Error(msg("No se pudo guardar el archivo en el dispositivo."));
     return;
   }
   const url = URL.createObjectURL(blob);
@@ -77,6 +80,7 @@ async function deliverFile({ name, blob }) {
 }
 
 export default function DataExportPanel({ className = "" }) {
+  const { t, locale } = useLanguage();
   const formId = useId();
   const [sections, setSections] = useState(EXPORT_SECTIONS);
   const [format, setFormat] = useState("csv");
@@ -97,7 +101,7 @@ export default function DataExportPanel({ className = "" }) {
     if (running) return;
     setResult(null);
     if (!sections.length) {
-      setError("Elige al menos una sección para exportar.");
+      setError(t("Elige al menos una sección para exportar."));
       return;
     }
     setError("");
@@ -109,15 +113,15 @@ export default function DataExportPanel({ className = "" }) {
       if (!total) {
         throw new Error(
           format === "letterboxd"
-            ? "No hay películas en lo que has elegido: Letterboxd solo admite películas."
-            : "No hay nada que exportar en lo que has elegido.",
+            ? t("No hay películas en lo que has elegido: Letterboxd solo admite películas.")
+            : t("No hay nada que exportar en lo que has elegido."),
         );
       }
       const file = packageExport(files, { format });
       await deliverFile(file);
       setResult({ name: file.name, counts, format });
     } catch (err) {
-      setError(err?.message || "No se pudo exportar.");
+      setError(err?.message || t("No se pudo exportar."));
     } finally {
       setRunning(false);
     }
@@ -136,16 +140,16 @@ export default function DataExportPanel({ className = "" }) {
           </div>
           <div className="min-w-0">
             <h3 id={`${formId}-title`} className="text-base font-extrabold text-white tracking-wide">
-              Exportar tus datos
+              {t("Exportar tus datos")}
             </h3>
             <p className="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
-              Descarga una copia de tus favoritos, pendientes y puntuaciones para guardarla o llevarla a otra app.
+              {t("Descarga una copia de tus favoritos, pendientes y puntuaciones para guardarla o llevarla a otra app.")}
             </p>
           </div>
         </div>
 
         <fieldset disabled={running} className="min-w-0">
-          <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">Qué exportar</legend>
+          <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">{t("Qué exportar")}</legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {SECTIONS.map((section) => (
               <label
@@ -160,14 +164,14 @@ export default function DataExportPanel({ className = "" }) {
                   onChange={(event) => toggleSection(section.value, event.target.checked)}
                   className="h-4 w-4 shrink-0 accent-emerald-400"
                 />
-                {section.label}
+                {t(section.label)}
               </label>
             ))}
           </div>
         </fieldset>
 
         <fieldset disabled={running} className="mt-4 min-w-0">
-          <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">Formato</legend>
+          <legend className="mb-2 text-xs font-bold uppercase tracking-wider text-zinc-500">{t("Formato")}</legend>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {FORMATS.map((option) => (
               <label
@@ -187,8 +191,8 @@ export default function DataExportPanel({ className = "" }) {
                   className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-400"
                 />
                 <span className="min-w-0">
-                  <span className="block text-xs sm:text-sm font-bold text-white">{option.label}</span>
-                  <span className="mt-0.5 block text-[11px] leading-relaxed text-zinc-400">{option.description}</span>
+                  <span className="block text-xs sm:text-sm font-bold text-white">{t(option.label)}</span>
+                  <span className="mt-0.5 block text-[11px] leading-relaxed text-zinc-400">{t(option.description)}</span>
                 </span>
               </label>
             ))}
@@ -197,17 +201,17 @@ export default function DataExportPanel({ className = "" }) {
 
         {format === "letterboxd" && (
           <p className="mt-3 text-[11px] leading-relaxed text-zinc-500">
-            Las puntuaciones se suben en{" "}
+            {t("Las puntuaciones se suben en")}{" "}
             <a
               href={LETTERBOXD_IMPORT_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 font-bold text-zinc-300 underline decoration-white/30 underline-offset-2 hover:text-white"
             >
-              letterboxd.com/import
+              {t("letterboxd.com/import")}
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </a>
-            ; favoritos y pendientes se pueden importar como lista al crear una lista nueva.
+            {t("; favoritos y pendientes se pueden importar como lista al crear una lista nueva.")}
           </p>
         )}
 
@@ -219,7 +223,7 @@ export default function DataExportPanel({ className = "" }) {
               className="mt-4 text-xs text-red-300"
               role="alert"
             >
-              {error}
+              {t(error)}
             </motion.p>
           )}
           {result && (
@@ -230,13 +234,13 @@ export default function DataExportPanel({ className = "" }) {
             >
               <p className="flex items-center gap-1.5 font-bold text-emerald-300">
                 <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 truncate">Exportado {result.name}</span>
+                <span className="min-w-0 truncate">{t("Exportado {name}", { name: result.name })}</span>
               </p>
               <p className="mt-1 pl-5">
                 {SECTIONS.filter((section) => section.value in result.counts)
-                  .map((section) => plural(result.counts[section.value], section.one, section.many))
+                  .map((section) => plural(result.counts[section.value], t(section.one), t(section.many), locale))
                   .join(" · ")}
-                {result.format === "letterboxd" ? " (solo películas)" : ""}
+                {result.format === "letterboxd" ? t(" (solo películas)") : ""}
               </p>
             </motion.div>
           )}
@@ -255,7 +259,7 @@ export default function DataExportPanel({ className = "" }) {
           ) : (
             <Download className="mr-2 h-4 w-4" aria-hidden="true" />
           )}
-          {running ? "Preparando…" : "Descargar exportación"}
+          {running ? t("Preparando…") : t("Descargar exportación")}
         </button>
       </div>
     </form>

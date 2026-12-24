@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // src/lib/api/backendLists.js
 // Reemplazo de src/lib/api/tmdbLists.js para las listas PERSONALES del usuario,
 // respaldadas por nuestro backend (/v1/lists en Postgres) vía los proxies
@@ -11,10 +13,10 @@ export { searchMovies, searchTitles, fetchMovieCatalogList } from './tmdbLists.j
 
 // Fallos de las listas colaborativas que la interfaz enseña tal cual.
 const COLLABORATION_ERRORS = {
-  not_collaborative: 'La lista ya no es colaborativa.',
-  not_follower: 'Solo puedes invitar a alguien que te sigue.',
-  collaborators_limit: 'La lista ya tiene el máximo de 10 colaboradores.',
-  not_item_author: 'Solo puede quitar este título quien lo añadió o el dueño de la lista.',
+  get not_collaborative() { return tr("La lista ya no es colaborativa."); },
+  get not_follower() { return tr("Solo puedes invitar a alguien que te sigue."); },
+  get collaborators_limit() { return tr("La lista ya tiene el máximo de 10 colaboradores."); },
+  get not_item_author() { return tr("Solo puede quitar este título quien lo añadió o el dueño de la lista."); },
 };
 
 async function api(path, init = {}) {
@@ -28,7 +30,7 @@ async function api(path, init = {}) {
   if (!res.ok) {
     // Límite de listas del plan (402 plan_limit): mensaje que lleva a /planes.
     if (json?.code === 'plan_limit') {
-      const error = new Error(`Tu plan permite hasta ${json.limit} listas. Con Pro son ilimitadas.`);
+      const error = new Error(tr("Tu plan permite hasta {limit} listas. Con Pro son ilimitadas.", { limit: json.limit }));
       error.code = 'plan_limit';
       throw error;
     }
@@ -37,7 +39,7 @@ async function api(path, init = {}) {
       error.code = json.code;
       throw error;
     }
-    throw new Error(json?.error || json?.message || 'Error en la operación de listas');
+    throw new Error(json?.error || json?.message || tr("Error en la operación de listas"));
   }
   return json || {};
 }

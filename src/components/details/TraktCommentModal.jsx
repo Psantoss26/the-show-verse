@@ -17,6 +17,7 @@ import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import useModalGuard from "@/hooks/useModalGuard";
 import ListToggleConfirmModal from "@/components/details/ListToggleConfirmModal";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { tr } from "@/lib/language/activeLanguage";
 
 const formatCommentDate = (value, { tmdb }) =>
   new Date(value).toLocaleDateString(tmdb, {
@@ -414,7 +415,7 @@ export default function TraktCommentModal({
         kind="comment"
         active
         itemTitle={title}
-        subject="este comentario"
+        subject={tr("este comentario")}
         onConfirm={handleConfirmDelete}
         onClose={() => setConfirmDeleteId(null)}
       />

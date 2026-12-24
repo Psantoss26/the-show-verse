@@ -1,4 +1,5 @@
 // /src/app/api/trakt/profile/route.js
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
@@ -35,8 +36,9 @@ async function fetchTmdbPoster(tmdbId, type) {
   if (!TMDB_KEY || !tmdbId) return null;
   try {
     const endpoint = type === "movie" ? "movie" : "tv";
+    const language = (await readRequestLanguage()).tmdb;
     const res = await fetch(
-      `${TMDB_API}/${endpoint}/${tmdbId}?api_key=${TMDB_KEY}&language=es-ES`,
+      `${TMDB_API}/${endpoint}/${tmdbId}?api_key=${TMDB_KEY}&language=${language}`,
       { next: { revalidate: 86400 } }
     );
     if (!res.ok) return null;
@@ -59,8 +61,9 @@ async function fetchTmdbPoster(tmdbId, type) {
 async function fetchTmdbEpisode(tmdbId, season, episode) {
   if (!TMDB_KEY || !tmdbId || !season || !episode) return null;
   try {
+    const language = (await readRequestLanguage()).tmdb;
     const res = await fetch(
-      `${TMDB_API}/tv/${tmdbId}/season/${season}/episode/${episode}?api_key=${TMDB_KEY}&language=es-ES&append_to_response=external_ids`,
+      `${TMDB_API}/tv/${tmdbId}/season/${season}/episode/${episode}?api_key=${TMDB_KEY}&language=${language}&append_to_response=external_ids`,
       { next: { revalidate: 86400 } }
     );
     if (!res.ok) return null;

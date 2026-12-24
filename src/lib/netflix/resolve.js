@@ -1,3 +1,5 @@
+import { contentLocale, tr } from "../language/activeLanguage.js";
+
 // src/lib/netflix/resolve.js
 // Resolución de títulos de Netflix (CSV o actividad de visionado) a entidades de TMDb.
 // Compartido por la importación CSV (/api/netflix/import) y la sincronización
@@ -68,7 +70,7 @@ async function tmdbFetch(path, params = {}) {
   if (!TMDB_KEY) throw new Error("TMDB_API_KEY is not configured");
   const url = new URL(`${TMDB_API}${path}`);
   url.searchParams.set("api_key", TMDB_KEY);
-  url.searchParams.set("language", "es-ES");
+  url.searchParams.set("language", contentLocale());
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== "") {
       url.searchParams.set(key, String(value));
@@ -127,7 +129,7 @@ async function resolveEpisode(item) {
   if (!show?.id) return null;
 
   const [seasonEs, seasonEn] = await Promise.all([
-    fetchSeason(show.id, item.season, "es-ES"),
+    fetchSeason(show.id, item.season, contentLocale()),
     fetchSeason(show.id, item.season, "en-US"),
   ]);
   const episodes = [
@@ -166,7 +168,7 @@ export async function resolveNetflixItems(rows, { maxRows = NETFLIX_MAX_ROWS } =
     const watchedAt = parseNetflixDate(row.date || row.fecha);
     const parsed = parseNetflixTitle(title);
     if (!parsed || !watchedAt) {
-      skipped.push({ title, reason: "Formato no reconocido" });
+      skipped.push({ title, reason: tr("Formato no reconocido") });
       continue;
     }
 
@@ -181,7 +183,7 @@ export async function resolveNetflixItems(rows, { maxRows = NETFLIX_MAX_ROWS } =
         : await resolveMovie(item);
 
     if (match) resolved.push(match);
-    else skipped.push({ title: parsed.originalTitle, reason: "No se pudo resolver en TMDb" });
+    else skipped.push({ title: parsed.originalTitle, reason: tr("No se pudo resolver en TMDb") });
   }
 
   return { resolved, skipped, limited: (Array.isArray(rows) ? rows.length : 0) > maxRows };

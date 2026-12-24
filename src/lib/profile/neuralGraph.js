@@ -1,3 +1,5 @@
+import { activeDateFormat, activeLocale, activeNumberFormat, tr, trRows } from "../language/activeLanguage.js";
+
 // Reglas PURAS de la vista neuronal del perfil (sin React ni canvas).
 //
 // El backend manda una carga compacta (backend/src/lib/neuralGraphCore.js):
@@ -95,40 +97,41 @@ export function normalizeGroups(value) {
 
 /** Nombre de cada tipo de hub, para la ficha y la leyenda. */
 export const HUB_KIND_LABEL = {
-  genre: "Género",
+  get genre() { return tr("Género"); },
   saga: "Saga",
-  decade: "Década",
-  year: "Año de visionado",
-  month: "Mes de visionado",
-  list: "Tu lista",
-  community: "Lista de la comunidad",
-  collection: "Colección",
-  budget: "Presupuesto",
-  revenue: "Recaudación",
+  get decade() { return tr("Década"); },
+  get year() { return tr("Año de visionado"); },
+  get month() { return tr("Mes de visionado"); },
+  get list() { return tr("Tu lista"); },
+  get community() { return tr("Lista de la comunidad"); },
+  get collection() { return tr("Colección"); },
+  get budget() { return tr("Presupuesto"); },
+  get revenue() { return tr("Recaudación"); },
   profit: "Beneficio",
-  rating: "Tu nota",
-  imdb: "Nota de IMDb",
+  get rating() { return tr("Tu nota"); },
+  get imdb() { return tr("Nota de IMDb"); },
 };
 
 /** Cómo se llaman los grupos de cada agrupación (singular, plural) en el pie. */
 const GROUP_NOUN = {
-  genre: ["género", "géneros"],
-  saga: ["saga", "sagas"],
-  decade: ["década", "décadas"],
-  watched: ["año", "años"],
-  lists: ["lista", "listas"],
-  money: ["rango", "rangos"],
-  ratings: ["nota", "notas"],
+  get genre() { return [tr("género"), tr("géneros")]; },
+  get saga() { return [tr("saga"), tr("sagas")]; },
+  get decade() { return [tr("década"), tr("décadas")]; },
+  get watched() { return [tr("año"), tr("años")]; },
+  get lists() { return [tr("lista"), tr("listas")]; },
+  get money() { return [tr("rango"), tr("rangos")]; },
+  get ratings() { return [tr("nota"), tr("notas")]; },
 };
 
-const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
+const monthFormat = activeDateFormat({ month: "short" });
+const monthName = (month) => (month >= 1 && month <= 12 ? monthFormat.format(new Date(2000, month - 1, 1)) : "?");
 
 // Rangos en dólares: [desde, etiqueta]. Se elige el último cuyo "desde" no
 // supera la cifra.
 const BUDGET_RANGES = [[0, "< 1 M$"], [1e6, "1-10 M$"], [1e7, "10-50 M$"], [5e7, "50-100 M$"], [1e8, "100-200 M$"], [2e8, "> 200 M$"]];
 const REVENUE_RANGES = [[0, "< 10 M$"], [1e7, "10-100 M$"], [1e8, "100-500 M$"], [5e8, "500 M$-1.000 M$"], [1e9, "> 1.000 M$"]];
 // Beneficio = recaudación - presupuesto; el primer tramo, las pérdidas.
-const PROFIT_RANGES = [[-Infinity, "Con pérdidas"], [0, "0-50 M$"], [5e7, "50-200 M$"], [2e8, "200-500 M$"], [5e8, "500 M$-1.000 M$"], [1e9, "> 1.000 M$"]];
+const PROFIT_RANGES = trRows([[-Infinity, "Con pérdidas"], [0, "0-50 M$"], [5e7, "50-200 M$"], [2e8, "200-500 M$"], [5e8, "500 M$-1.000 M$"], [1e9, "> 1.000 M$"]]);
 const IMDB_RANGES = [[0, "< 5"], [5, "5-6"], [6, "6-7"], [7, "7-8"], [8, "8-9"], [9, "9-10"]];
 
 function rangeIndex(ranges, value) {
@@ -215,7 +218,7 @@ export function buildNeuralGraph(payload, { groups: requested = DEFAULT_GROUPS, 
     years.forEach((year, i) => addHub("year", year, String(year), gradientColor(i, years.length), { order: year }));
     for (const month of months) {
       const year = Math.floor(month / 100);
-      const index = addHub("month", month, `${MONTHS[(month % 100) - 1] || "?"} ${year}`, nodes[hub("year", year)].color, { tier: "sub", order: month });
+      const index = addHub("month", month, `${monthName(month % 100)} ${year}`, nodes[hub("year", year)].color, { tier: "sub", order: month });
       hubLinks.push([hub("year", year), index]);
     }
   }
@@ -240,12 +243,12 @@ export function buildNeuralGraph(payload, { groups: requested = DEFAULT_GROUPS, 
   if (has("money")) {
     BUDGET_RANGES.forEach(([, label], i) => {
       if (rows.some((row) => rangeOf(BUDGET_RANGES, row[12]) === i)) {
-        addHub("budget", i, `Presupuesto ${label}`, gradientColor(i, BUDGET_RANGES.length, { from: 170, to: 95, light: 55 }), { order: i });
+        addHub("budget", i, tr("Presupuesto {label}", { label }), gradientColor(i, BUDGET_RANGES.length, { from: 170, to: 95, light: 55 }), { order: i });
       }
     });
     REVENUE_RANGES.forEach(([, label], i) => {
       if (rows.some((row) => rangeOf(REVENUE_RANGES, row[13]) === i)) {
-        addHub("revenue", i, `Recaudación ${label}`, gradientColor(i, REVENUE_RANGES.length, { from: 50, to: 15, light: 58 }), { order: 100 + i });
+        addHub("revenue", i, tr("Recaudación {label}", { label }), gradientColor(i, REVENUE_RANGES.length, { from: 50, to: 15, light: 58 }), { order: 100 + i });
       }
     });
     // Pérdidas en rojo rosado; las ganancias, de azul a violeta.
@@ -260,7 +263,7 @@ export function buildNeuralGraph(payload, { groups: requested = DEFAULT_GROUPS, 
   if (has("ratings")) {
     for (let score = 10; score >= 1; score -= 1) {
       if (rows.some((row) => userScore(row) === score)) {
-        addHub("rating", score, `Tu nota ${score}`, scoreColor(score), { order: 10 - score });
+        addHub("rating", score, tr("Tu nota {score}", { score }), scoreColor(score), { order: 10 - score });
       }
     }
     for (let i = IMDB_RANGES.length - 1; i >= 0; i -= 1) {
@@ -325,7 +328,7 @@ export function buildNeuralGraph(payload, { groups: requested = DEFAULT_GROUPS, 
     nodes.push({
       kind: "title",
       id: `${mediaType}:${tmdbId}`,
-      label: title || "Sin título",
+      label: title || tr("Sin título"),
       color,
       r,
       degree: 0,
@@ -375,15 +378,15 @@ export function buildNeuralGraph(payload, { groups: requested = DEFAULT_GROUPS, 
   };
 }
 
-const scoreFormat = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const scoreFormat = activeNumberFormat({ minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 // Cifras en dólares con el mismo estilo que los rangos: "850.000 $", "63 M$",
 // "2.900 M$".
 function formatMoney(value) {
-  if (value < 1e6) return `${new Intl.NumberFormat("es-ES", { useGrouping: "always" }).format(Math.round(value))} $`;
+  if (value < 1e6) return `${new Intl.NumberFormat(activeLocale(), { useGrouping: "always" }).format(Math.round(value))} $`;
   const millions = value / 1e6;
   const digits = millions < 10 ? 1 : 0;
-  return `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: digits, useGrouping: "always" }).format(millions)} M$`;
+  return `${new Intl.NumberFormat(activeLocale(), { maximumFractionDigits: digits, useGrouping: "always" }).format(millions)} M$`;
 }
 
 // Orden de los datos en la ficha: la saga delante de los géneros, lo más
@@ -416,7 +419,7 @@ export function titleFacts(graph, index) {
       case "watched": {
         // Sus meses, del más reciente al más antiguo.
         const months = hubLabels(["month"]);
-        return months.length ? `Visto en ${months.join(", ")}` : "Sin visionados";
+        return months.length ? tr("Visto en {value}", { value: months.join(", ") }) : tr("Sin visionados");
       }
       case "lists":
         // En ninguna lista: no se dice nada.
@@ -424,12 +427,12 @@ export function titleFacts(graph, index) {
       case "money":
         // Las series no tienen cifras: sin ellas no se dice nada.
         return line([
-          title.budget ? `Presupuesto ${formatMoney(title.budget)}` : null,
-          title.revenue ? `Recaudación ${formatMoney(title.revenue)}` : null,
+          title.budget ? tr("Presupuesto {value}", { value: formatMoney(title.budget) }) : null,
+          title.revenue ? tr("Recaudación {value}", { value: formatMoney(title.revenue) }) : null,
         ]);
       case "ratings":
         // Tu nota ya sale en ámbar entre los registros.
-        return title.imdb ? `IMDb ${scoreFormat.format(title.imdb)}` : "Sin nota de IMDb";
+        return title.imdb ? `IMDb ${scoreFormat.format(title.imdb)}` : tr("Sin nota de IMDb");
       default:
         return null;
     }
@@ -488,7 +491,7 @@ function decadeOf(year) {
 }
 
 function decadeLabel(decade) {
-  return decade >= 2000 ? `Años ${decade}` : `Años ${String(decade).slice(2)}`;
+  return decade >= 2000 ? tr("Años {decade}", { decade }) : tr("Años {value}", { value: String(decade).slice(2) });
 }
 
 // De azul (antiguo) a coral (actual) pasando por verde y ámbar.

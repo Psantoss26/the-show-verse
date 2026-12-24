@@ -6,6 +6,7 @@
 // calendario, no por milisegundos: el cambio de hora no descoloca ninguno.
 
 import { addDays, format, startOfWeek } from "date-fns";
+import { activeLocale, tr } from "../language/activeLanguage.js";
 
 const DAY_FORMAT = "yyyy-MM-dd";
 // A mano y no con el locale de date-fns: node no resuelve `date-fns/locale` en
@@ -14,6 +15,10 @@ const MONTHS = "ene feb mar abr may jun jul ago sep oct nov dic".split(" ");
 
 const FULL_MONTHS =
   "Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre".split(" ");
+
+const isEnglish = () => activeLocale().startsWith("en");
+const ENGLISH_MONTH = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
+const ENGLISH_RANGE = new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", year: "numeric" });
 
 const isValidDate = (date) =>
   date instanceof Date && Number.isFinite(date.getTime());
@@ -56,7 +61,7 @@ function toEntry(items) {
     const from = Math.min(...numbers);
     const to = Math.max(...numbers);
     const known = lead.season >= 0 && from > 0;
-    if (known) label = `T${lead.season} · E${from === to ? from : `${from}-${to}`}`;
+    if (known) label = tr("T{season} · E{episode}", { season: lead.season, episode: from === to ? from : `${from}-${to}` });
   }
   return { key: lead.key, lead, items, label };
 }
@@ -147,6 +152,7 @@ export function splitDayEntries(entries, expanded) {
 /** «Diciembre 2026». La semana entre dos meses es del que tiene más días en ella. */
 export function formatWeekMonth(start) {
   const middle = addDays(start, 3);
+  if (isEnglish()) return ENGLISH_MONTH.format(middle);
   return `${FULL_MONTHS[middle.getMonth()]} ${middle.getFullYear()}`;
 }
 
@@ -168,6 +174,7 @@ export function groupWeeksByMonth(weeks) {
 
 /** «21 – 27 dic 2026», «30 nov – 6 dic 2026» o «28 dic 2026 – 3 ene 2027». */
 export function formatWeekRange(start, end = addDays(start, 6)) {
+  if (isEnglish()) return ENGLISH_RANGE.formatRange(start, end);
   const parts = [start.getDate()];
   if (start.getMonth() !== end.getMonth()) parts.push(MONTHS[start.getMonth()]);
   // Una sola semana se entiende con el año del final, y así cabe en el móvil.

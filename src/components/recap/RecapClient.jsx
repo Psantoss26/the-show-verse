@@ -17,6 +17,7 @@ import useBodyScrollLock from "@/hooks/useBodyScrollLock";
 import useEntitlements from "@/hooks/useEntitlements";
 import RecapStory from "./RecapStory";
 import { ANTON } from "./recapUi";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const LOADING_LINES = [
   "Contando minutos…",
@@ -68,11 +69,12 @@ function FullScreen({ children, label }) {
 }
 
 function CloseButton({ onClose }) {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
       onClick={onClose}
-      aria-label="Cerrar"
+      aria-label={t("Cerrar")}
       className="absolute right-4 top-[max(16px,env(safe-area-inset-top))] flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
     >
       <X aria-hidden="true" className="h-5 w-5" />
@@ -81,6 +83,7 @@ function CloseButton({ onClose }) {
 }
 
 function Loading({ year, onClose }) {
+  const { t } = useLanguage();
   const reduce = useReducedMotion();
   const [line, setLine] = useState(0);
   useEffect(() => {
@@ -88,7 +91,7 @@ function Loading({ year, onClose }) {
     return () => clearInterval(timer);
   }, []);
   return (
-    <FullScreen label="Preparando tu resumen anual">
+    <FullScreen label={t("Preparando tu resumen anual")}>
       <CloseButton onClose={onClose} />
       <div aria-busy="true">
         <motion.p
@@ -97,7 +100,7 @@ function Loading({ year, onClose }) {
           animate={reduce ? undefined : { scale: [1, 1.05, 1], rotate: [-2, 2, -2] }}
           transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
         >
-          {year || "Tu año"}
+          {year || t("Tu año")}
         </motion.p>
         <p className="relative mt-6 h-7 text-lg font-bold" aria-live="polite">
           {/* Las frases se relevan con un fundido corto en vez de saltar. */}
@@ -110,7 +113,7 @@ function Loading({ year, onClose }) {
               exit={reduce ? { opacity: 0 } : { opacity: 0, transform: "translateY(-8px)" }}
               transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
             >
-              {LOADING_LINES[line]}
+              {t(LOADING_LINES[line])}
             </motion.span>
           </AnimatePresence>
         </p>
@@ -132,6 +135,7 @@ function Message({ title, children, onClose }) {
 }
 
 export default function RecapClient({ year = null }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const { authenticated, hydrated, account, user } = useAuth();
   const { has, ready: entitlementsReady } = useEntitlements();
@@ -188,13 +192,13 @@ export default function RecapClient({ year = null }) {
   function renderView() {
     if (locked) {
       return (
-        <Message title="Tu año es Pro" onClose={close}>
-          <p>El resumen anual forma parte de Pro: tu serie y película del año, tu banda sonora y tu perfil de espectador, listos para compartir.</p>
+        <Message title={t("Tu año es Pro")} onClose={close}>
+          <p>{t("El resumen anual forma parte de Pro: tu serie y película del año, tu banda sonora y tu perfil de espectador, listos para compartir.")}</p>
           <Link
             href="/planes"
             className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-6 py-3 font-bold text-black transition-transform hover:scale-[1.03] focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
           >
-            <Sparkles aria-hidden="true" className="h-5 w-5" /> Ver planes
+            <Sparkles aria-hidden="true" className="h-5 w-5" /> {t("Ver planes")}
           </Link>
         </Message>
       );
@@ -206,13 +210,13 @@ export default function RecapClient({ year = null }) {
 
     if (state.status === "unauthenticated") {
       return (
-        <Message title="Tu año te espera" onClose={close}>
-          <p>Inicia sesión para ver tu resumen anual: lo que viste, tus favoritos y tu perfil de espectador.</p>
+        <Message title={t("Tu año te espera")} onClose={close}>
+          <p>{t("Inicia sesión para ver tu resumen anual: lo que viste, tus favoritos y tu perfil de espectador.")}</p>
           <Link
             href={`/login?next=${encodeURIComponent(year ? `/recap/${year}` : "/recap")}`}
             className="inline-flex items-center gap-2 rounded-full bg-[#c6f432] px-6 py-3 font-bold text-black transition-transform hover:scale-[1.03] focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
           >
-            <LogIn aria-hidden="true" className="h-5 w-5" /> Iniciar sesión
+            <LogIn aria-hidden="true" className="h-5 w-5" /> {t("Iniciar sesión")}
           </Link>
         </Message>
       );
@@ -220,14 +224,14 @@ export default function RecapClient({ year = null }) {
 
     if (state.status === "error") {
       return (
-        <Message title="Algo se ha cortado" onClose={close}>
-          <p>No hemos podido preparar tu resumen. Vuelve a intentarlo en un momento.</p>
+        <Message title={t("Algo se ha cortado")} onClose={close}>
+          <p>{t("No hemos podido preparar tu resumen. Vuelve a intentarlo en un momento.")}</p>
           <button
             type="button"
             onClick={() => setAttempt((value) => value + 1)}
             className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-bold text-black focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
           >
-            <RefreshCw aria-hidden="true" className="h-5 w-5" /> Reintentar
+            <RefreshCw aria-hidden="true" className="h-5 w-5" /> {t("Reintentar")}
           </button>
         </Message>
       );
@@ -236,12 +240,10 @@ export default function RecapClient({ year = null }) {
     if (state.status === "empty") {
       const years = (state.data?.availableYears || []).filter((item) => item.plays >= 5);
       return (
-        <Message title={`${state.data.year} está en blanco`} onClose={close}>
-          <p>
-            Aún no hay nada registrado en {state.data.year}. Marca lo que veas y aquí tendrás tu resumen.
-          </p>
+        <Message title={t("{year} está en blanco", { year: state.data.year })} onClose={close}>
+          <p>{t("Aún no hay nada registrado en {year}. Marca lo que veas y aquí tendrás tu resumen.", { year: state.data.year })}</p>
           {years.length ? (
-            <nav aria-label="Años con resumen" className="flex flex-wrap justify-center gap-2">
+            <nav aria-label={t("Años con resumen")} className="flex flex-wrap justify-center gap-2">
               {years.slice(0, 8).map((item) => (
                 <Link
                   key={item.year}

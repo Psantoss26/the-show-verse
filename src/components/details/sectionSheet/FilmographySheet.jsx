@@ -20,18 +20,21 @@ import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup } from "
 import SectionSheet, { SHEET_CONTROL, SectionSheetEmpty } from "./SectionSheet";
 import { buildFilmography, filmographyRoleLabel } from "@/lib/actor/filmography";
 import { careerRange } from "@/lib/actor/careerRange";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const MEDIA_OPTIONS = [
-  { id: "all", label: "Todo" },
-  { id: "movie", label: "Películas" },
-  { id: "tv", label: "Series" },
+  { id: "all", get label() { return tr("Todo"); } },
+  { id: "movie", get label() { return tr("Películas"); } },
+  { id: "tv", get label() { return tr("Series"); } },
 ];
 
 function plural(count, one, many) {
-  return `${Number(count).toLocaleString("es-ES")} ${count === 1 ? one : many}`;
+  return `${Number(count).toLocaleString(activeLocale())} ${count === 1 ? one : many}`;
 }
 
 function FilmographyRow({ item, department, watched, onNavigate }) {
+  const { t } = useLanguage();
   const isTv = item.media_type === "tv";
   const role = filmographyRoleLabel(item, department);
   const MediaIcon = isTv ? TvIcon : Film;
@@ -63,7 +66,7 @@ function FilmographyRow({ item, department, watched, onNavigate }) {
         <span className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-400">
           <span className="inline-flex items-center gap-1 font-semibold text-zinc-300">
             <MediaIcon className="h-3 w-3 text-emerald-400" aria-hidden="true" />
-            {isTv ? "Serie" : "Película"}
+            {isTv ? t("Serie") : t("Película")}
           </span>
           {item.episodes > 0 ? (
             <>
@@ -81,16 +84,17 @@ function FilmographyRow({ item, department, watched, onNavigate }) {
             ? "bg-emerald-500 text-white shadow-[0_0_10px_rgba(16,185,129,0.45)]"
             : "ring-2 ring-inset ring-white/20"
         }`}
-        title={watched ? "Visto" : "Sin ver"}
+        title={watched ? t("Visto") : t("Sin ver")}
       >
         {watched ? <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true" /> : null}
-        <span className="sr-only">{watched ? "Visto" : "Sin ver"}</span>
+        <span className="sr-only">{watched ? t("Visto") : t("Sin ver")}</span>
       </span>
     </Link>
   );
 }
 
 export default function FilmographySheet({ meta, data, onClose, tab, setTab, query, setQuery }) {
+  const { t } = useLanguage();
   const [media, setMedia] = useState("all");
   const credits = data.filmography;
   // Lo que ha visto el visitante (la sección «Títulos vistos» de la ficha).
@@ -107,7 +111,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
   // Con el nacimiento: lo fechado antes (galas, programas con décadas de
   // emisión) no marca hitos de años en los que la persona no había nacido.
   const birthday = data.birthday || null;
-  const allDepartments = useMemo(() => buildFilmography(credits, { birthday }), [credits, birthday]);
+  const allDepartments = useMemo(() => buildFilmography(credits, { birthday }), [credits, birthday, t]);
   const mediaCounts = useMemo(() => {
     const keys = { movie: new Set(), tv: new Set() };
     allDepartments.forEach((department) =>
@@ -119,7 +123,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
   }, [allDepartments]);
   const departments = useMemo(
     () => buildFilmography(credits, { media, query, birthday }),
-    [credits, media, query, birthday],
+    [credits, media, query, birthday, t],
   );
   const activeKey = allDepartments.some((department) => department.key === tab)
     ? tab
@@ -161,12 +165,12 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
         // Sin pestañas: el rol elegido va en el subtítulo.
         subtitle={[
           showRoles ? current?.label || allDepartments.find((d) => d.key === activeKey)?.label : null,
-          plural(mediaCounts.all, "título", "títulos"),
+          plural(mediaCounts.all, t("título"), t("títulos")),
           span,
         ]
           .filter(Boolean)
           .join(" · ")}
-        search={{ value: query, onChange: setQuery, placeholder: "Buscar título o papel…" }}
+        search={{ value: query, onChange: setQuery, placeholder: t("Buscar título o papel…") }}
         searchAccessory={
           showRoles || showMedia ? (
             <button
@@ -174,8 +178,8 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
               onClick={() => setFiltersOpen(true)}
               aria-haspopup="dialog"
               aria-expanded={filtersOpen}
-              aria-label="Ajustes: rol y tipo de título"
-              title="Rol y tipo de título"
+              aria-label={t("Ajustes: rol y tipo de título")}
+              title={t("Rol y tipo de título")}
               className={`relative flex h-11 w-11 shrink-0 items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${SHEET_CONTROL} ${
                 filtersOpen
                   ? "text-emerald-400 !shadow-[0_0_15px_rgba(16,185,129,0.3)]"
@@ -196,7 +200,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
         {current ? (
           // Cerca del borde izquierdo, con algo de aire: en móvil el relleno
           // del panel (20px hasta el año); en escritorio, 4px menos que él.
-          <ol className="pt-3 sm:-ml-1" aria-label={`Filmografía: ${current.label}`}>
+          <ol className="pt-3 sm:-ml-1" aria-label={t("Filmografía: {label}", { label: current.label })}>
             {takeFromGroups(current.years, shownCount).map((group) => (
               <li
                 key={group.year ?? group.undated}
@@ -212,7 +216,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
                   </span>
                   {group.year == null ? (
                     <span className="sr-only">
-                      {group.undated === "unknown" ? "Fecha de la aparición desconocida" : "Sin fecha"}
+                      {group.undated === "unknown" ? t("Fecha de la aparición desconocida") : t("Sin fecha")}
                     </span>
                   ) : null}
                 </div>
@@ -244,20 +248,20 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
           </ol>
         ) : (
           <SectionSheetEmpty>
-            {query || media !== "all" ? "Ningún título coincide." : "No hay créditos."}
+            {query || media !== "all" ? t("Ningún título coincide.") : t("No hay créditos.")}
           </SectionSheetEmpty>
         )}
       </SectionSheet>
       <MobileOptionsSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        title="Ajustes"
+        title={t("Ajustes")}
         subtitle={meta.title}
         accent="emerald"
         placement="sectionSheet"
       >
         {showRoles ? (
-          <SheetOptionGroup label="Rol" icon={Briefcase}>
+          <SheetOptionGroup label={t("Rol")} icon={Briefcase}>
             {allDepartments.map((department) => (
               <SheetOption
                 key={department.key}
@@ -270,7 +274,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
           </SheetOptionGroup>
         ) : null}
         {showMedia ? (
-          <SheetOptionGroup label="Tipo de título" icon={Layers3}>
+          <SheetOptionGroup label={t("Tipo de título")} icon={Layers3}>
             {MEDIA_OPTIONS.map((option) => (
               <SheetOption
                 key={option.id}
@@ -283,7 +287,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
             ))}
           </SheetOptionGroup>
         ) : null}
-        <SheetOptionGroup label="Acciones" layout="stack">
+        <SheetOptionGroup label={t("Acciones")} layout="stack">
           <SheetAction
             icon={RotateCcw}
             disabled={!filtersChanged}
@@ -293,7 +297,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
               setMedia("all");
             }}
           >
-            Limpiar filtros
+            {t("Limpiar filtros")}
           </SheetAction>
         </SheetOptionGroup>
       </MobileOptionsSheet>

@@ -24,6 +24,7 @@ import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import useModalGuard from "@/hooks/useModalGuard";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { SPANISH } from "@/lib/language/spanish";
+import { tr } from "@/lib/language/activeLanguage";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -145,7 +146,7 @@ export default function CalendarPickerModal({
   value,
   onSelect,
   onClose,
-  title = "Selecciona fecha",
+  title = tr("Selecciona fecha"),
   withTime = false,
 }) {
   const language = useLanguage();

@@ -160,3 +160,118 @@ test("temporadas en sus distintas formas", () => {
   assert.equal(parse("con más de 3 capítulos").rating, null);
   assert.equal(parse("que tengo en pendientes").onlyWatchlist, true);
 });
+
+// ---------------------------------------------------------------------------
+// Inglés: mismos criterios que la petición equivalente en español.
+
+const parseEn = (q) => parseWatchIntent(q, { now: NOW, lang: "en" });
+
+test("inglés: las sugerencias de la página se interpretan", () => {
+  const a = parseEn("Something short, intense and well rated");
+  assert.equal(a.runtime.max, 100);
+  assert.deepEqual(a.moods, ["thrill"]);
+  assert.equal(a.rating.min, 7);
+  const b = parseEn("A light show to unwind");
+  assert.equal(b.mediaType, "tv");
+  assert.deepEqual(b.moods, ["lighthearted"]);
+  assert.deepEqual(parseEn("Well-paced science fiction").genres, ["scifi"]);
+  assert.deepEqual(parseEn("Something like my favorites").similar, { favorites: true, title: null });
+  assert.equal(parseEn("Recommend 3 things to watch now").count, 3);
+  assert.equal(parseEn("Recommend something").hasIntent, false);
+});
+
+test("inglés: géneros, ánimos y negaciones", () => {
+  const a = parseEn("Korean mystery show without romance or horror");
+  assert.equal(a.mediaType, "tv");
+  assert.equal(a.origin.language, "ko");
+  assert.deepEqual(a.genres, ["mystery"]);
+  assert.deepEqual(a.excludeGenres.sort(), ["horror", "romance"]);
+  assert.deepEqual(parseEn("a funny movie that isn't too scary").excludeGenres, ["horror"]);
+  assert.deepEqual(parseEn("I don't want any drama").excludeGenres, ["drama"]);
+  assert.ok(parseEn("movies to watch with my kids").moods.includes("kids"));
+  assert.ok(parseEn("something that makes me think").moods.includes("mindBending"));
+  assert.ok(parseEn("a tearjerker").moods.includes("cry"));
+  assert.deepEqual(parseEn("a movie based on a true story").keywords, ["trueStory"]);
+  assert.ok(parseEn("superhero movies").keywords.includes("superhero"));
+});
+
+test("inglés: duración, nota y temporadas", () => {
+  assert.equal(parseEn("a comedy under 90 minutes").runtime.max, 90);
+  assert.equal(parseEn("less than an hour and a half").runtime.max, 90);
+  assert.equal(parseEn("no longer than two hours").runtime.max, 120);
+  assert.equal(parseEn("movies over 150 min").runtime.min, 150);
+  const around = parseEn("a 2-hour movie").runtime;
+  assert.deepEqual([around.min, around.max], [105, 135]);
+  assert.equal(parseEn("a show with short episodes").runtime.episodes.max, 35);
+  assert.equal(parseEn("a show with short episodes").runtime.max, null);
+  assert.equal(parseEn("rated over 7").rating.min, 7);
+  assert.equal(parseEn("7.5 or higher").rating.min, 7.5);
+  assert.equal(parseEn("over 90 minutes").rating, null);
+  assert.equal(parseEn("a masterpiece").rating.min, 7.8);
+  assert.equal(parseEn("a series with no more than 4 seasons").seasons.max, 4);
+  assert.equal(parseEn("shows with fewer than 3 seasons").seasons.max, 2);
+  assert.equal(parseEn("shows with at least 5 seasons").seasons.min, 5);
+  assert.equal(parseEn("more than 3 seasons").rating, null);
+});
+
+test("inglés: plataformas, cines y época", () => {
+  assert.deepEqual(parseEn("a comedy on Netflix").providers.map((p) => p.key), ["netflix"]);
+  assert.deepEqual(parseEn("something on Max or Prime").providers.map((p) => p.key).sort(), ["max", "prime"]);
+  assert.deepEqual(parseEn("something not on Netflix").providers, []);
+  assert.deepEqual(parseEn("90 minutes max").providers, []);
+  assert.equal(parseEn("what's in theaters").inCinemas, true);
+  assert.equal(parseEn("movies from the 80s").years.from, "1980-01-01");
+  assert.equal(parseEn("2010s thrillers").years.to, "2019-12-31");
+  assert.equal(parseEn("between 2010 and 2015").years.to, "2015-12-31");
+  assert.equal(parseEn("movies since 2020").years.from, "2020-01-01");
+  assert.equal(parseEn("movies before 2000").years.to, "1999-12-31");
+  assert.equal(parseEn("new shows on Disney+").years.recent, true);
+  assert.equal(parseEn("something new to watch").years, null);
+  assert.equal(parseEn("a classic western").years.classic, true);
+});
+
+test("inglés: parecida a un título, sin que su nombre cuente como criterio", () => {
+  const a = parseEn("Something like Modern Family but shorter");
+  assert.equal(a.similar.title, "Modern Family");
+  assert.equal(a.years, null);
+  assert.deepEqual(a.genres, []);
+  assert.equal(a.runtime.max, 100);
+  assert.equal(parseEn('similar to "The Office"').similar.title, "The Office");
+  assert.equal(parseEn("If I liked Breaking Bad, what should I watch?").similar.title, "Breaking Bad");
+  assert.equal(parseEn("Shows like Dark on Netflix").similar.title, "Dark");
+  assert.equal(parseEn("I'd like A comedy").similar, null);
+  assert.equal(parseEn("something like a comedy").similar, null);
+});
+
+test("inglés: pendientes, rever, futuro y número", () => {
+  assert.equal(parseEn("a movie from my watchlist").onlyWatchlist, true);
+  assert.equal(parseEn("something I've already seen to watch again").rewatch, true);
+  assert.equal(parseEn("something I haven't seen").rewatch, false);
+  assert.equal(parseEn("the most anticipated upcoming releases").future, true);
+  assert.equal(parseEn("give me a couple of movies").count, 2);
+  assert.equal(parseEn("suggest three shows").count, 3);
+  assert.equal(parseEn("show me a movie").mediaType, "movie");
+});
+
+test("con la web en inglés, una petición en español se sigue entendiendo", () => {
+  for (const q of [
+    "Una comedia en Netflix de menos de 90 minutos con más de 7",
+    "Algo parecido a mis favoritas",
+    "que no sea de miedo ni drama, algo para reír",
+    "Algo como Dark pero más corto",
+  ]) assert.deepEqual(parseEn(q), parse(q));
+});
+
+test("la descripción en inglés resume los criterios", () => {
+  const en = (q) => describeIntent(parseEn(q), "en");
+  assert.equal(
+    en("A comedy on Netflix under 90 minutes rated over 7"),
+    "comedy movies, 90 min at most, rated 7 or higher, on Netflix",
+  );
+  assert.equal(en("Korean mystery show without romance or horror"), "mystery series, Korean, no horror or romance");
+  assert.equal(en("movies to watch with kids"), "movies, to watch with kids");
+  assert.equal(en("documentaries from the 90s"), "documentaries, from the 90s");
+  assert.equal(en("shows with fewer than 3 seasons"), "series, with fewer than 3 seasons");
+  assert.equal(en("Something like Dark"), "titles, similar to “Dark”");
+  assert.equal(en("something short from my watchlist"), "titles, short, from your watchlist");
+});

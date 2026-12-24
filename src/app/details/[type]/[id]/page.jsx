@@ -10,6 +10,7 @@ import { fetchSeasonPosterSeeds } from "@/lib/details/seasonPosterSeeds.server";
 import { readEmbeddedDetailsSeed } from "@/lib/navigation/embeddedDetails";
 import { LanguageProvider } from "@/lib/language/LanguageProvider";
 import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
+import { tr } from "@/lib/language/activeLanguage";
 export const revalidate = 600;
 
 // Las recomendaciones van aparte (`fetchTitleRecommendations`, en paralelo):
@@ -35,14 +36,14 @@ export async function generateMetadata({ params }) {
   const id = p?.id;
 
   if (!id || (type !== "movie" && type !== "tv")) {
-    return { title: "Detalles" };
+    return { title: tr("Detalles") };
   }
 
   // Título + vista previa al compartir (Open Graph): backdrop con idioma y datos
   // básicos. Ver lib/share/shareMeta.js.
   const { tmdb: language } = await readRequestLanguage();
   const share = await getShareData({ kind: type, id, language }).catch(() => null);
-  return shareMetadata(share, "Detalles");
+  return shareMetadata(share, tr("Detalles"));
 }
 
 export default async function DetailsPage({ params, searchParams, embedded = false }) {

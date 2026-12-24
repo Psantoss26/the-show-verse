@@ -1,12 +1,13 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { PROFILE_SECTION_IDS } from "@/app/u/[username]/profileRoutes";
+import { tr } from "@/lib/language/activeLanguage";
 
 export async function generateMetadata({ params }) {
   const { section } = await params;
   if (!PROFILE_SECTION_IDS.has(section)) return {};
   return {
-    title: `${section} · Perfil`,
-    description: `Sección ${section} de tu perfil en The Show Verse.`,
+    title: tr("{section} · Perfil", { section }),
+    description: tr("Sección {section} de tu perfil en The Show Verse.", { section }),
   };
 }
 

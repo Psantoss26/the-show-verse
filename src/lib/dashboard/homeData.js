@@ -1,0 +1,186 @@
+// Datos de Inicio (SERVIDOR), en el idioma pedido: los comparten la página en
+// español (/) y su versión en inglés (/i18n/en).
+import {
+  fetchTopRatedMovies,
+  fetchTopRatedTV,
+  fetchTrendingMovies,
+  fetchTrendingTV,
+  fetchPopularMovies,
+  fetchPopularTV,
+  discoverMovies,
+  fetchMediaByGenre,
+} from "@/lib/api/tmdb";
+import { balanceSoftLimitedDashboardContent } from "@/lib/dashboard/contentBalance";
+import { fetchAnonymousDashboardRows } from "@/lib/dashboard/engineRows";
+import {
+  buildFeatured,
+  FEATURED_HERO_RESERVE,
+  FEATURED_HERO_SIZE,
+} from "@/lib/dashboard/featured";
+import { fetchFeaturedSources } from "@/lib/dashboard/featuredSources";
+import { fetchNowInCinemas } from "@/lib/streaming/cinemaListings";
+import {
+  combineTopRatedItems,
+  TOP_RATED_MIN_VOTES,
+  TOP_RATED_SIZE,
+} from "@/lib/dashboard/topRated";
+
+/* ======== Curado de listas (mismo criterio que Películas/Series) ======== */
+const sortByVotes = (list = [], mediaType = "movie") =>
+  balanceSoftLimitedDashboardContent(
+    [...list].sort((a, b) => (b.vote_count || 0) - (a.vote_count || 0)),
+    mediaType,
+  );
+
+function curateList(
+  list,
+  { minVotes = 0, minRating = 0, minSize = 20, maxSize = 60, mediaType = "movie" } = {},
+) {
+  if (!Array.isArray(list)) return [];
+
+  const sorted = sortByVotes(list, mediaType);
+
+  const applyFilter = (minV, minR) =>
+    sorted.filter((m) => {
+      const votes = m?.vote_count || 0;
+      const rating = typeof m?.vote_average === "number" ? m.vote_average : 0;
+      return votes >= minV && rating >= minR;
+    });
+
+  let current = applyFilter(minVotes, minRating);
+  if (current.length >= minSize) return current.slice(0, maxSize);
+
+  const steps = [
+    { factorV: 0.7, deltaR: -0.3 },
+    { factorV: 0.5, deltaR: -0.6 },
+    { factorV: 0.3, deltaR: -1.0 },
+    { factorV: 0.1, deltaR: -1.5 },
+  ];
+
+  let mv = minVotes;
+  let mr = minRating;
+
+  for (const step of steps) {
+    mv = Math.max(0, Math.round(mv * step.factorV));
+    mr = Math.max(0, mr + step.deltaR);
+    current = applyFilter(mv, mr);
+    if (current.length >= minSize) return current.slice(0, maxSize);
+  }
+
+  if (sorted.length === 0) return [];
+  const size = Math.min(sorted.length, Math.max(minSize, maxSize));
+  return sorted.slice(0, size);
+}
+
+/* ======== Carga de datos en el SERVIDOR ======== */
+async function getDashboardData(language) {
+  try {
+    const [
+      topRatedMovies,
+      topRatedTV,
+      awarded,
+      dramaTV,
+      trendingMovies,
+      trendingTV,
+      popularMovies,
+      popularTV,
+      featuredSources,
+      nowInCinemas,
+    ] = await Promise.all([
+      fetchTopRatedMovies(TOP_RATED_MIN_VOTES, { language }),
+      fetchTopRatedTV(TOP_RATED_MIN_VOTES, { language }),
+      discoverMovies({
+        language,
+        "vote_average.gte": 7.5,
+        "vote_count.gte": 2000,
+        sort_by: "vote_average.desc",
+        page: 1,
+      }),
+      fetchMediaByGenre({
+        type: "tv",
+        genreId: 18,
+        minVotes: 800,
+        language,
+      }),
+      fetchTrendingMovies({ language }),
+      fetchTrendingTV({ language }),
+      fetchPopularMovies({ language }),
+      fetchPopularTV({ language }),
+      // Fuentes del hero, compartidas con Películas y Series (que las usan
+      // para no repetir los títulos de este hero).
+      fetchFeaturedSources({ language }),
+      // Fila «En cines»: cartelera de España (JustWatch) sin preventas.
+      fetchNowInCinemas({ language }),
+    ]);
+
+    // Respaldo de «Mejor valoradas» si el motor no responde: el mismo ranking
+    // que su fila (los 20 de mejor nota con más de 8000 votos, películas y
+    // series juntas), sin reglas de contenido que lo recorten.
+    // La mejora a backdrop EN se hace client-side en TopRatedHero.
+    const topRatedSSR = combineTopRatedItems(
+      topRatedMovies.filter((m) => (m?.vote_count || 0) >= TOP_RATED_MIN_VOTES),
+      topRatedTV.filter((s) => (s?.vote_count || 0) >= TOP_RATED_MIN_VOTES),
+    ).slice(0, TOP_RATED_SIZE);
+
+    const awardedSSR = curateList(awarded, {
+      minVotes: 1200,
+      minRating: 6.8,
+      minSize: 20,
+      maxSize: 72,
+    });
+
+    return {
+      topRated: topRatedSSR,
+      featured: buildFeatured(featuredSources, {
+        size: FEATURED_HERO_SIZE,
+        reserve: FEATURED_HERO_RESERVE,
+      }),
+      awarded: awardedSSR,
+      dramaTV: curateList(dramaTV, {
+        minVotes: 1000,
+        minRating: 6.5,
+        minSize: 25,
+        maxSize: 84,
+        mediaType: "tv",
+      }),
+      trending: balanceSoftLimitedDashboardContent([...trendingMovies, ...trendingTV], "movie"),
+      popular: balanceSoftLimitedDashboardContent([...popularMovies, ...popularTV], "movie"),
+      nowInCinemas,
+
+      // Trakt se carga en el cliente para que Inicio no bloquee la navegación
+      // validando cookies/tokens ni esperando endpoints externos.
+      traktMoviesAnticipated: null,
+      traktShowsAnticipated: null,
+      traktRecommended: null,
+      traktRecommendedMovies: null,
+      traktRecommendedShows: null,
+      traktTrending: [],
+      traktPopular: [],
+      traktAnticipated: [],
+      traktPlayedWeekly: [],
+      traktPlayedMonthly: [],
+      traktWatchedWeekly: [],
+      traktWatchedMonthly: [],
+      traktCollectedWeekly: [],
+      traktCollectedMonthly: [],
+    };
+  } catch (err) {
+    console.error("Error cargando MainDashboard (SSR):", err);
+    return {
+      traktMoviesAnticipated: null,
+      traktShowsAnticipated: null,
+      traktRecommended: null,
+      traktRecommendedMovies: null,
+      traktRecommendedShows: null,
+    };
+  }
+}
+
+/** `lang`: "es" o "en"; `tmdb`: el mismo idioma en el formato de TMDb. */
+export async function loadHomeData({ lang, tmdb }) {
+  const [initialData, initialEngineRows] = await Promise.all([
+    getDashboardData(tmdb),
+    fetchAnonymousDashboardRows("home", { language: lang }),
+  ]);
+  return { initialData, initialEngineRows };
+}

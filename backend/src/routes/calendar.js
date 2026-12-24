@@ -17,6 +17,7 @@ import {
 } from '../dashboard/pools.js';
 import { loadLibrary, libraryBasisHash } from '../dashboard/library.js';
 import { getUserRecommendations } from '../dashboard/recommendations.js';
+import { wantsEnglish } from '../lib/localizeTitles.js';
 import { parseCalendarRange, parseCalendarRanges } from '../dashboard/calendarRange.js';
 
 const MAX_ITEMS = 30;
@@ -135,12 +136,12 @@ async function loadUserShowSources(userId) {
 // rango es el mismo que pedirlo solo, pero sin repetir las lecturas por rango.
 //  - Anónimo: series de la base popular (pool cacheado).
 //  - Autenticado: las series del usuario, priorizadas por fuente.
-async function buildRangeItems(userId, ranges) {
+async function buildRangeItems(userId, ranges, { language, pool, episodeSource }) {
   let showIds;
   let sourcesFor = () => [];
   let concurrency;
   if (!userId) {
-    const base = await getPool('calendar_episodes_v3', 'tv').catch(() => []);
+    const base = await pool('calendar_episodes_v3', 'tv').catch(() => []);
     showIds = [
       ...new Set(base.map((e) => Number(e?.show?.tmdbId)).filter(Boolean)),
     ].slice(0, 80);
@@ -155,7 +156,7 @@ async function buildRangeItems(userId, ranges) {
     concurrency = 8;
   }
 
-  const shows = await mapLimit(showIds, concurrency, (id) => getShowEpisodeSource(id));
+  const shows = await mapLimit(showIds, concurrency, (id) => episodeSource(id, { language }));
 
   return ranges.map(({ startMs, endMs }) =>
     dedupeByShowNearest(
@@ -172,10 +173,39 @@ async function buildRangeItems(userId, ranges) {
   );
 }
 
-export default async function calendarRoutes(fastify) {
+// Las mismas entradas con la serie y el episodio en inglés. La base popular está
+// en es-ES y es compartida: se traduce sobre copias. Lo que no se pueda leer se
+// queda como estaba.
+async function itemsInEnglish(items, showDetails) {
+  return mapLimit(items, 8, async (item) => {
+    const details = await showDetails(item.show.tmdbId, { language: 'en-US' });
+    if (!details) return item;
+    const episode = details.upcomingEpisodes?.find((e) =>
+      Number(e.season_number) === item.episode.season
+      && Number(e.episode_number) === item.episode.number);
+    return {
+      ...item,
+      show: { ...item.show, title: details.title || item.show.title },
+      episode: { ...item.episode, title: episode?.name || item.episode.title },
+    };
+  });
+}
+
+export default async function calendarRoutes(fastify, options = {}) {
+  const {
+    getPool: pool = getPool,
+    getShowEpisodeSource: episodeSource = getShowEpisodeSource,
+    getCalendarShowDetails: showDetails = getCalendarShowDetails,
+  } = options.sources || {};
+
   // GET /v1/calendar/episodes
   fastify.get('/episodes', async (req, reply) => {
     const userId = req.user?.id || null;
+    const english = wantsEnglish(req);
+    const language = english ? 'en-US' : 'es-ES';
+    const rangeOptions = { language, pool, episodeSource };
+    // Misma URL en los dos idiomas: solo el español anónimo es de caché pública.
+    const cacheControl = userId || english ? 'private, no-store' : 'public, max-age=300';
 
     // Varios rangos (`ranges=AAAA-MM-DD:días,…`): la ventana del Calendario
     // dedicado en una sola petición. Responde `{ ranges: [{ start, days,
@@ -183,8 +213,8 @@ export default async function calendarRoutes(fastify) {
     if (req.query?.ranges != null) {
       const ranges = parseCalendarRanges(req.query.ranges);
       try {
-        const lists = await buildRangeItems(userId, ranges);
-        reply.header('Cache-Control', userId ? 'private, no-store' : 'public, max-age=300');
+        const lists = await buildRangeItems(userId, ranges, rangeOptions);
+        reply.header('Cache-Control', cacheControl);
         return {
           ranges: ranges.map((range, index) => ({
             start: range.startDate,
@@ -210,8 +240,8 @@ export default async function calendarRoutes(fastify) {
           start: req.query.start,
           days: req.query.days,
         });
-        const [items] = await buildRangeItems(userId, [range]);
-        reply.header('Cache-Control', userId ? 'private, no-store' : 'public, max-age=300');
+        const [items] = await buildRangeItems(userId, [range], rangeOptions);
+        reply.header('Cache-Control', cacheControl);
         return { items };
       } catch (err) {
         req.log?.warn?.({ err }, 'calendar episodes range failed');
@@ -220,10 +250,10 @@ export default async function calendarRoutes(fastify) {
     }
 
     try {
-      const base = await getPool('calendar_episodes_v3', 'tv').catch(() => []);
+      const base = await pool('calendar_episodes_v3', 'tv').catch(() => []);
 
       if (!userId) {
-        reply.header('Cache-Control', 'public, max-age=300');
+        reply.header('Cache-Control', cacheControl);
         // La base es un pool compartido/cacheado: se copian las entradas y se
         // normaliza `sources` a [] (el anónimo no tiene fuentes de usuario). Se
         // deduplica por SERIE (una entrada por serie) antes de acotar, para que
@@ -234,7 +264,7 @@ export default async function calendarRoutes(fastify) {
         )
           .sort(byAirDate)
           .slice(0, MAX_ITEMS);
-        return { items };
+        return { items: english ? await itemsInEnglish(items, showDetails) : items };
       }
 
       // Biblioteca del usuario (una sola carga) para fuentes + recomendaciones.
@@ -270,7 +300,7 @@ export default async function calendarRoutes(fastify) {
         .slice(0, MAX_USER_ENRICH);
       const userEntries = (
         await mapLimit(userIds, 8, async (tmdbId) => {
-          const details = await getCalendarShowDetails(tmdbId);
+          const details = await showDetails(tmdbId, { language });
           return buildUpcomingEpisodeEntries(
             details,
             { tmdbId },
@@ -304,7 +334,7 @@ export default async function calendarRoutes(fastify) {
         .slice(0, MAX_RECOMMENDED_ENRICH);
       const recOnlyEntries = (
         await mapLimit(recOnlyIds, 8, async (tmdbId) => {
-          const details = await getCalendarShowDetails(tmdbId);
+          const details = await showDetails(tmdbId, { language });
           return buildUpcomingEpisodeEntries(details, { tmdbId }, ['recommended']);
         })
       ).flat();
@@ -332,7 +362,7 @@ export default async function calendarRoutes(fastify) {
       for (const entry of items) delete entry._prio;
 
       reply.header('Cache-Control', 'private, no-store');
-      return { items };
+      return { items: english ? await itemsInEnglish(items, showDetails) : items };
     } catch (err) {
       req.log?.warn?.({ err }, 'calendar episodes failed');
       return { items: [] };

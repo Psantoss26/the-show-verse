@@ -1,4 +1,5 @@
 // /src/app/api/trakt/history/route.js
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
@@ -88,9 +89,10 @@ async function safeJson(res) {
 async function fetchTmdbLocalized({ type, tmdbId }) {
   if (!TMDB_KEY || !tmdbId) return null;
   const endpoint = type === "movie" ? "movie" : "tv";
+  const language = (await readRequestLanguage()).tmdb;
   const url = `${TMDB_BASE}/${endpoint}/${encodeURIComponent(tmdbId)}?api_key=${encodeURIComponent(
     TMDB_KEY,
-  )}&language=es-ES`;
+  )}&language=${language}`;
 
   const res = await fetch(url, { next: { revalidate: 60 * 60 * 24 } });
   if (!res.ok) return null;
@@ -107,9 +109,10 @@ async function fetchTmdbLocalized({ type, tmdbId }) {
 
 async function fetchTmdbSeasonEpisodes({ tmdbId, season }) {
   if (!TMDB_KEY || !tmdbId || season == null) return null;
+  const language = (await readRequestLanguage()).tmdb;
   const url = `${TMDB_BASE}/tv/${encodeURIComponent(tmdbId)}/season/${encodeURIComponent(
     season,
-  )}?api_key=${encodeURIComponent(TMDB_KEY)}&language=es-ES`;
+  )}?api_key=${encodeURIComponent(TMDB_KEY)}&language=${language}`;
 
   const res = await fetch(url, { next: { revalidate: 60 * 60 * 24 } });
   if (!res.ok) return null;

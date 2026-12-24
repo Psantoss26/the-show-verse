@@ -5,17 +5,18 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { translateGenre } from "@/lib/details/formatters";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { SPANISH } from "@/lib/language/spanish";
+import { tr } from "@/lib/language/activeLanguage";
 
 const STATUS_LABELS = {
-  Released: "Estrenada",
-  Ended: "Finalizada",
-  "Returning Series": "En emisión",
-  Canceled: "Cancelada",
-  "In Production": "En producción",
-  "Post Production": "Postproducción",
-  Planned: "Planificada",
-  Rumored: "Rumoreada",
-  Pilot: "Piloto",
+  get Released() { return tr("Estrenada"); },
+  get Ended() { return tr("Finalizada"); },
+  get "Returning Series"() { return tr("En emisión"); },
+  get Canceled() { return tr("Cancelada"); },
+  get "In Production"() { return tr("En producción"); },
+  get "Post Production"() { return tr("Postproducción"); },
+  get Planned() { return tr("Planificada"); },
+  get Rumored() { return tr("Rumoreada"); },
+  get Pilot() { return tr("Piloto"); },
 };
 
 export function getStatusLabel(status, { t } = SPANISH) {

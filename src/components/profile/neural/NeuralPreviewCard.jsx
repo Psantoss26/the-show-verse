@@ -19,6 +19,7 @@ import {
   useNeuralPayload,
 } from "@/lib/profile/neuralGraphData";
 import { NeuralSkeletonArt } from "./NeuralGraphSkeleton";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TOP_LABELS = 5;
 
@@ -69,9 +70,10 @@ function useSettledLayout(username, payload, graph) {
 }
 
 function PreviewCanvas({ username }) {
+  const { t } = useLanguage();
   const { status, payload } = useNeuralPayload(username);
   const canvasRef = useRef(null);
-  const graph = useMemo(() => (payload ? buildNeuralGraph(payload) : null), [payload]);
+  const graph = useMemo(() => (payload ? buildNeuralGraph(payload) : null), [payload, t]);
   const positions = useSettledLayout(username, payload, graph);
 
   useEffect(() => {
@@ -169,10 +171,10 @@ function PreviewCanvas({ username }) {
   }, [graph, positions]);
 
   if (status === "error" && !graph) {
-    return <p className="flex h-full items-center justify-center text-xs font-semibold text-zinc-500">No se pudo cargar la red.</p>;
+    return <p className="flex h-full items-center justify-center text-xs font-semibold text-zinc-500">{t("No se pudo cargar la red.")}</p>;
   }
   if (graph && !graph.stats.titles) {
-    return <p className="flex h-full items-center justify-center text-xs font-semibold text-zinc-500">Aún no hay títulos que conectar.</p>;
+    return <p className="flex h-full items-center justify-center text-xs font-semibold text-zinc-500">{t("Aún no hay títulos que conectar.")}</p>;
   }
 
   return (
@@ -188,16 +190,18 @@ function PreviewCanvas({ username }) {
  * `onOpen` navega a la pestaña; `onIntent` adelanta su carga.
  */
 function PreviewStats({ username }) {
+  const { t } = useLanguage();
   const { payload } = useNeuralPayload(username);
   if (!payload?.titles?.length) return null;
   return (
     <p className="mt-2 text-center text-[11px] font-semibold text-zinc-500">
-      {payload.titles.length} títulos · {payload.genres?.length || 0} géneros · {payload.sagas?.length || 0} sagas
+      {t("{n} títulos ·", { n: payload.titles.length })}{" "}{payload.genres?.length || 0} {t("géneros ·")} {payload.sagas?.length || 0} {t("sagas")}
     </p>
   );
 }
 
 export default function NeuralPreviewCard({ username, onOpen, onIntent }) {
+  const { t } = useLanguage();
   const ref = useRef(null);
   // Solo se piden los datos cuando el bloque llega a verse (o si ya están).
   const [visible, setVisible] = useState(() => Boolean(getCachedNeuralGraph(username)));
@@ -231,7 +235,7 @@ export default function NeuralPreviewCard({ username, onOpen, onIntent }) {
       onPointerEnter={onIntent}
       onFocus={onIntent}
       onTouchStart={onIntent}
-      aria-label="Abrir la vista neuronal"
+      aria-label={t("Abrir la vista neuronal")}
       className="relative block h-52 w-full overflow-hidden rounded-2xl bg-white/[0.02] bg-[radial-gradient(120%_90%_at_50%_0%,rgba(16,185,129,0.08),transparent_60%),radial-gradient(90%_80%_at_50%_100%,rgba(99,102,241,0.06),transparent_60%)] transition hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
     >
       {visible ? <PreviewCanvas username={username} /> : <NeuralSkeletonArt />}

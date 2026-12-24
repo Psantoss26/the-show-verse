@@ -11,6 +11,7 @@ import {
   readSectionViewPrefs,
   SECTION_VIEW_COOKIE,
 } from "@/lib/dashboard/sectionViewPrefs";
+import { tr } from "@/lib/language/activeLanguage";
 
 // Lo que puede esperar el servidor a la lista antes de responder. Sin
 // loading.jsx, la navegación espera al RSC con la página anterior a la vista;
@@ -22,7 +23,7 @@ const SSR_BUDGET_MS = 2500;
 export async function generateMetadata({ params }) {
   const { section } = await params;
   return {
-    title: SECTION_CONFIG[section]?.title || "Sección",
+    title: SECTION_CONFIG[section]?.title || tr("Sección"),
   };
 }
 

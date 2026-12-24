@@ -12,6 +12,7 @@ import {
   hasBackendCredentials,
   setBackendAuthCookies,
 } from "@/lib/backend/server";
+import { fetchPublicCalendar } from "@/app/api/calendar/publicCalendar";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -55,18 +56,12 @@ export async function GET(request) {
     }
 
     // Anónimo (o fallo del autenticado) → base pública de series populares.
-    const anon = await fetch(`${baseUrl}${path}`, {
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
-    if (anon.ok) {
-      const json = await anon.json().catch(() => null);
-      const payload = pickPayload(json);
-      if (payload) {
-        const res = NextResponse.json(payload);
-        res.headers.set("Cache-Control", "public, max-age=300");
-        return res;
-      }
+    const anon = await fetchPublicCalendar(request, `${baseUrl}${path}`);
+    const payload = anon.ok ? pickPayload(anon.json) : null;
+    if (payload) {
+      const res = NextResponse.json(payload);
+      res.headers.set("Cache-Control", anon.cacheControl);
+      return res;
     }
   } catch {
     // Silencio: devolvemos base vacía y la sección se oculta.

@@ -1,5 +1,6 @@
 // /src/app/api/trakt/show/in-progress/route.js
 // Devuelve las series que el usuario está viendo activamente (en progreso)
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
@@ -32,9 +33,9 @@ const _progressCache = new Map(); // cacheKey -> { ts, data }
 const CACHE_VERSION = "v5";
 const CACHE_TTL_MS = 3 * 60 * 1000; // 3 minutos
 
-function _getCacheKey(token) {
+function _getCacheKey(token, language) {
   return typeof token === "string" && token.length > 0
-    ? `${CACHE_VERSION}:${token.slice(0, 24)}`
+    ? `${CACHE_VERSION}:${language}:${token.slice(0, 24)}`
     : null;
 }
 
@@ -59,8 +60,10 @@ function _writeCache(key, data) {
 }
 
 export function invalidateInProgressCache(token) {
-  const key = _getCacheKey(token);
-  if (key) _progressCache.delete(key);
+  for (const language of ["es-ES", "en-US"]) {
+    const key = _getCacheKey(token, language);
+    if (key) _progressCache.delete(key);
+  }
 }
 
 async function safeJson(res) {
@@ -73,7 +76,8 @@ async function safeJson(res) {
 
 async function fetchTmdbShow(tmdbId) {
   if (!TMDB_KEY || !tmdbId) return null;
-  const url = `${TMDB_BASE}/tv/${encodeURIComponent(tmdbId)}?api_key=${encodeURIComponent(TMDB_KEY)}&language=es-ES`;
+  const language = (await readRequestLanguage()).tmdb;
+  const url = `${TMDB_BASE}/tv/${encodeURIComponent(tmdbId)}?api_key=${encodeURIComponent(TMDB_KEY)}&language=${language}`;
   const res = await fetch(url, { next: { revalidate: 60 * 60 * 24 } });
   if (!res.ok) return null;
   const j = await safeJson(res);
@@ -415,7 +419,7 @@ export async function GET(request) {
     }
 
     // Devolver desde caché si los datos aún son frescos (≤3 min)
-    const cacheKey = _getCacheKey(token);
+    const cacheKey = _getCacheKey(token, (await readRequestLanguage()).tmdb);
     const cachedData = _readCache(cacheKey);
     if (cachedData) {
       const res = NextResponse.json(cachedData);

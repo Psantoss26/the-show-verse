@@ -18,3 +18,11 @@ test("rellena las variables en los dos idiomas", () => {
   assert.equal(createTranslator({ "{n} de {total}": "{n} of {total}" })("{n} de {total}", { n: 1, total: 3 }), "1 of 3");
   assert.equal(createTranslator()("Hola {nombre}", {}), "Hola {nombre}");
 });
+
+test("lo que no está en el diccionario lo resuelve el traductor de fuera", () => {
+  const outer = createTranslator({ Listas: "Lists", Ver: "See" });
+  const t = createTranslator({ Ver: "Watch" }, outer);
+  assert.equal(t("Ver"), "Watch");
+  assert.equal(t("Listas"), "Lists");
+  assert.equal(t("{n} días", { n: 3 }), "3 días");
+});

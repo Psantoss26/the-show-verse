@@ -1,20 +1,22 @@
+import { tr } from "../language/activeLanguage.js";
+
 // La barra inferior admite hasta seis accesos para conservar sus objetivos táctiles.
 // Solo persistimos claves conocidas: así una preferencia antigua o manipulada no
 // puede convertir la navegación en enlaces arbitrarios.
 export const MOBILE_BOTTOM_NAV_ITEMS = [
-  { key: "home", href: "/", labelKey: "nav_home", fallbackLabel: "Inicio", tone: "gold" },
-  { key: "movies", href: "/movies", labelKey: "nav_movies", fallbackLabel: "Películas", tone: "blue" },
-  { key: "series", href: "/series", labelKey: "nav_series", fallbackLabel: "Series", tone: "purple" },
-  { key: "discover", href: "/discover", labelKey: "nav_discover", fallbackLabel: "Descubrir", tone: "indigo" },
-  { key: "library", href: "/biblioteca", labelKey: "nav_library", fallbackLabel: "Biblioteca", tone: "gold" },
-  { key: "social", href: "/social", labelKey: "nav_social", fallbackLabel: "Social", tone: "pink" },
-  { key: "lists", href: "/lists", labelKey: "nav_lists", fallbackLabel: "Listas", tone: "purple" },
-  { key: "in-progress", href: "/in-progress", labelKey: "nav_in_progress", fallbackLabel: "En Progreso", tone: "green" },
-  { key: "history", href: "/history", labelKey: "nav_history", fallbackLabel: "Historial", tone: "green" },
-  { key: "favorites", href: "/favorites", labelKey: "nav_favorites", fallbackLabel: "Favoritas", tone: "red" },
-  { key: "watchlist", href: "/watchlist", labelKey: "nav_watchlist", fallbackLabel: "Pendientes", tone: "blue" },
-  { key: "calendar", href: "/calendar", labelKey: "nav_calendar", fallbackLabel: "Calendario", tone: "gold" },
-  { key: "recap", href: "/recap", labelKey: "nav_recap", fallbackLabel: "Recap", tone: "lime" },
+  { key: "home", href: "/", labelKey: "nav_home", get fallbackLabel() { return tr("Inicio"); }, tone: "gold" },
+  { key: "movies", href: "/movies", labelKey: "nav_movies", get fallbackLabel() { return tr("Películas"); }, tone: "blue" },
+  { key: "series", href: "/series", labelKey: "nav_series", get fallbackLabel() { return tr("Series"); }, tone: "purple" },
+  { key: "discover", href: "/discover", labelKey: "nav_discover", get fallbackLabel() { return tr("Descubrir"); }, tone: "indigo" },
+  { key: "library", href: "/biblioteca", labelKey: "nav_library", get fallbackLabel() { return tr("Biblioteca"); }, tone: "gold" },
+  { key: "social", href: "/social", labelKey: "nav_social", get fallbackLabel() { return tr("Social"); }, tone: "pink" },
+  { key: "lists", href: "/lists", labelKey: "nav_lists", get fallbackLabel() { return tr("Listas"); }, tone: "purple" },
+  { key: "in-progress", href: "/in-progress", labelKey: "nav_in_progress", get fallbackLabel() { return tr("En Progreso"); }, tone: "green" },
+  { key: "history", href: "/history", labelKey: "nav_history", get fallbackLabel() { return tr("Historial"); }, tone: "green" },
+  { key: "favorites", href: "/favorites", labelKey: "nav_favorites", get fallbackLabel() { return tr("Favoritas"); }, tone: "red" },
+  { key: "watchlist", href: "/watchlist", labelKey: "nav_watchlist", get fallbackLabel() { return tr("Pendientes"); }, tone: "blue" },
+  { key: "calendar", href: "/calendar", labelKey: "nav_calendar", get fallbackLabel() { return tr("Calendario"); }, tone: "gold" },
+  { key: "recap", href: "/recap", labelKey: "nav_recap", get fallbackLabel() { return tr("Recap"); }, tone: "lime" },
 ];
 
 export const DEFAULT_MOBILE_BOTTOM_NAV = ["social", "lists", "in-progress", "history", "favorites", "watchlist"];

@@ -13,7 +13,6 @@ const BASE_URL = "https://api.themoviedb.org/3";
 function buildUrl(path, params = {}) {
   const url = new URL(`${BASE_URL}${path}`);
   url.searchParams.set("api_key", API_KEY || "");
-  url.searchParams.set("language", "es-ES");
   Object.entries(params).forEach(([k, v]) => {
     if (v !== undefined && v !== null) url.searchParams.set(k, v);
   });
@@ -28,14 +27,14 @@ async function fetchJson(url, init) {
   return json;
 }
 
-async function tmdbDiscoverSeed({ type = "movie", pages = 3 }) {
+async function tmdbDiscoverSeed({ type = "movie", pages = 3, language }) {
   const seeds = [
-    buildUrl(`/discover/${type}`, { sort_by: "popularity.desc", page: 1 }),
-    buildUrl(`/${type}/top_rated`, { page: 1 }),
+    buildUrl(`/discover/${type}`, { language, sort_by: "popularity.desc", page: 1 }),
+    buildUrl(`/${type}/top_rated`, { language, page: 1 }),
   ];
   for (let p = 2; p <= pages; p++) {
     seeds.push(
-      buildUrl(`/discover/${type}`, { sort_by: "popularity.desc", page: p }),
+      buildUrl(`/discover/${type}`, { language, sort_by: "popularity.desc", page: p }),
     );
   }
 
@@ -55,7 +54,7 @@ async function tmdbDiscoverSeed({ type = "movie", pages = 3 }) {
 
 async function tmdbImdbId(type, id) {
   const data = await fetchJson(
-    buildUrl(`/${type}/${id}/external_ids`, { language: undefined }),
+    buildUrl(`/${type}/${id}/external_ids`),
     {
       next: { revalidate: 60 * 60 * 24 },
     },
@@ -67,6 +66,8 @@ export async function GET(req) {
   try {
     const { searchParams } = new URL(req.url);
     const type = searchParams.get("type") === "tv" ? "tv" : "movie";
+    // El idioma va en la dirección: la respuesta es pública y se guarda por URL.
+    const language = searchParams.get("language") === "en-US" ? "en-US" : "es-ES";
     const pages = Math.min(
       Math.max(parseInt(searchParams.get("pages") || "3", 10), 1),
       5,
@@ -88,7 +89,7 @@ export async function GET(req) {
     }
 
     // 1) Semillas desde TMDb
-    const candidates = await tmdbDiscoverSeed({ type, pages });
+    const candidates = await tmdbDiscoverSeed({ type, pages, language });
 
     // 2) Pre-filtrar por vote_count de TMDb antes de resolver IMDb.
     // Reduce llamadas externas: items con pocos votos en TMDb raramente superan minVotes en IMDb.

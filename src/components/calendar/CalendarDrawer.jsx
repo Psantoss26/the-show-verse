@@ -21,6 +21,7 @@ import { useIsMobile } from "@/lib/hooks/useMediaQuery";
 import { DETAIL_PANEL_OPEN_EVENT } from "@/lib/ui/detailPanelEvent";
 import { LIQUID_GLASS_MODAL_HEADER, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { SHEET_ENTER, SHEET_EXIT, SHEET_PANEL_FRAMES } from "@/lib/ui/sectionSheetMotion";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const ACCENTS = {
   emerald: { icon: "bg-emerald-500/15 text-emerald-300", focus: "focus-visible:outline-emerald-300" },
@@ -49,6 +50,7 @@ function usePanelFocus(open, panelRef) {
 }
 
 function PanelContent({ titleId, tone, onClose, children }) {
+  const { t } = useLanguage();
   return (
     <>
       <header
@@ -58,12 +60,12 @@ function PanelContent({ titleId, tone, onClose, children }) {
           <CalendarDays className="h-5 w-5" aria-hidden="true" />
         </span>
         <h2 id={titleId} className="min-w-0 flex-1 truncate text-xl font-black leading-tight text-white">
-          Calendario
+          {t("Calendario")}
         </h2>
         <button
           type="button"
           onClick={onClose}
-          aria-label="Cerrar calendario"
+          aria-label={t("Cerrar calendario")}
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${tone.focus}`}
         >
           <X className="h-5 w-5" aria-hidden="true" />

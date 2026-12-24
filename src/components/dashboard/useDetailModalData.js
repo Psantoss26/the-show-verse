@@ -34,6 +34,8 @@ import {
   normalizeCastFromTmdb,
 } from "@/lib/details/cast";
 import { formatDateEs } from "@/lib/details/formatters";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { seasonsEpisodesLabel } from "@/lib/dashboard/seasonsEpisodesLabel";
 import { fetchStreamingAvailability } from "@/lib/streaming/streamingClient";
 import { traktGetSentiments, traktGetScoreboard } from "@/lib/api/traktClient";
 import {
@@ -60,6 +62,7 @@ import {
   withoutArtworkVotes,
 } from "@/lib/artworkApi";
 import { dedupeStreamingProviders } from "@/lib/streaming/providers";
+import { tr } from "@/lib/language/activeLanguage";
 
 // TAMAÑO DEL BACKDROP DEL HERO. `original` es el archivo tal cual lo subió TMDb.
 // El w1280 se veía reescalado en pantallas de alta densidad, y este hero ocupa
@@ -70,15 +73,15 @@ const HERO_BACKDROP_SIZE = "original";
 // Mapa estado (TMDb) -> etiqueta ES, espejo de `getStatusLabel` en DetailsClient.
 function statusLabelEs(status) {
   const map = {
-    Released: "Estrenada",
-    Ended: "Finalizada",
-    "Returning Series": "En emisión",
-    Canceled: "Cancelada",
-    "In Production": "En producción",
-    "Post Production": "Postproducción",
-    Planned: "Planificada",
-    Rumored: "Rumoreada",
-    Pilot: "Piloto",
+    Released: tr("Estrenada"),
+    Ended: tr("Finalizada"),
+    "Returning Series": tr("En emisión"),
+    Canceled: tr("Cancelada"),
+    "In Production": tr("En producción"),
+    "Post Production": tr("Postproducción"),
+    Planned: tr("Planificada"),
+    Rumored: tr("Rumoreada"),
+    Pilot: tr("Piloto"),
   };
   return map[status] || status || null;
 }
@@ -418,6 +421,8 @@ export function prewarmModalHeroPoster(item) {
 // `phoneView`: la ficha se muestra en la vista de TELÉFONO del drawer, que
 // pinta la portada y no el backdrop (ver la carga del backdrop del hero).
 export function useDetailModalData(item, { phoneView = false } = {}) {
+  const language = useLanguage();
+  const { t, tmdb } = language;
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState(EMPTY_DATA);
   // Se lee al cargar, sin relanzar la carga: cambiar de vista con la ficha
@@ -445,7 +450,7 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
       let cancelledEp = false;
       // Esta llamada ya incluye `external_ids` por defecto. La comparten los
       // datos del episodio y las plataformas para no repetir una petición TMDb.
-      const showDetailsPromise = getDetails("tv", showId).catch(() => null);
+      const showDetailsPromise = getDetails("tv", showId, { language: tmdb }).catch(() => null);
 
       setLoading(true);
       setData({
@@ -471,13 +476,13 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
           const [showDetails, epRes, epCreditsRes] = await Promise.all([
             showDetailsPromise,
             fetch(
-              `/api/tmdb/tv/${showId}/season/${seasonNumber}/episode/${episodeNumber}`,
+              `/api/tmdb/tv/${showId}/season/${seasonNumber}/episode/${episodeNumber}?language=${tmdb}`,
               { cache: "no-store" },
             )
               .then((r) => (r.ok ? r.json() : null))
               .catch(() => null),
             fetch(
-              `/api/tmdb/tv/${showId}/season/${seasonNumber}/episode/${episodeNumber}/credits`,
+              `/api/tmdb/tv/${showId}/season/${seasonNumber}/episode/${episodeNumber}/credits?language=${tmdb}`,
               { cache: "no-store" },
             )
               .then((r) => (r.ok ? r.json() : null))
@@ -507,7 +512,7 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
             ...prev,
             mediaType: "tv",
             isEpisode: true,
-            title: ep?.name || item.name || `Episodio ${episodeNumber}`,
+            title: ep?.name || item.name || tr("Episodio {episodeNumber}", { episodeNumber }),
             overview:
               (typeof ep?.overview === "string" && ep.overview.trim()) || null,
             backdropPath:
@@ -533,7 +538,7 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
               seasonNumber,
               episodeNumber,
               showName,
-              airDate: ep?.air_date ? formatDateEs(ep.air_date) : null,
+              airDate: ep?.air_date ? formatDateEs(ep.air_date, language) : null,
               runtime,
             },
           }));
@@ -818,6 +823,7 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
     // vez de por título. Es el mismo viaje a TMDb, no una petición extra.
     const detailsPromise = getDetails(mediaType, id, {
       append_to_response: "external_ids",
+      language: tmdb,
     }).catch(() => null);
 
     setLoading(true);
@@ -882,12 +888,7 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
         let seasonEpisodeValue = null;
         let episodeRuntimeValue = null;
         if (mediaType === "tv") {
-          if (source?.number_of_seasons) {
-            seasonEpisodeValue = `${source.number_of_seasons} Temp.`;
-            if (source?.number_of_episodes) {
-              seasonEpisodeValue += ` · ${source.number_of_episodes} Eps.`;
-            }
-          }
+          seasonEpisodeValue = seasonsEpisodesLabel(source?.number_of_seasons, source?.number_of_episodes, t);
           episodeRuntimeValue = formatEpisodeRuntimePerEpisode(source);
         } else {
           runtime = formatRuntime(source?.runtime) || null;
@@ -900,7 +901,7 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
         } else {
           const ids = source?.genre_ids || item?.genre_ids || [];
           genres = (Array.isArray(ids) ? ids : [])
-            .map((gid) => GENRES[gid])
+            .map((gid) => GENRES[gid] && t(GENRES[gid]))
             .filter(Boolean);
         }
 
@@ -914,7 +915,7 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
         } else {
           const ids = source?.genre_ids || item?.genre_ids || [];
           genreObjects = (Array.isArray(ids) ? ids : [])
-            .map((gid) => (GENRES[gid] ? { id: gid, name: GENRES[gid] } : null))
+            .map((gid) => (GENRES[gid] ? { id: gid, name: t(GENRES[gid]) } : null))
             .filter(Boolean);
         }
 
@@ -948,7 +949,7 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
           countries: Array.isArray(details?.production_countries)
             ? details.production_countries.map((c) => c?.name).filter(Boolean)
             : [],
-          status: statusLabelEs(details?.status),
+          status: details?.status ? t(statusLabelEs(details.status)) || null : null,
           originalLanguage: details?.original_language || null,
         };
 
@@ -970,10 +971,10 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
 
         const releaseDateValue =
           mediaType === "movie"
-            ? formatDateEs(source?.release_date)
-            : formatDateEs(source?.first_air_date);
+            ? formatDateEs(source?.release_date, language)
+            : formatDateEs(source?.first_air_date, language);
         const lastAirDateValue =
-          mediaType === "tv" ? formatDateEs(source?.last_air_date) : null;
+          mediaType === "tv" ? formatDateEs(source?.last_air_date, language) : null;
 
         const budgetValue =
           mediaType === "movie" && source?.budget > 0
@@ -1517,7 +1518,7 @@ export function useDetailModalData(item, { phoneView = false } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [item]);
+  }, [item, language, t, tmdb]);
 
   // Aplica en caliente una selección hecha en la galería de "Portadas y fondos"
   // de la ficha de teléfono. Sin esto, elegir una portada no cambiaría nada

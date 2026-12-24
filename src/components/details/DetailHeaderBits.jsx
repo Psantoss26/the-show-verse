@@ -17,6 +17,7 @@ import {
   LIQUID_GLASS_ELEVATION,
 } from "@/lib/ui/liquidGlass";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { tr } from "@/lib/language/activeLanguage";
 
 export function CompactBadge({
   logo,
@@ -47,6 +48,7 @@ export function CompactBadge({
   // estadísticas, IMDb ya no cabía).
   roomy = false,
 }) {
+  const { t } = useLanguage();
   const MotionComp = href ? motion.a : onClick ? motion.button : motion.div;
   const isInteractive = !!(href || onClick);
   const prefersReducedMotion = useReducedMotion();
@@ -93,7 +95,7 @@ export function CompactBadge({
       >
         <OptimizedImage
           src={logo}
-          alt={label || "Provider"}
+          alt={label || t("Provider")}
           draggable="false"
           className={`
             max-h-5 max-w-6 w-auto object-contain drop-shadow-sm transition-transform duration-300 group-hover:scale-110
@@ -158,7 +160,7 @@ export function CompactBadge({
 export function ExternalLinkButton({
   icon,
   href,
-  title = "Enlace externo",
+  title = tr("Enlace externo"),
   onClick,
   size,
   iconSize,
@@ -167,6 +169,7 @@ export function ExternalLinkButton({
   loading = false,
   fallbackHref = null,
 }) {
+  useLanguage();
   const isStaticDetails = useDetailsStaticMotion();
   const finalHref = href || fallbackHref || null;
   const disabled = !finalHref && !loading;
@@ -358,6 +361,7 @@ export function UnifiedRateButton({
  * enganchó, al elemento que tenía el foco al abrirla.
  */
 export function useShareAction({ title, text, url, card = null, story = null, kind = "details" }) {
+  const { lang } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [sheetCard, setSheetCard] = useState(null);
   const [sheetStory, setSheetStory] = useState(null);
@@ -382,7 +386,7 @@ export function useShareAction({ title, text, url, card = null, story = null, ki
     if (warmedRef.current === key) return;
     warmedRef.current = key;
     prefetchShare({ kind, card, story });
-  }, [card, story, kind]);
+  }, [card, story, kind, lang]);
   const warmProps = card ? { onPointerEnter: warm, onFocus: warm, onTouchStart: warm } : null;
 
   const closeSheet = useCallback(() => {

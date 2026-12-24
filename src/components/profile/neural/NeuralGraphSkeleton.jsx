@@ -6,6 +6,7 @@
 // forma: el relevo entre una y otra no mueve nada.
 
 import { useLayoutEffect, useRef } from "react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Marco del lienzo (fuera de pantalla completa).
 export const NEURAL_STAGE_CLASS = [
@@ -55,6 +56,7 @@ const DOTS = [
 ];
 
 export function NeuralSkeletonArt() {
+  const { t } = useLanguage();
   return (
     <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
       <svg viewBox="60 40 360 230" className="h-auto w-[min(78%,30rem)] animate-pulse motion-reduce:animate-none">
@@ -79,17 +81,18 @@ export function NeuralSkeletonArt() {
           <circle key={`c${i}`} cx={hub.x} cy={hub.y} r={hub.r} fill="rgba(16,185,129,0.22)" />
         ))}
       </svg>
-      <span className="sr-only">Cargando la vista neuronal…</span>
+      <span className="sr-only">{t("Cargando la vista neuronal…")}</span>
     </div>
   );
 }
 
 /** Marcador de la vista mientras se descarga su código. */
 export default function NeuralGraphSkeleton() {
+  const { t } = useLanguage();
   const ref = useRef(null);
   useStageTop(ref);
   return (
-    <section ref={ref} aria-busy="true" aria-label="Vista neuronal de títulos" className={`relative isolate overflow-hidden ${NEURAL_STAGE_CLASS}`}>
+    <section ref={ref} aria-busy="true" aria-label={t("Vista neuronal de títulos")} className={`relative isolate overflow-hidden ${NEURAL_STAGE_CLASS}`}>
       <NeuralSkeletonArt />
     </section>
   );

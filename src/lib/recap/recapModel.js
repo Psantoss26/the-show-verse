@@ -1,3 +1,5 @@
+import { activeLocale, activeNumberFormat, tr } from "../language/activeLanguage.js";
+
 // Modelo PURO de "Tu año en The Show Verse": qué pantallas se enseñan según
 // los datos del año, cuánto dura cada una, su paleta y qué banda sonora suena.
 // Sin React, para poder probarlo con node:test.
@@ -30,14 +32,14 @@ export function backgroundUrl(card, { large = false } = {}) {
   return tmdbImg(art.path, large ? "original" : "w1280");
 }
 
-const numberFormatter = new Intl.NumberFormat("es-ES");
+const numberFormatter = activeNumberFormat();
 
 export function formatNumber(value) {
   return numberFormatter.format(Math.round(Number(value) || 0));
 }
 
 export function formatDecimal(value, digits = 1) {
-  return new Intl.NumberFormat("es-ES", {
+  return new Intl.NumberFormat(activeLocale(), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   }).format(Number(value) || 0);
@@ -48,7 +50,7 @@ export function formatDay(dayKey, { weekday = false } = {}) {
   if (!dayKey) return "";
   const [y, m, d] = String(dayKey).split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d, 12));
-  return new Intl.DateTimeFormat("es-ES", {
+  return new Intl.DateTimeFormat(activeLocale(), {
     day: "numeric",
     month: "long",
     ...(weekday ? { weekday: "long" } : {}),
@@ -73,9 +75,9 @@ export function flagEmoji(code) {
 export function minutesEquivalences(minutes) {
   const m = Number(minutes) || 0;
   const items = [];
-  if (m >= 60 * 24) items.push({ id: "days", value: m / 1440, label: "días enteros sin pausa" });
-  if (m >= 172) items.push({ id: "lotr", value: m / 558, label: "veces la trilogía de El Señor de los Anillos (versión cine)" });
-  if (m >= 60 * 12) items.push({ id: "flights", value: m / (60 * 12.5), label: "vuelos Madrid–Tokio" });
+  if (m >= 60 * 24) items.push({ id: "days", value: m / 1440, label: tr("días enteros sin pausa") });
+  if (m >= 172) items.push({ id: "lotr", value: m / 558, label: tr("veces la trilogía de El Señor de los Anillos (versión cine)") });
+  if (m >= 60 * 12) items.push({ id: "flights", value: m / (60 * 12.5), label: tr("vuelos Madrid–Tokio") });
   return items.filter((item) => item.value >= 1);
 }
 
@@ -126,31 +128,31 @@ export function buildRecapSlides(recap) {
   const add = (id, theme, duration, label, fallback = yearSound) =>
     slides.push({ id, theme, duration, label, sound: bySlide[id] || fallback });
 
-  add("intro", "night", null, `Tu ${recap.year} en The Show Verse`);
-  add("minutes", "lime", 9 * SECONDS, "Tiempo total");
-  add("split", "violet", 9 * SECONDS, "Películas y series");
+  add("intro", "night", null, tr("Tu {year} en The Show Verse", { year: recap.year }));
+  add("minutes", "lime", 9 * SECONDS, tr("Tiempo total"));
+  add("split", "violet", 9 * SECONDS, tr("Películas y series"));
   if (recap.firstOfYear && recap.lastOfYear && recap.firstOfYear.key !== recap.lastOfYear.key) {
-    add("bookends", "cream", 9 * SECONDS, "Primero y último");
+    add("bookends", "cream", 9 * SECONDS, tr("Primero y último"));
   }
-  if (hasItems(recap.genres?.top)) add("genres", "pink", 10 * SECONDS, "Tus géneros");
+  if (hasItems(recap.genres?.top)) add("genres", "pink", 10 * SECONDS, tr("Tus géneros"));
   if (topShow) {
-    add("topShow", "cinema", 11 * SECONDS, "Tu serie del año", topShow.key);
-    if (hasItems(recap.shows.top, 2)) add("topShows", "navy", 10 * SECONDS, "Top series", topShow.key);
+    add("topShow", "cinema", 11 * SECONDS, tr("Tu serie del año"), topShow.key);
+    if (hasItems(recap.shows.top, 2)) add("topShows", "navy", 10 * SECONDS, tr("Top series"), topShow.key);
   }
   if (topMovie) {
-    add("topMovie", "cinema", 11 * SECONDS, "Tu película del año", topMovie.key);
-    if (hasItems(recap.movies.top, 2)) add("topMovies", "red", 10 * SECONDS, "Top películas", topMovie.key);
+    add("topMovie", "cinema", 11 * SECONDS, tr("Tu película del año"), topMovie.key);
+    if (hasItems(recap.movies.top, 2)) add("topMovies", "red", 10 * SECONDS, tr("Top películas"), topMovie.key);
   }
-  if (recap.binge || recap.calendar?.busiestDay?.minutes) add("binge", "orange", 9 * SECONDS, "Tu maratón");
-  if (recap.rhythm?.reliable || recap.rhythm?.weekdaysReliable) add("rhythm", "navy", 10 * SECONDS, "Cuándo ves");
-  if (recap.monthly?.peak) add("calendar", "emerald", 11 * SECONDS, "Tu año, día a día");
-  if (recap.ratings?.count >= 3) add("ratings", "cyan", 10 * SECONDS, "Tus notas");
-  if (recap.eras?.decades?.length) add("eras", "cream", 10 * SECONDS, "Viaje en el tiempo");
-  if (recap.world?.languages?.length > 1 || recap.world?.distinctCountries > 2) add("world", "violet", 10 * SECONDS, "La vuelta al mundo");
-  if (hasItems(recap.people?.actors) || hasItems(recap.people?.directors)) add("people", "night", 10 * SECONDS, "Las caras de tu año");
-  if (milestoneTiles(recap).length >= 3) add("milestones", "lime", 10 * SECONDS, "Hitos");
-  if (recap.persona) add("persona", "pink", 12 * SECONDS, "Tu perfil de espectador");
-  add("summary", "night", null, "Tu resumen");
+  if (recap.binge || recap.calendar?.busiestDay?.minutes) add("binge", "orange", 9 * SECONDS, tr("Tu maratón"));
+  if (recap.rhythm?.reliable || recap.rhythm?.weekdaysReliable) add("rhythm", "navy", 10 * SECONDS, tr("Cuándo ves"));
+  if (recap.monthly?.peak) add("calendar", "emerald", 11 * SECONDS, tr("Tu año, día a día"));
+  if (recap.ratings?.count >= 3) add("ratings", "cyan", 10 * SECONDS, tr("Tus notas"));
+  if (recap.eras?.decades?.length) add("eras", "cream", 10 * SECONDS, tr("Viaje en el tiempo"));
+  if (recap.world?.languages?.length > 1 || recap.world?.distinctCountries > 2) add("world", "violet", 10 * SECONDS, tr("La vuelta al mundo"));
+  if (hasItems(recap.people?.actors) || hasItems(recap.people?.directors)) add("people", "night", 10 * SECONDS, tr("Las caras de tu año"));
+  if (milestoneTiles(recap).length >= 3) add("milestones", "lime", 10 * SECONDS, tr("Hitos"));
+  if (recap.persona) add("persona", "pink", 12 * SECONDS, tr("Tu perfil de espectador"));
+  add("summary", "night", null, tr("Tu resumen"));
   return slides;
 }
 
@@ -158,17 +160,17 @@ export function buildRecapSlides(recap) {
 export function milestoneTiles(recap) {
   const m = recap?.milestones || {};
   const tiles = [
-    { id: "completed", value: m.completedShows?.length || 0, label: "series terminadas" },
-    { id: "newShows", value: m.newShows || 0, label: "series nuevas empezadas" },
-    { id: "newMovies", value: m.newMovies || 0, label: "películas descubiertas" },
-    { id: "rewatch", value: (m.rewatchMovies || 0) + (m.rewatchEpisodes || 0), label: "visionados repetidos" },
-    { id: "favorites", value: m.favoritesAdded || 0, label: "nuevos favoritos" },
-    { id: "watchlist", value: m.watchlistAdded || 0, label: "a tu lista de pendientes" },
-    { id: "lists", value: m.listsCreated || 0, label: "listas creadas" },
-    { id: "comments", value: m.comments || 0, label: "reseñas y comentarios" },
-    { id: "followers", value: m.followersGained || 0, label: "nuevos seguidores" },
-    { id: "likes", value: m.likesReceived || 0, label: "me gusta recibidos" },
-    { id: "achievements", value: m.achievements?.length || 0, label: "logros desbloqueados" },
+    { id: "completed", value: m.completedShows?.length || 0, label: tr("series terminadas") },
+    { id: "newShows", value: m.newShows || 0, label: tr("series nuevas empezadas") },
+    { id: "newMovies", value: m.newMovies || 0, label: tr("películas descubiertas") },
+    { id: "rewatch", value: (m.rewatchMovies || 0) + (m.rewatchEpisodes || 0), label: tr("visionados repetidos") },
+    { id: "favorites", value: m.favoritesAdded || 0, label: tr("nuevos favoritos") },
+    { id: "watchlist", value: m.watchlistAdded || 0, label: tr("a tu lista de pendientes") },
+    { id: "lists", value: m.listsCreated || 0, label: tr("listas creadas") },
+    { id: "comments", value: m.comments || 0, label: tr("reseñas y comentarios") },
+    { id: "followers", value: m.followersGained || 0, label: tr("nuevos seguidores") },
+    { id: "likes", value: m.likesReceived || 0, label: tr("me gusta recibidos") },
+    { id: "achievements", value: m.achievements?.length || 0, label: tr("logros desbloqueados") },
   ];
   return tiles.filter((tile) => tile.value > 0);
 }
@@ -192,16 +194,16 @@ export function previousYearLine(recap) {
   const delta = recap?.previous?.minutesDelta;
   if (delta == null || !Number.isFinite(delta)) return null;
   const previousYear = recap.year - 1;
-  if (Math.abs(delta) < 5) return `Casi lo mismo que en ${previousYear}. Constancia pura.`;
-  if (delta > 0) return `Un ${formatNumber(delta)} % más que en ${previousYear}.`;
-  return `Un ${formatNumber(Math.abs(delta))} % menos que en ${previousYear}. Calidad antes que cantidad.`;
+  if (Math.abs(delta) < 5) return tr("Casi lo mismo que en {previousYear}. Constancia pura.", { previousYear });
+  if (delta > 0) return tr("Un {n} % más que en {previousYear}.", { n: formatNumber(delta), previousYear });
+  return tr("Un {n} % menos que en {previousYear}. Calidad antes que cantidad.", { n: formatNumber(Math.abs(delta)), previousYear });
 }
 
 /** Frase sobre cómo puntúa el usuario frente a la media de TMDb. */
 export function criticLine(vsTmdb) {
   if (vsTmdb == null || !Number.isFinite(vsTmdb)) return null;
   const abs = Math.abs(vsTmdb);
-  if (abs < 0.3) return "Puntúas casi igual que la media de TMDb. Tienes el pulso del público.";
-  if (vsTmdb > 0) return `Eres ${formatDecimal(abs, 1)} puntos más generoso que la media de TMDb.`;
-  return `Eres ${formatDecimal(abs, 1)} puntos más exigente que la media de TMDb.`;
+  if (abs < 0.3) return tr("Puntúas casi igual que la media de TMDb. Tienes el pulso del público.");
+  if (vsTmdb > 0) return tr("Eres {value} puntos más generoso que la media de TMDb.", { value: formatDecimal(abs, 1) });
+  return tr("Eres {value} puntos más exigente que la media de TMDb.", { value: formatDecimal(abs, 1) });
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Loader2, Users } from "lucide-react";
 import MemberRow from "@/components/social/MemberRow";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Lista de seguidores o "siguiendo" de un usuario. `relation` = 'followers' | 'following'.
 // `initialData` llega del RSC (loadFollowList.server.js) y la lista sale ya
@@ -11,6 +12,7 @@ import MemberRow from "@/components/social/MemberRow";
 // acceso o backend lento) la pide el cliente; mientras tanto el hueco queda
 // vacío, sin spinner.
 export default function FollowListClient({ username, relation, initialData = null }) {
+  const { t } = useLanguage();
   const [members, setMembers] = useState(() =>
     initialData?.status === "ready" ? initialData.users : [],
   );
@@ -24,7 +26,7 @@ export default function FollowListClient({ username, relation, initialData = nul
   const [loadingMore, setLoadingMore] = useState(false);
   const hasInitialData = Boolean(initialData);
 
-  const title = relation === "followers" ? "Seguidores" : "Siguiendo";
+  const title = relation === "followers" ? t("Seguidores") : t("Siguiendo");
 
   useEffect(() => {
     if (hasInitialData) return undefined;
@@ -81,7 +83,7 @@ export default function FollowListClient({ username, relation, initialData = nul
           <Link
             href={`/u/${username}`}
             className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
-            aria-label="Volver al perfil"
+            aria-label={t("Volver al perfil")}
           >
             <ArrowLeft className="h-4 w-4" />
           </Link>
@@ -92,12 +94,12 @@ export default function FollowListClient({ username, relation, initialData = nul
         </div>
 
         {status === "notfound" && (
-          <p className="py-16 text-center text-sm text-zinc-500">Usuario no encontrado.</p>
+          <p className="py-16 text-center text-sm text-zinc-500">{t("Usuario no encontrado.")}</p>
         )}
 
         {status === "error" && (
           <p className="py-16 text-center text-sm text-zinc-500">
-            No se pudo cargar la lista. Inténtalo de nuevo.
+            {t("No se pudo cargar la lista. Inténtalo de nuevo.")}
           </p>
         )}
 
@@ -106,8 +108,8 @@ export default function FollowListClient({ username, relation, initialData = nul
             <Users className="h-10 w-10 text-zinc-700" />
             <p className="text-sm text-zinc-500">
               {relation === "followers"
-                ? "Todavía no tiene seguidores."
-                : "Todavía no sigue a nadie."}
+                ? t("Todavía no tiene seguidores.")
+                : t("Todavía no sigue a nadie.")}
             </p>
           </div>
         )}
@@ -125,7 +127,7 @@ export default function FollowListClient({ username, relation, initialData = nul
                 className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-full border border-white/10 bg-white/5 text-sm font-bold text-zinc-300 hover:bg-white/10 disabled:opacity-60"
               >
                 {loadingMore ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                Cargar más
+                {t("Cargar más")}
               </button>
             )}
           </div>

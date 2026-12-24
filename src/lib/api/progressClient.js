@@ -3,6 +3,7 @@
 // "Continuar viendo" junto con el progreso de Trakt.
 
 import { notifyContinueWatchingRemoved } from "../userLists/optimisticListCache.js";
+import { tr } from "../language/activeLanguage.js";
 
 /**
  * Devuelve el contenido en curso del usuario (películas y episodios) tal cual lo
@@ -167,7 +168,7 @@ export async function searchProgressTitles(query, { signal } = {}) {
   );
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(json?.error || "No se pudieron buscar títulos");
+    throw new Error(json?.error || tr("No se pudieron buscar títulos"));
   }
   return normalizeProgressSearchResults(json?.results);
 }
@@ -198,7 +199,7 @@ export async function addManualProgress(item, options = {}) {
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok || !json?.item) {
-    throw new Error(json?.error || "No se pudo añadir el título");
+    throw new Error(json?.error || tr("No se pudo añadir el título"));
   }
   return json.item;
 }

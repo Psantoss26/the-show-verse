@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // Fusión de los runs de rewatch guardados en localStorage con los que deriva el
 // servidor por capas de plays (computeRewatchRuns en /api/trakt/show/plays).
 //
@@ -19,7 +21,7 @@ function normalizeRun(run) {
   return {
     id: String(run?.id || startedAt),
     startedAt,
-    label: run?.label || `Rewatch · ${startedAt.slice(0, 10)}`,
+    label: run?.label || tr("Rewatch · {value}", { value: startedAt.slice(0, 10) }),
     completedAt: run?.completedAt || null,
     completed: typeof run?.completed === "boolean" ? run.completed : null,
     progressCount:
@@ -36,7 +38,7 @@ function mergeRunData(baseRun, overlayRun) {
     label:
       baseRun?.label ||
       overlayRun?.label ||
-      `Rewatch · ${String(baseRun?.startedAt || overlayRun?.startedAt || "").slice(0, 10)}`,
+      tr("Rewatch · {value}", { value: String(baseRun?.startedAt || overlayRun?.startedAt || "").slice(0, 10) }),
     completedAt: overlayRun?.completedAt ?? baseRun?.completedAt ?? null,
     completed:
       typeof overlayRun?.completed === "boolean"

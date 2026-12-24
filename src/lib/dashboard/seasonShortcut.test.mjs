@@ -80,7 +80,7 @@ test("desde Continuar viendo, el episodio ofrece «Ver serie» en el mismo panel
     /openDetailModal\?\.\(\s*\{ media_type: "tv", id: episodeMeta\.showId \},\s*\{ drill: true \},?\s*\)/,
   );
   assert.match(source, /\{openSeriesPreview && \(/);
-  assert.match(source, /aria-label="Ver serie"/);
+  assert.match(source, /aria-label=\{tr\("Ver serie"\)\}/);
 });
 
 test("la fila Continuar viendo marca sus episodios y el Calendario no", async () => {

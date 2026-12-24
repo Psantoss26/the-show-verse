@@ -4,7 +4,12 @@
 // recomendaciones (ya deduplicadas y rotadas por el backend) y las pinta con
 // SU propio componente de fila nativo.
 import { useAuth } from "@/context/AuthContext";
-import { takeEarlyEngineResponse } from "@/lib/dashboard/earlyEngineRows";
+import {
+  engineRowsLanguage,
+  engineRowsPath,
+  takeEarlyEngineResponse,
+} from "@/lib/dashboard/earlyEngineRows";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { useEffect, useMemo, useState } from "react";
 
 const ENGINE_ROWS_CACHE_TTL_MS = 5 * 60 * 1000; // "fresco" en memoria (dedup en sesión)
@@ -70,8 +75,9 @@ export function mapRows(json) {
     .filter((row) => row.items.length > 0);
 }
 
-function cacheKey(surface, scope) {
-  return `${surface}:${scope}`;
+function cacheKey(surface, scope, language) {
+  // En español, la clave de siempre: no se pierden las copias ya guardadas.
+  return language === "en" ? `${surface}:${scope}:en` : `${surface}:${scope}`;
 }
 
 function readMemoryCache(key) {
@@ -162,25 +168,25 @@ function setRowsStable(setRows, nextRows) {
   setRows((current) => stabilizeRows(current, nextRows));
 }
 
-function requestEngineRows(surface) {
-  return fetch(`/api/dashboard/${surface}`, {
+function requestEngineRows(surface, language) {
+  return fetch(engineRowsPath(surface, language), {
     cache: "no-store",
     credentials: "include",
     priority: "high",
   });
 }
 
-async function fetchEngineRows(surface, scope, key) {
+async function fetchEngineRows(surface, scope, key, language) {
   if (inFlight.has(key)) return inFlight.get(key);
 
   // En la primera carga de Inicio, la que lanzó el script del <head>. Si falló,
   // se pide como siempre.
-  const early = takeEarlyEngineResponse(surface, scope);
+  const early = takeEarlyEngineResponse(surface, scope, language);
   const response = early
     ? early
-        .then((r) => (r.ok ? r : requestEngineRows(surface)))
-        .catch(() => requestEngineRows(surface))
-    : requestEngineRows(surface);
+        .then((r) => (r.ok ? r : requestEngineRows(surface, language)))
+        .catch(() => requestEngineRows(surface, language))
+    : requestEngineRows(surface, language);
 
   const promise = response
     .then((r) => {
@@ -252,7 +258,8 @@ export function useEngineRows(
   useEffect(() => {
     if (!surface || !scope) return;
     let cancel = false;
-    const key = cacheKey(surface, scope);
+    const language = engineRowsLanguage(surface, readClientLanguage().lang);
+    const key = cacheKey(surface, scope, language);
     const cached = readMemoryCache(key) || readPersistentCache(key);
 
     if (cached?.rows?.length) {
@@ -282,7 +289,7 @@ export function useEngineRows(
       };
     }
 
-    fetchEngineRows(surface, scope, key)
+    fetchEngineRows(surface, scope, key, language)
       .then((payload) => {
         if (cancel) return;
         writeCache(key, payload);

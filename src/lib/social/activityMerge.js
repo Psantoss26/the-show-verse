@@ -15,6 +15,7 @@
 // no se mezclan (la nota no diría de qué es). En Social, además, el mismo autor.
 
 import { ratingTarget } from "../profile/activityRatingTarget.js";
+import { tr } from "../language/activeLanguage.js";
 
 export const TITLE_ACTIVITY_TYPES = new Set(["watched", "rating", "favorite", "watchlist", "review"]);
 
@@ -161,15 +162,15 @@ export function titleActivityMarks(summary, formatScore = String) {
   const marks = [];
   if (summary.rating != null) {
     const value = formatScore(summary.rating);
-    marks.push({ id: "rating", value, label: `Nota: ${value}` });
+    marks.push({ id: "rating", value, label: tr("Nota: {value}", { value }) });
   }
-  if (summary.completed) marks.push({ id: "completed", label: "Serie terminada" });
+  if (summary.completed) marks.push({ id: "completed", label: tr("Serie terminada") });
   else if (summary.watchedCount > 0) {
-    marks.push({ id: "watched", label: summary.watchedCount > 1 ? `Vista ${summary.watchedCount} veces` : "Vista" });
+    marks.push({ id: "watched", label: summary.watchedCount > 1 ? tr("Vista {watchedCount} veces", { watchedCount: summary.watchedCount }) : tr("Vista") });
   }
-  if (summary.watchlist) marks.push({ id: "watchlist", label: "Añadida a Pendientes" });
-  if (summary.favorite) marks.push({ id: "favorite", label: "Añadida a Favoritos" });
-  if (summary.review) marks.push({ id: "review", label: "Ha escrito una reseña" });
+  if (summary.watchlist) marks.push({ id: "watchlist", label: tr("Añadida a Pendientes") });
+  if (summary.favorite) marks.push({ id: "favorite", label: tr("Añadida a Favoritos") });
+  if (summary.review) marks.push({ id: "review", label: tr("Ha escrito una reseña") });
   return marks;
 }
 
@@ -180,6 +181,6 @@ export function titleActivityTargetLabel(event) {
   if (target.kind === "episode" && target.season != null && target.episode != null) {
     return `S${pad(target.season)}E${pad(target.episode)}`;
   }
-  if (target.kind === "season" && target.season != null) return `Temporada ${target.season}`;
+  if (target.kind === "season" && target.season != null) return tr("Temporada {season}", { season: target.season });
   return "";
 }

@@ -3,6 +3,7 @@
 import { PLAN_VISUALS } from "@/components/billing/planVisuals";
 import { planName } from "@/lib/billing/plans";
 import usePixelSnappedTop from "@/hooks/usePixelSnappedTop";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Insignia del plan de un usuario, junto a su nombre: logo y nombre del plan
 // con los colores de las tarjetas de /planes (planVisuals). El backend envía
@@ -26,6 +27,7 @@ const SIZES = {
 };
 
 export default function PlanBadge({ plan, size = "sm", collapse = false, showFree = false, snap = false, className = "", ...rest }) {
+  const { t } = useLanguage();
   const visuals = PLAN_VISUALS[plan];
   const shown = Boolean(visuals) && (plan !== "free" || showFree);
   const snapRef = usePixelSnappedTop({ enabled: snap && shown, observe: "header" });
@@ -38,14 +40,14 @@ export default function PlanBadge({ plan, size = "sm", collapse = false, showFre
   return (
     <span
       ref={snapRef}
-      title={plan === "vip" ? "Cuenta VIP" : `Plan ${name}`}
+      title={plan === "vip" ? t("Cuenta VIP") : t("Plan {name}", { name })}
       className={`inline-flex shrink-0 items-center rounded-full font-bold uppercase leading-none tracking-wider ${pill} ${className}`}
       {...rest}
     >
       <span className={`flex shrink-0 items-center justify-center rounded-full ${collapse ? SIZES.sm.medal : sizes.medal} ${visuals.medal}`}>
         <Icon className={`shrink-0 ${collapse ? SIZES.sm.glyph : sizes.glyph}`} />
       </span>
-      <span className="sr-only">{plan === "vip" ? "Cuenta " : "Plan "}</span>
+      <span className="sr-only">{plan === "vip" ? (t("Cuenta") + " ") : "Plan "}</span>
       <span className={`${collapse ? "sr-only sm:not-sr-only" : ""} ${visuals.label}`}>{name}</span>
     </span>
   );

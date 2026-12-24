@@ -6,13 +6,16 @@ import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { Loader2, AlertCircle, CheckCircle } from 'lucide-react'
 import { useAuth } from '@/context/AuthContext'
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function CallbackPage() {
+    const { t } = useLanguage();
     const router = useRouter()
     const sp = useSearchParams()
     const { login } = useAuth()
 
-    const [step, setStep] = useState('Verificando autorización…')
+    const [step, setStep] = useState(t("Verificando autorización…"))
     const [err, setErr] = useState('')
 
     const requestToken = sp?.get('request_token')
@@ -31,7 +34,7 @@ export default function CallbackPage() {
         const run = async () => {
             try {
                 if (!requestToken) throw new Error('Falta request_token')
-                if (approved !== 'true') throw new Error('Autorización cancelada en TMDb')
+                if (approved !== 'true') throw new Error(tr("Autorización cancelada en TMDb"))
 
                 // ✅ Guard anti-doble ejecución
                 if (didRunRef.current) return
@@ -46,7 +49,7 @@ export default function CallbackPage() {
                 }
 
                 if (!cancelled) setErr('')
-                if (!cancelled) setStep('Creando sesión…')
+                if (!cancelled) setStep(tr("Creando sesión…"))
 
                 const sres = await fetch('/api/tmdb/auth/session', {
                     method: 'POST',
@@ -56,27 +59,27 @@ export default function CallbackPage() {
                 })
 
                 const sj = await sres.json().catch(() => ({}))
-                if (!sres.ok) throw new Error(sj?.error || 'No se pudo crear la sesión')
+                if (!sres.ok) throw new Error(sj?.error || tr("No se pudo crear la sesión"))
 
                 const session_id = sj?.session_id
-                if (!session_id) throw new Error('session_id inválido')
+                if (!session_id) throw new Error(tr("session_id inválido"))
 
-                if (!cancelled) setStep('Cargando perfil…')
+                if (!cancelled) setStep(tr("Cargando perfil…"))
                 const ares = await fetch(`/api/tmdb/auth/account?session_id=${encodeURIComponent(session_id)}`, {
                     cache: 'no-store'
                 })
                 const aj = await ares.json().catch(() => ({}))
-                if (!ares.ok) throw new Error(aj?.error || 'No se pudo cargar la cuenta')
+                if (!ares.ok) throw new Error(aj?.error || tr("No se pudo cargar la cuenta"))
 
                 login({ session_id, account: aj })
                 if (typeof window !== 'undefined') {
                     sessionStorage.setItem(ssKey, '1')
                 }
 
-                if (!cancelled) setStep('¡Listo! Redirigiendo…')
+                if (!cancelled) setStep(tr("¡Listo! Redirigiendo…"))
                 router.replace(next)
             } catch (e) {
-                if (!cancelled) setErr(e?.message || 'Error en callback')
+                if (!cancelled) setErr(e?.message || tr("Error en callback"))
             }
         }
 
@@ -93,11 +96,11 @@ export default function CallbackPage() {
                     <div className="flex items-start gap-3">
                         <Loader2 className="w-5 h-5 mt-0.5 animate-spin text-emerald-300" />
                         <div>
-                            <div className="text-lg font-extrabold">Conectando con TMDb</div>
+                            <div className="text-lg font-extrabold">{t("Conectando con TMDb")}</div>
                             <div className="text-sm text-zinc-400 mt-1">{step}</div>
                             {step.includes('¡Listo!') && (
                                 <div className="mt-3 inline-flex items-center gap-2 text-sm text-emerald-200">
-                                    <CheckCircle className="w-4 h-4" /> Sesión creada correctamente
+                                    <CheckCircle className="w-4 h-4" /> {t("Sesión creada correctamente")}
                                 </div>
                             )}
                         </div>
@@ -106,13 +109,13 @@ export default function CallbackPage() {
                     <div className="flex items-start gap-3">
                         <AlertCircle className="w-5 h-5 mt-0.5 text-red-300" />
                         <div>
-                            <div className="text-lg font-extrabold">No se pudo iniciar sesión</div>
+                            <div className="text-lg font-extrabold">{t("No se pudo iniciar sesión")}</div>
                             <div className="text-sm text-zinc-400 mt-1">{err}</div>
                             <button
                                 onClick={() => router.replace('/')}
                                 className="mt-5 px-4 py-2 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition text-sm font-bold"
                             >
-                                Volver al inicio
+                                {t("Volver al inicio")}
                             </button>
                         </div>
                     </div>

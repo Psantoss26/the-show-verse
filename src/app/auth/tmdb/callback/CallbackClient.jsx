@@ -4,8 +4,11 @@
 import { useEffect } from 'react'
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function CallbackClient() {
+  const { t } = useLanguage();
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -33,7 +36,7 @@ export default function CallbackClient() {
           body: JSON.stringify({ requestToken }),
         })
 
-        if (!res.ok) throw new Error('Error al autenticar con TMDb')
+        if (!res.ok) throw new Error(tr("Error al autenticar con TMDb"))
 
         // Cuando todo vaya bien, redirige a tu dashboard principal
         router.push('/')
@@ -48,7 +51,7 @@ export default function CallbackClient() {
 
   return (
     <main className="min-h-screen flex items-center justify-center">
-      <p className="text-lg">Procesando autenticación con TMDb...</p>
+      <p className="text-lg">{t("Procesando autenticación con TMDb...")}</p>
     </main>
   )
 }

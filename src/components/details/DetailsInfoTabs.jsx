@@ -48,6 +48,7 @@ import { flipCandidates, flipShifts, playFlip, readTops } from "@/lib/ui/tabPane
 import { useSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
 import { SHARED_GLASS_FULL_FILTER } from "@/lib/ui/sharedGlassBlur";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { tr } from "@/lib/language/activeLanguage";
 
 // Cristal compartido PROPIO del panel (solo en la app de Android, ver
 // useSharedGlassBlur). Con la capa de la columna de la ficha, al entrar el
@@ -259,8 +260,8 @@ export default function DetailsInfoTabs({
   // únicamente los metadatos que realmente existen sin falsear etiquetas.
   detailCards = null,
   productionCards = null,
-  productionTabLabel = "Producción",
-  synopsisTabLabel = "Sinopsis",
+  productionTabLabel = tr("Producción"),
+  synopsisTabLabel = tr("Sinopsis"),
   synopsisBelowTabs = false,
   accentColor,
   showDetailsTab = true,

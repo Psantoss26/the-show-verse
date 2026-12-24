@@ -34,19 +34,21 @@ import {
   CreditsFilterDropdowns,
   YearFilterDropdown,
 } from "@/components/details/CreditFilterControls";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const SECTIONS = {
-  popular: { title: "Conocido por", icon: Star },
-  watched: { title: "Títulos vistos", icon: CheckCircle2 },
+  popular: { get title() { return tr("Conocido por"); }, icon: Star },
+  watched: { get title() { return tr("Títulos vistos"); }, icon: CheckCircle2 },
   // Tampoco es una sección: la abre el botón «Tu progreso».
-  progress: { title: "Tu progreso", icon: CheckCircle2 },
-  movies: { title: "Películas", icon: Film },
-  series: { title: "Series", icon: TvIcon },
-  awards: { title: "Premios", icon: Trophy },
-  photos: { title: "Fotos", icon: Images },
-  tagged: { title: "Apariciones en medios", icon: Tags },
+  progress: { get title() { return tr("Tu progreso"); }, icon: CheckCircle2 },
+  movies: { get title() { return tr("Películas"); }, icon: Film },
+  series: { get title() { return tr("Series"); }, icon: TvIcon },
+  awards: { get title() { return tr("Premios"); }, icon: Trophy },
+  photos: { get title() { return tr("Fotos"); }, icon: Images },
+  tagged: { get title() { return tr("Apariciones en medios"); }, icon: Tags },
   // No es una sección de la ficha: la abre su botón de acción de filmografía.
-  filmography: { title: "Filmografía", icon: Clapperboard },
+  filmography: { get title() { return tr("Filmografía"); }, icon: Clapperboard },
 };
 
 const ACCENT = "emerald";
@@ -59,6 +61,7 @@ export function openActorSectionSheet(store, id) {
 }
 
 export default function ActorSectionSheets({ store, data }) {
+  useLanguage();
   const openId = useSyncExternalStore(store.subscribe, store.get, serverSnapshot);
   const close = useCallback(() => store.set(null), [store]);
   // Sigue montado mientras sale (ver SectionSheet).
@@ -76,6 +79,7 @@ export default function ActorSectionSheets({ store, data }) {
 // contexto); sin él, el clic en la X volvía a renderizar toda la lista antes
 // de que arrancara la salida.
 const SheetContent = memo(function SheetContent({ id, data, onClose }) {
+  useLanguage();
   const meta = SECTIONS[id];
   const [tab, setTab] = useState(null);
   const [query, setQuery] = useState("");
@@ -94,10 +98,11 @@ const SheetContent = memo(function SheetContent({ id, data, onClose }) {
 // ─── Conocido por / Títulos vistos ────────────────────────────────────────
 
 function TitlesSheet({ meta, items: rawItems, onClose, query, setQuery }) {
+  const { t } = useLanguage();
   const items = useMemo(() => (Array.isArray(rawItems) ? rawItems : []), [rawItems]);
   const filtered = useMemo(
     () => items.filter((item) => matches(query, item.title, item.name, creditRole(item))),
-    [items, query],
+    [items, query, t],
   );
   const scores = useSheetImdbScores(filtered);
   return (
@@ -107,13 +112,13 @@ function TitlesSheet({ meta, items: rawItems, onClose, query, setQuery }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(items.length, "título", "títulos")}
-      search={items.length > 8 ? { value: query, onChange: setQuery, placeholder: "Buscar título o papel…" } : null}
+      subtitle={plural(items.length, t("título"), t("títulos"))}
+      search={items.length > 8 ? { value: query, onChange: setQuery, placeholder: t("Buscar título o papel…") } : null}
     >
       {filtered.length ? (
         <TitleList items={filtered} onClose={onClose} {...scores} />
       ) : (
-        <SectionSheetEmpty>{query ? "Ningún título coincide." : "No hay títulos."}</SectionSheetEmpty>
+        <SectionSheetEmpty>{query ? t("Ningún título coincide.") : t("No hay títulos.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );
@@ -123,6 +128,7 @@ function TitlesSheet({ meta, items: rawItems, onClose, query, setQuery }) {
 
 
 function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab, setTab, query, setQuery }) {
+  const { t } = useLanguage();
   const items = useMemo(() => (Array.isArray(dedupedItems) ? dedupedItems : []), [dedupedItems]);
   const raw = useMemo(() => (Array.isArray(rawItems) ? rawItems : []), [rawItems]);
   const actingCount = items.filter((item) => item.kind === "acting").length;
@@ -130,9 +136,9 @@ function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab,
   const tabs =
     actingCount && crewCount
       ? [
-          { id: "all", label: "Todos", count: items.length },
-          { id: "acting", label: "Actuación", count: actingCount },
-          { id: "crew", label: "Equipo", count: crewCount },
+          { id: "all", label: t("Todos"), count: items.length },
+          { id: "acting", label: t("Actuación"), count: actingCount },
+          { id: "crew", label: t("Equipo"), count: crewCount },
         ]
       : null;
   const activeTab = tabs ? tab || "all" : "all";
@@ -166,18 +172,18 @@ function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab,
         onClose={onClose}
         title={meta.title}
         icon={meta.icon}
-        subtitle={`${filtered.length} de ${plural(items.length, "título", "títulos")}`}
+        subtitle={t("{n} de {total}", { n: filtered.length, total: plural(items.length, t("título"), t("títulos")) })}
         tabs={tabs}
         activeTab={activeTab}
         onTabChange={setTab}
-        search={{ value: query, onChange: setQuery, placeholder: "Buscar título o papel…" }}
+        search={{ value: query, onChange: setQuery, placeholder: t("Buscar título o papel…") }}
         searchAccessory={
           <button
             type="button"
             onClick={() => setFiltersOpen((open) => !open)}
             aria-expanded={filtersOpen}
-            aria-label="Filtros y ajustes"
-            title="Filtros y ajustes"
+            aria-label={t("Filtros y ajustes")}
+            title={t("Filtros y ajustes")}
             className={`relative flex h-11 w-11 shrink-0 items-center justify-center transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 ${SHEET_CONTROL} ${
               filtersOpen
                 ? "text-emerald-400 !shadow-[0_0_15px_rgba(16,185,129,0.3)]"
@@ -199,7 +205,7 @@ function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab,
           <TitleList items={filtered} onClose={onClose} {...scores} />
         ) : (
           <div className="space-y-3">
-            <SectionSheetEmpty>{query || filtersChanged ? "Ningún título coincide." : "No hay créditos."}</SectionSheetEmpty>
+            <SectionSheetEmpty>{query || filtersChanged ? t("Ningún título coincide.") : t("No hay créditos.")}</SectionSheetEmpty>
             {filtersChanged ? (
               <button
                 type="button"
@@ -210,7 +216,7 @@ function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab,
                 }}
                 className="mx-auto block text-sm font-bold text-emerald-400 hover:underline"
               >
-                Limpiar filtros
+                {t("Limpiar filtros")}
               </button>
             ) : null}
           </div>
@@ -221,15 +227,15 @@ function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab,
       <MobileOptionsSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
-        title="Ordenar y filtrar"
+        title={t("Ordenar y filtrar")}
         subtitle={meta.title}
         accent="emerald"
         placement="sectionSheet"
       >
         <CreditsFilterDropdowns showRole={false} sort={sort} setSort={setSort} />
-        <YearFilterDropdown label="Desde" value={yearFrom} setValue={setYearFrom} options={yearOptions} />
-        <YearFilterDropdown label="Hasta" value={yearTo} setValue={setYearTo} options={yearOptions} />
-        <SheetOptionGroup label="Acciones" layout="stack">
+        <YearFilterDropdown label={t("Desde")} value={yearFrom} setValue={setYearFrom} options={yearOptions} />
+        <YearFilterDropdown label={t("Hasta")} value={yearTo} setValue={setYearTo} options={yearOptions} />
+        <SheetOptionGroup label={t("Acciones")} layout="stack">
           <SheetAction
             icon={RotateCcw}
             disabled={!filtersChanged}
@@ -240,7 +246,7 @@ function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab,
               setYearTo("");
             }}
           >
-            Limpiar filtros
+            {t("Limpiar filtros")}
           </SheetAction>
         </SheetOptionGroup>
       </MobileOptionsSheet>
@@ -251,15 +257,16 @@ function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab,
 // ─── Premios ──────────────────────────────────────────────────────────────
 
 function AwardsSheet({ meta, data, onClose, tab, setTab }) {
+  const { t } = useLanguage();
   const items = Array.isArray(data.awards) ? data.awards : [];
   const winners = items.filter((item) => item?.result === "winner");
   const nominees = items.filter((item) => item?.result === "nominee");
   const tabs =
     winners.length && nominees.length
       ? [
-          { id: "all", label: "Todos", count: items.length },
-          { id: "winner", label: "Ganados", count: winners.length },
-          { id: "nominee", label: "Nominaciones", count: nominees.length },
+          { id: "all", label: t("Todos"), count: items.length },
+          { id: "winner", label: t("Ganados"), count: winners.length },
+          { id: "nominee", label: t("Nominaciones"), count: nominees.length },
         ]
       : null;
   const activeTab = tab || "all";
@@ -272,7 +279,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={`${plural(winners.length, "premio", "premios")} · ${plural(nominees.length, "nominación", "nominaciones")}`}
+      subtitle={`${plural(winners.length, "premio", "premios")} · ${plural(nominees.length, t("nominación"), "nominaciones")}`}
       tabs={tabs}
       activeTab={activeTab}
       onTabChange={setTab}
@@ -286,7 +293,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>No hay premios públicos registrados.</SectionSheetEmpty>
+        <SectionSheetEmpty>{t("No hay premios públicos registrados.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );
@@ -298,6 +305,7 @@ const IMAGE_LINK =
   "group/img relative block overflow-hidden rounded-xl bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400";
 
 function PhotosSheet({ meta, data, onClose }) {
+  const { t } = useLanguage();
   const photos = Array.isArray(data.photos) ? data.photos : [];
   const shownCount = useStagedCount(photos.length);
   return (
@@ -307,7 +315,7 @@ function PhotosSheet({ meta, data, onClose }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(photos.length, "imagen", "imágenes")}
+      subtitle={plural(photos.length, "imagen", t("imágenes"))}
     >
       {photos.length ? (
         <ul className="grid grid-cols-3 gap-2.5 sm:gap-3">
@@ -317,7 +325,7 @@ function PhotosSheet({ meta, data, onClose }) {
                 href={`https://image.tmdb.org/t/p/original${image.file_path}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`Abrir imagen original${imageResolution(image) ? ` (${imageResolution(image)})` : ""}`}
+                aria-label={t("Abrir imagen original{value}", { value: imageResolution(image) ? ` (${imageResolution(image)})` : "" })}
                 className={IMAGE_LINK}
               >
                 <span className="relative block aspect-[2/3] overflow-hidden">
@@ -340,7 +348,7 @@ function PhotosSheet({ meta, data, onClose }) {
           ))}
         </ul>
       ) : (
-        <SectionSheetEmpty>No hay fotos.</SectionSheetEmpty>
+        <SectionSheetEmpty>{t("No hay fotos.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );
@@ -360,6 +368,7 @@ function imageAspect(image) {
 }
 
 function TaggedSheet({ meta, data, onClose }) {
+  const { t } = useLanguage();
   const images = useMemo(() => (Array.isArray(data.tagged) ? data.tagged : []), [data.tagged]);
   const shownCount = useStagedCount(images.length);
   return (
@@ -369,7 +378,7 @@ function TaggedSheet({ meta, data, onClose }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(images.length, "imagen", "imágenes")}
+      subtitle={plural(images.length, "imagen", t("imágenes"))}
     >
       {images.length ? (
         // Dos columnas tipo mosaico: cada imagen con su proporción, sin recortes.
@@ -382,7 +391,7 @@ function TaggedSheet({ meta, data, onClose }) {
                   href={`https://image.tmdb.org/t/p/original${image.file_path}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={title ? `Abrir imagen de ${title}` : "Abrir imagen original"}
+                  aria-label={title ? t("Abrir imagen de {title}", { title }) : t("Abrir imagen original")}
                   className={IMAGE_LINK}
                 >
                   <span className="relative block overflow-hidden" style={{ aspectRatio: imageAspect(image) }}>
@@ -408,7 +417,7 @@ function TaggedSheet({ meta, data, onClose }) {
           })}
         </ul>
       ) : (
-        <SectionSheetEmpty>No hay imágenes.</SectionSheetEmpty>
+        <SectionSheetEmpty>{t("No hay imágenes.")}</SectionSheetEmpty>
       )}
     </SectionSheet>
   );

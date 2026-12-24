@@ -16,6 +16,8 @@ import AndroidGlassWarmup from "@/components/android/AndroidGlassWarmup";
 import OfflineManager from "@/components/pwa/OfflineManager";
 import LetterboxdAutoSync from "@/components/settings/LetterboxdAutoSync";
 import OfflineBanner from "@/components/pwa/OfflineBanner";
+import { ClientLanguageProvider } from "@/lib/language/ClientLanguageProvider";
+import { PAGE_TITLE_SCRIPT } from "@/lib/language/pageTitles";
 import ScrollRestoration from "@/components/navigation/ScrollRestoration";
 import OverlayRouteHost from "@/components/navigation/OverlayRouteHost";
 import OutsideEmbed from "@/components/navigation/OutsideEmbed";
@@ -83,6 +85,11 @@ const LEGACY_PERF_CLEANUP_SCRIPT =
 const ANDROID_APP_BOOT_SCRIPT =
   'if(navigator.userAgent.indexOf("TheShowVerseApp/")!==-1){var d=document.documentElement,s=d.style;d.setAttribute("data-android-app","");try{var b=window.TSVAndroidBridge,n=b&&b.navigationBarHeight&&b.navigationBarHeight();if(n>0)s.setProperty("--sv-android-bottom",n+"px");if(b&&b.cameraCenterY&&!(b.statusBarVisible&&b.statusBarVisible())){d.setAttribute("data-android-immersive","");s.setProperty("--sv-android-top","0px");var c=b.cameraCenterY(),r=b.screenCornerRadius();if(c>0)s.setProperty("--sv-android-camera-y",c+"px");if(r>0)s.setProperty("--sv-android-corner",r+"px")}else{if(b&&b.cameraCenterY)d.setAttribute("data-android-statusbar","");var h=b&&b.statusBarHeight&&b.statusBarHeight();if(h>0)s.setProperty("--sv-android-top",h+"px")}}catch(e){}}';
 
+// Con el inglés elegido, los textos (el HTML llega en español) no se ven hasta
+// tener su traducción: ver `.sv-lang-pending` en globals.css.
+const LANGUAGE_BOOT_SCRIPT =
+  'if(/(?:^|; )showverse_lang=en(?:;|$)/.test(document.cookie)){document.documentElement.setAttribute("data-sv-lang","en");document.documentElement.lang="en"}';
+
 export default function RootLayout({ children, overlay }) {
   return (
     // `suppressHydrationWarning`: AvatarBootScript y el script de la app nativa
@@ -131,6 +138,14 @@ export default function RootLayout({ children, overlay }) {
           id="perf-mode-cleanup"
           dangerouslySetInnerHTML={{ __html: LEGACY_PERF_CLEANUP_SCRIPT }}
         />
+        <script
+          id="language-boot"
+          dangerouslySetInnerHTML={{ __html: LANGUAGE_BOOT_SCRIPT }}
+        />
+        <script
+          id="page-title-language"
+          dangerouslySetInnerHTML={{ __html: PAGE_TITLE_SCRIPT }}
+        />
       </head>
       <body
         className={`${ptSans.className} ${ptSans.variable} ${anton.variable} bg-black text-white antialiased`}
@@ -163,6 +178,7 @@ export default function RootLayout({ children, overlay }) {
           aria-hidden
           className="pointer-events-none fixed inset-x-0 top-0 z-[90] hidden h-[calc(var(--sv-safe-top,0px)+0.5rem)] bg-gradient-to-b from-black/55 via-black/30 to-transparent [html[data-android-app]:not([data-android-immersive]):not([data-android-statusbar])_&]:block"
         />
+        <ClientLanguageProvider>
         <AuthProvider>
           <ServerStatusProvider>
             <ScrollRestoration />
@@ -201,6 +217,7 @@ export default function RootLayout({ children, overlay }) {
             </OutsideEmbed>
           </ServerStatusProvider>
         </AuthProvider>
+        </ClientLanguageProvider>
       </body>
     </html>
   );

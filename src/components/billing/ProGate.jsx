@@ -5,10 +5,12 @@ import { Lock, Sparkles } from "lucide-react";
 
 import useEntitlements from "@/hooks/useEntitlements";
 import { PLANS, PRO_FEATURES } from "@/lib/billing/plans";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Tarjeta «Esta función es Pro». Se pinta en lugar del contenido bloqueado.
 export function ProUpsell({ feature, className = "", compact = false }) {
-  const info = PRO_FEATURES[feature] || { title: "Función Pro", description: "" };
+  const { t } = useLanguage();
+  const info = PRO_FEATURES[feature] || { title: t("Función Pro"), description: "" };
   return (
     <section
       aria-labelledby={`pro-upsell-${feature}`}
@@ -20,7 +22,7 @@ export function ProUpsell({ feature, className = "", compact = false }) {
       <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">
         <Lock className="h-5 w-5" aria-hidden="true" />
       </span>
-      <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-emerald-400">Incluido en Pro</p>
+      <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-emerald-400">{t("Incluido en Pro")}</p>
       <h2 id={`pro-upsell-${feature}`} className="mt-1 text-xl font-bold text-white sm:text-2xl">
         {info.title}
       </h2>
@@ -29,9 +31,7 @@ export function ProUpsell({ feature, className = "", compact = false }) {
         href="/planes"
         className="mt-6 inline-flex h-11 items-center gap-2 rounded-full bg-emerald-400 px-6 text-sm font-bold text-black transition hover:bg-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
       >
-        <Sparkles className="h-4 w-4" aria-hidden="true" />
-        Probar Pro {PLANS.pro.trialDays} días gratis
-      </Link>
+        <Sparkles className="h-4 w-4" aria-hidden="true" />{t("Probar Pro {trialDays} días gratis", { trialDays: PLANS.pro.trialDays })}</Link>
     </section>
   );
 }

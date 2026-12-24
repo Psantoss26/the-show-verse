@@ -9,10 +9,13 @@ import ListActionModal, { MODAL_LABEL_CLASS, ModalButton } from '@/components/li
 import { useServerOnline } from '@/context/ServerStatusContext'
 import { fetchListCandidates, inviteListCollaborator, removeListCollaborator } from '@/lib/api/backendLists'
 import { addedCountLabel, collaborationActionLabel, personName, splitCollaborators } from '@/lib/lists/collaboration'
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const AVATAR_CLASS = 'flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-700 font-bold uppercase text-white'
 
 function PersonAvatar({ person, className = 'h-10 w-10 text-sm' }) {
+  useLanguage();
     return (
         <span className={`${AVATAR_CLASS} ${className}`}>
             <Avatar src={person?.avatarUrl} name={personName(person)} alt="" />
@@ -21,6 +24,7 @@ function PersonAvatar({ person, className = 'h-10 w-10 text-sm' }) {
 }
 
 function PersonRow({ person, detail, children = null }) {
+  useLanguage();
     return (
         <li className="flex items-center gap-3 rounded-2xl bg-white/[0.04] p-3">
             <PersonAvatar person={person} />
@@ -35,10 +39,11 @@ function PersonRow({ person, detail, children = null }) {
 
 /** Invitaciones sin responder, sobre Mis listas: cada una abre su lista, donde se acepta o rechaza. */
 export function ListInvitations({ invitations }) {
+    const { t } = useLanguage();
     if (!invitations?.length) return null
     return (
-        <section aria-label="Invitaciones a listas" className="mb-6">
-            <h2 className="mb-2 text-sm font-bold text-zinc-300">Invitaciones a listas</h2>
+        <section aria-label={t("Invitaciones a listas")} className="mb-6">
+            <h2 className="mb-2 text-sm font-bold text-zinc-300">{t("Invitaciones a listas")}</h2>
             <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {invitations.map((list) => (
                     <li key={list.id}>
@@ -49,9 +54,9 @@ export function ListInvitations({ invitations }) {
                             <PersonAvatar person={list.owner} />
                             <span className="min-w-0 flex-1">
                                 <span className="block truncate text-sm font-bold text-white">{list.name}</span>
-                                <span className="block truncate text-xs text-zinc-400">{personName(list.owner)} te invita a colaborar</span>
+                                <span className="block truncate text-xs text-zinc-400">{personName(list.owner)} {t("te invita a colaborar")}</span>
                             </span>
-                            <span className="shrink-0 text-xs font-bold text-purple-300">Ver</span>
+                            <span className="shrink-0 text-xs font-bold text-purple-300">{t("Ver")}</span>
                         </Link>
                     </li>
                 ))}
@@ -61,6 +66,7 @@ export function ListInvitations({ invitations }) {
 }
 
 function InviteSearch({ listId, onInvited }) {
+    const { t } = useLanguage();
     const [query, setQuery] = useState('')
     const [candidates, setCandidates] = useState(null)
     const [busyId, setBusyId] = useState(null)
@@ -77,7 +83,7 @@ function InviteSearch({ listId, onInvited }) {
             } catch (e) {
                 if (controller.signal.aborted) return
                 setCandidates([])
-                setError(e?.message || 'No se han podido cargar tus seguidores')
+                setError(e?.message || tr("No se han podido cargar tus seguidores"))
             }
         }, query.trim() ? 250 : 0)
         return () => {
@@ -94,7 +100,7 @@ function InviteSearch({ listId, onInvited }) {
             setCandidates((prev) => (prev || []).filter((item) => item.id !== person.id))
             onInvited(collaborator || { ...person, status: 'pending' })
         } catch (e) {
-            setError(e?.message || 'No se ha podido enviar la invitación')
+            setError(e?.message || t("No se ha podido enviar la invitación"))
         } finally {
             setBusyId(null)
         }
@@ -102,7 +108,7 @@ function InviteSearch({ listId, onInvited }) {
 
     return (
         <section className="space-y-3">
-            <h3 className={MODAL_LABEL_CLASS}>Invitar a un seguidor</h3>
+            <h3 className={MODAL_LABEL_CLASS}>{t("Invitar a un seguidor")}</h3>
             <div className="relative">
                 <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                 <input
@@ -110,33 +116,33 @@ function InviteSearch({ listId, onInvited }) {
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     maxLength={50}
-                    aria-label="Buscar entre tus seguidores"
-                    placeholder="Buscar entre tus seguidores"
+                    aria-label={t("Buscar entre tus seguidores")}
+                    placeholder={t("Buscar entre tus seguidores")}
                     className="h-11 w-full rounded-xl bg-white/10 pl-9 pr-3 text-sm text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/50"
                 />
             </div>
             {error ? <p role="alert" className="text-sm text-red-300">{error}</p> : null}
             {candidates === null ? (
-                <Loader2 className="mx-auto h-5 w-5 animate-spin text-zinc-400" aria-label="Cargando seguidores" />
+                <Loader2 className="mx-auto h-5 w-5 animate-spin text-zinc-400" aria-label={t("Cargando seguidores")} />
             ) : candidates.length ? (
                 <ul className="space-y-2">
                     {candidates.map((person) => (
-                        <PersonRow key={person.id} person={person} detail={`@${person.username}${person.isMutual ? ' · Amigos' : ''}`}>
+                        <PersonRow key={person.id} person={person} detail={`@${person.username}${person.isMutual ? (" " + t("· Amigos")) : ''}`}>
                             <ModalButton
                                 icon={UserPlus}
                                 loading={busyId === person.id}
                                 disabled={busyId !== null}
                                 onClick={() => invite(person)}
-                                aria-label={`Invitar a ${personName(person)}`}
+                                aria-label={t("Invitar a {value}", { value: personName(person) })}
                             >
-                                Invitar
+                                {t("Invitar")}
                             </ModalButton>
                         </PersonRow>
                     ))}
                 </ul>
             ) : !error ? (
                 <p className="text-sm text-zinc-400">
-                    {query.trim() ? 'Ningún seguidor coincide con la búsqueda.' : 'No tienes más seguidores a los que invitar.'}
+                    {query.trim() ? t("Ningún seguidor coincide con la búsqueda.") : t("No tienes más seguidores a los que invitar.")}
                 </p>
             ) : null}
         </section>
@@ -158,6 +164,7 @@ function PeopleSection({ title, children }) {
  * acepta o rechaza. `onLeave` sirve para salir y para rechazar.
  */
 export function ListCollaboratorsModal({ open, onClose, list, items, listId, accountId, onChange, onAccept, onLeave, busy = false, membershipError = '' }) {
+    const { t } = useLanguage();
     const online = useServerOnline()
     const [busyId, setBusyId] = useState(null)
     const [confirmLeave, setConfirmLeave] = useState(false)
@@ -181,7 +188,7 @@ export function ListCollaboratorsModal({ open, onClose, list, items, listId, acc
             await removeListCollaborator({ listId, userId: person.id })
             onChange((prev) => prev.filter((item) => item.id !== person.id))
         } catch (e) {
-            setRemoveError(e?.message || 'No se ha podido retirar a esta persona')
+            setRemoveError(e?.message || t("No se ha podido retirar a esta persona"))
         } finally {
             setBusyId(null)
         }
@@ -200,7 +207,7 @@ export function ListCollaboratorsModal({ open, onClose, list, items, listId, acc
     ) : null)
 
     const detailOf = (person, role) => [
-        person.id === accountId ? 'Tú' : null,
+        person.id === accountId ? t("Tú") : null,
         role,
         addedCountLabel(items, person.id),
     ].filter(Boolean).join(' · ')
@@ -209,18 +216,18 @@ export function ListCollaboratorsModal({ open, onClose, list, items, listId, acc
     if (isInvited) {
         footer = (
             <>
-                <ModalButton onClick={onLeave} disabled={busy || !online}>Rechazar</ModalButton>
-                <ModalButton tone="primary" icon={Check} loading={busy} onClick={onAccept} disabled={busy || !online}>Aceptar</ModalButton>
+                <ModalButton onClick={onLeave} disabled={busy || !online}>{t("Rechazar")}</ModalButton>
+                <ModalButton tone="primary" icon={Check} loading={busy} onClick={onAccept} disabled={busy || !online}>{t("Aceptar")}</ModalButton>
             </>
         )
     } else if (!isOwner) {
         footer = confirmLeave ? (
             <>
-                <ModalButton onClick={() => setConfirmLeave(false)} disabled={busy}>Cancelar</ModalButton>
-                <ModalButton tone="danger" icon={LogOut} loading={busy} disabled={busy || !online} onClick={onLeave}>Salir de la lista</ModalButton>
+                <ModalButton onClick={() => setConfirmLeave(false)} disabled={busy}>{t("Cancelar")}</ModalButton>
+                <ModalButton tone="danger" icon={LogOut} loading={busy} disabled={busy || !online} onClick={onLeave}>{t("Salir de la lista")}</ModalButton>
             </>
         ) : (
-            <ModalButton icon={LogOut} onClick={() => setConfirmLeave(true)}>Salir de la lista</ModalButton>
+            <ModalButton icon={LogOut} onClick={() => setConfirmLeave(true)}>{t("Salir de la lista")}</ModalButton>
         )
     }
 
@@ -228,7 +235,7 @@ export function ListCollaboratorsModal({ open, onClose, list, items, listId, acc
         <ListActionModal
             open={open}
             onClose={onClose}
-            title={confirmLeave ? '¿Salir de la lista?' : collaborationActionLabel(list) || 'Colaboradores'}
+            title={confirmLeave ? t("¿Salir de la lista?") : collaborationActionLabel(list) || t("Colaboradores")}
             subtitle={list?.name}
             busy={busy}
             footer={footer}
@@ -236,27 +243,27 @@ export function ListCollaboratorsModal({ open, onClose, list, items, listId, acc
             <div className="space-y-6">
                 {error ? <p role="alert" className="text-sm text-red-300">{error}</p> : null}
                 {confirmLeave ? (
-                    <p className="text-sm leading-6 text-zinc-300">Dejarás de poder añadir títulos. Los que ya añadiste se quedan en la lista.</p>
+                    <p className="text-sm leading-6 text-zinc-300">{t("Dejarás de poder añadir títulos. Los que ya añadiste se quedan en la lista.")}</p>
                 ) : isInvited ? (
                     <>
-                        <ul><PersonRow person={list.owner} detail="Te invita a colaborar" /></ul>
-                        <p className="text-sm leading-6 text-zinc-300">Si aceptas, podrás añadir títulos y quitar los que añadas.</p>
+                        <ul><PersonRow person={list.owner} detail={t("Te invita a colaborar")} /></ul>
+                        <p className="text-sm leading-6 text-zinc-300">{t("Si aceptas, podrás añadir títulos y quitar los que añadas.")}</p>
                     </>
                 ) : (
                     <>
-                        <PeopleSection title="Participantes">
-                            {list?.owner ? <PersonRow person={list.owner} detail={detailOf(list.owner, 'Dueño')} /> : null}
+                        <PeopleSection title={t("Participantes")}>
+                            {list?.owner ? <PersonRow person={list.owner} detail={detailOf(list.owner, t("Dueño"))} /> : null}
                             {accepted.map((person) => (
-                                <PersonRow key={person.id} person={person} detail={detailOf(person, 'Colabora')}>
-                                    {removeButton(person, 'Quitar', `Quitar a ${personName(person)}`)}
+                                <PersonRow key={person.id} person={person} detail={detailOf(person, t("Colabora"))}>
+                                    {removeButton(person, t("Quitar"), t("Quitar a {value}", { value: personName(person) }))}
                                 </PersonRow>
                             ))}
                         </PeopleSection>
                         {pending.length ? (
-                            <PeopleSection title="Invitaciones pendientes">
+                            <PeopleSection title={t("Invitaciones pendientes")}>
                                 {pending.map((person) => (
-                                    <PersonRow key={person.id} person={person} detail="Sin responder">
-                                        {removeButton(person, 'Cancelar', `Cancelar la invitación de ${personName(person)}`)}
+                                    <PersonRow key={person.id} person={person} detail={t("Sin responder")}>
+                                        {removeButton(person, t("Cancelar"), t("Cancelar la invitación de {value}", { value: personName(person) }))}
                                     </PersonRow>
                                 ))}
                             </PeopleSection>

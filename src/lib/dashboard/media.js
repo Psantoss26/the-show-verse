@@ -13,6 +13,7 @@ import {
   readArtworkPreference,
   readPersistedArtworkOverride,
 } from "@/lib/artworkApi";
+import { tr } from "@/lib/language/activeLanguage";
 
 /* ---------- helpers de formato ---------- */
 export const yearOf = (m) =>
@@ -45,13 +46,13 @@ export const getSpotlightBadge = (item, now = Date.now()) => {
       // recién estrenados (últimos ~60 días). Antes era ±45 días y los próximos
       // estrenos a más de 45 días se quedaban sin la etiqueta "Estreno".
       const days = (now - released.getTime()) / 86400000;
-      if (days >= -285 && days <= 60) return "Estreno";
+      if (days >= -285 && days <= 60) return tr("Estreno");
     }
   }
   const rating = typeof item?.vote_average === "number" ? item.vote_average : NaN;
   if (Number.isFinite(rating)) {
-    if (rating >= 8.0) return "Mejor valorado";
-    if (rating >= 7.0) return "Destacado";
+    if (rating >= 8.0) return tr("Mejor valorado");
+    if (rating >= 7.0) return tr("Destacado");
   }
   return null;
 };
@@ -92,6 +93,7 @@ export const getBackdropCacheKey = (item, mediaType = getMediaTypeForItem(item))
 export const getPreviewBackdropFallback = (item) =>
   item?.backdrop_path || item?.poster_path || null;
 
+// En español, que es la clave del diccionario: se traduce al pintar con t().
 export const GENRES = {
   28: "Acción",
   12: "Aventura",
@@ -169,10 +171,10 @@ const GENRE_NAME_ES_LOOKUP = new Map(
   ]),
 );
 
-/** Nombre de género en español. Si ya venía traducido, se devuelve tal cual. */
+/** Nombre de género en el idioma activo. Si ya venía traducido al español, se parte de él. */
 export function translateGenreName(name) {
   if (!name) return "";
-  return GENRE_NAME_ES_LOOKUP.get(String(name).trim().toLowerCase()) || name;
+  return tr(GENRE_NAME_ES_LOOKUP.get(String(name).trim().toLowerCase()) || name);
 }
 
 /* --------- precargar una imagen --------- */

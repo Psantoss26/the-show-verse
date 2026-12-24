@@ -4,6 +4,7 @@
  * Similar a Netflix y Amazon Prime Video
  */
 
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { fetchTrakt as fetchTraktWithCache } from "@/lib/trakt/fetchWithCache";
 import { traktFetch } from "@/lib/trakt/server";
 
@@ -46,11 +47,12 @@ async function fetchTmdbDetails(type, id) {
   const TMDB_KEY = getTmdbKey();
   if (!TMDB_KEY || !type || !id) return null;
 
-  const cacheKey = `${type}:${id}`;
+  const { tmdb: language } = await readRequestLanguage();
+  const cacheKey = `${type}:${id}:${language}`;
   if (tmdbDetailsCache.has(cacheKey)) return tmdbDetailsCache.get(cacheKey);
 
   const promise = (async () => {
-    const url = `https://api.themoviedb.org/3/${type}/${id}?api_key=${TMDB_KEY}&language=es-ES`;
+    const url = `https://api.themoviedb.org/3/${type}/${id}?api_key=${TMDB_KEY}&language=${language}`;
     const res = await fetch(url, { next: { revalidate: 60 * 60 } });
     const json = await safeJson(res);
     if (!res.ok) return null;

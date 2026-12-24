@@ -15,6 +15,7 @@ import {
   scoreSoundtrackAlbumCandidate,
 } from "@/lib/api/soundtrack-utils";
 import { itunesCollectionKey } from "@/lib/soundtrack/soundtrackFeedback";
+import { tr } from "@/lib/language/activeLanguage";
 
 const ITUNES_SEARCH_URL = "https://itunes.apple.com/search";
 const ITUNES_LOOKUP_URL = "https://itunes.apple.com/lookup";
@@ -47,7 +48,7 @@ function normalizeTrack(track, album, albumScore = 0, index = 0) {
   return {
     id: `itunes:${track.trackId ?? `${norm(track.trackName)}:${norm(track.artistName)}`}`,
     trackName: track.trackName ?? track.trackCensoredName ?? "",
-    artistName: track.artistName ?? "Artista desconocido",
+    artistName: track.artistName ?? tr("Artista desconocido"),
     collectionName: album.collectionName ?? track.collectionName ?? "",
     previewUrl: track.previewUrl ?? "",
     artworkUrl: artwork,

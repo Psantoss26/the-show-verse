@@ -19,7 +19,7 @@ test("sincronizar se muestra como acción liquid glass junto al título", () => 
   assert.match(header, /actions=\{/);
 
   assert.match(header, /<LiquidButton[\s\S]*?onClick={handleRefresh}/);
-  assert.match(header, /title="Sincronizar listas"/);
+  assert.match(header, /title=\{t\("Sincronizar listas"\)\}/);
   assert.equal(
     (listsPage.match(/onClick={handleRefresh}/g) || []).length,
     1,
@@ -32,11 +32,11 @@ test("en móvil la hoja ordena Ordenar, Vista y la acción de crear", () => {
     listsPage.indexOf("{/* Desktop */}"),
   );
 
-  const sort = mobileFilters.indexOf('label="Ordenar"');
-  const view = mobileFilters.indexOf('label="Vista"');
+  const sort = mobileFilters.indexOf('label={t("Ordenar")}');
+  const view = mobileFilters.indexOf('label={t("Vista")}');
   const create = mobileFilters.indexOf("Crear lista");
   assert.ok(sort >= 0 && sort < view && view < create);
-  assert.match(mobileFilters, /\{canEdit && \(\s*<SheetOptionGroup label="Acciones"/);
+  assert.match(mobileFilters, /\{canEdit && \(\s*<SheetOptionGroup label=\{t\("Acciones"\)\}/);
   // Las listas solo se borran desde su ficha: aquí no hay modo borrar.
   assert.doesNotMatch(mobileFilters, /Borrar listas|mobileDeleteMode/);
 });

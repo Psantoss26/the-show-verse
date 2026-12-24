@@ -33,3 +33,9 @@ export function languageCookies(preferences) {
 export function languageCacheKey(key, { lang, art } = {}) {
   return art ? `${key}:${lang}-${art}` : key;
 }
+
+/** Cabecera con la que el backend sabe en qué idioma está la web. */
+export function backendLanguageHeaders(request) {
+  const lang = request?.cookies?.get?.(LANGUAGE_COOKIE)?.value;
+  return request?.cookies ? { "X-ShowVerse-Language": resolveContentLanguage({ lang }).lang } : {};
+}

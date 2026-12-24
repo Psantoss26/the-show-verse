@@ -1,8 +1,10 @@
+import { tr } from "@/lib/language/activeLanguage";
+
 export async function generateMetadata({ params }) {
   const { username } = await params;
   return {
     title: `@${username}`,
-    description: `Perfil de @${username} en The Show Verse.`,
+    description: tr("Perfil de @{username} en The Show Verse.", { username }),
   };
 }
 

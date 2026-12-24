@@ -13,6 +13,7 @@ import LevelProgress from "./LevelProgress";
 import XpBreakdown from "./XpBreakdown";
 import AchievementGrid from "./AchievementGrid";
 import { formatXp, LEVEL_TIER_VISUALS, tierVisual } from "@/lib/level/tiers.mjs";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function StatCell({ value, label, delay = 0 }) {
   return (
@@ -34,6 +35,7 @@ function StatCell({ value, label, delay = 0 }) {
 const levelCache = new Map();
 
 export default function LevelPanel({ username, initialSummary = null }) {
+  const { t } = useLanguage();
   const [level, setLevel] = useState(() => levelCache.get(username) || null);
   const [status, setStatus] = useState(() => (levelCache.has(username) ? "ready" : "loading"));
   const [legendOpen, setLegendOpen] = useState(false);
@@ -80,9 +82,9 @@ export default function LevelPanel({ username, initialSummary = null }) {
   if (!shown) {
     return (
       <section className="mt-8 flex min-h-72 flex-col items-center justify-center rounded-[2rem] border border-dashed border-white/[0.08] bg-white/[0.02] px-6 text-center">
-        <h2 className="text-lg font-black text-white">No se pudo cargar el nivel</h2>
+        <h2 className="text-lg font-black text-white">{t("No se pudo cargar el nivel")}</h2>
         <p className="mt-1 max-w-sm text-sm text-zinc-500">
-          Vuelve a intentarlo en unos segundos.
+          {t("Vuelve a intentarlo en unos segundos.")}
         </p>
       </section>
     );
@@ -117,8 +119,7 @@ export default function LevelPanel({ username, initialSummary = null }) {
               <p
                 className="sv-level-rise pt-1 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500"
                 style={{ "--sv-level-delay": "130ms" }}
-              >
-                Nivel {shown.level} de {progress?.maxLevel || 40}
+              >{t("Nivel {level} de", { level: shown.level })}{" "}{progress?.maxLevel || 40}
               </p>
               <div
                 className="relative shrink-0"
@@ -132,8 +133,8 @@ export default function LevelPanel({ username, initialSummary = null }) {
                   onClick={() => setLegendOpen((open) => !open)}
                   aria-expanded={legendOpen}
                   aria-controls="level-tier-legend"
-                  aria-label={legendOpen ? "Ocultar leyenda de rangos" : "Mostrar leyenda de rangos"}
-                  title={legendOpen ? "Ocultar leyenda" : "Ver leyenda de rangos"}
+                  aria-label={legendOpen ? t("Ocultar leyenda de rangos") : t("Mostrar leyenda de rangos")}
+                  title={legendOpen ? t("Ocultar leyenda") : t("Ver leyenda de rangos")}
                   className={`sv-level-rise inline-flex h-9 w-9 items-center justify-center rounded-full transition-all duration-250 focus:outline-none ${
                     legendOpen
                       ? "scale-105 bg-gradient-to-br from-white/10 to-white/5 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_0_12px_rgba(255,255,255,0.08)] backdrop-blur-md"
@@ -150,9 +151,9 @@ export default function LevelPanel({ username, initialSummary = null }) {
                     className="absolute right-0 top-full z-30 mt-2 w-[min(78vw,260px)] rounded-xl bg-[#111214]/95 p-3 shadow-2xl backdrop-blur-xl sm:w-[300px]"
                   >
                     <div className="mb-2 text-[11px] font-bold uppercase tracking-wide text-zinc-400">
-                      Leyenda
+                      {t("Leyenda")}
                     </div>
-                    <ol className="grid grid-cols-1 gap-2" aria-label="Rangos de nivel disponibles">
+                    <ol className="grid grid-cols-1 gap-2" aria-label={t("Rangos de nivel disponibles")}>
                       {tierLegend.map((tier) => (
                         <li
                           key={tier.name}
@@ -163,7 +164,7 @@ export default function LevelPanel({ username, initialSummary = null }) {
                             style={{ backgroundColor: tier.hex }}
                             aria-hidden="true"
                           />
-                          {tier.name} · nivel {tier.minLevel}–{tier.maxLevel}
+                          {t("{name} · nivel {minLevel}–{maxLevel}", { name: tier.name, minLevel: tier.minLevel, maxLevel: tier.maxLevel })}
                         </li>
                       ))}
                     </ol>
@@ -190,14 +191,14 @@ export default function LevelPanel({ username, initialSummary = null }) {
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          <StatCell value={formatXp(shown.xp)} label="Experiencia" delay={260} />
+          <StatCell value={formatXp(shown.xp)} label={t("Experiencia")} delay={260} />
           <StatCell
             value={`${level?.achievements?.unlockedCount ?? shown.achievementsUnlocked ?? 0}/${level?.achievements?.total ?? shown.achievementsTotal ?? 0}`}
-            label="Logros"
+            label={t("Logros")}
             delay={305}
           />
-          <StatCell value={streaks?.longest ?? "—"} label="Mejor racha" delay={350} />
-          <StatCell value={streaks?.activeDays ?? "—"} label="Días activos" delay={395} />
+          <StatCell value={streaks?.longest ?? "—"} label={t("Mejor racha")} delay={350} />
+          <StatCell value={streaks?.activeDays ?? "—"} label={t("Días activos")} delay={395} />
         </div>
 
         {streaks?.current > 0 && (
@@ -206,8 +207,7 @@ export default function LevelPanel({ username, initialSummary = null }) {
             style={{ "--sv-level-delay": "450ms" }}
           >
             <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-            {streaks.current} {streaks.current === 1 ? "día seguido" : "días seguidos"} con actividad
-          </p>
+            {t("{current} {value} con actividad", { current: streaks.current, value: streaks.current === 1 ? t("día seguido") : t("días seguidos") })}</p>
         )}
       </section>
 
@@ -218,7 +218,7 @@ export default function LevelPanel({ username, initialSummary = null }) {
           style={{ "--sv-level-delay": "180ms" }}
         >
           <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400">
-            De dónde sale la experiencia
+            {t("De dónde sale la experiencia")}
           </h2>
         </div>
         {status === "loading" && !level ? (
@@ -232,9 +232,9 @@ export default function LevelPanel({ username, initialSummary = null }) {
       {level?.achievements?.items?.length ? (
         <section>
           <div className="sv-level-rise mb-4 flex items-center justify-between border-b border-white/10 pb-2">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400">Logros</h2>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400">{t("Logros")}</h2>
             <span className="text-[10px] font-bold uppercase tracking-widest tabular-nums text-zinc-500">
-              {level.achievements.unlockedCount} de {level.achievements.total}
+              {t("{unlockedCount} de {total}", { unlockedCount: level.achievements.unlockedCount, total: level.achievements.total })}
             </span>
           </div>
           <AchievementGrid achievements={level.achievements} />

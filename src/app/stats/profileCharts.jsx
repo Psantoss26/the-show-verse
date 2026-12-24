@@ -28,6 +28,8 @@ import {
 } from "recharts";
 import { COLORS, CHART_THEME } from "./chartConstants";
 import { translateGenreName } from "@/lib/dashboard/media";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function CustomTooltip({ active, payload, label, formatter }) {
   if (active && payload && payload.length) {
@@ -148,13 +150,13 @@ function formatMinutes(mins) {
 // tenía entradas inglés→inglés ("Action & Adventure" → "Action/Adv."), que era
 // justo lo que dejaba dos etiquetas del radar sin traducir.
 const GENRE_TICK_ABBR = {
-  "ciencia ficción": "C. Ficción",
-  "ciencia ficción y fantasía": "C. Ficc/Fant",
-  "acción y aventura": "Acción/Aven.",
-  "guerra y política": "Guerra/Pol.",
-  "película de tv": "Peli TV",
-  "tv movie": "Peli TV",
-  documental: "Docu",
+  get "ciencia ficción"() { return tr("C. Ficción"); },
+  get "ciencia ficción y fantasía"() { return tr("C. Ficc/Fant"); },
+  get "acción y aventura"() { return tr("Acción/Aven."); },
+  get "guerra y política"() { return tr("Guerra/Pol."); },
+  get "película de tv"() { return tr("Peli TV"); },
+  get "tv movie"() { return tr("Peli TV"); },
+  get documental() { return tr("Docu"); },
 };
 
 function formatGenreTick(value) {
@@ -311,6 +313,7 @@ export function DayOfWeekChart({ data }) {
 }
 
 export function GenreRadarChart({ data, isMobile = false }) {
+  const { t } = useLanguage();
   // La traducción se aplica al DATO, no al tick: `tickFormatter` solo afecta al
   // eje, y el tooltip usa el `name` crudo. Haciéndolo aquí, ambos coinciden.
   const localizedData = useMemo(
@@ -319,7 +322,7 @@ export function GenreRadarChart({ data, isMobile = false }) {
         ...entry,
         name: translateGenreName(entry?.name),
       })),
-    [data],
+    [data, t],
   );
 
   return (
@@ -343,7 +346,7 @@ export function GenreRadarChart({ data, isMobile = false }) {
             axisLine={false}
           />
           <Radar
-            name="Géneros"
+            name={t("Géneros")}
             dataKey="value"
             stroke={COLORS.lime}
             fill={COLORS.lime}
@@ -371,6 +374,7 @@ function ratingBarColor(value) {
 }
 
 export function RatingsBarChart({ data }) {
+  const { t } = useLanguage();
   return (
     <ChartFrame>
       <FrameResponsiveContainer>
@@ -395,7 +399,7 @@ export function RatingsBarChart({ data }) {
             content={<CustomTooltip />}
             cursor={{ fill: "rgba(255,255,255,0.05)" }}
           />
-          <Bar dataKey="value" name="Votos" radius={[4, 4, 0, 0]}>
+          <Bar dataKey="value" name={t("Votos")} radius={[4, 4, 0, 0]}>
             {(data || []).map((entry, index) => {
               return (
                 <Cell

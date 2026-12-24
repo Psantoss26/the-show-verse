@@ -6,25 +6,26 @@
 // entradas del Perfil no traen fechas de estreno, géneros ni notas.
 
 import { buildWatchCountGroupMeta, getGenreName, sortWatchCountGroups } from "./advancedFilters";
+import { tr, trRows } from "../language/activeLanguage.js";
 
 export const FAVORITES_GROUP_OPTIONS = [
-  { key: "none", label: "Sin agrupar", itemLabel: "Sin agrupar" },
-  { key: "year", label: "Año", itemLabel: "Por año" },
-  { key: "decade", label: "Década", itemLabel: "Por década" },
-  { key: "genre", label: "Género", itemLabel: "Por género" },
-  { key: "provider", label: "Plataformas", itemLabel: "Por plataforma" },
-  { key: "tmdb_rating", label: "TMDb", itemLabel: "Puntuación TMDb" },
-  { key: "imdb_rating", label: "IMDb", itemLabel: "Puntuación IMDb" },
-  { key: "trakt_rating", label: "Trakt", itemLabel: "Puntuación Trakt" },
-  { key: "user_rating", label: "Mis notas", itemLabel: "Mis puntuaciones" },
-  { key: "watch_count", label: "Veces vista", itemLabel: "Por veces vista" },
+  { key: "none", get label() { return tr("Sin agrupar"); }, get itemLabel() { return tr("Sin agrupar"); } },
+  { key: "year", get label() { return tr("Año"); }, get itemLabel() { return tr("Por año"); } },
+  { key: "decade", get label() { return tr("Década"); }, get itemLabel() { return tr("Por década"); } },
+  { key: "genre", get label() { return tr("Género"); }, get itemLabel() { return tr("Por género"); } },
+  { key: "provider", get label() { return tr("Plataformas"); }, get itemLabel() { return tr("Por plataforma"); } },
+  { key: "tmdb_rating", label: "TMDb", get itemLabel() { return tr("Puntuación TMDb"); } },
+  { key: "imdb_rating", label: "IMDb", get itemLabel() { return tr("Puntuación IMDb"); } },
+  { key: "trakt_rating", label: "Trakt", get itemLabel() { return tr("Puntuación Trakt"); } },
+  { key: "user_rating", get label() { return tr("Mis notas"); }, get itemLabel() { return tr("Mis puntuaciones"); } },
+  { key: "watch_count", get label() { return tr("Veces vista"); }, get itemLabel() { return tr("Por veces vista"); } },
 ];
 
 // Pendientes no agrupa por nota propia (son títulos sin ver).
 export const WATCHLIST_GROUP_OPTIONS = FAVORITES_GROUP_OPTIONS.filter((option) => option.key !== "user_rating");
 
 // [valor, texto del menú, texto en el botón]. «Valoración» es la nota de IMDb.
-export const FAVORITES_SORT_OPTIONS = [
+export const FAVORITES_SORT_OPTIONS = trRows([
   ["title-asc", "Título A-Z", "A-Z"],
   ["title-desc", "Título Z-A", "Z-A"],
   ["rating-desc", "Valoración más alta", "Mejor valorado"],
@@ -33,7 +34,7 @@ export const FAVORITES_SORT_OPTIONS = [
   ["added-asc", "Añadido antiguo", "Añadido antiguo"],
   ["watched-desc", "Vista reciente", "Vista reciente"],
   ["watched-asc", "Vista antigua", "Vista antigua"],
-];
+], 1, 2);
 
 export const WATCHLIST_SORT_OPTIONS = FAVORITES_SORT_OPTIONS.filter(([value]) => !value.startsWith("watched-"));
 
@@ -62,7 +63,7 @@ function ratingRangeMeta(rating, emptyKey, emptyLabel, step = 0.5) {
 }
 
 function singleRatingMeta(rating, step = 0.5) {
-  if (!rating) return { key: "unrated", label: "Sin puntuar" };
+  if (!rating) return { key: "unrated", label: tr("Sin puntuar") };
   const bucket = Math.floor(rating / step) * step;
   return { key: bucket.toString(), label: formatRatingBucketLabel(bucket) };
 }
@@ -73,13 +74,13 @@ export function buildTitleGroupMetas(item, groupBy, get, { ratingStep = 0.5, for
   if (groupBy === "none") return [];
   if (groupBy === "genre") {
     const genreIds = get.genreIds(item) || [];
-    if (!genreIds.length) return [{ key: "no_genre", label: "Sin género" }];
+    if (!genreIds.length) return [{ key: "no_genre", label: tr("Sin género") }];
     return genreIds.map((id) => ({ key: String(id), label: getGenreName(id) }));
   }
   if (groupBy === "provider") {
     const providers = get.providers(item);
-    if (!providers) return [{ key: "loading_providers", label: "Cargando plataformas..." }];
-    if (!providers.length) return [{ key: "no_provider", label: "Sin plataforma disponible" }];
+    if (!providers) return [{ key: "loading_providers", label: tr("Cargando plataformas...") }];
+    if (!providers.length) return [{ key: "no_provider", label: tr("Sin plataforma disponible") }];
     return providers.map((provider) => ({
       key: `provider-${provider?.platform_key ?? String(provider?.provider_name || "").toLowerCase()}`,
       label: provider.provider_name,
@@ -87,23 +88,23 @@ export function buildTitleGroupMetas(item, groupBy, get, { ratingStep = 0.5, for
   }
   if (groupBy === "year") {
     const year = get.year(item);
-    return [{ key: year ? String(year) : "Sin año", label: year ? String(year) : "Sin año" }];
+    return [{ key: year ? String(year) : "Sin año", label: year ? String(year) : tr("Sin año") }];
   }
   if (groupBy === "decade") {
     const year = get.year(item);
-    if (!year) return [{ key: "Sin década", label: "Sin década" }];
+    if (!year) return [{ key: "Sin década", label: tr("Sin década") }];
     const decade = Math.floor(year / 10) * 10;
     return [{ key: String(decade), label: `${decade}s` }];
   }
   if (groupBy === "watch_count") {
     return [buildWatchCountGroupMeta({ media_type: get.mediaType(item) }, get.watchCount(item) || 0)];
   }
-  if (groupBy === "tmdb_rating") return [ratingRangeMeta(get.tmdbRating(item), "no_tmdb", "Sin puntuación TMDb", ratingStep)];
-  if (groupBy === "imdb_rating") return [ratingRangeMeta(get.imdbRating(item), "no_imdb", "Sin puntuación IMDb", ratingStep)];
-  if (groupBy === "trakt_rating") return [ratingRangeMeta(get.traktRating(item), "no_trakt", "Sin puntuación Trakt", ratingStep)];
+  if (groupBy === "tmdb_rating") return [ratingRangeMeta(get.tmdbRating(item), "no_tmdb", tr("Sin puntuación TMDb"), ratingStep)];
+  if (groupBy === "imdb_rating") return [ratingRangeMeta(get.imdbRating(item), "no_imdb", tr("Sin puntuación IMDb"), ratingStep)];
+  if (groupBy === "trakt_rating") return [ratingRangeMeta(get.traktRating(item), "no_trakt", tr("Sin puntuación Trakt"), ratingStep)];
   if (groupBy === "user_rating") {
     const rating = get.userRating(item) || 0;
-    return [forceUserRatingRange ? ratingRangeMeta(rating, "unrated", "Sin puntuar", ratingStep) : singleRatingMeta(rating, ratingStep)];
+    return [forceUserRatingRange ? ratingRangeMeta(rating, "unrated", tr("Sin puntuar"), ratingStep) : singleRatingMeta(rating, ratingStep)];
   }
   return [];
 }

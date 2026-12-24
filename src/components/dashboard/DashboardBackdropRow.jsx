@@ -63,7 +63,8 @@ import { fetchImdbRatingByImdb } from "@/lib/api/imdbRatings";
 import { formatDashboardAwards } from "@/lib/details/awardsText";
 import {
   deriveSectionLabel,
-  normalizeDashboardSectionTitle,
+  translateSectionLabel,
+  translateSectionTitle,
 } from "@/lib/dashboard/sectionLabel";
 import {
   DASHBOARD_PREVIEW_CLOSE_DELAY_MS,
@@ -111,6 +112,8 @@ import {
   rowSwiperScrollProps,
   useTouchRowScroll,
 } from "@/lib/ui/rowSwiperTouch";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { seasonsEpisodesLabel } from "@/lib/dashboard/seasonsEpisodesLabel";
 
 /* =================== CONSTANTES / VARIANTES =================== */
 const EMPTY_ARRAY = [];
@@ -326,6 +329,7 @@ export function BackdropPreviewCard({
   onPreviewMouseLeave,
   onNestedModalOpenChange,
 }) {
+  const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
   const { session, account } = useAuth();
   const { openDetailModal } = useDetailModal();
@@ -526,12 +530,7 @@ export function BackdropPreviewCard({
                 (typeof details?.overview === "string" &&
                   details.overview.trim()) ||
                 null;
-              if (details.number_of_seasons) {
-                runtime = `${details.number_of_seasons} Temp.`;
-                if (details.number_of_episodes) {
-                  runtime += ` · ${details.number_of_episodes} Eps.`;
-                }
-              }
+              runtime = seasonsEpisodesLabel(details?.number_of_seasons, details?.number_of_episodes, t) ?? runtime;
             }
           }
         } catch {}
@@ -575,7 +574,7 @@ export function BackdropPreviewCard({
     return () => {
       abort = true;
     };
-  }, [item, mediaType]);
+  }, [item, mediaType, t]);
 
   // Carga perezosa (al montar la vista previa en hover) de los datos que
   // alimentan la fila de acciones y la fila meta compartidas. Best-effort: nunca
@@ -603,7 +602,7 @@ export function BackdropPreviewCard({
         } else {
           const ids = item.genre_ids || [];
           genreObjects = (Array.isArray(ids) ? ids : [])
-            .map((gid) => (GENRES[gid] ? { id: gid, name: GENRES[gid] } : null))
+            .map((gid) => (GENRES[gid] ? { id: gid, name: t(GENRES[gid]) } : null))
             .filter(Boolean);
         }
 
@@ -611,12 +610,7 @@ export function BackdropPreviewCard({
         // series (mismo formato que useDetailModalData / DetailModal).
         let runtimeFallback = null;
         if (isTv) {
-          if (details?.number_of_seasons) {
-            runtimeFallback = `${details.number_of_seasons} Temp.`;
-            if (details?.number_of_episodes) {
-              runtimeFallback += ` · ${details.number_of_episodes} Eps.`;
-            }
-          }
+          runtimeFallback = seasonsEpisodesLabel(details?.number_of_seasons, details?.number_of_episodes, t) ?? runtimeFallback;
         } else {
           runtimeFallback = formatRuntime(details?.runtime) || null;
         }
@@ -732,7 +726,7 @@ export function BackdropPreviewCard({
     return () => {
       cancelled = true;
     };
-  }, [item?.id, mediaType]);
+  }, [item?.id, mediaType, t]);
 
   const requireLogin = () => {
     if (!session || !account?.id) {
@@ -767,7 +761,7 @@ export function BackdropPreviewCard({
     } catch {
       setFavorite((v) => !v);
       setWatchlist(wasInWatchlist);
-      setError("No se pudo actualizar favoritos.");
+      setError(t("No se pudo actualizar favoritos."));
     } finally {
       setUpdating(false);
     }
@@ -792,7 +786,7 @@ export function BackdropPreviewCard({
       });
     } catch {
       setWatchlist((v) => !v);
-      setError("No se pudo actualizar pendientes.");
+      setError(t("No se pudo actualizar pendientes."));
     } finally {
       setUpdating(false);
     }
@@ -836,7 +830,7 @@ export function BackdropPreviewCard({
       return true;
     } catch {
       setRating(previousRating);
-      setError("No se pudo guardar la puntuación.");
+      setError(t("No se pudo guardar la puntuación."));
       return false;
     } finally {
       setRatingLoading(false);
@@ -892,7 +886,7 @@ export function BackdropPreviewCard({
 
       if (!track?.previewUrl) {
         setSoundtrackError(
-          "No se encontró una canción con preview para este título.",
+          t("No se encontró una canción con preview para este título."),
         );
         return;
       }
@@ -907,7 +901,7 @@ export function BackdropPreviewCard({
       });
     } catch (requestError) {
       if (requestError?.name !== "AbortError") {
-        setSoundtrackError("No se pudo cargar el soundtrack.");
+        setSoundtrackError(t("No se pudo cargar el soundtrack."));
       }
     } finally {
       if (soundtrackAbortRef.current === controller) {
@@ -1084,7 +1078,7 @@ export function BackdropPreviewCard({
             onTrailer={handleToggleTrailer}
             trailerAvailable
             trailerLoading={trailerLoading}
-            trailerLabel="Ver tráiler"
+            trailerLabel={t("Ver tráiler")}
             trailerPlaying={showTrailer}
             onSoundtrack={handleToggleSoundtrack}
             soundtrackAvailable
@@ -1173,7 +1167,7 @@ export function BackdropPreviewCard({
             transition={{ duration: 0.2 }}
             className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden rounded-[inherit] p-4"
             role="dialog"
-            aria-label={`Soundtrack de ${title}`}
+            aria-label={t("Soundtrack de {title}", { title })}
             onClick={(e) => e.stopPropagation()}
           >
             {bgSrc && (
@@ -1200,7 +1194,7 @@ export function BackdropPreviewCard({
                 onClick={closeSoundtrackOverlay}
                 autoFocus
                 className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.07] text-white/70 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-10 sm:w-10"
-                aria-label="Cerrar soundtrack"
+                aria-label={t("Cerrar soundtrack")}
               >
                 <X className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
@@ -1212,7 +1206,7 @@ export function BackdropPreviewCard({
                 >
                   <Loader2 className="h-7 w-7 animate-spin text-amber-300" />
                   <span className="text-sm font-semibold">
-                    Buscando música...
+                    {t("Buscando música...")}
                   </span>
                 </div>
               ) : soundtrackTrack ? (
@@ -1221,7 +1215,7 @@ export function BackdropPreviewCard({
                     {soundtrackTrack.artworkUrl ? (
                       <OptimizedImage
                         src={soundtrackTrack.artworkUrl}
-                        alt={`Portada de ${soundtrackTrack.trackName}`}
+                        alt={t("Portada de {trackName}", { trackName: soundtrackTrack.trackName })}
                         decoding="async"
                         fetchPriority="high"
                         className="h-full w-full object-cover"
@@ -1254,7 +1248,7 @@ export function BackdropPreviewCard({
                       onClick={handleToggleSoundtrackPlayback}
                       className="mt-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_10px_30px_-12px_rgba(255,255,255,0.35)] backdrop-blur-xl transition hover:scale-105 hover:bg-white/20 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                       aria-label={
-                        soundtrackPlaying ? "Pausar canción" : "Reproducir canción"
+                        soundtrackPlaying ? t("Pausar canción") : t("Reproducir canción")
                       }
                     >
                       {soundtrackPlaying ? (
@@ -1287,7 +1281,7 @@ export function BackdropPreviewCard({
                   <Music2 className="h-8 w-8 text-amber-300/50" />
                   <p className="max-w-72 text-sm font-medium">
                     {soundtrackError ||
-                      "No se encontró música para este título."}
+                      t("No se encontró música para este título.")}
                   </p>
                 </div>
               )}
@@ -1330,6 +1324,7 @@ export default function DashboardBackdropRow({
   // Primera sección tras el FeaturedHero (ver Row de MainDashboardClient).
   replayRevealAtTop = false,
 }) {
+  const { t } = useLanguage();
   const nativeTouch = useTouchRowScroll();
   const reduceMotion = useReducedMotion();
   const { openDetailModal } = useDetailModal();
@@ -1389,8 +1384,8 @@ export default function DashboardBackdropRow({
 
   const displayItems = Array.isArray(items) ? items : EMPTY_ARRAY;
   const sectionAccent = SECTION_ACCENTS[accent] || SECTION_ACCENTS.amber;
-  const displayTitle = normalizeDashboardSectionTitle(title);
-  const sectionLabel = deriveSectionLabel(title, labelText);
+  const displayTitle = translateSectionTitle(title, t);
+  const sectionLabel = translateSectionLabel(deriveSectionLabel(title, labelText), t);
   if (displayItems.length === 0) return null;
 
   const getDisplayItemKey = (item) =>
@@ -1563,7 +1558,7 @@ export default function DashboardBackdropRow({
         <Link
           href={href}
           className={`group/title pointer-events-auto inline-flex w-fit items-center bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-xl font-black tracking-tighter text-transparent transition-all duration-200 ${sectionAccent.hover} active:scale-[0.98] active:opacity-90 sm:text-2xl md:text-3xl`}
-          aria-label={`Ver todos los títulos de ${displayTitle}`}
+          aria-label={t("Ver todos los títulos de {displayTitle}", { displayTitle })}
         >
           <span>{displayTitle}</span>
           <span className={sectionAccent.dot}>.</span>

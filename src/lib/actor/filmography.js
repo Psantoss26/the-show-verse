@@ -1,3 +1,5 @@
+import { activeLocale, tr } from "../language/activeLanguage.js";
+
 // Filmografía de una persona agrupada como la de TMDb: por departamento
 // (Actuación, Producción, Guion…) y, dentro de cada uno, por año, con los
 // proyectos sin fecha primero (suelen ser los anunciados) y después del más
@@ -11,26 +13,26 @@
 // regla que la trayectoria de la ficha (careerRange.js, con los casos medidos).
 
 const DEPARTMENT_LABELS = {
-  Acting: "Actuación",
-  Production: "Producción",
-  Writing: "Guion",
-  Directing: "Dirección",
-  Creator: "Creación",
-  Crew: "Equipo",
-  Sound: "Sonido",
-  Camera: "Fotografía",
-  Editing: "Montaje",
-  Art: "Arte",
-  "Costume & Make-Up": "Vestuario y maquillaje",
-  "Visual Effects": "Efectos visuales",
-  Lighting: "Iluminación",
+  get Acting() { return tr("Actuación"); },
+  get Production() { return tr("Producción"); },
+  get Writing() { return tr("Guion"); },
+  get Directing() { return tr("Dirección"); },
+  get Creator() { return tr("Creación"); },
+  get Crew() { return tr("Equipo"); },
+  get Sound() { return tr("Sonido"); },
+  get Camera() { return tr("Fotografía"); },
+  get Editing() { return tr("Montaje"); },
+  get Art() { return tr("Arte"); },
+  get "Costume & Make-Up"() { return tr("Vestuario y maquillaje"); },
+  get "Visual Effects"() { return tr("Efectos visuales"); },
+  get Lighting() { return tr("Iluminación"); },
 };
 
 // Orden de las pestañas: actuación y los oficios principales primero.
 const DEPARTMENT_ORDER = ["Acting", "Directing", "Writing", "Production", "Creator"];
 
 export function departmentLabel(department) {
-  return DEPARTMENT_LABELS[department] || department || "Equipo";
+  return DEPARTMENT_LABELS[department] || department || tr("Equipo");
 }
 
 function creditDepartment(credit) {
@@ -62,7 +64,7 @@ function uniqueJoin(values) {
  * título y en el papel.
  */
 export function buildFilmography(credits, { media = "all", query = "", birthday = null } = {}) {
-  const needle = String(query || "").trim().toLocaleLowerCase("es-ES");
+  const needle = String(query || "").trim().toLocaleLowerCase(activeLocale());
   const departments = new Map();
   const list = Array.isArray(credits) ? credits : [];
   // Como careerRange: si NINGÚN crédito es posterior al nacimiento (datos
@@ -83,7 +85,7 @@ export function buildFilmography(credits, { media = "all", query = "", birthday 
       key,
       id: credit.id,
       media_type: mediaType,
-      title: credit.title || credit.name || "Sin título",
+      title: credit.title || credit.name || tr("Sin título"),
       poster_path: credit.poster_path || null,
       date: creditDate(credit) || null,
       year: creditYear(credit),
@@ -103,7 +105,7 @@ export function buildFilmography(credits, { media = "all", query = "", birthday 
       .filter((item) => {
         if (!needle) return true;
         return [item.title, ...item.roles].some((value) =>
-          value.toLocaleLowerCase("es-ES").includes(needle),
+          value.toLocaleLowerCase(activeLocale()).includes(needle),
         );
       });
     if (!items.length) continue;
@@ -125,7 +127,7 @@ export function buildFilmography(credits, { media = "all", query = "", birthday 
         items: list.sort(
           (a, b) =>
             String(b.date || "").localeCompare(String(a.date || "")) ||
-            a.title.localeCompare(b.title, "es-ES"),
+            a.title.localeCompare(b.title, activeLocale()),
         ),
       }));
     result.push({ key: department, label: departmentLabel(department), count: items.length, years });
@@ -142,5 +144,5 @@ export function buildFilmography(credits, { media = "all", query = "", birthday 
 /** «como Mia Thermopolis», «como Margy Palm / Natalie» o el trabajo. */
 export function filmographyRoleLabel(item, department) {
   if (!item?.roles?.length) return null;
-  return department === "Acting" ? `como ${item.roles.join(" / ")}` : item.roles.join(", ");
+  return department === "Acting" ? tr("como {value}", { value: item.roles.join(" / ") }) : item.roles.join(", ");
 }

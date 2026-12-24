@@ -4,6 +4,10 @@
 // comodidad de lectura, no datos de la cuenta. Las alertas en sí salen del
 // servidor (/api/users/notifications) y se recalculan en cada petición.
 
+import { formatActivityRatingTarget } from "../profile/activityRatingTarget.js";
+import { SPANISH } from "../language/spanish.js";
+import { tr } from "../language/activeLanguage.js";
+
 const PREFIX = "showverse:alerts";
 
 // Eventos de ventana entre la campana (AlertsMenu) y las ventanas emergentes
@@ -77,8 +81,8 @@ export function addDismissed(list, id) {
 }
 
 /** Nombre del seguidor de una alerta `new_follower`. */
-export function followerName(item) {
-  return item?.follower?.displayName || item?.follower?.username || "Alguien";
+export function followerName(item, { t } = SPANISH) {
+  return item?.follower?.displayName || item?.follower?.username || t("Alguien");
 }
 
 /** Alertas de listas colaborativas: las causa una persona (`actor`) en una lista (`list`). */
@@ -87,10 +91,10 @@ export function isListAlert(item) {
 }
 
 /** Persona que causa la alerta (seguidor o colaborador), o null si es de un título. */
-export function alertPerson(item) {
-  if (item?.type === "new_follower") return { name: followerName(item), avatarUrl: item.follower?.avatarUrl || null };
+export function alertPerson(item, language = SPANISH) {
+  if (item?.type === "new_follower") return { name: followerName(item, language), avatarUrl: item.follower?.avatarUrl || null };
   if (isListAlert(item)) {
-    return { name: item.actor?.displayName || item.actor?.username || "Alguien", avatarUrl: item.actor?.avatarUrl || null };
+    return { name: item.actor?.displayName || item.actor?.username || language.t("Alguien"), avatarUrl: item.actor?.avatarUrl || null };
   }
   return null;
 }
@@ -120,22 +124,22 @@ function alertGroupKey(item) {
 export function episodeCode(item) {
   if (item?.season == null || item?.episode == null) return "";
   const pad = (n) => String(n).padStart(2, "0");
-  return `S${pad(item.season)}E${pad(item.episode)} de `;
+  return `${tr("S{value}E{value2} de", { value: pad(item.season), value2: pad(item.episode) })} `;
 }
 
 // Mismo formato que la Actividad del perfil: relativo la primera semana y fecha
 // a partir de ahí.
-export function relativeTime(value, now = Date.now()) {
+export function relativeTime(value, now = Date.now(), { t, tmdb } = SPANISH) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   const minutes = Math.floor(Math.max(0, now - date.getTime()) / 60_000);
-  if (minutes < 1) return "Ahora";
-  if (minutes < 60) return `hace ${minutes} min`;
+  if (minutes < 1) return t("Ahora");
+  if (minutes < 60) return t("hace {n} min", { n: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `hace ${hours} h`;
+  if (hours < 24) return t("hace {n} h", { n: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `hace ${days} d`;
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(date);
+  if (days < 7) return t("hace {n} d", { n: days });
+  return new Intl.DateTimeFormat(tmdb, { day: "numeric", month: "short" }).format(date);
 }
 
 // Nombre legible de la plataforma de un progreso sincronizado. Los clientes
@@ -186,10 +190,10 @@ export function platformIcon(platform) {
 }
 
 /** Fecha de estreno futura ("12 dic 2027") o null si ya se estrenó. */
-export function upcomingRelease(date, now = Date.now()) {
+export function upcomingRelease(date, now = Date.now(), { tmdb } = SPANISH) {
   const time = Date.parse(date || "");
   if (!Number.isFinite(time) || time <= now) return null;
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric" }).format(time);
+  return new Intl.DateTimeFormat(tmdb, { day: "numeric", month: "short", year: "numeric" }).format(time);
 }
 
 /**
@@ -232,61 +236,111 @@ function shortCode(item) {
 
 // Frase de cada alerta SIN el título (el aviso lo pone aparte), con los mismos
 // textos que las notificaciones push (backend/src/lib/pushMessages.js).
-function alertSentence({ kind, item }) {
+function alertSentence({ kind, item }, { t }) {
   const code = shortCode(item);
   if (kind === "reminder") {
-    if (!item.needsRating) return "Escribe tu reseña";
-    const verb = item.needsReview ? "Puntúa y reseña" : "Puntúa";
-    if (code) return `${verb} el episodio ${code}`;
-    if (item.season != null) return `${verb} la temporada ${item.season}`;
-    return `${verb} ${item.mediaType === "tv" ? "la serie" : "la película"}`;
+    if (!item.needsRating) return t("Escribe tu reseña");
+    const target = code
+      ? t("el episodio {code}", { code })
+      : item.season != null
+        ? t("la temporada {n}", { n: item.season })
+        : t(item.mediaType === "tv" ? "la serie" : "la película");
+    return t(item.needsReview ? "Puntúa y reseña {target}" : "Puntúa {target}", { target });
   }
   if (kind === "event") {
     if (item.type === "cw_added") {
       const platform = platformLabel(item.platform);
-      return `${code ? `${code} añadido` : "Añadida"} a Continuar viendo${platform ? ` · ${platform}` : ""}`;
+      const text = code ? t("{code} añadido a Continuar viendo", { code }) : t("Añadida a Continuar viendo");
+      return platform ? `${text} · ${platform}` : text;
     }
-    if (item.type === "auto_watched") return code ? `Has terminado ${code}` : "Has terminado la película";
-    if (item.type === "season_completed") return `Has completado la temporada ${item.season}`;
-    if (item.type === "show_completed") return "Has completado la serie";
+    if (item.type === "auto_watched") return code ? t("Has terminado {code}", { code }) : t("Has terminado la película");
+    if (item.type === "season_completed") return t("Has completado la temporada {n}", { n: item.season });
+    if (item.type === "show_completed") return t("Has completado la serie");
     if (item.type === "collection_next") {
-      return item.afterTitle ? `Siguiente de la saga después de ${item.afterTitle}` : "Siguiente de la saga";
+      return item.afterTitle ? t("Siguiente de la saga después de {after}", { after: item.afterTitle }) : t("Siguiente de la saga");
     }
-    if (item.type === "new_follower") return "Ha empezado a seguirte";
-    if (item.type === "list_invite") return `Te invita a colaborar en la lista «${item.list?.name}»`;
-    if (item.type === "list_accepted") return `Ya colabora en tu lista «${item.list?.name}»`;
+    if (item.type === "new_follower") return t("Ha empezado a seguirte");
+    if (item.type === "list_invite") return t("Te invita a colaborar en la lista «{name}»", { name: item.list?.name });
+    if (item.type === "list_accepted") return t("Ya colabora en tu lista «{name}»", { name: item.list?.name });
     return null;
   }
   // La nota no va en el texto: el aviso la pinta como icono (ver `rating` en
   // describeAlertGroup), igual que la campana.
-  if (item.type === "rating") return "Has puntuado";
-  if (item.type === "watchlist") return "Añadida a Pendientes";
-  if (item.type === "favorite") return "Añadida a Favoritas";
-  if (item.completedShow) return "Has completado la serie";
-  return code ? `Has visto ${code}` : "Marcado como visto";
+  if (item.type === "rating") return t("Has puntuado");
+  if (item.type === "watchlist") return t("Añadida a Pendientes");
+  if (item.type === "favorite") return t("Añadida a Favoritas");
+  if (item.completedShow) return t("Has completado la serie");
+  return code ? t("Has visto {code}", { code }) : t("Marcado como visto");
+}
+
+/**
+ * Frase completa de una alerta para la campana, en primera persona. Deja los
+ * huecos `{title}`, `{person}` y `{list}`: la campana los pinta en negrita, y
+ * cada idioma los pone donde le toca.
+ */
+export function alertPhrase({ kind, item }, language = SPANISH) {
+  const { t } = language;
+  const code = shortCode(item);
+  if (kind === "reminder") {
+    if (!item.needsRating) return t("Escribe tu reseña de {title}");
+    const target = formatActivityRatingTarget(item, language);
+    return t(item.needsReview ? "Puntúa y reseña {target} {title}" : "Puntúa {target} {title}", { target });
+  }
+  if (kind === "event") {
+    if (item.type === "cw_added") {
+      const platform = platformLabel(item.platform);
+      const text = code
+        ? t("{code} de {title} se ha añadido a Continuar viendo", { code })
+        : t("{title} se ha añadido a Continuar viendo");
+      return platform ? `${text} · ${platform}` : text;
+    }
+    if (item.type === "auto_watched") {
+      return code
+        ? t("Has terminado {code} de {title}: pasa de Continuar viendo a visto", { code })
+        : t("Has terminado {title}: pasa de Continuar viendo a visto");
+    }
+    if (item.type === "season_completed") return t("Has completado la temporada {n} de {title}", { n: item.season });
+    if (item.type === "show_completed") return t("Has completado la serie {title}");
+    if (item.type === "new_follower") return t("{person} ha empezado a seguirte");
+    if (item.type === "list_invite") return t("{person} te invita a colaborar en la lista {list}");
+    if (item.type === "list_accepted") return t("{person} ya colabora en tu lista {list}");
+    if (item.type === "collection_next") {
+      const text = item.afterTitle
+        ? t("Después de {after}, sigue con {title}", { after: item.afterTitle })
+        : t("Siguiente de la saga: sigue con {title}");
+      const date = upcomingRelease(item.releaseDate, Date.now(), language);
+      return date ? `${text} · ${t("se estrena el {date}", { date })}` : text;
+    }
+  }
+  if (item.type === "rating") return t("Has puntuado {target} {title}", { target: formatActivityRatingTarget(item, language) });
+  if (item.type === "watchlist") return t("Has añadido {title} a Pendientes");
+  if (item.type === "favorite") return t("Has añadido {title} a Favoritas");
+  if (item.completedShow) return t("Has completado {title}");
+  return code ? t("Has visto {code} de {title}", { code }) : t("Has visto {title}");
 }
 
 // Icono y rótulo del aviso según la alerta principal del grupo.
 const ALERT_LOOK = {
-  cw_added: { icon: "progress", label: "Continuar viendo" },
-  auto_watched: { icon: "autoWatched", label: "Visto" },
-  season_completed: { icon: "completed", label: "Temporada completada" },
-  show_completed: { icon: "completed", label: "Serie completada" },
-  collection_next: { icon: "saga", label: "Saga" },
-  new_follower: { icon: "follow", label: "Nuevo seguidor" },
-  list_invite: { icon: "listShared", label: "Invitación a una lista" },
-  list_accepted: { icon: "listShared", label: "Lista colaborativa" },
-  watched: { icon: "watched", label: "Visto" },
-  rating: { icon: "rate", label: "Nota" },
-  watchlist: { icon: "watchlist", label: "Pendientes" },
-  favorite: { icon: "favorite", label: "Favoritas" },
-  reminder: { icon: "reminder", label: "Recordatorio" },
-  reminderReview: { icon: "reminderReview", label: "Recordatorio" },
+  cw_added: { icon: "progress", get label() { return tr("Continuar viendo"); } },
+  auto_watched: { icon: "autoWatched", get label() { return tr("Visto"); } },
+  season_completed: { icon: "completed", get label() { return tr("Temporada completada"); } },
+  show_completed: { icon: "completed", get label() { return tr("Serie completada"); } },
+  collection_next: { icon: "saga", get label() { return tr("Saga"); } },
+  new_follower: { icon: "follow", get label() { return tr("Nuevo seguidor"); } },
+  list_invite: { icon: "listShared", get label() { return tr("Invitación a una lista"); } },
+  list_accepted: { icon: "listShared", get label() { return tr("Lista colaborativa"); } },
+  watched: { icon: "watched", get label() { return tr("Visto"); } },
+  rating: { icon: "rate", get label() { return tr("Nota"); } },
+  watchlist: { icon: "watchlist", get label() { return tr("Pendientes"); } },
+  favorite: { icon: "favorite", get label() { return tr("Favoritas"); } },
+  reminder: { icon: "reminder", get label() { return tr("Recordatorio"); } },
+  reminderReview: { icon: "reminderReview", get label() { return tr("Recordatorio"); } },
 };
 
 /** Icono y rótulo para un tipo de alerta (también el `type` de un push). */
-export function alertLook(type) {
-  return ALERT_LOOK[type] || { icon: "bell", label: "Aviso" };
+export function alertLook(type, { t } = SPANISH) {
+  const { icon, label } = ALERT_LOOK[type] || { icon: "bell", label: tr("Aviso") };
+  return { icon, label: t(label) };
 }
 
 /**
@@ -295,18 +349,19 @@ export function alertLook(type) {
  * nota, que el aviso pinta en lugar del icono; `target`: la alerta a la
  * que lleva tocarlo; el recordatorio si lo hay, para puntuar directamente).
  */
-export function describeAlertGroup(rows) {
+export function describeAlertGroup(rows, language = SPANISH) {
   const list = Array.isArray(rows) ? rows : [];
   const primary = list[0];
   if (!primary) return null;
   const look = alertLook(
     primary.kind === "reminder" ? (primary.item.needsRating ? "reminder" : "reminderReview") : primary.item.type,
+    language,
   );
   return {
     ...look,
     title: list.find((row) => row.item.title)?.item.title
-      || alertPerson(primary.item)?.name || null,
-    text: list.map(alertSentence).filter(Boolean).join(". "),
+      || alertPerson(primary.item, language)?.name || null,
+    text: list.map((row) => alertSentence(row, language)).filter(Boolean).join(". "),
     posterPath: list.find((row) => row.item.posterPath)?.item.posterPath || null,
     // Alerta de una persona: su avatar en lugar del cartel.
     image: alertPerson(primary.item)?.avatarUrl || null,
@@ -315,7 +370,7 @@ export function describeAlertGroup(rows) {
     ...(list.length === 1 && primary.kind !== "reminder" && primary.item.type === "rating" && typeof primary.item.rating === "number"
       ? {
           rating: primary.item.rating,
-          ratingTarget: shortCode(primary.item) || (primary.item.season != null ? `Temporada ${primary.item.season}` : null),
+          ratingTarget: shortCode(primary.item) || (primary.item.season != null ? language.t("Temporada {n}", { n: primary.item.season }) : null),
         }
       : { rating: null }),
     target: list.find((row) => row.kind === "reminder")?.item || list[list.length - 1].item,

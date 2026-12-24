@@ -10,6 +10,8 @@
 // si no, deja el elemento desbloqueado para cuando llegue.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { tr } from "../../lib/language/activeLanguage.js";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Volumen de la banda sonora: 20 % en la vista de ordenador (el marco con
 // flechas a partir de 640 px, el `sm:` de RecapStory) y 55 % en móvil, donde
@@ -48,7 +50,7 @@ async function resolveTrack(card, signal) {
   return {
     key: card.key,
     previewUrl: track.previewUrl,
-    trackName: track.trackName || track.name || "Banda sonora",
+    trackName: track.trackName || track.name || tr("Banda sonora"),
     artistName: track.artistName || "",
     artworkUrl: track.artworkUrl || "",
     titleName: card.title,
@@ -115,6 +117,7 @@ function silentUnlock(audio) {
  * @param {string[]} [options.upcomingKeys]  títulos de las próximas pantallas (precarga)
  */
 export default function useRecapSoundtrack({ subjects, activeKey, enabled, muted, upcomingKeys = [] }) {
+  const { lang } = useLanguage();
   const tracks = useRef(new Map()); // key -> track | null (sin pista) | Promise
   const players = useRef([]);
   const current = useRef({ index: 0, key: null });
@@ -150,7 +153,7 @@ export default function useRecapSoundtrack({ subjects, activeKey, enabled, muted
         return track;
       });
     tracks.current.set(key, promise);
-  }, [subjects]);
+  }, [subjects, lang]);
 
   // Precarga: el título activo y los de las próximas pantallas, para que al
   // pasar de pantalla la canción nueva ya esté resuelta.

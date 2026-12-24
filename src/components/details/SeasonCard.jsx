@@ -23,6 +23,8 @@ import { LIQUID_GLASS_CARD } from "@/lib/ui/liquidGlass";
 import { DETAILS_POSTER_ROW_SIZES, tmdbSrcSet } from "@/lib/tmdb/imageSrcSet";
 import { titlePeekSeasonAttrs } from "@/lib/navigation/titlePeek.mjs";
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
+import { activeLocale } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const LAZY_IMAGE = { loading: "lazy" };
 
@@ -82,7 +84,7 @@ export function useSeasonPoster({
 // cuando no es el genérico «Temporada N».
 function seasonSubtitle(name, title) {
   const value = String(name || "").trim();
-  return value && value.toLocaleLowerCase("es-ES") !== title.toLocaleLowerCase("es-ES") ? value : null;
+  return value && value.toLocaleLowerCase(activeLocale()) !== title.toLocaleLowerCase(activeLocale()) ? value : null;
 }
 
 function seasonYear(airDate) {
@@ -123,6 +125,7 @@ export default function SeasonCard({
   // (`detailsRowImageLoading`), como Reparto y Recomendaciones.
   imageLoading = LAZY_IMAGE,
 }) {
+  const { t } = useLanguage();
   const { poster, pending: posterPending } = useSeasonPoster({
     showId,
     seasonNumber,
@@ -135,7 +138,7 @@ export default function SeasonCard({
   const { imgRef: posterRef, onLoad: onPosterLoad } = posterLoad;
   const posterClass = posterRevealClass(posterLoad, enableHover ? "[--sv-zoom:1.04]" : "");
   const isSpecials = Number(seasonNumber) === 0;
-  const title = isSpecials ? "Especiales" : `Temporada ${seasonNumber}`;
+  const title = isSpecials ? t("Especiales") : t("Temporada {seasonNumber}", { seasonNumber });
   const subtitle = seasonSubtitle(name, title);
   const year = seasonYear(airDate);
   const total = Number(totalEpisodes) || null;
@@ -159,7 +162,7 @@ export default function SeasonCard({
       className={`group relative isolate flex w-full transform-gpu overflow-hidden rounded-card text-left ${modal ? "gap-3.5 p-3" : "gap-4 p-3"} ${LIQUID_GLASS_CARD} transition-all ${
         hoverLift && enableHover ? "hover:-translate-y-1 hover:brightness-110" : ""
       }`}
-      aria-label={`Ver ${title}${subtitle ? `: ${subtitle}` : ""}`}
+      aria-label={t("Ver {title}{value}", { title, value: subtitle ? `: ${subtitle}` : "" })}
     >
       <LiquidGlassOpticalLayers />
       {/* Número de la temporada en grande, al fondo, como en las tarjetas de
@@ -224,19 +227,18 @@ export default function SeasonCard({
           {total != null ? (
             <span className="flex items-center gap-1.5">
               <Tv className="h-3.5 w-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
-              {total} episodios
-            </span>
+              {t("{total} episodios", { total })}</span>
           ) : null}
           {tmdbScore != null || imdbScore != null ? (
             <span className="flex items-center gap-3 pt-0.5 text-sm text-white">
               {tmdbScore != null ? (
-                <span className="flex items-center gap-1.5" title="Nota en TMDb">
+                <span className="flex items-center gap-1.5" title={t("Nota en TMDb")}>
                   <OptimizedImage src="/logo-TMDb.png" alt="TMDb" className="h-3.5 w-auto" />
                   {tmdbScore.toFixed(1)}
                 </span>
               ) : null}
               {imdbScore != null ? (
-                <span className="flex items-center gap-1.5" title="Nota en IMDb">
+                <span className="flex items-center gap-1.5" title={t("Nota en IMDb")}>
                   <OptimizedImage src="/logo-IMDb.png" alt="IMDb" className="h-4 w-auto" />
                   {imdbScore.toFixed(1)}
                 </span>
@@ -251,7 +253,7 @@ export default function SeasonCard({
           <span className="mt-auto block pt-3">
             <span className="mb-1.5 flex items-end justify-between text-xs font-bold">
               <span className={percentage > 0 ? "text-white" : "text-zinc-500"}>
-                {watched} <span className="font-normal text-zinc-500">vistos</span>
+                {watched} <span className="font-normal text-zinc-500">{t("vistos")}</span>
               </span>
               <span className="text-zinc-500">{percentage}%</span>
             </span>
@@ -288,6 +290,7 @@ export function SeasonPosterCard({
   enableHover = true,
   imageLoading = LAZY_IMAGE,
 }) {
+  const { t } = useLanguage();
   const { poster, pending: posterPending } = useSeasonPoster({
     showId,
     seasonNumber,
@@ -296,7 +299,7 @@ export function SeasonPosterCard({
     fallbackPosterPath,
   });
   const isSpecials = Number(seasonNumber) === 0;
-  const title = isSpecials ? "Especiales" : `Temporada ${seasonNumber}`;
+  const title = isSpecials ? t("Especiales") : t("Temporada {seasonNumber}", { seasonNumber });
   const subtitle = seasonSubtitle(name, title);
   const total = Number(totalEpisodes) || null;
   const watched = Math.max(0, Math.min(Number(watchedEpisodes) || 0, total || 0));
@@ -317,7 +320,7 @@ export function SeasonPosterCard({
         onFocus={onPrefetch}
         onTouchStart={onPrefetch}
         {...titlePeekSeasonAttrs(showId, seasonNumber)}
-        aria-label={`Ver ${title}${subtitle ? `: ${subtitle}` : ""}`}
+        aria-label={t("Ver {title}{value}", { title, value: subtitle ? `: ${subtitle}` : "" })}
         title={title}
         className={`group relative block aspect-[2/3] w-full overflow-hidden rounded-card bg-white/[0.04] shadow-md transition-shadow duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${enableHover ? "lg:hover:shadow-yellow-900/20" : ""}`}
       >
@@ -341,11 +344,11 @@ export function SeasonPosterCard({
       {total != null && watched > 0 ? (
         <div
           role="progressbar"
-          aria-label={`Episodios vistos de la ${title}`}
+          aria-label={t("Episodios vistos de la {title}", { title })}
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={watched}
-          aria-valuetext={`${watched} de ${total} episodios vistos`}
+          aria-valuetext={t("{watched} de {total} episodios vistos", { watched, total })}
           className="mx-auto mt-2 h-1 w-[85%] overflow-hidden rounded-full bg-white/25"
         >
           <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percentage}%` }} />

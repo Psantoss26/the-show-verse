@@ -16,10 +16,12 @@ import {
   syncLetterboxdWithExtension,
   writeLastAutoSync,
 } from "@/lib/letterboxd/sync";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const START_DELAY_MS = 15000;
 
 export default function LetterboxdAutoSync() {
+  useLanguage();
   const { account, hydrated } = useAuth();
   const accountId = account?.id || null;
 

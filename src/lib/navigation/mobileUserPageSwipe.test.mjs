@@ -88,7 +88,7 @@ test("la captura global replica el gesto de Perfil, también en fichas de usuari
     "utf8",
   );
   assert.match(profileClient, /data-mobile-page-swipe-ignore=\{prioritizeHorizontalScroll \|\| undefined\}/);
-  assert.match(profileClient, /data-profile-swipe-exempt\s+data-mobile-page-swipe-ignore\s+aria-label="Secciones del perfil"/);
+  assert.match(profileClient, /data-profile-swipe-exempt\s+data-mobile-page-swipe-ignore\s+aria-label=\{t\("Secciones del perfil"\)\}/);
 
   const routes = await readFile(new URL("./mobileUserPageSwipe.js", import.meta.url), "utf8");
   assert.match(routes, /"\[data-mobile-page-swipe-ignore\]"/);

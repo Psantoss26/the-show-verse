@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // src/lib/streaming/platformWordmark.js
 //
 // Resuelve el "wordmark" (logo de texto, *-text.png en /public) de una
@@ -107,7 +109,7 @@ export function pickPrimaryProvider(providers) {
 export function platformWordmark(provider) {
   const key = platformKeyFromProvider(provider);
   const wordmarkSrc = key ? WORDMARK_BY_KEY[key] || null : null;
-  const name = provider?.provider_name || "la plataforma";
+  const name = provider?.provider_name || tr("la plataforma");
   const color = (key && COLOR_BY_KEY[key]) || DEFAULT_COLOR;
   return { key, wordmarkSrc, name, color };
 }

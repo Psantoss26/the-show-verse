@@ -35,6 +35,7 @@ import { useFollowToggle } from "@/components/social/FollowButton";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { buildProfileShareCard } from "@/lib/profile/shareProfile";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const HEADER_BUTTON_CLASS =
   "!h-11 !w-11 @[640px]/detail-page:!h-12 @[640px]/detail-page:!w-12";
@@ -46,6 +47,7 @@ const MENU_GAP = 8;
 // lib/profile/shareProfile— y el enlace a /u/<usuario> (aunque se esté en una
 // sección como /u/<usuario>/stats).
 function useProfileShare(profile) {
+  const { t } = useLanguage();
   const { user } = profile;
   const url =
     typeof window !== "undefined"
@@ -54,7 +56,7 @@ function useProfileShare(profile) {
   const card = useMemo(() => buildProfileShareCard(profile), [profile]);
   return useShareAction({
     title: `${user.displayName} (@${user.username})`,
-    text: `Mira el perfil de ${user.displayName} en The Show Verse`,
+    text: t("Mira el perfil de {displayName} en The Show Verse", { displayName: user.displayName }),
     url,
     card,
     kind: "profile",
@@ -274,6 +276,7 @@ function MenuItem({ icon: Icon, tone, label, onClick, disabled = false }) {
 // desplegables del navbar: dentro de la cabecera (que se anima) el cristal se
 // quedaría sin nada que difuminar.
 function ActionsMenu({ children, open, onOpenChange, buttonProps }) {
+  const { t } = useLanguage();
   const buttonRef = useRef(null);
   const panelRef = useRef(null);
   const [position, setPosition] = useState(null);
@@ -325,8 +328,8 @@ function ActionsMenu({ children, open, onOpenChange, buttonProps }) {
           onClick={() => onOpenChange(!open)}
           activeColor="blue"
           groupId="profile-header-actions"
-          title="Más acciones"
-          aria-label="Más acciones"
+          title={t("Más acciones")}
+          aria-label={t("Más acciones")}
           aria-haspopup="menu"
           aria-expanded={open}
           active={open}
@@ -343,7 +346,7 @@ function ActionsMenu({ children, open, onOpenChange, buttonProps }) {
             show={open && position}
             ref={panelRef}
             role="menu"
-            aria-label="Acciones de perfil"
+            aria-label={t("Acciones de perfil")}
             style={position}
             className={`fixed z-[99999] overflow-hidden rounded-2xl p-2 text-white ${LIQUID_GLASS_PANEL}`}
           >
@@ -356,6 +359,7 @@ function ActionsMenu({ children, open, onOpenChange, buttonProps }) {
 }
 
 export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, statsRef, onDenseStatsChange, subtitle = null }) {
+  const { t } = useLanguage();
   const { user } = profile;
   const rowRef = useRef(null);
   const nameRef = useRef(null);
@@ -413,7 +417,7 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
       disabled={syncing}
       activeColor="teal"
       groupId="profile-header-actions"
-      title="Configuración"
+      title={t("Configuración")}
       liquidGlass
       className={HEADER_BUTTON_CLASS}
     >
@@ -432,8 +436,8 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
       ? "bg-emerald-400"
       : "bg-amber-400";
   const syncLabel = syncTone === "bg-amber-400"
-    ? "Sincronización de streaming (requiere atención)"
-    : "Sincronización de streaming";
+    ? t("Sincronización de streaming (requiere atención)")
+    : t("Sincronización de streaming");
   const syncPanelButton = showSyncPanel ? (
     <LiquidButton
       onClick={openSyncPanel}
@@ -489,7 +493,7 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
         className={`sv-upage-actions col-start-2 row-start-1 flex shrink-0 items-center gap-1 pl-3 @[640px]/detail-page:gap-2 @[640px]/detail-page:pl-5 @[1024px]/detail-page:-my-2 @[1024px]/detail-page:row-span-1 @[1024px]/detail-page:pl-6${
           subtitle ? " row-span-2" : ""
         }`}
-        aria-label="Acciones de perfil"
+        aria-label={t("Acciones de perfil")}
       >
         {collapsed ? (
           <>
@@ -504,14 +508,14 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
             {level === ACTIONS_SYNC_PANEL ? syncPanelButton : null}
             <ActionsMenu open={menuOpen} onOpenChange={setMenuOpen} buttonProps={share.warmProps}>
               {level === ACTIONS_MENU || level === ACTIONS_SYNC_PANEL ? (
-                <MenuItem icon={Settings} tone="text-teal-300" label="Configuración" onClick={fromMenu(openSettings)} disabled={syncing} />
+                <MenuItem icon={Settings} tone="text-teal-300" label={t("Configuración")} onClick={fromMenu(openSettings)} disabled={syncing} />
               ) : null}
               {level === ACTIONS_MENU && showSyncPanel ? (
                 <MenuItem icon={MonitorPlay} tone="text-emerald-300" label={syncLabel} onClick={fromMenu(openSyncPanel)} disabled={syncing} />
               ) : null}
-              <MenuItem icon={RotateCcw} tone="text-emerald-300" label="Sincronizar" onClick={fromMenu(onSync)} disabled={syncing} />
-              <MenuItem icon={Share2} tone="text-sky-300" label="Compartir perfil" onClick={fromMenu(share.handleShare)} disabled={syncing} />
-              <MenuItem icon={LogOut} tone="text-red-400" label="Cerrar sesión" onClick={fromMenu(() => setShowLogoutModal(true))} disabled={syncing} />
+              <MenuItem icon={RotateCcw} tone="text-emerald-300" label={t("Sincronizar")} onClick={fromMenu(onSync)} disabled={syncing} />
+              <MenuItem icon={Share2} tone="text-sky-300" label={t("Compartir perfil")} onClick={fromMenu(share.handleShare)} disabled={syncing} />
+              <MenuItem icon={LogOut} tone="text-red-400" label={t("Cerrar sesión")} onClick={fromMenu(() => setShowLogoutModal(true))} disabled={syncing} />
             </ActionsMenu>
           </>
         ) : isSelf ? (
@@ -524,8 +528,8 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
               disabled={syncing}
               activeColor="blue"
               groupId="profile-header-actions"
-              title="Compartir perfil"
-              aria-label="Compartir perfil"
+              title={t("Compartir perfil")}
+              aria-label={t("Compartir perfil")}
               aria-haspopup="dialog"
               liquidGlass
               className={HEADER_BUTTON_CLASS}
@@ -538,7 +542,7 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
               loading={syncing}
               activeColor="green"
               groupId="profile-header-actions"
-              title="Sincronizar"
+              title={t("Sincronizar")}
               liquidGlass
               className={HEADER_BUTTON_CLASS}
             >
@@ -549,8 +553,8 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
               disabled={syncing}
               activeColor="red"
               groupId="profile-header-actions"
-              title="Cerrar sesión"
-              aria-label="Cerrar sesión"
+              title={t("Cerrar sesión")}
+              aria-label={t("Cerrar sesión")}
               liquidGlass
               className={`${HEADER_BUTTON_CLASS} !text-red-400 hover:!text-red-300`}
             >
@@ -564,8 +568,8 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
               {...share.warmProps}
               activeColor="blue"
               groupId="profile-header-actions"
-              title="Compartir perfil"
-              aria-label="Compartir perfil"
+              title={t("Compartir perfil")}
+              aria-label={t("Compartir perfil")}
               aria-haspopup="dialog"
               liquidGlass
               className={HEADER_BUTTON_CLASS}
@@ -580,8 +584,8 @@ export default function ProfileTitleRow({ profile, isSelf, syncing, onSync, stat
               active={following}
               activeColor="green"
               groupId="profile-header-actions"
-              title={following ? "Siguiendo" : "Seguir"}
-              aria-label={following ? "Dejar de seguir" : "Seguir"}
+              title={following ? t("Siguiendo") : t("Seguir")}
+              aria-label={following ? t("Dejar de seguir") : t("Seguir")}
               aria-pressed={following}
               liquidGlass
               className={`${HEADER_BUTTON_CLASS} ${following ? "!text-emerald-300" : ""}`}

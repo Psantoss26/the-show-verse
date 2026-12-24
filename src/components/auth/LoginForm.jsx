@@ -20,6 +20,8 @@ import {
 } from "@/lib/android/appBridge";
 import GoogleSignInButton, { GoogleBrandButton } from "@/components/auth/GoogleSignInButton";
 import { appGoogleNextStep, googleRedirectHref } from "@/lib/auth/googleSignIn";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function sanitizeNextPath(value) {
   const next = value || "/";
@@ -32,80 +34,81 @@ function sanitizeNextPath(value) {
 function getAuthErrorMessage(error, mode) {
   const raw = String(error?.message || "").toLowerCase();
   if (error?.payload?.code === "password_not_set") {
-    return "Esta cuenta se creó con Google y todavía no tiene contraseña. Entra con Google y créala en Ajustes › Preferencias › Correo y contraseña.";
+    return tr("Esta cuenta se creó con Google y todavía no tiene contraseña. Entra con Google y créala en Ajustes › Preferencias › Correo y contraseña.");
   }
-  if (error?.status === 401) return "Usuario, email o contraseña incorrectos.";
+  if (error?.status === 401) return tr("Usuario, email o contraseña incorrectos.");
   if (error?.status === 409 || raw.includes("already")) {
-    return "Ya existe una cuenta con ese email o nombre de usuario.";
+    return tr("Ya existe una cuenta con ese email o nombre de usuario.");
   }
   if (error?.status === 400 || raw.includes("validation")) {
     return mode === "register"
-      ? "Revisa email, usuario y contraseña. La contraseña debe tener al menos 8 caracteres."
-      : "Introduce tu email o usuario y la contraseña.";
+      ? tr("Revisa email, usuario y contraseña. La contraseña debe tener al menos 8 caracteres.")
+      : tr("Introduce tu email o usuario y la contraseña.");
   }
   if (error?.status === 503) {
-    return "El backend no está disponible ahora mismo.";
+    return tr("El backend no está disponible ahora mismo.");
   }
-  return error?.message || "No se pudo completar la autenticación.";
+  return error?.message || tr("No se pudo completar la autenticación.");
 }
 
 function getGoogleErrorMessage(value) {
   if (!value) return "";
   if (value === "missing_id_token" || value === "invalid_body") {
-    return "Google no devolvió la cuenta elegida. Inténtalo de nuevo.";
+    return tr("Google no devolvió la cuenta elegida. Inténtalo de nuevo.");
   }
   if (value === "missing_config") {
-    return "Google Login no está configurado todavía.";
+    return tr("Google Login no está configurado todavía.");
   }
   if (value === "google_popup_failed" || value === "invalid_grant") {
-    return "La ventana de Google no devolvió la cuenta. Inténtalo de nuevo.";
+    return tr("La ventana de Google no devolvió la cuenta. Inténtalo de nuevo.");
   }
   if (value === "redirect_uri_mismatch" || value === "origin_mismatch") {
-    return "Google no tiene autorizado este dominio. Añádelo en los orígenes de JavaScript del cliente OAuth.";
+    return tr("Google no tiene autorizado este dominio. Añádelo en los orígenes de JavaScript del cliente OAuth.");
   }
   if (value === "invalid_state") {
-    return "No se pudo verificar la sesión de Google. Inténtalo de nuevo.";
+    return tr("No se pudo verificar la sesión de Google. Inténtalo de nuevo.");
   }
   if (value === "access_denied") {
-    return "Has cancelado el inicio de sesión con Google.";
+    return tr("Has cancelado el inicio de sesión con Google.");
   }
   if (value === "backend_auth_failed") {
-    return "Google validó tu cuenta, pero no se pudo iniciar sesión en Show Verse.";
+    return tr("Google validó tu cuenta, pero no se pudo iniciar sesión en Show Verse.");
   }
   if (value === "backend_route_not_found") {
-    return "Show Verse no encuentra la ruta de login en el backend. Revisa BACKEND_API_BASE_URL.";
+    return tr("Show Verse no encuentra la ruta de login en el backend. Revisa BACKEND_API_BASE_URL.");
   }
   if (value === "backend_cors_origin") {
-    return "El backend no permite este dominio. Añade la URL actual a FRONTEND_URLS en el backend (deploy/nas/backend.env).";
+    return tr("El backend no permite este dominio. Añade la URL actual a FRONTEND_URLS en el backend (deploy/nas/backend.env).");
   }
   if (value === "backend_google_config") {
-    return "Falta GOOGLE_CLIENT_ID en el backend. Añádelo en deploy/nas/backend.env y reinicia el backend.";
+    return tr("Falta GOOGLE_CLIENT_ID en el backend. Añádelo en deploy/nas/backend.env y reinicia el backend.");
   }
   if (value === "backend_missing_config") {
-    return "El frontend no encuentra BACKEND_API_BASE_URL para completar el login.";
+    return tr("El frontend no encuentra BACKEND_API_BASE_URL para completar el login.");
   }
   if (value === "backend_unavailable") {
-    return "El backend no está disponible. Arráncalo en local o revisa BACKEND_API_BASE_URL.";
+    return tr("El backend no está disponible. Arráncalo en local o revisa BACKEND_API_BASE_URL.");
   }
   if (value === "google_audience_mismatch") {
-    return "El GOOGLE_CLIENT_ID del backend no coincide con el cliente OAuth usado por el frontend.";
+    return tr("El GOOGLE_CLIENT_ID del backend no coincide con el cliente OAuth usado por el frontend.");
   }
   if (value === "google_token_rejected") {
-    return "El backend rechazó el token de Google. Revisa que el frontend y el backend usen el mismo GOOGLE_CLIENT_ID.";
+    return tr("El backend rechazó el token de Google. Revisa que el frontend y el backend usen el mismo GOOGLE_CLIENT_ID.");
   }
   if (value === "backend_server_error") {
-    return "El backend falló al crear la sesión. Revisa los logs del backend para /v1/auth/google.";
+    return tr("El backend falló al crear la sesión. Revisa los logs del backend para /v1/auth/google.");
   }
   if (value === "google_email_not_verified") {
-    return "Tu cuenta de Google no tiene el email verificado.";
+    return tr("Tu cuenta de Google no tiene el email verificado.");
   }
-  return "No se pudo completar el inicio de sesión con Google.";
+  return tr("No se pudo completar el inicio de sesión con Google.");
 }
 
 // Campos con el cristal de los modales de la ficha; el anillo de foco, azul.
 const fieldClass = `${LIQUID_GLASS_MODAL_FIELD} focus:ring-sky-500/40`;
 
 export default function LoginForm({ next: nextProp, googleClientId = "" }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, loginWithGoogle, register } = useAuth();
@@ -168,12 +171,12 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
         );
       }
     },
-    [loginWithGoogle, next, router],
+    [loginWithGoogle, next, router, t],
   );
 
   const mostrarErrorDeGoogle = useCallback((code) => {
     setErr(getGoogleErrorMessage(code) || getGoogleErrorMessage("google_popup_failed"));
-  }, []);
+  }, [t]);
 
   // APP DE ANDROID. Primero el selector de cuentas del sistema (Credential
   // Manager). Si el usuario lo cierra, no se hace nada; si falla de verdad
@@ -186,15 +189,15 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
     const resultado = await requestNativeGoogleIdToken();
     const paso = appGoogleNextStep(resultado);
     if (paso === "exchange") {
-      logToApp("Google: selector nativo ✓, canjeando el token");
+      logToApp(tr("Google: selector nativo ✓, canjeando el token"));
       await entrarConIdToken(resultado.idToken);
       return;
     }
     setGoogleBusy(false);
     if (paso === "stay") return;
-    logToApp(`Google: selector nativo no disponible (${resultado?.error || "?"}), uso el navegador`);
+    logToApp(tr("Google: selector nativo no disponible ({value}), uso el navegador", { value: resultado?.error || "?" }));
     abrirLoginEnNavegador();
-  }, [abrirLoginEnNavegador, entrarConIdToken, googleBusy]);
+  }, [abrirLoginEnNavegador, entrarConIdToken, googleBusy, t]);
 
   const updateField = (field) => (event) => {
     setForm((prev) => ({ ...prev, [field]: event.target.value }));
@@ -250,7 +253,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
           />
         </div>
         <h1 className="text-2xl font-black text-white tracking-tight drop-shadow-md">
-          {isRegister ? "Crear cuenta" : "Iniciar sesión"}
+          {isRegister ? t("Crear cuenta") : t("Iniciar sesión")}
         </h1>
       </div>
 
@@ -258,7 +261,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
         <div className="mb-5">
           {inAndroidApp ? (
             <GoogleBrandButton onClick={handleAppGoogleLogin} busy={googleBusy}>
-              {isRegister ? "Registrarse con Google" : "Continuar con Google"}
+              {isRegister ? t("Registrarse con Google") : t("Continuar con Google")}
             </GoogleBrandButton>
           ) : (
             <GoogleSignInButton
@@ -268,7 +271,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
               onCredential={entrarConIdToken}
               onError={mostrarErrorDeGoogle}
               fallbackHref={googleAuthHref}
-              label={isRegister ? "Registrarse con Google" : "Continuar con Google"}
+              label={isRegister ? t("Registrarse con Google") : t("Continuar con Google")}
             />
           )}
         </div>
@@ -296,7 +299,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
           />
           {[
             ["login", "Entrar"],
-            ["register", "Crear"],
+            ["register", t("Crear")],
           ].map(([value, label]) => {
             const active = mode === value;
             return (
@@ -321,7 +324,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
         <div>
           <div className="block text-left group">
             <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-zinc-400 transition-colors group-focus-within:text-sky-300">
-              {isRegister ? "Email" : "Email o usuario"}
+              {isRegister ? "Email" : t("Email o usuario")}
             </span>
             <div className="relative">
               <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-zinc-500 transition-colors group-focus-within:text-sky-300 pointer-events-none" />
@@ -337,7 +340,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
                 onChange={updateField("email")}
                 required
                 className={`h-11 w-full pl-11 pr-3.5 ${fieldClass}`}
-                placeholder={isRegister ? "tu@email.com" : "tu@email.com o usuario"}
+                placeholder={isRegister ? t("tu@email.com") : t("tu@email.com o usuario")}
               />
             </div>
           </div>
@@ -370,7 +373,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
             >
               <div className="block pt-4 text-left group">
                 <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-zinc-400 transition-colors group-focus-within:text-sky-300">
-                  Usuario
+                  {t("Usuario")}
                 </span>
                 <div className="relative">
                   <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-zinc-500 transition-colors group-focus-within:text-sky-300 pointer-events-none" />
@@ -384,14 +387,14 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
                     maxLength={30}
                     pattern="[A-Za-z0-9_-]+"
                     className={`h-11 w-full pl-11 pr-3.5 ${fieldClass}`}
-                    placeholder="usuario"
+                    placeholder={t("usuario")}
                   />
                 </div>
               </div>
 
               <div className="block pt-4 text-left group">
                 <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-zinc-400 transition-colors group-focus-within:text-sky-300">
-                  Nombre visible
+                  {t("Nombre visible")}
                 </span>
                 <div className="relative">
                   <UserCheck className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-zinc-500 transition-colors group-focus-within:text-sky-300 pointer-events-none" />
@@ -402,7 +405,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
                     onChange={updateField("displayName")}
                     maxLength={50}
                     className={`h-11 w-full pl-11 pr-3.5 ${fieldClass}`}
-                    placeholder="Opcional"
+                    placeholder={t("Opcional")}
                   />
                 </div>
               </div>
@@ -411,7 +414,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
 
           <div className="block pt-4 text-left group">
             <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-widest text-zinc-400 transition-colors group-focus-within:text-sky-300">
-              Contraseña
+              {t("Contraseña")}
             </span>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4.5 w-4.5 text-zinc-500 transition-colors group-focus-within:text-sky-300 pointer-events-none" />
@@ -423,7 +426,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
                 required
                 minLength={isRegister ? 8 : 1}
                 className={`h-11 w-full pl-11 pr-11 ${fieldClass}`}
-                placeholder={isRegister ? "Mínimo 8 caracteres" : "Tu contraseña"}
+                placeholder={isRegister ? t("Mínimo 8 caracteres") : t("Tu contraseña")}
               />
               <button
                 type="button"
@@ -466,10 +469,10 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
           <span>
             {loading
               ? isRegister
-                ? "Creando cuenta..."
-                : "Entrando..."
+                ? t("Creando cuenta...")
+                : t("Entrando...")
               : isRegister
-                ? "Crear"
+                ? t("Crear")
                 : "Entrar"}
           </span>
         </button>

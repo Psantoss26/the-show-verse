@@ -87,6 +87,8 @@ import { ImageModeSegmented, ImageModeSheetGroup } from "@/components/ui/ImageMo
 import PageStatCard from "@/components/ui/PageStatCard";
 import { useOwnCardImage } from "@/lib/hooks/useOwnCardPoster";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Tamaño de TMDb de los pósteres de las tarjetas: el mayor estándar (`w780`),
 // el mismo escalón que `w1280` en los backdrops. Antes era `w500` y en
@@ -99,19 +101,19 @@ const POSTER_CARD_SIZE = "w780";
 // HELPERS
 // ----------------------------
 function formatLastWatched(iso) {
-  if (!iso) return "Desconocido";
+  if (!iso) return tr("Desconocido");
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Desconocido";
+  if (Number.isNaN(d.getTime())) return tr("Desconocido");
   const now = new Date();
   const diffMins = Math.floor((now - d) / 60000);
   const diffHours = Math.floor((now - d) / 3600000);
   const diffDays = Math.floor((now - d) / 86400000);
-  if (diffMins < 1) return "Justo ahora";
-  if (diffMins < 60) return `Hace ${diffMins} min`;
-  if (diffHours < 24) return `Hace ${diffHours}h`;
-  if (diffDays < 7) return `Hace ${diffDays}d`;
-  if (diffDays < 30) return `Hace ${Math.floor(diffDays / 7)} sem`;
-  return new Intl.DateTimeFormat("es-ES", {
+  if (diffMins < 1) return tr("Justo ahora");
+  if (diffMins < 60) return tr("Hace {diffMins} min", { diffMins });
+  if (diffHours < 24) return tr("Hace {diffHours}h", { diffHours });
+  if (diffDays < 7) return tr("Hace {diffDays}d", { diffDays });
+  if (diffDays < 30) return tr("Hace {value} sem", { value: Math.floor(diffDays / 7) });
+  return new Intl.DateTimeFormat(activeLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -210,14 +212,14 @@ function formatRemainingTime(runtimeSeconds, positionSeconds) {
 
   const remainingMinutes = Math.max(0, Math.ceil(remainingSeconds / 60));
   if (remainingMinutes < 60) {
-    return `Quedan ${remainingMinutes} min`;
+    return tr("Quedan {remainingMinutes} min", { remainingMinutes });
   }
   const hours = Math.floor(remainingMinutes / 60);
   const mins = remainingMinutes % 60;
   if (mins === 0) {
-    return `Quedan ${hours} h`;
+    return tr("Quedan {hours} h", { hours });
   }
-  return `Quedan ${hours} h ${mins} min`;
+  return tr("Quedan {hours} h {mins} min", { hours, mins });
 }
 
 // Convierte las filas de /api/progress al item de la página.
@@ -248,16 +250,16 @@ function mapRows(rows) {
 // Paleta por % IGUAL que la de "En progreso" (bar/text/bg/border/stroke/trail…).
 function getProgressColor(pct) {
   if (pct >= 90)
-    return { bar: "from-emerald-400 to-green-300", text: "text-emerald-400", bg: "bg-emerald-500/15", border: "border-emerald-500/30", glow: "shadow-emerald-500/25", stroke: "#34d399", trail: "rgba(52,211,153,0.15)", label: "Casi completa", accent: "52,211,153" };
+    return { bar: "from-emerald-400 to-green-300", text: "text-emerald-400", bg: "bg-emerald-500/15", border: "border-emerald-500/30", glow: "shadow-emerald-500/25", stroke: "#34d399", trail: "rgba(52,211,153,0.15)", label: tr("Casi completa"), accent: "52,211,153" };
   if (pct >= 70)
-    return { bar: "from-violet-500 to-purple-400", text: "text-violet-400", bg: "bg-violet-500/15", border: "border-violet-500/30", glow: "shadow-violet-500/25", stroke: "#a78bfa", trail: "rgba(167,139,250,0.15)", label: "Avanzada", accent: "167,139,250" };
+    return { bar: "from-violet-500 to-purple-400", text: "text-violet-400", bg: "bg-violet-500/15", border: "border-violet-500/30", glow: "shadow-violet-500/25", stroke: "#a78bfa", trail: "rgba(167,139,250,0.15)", label: tr("Avanzada"), accent: "167,139,250" };
   if (pct >= 50)
-    return { bar: "from-sky-500 to-cyan-400", text: "text-sky-400", bg: "bg-sky-500/15", border: "border-sky-500/30", glow: "shadow-sky-500/25", stroke: "#38bdf8", trail: "rgba(56,189,248,0.15)", label: "Media", accent: "56,189,248" };
+    return { bar: "from-sky-500 to-cyan-400", text: "text-sky-400", bg: "bg-sky-500/15", border: "border-sky-500/30", glow: "shadow-sky-500/25", stroke: "#38bdf8", trail: "rgba(56,189,248,0.15)", label: tr("Media"), accent: "56,189,248" };
   if (pct >= 30)
-    return { bar: "from-amber-500 to-yellow-400", text: "text-amber-400", bg: "bg-amber-500/15", border: "border-amber-500/30", glow: "shadow-amber-500/25", stroke: "#fbbf24", trail: "rgba(251,191,36,0.15)", label: "Parcial", accent: "251,191,36" };
+    return { bar: "from-amber-500 to-yellow-400", text: "text-amber-400", bg: "bg-amber-500/15", border: "border-amber-500/30", glow: "shadow-amber-500/25", stroke: "#fbbf24", trail: "rgba(251,191,36,0.15)", label: tr("Parcial"), accent: "251,191,36" };
   if (pct >= 10)
-    return { bar: "from-orange-500 to-orange-400", text: "text-orange-400", bg: "bg-orange-500/15", border: "border-orange-500/30", glow: "shadow-orange-500/25", stroke: "#fb923c", trail: "rgba(251,146,60,0.15)", label: "Inicial", accent: "251,146,60" };
-  return { bar: "from-rose-500 to-pink-400", text: "text-rose-400", bg: "bg-rose-500/15", border: "border-rose-500/30", glow: "shadow-rose-500/25", stroke: "#fb7185", trail: "rgba(251,113,133,0.15)", label: "Recién empezada", accent: "251,113,133" };
+    return { bar: "from-orange-500 to-orange-400", text: "text-orange-400", bg: "bg-orange-500/15", border: "border-orange-500/30", glow: "shadow-orange-500/25", stroke: "#fb923c", trail: "rgba(251,146,60,0.15)", label: tr("Inicial"), accent: "251,146,60" };
+  return { bar: "from-rose-500 to-pink-400", text: "text-rose-400", bg: "bg-rose-500/15", border: "border-rose-500/30", glow: "shadow-rose-500/25", stroke: "#fb7185", trail: "rgba(251,113,133,0.15)", label: tr("Recién empezada"), accent: "251,113,133" };
 }
 
 // ----------------------------
@@ -550,13 +552,13 @@ function DropdownMenuItem({ active, onClick, children }) {
 // está activo, lo cierra (pasa a ✕). Los dos modos son excluyentes.
 const EDIT_MODE_BUTTONS = {
   complete: {
-    title: "Marcar títulos como finalizados",
+    get title() { return tr("Marcar títulos como finalizados"); },
     Icon: Check,
     active: "text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.3)]",
     segmentActive: "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20",
   },
   remove: {
-    title: "Quitar títulos",
+    get title() { return tr("Quitar títulos"); },
     Icon: Trash2,
     active: "text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.3)]",
     segmentActive: "bg-gradient-to-br from-red-500 to-red-600 text-white shadow-lg shadow-red-500/20",
@@ -564,10 +566,11 @@ const EDIT_MODE_BUTTONS = {
 };
 
 function EditModeButton({ mode, editMode, setEditMode }) {
+  const { t } = useLanguage();
   const config = EDIT_MODE_BUTTONS[mode];
   const active = editMode === mode;
   const ModeIcon = active ? X : config.Icon;
-  const label = active ? "Salir del modo edición" : config.title;
+  const label = active ? t("Salir del modo edición") : config.title;
   return (
     <button
       type="button"
@@ -587,15 +590,15 @@ function EditModeButton({ mode, editMode, setEditMode }) {
 
 const CONFIRM_ACTIONS = {
   remove: {
-    question: "¿Quitar?",
-    label: "Quitar",
+    get question() { return tr("¿Quitar?"); },
+    get label() { return tr("Quitar"); },
     text: "text-red-200",
     button: "bg-red-600 hover:bg-red-500",
     Icon: Trash2,
   },
   complete: {
-    question: "¿Finalizado?",
-    label: "Marcar como finalizado",
+    get question() { return tr("¿Finalizado?"); },
+    get label() { return tr("Marcar como finalizado"); },
     text: "text-emerald-200",
     button: "bg-emerald-600 hover:bg-emerald-500",
     Icon: Check,
@@ -606,6 +609,7 @@ const CONFIRM_ACTIONS = {
 // (igual UX que el borrado del Historial). `rounded` iguala el radio de la
 // tarjeta de cada vista.
 function DeleteConfirm({ show, action = "remove", busy, onCancel, onConfirm, rounded = "rounded-2xl" }) {
+  const { t } = useLanguage();
   const config = CONFIRM_ACTIONS[action] || CONFIRM_ACTIONS.remove;
   const ConfirmIcon = config.Icon;
   // Entrada y salida por CSS (FadePresence): las de Framer dejaban un fotograma
@@ -628,7 +632,7 @@ function DeleteConfirm({ show, action = "remove", busy, onCancel, onConfirm, rou
       <button
         onClick={onCancel}
         className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors flex items-center justify-center"
-        aria-label="Cancelar"
+        aria-label={t("Cancelar")}
       >
         <X className="w-4 h-4" />
       </button>
@@ -687,7 +691,8 @@ const ProgressCard = memo(function ProgressCard({
   onRemove,
   onComplete,
 }) {
-  const title = item.title || "Sin título";
+  const { t } = useLanguage();
+  const title = item.title || t("Sin título");
   const href = detailsHref(item);
   const previewClick = usePreviewOpen();
   // Con episodio en curso, la vista previa abre ese episodio, no la serie.
@@ -745,14 +750,14 @@ const ProgressCard = memo(function ProgressCard({
         tone="complete"
         size={size}
         onClick={handleFinish}
-        label="Marcar como finalizado"
+        label={t("Marcar como finalizado")}
         className={className}
       />
     ) : (
       <CardDeleteButton
         size={size}
         onClick={handleTrash}
-        label="Quitar de Continuar viendo"
+        label={t("Quitar de Continuar viendo")}
         className={className}
       />
     );
@@ -816,7 +821,7 @@ const ProgressCard = memo(function ProgressCard({
                   <>
                     <span className="shrink-0 group-data-[fit-dots]/meta:hidden">•</span>
                     <span className="shrink-0 text-emerald-400 font-bold">
-                      {remaining.hasPrefix && <span className="group-data-[fit-quedan]/meta:hidden">Quedan </span>}
+                      {remaining.hasPrefix && <span className="group-data-[fit-quedan]/meta:hidden">{t("Quedan")} </span>}
                       <span className="group-data-[fit-short]/meta:hidden">{remaining.long}</span>
                       <span className="hidden group-data-[fit-short]/meta:inline">{remaining.short}</span>
                     </span>
@@ -884,11 +889,11 @@ const ProgressCard = memo(function ProgressCard({
             Aplica a póster y backdrop por igual. */}
         <div
           role="progressbar"
-          aria-label={`Progreso de ${title}`}
+          aria-label={t("Progreso de {title}", { title })}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={pct}
-          aria-valuetext={labelText || `${pct}% visto`}
+          aria-valuetext={labelText || t("{pct}% visto", { pct })}
           className="mx-auto mt-2 h-1 w-[85%] overflow-hidden rounded-full bg-white/25"
         >
           <div
@@ -952,9 +957,9 @@ const ProgressCard = memo(function ProgressCard({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
-                  {item.remainingLabel ? `Progreso · ${item.remainingLabel}` : "Progreso"}
+                  {item.remainingLabel ? t("Progreso · {remainingLabel}", { remainingLabel: item.remainingLabel }) : t("Progreso")}
                 </span>
-                <span className="text-xs text-zinc-300 font-semibold">{pct}% visto</span>
+                <span className="text-xs text-zinc-300 font-semibold">{t("{pct}% visto", { pct })}</span>
               </div>
               <div className="h-2.5 w-full rounded-full bg-zinc-800/80 overflow-hidden relative">
                 <div
@@ -973,7 +978,7 @@ const ProgressCard = memo(function ProgressCard({
             <div className="flex items-center justify-between">
               <span className="text-xs text-zinc-300 font-semibold inline-flex items-center gap-1.5">
                 {mediaTypeOf(item) === "movie" ? <Film className="w-3.5 h-3.5 text-zinc-400" /> : <Tv className="w-3.5 h-3.5 text-zinc-400" />}
-                {mediaTypeOf(item) === "movie" ? "Película" : "Serie"}
+                {mediaTypeOf(item) === "movie" ? t("Película") : t("Serie")}
               </span>
               <span className="text-xs text-zinc-300 font-semibold inline-flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-zinc-400" />
@@ -1038,6 +1043,7 @@ const VIEW_MODES = new Set(["cards", "poster", "compact"]);
 const CALENDAR_SLOT_SHIFT_PX = -52;
 
 export default function ContinueWatchingClient() {
+  const { t } = useLanguage();
   // Llegando desde Historial la barra no repite su entrada: solo se desliza
   // la pastilla de la sección (HistorySectionNav) y se cierra el hueco del
   // botón del calendario, que aquí no hay.
@@ -1069,7 +1075,7 @@ export default function ContinueWatchingClient() {
   const [busyId, setBusyId] = useState(null);
   const [addModalOpen, setAddModalOpen] = useState(false);
 
-  usePageTitle("Continuar viendo");
+  usePageTitle(t("Continuar viendo"));
 
   useEffect(() => {
     const v = typeof window !== "undefined" && window.localStorage.getItem("showverse:cw:viewMode");
@@ -1140,7 +1146,7 @@ export default function ContinueWatchingClient() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   // Quita una entrada de "Continuar viendo": borra en el backend
   // (DELETE /api/progress?id=) y, si va bien, `onListChanged` la saca de la lista.
@@ -1221,7 +1227,7 @@ export default function ContinueWatchingClient() {
       return next;
     });
     setAddModalOpen(false);
-  }, []);
+  }, [t]);
 
   const openAddModal = useCallback(() => {
     setEditMode(null);
@@ -1279,20 +1285,20 @@ export default function ContinueWatchingClient() {
   // `animateChanges` de StatCard).
   const statsLoading = !authenticated || !dataLoaded;
   const headerStatCards = useStatCardsHandoff("history-sections", "continue-watching", [
-    { label: "Títulos", value: stats.total, loading: statsLoading, icon: Play, iconKey: "play", colorClass: "text-emerald-400" },
-    { label: "Progreso Medio", shortLabel: "Progreso", value: `${stats.avg}%`, loading: statsLoading, icon: TrendingUp, iconKey: "trending-up", colorClass: "text-purple-400" },
-    { label: "Películas", value: stats.movies, loading: statsLoading, icon: Film, iconKey: "film", colorClass: "text-sky-400" },
-    { label: "Series", value: stats.series, loading: statsLoading, icon: Tv, iconKey: "tv", colorClass: "text-emerald-400" },
+    { label: t("Títulos"), value: stats.total, loading: statsLoading, icon: Play, iconKey: "play", colorClass: "text-emerald-400" },
+    { label: t("Progreso Medio"), shortLabel: t("Progreso"), value: `${stats.avg}%`, loading: statsLoading, icon: TrendingUp, iconKey: "trending-up", colorClass: "text-purple-400" },
+    { label: t("Películas"), value: stats.movies, loading: statsLoading, icon: Film, iconKey: "film", colorClass: "text-sky-400" },
+    { label: t("Series"), value: stats.series, loading: statsLoading, icon: Tv, iconKey: "tv", colorClass: "text-emerald-400" },
   ].map((card) => ({ ...card, swapGroup: "continue-watching" })));
 
   const sortLabels = {
-    recent: "Recientes",
-    oldest: "Más antiguos",
-    "progress-high": "Más avanzados",
-    "progress-low": "Menos avanzados",
-    alpha: "Alfabético",
+    recent: t("Recientes"),
+    oldest: t("Más antiguos"),
+    "progress-high": t("Más avanzados"),
+    "progress-low": t("Menos avanzados"),
+    alpha: t("Alfabético"),
   };
-  const typeLabels = { all: "Todo", movie: "Películas", tv: "Series" };
+  const typeLabels = { all: t("Todo"), movie: t("Películas"), tv: t("Series") };
 
   if (!hydrated) return <div className="min-h-screen bg-black" />;
 
@@ -1310,16 +1316,16 @@ export default function ContinueWatchingClient() {
           <div className="flex items-center justify-center py-16 lg:py-24">
             <div className="max-w-[380px] w-full flex flex-col items-center justify-center px-6 py-10 bg-zinc-950/40 border border-white/10 rounded-[2.5rem] text-center shadow-2xl backdrop-blur-3xl">
               <img src="/logo-TSV-sinFondo.png" alt="The Show Verse" className="h-20 w-auto object-contain mb-4 scale-[1.4]" />
-              <h2 className="text-2xl font-black text-white tracking-tight mb-2">Inicia sesión</h2>
+              <h2 className="text-2xl font-black text-white tracking-tight mb-2">{t("Inicia sesión")}</h2>
               <p className="text-zinc-400 text-xs font-medium mb-6 leading-relaxed">
-                Inicia sesión para ver los títulos que tienes a medias con su porcentaje de reproducción.
+                {t("Inicia sesión para ver los títulos que tienes a medias con su porcentaje de reproducción.")}
               </p>
               <button
                 type="button"
                 onClick={() => window.location.assign("/login?next=/continue-watching")}
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500 hover:from-sky-400 hover:via-indigo-400 hover:to-emerald-400 text-white font-extrabold uppercase tracking-widest text-xs transition-all active:scale-[0.98]"
               >
-                Iniciar sesión
+                {t("Iniciar sesión")}
               </button>
             </div>
           </div>
@@ -1363,7 +1369,7 @@ export default function ContinueWatchingClient() {
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
-                  placeholder="Buscar..."
+                  placeholder={t("Buscar...")}
                   className="relative w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-transparent text-white"
                 />
                 {q && (
@@ -1395,7 +1401,7 @@ export default function ContinueWatchingClient() {
                 aria-expanded={mobileFiltersOpen}
                 aria-controls="continue-watching-mobile-filters"
                 aria-label={
-                  mobileFiltersOpen ? "Cerrar filtros" : "Abrir filtros"
+                  mobileFiltersOpen ? t("Cerrar filtros") : t("Abrir filtros")
                 }
                 className={`h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${mobileFiltersOpen
                   ? "text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.3)]"
@@ -1413,7 +1419,7 @@ export default function ContinueWatchingClient() {
               accent="emerald"
             >
               <InlineDropdown
-                label="Tipo"
+                label={t("Tipo")}
                 valueLabel={typeLabels[typeFilter]}
                 icon={Film}
               >
@@ -1435,7 +1441,7 @@ export default function ContinueWatchingClient() {
                 )}
               </InlineDropdown>
               <InlineDropdown
-                label="Ordenar"
+                label={t("Ordenar")}
                 valueLabel={sortLabels[sortBy]}
                 icon={ArrowUpDown}
               >
@@ -1456,21 +1462,21 @@ export default function ContinueWatchingClient() {
                   </>
                 )}
               </InlineDropdown>
-              <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+              <SheetOptionGroup label={t("Vista")} icon={LayoutGrid}>
                 <SheetOption icon={Film} active={viewMode === "cards"} onClick={() => setViewMode("cards")}>
-                  Tarjetas
+                  {t("Tarjetas")}
                 </SheetOption>
                 <SheetOption icon={LayoutGrid} active={viewMode === "poster"} onClick={() => setViewMode("poster")}>
-                  Portadas
+                  {t("Portadas")}
                 </SheetOption>
                 <SheetOption icon={LayoutList} active={viewMode === "compact"} onClick={() => setViewMode("compact")}>
-                  Lista
+                  {t("Lista")}
                 </SheetOption>
               </SheetOptionGroup>
               {viewMode === "poster" && (
                 <ImageModeSheetGroup value={posterImageMode} onChange={setPosterImageMode} />
               )}
-              <SheetOptionGroup label="Acciones" layout="stack">
+              <SheetOptionGroup label={t("Acciones")} layout="stack">
                 <SheetAction
                   icon={Plus}
                   onClick={() => {
@@ -1478,7 +1484,7 @@ export default function ContinueWatchingClient() {
                     openAddModal();
                   }}
                 >
-                  Añadir título
+                  {t("Añadir título")}
                 </SheetAction>
                 {Object.entries(EDIT_MODE_BUTTONS).map(([mode, config]) => {
                   const active = editMode === mode;
@@ -1492,7 +1498,7 @@ export default function ContinueWatchingClient() {
                         setMobileFiltersOpen(false);
                       }}
                     >
-                      {active ? "Salir del modo edición" : config.title}
+                      {active ? t("Salir del modo edición") : config.title}
                     </SheetAction>
                   );
                 })}
@@ -1508,7 +1514,7 @@ export default function ContinueWatchingClient() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar por título..."
+                placeholder={t("Buscar por título...")}
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
               {q && (
@@ -1522,7 +1528,7 @@ export default function ContinueWatchingClient() {
             </div>
 
             <InlineDropdown
-              label="Ordenar"
+              label={t("Ordenar")}
               valueLabel={sortLabels[sortBy]}
               icon={ArrowUpDown}
             >
@@ -1545,7 +1551,7 @@ export default function ContinueWatchingClient() {
             </InlineDropdown>
 
             <InlineDropdown
-              label="Tipo"
+              label={t("Tipo")}
               valueLabel={typeLabels[typeFilter]}
               icon={Film}
             >
@@ -1610,8 +1616,8 @@ export default function ContinueWatchingClient() {
             <button
               type="button"
               onClick={openAddModal}
-              title="Añadir título"
-              aria-label="Añadir título a Continuar viendo"
+              title={t("Añadir título")}
+              aria-label={t("Añadir título a Continuar viendo")}
               className="h-11 w-11 rounded-2xl text-sm font-bold transition-all flex items-center justify-center shrink-0 text-zinc-200 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg hover:bg-black/30 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
             >
               <Plus className="w-4 h-4" />
@@ -1631,10 +1637,10 @@ export default function ContinueWatchingClient() {
               <Play className="w-8 h-8 text-zinc-600" fill="currentColor" />
             </div>
             <h3 className="text-lg font-bold text-zinc-400 mb-2">
-              {q ? "Sin resultados" : "No tienes nada a medias"}
+              {q ? t("Sin resultados") : t("No tienes nada a medias")}
             </h3>
             <p className="text-sm text-zinc-600 max-w-sm">
-              {q ? `No se encontraron títulos que coincidan con "${q}"` : "Reproduce algo en una plataforma de streaming (con la extensión o la app) y aparecerá aquí con su porcentaje."}
+              {q ? t("No se encontraron títulos que coincidan con \"{q}\"", { q }) : t("Reproduce algo en una plataforma de streaming (con la extensión o la app) y aparecerá aquí con su porcentaje.")}
             </p>
           </motion.div>
         )}
@@ -1678,6 +1684,7 @@ export default function ContinueWatchingClient() {
 }
 
 function AddProgressModal({ existingKeys, onAdded, onClose }) {
+  const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
@@ -1741,7 +1748,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
       } catch (searchError) {
         if (searchError?.name !== "AbortError") {
           setResults([]);
-          setError("No se pudieron buscar títulos");
+          setError(tr("No se pudieron buscar títulos"));
         }
       } finally {
         if (!controller.signal.aborted) setSearching(false);
@@ -1778,7 +1785,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
       setHasMore(session.remote.endpoints.length > 0);
     } catch {
       if (searchSessionRef.current === session) {
-        setError("No se pudieron cargar más resultados");
+        setError(t("No se pudieron cargar más resultados"));
       }
     } finally {
       if (searchSessionRef.current === session) setLoadingMore(false);
@@ -1812,7 +1819,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
     event?.preventDefault?.();
     if (!selected || addingKey) return;
     if (episodeIncomplete) {
-      setError("Indica temporada y episodio, o deja ambos vacíos.");
+      setError(t("Indica temporada y episodio, o deja ambos vacíos."));
       return;
     }
     const key = `${selected.media_type}:${selected.id}`;
@@ -1827,7 +1834,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
       });
       onAdded(row);
     } catch (addError) {
-      setError(addError?.message || "No se pudo añadir el título");
+      setError(addError?.message || t("No se pudo añadir el título"));
       setAddingKey("");
     }
   };
@@ -1864,20 +1871,20 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
               id="add-progress-title"
               className="truncate bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-xl font-black text-transparent"
             >
-              Añadir a Continuar viendo
+              {t("Añadir a Continuar viendo")}
             </h2>
             <p
               id="add-progress-description"
               className="mt-1 text-sm font-medium text-zinc-400"
             >
-              {selected ? "Elige el progreso y la plataforma" : "Busca una película o serie"}
+              {selected ? t("Elige el progreso y la plataforma") : t("Busca una película o serie")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar selector de títulos"
-            title="Cerrar (Esc)"
+            aria-label={t("Cerrar selector de títulos")}
+            title={t("Cerrar (Esc)")}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -1905,7 +1912,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
           <>
           <div className="relative group">
             <label htmlFor="add-progress-search" className="sr-only">
-              Buscar película o serie
+              {t("Buscar película o serie")}
             </label>
             <Search
               className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500 transition-colors group-focus-within:text-white"
@@ -1917,7 +1924,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Título de la película o serie..."
+              placeholder={t("Título de la película o serie...")}
               autoComplete="off"
               className="w-full rounded-xl border border-white/10 bg-black/40 py-3 pl-10 pr-11 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-white/20 focus:bg-black/60 [&::-webkit-search-cancel-button]:appearance-none"
             />
@@ -1930,7 +1937,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                aria-label="Limpiar búsqueda"
+                aria-label={t("Limpiar búsqueda")}
                 className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-zinc-500 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1952,10 +1959,10 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
             <div className="flex min-h-48 flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.01] px-6 text-center">
               <Search className="mb-3 h-8 w-8 text-zinc-700" aria-hidden="true" />
               <p className="text-sm font-medium text-zinc-400">
-                Encuentra cualquier título
+                {t("Encuentra cualquier título")}
               </p>
               <p className="mt-1 max-w-xs text-xs leading-relaxed text-zinc-600">
-                Escribe al menos dos caracteres para buscar en películas y series.
+                {t("Escribe al menos dos caracteres para buscar en películas y series.")}
               </p>
             </div>
           )}
@@ -1967,10 +1974,10 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
               <div className="flex min-h-40 flex-col items-center justify-center rounded-2xl border border-dashed border-white/10 bg-white/[0.01] px-6 text-center">
                 <Film className="mb-3 h-8 w-8 text-zinc-700" aria-hidden="true" />
                 <p className="text-sm font-medium text-zinc-400">
-                  No se encontraron títulos
+                  {t("No se encontraron títulos")}
                 </p>
                 <p className="mt-1 text-xs text-zinc-600">
-                  Prueba con otro nombre.
+                  {t("Prueba con otro nombre.")}
                 </p>
               </div>
             )}
@@ -2029,7 +2036,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
                         </p>
                         <p className="mt-1 flex items-center gap-2 text-xs text-zinc-400">
                           <span>
-                            {item.media_type === "movie" ? "Película" : "Serie"}
+                            {item.media_type === "movie" ? t("Película") : t("Serie")}
                           </span>
                           {year && (
                             <>
@@ -2059,7 +2066,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
                           )}
                         </span>
                         <span className="sr-only">
-                          {alreadyAdded ? "Ya añadido" : "Añadir"}
+                          {alreadyAdded ? t("Ya añadido") : t("Añadir")}
                         </span>
                       </span>
                     </button>
@@ -2082,7 +2089,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
                   aria-hidden="true"
                 />
               )}
-              Más resultados
+              {t("Más resultados")}
             </button>
           )}
           </>
@@ -2126,6 +2133,7 @@ function PlatformBadge({ id }) {
 // Campo numérico con botones − / + (sin las flechas nativas, diminutas y
 // distintas en cada navegador).
 function StepperField({ id, label, value, onChange }) {
+  const { t } = useLanguage();
   const num = Number(value);
   const hasValue = String(value).trim() !== "" && Number.isFinite(num);
   const step = (delta) => {
@@ -2144,7 +2152,7 @@ function StepperField({ id, label, value, onChange }) {
           type="button"
           onClick={() => step(-1)}
           disabled={!hasValue || num <= 1}
-          aria-label={`Bajar ${label.toLowerCase()}`}
+          aria-label={t("Bajar {value}", { value: label.toLowerCase() })}
           className={buttonClass}
         >
           <Minus className="h-4 w-4" aria-hidden="true" />
@@ -2163,7 +2171,7 @@ function StepperField({ id, label, value, onChange }) {
         <button
           type="button"
           onClick={() => step(1)}
-          aria-label={`Subir ${label.toLowerCase()}`}
+          aria-label={t("Subir {value}", { value: label.toLowerCase() })}
           className={buttonClass}
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -2204,6 +2212,7 @@ function AddProgressConfig({
   onBack,
   onSubmit,
 }) {
+  const { t } = useLanguage();
   const isTv = item.media_type === "tv";
   const year = String(item.release_date || "").slice(0, 4);
   const poster = item.poster_path ? buildImg(item.poster_path, "w342") : null;
@@ -2233,7 +2242,7 @@ function AddProgressConfig({
             ) : (
               <Film className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
             )}
-            {isTv ? "Serie" : "Película"}
+            {isTv ? t("Serie") : t("Película")}
             {year ? <span className="text-zinc-400">· {year}</span> : null}
           </p>
         </div>
@@ -2244,27 +2253,27 @@ function AddProgressConfig({
           className="flex h-10 shrink-0 items-center gap-1 rounded-xl bg-white/5 px-3 text-xs font-bold text-zinc-200 transition hover:bg-white/10 hover:text-white disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
-          Cambiar
+          {t("Cambiar")}
         </button>
       </div>
 
       {isTv && (
-        <ConfigSection icon={Tv} title="Episodio" hint="Opcional">
+        <ConfigSection icon={Tv} title={t("Episodio")} hint={t("Opcional")}>
           <div className="grid grid-cols-2 gap-3">
-            <StepperField id="add-progress-season" label="Temporada" value={season} onChange={onSeasonChange} />
-            <StepperField id="add-progress-episode" label="Episodio" value={episode} onChange={onEpisodeChange} />
+            <StepperField id="add-progress-season" label={t("Temporada")} value={season} onChange={onSeasonChange} />
+            <StepperField id="add-progress-episode" label={t("Episodio")} value={episode} onChange={onEpisodeChange} />
           </div>
         </ConfigSection>
       )}
 
-      <ConfigSection icon={TrendingUp} title="Progreso inicial">
+      <ConfigSection icon={TrendingUp} title={t("Progreso inicial")}>
         <div className="flex items-end justify-between gap-3">
           <span
             className={`rounded-lg px-2 py-1 text-xs font-bold ${
               pct === 0 ? "bg-white/10 text-zinc-300" : `${colors.bg} ${colors.text}`
             }`}
           >
-            {pct === 0 ? "Sin empezar" : colors.label}
+            {pct === 0 ? t("Sin empezar") : colors.label}
           </span>
           <output
             htmlFor="add-progress-pct"
@@ -2319,18 +2328,16 @@ function AddProgressConfig({
               </button>
             ))}
           </div>
-          <span className="text-right text-xs text-zinc-400">
-            Máx. {MANUAL_MAX_PCT}%
-          </span>
+          <span className="text-right text-xs text-zinc-400">{t("Máx. {MANUAL_MAX_PCT}%", { MANUAL_MAX_PCT })}</span>
         </div>
         <p className="text-xs leading-relaxed text-zinc-400">
-          A partir del 90% el título se da por visto y sale de Continuar viendo.
+          {t("A partir del 90% el título se da por visto y sale de Continuar viendo.")}
         </p>
       </ConfigSection>
 
-      <ConfigSection icon={MonitorPlay} title="Plataforma">
+      <ConfigSection icon={MonitorPlay} title={t("Plataforma")}>
         <fieldset>
-          <legend className="sr-only">Plataforma</legend>
+          <legend className="sr-only">{t("Plataforma")}</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {["", ...MANUAL_PLATFORMS].map((id) => {
               const checked = platform === id;
@@ -2353,7 +2360,7 @@ function AddProgressConfig({
                   />
                   <PlatformBadge id={id} />
                   <span className="min-w-0 flex-1 truncate">
-                    {id ? platformLabel(id) : "Ninguna"}
+                    {id ? platformLabel(id) : t("Ninguna")}
                   </span>
                 </label>
               );
@@ -2382,7 +2389,7 @@ function AddProgressConfig({
         ) : (
           <Plus className="h-4 w-4" aria-hidden="true" />
         )}
-        Añadir a Continuar viendo
+        {t("Añadir a Continuar viendo")}
       </button>
     </form>
   );
@@ -2396,22 +2403,23 @@ function Blobs() {
 // `staticEntry`: llegando desde Historial la cabecera no repite su entrada
 // (useSiblingArrival); solo se relevan los datos de las tarjetas.
 function Header({ cards, staticEntry = false, onRefresh, refreshing }) {
+  const { t } = useLanguage();
   return (
     // Entrada en CSS (`.sv-section-*`, `.sv-progress-pop`), no en framer.
     <header className={`mb-6 lg:mb-10${staticEntry ? "" : " sv-section-header-in"}`}>
       <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-6">
         <div className="shrink-0 min-w-0">
           <UserPageHeading
-            eyebrow="SEGUIMIENTO"
-            title="Continuar viendo"
+            eyebrow={t("SEGUIMIENTO")}
+            title={t("Continuar viendo")}
             swapGroup="history-sections"
             swapIndex={1}
             accent="emerald"
             animate={!staticEntry}
-            description="Películas y episodios que estás viendo."
+            description={t("Películas y episodios que estás viendo.")}
             actions={onRefresh ? (
               <div className={staticEntry ? "shrink-0" : "shrink-0 sv-progress-pop"} style={staticEntry ? undefined : { "--sv-enter-delay": "300ms" }}>
-                <LiquidButton onClick={onRefresh} disabled={refreshing} loading={refreshing} activeColor="green" groupId="cw-header-actions" title="Actualizar" className="!bg-white/5 !bg-gradient-to-br !from-white/20 !via-white/5 !to-transparent !border-0 shadow-lg backdrop-blur-md hover:!bg-white/15">
+                <LiquidButton onClick={onRefresh} disabled={refreshing} loading={refreshing} activeColor="green" groupId="cw-header-actions" title={t("Actualizar")} className="!bg-white/5 !bg-gradient-to-br !from-white/20 !via-white/5 !to-transparent !border-0 shadow-lg backdrop-blur-md hover:!bg-white/15">
                   <RotateCcw className={`w-5 h-5 ${refreshing ? "animate-spin" : ""}`} />
                 </LiquidButton>
               </div>

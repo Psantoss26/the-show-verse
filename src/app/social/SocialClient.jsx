@@ -100,6 +100,8 @@ import { activityBackdropTarget, hasActivityBackdropArtwork, isPortraitActivity,
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
 import { LIST_ROW_SURFACE } from "@/lib/ui/listRowSurface";
 import { ROW_PRIMARY_CLASS, ROW_PRIMARY_PROPS, openRowPrimary } from "@/lib/ui/rowPrimaryClick";
+import { tr, trRows } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const PAGE_SIZE = 30;
 // `cargandoMas`/`errorMas`: la página siguiente (carga al llegar al final);
@@ -125,28 +127,28 @@ const ACCIONES = {
 // "Yo" se habla en primera persona, como tu propio perfil ("Has visto…").
 const VERBOS = {
   tercera: {
-    watched: "ha visto",
-    completed: "ha completado",
-    watchlist: "ha añadido a Pendientes",
-    favorite: "ha añadido a Favoritos",
-    rating: "ha puntuado",
-    review: "ha escrito una reseña de",
-    list: "ha creado la lista",
-    list_item: "ha añadido a una lista",
+    get watched() { return tr("ha visto"); },
+    get completed() { return tr("ha completado"); },
+    get watchlist() { return tr("ha añadido a Pendientes"); },
+    get favorite() { return tr("ha añadido a Favoritos"); },
+    get rating() { return tr("ha puntuado"); },
+    get review() { return tr("ha escrito una reseña de"); },
+    get list() { return tr("ha creado la lista"); },
+    get list_item() { return tr("ha añadido a una lista"); },
   },
   primera: {
-    watched: "Has visto",
-    completed: "Has completado",
-    watchlist: "Has añadido a Pendientes",
-    favorite: "Has añadido a Favoritos",
-    rating: "Has puntuado",
-    review: "Has escrito una reseña de",
-    list: "Has creado la lista",
-    list_item: "Has añadido a una lista",
+    get watched() { return tr("Has visto"); },
+    get completed() { return tr("Has completado"); },
+    get watchlist() { return tr("Has añadido a Pendientes"); },
+    get favorite() { return tr("Has añadido a Favoritos"); },
+    get rating() { return tr("Has puntuado"); },
+    get review() { return tr("Has escrito una reseña de"); },
+    get list() { return tr("Has creado la lista"); },
+    get list_item() { return tr("Has añadido a una lista"); },
   },
 };
 
-const FILTROS = [
+const FILTROS = trRows([
   ["all", "Todo"],
   ["watched", "Visionados"],
   ["rating", "Puntuaciones"],
@@ -156,7 +158,7 @@ const FILTROS = [
   ["list", "Listas"],
   ["like", "Likes"],
   ["follow", "Seguimientos"],
-];
+]);
 
 // Vista y agrupado se RECUERDAN entre visitas, como en las páginas de usuario:
 // quien elige la lista con póster espera encontrársela la próxima vez.
@@ -174,15 +176,15 @@ const VISTAS = new Set(["list", "poster-list", "backdrop-list"]);
 // valor por defecto.
 const CLAVE_VISTA_HOY = "showverse:social:todayLayout:v2";
 const VISTA_HOY_POR_DEFECTO = "list";
-const VISTAS_HOY = [
+const VISTAS_HOY = trRows([
   ["grid", LayoutGrid, "Cuadrícula"],
   ["list", List, "Lista"],
-];
-const VISTAS_FEED = [
+], 2);
+const VISTAS_FEED = trRows([
   ["list", List, "Lista"],
   ["poster-list", ImageIcon, "Lista con póster"],
   ["backdrop-list", MonitorPlay, "Lista con backdrop"],
-];
+], 2);
 
 function leerVistaGuardada() {
   if (typeof window === "undefined") return "list";
@@ -220,7 +222,8 @@ function hrefDeEvento(evento) {
 // Título enlazado a su ficha, con el mismo peso que en el perfil y el hover en
 // el rosa de la sección.
 function TituloEvento({ evento, className = "" }) {
-  const titulo = hasTargetActivity(evento) ? likeTargetName(evento) || "Sin título" : evento.title || evento.name || "Sin título";
+  const { t } = useLanguage();
+  const titulo = hasTargetActivity(evento) ? likeTargetName(evento) || t("Sin título") : evento.title || evento.name || t("Sin título");
   const href = hrefDeEvento(evento);
   if (!href) return <span className={`font-bold text-white ${className}`}>{titulo}</span>;
   return (
@@ -262,6 +265,7 @@ function verboDe(evento, mostrarAutor) {
 // Cartel enlazado, como `ActivityPoster` del perfil. Con `backdrop`, el
 // backdrop del título (vista «Lista con backdrop»).
 function CartelEvento({ evento, className = "", backdrop = false, size = "w185" }) {
+  const { t } = useLanguage();
   const href = hrefDeEvento(evento);
   // Portada elegida en la ficha o, sin ella, la más votada (como en el
   // Perfil). Las temporadas conservan la suya.
@@ -299,7 +303,7 @@ function CartelEvento({ evento, className = "", backdrop = false, size = "w185" 
     <Link
       href={href}
       prefetch={false}
-      aria-label={`Ver ${evento.title || evento.name || "ficha"}`}
+      aria-label={t("Ver {value}", { value: evento.title || evento.name || "ficha" })}
       className={`${className} shrink-0 overflow-hidden ${fondo} transition-transform hover:scale-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70`}
     >
       {imagen}
@@ -311,14 +315,15 @@ const AVATAR_EVENTO = "flex h-8 w-8 shrink-0 items-center justify-center overflo
 
 // Avatar de quien actúa, como `ActivityAvatar` del perfil: abre su perfil.
 function AvatarEvento({ actor }) {
-  const nombre = actor?.displayName || actor?.username || "Usuario";
+  const { t } = useLanguage();
+  const nombre = actor?.displayName || actor?.username || t("Usuario");
   const avatar = <Avatar src={actor?.avatarUrl} name={nombre} alt="" loading="lazy" />;
   if (!actor?.username) return <span className={AVATAR_EVENTO}>{avatar}</span>;
   return (
     <Link
       href={`/u/${encodeURIComponent(actor.username)}`}
       prefetch={false}
-      aria-label={`Ver el perfil de ${nombre}`}
+      aria-label={t("Ver el perfil de {nombre}", { nombre })}
       className={`${AVATAR_EVENTO} transition-[border-color,transform] hover:scale-[1.06] hover:border-white/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70`}
     >
       {avatar}
@@ -350,6 +355,7 @@ function DetalleObjetivo({ resumen }) {
 // cartel o backdrop según la vista, el avatar de quien actúa (en las tres),
 // icono (o la nota) de 32px, la frase y la hora a la derecha.
 function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
+  useLanguage();
   const { Icono, tono, relleno } = accionDe(evento);
   const objetivo =
     evento.type === "rating"
@@ -406,6 +412,7 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
 // (`targetActivitySummary`): arriba lo que se tocó y debajo el icono, la lista
 // o el autor y, en las reseñas, la cita.
 function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
+  useLanguage();
   const deObjetivo = evento.titleActivity ? null : targetActivitySummary(evento);
   const resumen = evento.titleActivity;
   const marcas = deObjetivo ? deObjetivo.marks : titleActivityMarks(resumen, formatScore);
@@ -487,6 +494,7 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
 // sitio, el cartel; en la lista con póster o backdrop, la imagen grande y el
 // avatar.
 function EventoResena({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
+  const { t } = useLanguage();
   const [verSpoiler, setVerSpoiler] = useState(false);
   return (
     <article className={`px-3 py-4 sm:px-4 ${FONDO_FILA} ${ROW_PRIMARY_CLASS}`} onClick={openRowPrimary}>
@@ -522,7 +530,7 @@ function EventoResena({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
               onClick={() => setVerSpoiler(true)}
               className="mt-3 text-xs font-bold uppercase tracking-widest text-amber-300 transition-colors hover:text-amber-200"
             >
-              Contiene spoilers — mostrar reseña
+              {t("Contiene spoilers — mostrar reseña")}
             </button>
           ) : evento.body ? (
             <p className="mt-3 whitespace-pre-line text-sm leading-6 text-zinc-200 sm:text-[15px] sm:leading-7">
@@ -588,6 +596,7 @@ const POSTER_RESENA = "mr-1 h-24 w-16 rounded-card-poster xl:h-28 xl:w-[4.67rem]
 // Cada fila entra con la cascada de las páginas de usuario; `inicio` es el
 // índice global de la primera (con grupos, la cascada sigue de uno a otro).
 function ListaEventos({ eventos, vista, mostrarAutor, yo, inicio = 0, total = eventos.length }) {
+  useLanguage();
   const conPoster = vista === "poster-list";
   const conBackdrop = vista === "backdrop-list";
   const animarHasta = estimateVisibleRows(conBackdrop ? 110 : conPoster ? 90 : 72);
@@ -630,6 +639,7 @@ const ALCANCE_DE_VISTA = { activity: "following", mine: "me" };
 const ORDEN_ALCANCES = ["today", "following", "me"];
 
 export default function SocialClient({ initialView = "today", initialToday = {}, initialFeedPrefs = {}, onTodaySummary, onScopeChange }) {
+  const { t } = useLanguage();
   const { session, account, hydrated } = useAuth();
   const isBackNav = useIsHistoryNavigation();
 
@@ -858,7 +868,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
         if (!res.ok) {
           // Un fallo NO vacía el feed: se conserva lo que hubiera (mismo
           // criterio que las listas de usuario).
-          marcar(append ? { cargandoMas: false, errorMas: true } : { loaded: true, error: "No se pudo cargar la actividad." });
+          marcar(append ? { cargandoMas: false, errorMas: true } : { loaded: true, error: tr("No se pudo cargar la actividad.") });
           return;
         }
         const nuevos = Array.isArray(json?.items) ? json.items : [];
@@ -879,10 +889,10 @@ export default function SocialClient({ initialView = "today", initialToday = {},
         });
       } catch {
         if (peticionRef.current[alcance] !== peticion) return;
-        marcar(append ? { cargandoMas: false, errorMas: true } : { loaded: true, error: "No se pudo cargar la actividad." });
+        marcar(append ? { cargandoMas: false, errorMas: true } : { loaded: true, error: tr("No se pudo cargar la actividad.") });
       }
     },
-    [session, account?.id],
+    [session, account?.id, t],
   );
 
   // Otra cuenta (cerrar sesión y entrar con otra sin salir de la página): las
@@ -1025,7 +1035,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
   // y una cabecera por grupo sin mirar longitudes.
   const grupos = useMemo(
     () => groupSocialFeed(visibles, agrupar, { orden }),
-    [visibles, agrupar, orden],
+    [visibles, agrupar, orden, t],
   );
   // Índice global de la primera fila de cada grupo, para la cascada continua.
   const inicioDeGrupo = useMemo(() => {
@@ -1051,34 +1061,34 @@ export default function SocialClient({ initialView = "today", initialToday = {},
   const cuenta = (key) => hoyDias?.find((d) => d.key === key)?.count;
   const diaValor = hoyDia === "yesterday" ? hoyDias?.[1]?.key || "yesterday" : hoyDia;
   const opcionesDia = [
-    ["today", "Hoy", cuenta("today")],
+    ["today", t("Hoy"), cuenta("today")],
     ...(hoyDias || [])
       .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.key))
       .map((d, i) => [d.key, dayTabLabel(d.key, i + 1), d.count]),
-    ["week", "Semana", cuenta("week")],
+    ["week", t("Semana"), cuenta("week")],
   ];
   if (!opcionesDia.some(([v]) => v === diaValor)) {
-    opcionesDia.splice(1, 0, [diaValor, diaValor === "yesterday" ? "Ayer" : diaValor]);
+    opcionesDia.splice(1, 0, [diaValor, diaValor === "yesterday" ? t("Ayer") : diaValor]);
   }
   const OPCIONES_QUIEN = [
-    ["following", "Siguiendo"],
-    ["community", "Comunidad"],
+    ["following", t("Siguiendo")],
+    ["community", t("Comunidad")],
   ];
   const OPCIONES_AGRUPAR_HOY = [
-    ["title", "Por título"],
-    ["person", "Por persona"],
-    ["time", "Por hora"],
+    ["title", t("Por título")],
+    ["person", t("Por persona")],
+    ["time", t("Por hora")],
   ];
   const selectorQuien = (props = {}) => (
-    <SelectorSimple icon={Globe2} label="Quién" opciones={OPCIONES_QUIEN} valor={hoyQuien} onChange={elegir.quien} {...props} />
+    <SelectorSimple icon={Globe2} label={t("Quién")} opciones={OPCIONES_QUIEN} valor={hoyQuien} onChange={elegir.quien} {...props} />
   );
   const selectorDia = (props = {}) => (
-    <SelectorSimple icon={CalendarDays} label="Día" opciones={opcionesDia} valor={diaValor} onChange={elegir.dia} {...props} />
+    <SelectorSimple icon={CalendarDays} label={t("Día")} opciones={opcionesDia} valor={diaValor} onChange={elegir.dia} {...props} />
   );
   const selectorAgruparHoy = (props = {}) => (
-    <SelectorSimple icon={Layers3} label="Agrupar" opciones={OPCIONES_AGRUPAR_HOY} valor={hoyAgrupar} onChange={elegir.agrupar} {...props} />
+    <SelectorSimple icon={Layers3} label={t("Agrupar")} opciones={OPCIONES_AGRUPAR_HOY} valor={hoyAgrupar} onChange={elegir.agrupar} {...props} />
   );
-  const placeholder = esHoy ? "Buscar en Hoy..." : "Buscar en la actividad...";
+  const placeholder = esHoy ? t("Buscar en Hoy...") : t("Buscar en la actividad...");
 
   return (
     <>
@@ -1134,7 +1144,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
                   ? "text-pink-400 shadow-[0_0_15px_rgba(236,72,153,0.3)]"
                   : "text-zinc-200 hover:bg-black/30"
               }`}
-              aria-label="Filtros"
+              aria-label={t("Filtros")}
             >
               <SlidersHorizontal className="h-4 w-4" />
             </button>
@@ -1164,24 +1174,24 @@ export default function SocialClient({ initialView = "today", initialToday = {},
               <>
                 <SelectorSimple
                   icon={Filter}
-                  label="Acción"
+                  label={t("Acción")}
                   opciones={FILTROS}
                   valor={filtro}
                   onChange={elegir.filtro}
                 />
                 <SelectorSimple
                   icon={ArrowUpDown}
-                  label="Orden"
+                  label={t("Orden")}
                   opciones={[
-                    ["recent", "Reciente"],
-                    ["oldest", "Antiguo"],
+                    ["recent", t("Reciente")],
+                    ["oldest", t("Antiguo")],
                   ]}
                   valor={orden}
                   onChange={elegir.orden}
                 />
                 <SelectorSimple
                   icon={Layers3}
-                  label="Agrupar"
+                  label={t("Agrupar")}
                   opciones={SOCIAL_GROUP_OPTIONS}
                   valor={agrupar}
                   onChange={setAgrupar}
@@ -1236,24 +1246,24 @@ export default function SocialClient({ initialView = "today", initialToday = {},
               <>
                 <SelectorSimple
                   icon={Filter}
-                  label="Acción"
+                  label={t("Acción")}
                   opciones={FILTROS}
                   valor={filtro}
                   onChange={elegir.filtro}
                 />
                 <SelectorSimple
                   icon={Layers3}
-                  label="Agrupar"
+                  label={t("Agrupar")}
                   opciones={SOCIAL_GROUP_OPTIONS}
                   valor={agrupar}
                   onChange={setAgrupar}
                 />
                 <SelectorSimple
                   icon={ArrowUpDown}
-                  label="Orden"
+                  label={t("Orden")}
                   opciones={[
-                    ["recent", "Reciente"],
-                    ["oldest", "Antiguo"],
+                    ["recent", t("Reciente")],
+                    ["oldest", t("Antiguo")],
                   ]}
                   valor={orden}
                   onChange={elegir.orden}
@@ -1309,17 +1319,17 @@ export default function SocialClient({ initialView = "today", initialToday = {},
             <Users className="mx-auto mb-4 h-16 w-16 text-zinc-800" />
             <p className="font-medium text-zinc-500">
               {filtrados.length > 0
-                ? "No hay acciones con portada para mostrar."
+                ? t("No hay acciones con portada para mostrar.")
                 : scope === "following"
-                  ? "Todavía no hay actividad de las cuentas que sigues."
-                  : "Todavía no tienes actividad."}
+                  ? t("Todavía no hay actividad de las cuentas que sigues.")
+                  : t("Todavía no tienes actividad.")}
             </p>
             {scope === "following" && filtrados.length === 0 ? (
               <Link
                 href="/members"
                 className="mt-4 inline-block text-sm font-bold text-pink-400 hover:underline"
               >
-                Descubrir miembros
+                {t("Descubrir miembros")}
               </Link>
             ) : null}
           </motion.div>
@@ -1370,7 +1380,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
                 {cargandoMas ? (
                   <span className="inline-flex items-center gap-2 text-sm font-bold text-zinc-400">
                     <Loader2 className="h-4 w-4 animate-spin text-pink-400" aria-hidden="true" />
-                    Cargando más...
+                    {t("Cargando más...")}
                   </span>
                 ) : errorMas ? (
                   <button
@@ -1378,10 +1388,10 @@ export default function SocialClient({ initialView = "today", initialToday = {},
                     onClick={() => cargar({ scope, offset, append: true })}
                     className="text-sm font-bold text-pink-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70"
                   >
-                    Reintentar cargar más
+                    {t("Reintentar cargar más")}
                   </button>
                 ) : (
-                  <span className="sr-only">Desplázate para cargar más actividad.</span>
+                  <span className="sr-only">{t("Desplázate para cargar más actividad.")}</span>
                 )}
               </div>
             ) : null}
@@ -1402,12 +1412,13 @@ export default function SocialClient({ initialView = "today", initialToday = {},
 // de mover la pastilla, esta saldría con retraso o a tirones.
 const SOCIAL_SCOPE_ACTIVE_PILL = "bg-gradient-to-br from-pink-500 to-fuchsia-600 shadow-lg shadow-pink-500/20";
 const SOCIAL_SCOPE_OPTIONS = [
-  { value: "today", label: "Actividad", Icon: Flame },
-  { value: "following", label: "Siguiendo", Icon: Users },
-  { value: "me", label: "Yo", Icon: User },
+  { value: "today", get label() { return tr("Actividad"); }, Icon: Flame },
+  { value: "following", get label() { return tr("Siguiendo"); }, Icon: Users },
+  { value: "me", get label() { return tr("Yo"); }, Icon: User },
 ];
 
 function SelectorAlcance({ scope, setScope, className = "" }) {
+  const { t } = useLanguage();
   const [elegido, setElegido] = useState(null);
   const activa = elegido ?? scope;
   useEffect(() => {
@@ -1423,7 +1434,7 @@ function SelectorAlcance({ scope, setScope, className = "" }) {
   return (
     <nav
       ref={navRef}
-      aria-label="Sección de Social"
+      aria-label={t("Sección de Social")}
       className={`relative inline-flex h-11 max-w-full shrink-0 gap-1 overflow-x-auto rounded-2xl bg-gradient-to-br from-white/10 to-white/5 p-1 shadow-lg backdrop-blur-lg [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {indicator}
@@ -1635,6 +1646,7 @@ function SelectorSimple({ icon, label, opciones, valor, onChange }) {
 // Cabecera de grupo con la misma forma que la de las páginas de usuario:
 // pastilla de cristal, barra de color de la sección, título y recuento.
 function GrupoDivisor({ titulo, cuenta, total, primero, isBackNav }) {
+  const { t } = useLanguage();
   const porcentaje = total > 0 ? Math.round((cuenta / total) * 100) : 0;
   return (
     <motion.div
@@ -1652,7 +1664,7 @@ function GrupoDivisor({ titulo, cuenta, total, primero, isBackNav }) {
             </h2>
             <div className="mt-0.5 flex items-center gap-x-1.5 text-[10px] font-medium text-zinc-500 sm:mt-1 sm:gap-x-2 sm:text-sm">
               <span className="font-bold text-zinc-300">{cuenta}</span>
-              <span>{cuenta === 1 ? "actividad" : "actividades"}</span>
+              <span>{cuenta === 1 ? t("actividad") : t("actividades")}</span>
               <span className="h-0.5 w-0.5 rounded-full bg-zinc-700 sm:h-1 sm:w-1" />
               <span className="opacity-90">{porcentaje}%</span>
             </div>
@@ -1665,10 +1677,11 @@ function GrupoDivisor({ titulo, cuenta, total, primero, isBackNav }) {
 
 // Grupo de vistas de /lists (Rejilla · Filas · Lista).
 function SelectorVista({ vista, setVista, controlGlass, activo, opciones = VISTAS_FEED }) {
+  const { t } = useLanguage();
   // En la hoja de filtros móvil, las vistas como píldoras con su nombre.
   if (useInOptionsSheet()) {
     return (
-      <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+      <SheetOptionGroup label={t("Vista")} icon={LayoutGrid}>
         {opciones.map(([valor, Icono, etiqueta]) => (
           <SheetOption key={valor} icon={Icono} active={vista === valor} onClick={() => setVista(valor)}>
             {etiqueta}
@@ -1686,7 +1699,7 @@ function SelectorVista({ vista, setVista, controlGlass, activo, opciones = VISTA
           key={valor}
           type="button"
           onClick={() => setVista(valor)}
-          aria-label={`Vista ${etiqueta}`}
+          aria-label={t("Vista {etiqueta}", { etiqueta })}
           title={etiqueta}
           className={`h-full px-3 rounded-xl text-sm font-bold transition-all flex items-center gap-2 focus:outline-none ${
             vista === valor

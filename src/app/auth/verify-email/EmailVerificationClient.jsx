@@ -3,16 +3,19 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Loader2, MailWarning, ShieldCheck } from "lucide-react";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function EmailVerificationClient({ token }) {
-  const [state, setState] = useState({ status: "loading", message: "Verificando tu correo…" });
+  const { t } = useLanguage();
+  const [state, setState] = useState({ status: "loading", message: t("Verificando tu correo…") });
 
   useEffect(() => {
     let cancelled = false;
 
     async function confirm() {
       if (!token) {
-        setState({ status: "error", message: "El enlace de verificación no es válido." });
+        setState({ status: "error", message: tr("El enlace de verificación no es válido.") });
         return;
       }
 
@@ -24,7 +27,7 @@ export default function EmailVerificationClient({ token }) {
           body: JSON.stringify({ token }),
         });
         const json = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(json?.error || "No se pudo verificar el correo.");
+        if (!response.ok) throw new Error(json?.error || tr("No se pudo verificar el correo."));
         if (!cancelled) {
           // La confirmación revoca las sesiones del backend. También eliminamos
           // la instantánea visual del cliente para que /login no recupere un
@@ -33,12 +36,12 @@ export default function EmailVerificationClient({ token }) {
           window.sessionStorage.removeItem("showverse:auth:user:v1");
           setState({
             status: "success",
-            message: `El correo ${json.email || "nuevo"} ya está verificado. Por seguridad, vuelve a iniciar sesión.`,
+            message: tr("El correo {value} ya está verificado. Por seguridad, vuelve a iniciar sesión.", { value: json.email || tr("nuevo") }),
           });
         }
       } catch (error) {
         if (!cancelled) {
-          setState({ status: "error", message: error?.message || "No se pudo verificar el correo." });
+          setState({ status: "error", message: error?.message || tr("No se pudo verificar el correo.") });
         }
       }
     }
@@ -60,16 +63,16 @@ export default function EmailVerificationClient({ token }) {
           {loading ? <Loader2 className="h-7 w-7 animate-spin" /> : success ? <CheckCircle2 className="h-7 w-7" /> : <MailWarning className="h-7 w-7" />}
         </div>
         <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-emerald-400">
-          <ShieldCheck className="h-3.5 w-3.5" /> Seguridad de la cuenta
+          <ShieldCheck className="h-3.5 w-3.5" /> {t("Seguridad de la cuenta")}
         </div>
-        <h1 className="mt-3 text-2xl font-black tracking-tight text-white">{success ? "Correo verificado" : loading ? "Verificando correo" : "No se pudo verificar"}</h1>
+        <h1 className="mt-3 text-2xl font-black tracking-tight text-white">{success ? t("Correo verificado") : loading ? t("Verificando correo") : t("No se pudo verificar")}</h1>
         <p className="mt-3 text-sm leading-6 text-zinc-400" role="status" aria-live="polite">{state.message}</p>
         {!loading && (
           <Link
             href="/login"
             className="mt-7 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-emerald-500 px-4 text-sm font-black text-black transition hover:bg-emerald-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
           >
-            Iniciar sesión
+            {t("Iniciar sesión")}
           </Link>
         )}
       </section>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import { isAndroidApp, notifyBackPainted } from "@/lib/android/appBridge";
 import { popStateNeedsRouteCommit } from "@/lib/android/backPaintSignal";
 

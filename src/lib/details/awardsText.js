@@ -1,6 +1,7 @@
 // src/lib/details/awardsText.js
 
 import { SPANISH } from "../language/spanish.js";
+import { tr } from "../language/activeLanguage.js";
 
 function toNumber(value) {
   const parsed = Number(String(value || "").replace(/[^\d]/g, ""));
@@ -18,7 +19,7 @@ function awardNameLabel(name = "") {
 
   if (/oscar|academy award/.test(normalized)) return "Oscar";
   if (/primetime emmy|emmy/.test(normalized)) return "Emmy";
-  if (/golden globe/.test(normalized)) return "Globo de Oro";
+  if (/golden globe/.test(normalized)) return tr("Globo de Oro");
   if (/bafta/.test(normalized)) return "BAFTA";
   if (/goya/.test(normalized)) return "Goya";
   if (/cesar|césar/.test(normalized)) return "César";
@@ -79,7 +80,7 @@ export function formatDashboardAwards(rawAwards, language = SPANISH) {
     const wins = compactCount(totals[1], "premio", "premios", t);
     const nominations = compactCount(
       totals[2],
-      "nominación",
+      tr("nominación"),
       "nominaciones",
       t,
     );
@@ -88,7 +89,7 @@ export function formatDashboardAwards(rawAwards, language = SPANISH) {
   } else {
     const wins = winsOnly ? compactCount(winsOnly[1], "premio", "premios", t) : null;
     const nominations = nominationsOnly
-      ? compactCount(nominationsOnly[1], "nominación", "nominaciones", t)
+      ? compactCount(nominationsOnly[1], tr("nominación"), "nominaciones", t)
       : null;
     if (wins) parts.push(wins);
     if (nominations) parts.push(nominations);

@@ -197,6 +197,8 @@ const useIsMobileLayout = (breakpointPx = 768) => {
 
 import dynamic from "next/dynamic";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Charts are code-split out of the initial Profile bundle (recharts is heavy and
 // the charts render deferred / below the fold anyway).
@@ -271,7 +273,7 @@ function privateMediaUrl(value) {
 
 const fmtDate = (iso) => {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("es-ES", {
+  return new Date(iso).toLocaleDateString(activeLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -281,12 +283,12 @@ const fmtDate = (iso) => {
 function formatProfileBadgeDate(value) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return null;
-  const month = new Intl.DateTimeFormat("es-ES", { month: "short" })
+  const month = new Intl.DateTimeFormat(activeLocale(), { month: "short" })
     .format(d)
     .replace(".", "")
     .slice(0, 3)
     .toUpperCase();
-  const day = new Intl.DateTimeFormat("es-ES", { day: "numeric" }).format(d);
+  const day = new Intl.DateTimeFormat(activeLocale(), { day: "numeric" }).format(d);
 
   return {
     month,
@@ -414,7 +416,7 @@ const processMonthlyActivity = (historyData) => {
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     activity[key] = {
       date: key,
-      label: d.toLocaleDateString("es-ES", { month: "short" }),
+      label: d.toLocaleDateString(activeLocale(), { month: "short" }),
       movies: 0,
       episodes: 0,
       total: 0,
@@ -460,7 +462,7 @@ const processRatings = (ratingDist) => {
 };
 
 const processDayOfWeek = (historyData) => {
-  const days = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+  const days = [tr("Dom"), tr("Lun"), tr("Mar"), tr("Mié"), tr("Jue"), tr("Vie"), tr("Sáb")];
   const counts = days.map((day) => ({ name: day, value: 0 }));
 
   historyData.forEach((item) => {
@@ -552,6 +554,7 @@ function StripStat({ icon: Icon, value, label, color = "indigo", badge = null })
 // ("Este mes" y "De por vida") integrados en el MISMO panel glass del usuario.
 // Los chips ENVUELVEN (flex-wrap): siempre visibles en móvil, sin scroll oculto.
 function ProfileStatsStrip({ stats }) {
+  const { t } = useLanguage();
   const ins = stats.insights || {};
   const thisMonth = stats.monthlyData?.[stats.monthlyData.length - 1] || null;
 
@@ -562,26 +565,26 @@ function ProfileStatsStrip({ stats }) {
         <div className="flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
           <span className="text-xs font-black uppercase tracking-widest text-emerald-400 drop-shadow-sm">
-            Este mes
+            {t("Este mes")}
           </span>
         </div>
         <div className="grid grid-cols-3 gap-3 lg:flex lg:flex-wrap">
           <StripStat
             icon={MonitorPlay}
             value={ins.thisMonthTotal ?? 0}
-            label="Reprod."
+            label={t("Reprod.")}
             color="blue"
           />
           <StripStat
             icon={Film}
             value={thisMonth?.movies ?? 0}
-            label="Películas"
+            label={t("Películas")}
             color="sky"
           />
           <StripStat
             icon={Tv}
             value={thisMonth?.episodes ?? 0}
-            label="Episodios"
+            label={t("Episodios")}
             color="purple"
           />
         </div>
@@ -592,43 +595,43 @@ function ProfileStatsStrip({ stats }) {
       {/* De por vida */}
       <div className="flex min-w-0 flex-col gap-3">
         <span className="text-xs font-black uppercase tracking-widest text-zinc-400 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-          De por vida
+          {t("De por vida")}
         </span>
         <div className="grid grid-cols-3 gap-3 lg:flex lg:flex-wrap">
           <StripStat
             icon={Timer}
             value={`${stats.totalDays}d ${stats.totalHours % 24}h`}
-            label="Tiempo"
+            label={t("Tiempo")}
             color="cyan"
           />
           <StripStat
             icon={Film}
             value={(stats.movies.watched || 0).toLocaleString()}
-            label="Películas"
+            label={t("Películas")}
             color="blue"
           />
           <StripStat
             icon={Tv}
             value={(stats.episodes.watched || 0).toLocaleString()}
-            label="Episodios"
+            label={t("Episodios")}
             color="purple"
           />
           <StripStat
             icon={MonitorPlay}
             value={(stats.raw?.shows?.watched || 0).toLocaleString()}
-            label="Series"
+            label={t("Series")}
             color="indigo"
           />
           <StripStat
             icon={Library}
             value={stats.totalCollected.toLocaleString()}
-            label="Colección"
+            label={t("Colección")}
             color="orange"
           />
           <StripStat
             icon={Star}
             value={stats.ratings.total || 0}
-            label="Notas"
+            label={t("Notas")}
             color="yellow"
           />
         </div>
@@ -720,6 +723,7 @@ function ProfilePageBackground({ variant = "indigo" }) {
 }
 
 function SectionTitle({ icon: Icon, title, subtitle, color = "indigo", href }) {
+  const { t } = useLanguage();
   const styles = COLOR_STYLES[color] || COLOR_STYLES.indigo;
 
   return (
@@ -740,7 +744,7 @@ function SectionTitle({ icon: Icon, title, subtitle, color = "indigo", href }) {
           href={href}
           className="flex items-center gap-1 text-xs text-zinc-500 transition-colors hover:text-white"
         >
-          Ver todo <ChevronRight className="h-3 w-3" />
+          {t("Ver todo")} <ChevronRight className="h-3 w-3" />
         </Link>
       )}
     </div>
@@ -748,6 +752,7 @@ function SectionTitle({ icon: Icon, title, subtitle, color = "indigo", href }) {
 }
 
 function ProfileCardScroller({ children }) {
+  const { t } = useLanguage();
   const swiperRef = useRef(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -900,7 +905,7 @@ function ProfileCardScroller({ children }) {
             type="button"
             onClick={handlePrevClick}
             className="absolute inset-y-0 -left-8 z-[500] hidden w-7 items-center justify-center text-white/80 opacity-0 transition-[color,opacity] duration-200 hover:text-white focus-visible:opacity-100 group-hover/row:opacity-100 pointer-events-auto sm:flex xl:-left-10"
-            aria-label="Anterior"
+            aria-label={t("Anterior")}
           >
             <motion.span
               className="relative text-4xl font-semibold drop-shadow-[0_0_12px_rgba(0,0,0,0.95)]"
@@ -916,7 +921,7 @@ function ProfileCardScroller({ children }) {
             type="button"
             onClick={handleNextClick}
             className="absolute inset-y-0 -right-8 z-[500] hidden w-7 items-center justify-center text-white/80 opacity-0 transition-[color,opacity] duration-200 hover:text-white focus-visible:opacity-100 group-hover/row:opacity-100 pointer-events-auto sm:flex xl:-right-10"
-            aria-label="Siguiente"
+            aria-label={t("Siguiente")}
           >
             <motion.span
               className="relative text-4xl font-semibold drop-shadow-[0_0_12px_rgba(0,0,0,0.95)]"
@@ -936,13 +941,14 @@ function ProfileCardScrollerItem({ children }) {
 }
 
 function ProfileHero({ user, onSync, onDisconnect, syncing = false }) {
+  const { t } = useLanguage();
   const router = useRouter();
   if (!user) {
     return null;
   }
 
   const avatarUrl = privateMediaUrl(user?.avatarUrl);
-  const displayName = user.name || user.username || "Usuario";
+  const displayName = user.name || user.username || t("Usuario");
 
   const actionButtons = (className = "") => (
     <div className={`flex items-center gap-2 ${className}`}>
@@ -956,7 +962,7 @@ function ProfileHero({ user, onSync, onDisconnect, syncing = false }) {
           disabled={syncing}
           activeColor="teal"
           groupId="profile-header-actions"
-          title="Configuracion"
+          title={t("Configuracion")}
           liquidGlass
         >
           <Settings className="w-5 h-5" />
@@ -974,7 +980,7 @@ function ProfileHero({ user, onSync, onDisconnect, syncing = false }) {
           loading={syncing}
           activeColor="green"
           groupId="profile-header-actions"
-          title="Actualizar"
+          title={t("Actualizar")}
           liquidGlass
         >
           <RotateCcw className={`w-5 h-5 ${syncing ? "animate-spin" : ""}`} />
@@ -992,7 +998,7 @@ function ProfileHero({ user, onSync, onDisconnect, syncing = false }) {
           loading={syncing}
           activeColor="red"
           groupId="profile-header-actions"
-          title="Cerrar sesión"
+          title={t("Cerrar sesión")}
           liquidGlass
           className="!text-red-400 hover:!text-red-300"
         >
@@ -1020,7 +1026,7 @@ function ProfileHero({ user, onSync, onDisconnect, syncing = false }) {
 
       {/* User text details & Inline actions */}
       <div className="min-w-0 flex-1">
-        <SectionEyebrow accent="indigo" className="mb-1.5">Tu cuenta</SectionEyebrow>
+        <SectionEyebrow accent="indigo" className="mb-1.5">{t("Tu cuenta")}</SectionEyebrow>
         <div className="flex flex-wrap items-center gap-3 sm:gap-4 min-w-0">
           <h1 className="min-w-0 truncate text-3xl sm:text-4xl md:text-5xl font-black tracking-tighter leading-none text-white">
             {displayName}
@@ -1028,7 +1034,7 @@ function ProfileHero({ user, onSync, onDisconnect, syncing = false }) {
           </h1>
           {user.vip && (
             <span className="shrink-0 rounded-full border border-yellow-500/30 bg-yellow-500/20 px-2 py-0.5 text-[9px] sm:text-[10px] font-black uppercase text-yellow-400">
-              VIP
+              {t("VIP")}
             </span>
           )}
           {actionButtons("shrink-0")}
@@ -1045,8 +1051,7 @@ function ProfileHero({ user, onSync, onDisconnect, syncing = false }) {
           )}
           {user.joined_at && (
             <span className="flex items-center gap-1">
-              <CalendarIcon className="h-3 w-3 text-indigo-400" />
-              Desde {fmtDate(user.joined_at)}
+              <CalendarIcon className="h-3 w-3 text-indigo-400" />{t("Desde {value}", { value: fmtDate(user.joined_at) })}
             </span>
           )}
         </div>
@@ -1061,10 +1066,11 @@ function ProfileHero({ user, onSync, onDisconnect, syncing = false }) {
 }
 
 function ProfileSectionTabs({ viewMode, setViewMode, className = "" }) {
+  const { t } = useLanguage();
   const tabs = [
-    { id: "overview", label: "General", icon: PieChartIcon },
-    { id: "patterns", label: "Patrones", icon: TrendingUp },
-    { id: "yearly", label: "Histórico", icon: CalendarIcon },
+    { id: "overview", label: t("General"), icon: PieChartIcon },
+    { id: "patterns", label: t("Patrones"), icon: TrendingUp },
+    { id: "yearly", label: t("Histórico"), icon: CalendarIcon },
   ];
 
   return (
@@ -1092,6 +1098,7 @@ function ProfileUnifiedCard({
   count,
   isScrollable = false,
 }) {
+  const { t } = useLanguage();
   const [err, setErr] = useState(false);
   // Extract media properties safely
   const media =
@@ -1101,7 +1108,7 @@ function ProfileUnifiedCard({
         ? item?.show || item
         : item;
   const tmdbId = media?.ids?.tmdb || media?.tmdbId || media?.id;
-  const title = media?.title || media?.name || "Sin título";
+  const title = media?.title || media?.name || t("Sin título");
   const year =
     media?.year ||
     (media?.release_date ? media.release_date.slice(0, 4) : "") ||
@@ -1247,12 +1254,12 @@ function ProfileUnifiedCard({
                 <p className="text-yellow-500 text-[10px] font-bold mt-0.5 drop-shadow-md line-clamp-1">
                   {year}
                   {item.episode &&
-                    `${year ? " • " : ""}T${String(item.episode.season).padStart(2, "0")} · E${String(item.episode.number).padStart(2, "0")}`}
+                    `${year ? " • " : ""}${tr("T{season} · E{episode}", { season: String(item.episode.season).padStart(2, "0"), episode: String(item.episode.number).padStart(2, "0") })}`}
                 </p>
               ) : (
                 count !== undefined && (
                   <p className="mt-0.5 text-[10px] font-bold text-zinc-300 sm:text-xs">
-                    {count} {role === "actor" ? "pelis" : "obras"}
+                    {count} {role === "actor" ? "pelis" : t("obras")}
                   </p>
                 )
               )}
@@ -1262,8 +1269,7 @@ function ProfileUnifiedCard({
             {/* Play Count (vistas) for ranked top movie/shows */}
             {plays !== undefined && (
               <span className="text-zinc-400 text-[10px] font-bold shrink-0 opacity-75 sm:text-xs">
-                {plays} vistas
-              </span>
+                {t("{plays} vistas", { plays })}</span>
             )}
 
             {/* User rating (e.g. "10") rendered big on bottom-right */}
@@ -1283,6 +1289,7 @@ function ProfileUnifiedCard({
 // MAIN COMPONENT
 // -----------------------------------------------------------------------------
 export default function StatsClient({ connectNext = "/profile" }) {
+  const { t } = useLanguage();
   const {
     user: authUser,
     authenticated,
@@ -1462,7 +1469,7 @@ export default function StatsClient({ connectNext = "/profile" }) {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         return {
-          error: json?.error || "No se pudieron cargar las estadísticas.",
+          error: json?.error || tr("No se pudieron cargar las estadísticas."),
           status: res.status,
         };
       }
@@ -1490,7 +1497,7 @@ export default function StatsClient({ connectNext = "/profile" }) {
             );
             applyShowVerseFallback({ allowCachedStats: true });
           } else {
-            setError("No se pudieron cargar las estadísticas.");
+            setError(tr("No se pudieron cargar las estadísticas."));
           }
           return;
         }
@@ -1521,7 +1528,7 @@ export default function StatsClient({ connectNext = "/profile" }) {
           if (cachedStats) {
             applyShowVerseFallback({ allowCachedStats: true });
           } else {
-            setError("No se pudieron cargar las estadísticas.");
+            setError(tr("No se pudieron cargar las estadísticas."));
           }
         }
       } finally {
@@ -1556,8 +1563,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
     const hourOfDayData = processHourOfDay(history);
 
     const timeDistribution = [
-      { name: "Películas", value: movies.minutes || 0, color: COLORS.blue },
-      { name: "Series", value: episodes.minutes || 0, color: COLORS.purple },
+      { name: t("Películas"), value: movies.minutes || 0, color: COLORS.blue },
+      { name: t("Series"), value: episodes.minutes || 0, color: COLORS.purple },
     ];
 
     const totalComments =
@@ -1688,7 +1695,7 @@ export default function StatsClient({ connectNext = "/profile" }) {
       topActors: (data.topActors || []).slice(0, 15),
       topDirectors: (data.topDirectors || []).slice(0, 15),
     };
-  }, [data]);
+  }, [data, t]);
 
   const profileUser = showVerseProfileUser || profileData?.user || null;
   const recentHistory = profileData?.recentHistory || [];
@@ -1735,13 +1742,13 @@ export default function StatsClient({ connectNext = "/profile" }) {
             animate={{ opacity: 1, y: 0 }}
             className="mb-8 lg:mb-10"
           >
-            <SectionEyebrow accent="emerald" className="mb-2">Tu Perfil</SectionEyebrow>
+            <SectionEyebrow accent="emerald" className="mb-2">{t("Tu Perfil")}</SectionEyebrow>
             <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white">
-              Perfil
+              {t("Perfil")}
               <span className="text-emerald-500">.</span>
             </h1>
             <p className="mt-2 text-zinc-400 max-w-lg text-lg hidden md:block">
-              Tu actividad, estadísticas y listas personales.
+              {t("Tu actividad, estadísticas y listas personales.")}
             </p>
           </motion.div>
 
@@ -1759,11 +1766,10 @@ export default function StatsClient({ connectNext = "/profile" }) {
                 />
               </div>
               <h2 className="text-2xl font-bold text-white mb-2">
-                Inicia sesión
+                {t("Inicia sesión")}
               </h2>
               <p className="text-zinc-400 max-w-sm mb-8 text-sm">
-                Inicia sesión para ver tus estadísticas personales, historial
-                detallado y patrones de visualización.
+                {t("Inicia sesión para ver tus estadísticas personales, historial detallado y patrones de visualización.")}
               </p>
               <button
                 onClick={() =>
@@ -1774,7 +1780,7 @@ export default function StatsClient({ connectNext = "/profile" }) {
                 type="button"
                 className="px-8 py-3 bg-white text-black font-bold rounded-xl hover:bg-zinc-200 transition shadow-lg shadow-white/10"
               >
-                Iniciar sesión
+                {t("Iniciar sesión")}
               </button>
             </motion.div>
           </div>
@@ -1846,7 +1852,7 @@ export default function StatsClient({ connectNext = "/profile" }) {
         {!stats && error ? (
           <div className="flex h-64 flex-col items-center justify-center gap-3 text-zinc-500">
             <BarChart3 className="w-10 h-10 text-zinc-700" />
-            <p>{error || "No se pudieron cargar las estadísticas."}</p>
+            <p>{error || t("No se pudieron cargar las estadísticas.")}</p>
           </div>
         ) : !stats ? (
           <div className="min-h-[55vh]" aria-busy="true" />
@@ -1873,8 +1879,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                       <div className="absolute top-0 right-0 h-64 w-64 rounded-full bg-indigo-500/5 blur-3xl pointer-events-none" />
                       <SectionTitle
                         icon={Activity}
-                        title="Actividad Mensual"
-                        subtitle="Último año"
+                        title={t("Actividad Mensual")}
+                        subtitle={t("Último año")}
                         color="indigo"
                       />
                       {deferredOverviewReady ? (
@@ -1890,8 +1896,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                     >
                       <SectionTitle
                         icon={Clock}
-                        title="Distribución"
-                        subtitle="Películas vs Series"
+                        title={t("Distribución")}
+                        subtitle={t("Películas vs Series")}
                         color="indigo"
                       />
                       {deferredOverviewReady ? (
@@ -1912,19 +1918,19 @@ export default function StatsClient({ connectNext = "/profile" }) {
                         <HabitRow
                           icon={Flame}
                           color="orange"
-                          label="Racha actual"
-                          value={`${stats.insights.currentStreak} día${stats.insights.currentStreak === 1 ? "" : "s"}`}
+                          label={t("Racha actual")}
+                          value={stats.insights.currentStreak === 1 ? t("1 día") : t("{n} días", { n: stats.insights.currentStreak })}
                         />
                         <HabitRow
                           icon={Trophy}
                           color="rose"
-                          label="Mejor racha"
-                          value={`${stats.insights.bestStreak} día${stats.insights.bestStreak === 1 ? "" : "s"}`}
+                          label={t("Mejor racha")}
+                          value={stats.insights.bestStreak === 1 ? t("1 día") : t("{n} días", { n: stats.insights.bestStreak })}
                         />
                         <HabitRow
                           icon={Star}
                           color="yellow"
-                          label="Nota media"
+                          label={t("Nota media")}
                           value={
                             stats.insights.avgRating != null
                               ? stats.insights.avgRating.toFixed(1)
@@ -1934,31 +1940,31 @@ export default function StatsClient({ connectNext = "/profile" }) {
                         <HabitRow
                           icon={Award}
                           color="emerald"
-                          label="Género top"
+                          label={t("Género top")}
                           value={stats.insights.topGenre?.name || "—"}
                         />
                         <HabitRow
                           icon={CalendarDays}
                           color="sky"
-                          label="Día favorito"
+                          label={t("Día favorito")}
                           value={stats.insights.topDay?.name || "—"}
                         />
                         <HabitRow
                           icon={Clock}
                           color="purple"
-                          label="Hora punta"
+                          label={t("Hora punta")}
                           value={stats.insights.peakHour?.name || "—"}
                         />
                         <HabitRow
                           icon={Gauge}
                           color="cyan"
-                          label="Media semanal"
+                          label={t("Media semanal")}
                           value={stats.insights.weeklyAvg}
                         />
                         <HabitRow
                           icon={Trophy}
                           color="indigo"
-                          label="Mejor mes"
+                          label={t("Mejor mes")}
                           value={stats.insights.bestMonth?.label || "—"}
                         />
                       </div>
@@ -1975,8 +1981,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   >
                     <SectionTitle
                       icon={Activity}
-                      title="Vistos recientemente"
-                      subtitle="Tus últimas visualizaciones"
+                      title={t("Vistos recientemente")}
+                      subtitle={t("Tus últimas visualizaciones")}
                       color="emerald"
                       href="/history"
                     />
@@ -2006,8 +2012,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   >
                     <SectionTitle
                       icon={Star}
-                      title="Últimas valoraciones"
-                      subtitle="Lo que has puntuado recientemente"
+                      title={t("Últimas valoraciones")}
+                      subtitle={t("Lo que has puntuado recientemente")}
                       color="yellow"
                     />
                     <ProfileCardScroller>
@@ -2037,8 +2043,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   >
                     <SectionTitle
                       icon={BookMarked}
-                      title="Watchlist"
-                      subtitle="Títulos que quieres ver"
+                      title={t("Watchlist")}
+                      subtitle={t("Títulos que quieres ver")}
                       color="indigo"
                       href="/watchlist"
                     />
@@ -2072,8 +2078,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                       >
                         <SectionTitle
                           icon={Film}
-                          title="Películas Top"
-                          subtitle="Las que más has visto"
+                          title={t("Películas Top")}
+                          subtitle={t("Las que más has visto")}
                           color="blue"
                         />
                         <ProfileCardScroller>
@@ -2106,8 +2112,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                       >
                         <SectionTitle
                           icon={Tv}
-                          title="Series Top"
-                          subtitle="Tus maratones favoritos"
+                          title={t("Series Top")}
+                          subtitle={t("Tus maratones favoritos")}
                           color="purple"
                         />
                         <ProfileCardScroller>
@@ -2142,8 +2148,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   >
                     <SectionTitle
                       icon={Users}
-                      title="Actores Favoritos"
-                      subtitle="Las caras que más ves"
+                      title={t("Actores Favoritos")}
+                      subtitle={t("Las caras que más ves")}
                       color="yellow"
                     />
                     <ProfileCardScroller>
@@ -2172,8 +2178,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   >
                     <SectionTitle
                       icon={Film}
-                      title="Directores Favoritos"
-                      subtitle="Los cineastas que más sigues"
+                      title={t("Directores Favoritos")}
+                      subtitle={t("Los cineastas que más sigues")}
                       color="rose"
                     />
                     <ProfileCardScroller>
@@ -2208,8 +2214,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   <div className={`${PROFILE_GLASS_PANEL} min-w-0 rounded-3xl p-4 sm:p-6`}>
                     <SectionTitle
                       icon={Clock}
-                      title="Hora del Día"
-                      subtitle="¿Cuándo ves más contenido?"
+                      title={t("Hora del Día")}
+                      subtitle={t("¿Cuándo ves más contenido?")}
                       color="pink"
                     />
                     <HourOfDayChart data={stats.hourOfDayData} />
@@ -2219,8 +2225,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   <div className={`${PROFILE_GLASS_PANEL} min-w-0 rounded-3xl p-4 sm:p-6`}>
                     <SectionTitle
                       icon={CalendarIcon}
-                      title="Día de la Semana"
-                      subtitle="Tus días más activos"
+                      title={t("Día de la Semana")}
+                      subtitle={t("Tus días más activos")}
                       color="cyan"
                     />
                     <DayOfWeekChart data={stats.dayOfWeekData} />
@@ -2235,8 +2241,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   >
                     <SectionTitle
                       icon={Target}
-                      title="Gustos por Género"
-                      subtitle="Tus categorías más frecuentes"
+                      title={t("Gustos por Género")}
+                      subtitle={t("Tus categorías más frecuentes")}
                       color="lime"
                     />
                      <GenreRadarChart data={stats.genreData} isMobile={isMobile} />
@@ -2248,8 +2254,8 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   >
                     <SectionTitle
                       icon={Award}
-                      title="Tus Puntuaciones"
-                      subtitle="Distribución de ratings (1-10)"
+                      title={t("Tus Puntuaciones")}
+                      subtitle={t("Distribución de ratings (1-10)")}
                       color="teal"
                     />
                     <RatingsBarChart data={stats.ratingData} />
@@ -2274,12 +2280,10 @@ export default function StatsClient({ connectNext = "/profile" }) {
                   <CalendarIcon className="w-10 h-10 text-zinc-400" />
                 </div>
                 <h2 className="text-3xl font-bold text-white mb-2">
-                  Histórico Detallado
+                  {t("Histórico Detallado")}
                 </h2>
                 <p className="text-zinc-500 max-w-md mx-auto mb-8">
-                  Estamos preparando una vista cronológica completa para que
-                  explores tu historia año por año con un nivel de detalle
-                  increíble.
+                  {t("Estamos preparando una vista cronológica completa para que explores tu historia año por año con un nivel de detalle increíble.")}
                 </p>
                 <div className="flex gap-2">
                   {stats.years.slice(0, 5).map((year) => (

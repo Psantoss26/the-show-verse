@@ -1,5 +1,6 @@
 import { slugifyForSeriesGraph } from "@/lib/details/formatters";
 import { pickExternalIds, withTitleExternalLinks } from "@/lib/details/titleExternalLinks";
+import { tr } from "@/lib/language/activeLanguage";
 
 function normalizeUrl(value) {
   if (!value) return null;
@@ -35,7 +36,7 @@ export function buildTvExternalLinks({
   if (officialUrl) {
     items.push({
       id: "web",
-      label: "Web oficial",
+      label: tr("Web oficial"),
       icon: "/logo-Web.png",
       href: officialUrl,
     });
@@ -53,7 +54,7 @@ export function buildTvExternalLinks({
   if (showId && seriesGraphTitle) {
     items.push({
       id: "sg",
-      label: "SeriesGraph",
+      label: tr("SeriesGraph"),
       icon: "/logoseriesgraph.png",
       href: `https://seriesgraph.com/show/${showId}-${slugifyForSeriesGraph(seriesGraphTitle)}`,
     });

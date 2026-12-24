@@ -7,6 +7,9 @@
 // fecha de estreno en cines en España de TMDb (`release_dates`, tipo 3 o, si
 // falta, tipo 2 limitado) y la fecha de hoy en Madrid.
 
+import { SPANISH } from "../language/spanish.js";
+import { tr } from "../language/activeLanguage.js";
+
 // Entradas.com: agregador de entradas de casi todos los cines. Su página de la
 // película lista todas las salas, así que es el mejor enlace único.
 export const CINEMA_AGGREGATOR_PACKAGE_ID = 1970;
@@ -44,7 +47,7 @@ export function mapCinemaOffers(offers) {
 
     chains.set(id, {
       id,
-      name: offer.package.clearName || "Cine",
+      name: offer.package.clearName || tr("Cine"),
       url,
       icon: cinemaIconUrl(offer.package.icon),
       isAggregator: id === CINEMA_AGGREGATOR_PACKAGE_ID,
@@ -99,16 +102,17 @@ export function resolveCinemaStatus(cinema, today = todayInMadrid()) {
 }
 
 // "2026-12-18" -> "18 dic" (sin pasar por Date en UTC, que restaría un día).
-export function formatCinemaDate(isoDate) {
+export function formatCinemaDate(isoDate, { tmdb } = SPANISH) {
   const [y, m, d] = String(isoDate || "").split("-").map(Number);
   if (!y || !m || !d) return null;
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" })
+  return new Intl.DateTimeFormat(tmdb, { day: "numeric", month: "short" })
     .format(new Date(y, m - 1, d))
     .replace(".", "");
 }
 
 // Textos compartidos por la baldosa de escritorio y el modal móvil.
-export function describeCinemaStatus(status) {
+export function describeCinemaStatus(status, language = SPANISH) {
+  const { t } = language;
   if (!status) return null;
   const cinemaNames = status.chains
     .filter((c) => !c.isAggregator)
@@ -116,25 +120,25 @@ export function describeCinemaStatus(status) {
   const where = cinemaNames.length > 0 ? cinemaNames.join(", ") : "Entradas.com";
 
   if (status.status === "upcoming") {
-    const date = formatCinemaDate(status.releaseDate);
+    const date = formatCinemaDate(status.releaseDate, language);
     return {
-      label: date ? `En cines el ${date}` : "Próximamente en cines",
-      detail: `Preventa · ${where}`,
+      label: date ? t("En cines el {date}", { date }) : t("Próximamente en cines"),
+      detail: t("Preventa · {where}", { where }),
     };
   }
 
-  return { label: "En cines", detail: where };
+  return { label: t("En cines"), detail: where };
 }
 
 // Una fila por cadena para el modal «Plataformas disponibles».
-export function createCinemaPlatformItems(status) {
-  const text = describeCinemaStatus(status);
+export function createCinemaPlatformItems(status, language = SPANISH) {
+  const text = describeCinemaStatus(status, language);
   if (!text) return [];
   return status.chains.map((chain) => ({
     key: `cinema-${chain.id}`,
     id: `cinema-${chain.id}`,
     title: chain.name,
-    detail: status.status === "upcoming" ? text.label : "En cines · comprar entradas",
+    detail: status.status === "upcoming" ? text.label : language.t("En cines · comprar entradas"),
     icon: chain.icon,
     href: chain.url,
     target: "_blank",

@@ -7,6 +7,8 @@ import {
     createUserList,
     deleteUserList,
 } from '@/lib/api/backendLists'
+import { tr } from "../language/activeLanguage.js";
+import { useLanguage } from "../language/LanguageProvider.jsx";
 
 function uniqById(arr) {
     const map = new Map()
@@ -18,6 +20,7 @@ function uniqById(arr) {
 }
 
 export default function useTmdbLists() {
+    const { t } = useLanguage();
     const { authenticated } = useAuth()
 
     // Aunque el nombre se conserva temporalmente para no romper imports, estas
@@ -54,7 +57,7 @@ export default function useTmdbLists() {
             setPage(1)
             setHasMore((json?.page || 1) < (json?.total_pages || 1))
         } catch (e) {
-            setError(e?.message || 'Error cargando listas')
+            setError(e?.message || tr("Error cargando listas"))
             setLists([])
             setShared([])
             setInvitations([])
@@ -64,7 +67,7 @@ export default function useTmdbLists() {
             setInitialized(true)
             setLoading(false)
         }
-    }, [canUse])
+    }, [canUse, t])
 
     useEffect(() => {
         if (!canUse) {
@@ -86,11 +89,11 @@ export default function useTmdbLists() {
             setPage(nextPage)
             setHasMore((json?.page || nextPage) < (json?.total_pages || nextPage))
         } catch (e) {
-            setError(e?.message || 'Error cargando más listas')
+            setError(e?.message || tr("Error cargando más listas"))
         } finally {
             setLoading(false)
         }
-    }, [canUse, loading, hasMore, page])
+    }, [canUse, loading, hasMore, page, t])
 
     useEffect(() => {
         refresh()
@@ -109,13 +112,13 @@ export default function useTmdbLists() {
         hasMore,
 
         async create({ name, description }) {
-            if (!canUse) throw new Error('Login requerido')
+            if (!canUse) throw new Error(t("Login requerido"))
             await createUserList({ name, description })
             await refresh()
         },
 
         async del(listId) {
-            if (!canUse) throw new Error('Login requerido')
+            if (!canUse) throw new Error(t("Login requerido"))
             await deleteUserList({ listId })
             await refresh()
         }

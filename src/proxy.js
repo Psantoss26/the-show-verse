@@ -1,5 +1,7 @@
 // src/proxy.js
 import { NextResponse } from 'next/server'
+import { LANGUAGE_COOKIE } from './lib/language/contentLanguage.js'
+import { languageRewritePath } from './lib/language/pageRewrite.js'
 
 // Clientes que montan la VISTA PREVIA de un enlace compartido (chats, redes).
 const PREVIEW_BOT_UA =
@@ -157,6 +159,13 @@ export async function proxy(req) {
     }
 
     if (shareTarget) return rewriteToShare()
+
+    const languagePath = languageRewritePath(pathname, req.cookies.get(LANGUAGE_COOKIE)?.value)
+    if (languagePath) {
+        const url = req.nextUrl.clone()
+        url.pathname = languagePath
+        return NextResponse.rewrite(url)
+    }
     return NextResponse.next()
 }
 

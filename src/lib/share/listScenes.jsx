@@ -30,6 +30,7 @@ import {
   rgba,
 } from "@/lib/share/ogKit";
 import { Eyebrow, FactGrid, Glass, PANEL_W, SceneBody, clip } from "@/lib/share/storyScenes";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const WHITE = (alpha) => `rgba(255, 255, 255, ${alpha})`;
 // `text-yellow-300` de la etiqueta de origen de la página de la lista.
@@ -372,6 +373,7 @@ export function PosterCard({ card, cover, coverBlur, previews, assets, fonts }) 
 
 /** Imagen de portada de una lista o colección (/api/share/list-card). */
 export function ListCard({ card, cover, collage, previews, ambient, ambientBase, assets, fonts }) {
+  useLanguage();
   const scores = ["tmdb", "imdb"].filter((key) => card.scores[key]);
   const shift = scores.length ? 0 : NO_SCORES_SHIFT;
 
@@ -502,6 +504,7 @@ const GRID_W = 212;
 const GRID_H = Math.round(GRID_W * 1.5);
 
 export function TitlesScene({ story, posters, fonts }) {
+  useLanguage();
   const withYears = story.items.some((item) => item.year);
   const rows = [];
   for (let index = 0; index < story.items.length; index += GRID_COLS) {
@@ -625,6 +628,7 @@ const FACE = 220;
 const CAST_COL = 300;
 
 export function CastScene({ story, profiles, fonts }) {
+  useLanguage();
   const rows = [story.cast.slice(0, 3), story.cast.slice(3, 6)].filter((row) => row.length);
   return (
     <SceneBody fonts={fonts}>

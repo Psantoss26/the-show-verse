@@ -23,6 +23,8 @@ import { clearLanguageCaches } from "@/lib/language/languageStorage";
 import { LANGUAGE_CHANGED_KEY } from "@/lib/offline/schedule";
 import { setLocalStorageItem } from "@/lib/storage/localStorageBudget";
 import { clearOfflineAccount, requireOnline } from "@/lib/offline/client";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const AuthContext = createContext(null);
 const LEGACY_STORAGE_KEYS = ["tmdb_session", "tmdb_session_id", "tmdb_account"];
@@ -235,6 +237,7 @@ async function readJsonResponse(response) {
 }
 
 export const AuthProvider = ({ children }) => {
+  const { lang } = useLanguage();
   const [user, setUser] = useState(null);
   const [hydrated, setHydrated] = useState(false);
   // Arranca con los valores por defecto, los mismos que ve el servidor (no tiene
@@ -325,7 +328,7 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.error("Error al guardar preferencias:", err);
     }
-  }, [syncPreferenceCookies]);
+  }, [syncPreferenceCookies, lang]);
 
   const updatePreference = useCallback((patch) => {
     const next = mergePreferences({
@@ -344,13 +347,13 @@ export const AuthProvider = ({ children }) => {
       body: JSON.stringify(patch),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok || !json?.preferences) throw new Error("No se pudieron guardar los cambios. Inténtalo de nuevo.");
+    if (!res.ok || !json?.preferences) throw new Error(tr("No se pudieron guardar los cambios. Inténtalo de nuevo."));
     const merged = mergePreferences(json.preferences);
     setPreferences(merged);
     syncPreferenceCookies(merged);
     writeAuthPreferencesCache(merged);
     setPreferencesCached(true);
-  }, [syncPreferenceCookies]);
+  }, [syncPreferenceCookies, lang]);
 
   const saveUiSettings = useCallback(
     (patch) => savePreferencesPatch({ uiSettings: patch }),
@@ -611,7 +614,7 @@ export const AuthProvider = ({ children }) => {
       const json = await readJsonResponse(res);
       return applyUser(json.user || null);
     },
-    [applyUser],
+    [applyUser, lang],
   );
 
   const logout = useCallback(async (options = {}) => {
@@ -698,6 +701,7 @@ export const AuthProvider = ({ children }) => {
 };
 
 export const useAuth = () => {
+  const { t } = useLanguage();
   const ctx = useContext(AuthContext);
   if (!ctx) {
     console.warn("useAuth se ha usado fuera de <AuthProvider>");
@@ -719,8 +723,8 @@ export const useAuth = () => {
       preferencesReady: true,
       updatePreference: () => {},
       cacheArtworkOverrides: () => {},
-      saveUiSettings: async () => { throw new Error("Inicia sesión para guardar los cambios."); },
-      savePreferencesPatch: async () => { throw new Error("Inicia sesión para guardar los cambios."); },
+      saveUiSettings: async () => { throw new Error(t("Inicia sesión para guardar los cambios.")); },
+      savePreferencesPatch: async () => { throw new Error(t("Inicia sesión para guardar los cambios.")); },
     };
   }
   return ctx;

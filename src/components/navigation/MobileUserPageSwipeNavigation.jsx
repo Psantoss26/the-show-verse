@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import {
   getMobileUserPageSwipeDestination,

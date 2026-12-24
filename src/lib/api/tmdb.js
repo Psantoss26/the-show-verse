@@ -17,6 +17,7 @@ import {
 import { normalizeImageLanguage, tmdbImageLanguages } from "@/lib/tmdb/imageLanguageLadder";
 import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { rankRecommendations } from "@/lib/details/recommendationRanking";
+import { contentLocale, tr } from "@/lib/language/activeLanguage";
 
 const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const BASE_URL = "https://api.themoviedb.org/3";
@@ -25,6 +26,9 @@ const IS_SERVER = typeof window === "undefined";
 // En el navegador, el idioma elegido por el usuario. El servidor no lo sabe
 // aquí: quien pinta la página lo pasa (readRequestLanguage).
 const defaultLanguage = () => readClientLanguage().tmdb;
+
+// Sin idioma no se añade nada: buildUrl pone el de siempre.
+const languageParam = (language) => (language ? { language } : {});
 
 function buildUrl(path, params = {}) {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
@@ -169,7 +173,7 @@ async function tmdb(path, params = {}, options = {}) {
         }
 
         console.warn("TMDb error:", res.status, path, json);
-        return failUnavailable(`TMDb HTTP ${res.status} en ${path}`, {
+        return failUnavailable(tr("TMDb HTTP {status} en {path}", { status: res.status, path }), {
           status: res.status,
         });
       }
@@ -189,42 +193,43 @@ async function tmdb(path, params = {}, options = {}) {
 
       // Abort típico por cambio de ruta / navegación / timeout
       if (e?.name === "AbortError" || code === "UND_ERR_ABORTED") {
-        return failUnavailable(`TMDb abort/timeout en ${path}`, { cause: e });
+        return failUnavailable(tr("TMDb abort/timeout en {path}", { path }), { cause: e });
       }
 
       // Timeout de conexión real hasta TMDb
       if (code === "UND_ERR_CONNECT_TIMEOUT") {
         console.warn("[TMDb] Timeout de conexión con TMDb en", path);
-        return failUnavailable(`TMDb connect timeout en ${path}`, { cause: e });
+        return failUnavailable(tr("TMDb connect timeout en {path}", { path }), { cause: e });
       }
 
       console.error("TMDb fetch error:", path, e);
-      return failUnavailable(`TMDb fetch error en ${path}`, { cause: e });
+      return failUnavailable(tr("TMDb fetch error en {path}", { path }), { cause: e });
     }
   }
 
   if (lastError) console.error("TMDb fetch error:", path, lastError);
-  return failUnavailable(`TMDb sin respuesta en ${path}`, { cause: lastError });
+  return failUnavailable(tr("TMDb sin respuesta en {path}", { path }), { cause: lastError });
 }
 
 /* -------------------- Películas (Movies) -------------------- */
-export async function fetchTopRatedMovies(minVotes = 1000) {
+export async function fetchTopRatedMovies(minVotes = 1000, { language } = {}) {
   // Usar /discover en lugar de /top_rated para poder filtrar por votos mínimos
   const data = await tmdb("/discover/movie", {
     sort_by: "vote_average.desc",
     "vote_count.gte": minVotes,
     page: 1,
+    ...languageParam(language),
   });
   return data?.results || [];
 }
 
-export async function fetchTrendingMovies() {
-  const data = await tmdb("/trending/movie/week");
+export async function fetchTrendingMovies({ language } = {}) {
+  const data = await tmdb("/trending/movie/week", languageParam(language));
   return data?.results || [];
 }
 
-export async function fetchPopularMovies() {
-  const data = await tmdb("/movie/popular", { page: 1 });
+export async function fetchPopularMovies({ language } = {}) {
+  const data = await tmdb("/movie/popular", { page: 1, ...languageParam(language) });
   return data?.results || [];
 }
 
@@ -253,7 +258,7 @@ export async function fetchDramaMovies() {
 
 export async function fetchCultClassics() {
   // lista pública de ejemplo (id 8146) — puede variar
-  const data = await tmdb("/list/8146", { language: "es-ES" });
+  const data = await tmdb("/list/8146", { language: contentLocale() });
   return data?.items || [];
 }
 
@@ -276,9 +281,10 @@ export async function fetchTopActionMovies() {
   return data?.results || [];
 }
 
-export async function fetchMindBendingMovies() {
+export async function fetchMindBendingMovies({ language } = {}) {
   // keyword 2343 ~ "twist"; puedes ajustar a otra(s) keyword(s)
   const data = await tmdb("/discover/movie", {
+    ...languageParam(language),
     with_keywords: 2343,
     sort_by: "vote_average.desc",
     "vote_count.gte": 100,
@@ -333,28 +339,29 @@ export async function fetchMoviesByGenre(genreId) {
 }
 
 /* -------------------- Series (TV) -------------------- */
-export async function fetchPopularTV() {
-  const data = await tmdb("/tv/popular", { page: 1 });
+export async function fetchPopularTV({ language } = {}) {
+  const data = await tmdb("/tv/popular", { page: 1, ...languageParam(language) });
   return data?.results || [];
 }
 
-export async function fetchTopRatedTV(minVotes = 500) {
+export async function fetchTopRatedTV(minVotes = 500, { language } = {}) {
   // Usar /discover en lugar de /top_rated para poder filtrar por votos mínimos
   const data = await tmdb("/discover/tv", {
     sort_by: "vote_average.desc",
     "vote_count.gte": minVotes,
     page: 1,
+    ...languageParam(language),
   });
   return data?.results || [];
 }
 
-export async function fetchTrendingTV() {
-  const data = await tmdb("/trending/tv/week");
+export async function fetchTrendingTV({ language } = {}) {
+  const data = await tmdb("/trending/tv/week", languageParam(language));
   return data?.results || [];
 }
 
-export async function fetchTrendingTVDay() {
-  const data = await tmdb("/trending/tv/day", { page: 1 });
+export async function fetchTrendingTVDay({ language } = {}) {
+  const data = await tmdb("/trending/tv/day", { ...languageParam(language), page: 1 });
   return data?.results || [];
 }
 
@@ -676,13 +683,13 @@ export async function resolveEpisodeImdbId(showId, season, episode) {
 
 /* -------------------- Actor -------------------- */
 export async function getActorDetails(id) {
-  const data = await tmdb(`/person/${id}`, { language: "es-ES" });
+  const data = await tmdb(`/person/${id}`, { language: contentLocale() });
   return data || null;
 }
 
 export async function getActorDetailsFull(id) {
   const data = await tmdb(`/person/${id}`, {
-    language: "es-ES",
+    language: contentLocale(),
     append_to_response:
       "combined_credits,external_ids,images,tagged_images,translations",
   });
@@ -690,14 +697,14 @@ export async function getActorDetailsFull(id) {
 }
 
 export async function getActorMovies(id) {
-  const data = await tmdb(`/person/${id}/movie_credits`, { language: "es-ES" });
+  const data = await tmdb(`/person/${id}/movie_credits`, { language: contentLocale() });
   return data || { cast: [] };
 }
 
 export async function getActorKnownFor(id, name) {
   if (!id) return [];
   try {
-    const data = await tmdb(`/person/${id}/known_for`, { language: "es-ES" });
+    const data = await tmdb(`/person/${id}/known_for`, { language: contentLocale() });
     if (Array.isArray(data?.results) && data.results.length > 0) {
       return data.results;
     }
@@ -707,7 +714,7 @@ export async function getActorKnownFor(id, name) {
 
   if (!name) return [];
   const searchData = await tmdb("/search/person", {
-    language: "es-ES",
+    language: contentLocale(),
     query: name,
     include_adult: false,
     page: 1,
@@ -728,7 +735,7 @@ export async function getTvEpisodeRatings(
     { cache: "no-store" },
   );
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json?.error || "No se pudo obtener ratings");
+  if (!res.ok) throw new Error(json?.error || tr("No se pudo obtener ratings"));
   return json;
 }
 
@@ -816,13 +823,13 @@ export async function markAsFavorite({
       posterPath,
     }),
   }, {
-    label: favorite ? 'Añadir favorito' : 'Quitar favorito',
+    label: favorite ? tr("Añadir favorito") : tr("Quitar favorito"),
     dedupeKey: `tmdb:favorite:${type}:${mediaId}`,
   });
   const data = await res.json();
   if (!res.ok) {
     console.error('markAsFavorite error:', data);
-    throw new Error(data?.error || 'No se pudo actualizar favorito');
+    throw new Error(data?.error || tr("No se pudo actualizar favorito"));
   }
   // Actualización OPTIMISTA de la caché de la página Favoritos: el título recién
   // añadido aparece al instante al entrar en /favorites, junto al resto (el
@@ -869,13 +876,13 @@ export async function markInWatchlist({
       posterPath,
     }),
   }, {
-    label: watchlist ? 'Añadir pendiente' : 'Quitar pendiente',
+    label: watchlist ? tr("Añadir pendiente") : tr("Quitar pendiente"),
     dedupeKey: `tmdb:watchlist:${type}:${mediaId}`,
   });
   const data = await res.json();
   if (!res.ok) {
     console.error('markInWatchlist error:', data);
-    throw new Error(data?.error || 'No se pudo actualizar la lista de pendientes');
+    throw new Error(data?.error || tr("No se pudo actualizar la lista de pendientes"));
   }
   // Actualización OPTIMISTA de la caché de la página Pendientes.
   if (watchlist) {
@@ -1121,6 +1128,7 @@ export async function fetchTopRatedIMDb({
     pages: String(pages),
     limit: String(limit),
     minVotes: String(minVotes),
+    language: contentLocale(),
   });
   const res = await fetch(`/api/imdb/top-rated?${params.toString()}`, {
     cache: "no-store",
@@ -1135,7 +1143,7 @@ export async function fetchTopRatedIMDb({
  */
 export const fetchPopularMedia = async ({
   type = "movie",
-  language = "es-ES",
+  language = contentLocale(),
 }) => {
   try {
     const data = await tmdb(`/${type}/popular`, { language, page: 1 });
@@ -1152,7 +1160,7 @@ export const fetchPopularMedia = async ({
  */
 export const fetchMediaByGenre = async ({
   type = "movie",
-  language = "es-ES",
+  language = contentLocale(),
   genreId,
   minVotes = 1000,
 }) => {
@@ -1173,7 +1181,7 @@ export const fetchMediaByGenre = async ({
 
 export const fetchMediaByKeyword = async ({
   type = "movie",
-  language = "es-ES",
+  language = contentLocale(),
   keywordId,
   minVotes = 500,
 }) => {
@@ -1193,7 +1201,7 @@ export const fetchMediaByKeyword = async ({
 };
 
 export const fetchRomanceSeriesWithGoodReviews = async ({
-  language = "es-ES",
+  language = contentLocale(),
   pages = 3,
 }) => {
   try {
@@ -1272,10 +1280,12 @@ export async function discoverTV(params = {}) {
 // Películas — secciones principales que pediste
 export async function fetchMovieSections({
   pageRand = 1,
+  language,
   genreIds = [35, 16, 12, 10751, 36, 27],
 } = {}) {
   const makeDecade = (from, to) =>
     discoverMovies({
+      ...languageParam(language),
       "primary_release_date.gte": `${from}-01-01`,
       "primary_release_date.lte": `${to}-12-31`,
       sort_by: "popularity.desc",
@@ -1285,6 +1295,7 @@ export async function fetchMovieSections({
   const queries = [
     // Más votadas — los títulos con más valoraciones (blockbusters mainstream)
     discoverMovies({
+      ...languageParam(language),
       sort_by: "vote_count.desc",
       "vote_average.gte": 6.5,
       page: pageRand,
@@ -1298,6 +1309,7 @@ export async function fetchMovieSections({
 
     // Premiadas (proxy: muy bien valoradas y con muchos votos)
     discoverMovies({
+      ...languageParam(language),
       "vote_average.gte": 7.5,
       "vote_count.gte": 2000,
       sort_by: "vote_average.desc",
@@ -1305,10 +1317,11 @@ export async function fetchMovieSections({
     }),
 
     // Top 10 hoy en España (popularidad en región ES)
-    discoverMovies({ region: "ES", sort_by: "popularity.desc", page: 1 }),
+    discoverMovies({ ...languageParam(language), region: "ES", sort_by: "popularity.desc", page: 1 }),
 
     // Superéxito (blockbusters)
     discoverMovies({
+      ...languageParam(language),
       "vote_count.gte": 5000,
       sort_by: "popularity.desc",
       page: pageRand,
@@ -1318,6 +1331,7 @@ export async function fetchMovieSections({
   // Por género (varios grupos)
   const genrePromises = genreIds.map((gid) =>
     discoverMovies({
+      ...languageParam(language),
       with_genres: gid,
       sort_by: "popularity.desc",
       page: pageRand,
@@ -1337,18 +1351,18 @@ export async function fetchMovieSections({
   ] = await Promise.all([...queries, ...genrePromises]);
 
   const GENRE_NAMES = {
-    35: "Comedia",
-    16: "Animación",
-    12: "Aventura",
-    10751: "Familia",
-    36: "Historia",
-    27: "Terror",
+    35: tr("Comedia"),
+    16: tr("Animación"),
+    12: tr("Aventura"),
+    10751: tr("Familia"),
+    36: tr("Historia"),
+    27: tr("Terror"),
   };
 
   const byGenre = {};
   genresResults.forEach((list, idx) => {
     const gid = genreIds[idx];
-    const name = GENRE_NAMES[gid] || `Género ${gid}`;
+    const name = GENRE_NAMES[gid] || tr("Género {gid}", { gid });
     byGenre[name] = list;
   });
 
@@ -1368,10 +1382,12 @@ export async function fetchMovieSections({
 // Series — secciones principales que pediste
 export async function fetchTVSections({
   pageRand = 1,
+  language,
   genreIds = [35, 9648, 10764, 10759, 99],
 } = {}) {
   const makeDecade = (from, to) =>
     discoverTV({
+      ...languageParam(language),
       "first_air_date.gte": `${from}-01-01`,
       "first_air_date.lte": `${to}-12-31`,
       sort_by: "popularity.desc",
@@ -1381,6 +1397,7 @@ export async function fetchTVSections({
   const queries = [
     // Más votadas (tv)
     discoverTV({
+      ...languageParam(language),
       sort_by: "vote_average.desc",
       "vote_count.gte": 500,
       page: pageRand,
@@ -1394,6 +1411,7 @@ export async function fetchTVSections({
 
     // Premiadas (proxy TV)
     discoverTV({
+      ...languageParam(language),
       "vote_average.gte": 7.8,
       "vote_count.gte": 1000,
       sort_by: "vote_average.desc",
@@ -1401,10 +1419,11 @@ export async function fetchTVSections({
     }),
 
     // Top 10 hoy en España — aproximación usando trending (TV no admite region en trending)
-    tmdb("/trending/tv/day", { page: 1 }),
+    tmdb("/trending/tv/day", { ...languageParam(language), page: 1 }),
 
     // Superéxito (muchos votos)
     discoverTV({
+      ...languageParam(language),
       "vote_count.gte": 2000,
       sort_by: "popularity.desc",
       page: pageRand,
@@ -1414,6 +1433,7 @@ export async function fetchTVSections({
   // Por género
   const genrePromises = genreIds.map((gid) =>
     discoverTV({
+      ...languageParam(language),
       with_genres: gid,
       sort_by: "popularity.desc",
       page: pageRand,
@@ -1433,17 +1453,17 @@ export async function fetchTVSections({
   ] = await Promise.all([...queries, ...genrePromises]);
 
   const GENRE_NAMES_TV = {
-    35: "Comedia",
-    9648: "Misterio",
+    35: tr("Comedia"),
+    9648: tr("Misterio"),
     10764: "Reality",
-    10759: "Acción y Aventura",
-    99: "Documental",
+    10759: tr("Acción y Aventura"),
+    99: tr("Documental"),
   };
 
   const byGenre = {};
   genresResults.forEach((list, idx) => {
     const gid = genreIds[idx];
-    const name = GENRE_NAMES_TV[gid] || `Género ${gid}`;
+    const name = GENRE_NAMES_TV[gid] || tr("Género {gid}", { gid });
     byGenre[name] = list;
   });
 

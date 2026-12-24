@@ -42,6 +42,6 @@ test("identifica el resumen lateral como datos del mes actual", async () => {
 
   assert.match(
     profileSource,
-    /<SectionHeader\s+label="Este mes"\s+onClick=\{\(\) => navigateToTab\("statistics"\)\}/,
+    /<SectionHeader\s+label=\{t\("Este mes"\)\}\s+onClick=\{\(\) => navigateToTab\("statistics"\)\}/,
   );
 });

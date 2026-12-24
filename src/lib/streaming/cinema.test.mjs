@@ -1,3 +1,5 @@
+import en from "../language/en.js";
+import { createTranslator } from "../language/translate.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -111,4 +113,13 @@ test("the cinema row keeps released films and re-releases, not pre-sales", () =>
   assert.equal(items[0].release_date, "2026-10-23");
   assert.deepEqual(items[0].genre_ids, [27]);
   assert.equal(items[0].media_type, "movie");
+});
+
+test("in English the texts and the date are translated", () => {
+  const english = { t: createTranslator(en), tmdb: "en-US" };
+  const chains = mapCinemaOffers([offer(2124, "Cinesa", "https://www.cinesa.es/peliculas/x/")]);
+  const upcoming = resolveCinemaStatus({ chains, releaseDate: "2026-12-18" }, "2026-11-01");
+  assert.deepEqual(describeCinemaStatus(upcoming, english), { label: "In theaters Dec 18", detail: "Presale · Cinesa" });
+  const now = resolveCinemaStatus({ chains, releaseDate: "2026-10-01" }, "2026-11-01");
+  assert.equal(createCinemaPlatformItems(now, english)[0].detail, "In theaters · buy tickets");
 });

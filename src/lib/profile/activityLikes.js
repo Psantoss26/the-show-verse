@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // Me gusta en la actividad (perfil, resumen lateral y feed social). El backend
 // (getUserActivity) los entrega como tres tipos:
 //   - like_review      reseña de una ficha (tmdbId/mediaType del título, autor y fragmento)
@@ -60,16 +62,16 @@ export function likeTargetHref(item) {
 
 /** Nombre de lo que tiene el me gusta, para mostrarlo y buscarlo. */
 export function likeTargetName(item) {
-  if (item?.type === "like_list") return item.name || "Lista sin título";
+  if (item?.type === "like_list") return item.name || tr("Lista sin título");
   // Título completo, como lo da TMDb ("Dune - Colección"); si el nombre no
   // lo dice, se añade "Colección" detrás para que se sepa qué es.
   if (item?.type === "like_collection") {
     const name = String(item.name || "").trim();
-    if (!name) return "Colección";
-    return /(colecci[oó]n|collection)\s*$/i.test(name) ? name : `${name} - Colección`;
+    if (!name) return tr("Colección");
+    return /(colecci[oó]n|collection)\s*$/i.test(name) ? name : tr("{name} - Colección", { name });
   }
-  if (item?.type === "like_actor") return item.name || "una persona";
-  if (isFollowActivity(item)) return item.targetUser?.displayName || item.targetUser?.username || "un usuario";
+  if (item?.type === "like_actor") return item.name || tr("una persona");
+  if (isFollowActivity(item)) return item.targetUser?.displayName || item.targetUser?.username || tr("un usuario");
   return item?.title || "";
 }
 
@@ -83,21 +85,21 @@ export function likeAuthor(item) {
 
 const LIKE_VERBS = {
   third: {
-    like_review: "ha dado me gusta a una reseña de",
-    like_list: "ha dado me gusta a la lista",
-    like_collection: "ha dado me gusta a",
+    get like_review() { return tr("ha dado me gusta a una reseña de"); },
+    get like_list() { return tr("ha dado me gusta a la lista"); },
+    get like_collection() { return tr("ha dado me gusta a"); },
     // Neutro: vale para actores, actrices, directores… («a Brad Pitt»).
-    like_actor: "ha dado me gusta a",
-    follow: "ha empezado a seguir a",
-    follower: "tiene un nuevo seguidor:",
+    get like_actor() { return tr("ha dado me gusta a"); },
+    get follow() { return tr("ha empezado a seguir a"); },
+    get follower() { return tr("tiene un nuevo seguidor:"); },
   },
   first: {
-    like_review: "Has dado me gusta a una reseña de",
-    like_list: "Has dado me gusta a la lista",
-    like_collection: "Has dado me gusta a",
-    like_actor: "Has dado me gusta a",
-    follow: "Has empezado a seguir a",
-    follower: "Tienes un nuevo seguidor:",
+    get like_review() { return tr("Has dado me gusta a una reseña de"); },
+    get like_list() { return tr("Has dado me gusta a la lista"); },
+    get like_collection() { return tr("Has dado me gusta a"); },
+    get like_actor() { return tr("Has dado me gusta a"); },
+    get follow() { return tr("Has empezado a seguir a"); },
+    get follower() { return tr("Tienes un nuevo seguidor:"); },
   },
 };
 
@@ -119,7 +121,7 @@ export function likeVerb(item, { firstPerson = false } = {}) {
 export function targetActivitySummary(item) {
   if (item?.type === "list_item") {
     return {
-      marks: [{ id: "list", label: "Añadido a una lista" }],
+      marks: [{ id: "list", label: tr("Añadido a una lista") }],
       detail: item.listName || null,
       author: null,
       quote: null,
@@ -129,8 +131,8 @@ export function targetActivitySummary(item) {
   const isReview = item.type === "like_review";
   const author = likeAuthor(item);
   return {
-    marks: [{ id: isReview ? "like_review" : "like", label: "Me gusta" }],
-    detail: author ? (isReview ? "Reseña de" : "Lista de") : null,
+    marks: [{ id: isReview ? "like_review" : "like", label: tr("Me gusta") }],
+    detail: author ? (isReview ? tr("Reseña de") : tr("Lista de")) : null,
     author,
     quote: isReview && item.excerpt ? { body: item.excerpt, spoiler: false } : null,
   };

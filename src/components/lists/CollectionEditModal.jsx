@@ -12,8 +12,10 @@ import {
   buildCollectionArtworkChanges,
   collectionArtworkVotes,
 } from '@/lib/lists/collectionCustomization'
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
-const META = { title: 'Editar colección', icon: Pencil }
+const META = { get title() { return tr("Editar colección"); }, icon: Pencil }
 // Imágenes editables (ver lib/lists/collectionCustomization).
 const ARTWORK_FIELDS = ['poster_path', 'cover_backdrop_path', 'backdrop_path', 'mobile_background_path']
 
@@ -87,6 +89,7 @@ export function prefetchCollectionEditImages(collectionId) {
  * por campo; `own`: la elección propia guardada por campo (o `null`).
  */
 export default function CollectionEditModal({ collectionId, defaults, criterionDefaults, own, onClose }) {
+  const { t } = useLanguage();
   const { authenticated, cacheArtworkOverrides } = useAuth()
   const phone = usePhoneViewport()
   const [images, setImages] = useState(() => imagesCache.get(collectionId)?.images || null)
@@ -138,20 +141,20 @@ export default function CollectionEditModal({ collectionId, defaults, criterionD
     if (!images) return []
     const textlessPosters = textlessImages(images.posters)
     return [
-      { id: 'poster', label: 'Póster', field: 'poster_path', candidates: titledImages(images.posters), aspect: 'poster' },
-      phone ? null : { id: 'cover', label: 'Backdrop de portada', field: 'cover_backdrop_path', candidates: titledImages(images.backdrops), aspect: 'backdrop' },
+      { id: 'poster', label: t("Póster"), field: 'poster_path', candidates: titledImages(images.posters), aspect: 'poster' },
+      phone ? null : { id: 'cover', label: t("Backdrop de portada"), field: 'cover_backdrop_path', candidates: titledImages(images.backdrops), aspect: 'backdrop' },
       phone
         // Siempre sin idioma: pósters sin texto y, si la colección no tiene
         // ninguno, sus backdrops sin texto (de fondo se recortan en vertical),
         // los mismos que usa el fondo automático.
-        ? { id: 'background', label: 'Fondo', field: 'mobile_background_path', candidates: textlessPosters.length ? textlessPosters : textlessImages(images.backdrops), aspect: textlessPosters.length ? 'poster' : 'backdrop' }
-        : { id: 'background', label: 'Fondo', field: 'backdrop_path', candidates: textlessImages(images.backdrops), aspect: 'backdrop' },
+        ? { id: 'background', label: t("Fondo"), field: 'mobile_background_path', candidates: textlessPosters.length ? textlessPosters : textlessImages(images.backdrops), aspect: textlessPosters.length ? 'poster' : 'backdrop' }
+        : { id: 'background', label: t("Fondo"), field: 'backdrop_path', candidates: textlessImages(images.backdrops), aspect: 'backdrop' },
     ].filter(Boolean).map(({ field, candidates, ...section }) => {
       const active = draft[field] || defaults[field] || null
       const list = sectionImages(candidates, defaults[field], active)
       return { ...section, kind: field, voteKind: COLLECTION_ARTWORK_KIND_BY_FIELD[field], images: list, activePath: active, defaultPath: criterionDefaults?.[field] || null, count: list.length }
     })
-  }, [images, phone, defaults, criterionDefaults, draft])
+  }, [images, phone, defaults, criterionDefaults, draft, t])
 
   const changed = ARTWORK_FIELDS.some((field) => draft[field])
   const data = {
@@ -159,7 +162,7 @@ export default function CollectionEditModal({ collectionId, defaults, criterionD
       tabs,
       loading: !images,
       voteTarget: { type: COLLECTION_ARTWORK_TYPE, id: Number(collectionId) },
-      notice: authenticated ? null : 'Inicia sesión para guardar tu personalización.',
+      notice: authenticated ? null : t("Inicia sesión para guardar tu personalización."),
       onSelect: authenticated ? (field, path) => apply({ ...savedRef.current, [field]: path }) : undefined,
       // Restaurar: se borran todas las elecciones propias y vuelven las de por defecto.
       onReset: authenticated && changed ? () => apply(Object.fromEntries(ARTWORK_FIELDS.map((field) => [field, null]))) : undefined,

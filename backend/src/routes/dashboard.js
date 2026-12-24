@@ -11,6 +11,7 @@ import { rankRowItems, MIXED_GENRES, cardKey, stableHash } from '../dashboard/ra
 import { assembleRows } from '../dashboard/assemble.js';
 import { dayNumber, pickRotating } from '../dashboard/rotation.js';
 import { MOVIE_GENRES, TV_GENRES } from '../dashboard/tmdb.js';
+import { titleNamesWithin } from '../lib/localizeTitles.js';
 
 // ─── interleave ──────────────────────────────────────────────────────────────
 // Alternate one card from `a` and one from `b` until both are exhausted.
@@ -148,9 +149,38 @@ async function buildSectionList(key, { lib = null, recsByType = null, userId = n
   return { items, personalized };
 }
 
+/**
+ * Las mismas filas con los títulos en inglés. Los pools y las recomendaciones
+ * están en es-ES y son compartidos, así que se traduce sobre copias.
+ */
+async function rowsInEnglish(rows, resolveNames, timeoutMs) {
+  const seedKey = (row) => {
+    const match = /^because_(movie|tv)_(\d+)$/.exec(row.key);
+    return match ? `${match[1]}:${match[2]}` : null;
+  };
+  const keys = [...new Set([
+    ...rows.map(seedKey).filter(Boolean),
+    ...rows.flatMap((row) => row.items.map(cardKey)),
+  ])];
+  const names = await titleNamesWithin(keys, resolveNames, timeoutMs);
+
+  return rows.map((row) => {
+    const seedName = names.get(seedKey(row))?.en;
+    return {
+      ...row,
+      title: seedName ? `Porque te gustó ${seedName}` : row.title,
+      items: row.items.map((card) => {
+        const title = names.get(cardKey(card))?.en;
+        return title ? { ...card, title } : card;
+      }),
+    };
+  });
+}
+
 // ─── Route plugin ─────────────────────────────────────────────────────────────
 export default async function dashboardRoutes(fastify, options = {}) {
-  const { getPool: pool = getPool, loadLibrary: library = loadLibrary, getUserRecommendations: recommend = getUserRecommendations, orderTitles: order = orderTitles } = options.sources || {};
+  const { getPool: pool = getPool, loadLibrary: library = loadLibrary, getUserRecommendations: recommend = getUserRecommendations, orderTitles: order = orderTitles, resolveTitleNames: resolveNames } = options.sources || {};
+  const { titleNamesTimeoutMs } = options;
 
   // GET /dashboard/sections/:key — lista completa de una sección para su página
   // dedicada ("Ver todos"): ver `buildSectionList`. Sin el recorte de las filas
@@ -363,7 +393,9 @@ export default async function dashboardRoutes(fastify, options = {}) {
       surface: surfaceKey,
       personalized,
       generatedAt: new Date().toISOString(),
-      rows,
+      rows: req.query?.language === 'en'
+        ? await rowsInEnglish(rows, resolveNames, titleNamesTimeoutMs)
+        : rows,
     };
   });
 }

@@ -7,6 +7,7 @@ import { useAuth } from "@/context/AuthContext";
 import useModalGuard from "@/hooks/useModalGuard";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 /**
  * Confirmación de CIERRE DE SESIÓN, la misma en todas las páginas de usuario
@@ -23,6 +24,7 @@ import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
  * salir (cachés de sesión, cookies heredadas…); si falla, se sale igual.
  */
 export default function LogoutConfirmModal({ open, onClose, onBeforeLogout }) {
+  const { t } = useLanguage();
   const { logout } = useAuth();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,7 +49,7 @@ export default function LogoutConfirmModal({ open, onClose, onBeforeLogout }) {
       await logout({ redirectTo: "/login" });
     } catch {
       setBusy(false);
-      setError("No se pudo cerrar la sesión. Inténtalo de nuevo.");
+      setError(t("No se pudo cerrar la sesión. Inténtalo de nuevo."));
     }
   };
 
@@ -81,7 +83,7 @@ export default function LogoutConfirmModal({ open, onClose, onBeforeLogout }) {
                 id="logout-confirm-title"
                 className="text-sm font-black uppercase tracking-wide text-white drop-shadow-md"
               >
-                Cerrar sesión
+                {t("Cerrar sesión")}
               </h2>
               <p className="mt-1 text-xs font-semibold text-red-200/90">The Show Verse</p>
             </div>
@@ -91,7 +93,7 @@ export default function LogoutConfirmModal({ open, onClose, onBeforeLogout }) {
             onClick={close}
             disabled={busy}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
           >
             <X className="h-5 w-5" />
           </button>
@@ -99,9 +101,7 @@ export default function LogoutConfirmModal({ open, onClose, onBeforeLogout }) {
 
         <div className="relative z-10 px-6 pb-6 pt-5">
           <p id="logout-confirm-text" className="text-sm leading-relaxed text-zinc-300">
-            ¿Seguro que quieres cerrar sesión? Tu historial, listas y progreso se
-            quedan guardados en tu cuenta; para verlos tendrás que volver a
-            iniciar sesión.
+            {t("¿Seguro que quieres cerrar sesión? Tu historial, listas y progreso se quedan guardados en tu cuenta; para verlos tendrás que volver a iniciar sesión.")}
           </p>
 
           {error ? (
@@ -120,7 +120,7 @@ export default function LogoutConfirmModal({ open, onClose, onBeforeLogout }) {
               disabled={busy}
               className="flex-1 rounded-2xl bg-white/[0.08] bg-gradient-to-b from-white/[0.16] to-white/[0.04] py-3 text-xs font-bold uppercase tracking-wide text-white/90 shadow-sm backdrop-blur-xl transition hover:bg-white/[0.14] hover:text-white active:scale-[0.98] disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70"
             >
-              Cancelar
+              {t("Cancelar")}
             </button>
             <button
               type="button"
@@ -131,7 +131,7 @@ export default function LogoutConfirmModal({ open, onClose, onBeforeLogout }) {
               className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-red-500/85 bg-gradient-to-b from-red-400/90 to-red-600/90 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-[0_0_18px_rgba(239,68,68,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] transition hover:from-red-400 hover:to-red-500 active:scale-[0.98] disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-              {busy ? "Cerrando…" : "Cerrar sesión"}
+              {busy ? "Cerrando…" : t("Cerrar sesión")}
             </button>
           </div>
         </div>

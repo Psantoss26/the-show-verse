@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // src/lib/details/traktStatus.js
 // Estado de Trakt de una ficha (visto, reproducciones, historial): qué respuesta
 // cuenta como resuelta, cuándo conservar la anterior ante una respuesta
@@ -213,8 +215,8 @@ export function traktStatusAfterError(prev, e, { background, connectedIfTransien
       : isTransient
         ? ""
         : isRateLimit
-          ? "Trakt: límite de peticiones alcanzado"
-          : e?.message || "Error recargando Trakt",
+          ? tr("Trakt: límite de peticiones alcanzado")
+          : e?.message || tr("Error recargando Trakt"),
   };
 }
 

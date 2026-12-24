@@ -26,6 +26,8 @@ import { db } from '../db/client.js';
 import { pushDeliveries, pushSubscriptions } from '../db/schema.js';
 import { getUserNotifications } from './notifications.js';
 import { buildPushMessages } from './pushMessages.js';
+import { localizeTitles } from './localizeTitles.js';
+import { viewerLanguage } from './viewerLanguage.js';
 
 // Espera tras un cambio antes de calcular: marcar una temporada o un lote de
 // sincronización llega en varias peticiones seguidas y debe dar UN aviso.
@@ -213,8 +215,11 @@ export async function dispatchPushForUser(userId) {
     .where(and(eq(pushDeliveries.userId, userId), inArray(pushDeliveries.alertId, candidateIds)));
   const delivered = new Set(deliveredRows.map((row) => row.alertId));
 
+  const language = await viewerLanguage(db, userId).catch(() => 'es');
+  const localized = language === 'en' ? await localizeTitles(notifications) : notifications;
+
   let sent = 0;
-  for (const message of buildPushMessages(notifications, { now, delivered })) {
+  for (const message of buildPushMessages(localized, { now, delivered, language })) {
     // Se reserva ANTES de enviar: si dos despachos coinciden (dos instancias),
     // solo el que inserta primero envía.
     const claimed = await db

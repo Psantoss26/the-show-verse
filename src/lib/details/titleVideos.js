@@ -6,6 +6,7 @@
 
 import { getVideos } from "@/lib/api/tmdb";
 import { isPlayableVideo, playableRankedVideos, rankVideo, uniqBy } from "@/lib/details/videos";
+import { contentLocale } from "@/lib/language/activeLanguage";
 
 const cache = new Map(); // "tv:1396" -> Promise<Array>
 
@@ -27,7 +28,7 @@ export function loadTitleVideos(mediaType, id) {
   if (cached) return cached;
 
   const request = Promise.all([
-    safeFetchVideos(type, id, "es-ES"),
+    safeFetchVideos(type, id, contentLocale()),
     safeFetchVideos(type, id, "en-US"),
   ]).then(([es, en]) => {
     const merged = uniqBy([...es, ...en], (v) => `${v?.site}:${v?.key}`).filter(
@@ -56,7 +57,7 @@ export function loadSeasonVideos(showId, seasonNumber) {
   const cached = seasonCache.get(key);
   if (cached) return cached;
 
-  const request = getVideos("tv", `${showId}/season/${season}`, "es-ES", {
+  const request = getVideos("tv", `${showId}/season/${season}`, contentLocale(), {
     includeVideoLanguage: "es,en,null",
   })
     .then((result) => playableRankedVideos(result?.results))

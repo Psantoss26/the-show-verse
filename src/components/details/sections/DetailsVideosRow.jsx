@@ -15,6 +15,7 @@ import {
   videoPublishedDate,
 } from "@/lib/details/videos";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { tr } from "@/lib/language/activeLanguage";
 
 export default function DetailsVideosRow({
   videos,
@@ -142,7 +143,7 @@ export default function DetailsVideosRow({
                           {v.official && (
                             <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-yellow-400">
                               <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.8)] animate-pulse" />
-                              OFFICIAL
+                              {tr("OFFICIAL")}
                             </span>
                           )}
 

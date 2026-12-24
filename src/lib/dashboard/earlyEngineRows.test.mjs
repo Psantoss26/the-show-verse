@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
 import { AUTH_USER_CACHE_KEY } from "../auth/authUserCache.js";
-import { EARLY_ENGINE_ROWS_SCRIPT, takeEarlyEngineResponse } from "./earlyEngineRows.js";
+import { EARLY_ENGINE_ROWS_SCRIPT, engineRowsLanguage, engineRowsPath, takeEarlyEngineResponse } from "./earlyEngineRows.js";
 
-function boot({ pathname = "/", user } = {}) {
+function boot({ pathname = "/", user, cookie = "" } = {}) {
   const calls = [];
   const storage = (value) => ({ getItem: (k) => (k === AUTH_USER_CACHE_KEY ? value : null) });
   const window = {
@@ -15,7 +15,7 @@ function boot({ pathname = "/", user } = {}) {
     calls.push(url);
     return Promise.resolve({ ok: true });
   };
-  vm.runInNewContext(EARLY_ENGINE_ROWS_SCRIPT, { window, location: { pathname }, fetch, Date, JSON });
+  vm.runInNewContext(EARLY_ENGINE_ROWS_SCRIPT, { window, document: { cookie }, location: { pathname }, fetch, Date, JSON });
   return { window, calls };
 }
 
@@ -36,5 +36,26 @@ test("la respuesta se entrega una vez, y nunca a otro usuario", (t) => {
   assert.equal(takeEarlyEngineResponse("home", "user:u2"), null);
 
   globalThis.window = boot({ user: { id: "u1" } }).window;
-  assert.equal(takeEarlyEngineResponse("home", "user:u1", Date.now() + 61_000), null);
+  assert.equal(takeEarlyEngineResponse("home", "user:u1", "es", Date.now() + 61_000), null);
+});
+
+test("en inglés pide las filas en inglés, y no se entregan a quien las quiere en español", (t) => {
+  t.after(() => delete globalThis.window);
+  const user = { id: "u1" };
+  const cookie = "a=1; showverse_lang=en; b=2";
+  assert.deepEqual(boot({ user, cookie }).calls, ["/api/dashboard/home?language=en"]);
+  assert.deepEqual(boot({ user, cookie: "showverse_lang=es" }).calls, ["/api/dashboard/home"]);
+
+  globalThis.window = boot({ user, cookie }).window;
+  assert.equal(takeEarlyEngineResponse("home", "user:u1", "es"), null);
+  globalThis.window = boot({ user, cookie }).window;
+  assert.ok(takeEarlyEngineResponse("home", "user:u1", "en"));
+});
+
+test("solo Inicio cambia de idioma: películas y series siguen en español", () => {
+  assert.equal(engineRowsLanguage("home", "en"), "en");
+  assert.equal(engineRowsLanguage("movies", "en"), "es");
+  assert.equal(engineRowsPath("home", "en"), "/api/dashboard/home?language=en");
+  assert.equal(engineRowsPath("home", "es"), "/api/dashboard/home");
+  assert.equal(engineRowsPath("series", "en"), "/api/dashboard/series");
 });

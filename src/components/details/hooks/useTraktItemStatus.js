@@ -23,6 +23,7 @@ import {
   tvTraktStatusFrom,
   withTimeout,
 } from "@/lib/details/traktStatus";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export function useTraktItemStatus({
   traktType,
@@ -39,6 +40,7 @@ export function useTraktItemStatus({
   watchedBySeasonRef,
   watchedBySeasonLoadedRef,
 }) {
+  const { lang } = useLanguage();
   const traktStatusRequestIdRef = useRef(0);
   const movieWatchedRequestIdRef = useRef(0);
   // Reintento del estado del título. Un fallo transitorio dejaba los botones
@@ -195,7 +197,7 @@ export function useTraktItemStatus({
     // disparaba un segundo reload no-background → `loading` volvía a true →
     // parpadeo en el primer acceso. Por eso NO va en las dependencias.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [traktType, id, endpointType],
+    [traktType, id, endpointType, lang],
   );
 
   useEffect(() => {
@@ -294,7 +296,7 @@ export function useTraktItemStatus({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [endpointType, id, reloadTraktStatus, traktType],
+    [endpointType, id, reloadTraktStatus, traktType, lang],
   );
 
   useEffect(() => {

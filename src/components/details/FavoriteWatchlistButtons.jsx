@@ -9,8 +9,10 @@ import {
   markInWatchlist,
 } from "@/lib/api/tmdb";
 import { Heart, BookmarkPlus, Loader2, LogIn } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function FavoriteWatchlistButtons({ type, mediaId }) {
+  const { t } = useLanguage();
   const serverOnline = useServerOnline();
   const { session, account } = useAuth();
   const [loadingStates, setLoadingStates] = useState(true);
@@ -46,7 +48,7 @@ export default function FavoriteWatchlistButtons({ type, mediaId }) {
         <div className="flex items-center gap-2">
           <LogIn className="w-4 h-4" />
           <span>
-            Inicia sesión para guardar favoritos y pendientes.
+            {t("Inicia sesión para guardar favoritos y pendientes.")}
           </span>
         </div>
       </div>
@@ -77,7 +79,7 @@ export default function FavoriteWatchlistButtons({ type, mediaId }) {
       console.error(e);
       setFavorite(!next); // revertir
       setWatchlist(wasInWatchlist);
-      setError("No se pudo actualizar favorito");
+      setError(t("No se pudo actualizar favorito"));
     } finally {
       setUpdating(false);
     }
@@ -103,7 +105,7 @@ export default function FavoriteWatchlistButtons({ type, mediaId }) {
     } catch (e) {
       console.error(e);
       setWatchlist(!next); // revertir
-      setError("No se pudo actualizar la lista de pendientes");
+      setError(t("No se pudo actualizar la lista de pendientes"));
     } finally {
       setUpdating(false);
     }
@@ -130,16 +132,16 @@ export default function FavoriteWatchlistButtons({ type, mediaId }) {
           onClick={handleToggleFavorite}
           disabled={isBusy}
           className={`group/favbtn relative ${baseBtn} ${favClass}`}
-          aria-label={favorite ? "Quitar de favoritos" : "Añadir a favoritos"}
+          aria-label={favorite ? t("Quitar de favoritos") : t("Añadir a favoritos")}
         >
           {isBusy ? (
             <Loader2 className="w-4 h-4 animate-spin" />
           ) : (
             <Heart className={`w-4 h-4 ${favorite ? "fill-current" : ""}`} />
           )}
-          <span>{favorite ? "Favorito" : "Añadir a favoritos"}</span>
+          <span>{favorite ? t("Favorito") : t("Añadir a favoritos")}</span>
           <div className="pointer-events-none absolute top-full mt-2 left-1/2 z-[100] -translate-x-1/2 scale-95 whitespace-nowrap rounded-lg border border-white/10 bg-black/90 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-xl transition-all duration-200 ease-out group-hover/favbtn:scale-100 group-hover/favbtn:opacity-100 group-hover/favbtn:delay-[2000ms]">
-            {favorite ? "Quitar de favoritos" : "Añadir a favoritos"}
+            {favorite ? t("Quitar de favoritos") : t("Añadir a favoritos")}
           </div>
         </button>
 
@@ -149,7 +151,7 @@ export default function FavoriteWatchlistButtons({ type, mediaId }) {
           disabled={isBusy}
           className={`group/watchbtn relative ${baseBtn} ${watchClass}`}
           aria-label={
-            watchlist ? "Quitar de pendientes" : "Añadir a pendientes"
+            watchlist ? t("Quitar de pendientes") : t("Añadir a pendientes")
           }
         >
           {isBusy ? (
@@ -159,9 +161,9 @@ export default function FavoriteWatchlistButtons({ type, mediaId }) {
               className={`w-4 h-4 ${watchlist ? "fill-current" : ""}`}
             />
           )}
-          <span>{watchlist ? "Pendiente" : "Añadir a pendientes"}</span>
+          <span>{watchlist ? t("Pendiente") : t("Añadir a pendientes")}</span>
           <div className="pointer-events-none absolute top-full mt-2 left-1/2 z-[100] -translate-x-1/2 scale-95 whitespace-nowrap rounded-lg border border-white/10 bg-black/90 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-xl transition-all duration-200 ease-out group-hover/watchbtn:scale-100 group-hover/watchbtn:opacity-100 group-hover/watchbtn:delay-[2000ms]">
-            {watchlist ? "Quitar de pendientes" : "Añadir a pendientes"}
+            {watchlist ? t("Quitar de pendientes") : t("Añadir a pendientes")}
           </div>
         </button>
       </div>

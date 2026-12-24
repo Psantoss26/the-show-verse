@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { msg } from "@/lib/language/translate";
 
 // Abre Stripe Checkout o el portal de cliente. Devuelve `pending` (qué acción
 // está en curso, para el spinner del botón) y el último error legible.
@@ -21,10 +22,10 @@ export default function useBillingActions() {
       if (!res.ok || !json?.url) {
         throw new Error(
           json?.code === "billing_unavailable"
-            ? "Los pagos todavía no están disponibles."
+            ? msg("Los pagos todavía no están disponibles.")
             : json?.code === "no_customer"
-              ? "Aún no tienes ninguna suscripción que gestionar."
-              : "No se ha podido abrir el pago. Inténtalo de nuevo.",
+              ? msg("Aún no tienes ninguna suscripción que gestionar.")
+              : msg("No se ha podido abrir el pago. Inténtalo de nuevo."),
         );
       }
       window.location.assign(json.url);

@@ -25,11 +25,11 @@ test("las acciones propias de Continuar viendo siguen en la hoja y la cierran", 
 });
 
 test("la hoja ordena filtros, orden, vista, imagen y acciones", () => {
-  const type = mobileMenu.indexOf('label="Tipo"');
-  const sort = mobileMenu.indexOf('label="Ordenar"');
-  const views = mobileMenu.indexOf('label="Vista"');
+  const type = mobileMenu.indexOf('label={t("Tipo")}');
+  const sort = mobileMenu.indexOf('label={t("Ordenar")}');
+  const views = mobileMenu.indexOf('label={t("Vista")}');
   const image = mobileMenu.indexOf("<ImageModeSheetGroup");
-  const actions = mobileMenu.indexOf('label="Acciones"');
+  const actions = mobileMenu.indexOf('label={t("Acciones")}');
 
   assert.ok(type >= 0 && type < sort);
   assert.ok(sort < views);

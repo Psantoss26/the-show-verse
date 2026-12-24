@@ -62,6 +62,8 @@ import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { estimateUserPageEntranceCount } from "@/lib/ui/entranceFill";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
 import { GROUP_STICKY_TOP_CLASS } from "@/lib/ui/groupStickyTop";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 
 // ================== CONSTANTS ==================
@@ -234,10 +236,10 @@ async function loadTmdbImages(type, id) {
 
 function formatEpoch(value) {
   const num = Number(value || 0);
-  if (!num) return "Sin fecha";
+  if (!num) return tr("Sin fecha");
   const d = new Date(num * 1000);
-  if (Number.isNaN(d.getTime())) return "Sin fecha";
-  return d.toLocaleDateString("es-ES", {
+  if (Number.isNaN(d.getTime())) return tr("Sin fecha");
+  return d.toLocaleDateString(activeLocale(), {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -514,6 +516,7 @@ function GroupDivider({
   onDemand = null,
   isFirstGroup = false,
 }) {
+  const { t } = useLanguage();
   const pct = total > 0 ? Math.round((count / total) * 100) : 0;
   const isBackNav = useIsHistoryNavigation();
   const reduceMotion = useReducedMotion();
@@ -575,7 +578,7 @@ function GroupDivider({
             <div data-group-meta className="flex shrink-0">
               <div className="flex items-center gap-x-2 whitespace-nowrap text-sm font-bold text-zinc-300 sm:gap-x-3 sm:text-base">
                 <span aria-hidden="true" className="h-1 w-1 rounded-full bg-zinc-500" />
-                <span><span className="text-white tabular-nums">{count}</span> títulos</span>
+                <span><span className="text-white tabular-nums">{count}</span> {t("títulos")}</span>
                 <span aria-hidden="true" className="h-1 w-1 rounded-full bg-zinc-500" />
                 <span className="text-white tabular-nums">{pct}%</span>
               </div>
@@ -661,7 +664,8 @@ function LibraryMediaCard({
   animated = true,
   animateWithin = 24,
 }) {
-  const title = item?.title || "Sin título";
+  const { t } = useLanguage();
+  const title = item?.title || t("Sin título");
   const year = item?.year ? String(item.year) : "";
   const isMovie = item?.type === "movie";
   const primaryRes = item?.primaryResolution || null;
@@ -883,6 +887,7 @@ function LibraryMediaCard({
 // ================== MAIN COMPONENT ==================
 
 export default function BibliotecaClient() {
+  const { lang } = useLanguage();
   const { updatePreference, authenticated, hydrated } = useAuth();
   const { t } = useTranslation();
   // Entrada de la página como la de Favoritos; al retroceder se pinta estática.
@@ -1076,7 +1081,7 @@ export default function BibliotecaClient() {
             throw new Error(
               json?.message ||
                 json?.error ||
-                "No se pudo cargar la biblioteca Plex.",
+                tr("No se pudo cargar la biblioteca Plex."),
             );
           }
 
@@ -1117,14 +1122,14 @@ export default function BibliotecaClient() {
       // pantalla de error por un fallo de revalidación: mantenemos lo mostrado.
       if (lastErr && !background && !dataRef.current) {
         setError(
-          lastErr instanceof Error ? lastErr.message : "Error desconocido.",
+          lastErr instanceof Error ? lastErr.message : tr("Error desconocido."),
         );
       }
       setLoading(false);
       setRefreshing(false);
       if (background) setIsExpandingDataset(false);
     },
-    [],
+    [lang],
   );
 
   useEffect(() => {
@@ -1400,21 +1405,21 @@ export default function BibliotecaClient() {
       let keys = [];
 
       if (groupBy === "resolution") {
-        const res = item.primaryResolution || "Sin resolución";
+        const res = item.primaryResolution || tr("Sin resolución");
         keys = [res];
       } else if (groupBy === "type") {
-        keys = [item.type === "movie" ? "Películas" : "Series"];
+        keys = [item.type === "movie" ? tr("Películas") : tr("Series")];
       } else if (groupBy === "year") {
-        keys = [item.year ? String(item.year) : "Sin año"];
+        keys = [item.year ? String(item.year) : tr("Sin año")];
       } else if (groupBy === "decade") {
         if (item.year) {
           const dec = Math.floor(item.year / 10) * 10;
           keys = [`${dec}s`];
         } else {
-          keys = ["Sin década"];
+          keys = [tr("Sin década")];
         }
       } else if (groupBy === "section") {
-        keys = [item.sectionTitle || "Sin sección"];
+        keys = [item.sectionTitle || tr("Sin sección")];
       }
 
       for (const key of keys) {
@@ -1461,7 +1466,7 @@ export default function BibliotecaClient() {
     }
 
     return entries;
-  }, [filteredItems, groupBy, imdbScores, traktScores, tmdbScores]);
+  }, [filteredItems, groupBy, imdbScores, traktScores, tmdbScores, lang]);
 
   // Firma del ORDEN visible (con el grupo de cada título): cuando cambia,
   // <FlipReorder> anima la recolocación de las tarjetas, como en Favoritos.
@@ -1473,25 +1478,25 @@ export default function BibliotecaClient() {
 
   // Labels
   const sortLabels = {
-    "added-desc": "Recientes",
-    "added-asc": "Antiguos",
+    "added-desc": tr("Recientes"),
+    "added-asc": tr("Antiguos"),
     "title-asc": "A-Z",
-    "year-desc": "Año ↓",
-    "year-asc": "Año ↑",
+    "year-desc": tr("Año ↓"),
+    "year-asc": tr("Año ↑"),
   };
 
-  const typeLabels = { all: "Todo", movie: "Películas", show: "Series" };
+  const typeLabels = { all: tr("Todo"), movie: tr("Películas"), show: tr("Series") };
 
   const groupLabels = {
-    none: "Sin agrupar",
-    resolution: "Resolución",
-    type: "Tipo",
-    year: "Año",
-    decade: "Década",
-    section: "Sección",
+    none: tr("Sin agrupar"),
+    resolution: tr("Resolución"),
+    type: tr("Tipo"),
+    year: tr("Año"),
+    decade: tr("Década"),
+    section: tr("Sección"),
   };
 
-  const resLabel = resFilter === "all" ? "Todas" : resFilter;
+  const resLabel = resFilter === "all" ? tr("Todas") : resFilter;
   const loadedItemsCount = Array.isArray(data?.items) ? data.items.length : 0;
   const visibleRenderedCount = Math.min(visibleCount, filteredItems.length);
   const shouldAnimateCards = filteredItems.length <= 180;
@@ -1580,10 +1585,10 @@ export default function BibliotecaClient() {
 
   // Filter dropdowns (shared between mobile & desktop)
   function renderTypeDropdown() {
-    const mobileTypeLabels = { all: "Todo", movie: "Pelis", show: "Series" };
+    const mobileTypeLabels = { all: tr("Todo"), movie: "Pelis", show: tr("Series") };
     return (
       <InlineDropdown
-        label="Tipo"
+        label={tr("Tipo")}
         valueLabel={typeLabels[typeFilter]}
         mobileValueLabel={
           mobileTypeLabels[typeFilter] || typeLabels[typeFilter]
@@ -1611,10 +1616,10 @@ export default function BibliotecaClient() {
   }
 
   function renderResDropdown() {
-    const mobileResLabel = resFilter === "all" ? "Todas" : resFilter;
+    const mobileResLabel = resFilter === "all" ? tr("Todas") : resFilter;
     return (
       <InlineDropdown
-        label="Resolución"
+        label={tr("Resolución")}
         valueLabel={resLabel}
         mobileValueLabel={mobileResLabel}
         icon={MonitorPlay}
@@ -1628,7 +1633,7 @@ export default function BibliotecaClient() {
                 close();
               }}
             >
-              Todas
+              {tr("Todas")}
             </DropdownItem>
             {availableResolutions.map((res) => (
               <DropdownItem
@@ -1650,15 +1655,15 @@ export default function BibliotecaClient() {
 
   function renderSortDropdown() {
     const mobileSortLabels = {
-      "added-desc": "Reciente",
-      "added-asc": "Antiguo",
+      "added-desc": tr("Reciente"),
+      "added-asc": tr("Antiguo"),
       "title-asc": "A-Z",
-      "year-desc": "Año ↓",
-      "year-asc": "Año ↑",
+      "year-desc": tr("Año ↓"),
+      "year-asc": tr("Año ↑"),
     };
     return (
       <InlineDropdown
-        label="Orden"
+        label={tr("Orden")}
         valueLabel={sortLabels[sortBy]}
         mobileValueLabel={mobileSortLabels[sortBy]}
         icon={ArrowUpDown}
@@ -1685,16 +1690,16 @@ export default function BibliotecaClient() {
 
   function renderGroupDropdown() {
     const mobileGroupLabels = {
-      none: "Sin agr.",
+      none: tr("Sin agr."),
       resolution: "Res",
-      type: "Tipo",
-      year: "Año",
-      decade: "Déc",
+      type: tr("Tipo"),
+      year: tr("Año"),
+      decade: tr("Déc"),
       section: "Sec",
     };
     return (
       <InlineDropdown
-        label="Agrupar"
+        label={tr("Agrupar")}
         valueLabel={groupLabels[groupBy]}
         mobileValueLabel={mobileGroupLabels[groupBy]}
         compactMobile
@@ -1731,7 +1736,7 @@ export default function BibliotecaClient() {
           type="button"
           onClick={() => setViewMode("list")}
           className={`px-3 h-full rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${viewMode === "list" ? active : inactive}`}
-          title="Lista"
+          title={tr("Lista")}
         >
           <LayoutList className="w-4 h-4" />
         </button>
@@ -1739,7 +1744,7 @@ export default function BibliotecaClient() {
           type="button"
           onClick={() => setViewMode("compact")}
           className={`px-3 h-full rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${viewMode === "compact" ? active : inactive}`}
-          title="Compacta"
+          title={tr("Compacta")}
         >
           <Grid3x3 className="w-4 h-4" />
         </button>
@@ -1747,7 +1752,7 @@ export default function BibliotecaClient() {
           type="button"
           onClick={() => setViewMode("grid")}
           className={`px-3 h-full rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${viewMode === "grid" ? active : inactive}`}
-          title="Grid"
+          title={tr("Grid")}
         >
           <LayoutGrid className="w-4 h-4" />
         </button>
@@ -1813,9 +1818,9 @@ export default function BibliotecaClient() {
           transition={{ duration: 0.4 }}
         >
           <FolderKanban className="w-16 h-16 text-zinc-800 mx-auto mb-4" />
-          <p className="text-xl font-bold text-white mb-2">Sin resultados</p>
+          <p className="text-xl font-bold text-white mb-2">{tr("Sin resultados")}</p>
           <p className="text-zinc-500 mb-6">
-            Ajusta los filtros o prueba otra búsqueda.
+            {tr("Ajusta los filtros o prueba otra búsqueda.")}
           </p>
           {(query || typeFilter !== "all" || resFilter !== "all") && (
             <button
@@ -1827,7 +1832,7 @@ export default function BibliotecaClient() {
               }}
               className="mt-6 px-5 py-2.5 bg-gradient-to-br from-white/10 to-white/5 border border-white/10 backdrop-blur-md shadow-lg text-zinc-200 font-bold rounded-xl transition-colors hover:text-white hover:from-white/15 hover:to-white/10 text-sm"
             >
-              Limpiar filtros
+              {tr("Limpiar filtros")}
             </button>
           )}
         </motion.div>
@@ -1885,9 +1890,7 @@ export default function BibliotecaClient() {
                 type="button"
                 onClick={loadMoreItems}
                 className="px-6 py-3 bg-gradient-to-br from-white/10 to-white/5 border border-white/10 backdrop-blur-lg shadow-lg text-zinc-200 font-bold rounded-xl transition-colors hover:text-white hover:from-white/15 hover:to-white/10 text-sm"
-              >
-                Cargar más ({visibleLimit}/{filteredItems.length})
-              </button>
+              >{tr("Cargar más ({visibleLimit}/{n})", { visibleLimit, n: filteredItems.length })}</button>
               <div ref={loadMoreRef} className="h-2 w-full" />
             </div>
           )}
@@ -1914,9 +1917,7 @@ export default function BibliotecaClient() {
               type="button"
               onClick={loadMoreItems}
               className="px-6 py-3 bg-gradient-to-br from-white/10 to-white/5 border border-white/10 backdrop-blur-lg shadow-lg text-zinc-200 font-bold rounded-xl transition-colors hover:text-white hover:from-white/15 hover:to-white/10 text-sm"
-            >
-              Cargar más ({visibleLimit}/{filteredItems.length})
-            </button>
+            >{tr("Cargar más ({visibleLimit}/{n})", { visibleLimit, n: filteredItems.length })}</button>
             <div ref={loadMoreRef} className="h-2 w-full" />
           </div>
         )}
@@ -1936,7 +1937,7 @@ export default function BibliotecaClient() {
         <div className="relative z-10 text-center">
           <Clapperboard className="w-16 h-16 text-zinc-800 mx-auto mb-4" />
           <h2 className="text-2xl font-bold text-white mb-2">
-            No se pudo cargar Plex
+            {tr("No se pudo cargar Plex")}
           </h2>
           <p className="text-zinc-500 mb-6 max-w-md">{error}</p>
           <button
@@ -1951,7 +1952,7 @@ export default function BibliotecaClient() {
             }
             className="px-6 py-3 bg-amber-600 hover:bg-amber-500 text-white font-bold rounded-xl transition"
           >
-            Reintentar
+            {tr("Reintentar")}
           </button>
         </div>
       </div>
@@ -1975,10 +1976,10 @@ export default function BibliotecaClient() {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <UserPageHeading
               eyebrow="PLEX SERVER"
-              title="Biblioteca"
+              title={tr("Biblioteca")}
               accent="amber"
               animate={!isBackNav && !reduceMotion}
-              description="Contenido del servidor Plex."
+              description={tr("Contenido del servidor Plex.")}
               actions={
                 <motion.div
                   initial={isBackNav ? false : { opacity: 0, scale: 0.8 }}
@@ -1999,7 +2000,7 @@ export default function BibliotecaClient() {
                   disabled={refreshing}
                   loading={refreshing}
                   activeColor="amber"
-                  title="Actualizar"
+                  title={tr("Actualizar")}
                   className="!bg-white/5 !bg-gradient-to-br !from-white/20 !via-white/5 !to-transparent !border-0 shadow-lg backdrop-blur-md hover:!bg-white/15"
                 >
                   <RefreshCw
@@ -2042,7 +2043,7 @@ export default function BibliotecaClient() {
               >
                 <PageStatCard
                   loading={loading}
-                  label="Películas"
+                  label={tr("Películas")}
                   value={stats.movies}
                   icon={Film}
                   colorClass="text-sky-400"
@@ -2056,7 +2057,7 @@ export default function BibliotecaClient() {
               >
                 <PageStatCard
                   loading={loading}
-                  label="Series"
+                  label={tr("Series")}
                   value={stats.shows}
                   icon={Tv}
                   colorClass="text-purple-400"
@@ -2092,7 +2093,7 @@ export default function BibliotecaClient() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar..."
+                placeholder={tr("Buscar...")}
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
               {query && (
@@ -2123,24 +2124,24 @@ export default function BibliotecaClient() {
             {renderResDropdown()}
             {renderSortDropdown()}
             {renderGroupDropdown()}
-            <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+            <SheetOptionGroup label={tr("Vista")} icon={LayoutGrid}>
               <SheetOption icon={LayoutList} active={viewMode === "list"} onClick={() => setViewMode("list")}>
-                Lista
+                {tr("Lista")}
               </SheetOption>
               <SheetOption icon={Grid3x3} active={viewMode === "compact"} onClick={() => setViewMode("compact")}>
-                Compacta
+                {tr("Compacta")}
               </SheetOption>
               <SheetOption icon={LayoutGrid} active={viewMode === "grid"} onClick={() => setViewMode("grid")}>
-                Cuadrícula
+                {tr("Cuadrícula")}
               </SheetOption>
             </SheetOptionGroup>
             {viewMode !== "list" && (
-              <SheetOptionGroup label="Imagen" icon={PosterGlyph}>
+              <SheetOptionGroup label={tr("Imagen")} icon={PosterGlyph}>
                 <SheetOption icon={PosterGlyph} active={imageMode === "poster"} onClick={() => setImageMode("poster")}>
-                  Portada
+                  {tr("Portada")}
                 </SheetOption>
                 <SheetOption icon={BackdropGlyph} active={imageMode === "backdrop"} onClick={() => setImageMode("backdrop")}>
-                  Fondo
+                  {tr("Fondo")}
                 </SheetOption>
               </SheetOptionGroup>
             )}
@@ -2153,7 +2154,7 @@ export default function BibliotecaClient() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar en biblioteca..."
+                placeholder={tr("Buscar en biblioteca...")}
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
               {query && (
@@ -2183,8 +2184,8 @@ export default function BibliotecaClient() {
         {summary?.truncated && (
           <div className="mb-4 text-xs text-amber-300 bg-amber-500/10 border border-amber-500/20 rounded-xl px-3 py-2">
             {isExpandingDataset
-              ? "Cargando más elementos para mejorar filtros y agrupación..."
-              : `Mostrando ${loadedItemsCount} de ${summary.totalItems || loadedItemsCount} elementos por límite de respuesta.`}
+              ? tr("Cargando más elementos para mejorar filtros y agrupación...")
+              : tr("Mostrando {loadedItemsCount} de {value} elementos por límite de respuesta.", { loadedItemsCount, value: summary.totalItems || loadedItemsCount })}
           </div>
         )}
 

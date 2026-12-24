@@ -1,21 +1,23 @@
 // Formato y cálculos de las estadísticas del administrador (puro, con tests).
-// Cifras en español (coma decimal) y fechas en hora de Madrid, la misma zona
+// Cifras y fechas en el idioma elegido y en hora de Madrid, la misma zona
 // con la que el backend corta los días (STATS_TIME_ZONE).
 
+import { activeDateFormat, activeLocale, activeNumberFormat, tr } from "../../lib/language/activeLanguage.js";
+
 export const RANGES = [
-  { key: "1h", label: "1 h", long: "la última hora" },
-  { key: "24h", label: "24 h", long: "las últimas 24 horas" },
-  { key: "7d", label: "7 días", long: "los últimos 7 días" },
-  { key: "30d", label: "30 días", long: "los últimos 30 días" },
+  { key: "1h", get label() { return tr("1 h"); }, get long() { return tr("la última hora"); } },
+  { key: "24h", get label() { return tr("24 h"); }, get long() { return tr("las últimas 24 horas"); } },
+  { key: "7d", get label() { return tr("7 días"); }, get long() { return tr("los últimos 7 días"); } },
+  { key: "30d", get label() { return tr("30 días"); }, get long() { return tr("los últimos 30 días"); } },
 ];
 
 export const TIME_ZONE = "Europe/Madrid";
 
 // Espacio duro entre cifra y unidad: «12 ms» nunca se parte en dos líneas.
 const NB = " ";
-const nf0 = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
-const nf1 = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
-const compact = new Intl.NumberFormat("es-ES", { notation: "compact", maximumFractionDigits: 1 });
+const nf0 = activeNumberFormat({ maximumFractionDigits: 0 });
+const nf1 = activeNumberFormat({ maximumFractionDigits: 1 });
+const compact = activeNumberFormat({ notation: "compact", maximumFractionDigits: 1 });
 
 const toNum = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 
@@ -42,9 +44,12 @@ export function rate(part, total) {
   return t ? toNum(part) / t : null;
 }
 
+// «12 %» en español, «12%» en inglés.
+const percentSign = () => (activeLocale() === "en-US" ? "%" : `${NB}%`);
+
 function percentText(pct) {
   const abs = Math.abs(pct);
-  return `${(abs > 0 && abs < 10 ? nf1 : nf0).format(abs)}${NB}%`;
+  return `${(abs > 0 && abs < 10 ? nf1 : nf0).format(abs)}${percentSign()}`;
 }
 
 export function formatPercent(part, total) {
@@ -69,8 +74,8 @@ export function compareToPrevious(current, previous) {
 
 export function formatDelta(cmp) {
   if (!cmp) return "";
-  if (cmp.kind === "new") return "nuevo";
-  if (cmp.direction === "flat") return `=${NB}0${NB}%`;
+  if (cmp.kind === "new") return tr("nuevo");
+  if (cmp.direction === "flat") return `=${NB}0${percentSign()}`;
   return `${cmp.pct > 0 ? "+" : "−"}${percentText(cmp.pct)}`;
 }
 
@@ -109,11 +114,11 @@ export function statusFamilies(rows) {
     .map((f) => ({ ...f, codes: f.codes.sort((a, b) => b.count - a.count) }));
 }
 
-const fmtDay = new Intl.DateTimeFormat("es-ES", { timeZone: TIME_ZONE, day: "numeric", month: "short" });
-const fmtTime = new Intl.DateTimeFormat("es-ES", { timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit" });
-const fmtWeekday = new Intl.DateTimeFormat("es-ES", { timeZone: TIME_ZONE, weekday: "short" });
-const fmtWeekdayLong = new Intl.DateTimeFormat("es-ES", { timeZone: TIME_ZONE, weekday: "long" });
-const fmtFull = new Intl.DateTimeFormat("es-ES", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "medium" });
+const fmtDay = activeDateFormat({ timeZone: TIME_ZONE, day: "numeric", month: "short" });
+const fmtTime = activeDateFormat({ timeZone: TIME_ZONE, hour: "2-digit", minute: "2-digit" });
+const fmtWeekday = activeDateFormat({ timeZone: TIME_ZONE, weekday: "short" });
+const fmtWeekdayLong = activeDateFormat({ timeZone: TIME_ZONE, weekday: "long" });
+const fmtFull = activeDateFormat({ timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "medium" });
 
 const clean = (s) => s.replace(/\./g, "");
 
@@ -151,20 +156,20 @@ export function timeAgo(iso, now = Date.now()) {
   const d = parse(iso);
   if (!d) return "";
   const s = Math.round((now - d.getTime()) / 1000);
-  if (s < 5) return "ahora";
-  if (s < 60) return `hace ${s} s`;
+  if (s < 5) return tr("ahora");
+  if (s < 60) return tr("hace {n} s", { n: s });
   const m = Math.round(s / 60);
-  if (m < 60) return `hace ${m} min`;
+  if (m < 60) return tr("hace {n} min", { n: m });
   const h = Math.round(m / 60);
-  if (h < 48) return `hace ${h} h`;
-  return `hace ${Math.round(h / 24)} d`;
+  if (h < 48) return tr("hace {n} h", { n: h });
+  return tr("hace {n} d", { n: Math.round(h / 24) });
 }
 
 export const RECENT_FILTERS = [
-  { key: "all", label: "Todas" },
-  { key: "errors", label: "Errores" },
-  { key: "users", label: "Con sesión" },
-  { key: "anonymous", label: "Sin sesión" },
+  { key: "all", get label() { return tr("Todas"); } },
+  { key: "errors", get label() { return tr("Errores"); } },
+  { key: "users", get label() { return tr("Con sesión"); } },
+  { key: "anonymous", get label() { return tr("Sin sesión"); } },
 ];
 
 export function filterRecent(rows, filter) {
@@ -182,16 +187,19 @@ export function countryFlag(code) {
   return String.fromCodePoint(...[...c].map((ch) => 0x1f1a5 + ch.charCodeAt(0)));
 }
 
-const regionNames = typeof Intl.DisplayNames === "function"
-  ? new Intl.DisplayNames(["es"], { type: "region" })
-  : null;
+const regionNames = new Map();
+function regionName(code) {
+  const locale = activeLocale();
+  if (!regionNames.has(locale)) regionNames.set(locale, new Intl.DisplayNames([locale], { type: "region" }));
+  return regionNames.get(locale).of(code);
+}
 
 export function countryName(code) {
   const c = String(code || "").toUpperCase();
   if (c === "T1") return "Tor";
-  if (!/^[A-Z]{2}$/.test(c) || c === "XX") return "Desconocido";
+  if (!/^[A-Z]{2}$/.test(c) || c === "XX") return tr("Desconocido");
   try {
-    return regionNames?.of(c) || c;
+    return regionName(c) || c;
   } catch {
     return c;
   }

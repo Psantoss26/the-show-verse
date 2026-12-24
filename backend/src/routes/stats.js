@@ -7,6 +7,8 @@ import { eq, and, gte, lte, count, sql, isNotNull, desc, inArray } from 'drizzle
 import { computeShowProgress } from '../lib/showProgress.js';
 import { z } from 'zod';
 import { getYearInReview } from '../lib/yearInReview.js';
+import { localizeTitlesHook, wantsEnglish } from '../lib/localizeTitles.js';
+import { localizeRecap } from '../lib/localizeLabels.js';
 
 const yearInReviewQuery = z.object({
   year: z.coerce.number().int().min(1990).max(2100).optional(),
@@ -384,6 +386,8 @@ function normalizeTopShow(row) {
 }
 
 export default async function statsRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
+
   fastify.addHook('preHandler', fastify.requireAuth);
 
   // ──────────────────────────────────────────────
@@ -599,7 +603,7 @@ export default async function statsRoutes(fastify) {
     const recap = await getYearInReview(db, req.user.id, { year, refresh, log: req.log });
     reply.header('Cache-Control', 'private, no-store');
     return reply.send({
-      ...recap,
+      ...(wantsEnglish(req) ? localizeRecap(recap) : recap),
       user: {
         username: req.user.username,
         name: req.user.displayName || req.user.username,

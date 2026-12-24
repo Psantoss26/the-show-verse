@@ -13,6 +13,7 @@ import { Loader2, X } from 'lucide-react'
 
 import useModalGuard from '@/hooks/useModalGuard'
 import { LIQUID_GLASS_MODAL_HEADER, LIQUID_GLASS_PANEL } from '@/lib/ui/liquidGlass'
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Campos y etiquetas de los modales de la ficha (CollectionEditModal).
 export const MODAL_FIELD_CLASS = 'mt-2 block w-full rounded-xl bg-black/40 px-4 py-3 text-sm font-normal normal-case tracking-normal text-white placeholder-zinc-600 outline-none transition focus:bg-black/60 focus:ring-2 focus:ring-yellow-500/50'
@@ -27,6 +28,7 @@ const SIZES = { sm: 'max-w-[440px]', md: 'max-w-xl', lg: 'max-w-3xl' }
  * - size?: 'sm' (confirmaciones) | 'md' (formularios) | 'lg' (añadir títulos).
  */
 export default function ListActionModal({ open, onClose, title, subtitle, footer = null, busy = false, size = 'md', children }) {
+    const { t } = useLanguage();
     const titleId = useId()
     const panelRef = useRef(null)
     const [portalReady, setPortalReady] = useState(false)
@@ -74,7 +76,7 @@ export default function ListActionModal({ open, onClose, title, subtitle, footer
                         onClick={close}
                         disabled={busy}
                         className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-yellow-400 disabled:opacity-50"
-                        aria-label="Cerrar"
+                        aria-label={t("Cerrar")}
                     >
                         <X className="h-5 w-5" />
                     </button>

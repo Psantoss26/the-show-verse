@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // src/lib/letterboxd/export.js
 // Lectura de la exportación de datos de Letterboxd (letterboxd.com/data/export):
 // un ZIP con diary.csv, watched.csv, ratings.csv, reviews.csv…, o esos CSV
@@ -48,7 +50,7 @@ function readUint32(view, offset) {
 
 async function inflateRaw(bytes) {
   if (typeof DecompressionStream === "undefined") {
-    throw new Error("Este navegador no puede abrir el ZIP. Sube los archivos CSV sueltos.");
+    throw new Error(tr("Este navegador no puede abrir el ZIP. Sube los archivos CSV sueltos."));
   }
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
   return new Uint8Array(await new Response(stream).arrayBuffer());
@@ -71,7 +73,7 @@ export function listZipEntries(buffer) {
       break;
     }
   }
-  if (eocd < 0) throw new Error("El archivo no es un ZIP válido.");
+  if (eocd < 0) throw new Error(tr("El archivo no es un ZIP válido."));
 
   const count = readUint16(view, eocd + 10);
   let offset = readUint32(view, eocd + 16);
@@ -97,7 +99,7 @@ export function listZipEntries(buffer) {
         const data = bytes.subarray(start, start + compressedSize);
         if (method === 0) return data;
         if (method === 8) return inflateRaw(data);
-        throw new Error(`Compresión no soportada en ${name}.`);
+        throw new Error(tr("Compresión no soportada en {name}.", { name }));
       },
     });
   }

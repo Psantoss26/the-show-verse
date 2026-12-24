@@ -1,9 +1,10 @@
 import FollowListClient from "../FollowListClient";
 import { loadInitialFollowList } from "../loadFollowList.server";
+import { tr } from "@/lib/language/activeLanguage";
 
 export async function generateMetadata({ params }) {
   const { username } = await params;
-  return { title: `@${username} sigue a` };
+  return { title: tr("@{username} sigue a", { username }) };
 }
 
 export default async function FollowingPage({ params }) {

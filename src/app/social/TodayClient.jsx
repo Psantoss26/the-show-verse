@@ -49,6 +49,7 @@ import {
   toStoryGroups,
   toTitleStories,
 } from "@/lib/today/stories";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const cacheKey = (scope, day) => `${scope}|${day}`;
 
@@ -74,6 +75,7 @@ export default function TodayClient({
   initialDay,
   initialData,
 }) {
+  const { t } = useLanguage();
   const { session, account, hydrated } = useAuth();
 
   // Una respuesta por (ámbito, día): volver a una pestaña ya vista es instantáneo.
@@ -176,7 +178,7 @@ export default function TodayClient({
       storyGroups: toStoryGroups(stories, data?.forYou || []),
       summary: summarize(actions),
     };
-  }, [data, tz, text]);
+  }, [data, tz, text, t]);
 
   // A quién sigues entre los que salen lo dice el backend en los dos ámbitos
   // (también los de Seguimientos, que no tienen historias, y los que tapa el
@@ -277,34 +279,34 @@ export default function TodayClient({
             cabecera de Social; aquí solo queda el aviso de búsqueda sin
             resultados. */}
         {text && data && !derived.summary.actions ? (
-          <p className="mb-4 text-sm text-zinc-400" aria-live="polite">Nada coincide con la búsqueda.</p>
+          <p className="mb-4 text-sm text-zinc-400" aria-live="polite">{t("Nada coincide con la búsqueda.")}</p>
         ) : null}
 
         {error && !data ? (
           <div {...enter(0, "flex flex-col items-center gap-3 py-24 text-center")}>
-            <p className="text-zinc-400">No se ha podido cargar la actividad.</p>
+            <p className="text-zinc-400">{t("No se ha podido cargar la actividad.")}</p>
             <button
               type="button"
               onClick={() => load(scope, day, { force: true })}
               className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/15"
             >
-              <RefreshCw className="h-4 w-4" /> Reintentar
+              <RefreshCw className="h-4 w-4" /> {t("Reintentar")}
             </button>
           </div>
         ) : loading ? (
-          <div className="flex justify-center py-24" aria-label="Cargando">
+          <div className="flex justify-center py-24" aria-label={t("Cargando")}>
             <Loader2 className="h-6 w-6 animate-spin text-pink-400" />
           </div>
         ) : noFollowing ? (
           <div {...enter(0, "flex flex-col items-center gap-3 py-20 text-center")}>
             <UserPlus className="h-8 w-8 text-pink-400" aria-hidden="true" />
-            <p className="max-w-sm text-zinc-300">Aún no sigues a nadie. Encuentra gente o mira lo que se mueve en la comunidad.</p>
+            <p className="max-w-sm text-zinc-300">{t("Aún no sigues a nadie. Encuentra gente o mira lo que se mueve en la comunidad.")}</p>
             <div className="flex gap-2">
               <Link href="/members" className="rounded-full bg-gradient-to-br from-pink-500 to-fuchsia-600 px-4 py-2 text-sm font-bold text-white">
-                Buscar miembros
+                {t("Buscar miembros")}
               </Link>
               <button type="button" onClick={() => onScopeChange?.("community")} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/15">
-                Ver comunidad
+                {t("Ver comunidad")}
               </button>
             </div>
           </div>
@@ -312,17 +314,17 @@ export default function TodayClient({
           <div {...enter(0, "flex flex-col items-center gap-3 py-20 text-center")}>
             <Coffee className="h-8 w-8 text-pink-400" aria-hidden="true" />
             <p className="max-w-sm text-zinc-300">
-              {data.range?.day === "today" ? "Nadie ha hecho nada todavía hoy." : "No hubo actividad ese día."}
+              {data.range?.day === "today" ? t("Nadie ha hecho nada todavía hoy.") : t("No hubo actividad ese día.")}
             </p>
             {data.range?.day === "today" && yesterdayKey ? (
               <button type="button" onClick={() => changeDay("yesterday")} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white hover:bg-white/15">
-                Ver ayer
+                {t("Ver ayer")}
               </button>
             ) : null}
             <TodayForYouRow items={data.forYou} className="max-w-md text-left" />
             {follows.length ? (
               <div className="mt-6 w-full max-w-md text-left">
-                <ColumnHeading id="today-follows-empty">Seguimientos</ColumnHeading>
+                <ColumnHeading id="today-follows-empty">{t("Seguimientos")}</ColumnHeading>
                 <TodayFollows follows={follows} tz={tz} onOpenPerson={setPerson} />
               </div>
             ) : null}
@@ -346,12 +348,12 @@ export default function TodayClient({
                       onClick={() => openStories(derived.storyGroups, 0)}
                       className="-my-1 inline-flex shrink-0 items-center gap-1 rounded-md px-1 py-1 text-xs font-bold uppercase tracking-widest text-zinc-400 transition-colors hover:text-pink-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pink-400/70"
                     >
-                      Reproducir todo
+                      {t("Reproducir todo")}
                       <Play className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   }
                 >
-                  Historia destacada
+                  {t("Historia destacada")}
                 </ColumnHeading>
                 <TodayHero story={derived.hero} tz={tz} onPlay={() => openStory(derived.hero?.key)} onOpenPerson={setPerson} />
                 {derived.highlights.length ? (
@@ -370,10 +372,10 @@ export default function TodayClient({
                 {quiet ? (
                   <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[0.04] p-4 text-sm text-zinc-300">
                     <Coffee className="h-5 w-5 shrink-0 text-pink-400" aria-hidden="true" />
-                    <span className="flex-1">Ya estás al día. Hoy ha sido tranquilo.</span>
+                    <span className="flex-1">{t("Ya estás al día. Hoy ha sido tranquilo.")}</span>
                     {yesterdayKey ? (
                       <button type="button" onClick={() => changeDay("yesterday")} className="font-bold text-pink-300 hover:text-pink-200">
-                        Ver ayer
+                        {t("Ver ayer")}
                       </button>
                     ) : null}
                   </div>
@@ -383,7 +385,7 @@ export default function TodayClient({
 
               <section aria-labelledby="today-feed" {...enter(2, "min-w-0")}>
                 <ColumnHeading id="today-feed" count={derived.stories.length}>
-                  {scope === "community" ? "De la comunidad" : "De la gente que sigues"}
+                  {scope === "community" ? t("De la comunidad") : t("De la gente que sigues")}
                 </ColumnHeading>
                 <TodayFeed
                   group={group}
@@ -396,18 +398,18 @@ export default function TodayClient({
                   onOpenPerson={setPerson}
                 />
                 {data.truncated ? (
-                  <p className="mt-4 text-center text-xs text-zinc-500">Se muestran las actividades más recientes.</p>
+                  <p className="mt-4 text-center text-xs text-zinc-500">{t("Se muestran las actividades más recientes.")}</p>
                 ) : null}
               </section>
 
               {/* Más activos: tercera columna en pantallas anchas; debajo, en las medianas. */}
               <aside aria-labelledby="today-most-active" {...enter(3, "min-w-0 lg:col-span-2 xl:col-span-1")}>
                 <div className="xl:sticky xl:top-40">
-                  <ColumnHeading id="today-most-active">Más activos</ColumnHeading>
+                  <ColumnHeading id="today-most-active">{t("Más activos")}</ColumnHeading>
                   <TodayMostActive ranking={derived.ranking} onOpenPerson={setPerson} />
                   {follows.length ? (
                     <div className="mt-8">
-                      <ColumnHeading id="today-follows" count={follows.length}>Seguimientos</ColumnHeading>
+                      <ColumnHeading id="today-follows" count={follows.length}>{t("Seguimientos")}</ColumnHeading>
                       <TodayFollows follows={follows} tz={tz} onOpenPerson={setPerson} />
                     </div>
                   ) : null}

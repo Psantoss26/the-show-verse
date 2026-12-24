@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // src/lib/plex/userAuth.js
 // Conexión de Plex POR USUARIO mediante el flujo PIN de Plex (OAuth de Plex).
 // Cada usuario autoriza su propia cuenta y se descubre su servidor local
@@ -152,7 +154,7 @@ export async function discoverUserPlexServer(token) {
       : [];
 
     return {
-      name: server.name || "Servidor Plex",
+      name: server.name || tr("Servidor Plex"),
       machineIdentifier: server.clientIdentifier || null,
       product: server.product || "Plex Media Server",
       owned: !!server.owned,

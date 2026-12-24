@@ -42,11 +42,13 @@ import {
   seasonFadeTargets,
 } from "@/lib/details/seasonsViewSwap";
 import { flipCandidates, flipShifts, playFlip, readTops } from "@/lib/ui/tabPanelFlip";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const VIEW_KEY = "showverse:details:seasonsView";
 const VIEWS = [
-  { id: "cards", label: "Tarjetas", icon: LayoutGrid },
-  { id: "posters", label: "Pósters", icon: GalleryHorizontalEnd },
+  { id: "cards", get label() { return tr("Tarjetas"); }, icon: LayoutGrid },
+  { id: "posters", get label() { return tr("Pósters"); }, icon: GalleryHorizontalEnd },
 ];
 // Dos filas de la rejilla de escritorio (3 columnas).
 const COLLAPSED_CARDS = 6;
@@ -113,6 +115,7 @@ export default function SeasonsSection({
   modalLayout = false,
   isMobile: isMobileProp,
 }) {
+  const { t } = useLanguage();
   const isMobileViewport = useSyncExternalStore(
     subscribeMobile,
     getMobileSnapshot,
@@ -276,11 +279,11 @@ export default function SeasonsSection({
         {modalLayout ? (
           <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
             <Layers className="h-4 w-4" aria-hidden="true" />
-            Temporadas
+            {t("Temporadas")}
           </h3>
         ) : (
           <SectionTitle
-            title="Temporadas"
+            title={t("Temporadas")}
             icon={Layers}
             onOpen={onOpenAll}
             className={`!mb-5 sm:!mb-8 !w-auto flex-1 min-w-0 pr-4 sm:pr-6 ${phoneLayout ? "basis-64 [&>div:last-child]:overflow-hidden" : ""}`}
@@ -288,7 +291,7 @@ export default function SeasonsSection({
         )}
         <div
           role="group"
-          aria-label="Vista de las temporadas"
+          aria-label={t("Vista de las temporadas")}
           className={`relative isolate flex shrink-0 items-center gap-1 overflow-hidden rounded-full p-1 ${modalLayout ? "" : "self-start"} ${LIQUID_GLASS_CARD}`}
         >
           {/* Sin la elevación de la barra: su sombra de 40 px asomaba como un difuminado bajo esta píldora tan pequeña. */}
@@ -302,8 +305,8 @@ export default function SeasonsSection({
                 type="button"
                 onClick={() => chooseView(option.id)}
                 aria-pressed={active}
-                aria-label={`Vista ${option.label.toLowerCase()}`}
-                title={`Vista ${option.label.toLowerCase()}`}
+                aria-label={t("Vista {value}", { value: option.label.toLowerCase() })}
+                title={t("Vista {value}", { value: option.label.toLowerCase() })}
                 className={[
                   "relative z-10 grid h-9 w-9 place-items-center rounded-full transition-[color,background-color,box-shadow,transform] duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300",
                   active
@@ -322,7 +325,7 @@ export default function SeasonsSection({
 
       {loading && items.length === 0 ? (
         <div className="flex justify-center py-10">
-          <Loader2 className="animate-spin text-white/50" aria-label="Cargando temporadas" />
+          <Loader2 className="animate-spin text-white/50" aria-label={t("Cargando temporadas")} />
         </div>
       ) : (
       // `relative z-[1]`: lo que hay debajo sube o baja con el FLIP y, mientras,
@@ -388,12 +391,11 @@ export default function SeasonsSection({
               >
                 {expanded ? (
                   <>
-                    Ver menos
+                    {t("Ver menos")}
                     <ChevronUp className="h-4 w-4" aria-hidden="true" />
                   </>
                 ) : (
-                  <>
-                    Ver {hiddenCount} {hiddenCount === 1 ? "temporada más" : "temporadas más"}
+                  <>{t("Ver {hiddenCount} {value}", { hiddenCount, value: hiddenCount === 1 ? t("temporada más") : t("temporadas más") })}
                     <ChevronDown className="h-4 w-4" aria-hidden="true" />
                   </>
                 )}

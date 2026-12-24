@@ -1,3 +1,4 @@
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { NextResponse } from "next/server";
 import { createHash } from "crypto";
 import {
@@ -38,8 +39,8 @@ function hashToken(token) {
   return createHash("sha256").update(token).digest("hex").slice(0, 16);
 }
 
-function getCacheKey({ token, limit }) {
-  return `${token ? "personal" : "public"}:${hashToken(token)}:${limit}`;
+function getCacheKey({ token, limit, language }) {
+  return `${language}:${token ? "personal" : "public"}:${hashToken(token)}:${limit}`;
 }
 
 function isFresh(entry) {
@@ -63,7 +64,8 @@ function createRecommendedResponse(payload, { cacheStatus, token }) {
     "Cache-Control",
     token
       ? "private, max-age=300, stale-while-revalidate=3600"
-      : "public, s-maxage=1800, stale-while-revalidate=3600",
+      : // Depende del idioma elegido: ninguna caché compartida puede guardarla.
+        "private, max-age=1800, stale-while-revalidate=3600",
   );
   return res;
 }
@@ -73,7 +75,7 @@ async function tmdb(path, params = {}) {
 
   const url = new URL(`${TMDB_BASE}${path}`);
   url.searchParams.set("api_key", TMDB_KEY);
-  url.searchParams.set("language", "es-ES");
+  url.searchParams.set("language", (await readRequestLanguage()).tmdb);
 
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null) {
@@ -208,7 +210,11 @@ export async function GET(request) {
     ).catch(() => ({ token: null, refreshedTokens: null, shouldClear: false }));
     responseCookies = { refreshedTokens, shouldClear };
 
-    const cacheKey = getCacheKey({ token, limit });
+    const cacheKey = getCacheKey({
+      token,
+      limit,
+      language: (await readRequestLanguage()).tmdb,
+    });
     const cached = recommendedCache.get(cacheKey);
 
     if (isFresh(cached)) {

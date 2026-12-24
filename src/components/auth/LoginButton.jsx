@@ -1,6 +1,9 @@
 "use client";
 
+import { useLanguage } from "@/lib/language/LanguageProvider";
+
 export default function LoginButton() {
+  const { t } = useLanguage();
   const handleLogin = () => {
     const next =
       typeof window === "undefined"
@@ -16,7 +19,7 @@ export default function LoginButton() {
       onClick={handleLogin}
       className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700"
     >
-      Iniciar sesión
+      {t("Iniciar sesión")}
     </button>
   );
 }

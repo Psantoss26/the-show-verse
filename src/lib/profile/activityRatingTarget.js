@@ -1,3 +1,5 @@
+import { SPANISH } from "../language/spanish.js";
+
 function wholeNumber(value, { min = 0 } = {}) {
   const number = Number(value);
   return Number.isInteger(number) && number >= min ? number : null;
@@ -21,20 +23,22 @@ export function ratingTarget(item) {
   };
 }
 
-function episodeCode(season, episode) {
-  if (season == null || episode == null) return "un episodio de";
-  return `el episodio S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")} de`;
+function episodeCode(season, episode, t) {
+  if (season == null || episode == null) return t("un episodio de");
+  return t("el episodio {code} de", {
+    code: `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`,
+  });
 }
 
-export function formatActivityRatingTarget(item) {
+export function formatActivityRatingTarget(item, { t } = SPANISH) {
   const target = ratingTarget(item);
   if (target.kind === "episode") {
-    return episodeCode(target.season, target.episode);
+    return episodeCode(target.season, target.episode, t);
   }
   if (target.kind === "season") {
-    return target.season == null ? "una temporada de" : `la temporada ${target.season} de`;
+    return target.season == null ? t("una temporada de") : t("la temporada {n} de", { n: target.season });
   }
-  return target.kind === "series" ? "la serie" : "la película";
+  return t(target.kind === "series" ? "la serie" : "la película");
 }
 
 export function getActivityDetailsHref(item) {

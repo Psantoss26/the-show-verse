@@ -37,6 +37,8 @@ import {
 } from "lucide-react";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { toastText } from "@/lib/notifications/actionFeedback";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { orderToastStack, toastSwipeAction } from "@/lib/notifications/toastStack";
 import {
@@ -133,6 +135,7 @@ const STACK_PEEK = 2;
 const STACK_STEP_PX = 9;
 
 function Toast({ toast, onClose, onDismiss, onOpen, stacked = false, depth = 0, canCycle = false, onCycle }) {
+  const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
   // Saliendo (AnimatePresence lo retiene hasta acabar la animación).
   const isPresent = useIsPresent();
@@ -159,7 +162,8 @@ function Toast({ toast, onClose, onDismiss, onOpen, stacked = false, depth = 0, 
   const tone = TONES[toneKey] || TONES.zinc;
   const src = posterSrc(toast);
   // La acción en una frase corta. Sin texto (raro), el rótulo de la sección.
-  const action = toast.text || toast.label || "Aviso";
+  const action = toastText(toast, t);
+  const ratingTarget = toast.ratingTargetKey ? t(toast.ratingTargetKey, toast.ratingTargetValues) : toast.ratingTarget;
   const hasRating = typeof toast.rating === "number" && toast.rating > 0;
   // Puntuación con título: solo el título (y el episodio o la temporada); la
   // nota ya está en el icono y «Título · Has puntuado» no se lee bien. Sin
@@ -195,12 +199,12 @@ function Toast({ toast, onClose, onDismiss, onOpen, stacked = false, depth = 0, 
           para casos extremos (título y nombre de lista muy largos a la vez). */}
       <span className="min-w-0 flex-1 text-[13px] leading-snug text-zinc-300 md:text-sm [text-shadow:0_1px_2px_rgba(0,0,0,0.6)]">
         <span className="line-clamp-3 break-words">
-          <span className="sr-only">{toast.label ? `${toast.label}: ` : ""}</span>
+          <span className="sr-only">{toast.label ? `${t(toast.label)}: ` : ""}</span>
           {toast.title ? (
             <>
               <span className="font-bold text-white">{toast.title}</span>
               {ratingOnlyTitle ? (
-                toast.ratingTarget ? <><span aria-hidden="true"> · </span>{toast.ratingTarget}</> : null
+                ratingTarget ? <><span aria-hidden="true"> · </span>{ratingTarget}</> : null
               ) : (
                 <><span aria-hidden="true"> · </span>{action}</>
               )}
@@ -208,7 +212,7 @@ function Toast({ toast, onClose, onDismiss, onOpen, stacked = false, depth = 0, 
           ) : (
             <span className="font-semibold text-white">{action}</span>
           )}
-          {hasRating ? <span className="sr-only"> · {ratingOnlyTitle ? "Has puntuado con un " : ""}{toast.rating}/10</span> : null}
+          {hasRating ? <span className="sr-only"> · {ratingOnlyTitle ? t("Has puntuado con un {n}/10", { n: toast.rating }) : `${toast.rating}/10`}</span> : null}
         </span>
       </span>
     </>
@@ -308,7 +312,7 @@ function Toast({ toast, onClose, onDismiss, onOpen, stacked = false, depth = 0, 
         <button
           type="button"
           onClick={() => onClose(toast.id)}
-          aria-label="Cerrar aviso"
+          aria-label={t("Cerrar aviso")}
           className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -334,6 +338,8 @@ let toastSeq = 0;
 
 export default function InAppNotifications() {
   const { account } = useAuth();
+  const language = useLanguage();
+  const { t, tmdb } = language;
   const accountId = account?.id || null;
   const router = useRouter();
   const [toasts, setToasts] = useState([]);
@@ -362,7 +368,7 @@ export default function InAppNotifications() {
     );
     // Completar título y cartel si la acción solo traía el id.
     if (toast.tmdbId && (!toast.title || !toast.posterPath) && !toast.image) {
-      resolveTitleArt(toast.mediaType, toast.tmdbId).then((art) => {
+      resolveTitleArt(toast.mediaType, toast.tmdbId, tmdb).then((art) => {
         if (!art) return;
         setToasts((current) =>
           current.map((t) =>
@@ -373,7 +379,7 @@ export default function InAppNotifications() {
         );
       });
     }
-  }, []);
+  }, [tmdb]);
 
   useEffect(() => {
     const query = window.matchMedia("(max-width: 767.98px)");
@@ -497,7 +503,7 @@ export default function InAppNotifications() {
       });
       for (const group of groups) {
         group.rows.forEach(({ item }) => shownRef.current.add(item.id));
-        const content = describeAlertGroup(group.rows);
+        const content = describeAlertGroup(group.rows, language);
         if (!content?.text) continue;
         const { target, ...rest } = content;
         push({
@@ -511,7 +517,7 @@ export default function InAppNotifications() {
     };
     window.addEventListener(ALERTS_LOADED_EVENT, onLoaded);
     return () => window.removeEventListener(ALERTS_LOADED_EVENT, onLoaded);
-  }, [accountId, push]);
+  }, [accountId, push, language]);
 
   // Sondeo mientras la app se ve. Con push llega antes por el otro camino;
   // sin push (permiso denegado, navegador sin soporte) es lo único que hay.
@@ -549,7 +555,7 @@ export default function InAppNotifications() {
     <section
       ref={containerRef}
       popover="manual"
-      aria-label="Avisos"
+      aria-label={t("Avisos")}
       className="sv-toast-stack pointer-events-none fixed inset-auto left-3 right-3 z-[100000] m-0 w-auto max-w-none overflow-visible border-0 bg-transparent p-0 text-white md:left-auto md:right-4 md:w-[24rem]"
     >
       <ol
@@ -576,7 +582,7 @@ export default function InAppNotifications() {
       </ol>
       {stacked ? (
         <p className="sr-only">
-          {toasts.length} avisos apilados. Desliza el de delante hacia arriba o hacia abajo para cambiar de aviso, o a un lado para quitarlo.
+          {t("{n} avisos apilados. Desliza el de delante hacia arriba o hacia abajo para cambiar de aviso, o a un lado para quitarlo.", { n: toasts.length })}
         </p>
       ) : null}
     </section>

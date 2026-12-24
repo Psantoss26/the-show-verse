@@ -105,6 +105,8 @@ import useOwnCardPoster, { useOwnCardPostersVersion } from "@/lib/hooks/useOwnCa
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
 import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { contentLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // ================== UTILS & CACHE ==================
 const OMDB_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
@@ -126,9 +128,9 @@ const VALID_SORT_MODES = new Set([
 const VALID_VIEW_MODES = new Set(["grid", "rows", "list"]);
 const VALID_SOURCES = new Set(["personal", "trakt", "collections"]);
 const LIST_SOURCE_OPTIONS = [
-  { value: "personal", label: "Mis listas", Icon: ListVideo },
-  { value: "trakt", label: "Comunidad", Icon: Users },
-  { value: "collections", label: "Colecciones", Icon: Layers },
+  { value: "personal", get label() { return tr("Mis listas"); }, Icon: ListVideo },
+  { value: "trakt", get label() { return tr("Comunidad"); }, Icon: Users },
+  { value: "collections", get label() { return tr("Colecciones"); }, Icon: Layers },
 ];
 
 // `borderColor` es el anillo al pasar el ratón por un cartel: casi opaco, como
@@ -197,9 +199,10 @@ function getListCacheKey(listOrSource, maybeId) {
 }
 
 function ListsLoaderState({
-  message = "Cargando listas...",
+  message = tr("Cargando listas..."),
   fullscreen = false,
 }) {
+  useLanguage();
   return (
     <div
       className={
@@ -500,6 +503,7 @@ const useInView = ({ rootMargin = "320px 0px", threshold = 0.01, eager = false }
    sigue a la vista (página corta, pantalla alta), su primera notificación ya
    lo dice y se pide la siguiente sin esperar a otro scroll. */
 function LoadMoreSentinel({ onVisible, loading, failed = false }) {
+  const { t } = useLanguage();
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
@@ -521,7 +525,7 @@ function LoadMoreSentinel({ onVisible, loading, failed = false }) {
       {loading ? (
         <span className="inline-flex items-center gap-2 text-sm font-semibold text-zinc-400">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          Cargando más listas…
+          {t("Cargando más listas…")}
         </span>
       ) : failed ? (
         <button
@@ -529,7 +533,7 @@ function LoadMoreSentinel({ onVisible, loading, failed = false }) {
           onClick={() => onVisible?.()}
           className="rounded-xl bg-gradient-to-br from-white/10 to-white/5 px-5 py-2.5 text-sm font-bold text-zinc-200 shadow-lg backdrop-blur-lg transition hover:from-white/15 hover:to-white/10 hover:text-white"
         >
-          No se pudieron cargar más listas · Reintentar
+          {t("No se pudieron cargar más listas · Reintentar")}
         </button>
       ) : null}
     </div>
@@ -552,6 +556,7 @@ function listItemPosterPath(item) {
 }
 
 function ListPreviewPosterStrip({ items = [], alt = "" }) {
+  const { t } = useLanguage();
   useOwnCardPostersVersion();
   const previewItems = items.slice(0, 5);
 
@@ -575,7 +580,7 @@ function ListPreviewPosterStrip({ items = [], alt = "" }) {
           <TmdbImg
             filePath={listItemPosterPath(item)}
             size="w154"
-            alt={`${alt}: título ${index + 1}`}
+            alt={t("{alt}: título {value}", { alt, value: index + 1 })}
             className="h-full w-full object-cover"
           />
         </div>
@@ -674,6 +679,7 @@ function DropdownMenuItem({ active, onClick, children }) {
 const LIST_SOURCE_ACTIVE_PILL = "bg-gradient-to-br from-purple-500 to-purple-600 shadow-lg shadow-purple-500/20";
 
 function ListsSourceSelector({ source, onChange, className = "" }) {
+  const { t } = useLanguage();
   const navRef = useRef(null);
   const { ready, indicator } = useSlidingSectionIndicator({
     navRef,
@@ -684,7 +690,7 @@ function ListsSourceSelector({ source, onChange, className = "" }) {
   return (
     <nav
       ref={navRef}
-      aria-label="Fuente de listas"
+      aria-label={t("Fuente de listas")}
       className={`relative inline-flex h-11 max-w-full shrink-0 gap-1 overflow-x-auto rounded-2xl bg-gradient-to-br from-white/10 to-white/5 p-1 shadow-lg backdrop-blur-lg [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {indicator}
@@ -844,6 +850,7 @@ function InlineDropdownMenu({ label, valueLabel, icon: Icon, children }) {
 
 // --- CREATION MODAL ---
 function CreateListModal({ open, onClose, onCreate, creating, error }) {
+  const { t } = useLanguage();
   const [name, setName] = useState("");
   const [desc, setDesc] = useState("");
 
@@ -868,10 +875,10 @@ function CreateListModal({ open, onClose, onCreate, creating, error }) {
         className="relative w-full max-w-md overflow-hidden rounded-[2rem] bg-black/[0.32] bg-[linear-gradient(135deg,rgba(255,255,255,0.09)_0%,rgba(255,255,255,0.02)_45%,rgba(0,0,0,0.12)_100%),radial-gradient(120%_70%_at_15%_0%,rgba(168,85,247,0.16),transparent_60%),radial-gradient(90%_60%_at_100%_100%,rgba(139,92,246,0.10),transparent_65%)] backdrop-blur-[12px] backdrop-saturate-[130%] shadow-[0_24px_60px_-16px_rgba(0,0,0,0.85),0_0_44px_-10px_rgba(168,85,247,0.28)]"
       >
         <div className="flex items-center justify-between px-6 pt-6">
-          <h3 className="text-xl font-bold text-white">Nueva lista</h3>
+          <h3 className="text-xl font-bold text-white">{t("Nueva lista")}</h3>
           <button
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
             className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.06] text-zinc-400 transition hover:bg-white/10 hover:text-white"
           >
             <X className="h-4 w-4" />
@@ -880,25 +887,25 @@ function CreateListModal({ open, onClose, onCreate, creating, error }) {
         <div className="space-y-5 px-6 pb-6 pt-5">
           <div>
             <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-400">
-              Nombre
+              {t("Nombre")}
             </label>
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full rounded-xl bg-white/[0.06] px-4 py-3 text-sm text-white placeholder-zinc-500 outline-none transition hover:bg-white/[0.08] focus:bg-white/[0.09] focus:ring-2 focus:ring-purple-500/40"
-              placeholder="Mi lista de favoritos..."
+              placeholder={t("Mi lista de favoritos...")}
               autoFocus
             />
           </div>
           <div>
             <label className="mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-400">
-              Descripción (opcional)
+              {t("Descripción (opcional)")}
             </label>
             <textarea
               value={desc}
               onChange={(e) => setDesc(e.target.value)}
               className="w-full rounded-xl bg-white/[0.06] px-4 py-3 text-sm text-white placeholder-zinc-500 outline-none transition hover:bg-white/[0.08] focus:bg-white/[0.09] focus:ring-2 focus:ring-purple-500/40 h-24 resize-none"
-              placeholder="De qué trata esta lista..."
+              placeholder={t("De qué trata esta lista...")}
             />
           </div>
           {error && (
@@ -909,7 +916,7 @@ function CreateListModal({ open, onClose, onCreate, creating, error }) {
                 <>
                   {" "}
                   <Link href="/planes" className="font-bold text-emerald-400 underline-offset-2 hover:underline">
-                    Ver planes
+                    {t("Ver planes")}
                   </Link>
                 </>
               ) : null}
@@ -921,7 +928,7 @@ function CreateListModal({ open, onClose, onCreate, creating, error }) {
               onClick={onClose}
               className="flex-1 rounded-xl bg-white/[0.06] py-3 text-sm font-bold text-zinc-300 transition hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/30"
             >
-              Cancelar
+              {t("Cancelar")}
             </button>
             <button
               onClick={() => {
@@ -932,7 +939,7 @@ function CreateListModal({ open, onClose, onCreate, creating, error }) {
               disabled={creating || !name.trim()}
               className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-purple-500 to-purple-600 py-3 text-sm font-bold text-white shadow-lg shadow-purple-500/25 transition hover:from-purple-400 hover:to-purple-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-300/60 disabled:cursor-not-allowed disabled:from-white/[0.06] disabled:to-white/[0.06] disabled:text-zinc-500 disabled:shadow-none"
             >
-              {creating && <Loader2 className="w-4 h-4 animate-spin" />} Crear
+              {creating && <Loader2 className="w-4 h-4 animate-spin" />} {t("Crear")}
             </button>
           </div>
         </div>
@@ -1193,12 +1200,12 @@ const ListItemCard = memo(function ListItemCard({
 // Criterios de «Ordenar». La popularidad solo existe en las colecciones (media
 // de la popularidad de TMDb de sus películas, ver toCollectionSummary).
 const SORT_OPTIONS = [
-  { id: "items_desc", label: "Más items" },
-  { id: "items_asc", label: "Menos items" },
-  { id: "likes_desc", label: "Más likes" },
-  { id: "likes_asc", label: "Menos likes" },
-  { id: "popularity_desc", label: "Más populares", collectionsOnly: true },
-  { id: "popularity_asc", label: "Menos populares", collectionsOnly: true },
+  { id: "items_desc", get label() { return tr("Más items"); } },
+  { id: "items_asc", get label() { return tr("Menos items"); } },
+  { id: "likes_desc", get label() { return tr("Más likes"); } },
+  { id: "likes_asc", get label() { return tr("Menos likes"); } },
+  { id: "popularity_desc", get label() { return tr("Más populares"); }, collectionsOnly: true },
+  { id: "popularity_asc", get label() { return tr("Menos populares"); }, collectionsOnly: true },
   { id: "name_asc", label: "A-Z" },
   { id: "name_desc", label: "Z-A" },
 ];
@@ -1304,6 +1311,7 @@ function dedupePreviewItems(items) {
 const ROW_INITIAL_SLIDES = 8;
 
 function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
+  const { t } = useLanguage();
   // Pósters de la fila con el mismo criterio que Favoritos (inglés → español
   // → original → sin idioma), del lote /api/tmdb/artwork.
   const items = useEnglishPosterItems(rawItems, true, { holdOriginalPosters: true });
@@ -1474,7 +1482,7 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
               type="button"
               onClick={handlePrevClick}
               className="absolute inset-y-0 -left-8 z-30 hidden w-7 items-center justify-center text-white/75 transition-colors hover:text-white pointer-events-auto sm:flex xl:-left-10"
-              aria-label="Anterior"
+              aria-label={t("Anterior")}
             >
               <motion.span
                 className="relative text-4xl font-semibold drop-shadow-[0_0_12px_rgba(0,0,0,0.95)]"
@@ -1495,7 +1503,7 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
               type="button"
               onClick={handleNextClick}
               className="absolute inset-y-0 -right-8 z-30 hidden w-7 items-center justify-center text-white/75 transition-colors hover:text-white pointer-events-auto sm:flex xl:-right-10"
-              aria-label="Siguiente"
+              aria-label={t("Siguiente")}
             >
               <motion.span
                 className="relative text-4xl font-semibold drop-shadow-[0_0_12px_rgba(0,0,0,0.95)]"
@@ -1581,6 +1589,7 @@ function ListEntrance({ index = 0, className = "", instant = false, flipKey, chi
 
 // De quién es una lista ajena o que la propia es colaborativa.
 function CollaborationLabel({ list }) {
+  useLanguage();
   const label = cardCollaborationLabel(list);
   if (!label) return null;
   return (
@@ -1596,6 +1605,7 @@ const GridListCard = memo(function GridListCard({
   itemsState,
   ensureListItems,
 }) {
+  const { t } = useLanguage();
   const cacheKey = `${list?.source || "unknown"}:${String(list?.id || "")}`;
   const [ref, inView] = useInView();
 
@@ -1617,10 +1627,10 @@ const GridListCard = memo(function GridListCard({
   const username = list?.user?.username || list?.user?.name || null;
   const sourceLabel =
     list?.source === "collections"
-      ? "Colección TMDb"
+      ? t("Colección TMDb")
       : list?.source === "trakt"
-        ? username || "Comunidad"
-        : cardCollaborationLabel(list) || "Mi lista";
+        ? username || t("Comunidad")
+        : cardCollaborationLabel(list) || t("Mi lista");
 
   return (
     <ListShowcaseCard
@@ -1628,7 +1638,7 @@ const GridListCard = memo(function GridListCard({
       href={list?.internalUrl || null}
       externalHref={list?.externalUrl || null}
       source={list?.source || "unknown"}
-      name={list?.name || "Lista"}
+      name={list?.name || t("Lista")}
       description={list?.description}
       posters={previewPosters}
       loading={itemsState == null}
@@ -1651,6 +1661,7 @@ const RowListSection = memo(function RowListSection({
   ensureListItems,
   isMobile,
 }) {
+  const { t } = useLanguage();
   const cacheKey = `${list?.source || "unknown"}:${String(list?.id || "")}`;
   const [ref, inView] = useInView({ eager: index < EAGER_IN_VIEW_ROWS });
 
@@ -1698,7 +1709,7 @@ const RowListSection = memo(function RowListSection({
         <ListItemsRow items={items} isMobile={isMobile} accent={list?.source} />
       ) : hasResolvedItems ? (
         <div className="h-40 flex items-center justify-center bg-zinc-900/20 rounded-2xl border border-dashed border-white/5 text-zinc-600 text-sm">
-          Lista vacía
+          {t("Lista vacía")}
         </div>
       ) : null}
     </section>
@@ -1710,6 +1721,7 @@ const ListModeRow = memo(function ListModeRow({
   itemsState,
   ensureListItems,
 }) {
+  const { t } = useLanguage();
   const cacheKey = `${list?.source || "unknown"}:${String(list?.id || "")}`;
   const [ref, inView] = useInView();
 
@@ -1756,7 +1768,7 @@ const ListModeRow = memo(function ListModeRow({
           <div className="flex items-center gap-4 pr-1">
             <div className="text-right hidden sm:block">
               <span className="text-xs text-zinc-500 uppercase font-bold tracking-wider block">
-                Items
+                {t("Items")}
               </span>
               <span className="text-sm font-bold text-white">
                 {list.item_count}
@@ -1820,6 +1832,7 @@ const ListsContent = memo(function ListsContent({
   communityLoadMoreError = false,
   onCommunityLoadMore,
 }) {
+  const { t } = useLanguage();
   // Firma del orden pintado: al cambiar (otro criterio de orden, o llegan las
   // listas del criterio nuevo) <FlipReorder> desliza cada tarjeta a su sitio y
   // las nuevas entran con su animación, en vez de saltar.
@@ -1859,13 +1872,13 @@ const ListsContent = memo(function ListsContent({
               <ListVideo className="w-16 h-16 text-neutral-700 mb-4" />
               <h3 className="text-xl font-bold text-neutral-300">
                 {source === "collections"
-                  ? "No hay colecciones"
-                  : "No hay listas"}
+                  ? t("No hay colecciones")
+                  : t("No hay listas")}
               </h3>
               <p className="text-zinc-500 mt-2">
                 {source === "personal"
-                  ? "Crea una nueva lista arriba para empezar."
-                  : "Prueba cambiando el modo o el buscador."}
+                  ? t("Crea una nueva lista arriba para empezar.")
+                  : t("Prueba cambiando el modo o el buscador.")}
               </p>
             </div>
           ) : null
@@ -1952,6 +1965,7 @@ const ListsContent = memo(function ListsContent({
 
 // ================== MAIN PAGE ==================
 export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
+  const { t } = useLanguage();
   const isMobile = useIsMobileLayout(768);
   // Al volver atrás/adelante la página se pinta ESTÁTICA, como el resto de
   // páginas de contenido: sin entradas de cabecera, barra ni filas.
@@ -1991,7 +2005,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
   const [creating, setCreating] = useState(false);
   const [query, setQuery] = useState("");
 
-  usePageTitle("Listas");
+  usePageTitle(t("Listas"));
   const deferredQuery = useDeferredValue(query);
   const [sortMode, setSortMode] = useState("items_desc");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -2400,7 +2414,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
   const sortOptions = sortOptionsFor(source);
   const activeSortMode = effectiveSortMode(sortMode, source);
   const activeSortLabel =
-    sortOptions.find((option) => option.id === activeSortMode)?.label || "Más items";
+    sortOptions.find((option) => option.id === activeSortMode)?.label || t("Más items");
 
   const filtered = useMemo(() => {
     const q = deferredQuery.trim().toLowerCase();
@@ -2441,17 +2455,17 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
 
   const listsTitle =
     source === "personal"
-      ? "Mis Listas"
+      ? t("Mis Listas")
       : source === "trakt"
-        ? "Listas de la comunidad"
-        : "Colecciones";
+        ? t("Listas de la comunidad")
+        : t("Colecciones");
 
   const subtitle =
     source === "personal"
-      ? `${safePersonalLists.length} listas creadas`
+      ? t("{n} listas creadas", { n: safePersonalLists.length })
       : source === "trakt"
-        ? `${communityTotals?.lists ?? visibleCount} listas`
-        : `${visibleCount} colecciones`;
+        ? t("{n} listas", { n: communityTotals?.lists ?? visibleCount })
+        : t("{n} colecciones", { n: visibleCount });
 
   // ✅ ensureListItems multi-origen
   const ensureListItems = useCallback(
@@ -2516,7 +2530,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
           const json = await getListDetails({
             listId,
             page: 1,
-            language: "es-ES",
+            language: contentLocale(),
             signal: ctrl.signal,
           });
           await resolveAndStorePreview(
@@ -2723,7 +2737,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
         statsLists,
         contentSource === "trakt" ? communityTotals : null,
       ),
-    [contentSource, statsLists, communityTotals],
+    [contentSource, statsLists, communityTotals, t],
   );
   const headerStatsLoading = !sourceInitialized && statsLists.length === 0;
   // Las tarjetas entran una sola vez, al llegar a la página; al volver atrás
@@ -2750,10 +2764,10 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
 
   const loadingMessage =
     authStatus === "checking"
-      ? "Preparando listas..."
+      ? t("Preparando listas...")
       : source === "collections"
-        ? "Cargando colecciones..."
-        : "Cargando listas...";
+        ? t("Cargando colecciones...")
+        : t("Cargando listas...");
 
   const showInitialLoader = false;
 
@@ -2785,25 +2799,25 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <UserPageHeading
               eyebrow={source === "collections"
-                    ? "SAGAS"
+                    ? t("SAGAS")
                     : source === "trakt"
-                      ? "COMUNIDAD"
-                      : "TUS LISTAS"}
+                      ? t("COMUNIDAD")
+                      : t("TUS LISTAS")}
               title={source === "collections"
-                    ? "Colecciones"
+                    ? t("Colecciones")
                     : source === "trakt"
-                      ? "Listas de la comunidad"
-                      : "Mis Listas"}
-              fitTitle="Listas de la comunidad"
+                      ? t("Listas de la comunidad")
+                      : t("Mis Listas")}
+              fitTitle={t("Listas de la comunidad")}
               swapGroup="lists-source"
               swapIndex={LIST_SOURCE_OPTIONS.findIndex((option) => option.value === source)}
               accent="purple"
               animate={statsEntry}
               description={source === "collections"
-                  ? "Explora colecciones temáticas de películas."
+                  ? t("Explora colecciones temáticas de películas.")
                   : source === "trakt"
-                    ? "Descubre y explora listas populares de la comunidad."
-                    : "Gestiona y organiza tus listas personales."}
+                    ? t("Descubre y explora listas populares de la comunidad.")
+                    : t("Gestiona y organiza tus listas personales.")}
               actions={
 
                 // Sin sesión en Mis listas no hay botón, pero se reserva su
@@ -2821,7 +2835,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                     loading={loadingUnified}
                     activeColor="purple"
                     groupId="lists-header-actions"
-                    title="Sincronizar listas"
+                    title={t("Sincronizar listas")}
                     liquidGlass
                     className="!h-11 !w-11 sm:!h-12 sm:!w-12"
                   >
@@ -2894,8 +2908,8 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                 }
                 placeholder={
                   source === "collections"
-                    ? "Buscar colecciones..."
-                    : "Buscar listas..."
+                    ? t("Buscar colecciones...")
+                    : t("Buscar listas...")
                 }
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-purple-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
@@ -2922,7 +2936,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
               aria-haspopup="dialog"
               aria-expanded={mobileFiltersOpen}
               aria-label={
-                mobileFiltersOpen ? "Cerrar filtros" : "Abrir filtros"
+                mobileFiltersOpen ? t("Cerrar filtros") : t("Abrir filtros")
               }
               className={`h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
                 mobileFiltersOpen
@@ -2943,7 +2957,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
             accent="purple"
           >
             <InlineDropdown
-              label="Ordenar"
+              label={t("Ordenar")}
               valueLabel={activeSortLabel}
               icon={ArrowUpDown}
             >
@@ -2964,31 +2978,31 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                 </>
               )}
             </InlineDropdown>
-            <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+            <SheetOptionGroup label={t("Vista")} icon={LayoutGrid}>
               <SheetOption
                 icon={LayoutGrid}
                 active={viewMode === "grid"}
                 onClick={() => startTransition(() => setViewMode("grid"))}
               >
-                Rejilla
+                {t("Rejilla")}
               </SheetOption>
               <SheetOption
                 icon={Rows}
                 active={viewMode === "rows"}
                 onClick={() => startTransition(() => setViewMode("rows"))}
               >
-                Filas
+                {t("Filas")}
               </SheetOption>
               <SheetOption
                 icon={StretchHorizontal}
                 active={viewMode === "list"}
                 onClick={() => startTransition(() => setViewMode("list"))}
               >
-                Lista
+                {t("Lista")}
               </SheetOption>
             </SheetOptionGroup>
             {canEdit && (
-              <SheetOptionGroup label="Acciones" layout="stack">
+              <SheetOptionGroup label={t("Acciones")} layout="stack">
                 <SheetAction
                   icon={Plus}
                   onClick={() => {
@@ -2996,7 +3010,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                     setCreateOpen(true);
                   }}
                 >
-                  Crear lista
+                  {t("Crear lista")}
                 </SheetAction>
               </SheetOptionGroup>
             )}
@@ -3020,8 +3034,8 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                 }
                 placeholder={
                   source === "collections"
-                    ? "Buscar colecciones..."
-                    : "Buscar listas..."
+                    ? t("Buscar colecciones...")
+                    : t("Buscar listas...")
                 }
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-purple-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
@@ -3036,7 +3050,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
             </div>
 
             <InlineDropdown
-              label="Ordenar"
+              label={t("Ordenar")}
               valueLabel={activeSortLabel}
               icon={ArrowUpDown}
             >
@@ -3097,7 +3111,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                 className="h-11 px-4 rounded-2xl bg-gradient-to-br from-purple-500 to-purple-600 text-white font-bold text-sm transition-all shadow-lg shadow-purple-500/20 flex items-center justify-center gap-2 shrink-0 hover:from-purple-400 hover:to-purple-500 focus:outline-none"
               >
                 <Plus className="w-4 h-4" />
-                <span>Crear</span>
+                <span>{t("Crear")}</span>
               </button>
             )}
           </div>
@@ -3141,7 +3155,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
             sin entrada (`initial={false}`). */}
         {personalLocked ? (
           <LoginRequiredCard
-            message="Inicia sesión para gestionar tus listas personalizadas."
+            message={t("Inicia sesión para gestionar tus listas personalizadas.")}
             next="/lists"
           />
         ) : prefsHydrated ? (
@@ -3169,7 +3183,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
               onClick={loadMore}
               className="px-6 py-3 rounded-xl transition shadow-lg bg-gradient-to-br from-white/10 to-white/5 border border-white/10 backdrop-blur-lg text-zinc-200 hover:from-white/15 hover:to-white/10 hover:text-white focus:outline-none font-bold"
             >
-              Cargar más listas
+              {t("Cargar más listas")}
             </button>
           </div>
         )}

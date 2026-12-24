@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // src/lib/assistant/conversations.js
 //
 // Conversaciones del asistente «Qué ver con IA» (/assistant) y la memoria de
@@ -28,7 +30,7 @@ export function conversationTitle(messages) {
   const first = (Array.isArray(messages) ? messages : []).find(
     (m) => m?.role === "user" && String(m?.text || "").trim(),
   );
-  if (!first) return "Conversación nueva";
+  if (!first) return tr("Conversación nueva");
   const text = String(first.text).trim().replace(/\s+/g, " ");
   return text.length > 48 ? `${text.slice(0, 46).trimEnd()}…` : text;
 }

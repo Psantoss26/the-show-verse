@@ -12,8 +12,10 @@
 import { useEffect } from "react";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { RefreshCw, ArrowLeft } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function DetailsError({ error, reset }) {
+  const { t } = useLanguage();
   const router = useRouter();
 
   useEffect(() => {
@@ -36,11 +38,10 @@ export default function DetailsError({ error, reset }) {
           </div>
 
           <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
-            No se pudo cargar la ficha
+            {t("No se pudo cargar la ficha")}
           </h1>
           <p className="mx-auto mt-3 max-w-sm text-sm text-zinc-400">
-            Ha habido un problema temporal al conectar con el catálogo. El título
-            existe; vuelve a intentarlo en un momento.
+            {t("Ha habido un problema temporal al conectar con el catálogo. El título existe; vuelve a intentarlo en un momento.")}
           </p>
 
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
@@ -50,7 +51,7 @@ export default function DetailsError({ error, reset }) {
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-extrabold uppercase tracking-wide text-black shadow-[0_10px_30px_-10px_rgba(255,255,255,0.45)] transition-all hover:bg-white/90 active:scale-[0.98] sm:w-auto"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              Reintentar
+              {t("Reintentar")}
             </button>
             <button
               type="button"
@@ -58,7 +59,7 @@ export default function DetailsError({ error, reset }) {
               className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full border border-white/15 bg-white/5 px-6 text-sm font-bold text-zinc-200 transition-all hover:bg-white/10 active:scale-[0.98] sm:w-auto"
             >
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Volver
+              {t("Volver")}
             </button>
           </div>
         </div>

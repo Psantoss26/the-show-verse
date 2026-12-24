@@ -62,37 +62,81 @@ export function alertUrl(item) {
   return `/details/${item.mediaType === 'tv' ? 'tv' : 'movie'}/${id}`;
 }
 
-function reminderText(item) {
-  if (!item.needsRating) return 'Escribe tu reseña';
-  const verb = item.needsReview ? 'Puntúa y reseña' : 'Puntúa';
+const TEXTS = {
+  es: {
+    review: 'Escribe tu reseña',
+    rate: (target, withReview) => `${withReview ? 'Puntúa y reseña' : 'Puntúa'} ${target}`,
+    episode: (code) => `el episodio ${code}`,
+    season: (n) => `la temporada ${n}`,
+    show: 'la serie',
+    movie: 'la película',
+    added: (code) => `${code ? `${code} se ha añadido` : 'Añadida'} a Continuar viendo`,
+    finished: (code) => (code ? `Has terminado ${code}` : 'Has terminado la película'),
+    seasonCompleted: (n) => `Has completado la temporada ${n}`,
+    showCompleted: 'Has completado la serie',
+    nextInSaga: (after) => (after ? `Siguiente de la saga después de ${after}` : 'Siguiente de la saga'),
+    newFollower: 'Ha empezado a seguirte',
+    listInvite: (name) => `Te invita a colaborar en la lista «${name}»`,
+    listAccepted: (name) => `Ya colabora en tu lista «${name}»`,
+    test: 'Las notificaciones funcionan en este dispositivo.',
+  },
+  // Mismas frases que la campana en inglés (src/lib/language/en.js).
+  en: {
+    review: 'Write your review',
+    rate: (target, withReview) => `${withReview ? 'Rate and review' : 'Rate'} ${target}`,
+    episode: (code) => `episode ${code}`,
+    season: (n) => `season ${n}`,
+    show: 'the series',
+    movie: 'the movie',
+    added: (code) => (code ? `${code} was added to Continue watching` : 'Added to Continue watching'),
+    finished: (code) => (code ? `You finished ${code}` : 'You finished the movie'),
+    seasonCompleted: (n) => `You completed season ${n}`,
+    showCompleted: 'You completed the series',
+    nextInSaga: (after) => (after ? `Next in the saga after ${after}` : 'Next in the saga'),
+    newFollower: 'Started following you',
+    listInvite: (name) => `Invited you to collaborate on the list “${name}”`,
+    listAccepted: (name) => `Now collaborates on your list “${name}”`,
+    test: 'Notifications are working on this device.',
+  },
+};
+
+const textsFor = (language) => (language === 'en' ? TEXTS.en : TEXTS.es);
+
+/** Texto de la notificación de prueba. */
+export const testPushBody = (language) => textsFor(language).test;
+
+function reminderText(item, texts) {
+  if (!item.needsRating) return texts.review;
+  let target = item.mediaType === 'tv' ? texts.show : texts.movie;
   if (item.level === 'episode' || (item.season != null && item.episode != null)) {
-    return `${verb} el episodio ${episodeCode(item)}`;
+    target = texts.episode(episodeCode(item));
+  } else if (item.level === 'season' || item.season != null) {
+    target = texts.season(item.season);
   }
-  if (item.level === 'season' || item.season != null) return `${verb} la temporada ${item.season}`;
-  return `${verb} ${item.mediaType === 'tv' ? 'la serie' : 'la película'}`;
+  return texts.rate(target, item.needsReview);
 }
 
-function eventText(item) {
+function eventText(item, texts) {
   const code = episodeCode(item);
   switch (item.type) {
     case 'cw_added': {
       const platform = platformLabel(item.platform);
-      return `${code ? `${code} se ha añadido` : 'Añadida'} a Continuar viendo${platform ? ` · ${platform}` : ''}`;
+      return `${texts.added(code)}${platform ? ` · ${platform}` : ''}`;
     }
     case 'auto_watched':
-      return code ? `Has terminado ${code}` : 'Has terminado la película';
+      return texts.finished(code);
     case 'season_completed':
-      return `Has completado la temporada ${item.season}`;
+      return texts.seasonCompleted(item.season);
     case 'show_completed':
-      return 'Has completado la serie';
+      return texts.showCompleted;
     case 'collection_next':
-      return item.afterTitle ? `Siguiente de la saga después de ${item.afterTitle}` : 'Siguiente de la saga';
+      return texts.nextInSaga(item.afterTitle);
     case 'new_follower':
-      return 'Ha empezado a seguirte';
+      return texts.newFollower;
     case 'list_invite':
-      return `Te invita a colaborar en la lista «${item.list?.name}»`;
+      return texts.listInvite(item.list?.name);
     case 'list_accepted':
-      return `Ya colabora en tu lista «${item.list?.name}»`;
+      return texts.listAccepted(item.list?.name);
     default:
       return null;
   }
@@ -117,17 +161,20 @@ function time(value) {
  *
  * `delivered`: ids ya enviados, que no se repiten ni dentro de un grupo.
  *
+ * `language`: idioma de los textos ('es' | 'en'); los títulos ya vienen en él.
+ *
  * @returns {Array<{ type: string, alertIds: string[], title: string, body: string,
  *   url: string, image: string|null, tag: string }>}
  *   de la más antigua a la más reciente.
  */
 export function buildPushMessages(
   notifications,
-  { now = Date.now(), freshMs = PUSH_FRESH_MS, delivered = new Set() } = {},
+  { now = Date.now(), freshMs = PUSH_FRESH_MS, delivered = new Set(), language = 'es' } = {},
 ) {
+  const texts = textsFor(language);
   const alerts = [
-    ...(notifications?.events || []).map((item) => ({ item, text: eventText(item), reminder: false })),
-    ...(notifications?.reminders || []).map((item) => ({ item, text: reminderText(item), reminder: true })),
+    ...(notifications?.events || []).map((item) => ({ item, text: eventText(item, texts), reminder: false })),
+    ...(notifications?.reminders || []).map((item) => ({ item, text: reminderText(item, texts), reminder: true })),
   ].filter(({ item, text }) =>
     text && item?.id && !delivered.has(item.id) && now - time(item.createdAt) <= freshMs);
 

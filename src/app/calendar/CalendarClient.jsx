@@ -25,7 +25,7 @@ import {
   endOfMonth,
   isSameMonth,
 } from "date-fns";
-import { es } from "date-fns/locale";
+import { enUS, es } from "date-fns/locale";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import {
@@ -85,33 +85,35 @@ import { useAuth } from "@/context/AuthContext";
 import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
 import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TYPE_FILTERS = [
-  { id: "all", label: "Todo" },
-  { id: "movies", label: "Películas" },
-  { id: "episodes", label: "Episodios" },
+  { id: "all", get label() { return tr("Todo"); } },
+  { id: "movies", get label() { return tr("Películas"); } },
+  { id: "episodes", get label() { return tr("Episodios"); } },
 ];
 
 const GROUP_MODES = [
-  { id: "day", label: "Día" },
-  { id: "month", label: "Mes" },
-  { id: "year", label: "Año" },
+  { id: "day", get label() { return tr("Día"); } },
+  { id: "month", get label() { return tr("Mes"); } },
+  { id: "year", get label() { return tr("Año"); } },
 ];
 
 // El orden por defecto es cronológico ascendente: en un calendario lo primero
 // que interesa es lo que viene ANTES, al revés que en un historial.
 const SORT_MODES = [
-  { id: "date-asc", label: "Más próximo" },
-  { id: "date-desc", label: "Más lejano" },
-  { id: "title-asc", label: "Título A-Z" },
-  { id: "title-desc", label: "Título Z-A" },
+  { id: "date-asc", get label() { return tr("Más próximo"); } },
+  { id: "date-desc", get label() { return tr("Más lejano"); } },
+  { id: "title-asc", get label() { return tr("Título A-Z"); } },
+  { id: "title-desc", get label() { return tr("Título Z-A"); } },
 ];
 
 const CARD_VIEWS = [
-  { id: "list", label: "Lista", Icon: LayoutList },
-  { id: "compact", label: "Compacta", Icon: Grid3x3 },
-  { id: "grid", label: "Rejilla", Icon: LayoutGrid },
-  { id: "week", label: "Vista calendario", Icon: CalendarRange },
+  { id: "list", get label() { return tr("Lista"); }, Icon: LayoutList },
+  { id: "compact", get label() { return tr("Compacta"); }, Icon: Grid3x3 },
+  { id: "grid", get label() { return tr("Rejilla"); }, Icon: LayoutGrid },
+  { id: "week", get label() { return tr("Vista calendario"); }, Icon: CalendarRange },
 ];
 // La vista de semanas no se elige en el menú: se entra desde el propio calendario.
 const MENU_CARD_VIEWS = CARD_VIEWS.filter(({ id }) => id !== "week");
@@ -269,7 +271,7 @@ function normalizeMovieItem(item) {
   return {
     key: `movie:${mediaType}:${item?.id}`,
     kind: "movie",
-    title: (isMovie ? item?.title : item?.name) || "Sin título",
+    title: (isMovie ? item?.title : item?.name) || tr("Sin título"),
     subtitle: raw ? String(raw).slice(0, 4) : null,
     date: date && Number.isFinite(date.getTime()) ? date : null,
     href: `/details/${mediaType}/${item?.id}`,
@@ -287,12 +289,12 @@ function normalizeEpisodeItem(item) {
   const season = Number(episode?.season || 0);
   const number = Number(episode?.number || 0);
   const aired = parseAirDate(item?.first_aired);
-  const epLabel = `T${season || "?"} · E${number || "?"}`;
+  const epLabel = tr("T{season} · E{episode}", { season: season || "?", episode: number || "?" });
 
   return {
     key: `episode:${item?.id ?? `${show?.tmdbId}-${season}-${number}`}`,
     kind: "episode",
-    title: show?.title || "Serie",
+    title: show?.title || tr("Serie"),
     subtitle: episode?.title ? `${epLabel} · ${episode.title}` : epLabel,
     date: aired && Number.isFinite(aired.getTime()) ? aired : null,
     href:
@@ -309,11 +311,13 @@ function normalizeEpisodeItem(item) {
   };
 }
 
+const dateLocale = () => (activeLocale().startsWith("en") ? enUS : es);
+
 function badgeDateParts(date) {
   if (!date) return null;
   return {
     day: format(date, "d"),
-    month: format(date, "MMM", { locale: es })
+    month: format(date, "MMM", { locale: dateLocale() })
       .replace(".", "")
       .slice(0, 3)
       .toUpperCase(),
@@ -462,8 +466,9 @@ const CalendarListCard = memo(function CalendarListCard({
   index = 0,
   total = 0,
 }) {
+  const { t } = useLanguage();
   const dateLabel = item.date
-    ? format(item.date, "d 'de' MMMM 'de' yyyy", { locale: es })
+    ? format(item.date, t("d 'de' MMMM 'de' yyyy"), { locale: dateLocale() })
     : null;
 
   const entry = useCardEntry(index, total);
@@ -682,8 +687,8 @@ const dayKey = (date) => format(date, "yyyy-MM-dd");
 
 function formatGroupHeader(date, mode) {
   if (mode === "year") return format(date, "yyyy");
-  if (mode === "month") return format(date, "MMMM 'de' yyyy", { locale: es });
-  return format(date, "EEEE, d 'de' MMMM", { locale: es });
+  if (mode === "month") return format(date, tr("MMMM 'de' yyyy"), { locale: dateLocale() });
+  return format(date, tr("EEEE, d 'de' MMMM"), { locale: dateLocale() });
 }
 
 // Desplegable del menú, calcado del de Historial.
@@ -849,12 +854,13 @@ function CalendarSidePanel({
   // Dentro del panel lateral: sin tarjeta propia, el cristal ya lo pone él.
   bare = false,
 }) {
+  const { t, lang } = useLanguage();
   const year = monthDate.getFullYear();
   const month = monthDate.getMonth();
   const weeks = useMemo(() => buildMonthGrid(year, month), [year, month]);
-  const monthLabel = format(monthDate, "MMMM yyyy", { locale: es });
+  const monthLabel = format(monthDate, "MMMM yyyy", { locale: dateLocale() });
   const todayKey = dayKey(new Date());
-  const dow = ["L", "M", "X", "J", "V", "S", "D"];
+  const dow = lang === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["L", "M", "X", "J", "V", "S", "D"];
 
   return (
     <div
@@ -871,19 +877,19 @@ function CalendarSidePanel({
           </h3>
           <p className="text-sm text-yellow-500/70 mt-1 font-medium">
             {loading
-              ? "Buscando estrenos…"
+              ? t("Buscando estrenos…")
               : visibleWeek
-                ? "Pulsa un día para ir a él"
+                ? t("Pulsa un día para ir a él")
               : selectedYmd
-                ? "Mostrando solo ese día"
-                : "Pulsa un día para verlo solo a él"}
+                ? t("Mostrando solo ese día")
+                : t("Pulsa un día para verlo solo a él")}
           </p>
         </div>
         <div className="flex gap-2 bg-black/20 rounded-xl p-1.5 shadow-inner shrink-0">
           <button
             type="button"
             onClick={onPrev}
-            aria-label="Mes anterior"
+            aria-label={t("Mes anterior")}
             className="p-2 hover:bg-white/10 rounded-lg transition text-zinc-300"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -891,7 +897,7 @@ function CalendarSidePanel({
           <button
             type="button"
             onClick={onNext}
-            aria-label="Mes siguiente"
+            aria-label={t("Mes siguiente")}
             className="p-2 hover:bg-white/10 rounded-lg transition text-zinc-300"
           >
             <ChevronRight className="w-5 h-5" />
@@ -933,7 +939,7 @@ function CalendarSidePanel({
               type="button"
               onClick={() => onSelectDay(d)}
               disabled={!inMonth}
-              title={count > 0 ? `${count} en este día` : undefined}
+              title={count > 0 ? t("{n} en este día", { n: count }) : undefined}
               className={`aspect-square rounded-xl flex flex-col items-center justify-center relative transition-all duration-200 text-sm font-bold
                 ${!inMonth ? "opacity-0 pointer-events-none" : ""}
                 ${
@@ -962,11 +968,11 @@ function CalendarSidePanel({
       >
         {selectedYmd && !visibleWeek ? (
           <>
-            <RotateCcw className="w-4 h-4" /> Ver todo el mes
+            <RotateCcw className="w-4 h-4" /> {t("Ver todo el mes")}
           </>
         ) : (
           <>
-            <CalendarIcon className="w-4 h-4" /> Ir a este mes
+            <CalendarIcon className="w-4 h-4" /> {t("Ir a este mes")}
           </>
         )}
       </button>
@@ -978,11 +984,11 @@ function CalendarSidePanel({
       >
         {visibleWeek ? (
           <>
-            <LayoutList className="h-4 w-4" /> Volver al listado
+            <LayoutList className="h-4 w-4" /> {t("Volver al listado")}
           </>
         ) : (
           <>
-            <CalendarRange className="h-4 w-4" /> Vista calendario
+            <CalendarRange className="h-4 w-4" /> {t("Vista calendario")}
           </>
         )}
       </button>
@@ -997,6 +1003,7 @@ export default function CalendarClient({
   initialCalendar = null,
   initialSettings = null,
 }) {
+  const { t } = useLanguage();
   const { preferences } = useAuth();
   // "Hoy" lo fija el servidor (con la zona horaria del visitante, ver page.jsx)
   // para que servidor y navegador pinten el mismo periodo al hidratar.
@@ -1139,7 +1146,7 @@ export default function CalendarClient({
     ),
   );
 
-  usePageTitle("Calendario");
+  usePageTitle(t("Calendario"));
 
   // El "hoy" del servidor no es el del navegador (zona horaria sin cookie aún,
   // o la página abierta justo al cambiar de mes): se corrige al de aquí.
@@ -1243,7 +1250,7 @@ export default function CalendarClient({
         console.error("Error al cargar estrenos:", err);
         if (cancelled) return;
         setSelectedMovies([]);
-        setError("No se han podido cargar los estrenos.");
+        setError(tr("No se han podido cargar los estrenos."));
       } finally {
         if (!cancelled) {
           setMoviesLoading(false);
@@ -1286,7 +1293,7 @@ export default function CalendarClient({
         console.error("Error al cargar episodios:", err);
         if (cancelled) return;
         setTrackedEpisodes([]);
-        setEpisodeError("No se han podido cargar los episodios de tus series.");
+        setEpisodeError(tr("No se han podido cargar los episodios de tus series."));
       } finally {
         if (!cancelled) {
           setEpisodesLoading(false);
@@ -1320,19 +1327,19 @@ export default function CalendarClient({
       isWeekView
         ? formatWeekRange(dateRange.start, dateRange.end)
         : RANGE_MONTHS[groupBy] === 1
-        ? format(dateRange.start, "MMMM 'de' yyyy", { locale: es })
-        : `${format(dateRange.start, "MMM yyyy", { locale: es })} – ${format(dateRange.end, "MMM yyyy", { locale: es })}`,
-    [dateRange, groupBy, isWeekView],
+        ? format(dateRange.start, t("MMMM 'de' yyyy"), { locale: dateLocale() })
+        : `${format(dateRange.start, "MMM yyyy", { locale: dateLocale() })} – ${format(dateRange.end, "MMM yyyy", { locale: dateLocale() })}`,
+    [dateRange, groupBy, isWeekView, t],
   );
 
   const selectedDayLabel = useMemo(
     () =>
       selectedDay
-        ? format(new Date(`${selectedDay}T00:00:00`), "EEEE, d 'de' MMMM", {
-            locale: es,
+        ? format(new Date(`${selectedDay}T00:00:00`), t("EEEE, d 'de' MMMM"), {
+            locale: dateLocale(),
           })
         : null,
-    [selectedDay],
+    [selectedDay, t],
   );
 
   const sortedTrackedEpisodes = useMemo(
@@ -1353,7 +1360,7 @@ export default function CalendarClient({
       ...selectedMovies.map(normalizeMovieItem),
       ...sortedTrackedEpisodes.map(normalizeEpisodeItem),
     ],
-    [selectedMovies, sortedTrackedEpisodes],
+    [selectedMovies, sortedTrackedEpisodes, t],
   );
 
   const visibleItems = useMemo(() => {
@@ -1406,7 +1413,7 @@ export default function CalendarClient({
   const splitEpisodes = typeFilter === "all" && !isWeekView;
   const weeks = useMemo(
     () => (isWeekView ? buildWeeks(visibleItems, { range: dateRange }) : []),
-    [isWeekView, visibleItems, dateRange],
+    [isWeekView, visibleItems, dateRange, t],
   );
   const loneEpisodes = useMemo(
     () => (splitEpisodes ? visibleItems.filter((i) => i.kind === "episode") : []),
@@ -1512,11 +1519,11 @@ export default function CalendarClient({
   );
 
   const typeLabel =
-    TYPE_FILTERS.find(({ id }) => id === typeFilter)?.label ?? "Todo";
+    TYPE_FILTERS.find(({ id }) => id === typeFilter)?.label ?? t("Todo");
   const groupLabel =
-    GROUP_MODES.find(({ id }) => id === groupBy)?.label ?? "Día";
+    GROUP_MODES.find(({ id }) => id === groupBy)?.label ?? t("Día");
   const sortLabel =
-    SORT_MODES.find(({ id }) => id === sortBy)?.label ?? "Más próximo";
+    SORT_MODES.find(({ id }) => id === sortBy)?.label ?? t("Más próximo");
   // Las dos fuentes han contestado: solo entonces tiene sentido decir que no
   // hay nada. Antes, un "periodo tranquilo" podía aparecer mientras los estrenos
   // seguían de camino.
@@ -1620,11 +1627,11 @@ export default function CalendarClient({
           {/* Título. Los controles ya no viven aquí: están en la barra fija de
               abajo, que los mantiene a mano al bajar por el listado. */}
           <UserPageHeading
-            eyebrow="ESTRENOS"
-            title="Calendario"
+            eyebrow={t("ESTRENOS")}
+            title={t("Calendario")}
             accent="yellow"
             animate={!isBackNav}
-            description="Consulta las fechas de emisión y próximos estrenos."
+            description={t("Consulta las fechas de emisión y próximos estrenos.")}
           />
 
         </div>
@@ -1658,14 +1665,14 @@ export default function CalendarClient({
                     <input
                       value={query}
                       onChange={(e) => setQuery(e.target.value)}
-                      placeholder="Buscar..."
+                      placeholder={t("Buscar...")}
                       className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-yellow-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
                     />
                     {query && (
                       <button
                         type="button"
                         onClick={() => setQuery("")}
-                        aria-label="Limpiar búsqueda"
+                        aria-label={t("Limpiar búsqueda")}
                         className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-zinc-800 rounded-md transition-colors"
                       >
                         <X className="w-3.5 h-3.5 text-zinc-500" />
@@ -1676,7 +1683,7 @@ export default function CalendarClient({
                   <button
                     type="button"
                     onClick={() => setMobileCalendarOpen(true)}
-                    aria-label="Abrir calendario"
+                    aria-label={t("Abrir calendario")}
                     className="h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30"
                   >
                     <CalendarDays className="w-4 h-4" />
@@ -1685,7 +1692,7 @@ export default function CalendarClient({
                     <button
                       type="button"
                       onClick={toggleWeekView}
-                      aria-label="Volver al listado"
+                      aria-label={t("Volver al listado")}
                       className="h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-yellow-400 hover:bg-black/30"
                     >
                       <LayoutList className="w-4 h-4" />
@@ -1694,7 +1701,7 @@ export default function CalendarClient({
                   <button
                     type="button"
                     onClick={() => setMobileFiltersOpen((v) => !v)}
-                    aria-label="Filtros y vista"
+                    aria-label={t("Filtros y vista")}
                     aria-expanded={mobileFiltersOpen}
                     className={`h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
                       mobileFiltersOpen
@@ -1712,7 +1719,7 @@ export default function CalendarClient({
                   accent="yellow"
                 >
                   <InlineDropdown
-                    label="Tipo"
+                    label={t("Tipo")}
                     valueLabel={typeLabel}
                     icon={Filter}
                   >
@@ -1733,7 +1740,7 @@ export default function CalendarClient({
                   </InlineDropdown>
                   {!isWeekView && (
                   <InlineDropdown
-                    label="Ordenar"
+                    label={t("Ordenar")}
                     valueLabel={sortLabel}
                     icon={ArrowUpDown}
                   >
@@ -1755,7 +1762,7 @@ export default function CalendarClient({
                   )}
                   {!isWeekView && (
                   <InlineDropdown
-                    label="Agrupar"
+                    label={t("Agrupar")}
                     valueLabel={groupLabel}
                     icon={Layers}
                   >
@@ -1775,14 +1782,14 @@ export default function CalendarClient({
                     }
                   </InlineDropdown>
                   )}
-                  <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+                  <SheetOptionGroup label={t("Vista")} icon={LayoutGrid}>
                     {MENU_CARD_VIEWS.map(({ id, label, Icon }) => (
                       <SheetOption key={id} icon={Icon} active={cardView === id} onClick={() => chooseCardView(id)}>
                         {label}
                       </SheetOption>
                     ))}
                   </SheetOptionGroup>
-                  <SheetOptionGroup label="Acciones" layout="stack">
+                  <SheetOptionGroup label={t("Acciones")} layout="stack">
                     <SheetAction
                       icon={RotateCcw}
                       disabled={isTodaySelected}
@@ -1791,7 +1798,7 @@ export default function CalendarClient({
                         setMobileFiltersOpen(false);
                       }}
                     >
-                      Volver a hoy
+                      {t("Volver a hoy")}
                     </SheetAction>
                   </SheetOptionGroup>
                 </MobileOptionsSheet>
@@ -1804,14 +1811,14 @@ export default function CalendarClient({
                   <input
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Buscar por título..."
+                    placeholder={t("Buscar por título...")}
                     className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-yellow-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
                   />
                   {query && (
                     <button
                       type="button"
                       onClick={() => setQuery("")}
-                      aria-label="Limpiar búsqueda"
+                      aria-label={t("Limpiar búsqueda")}
                       className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-zinc-800 rounded-md transition-colors"
                     >
                       <X className="w-3.5 h-3.5 text-zinc-500" />
@@ -1819,7 +1826,7 @@ export default function CalendarClient({
                   )}
                 </div>
 
-                <InlineDropdown label="Tipo" valueLabel={typeLabel} icon={Filter}>
+                <InlineDropdown label={t("Tipo")} valueLabel={typeLabel} icon={Filter}>
                   {({ close }) =>
                     TYPE_FILTERS.map(({ id, label }) => (
                       <DropdownItem
@@ -1838,7 +1845,7 @@ export default function CalendarClient({
 
                 {!isWeekView && (
                 <InlineDropdown
-                  label="Agrupar"
+                  label={t("Agrupar")}
                   valueLabel={groupLabel}
                   icon={Layers}
                 >
@@ -1861,7 +1868,7 @@ export default function CalendarClient({
 
                 {!isWeekView && (
                 <InlineDropdown
-                  label="Ordenar"
+                  label={t("Ordenar")}
                   valueLabel={sortLabel}
                   icon={ArrowUpDown}
                 >
@@ -1888,7 +1895,7 @@ export default function CalendarClient({
                   onClick={toggleWeekView}
                   className="flex h-11 shrink-0 items-center gap-2 rounded-2xl px-4 text-sm font-bold text-zinc-200 transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg hover:bg-black/30"
                 >
-                  <LayoutList className="w-4 h-4 text-yellow-400" /> Volver al listado
+                  <LayoutList className="w-4 h-4 text-yellow-400" /> {t("Volver al listado")}
                 </button>
                 ) : (
                 <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
@@ -1916,8 +1923,8 @@ export default function CalendarClient({
                 <button
                   type="button"
                   onClick={() => setMobileCalendarOpen(true)}
-                  title="Abrir calendario"
-                  aria-label="Abrir calendario"
+                  title={t("Abrir calendario")}
+                  aria-label={t("Abrir calendario")}
                   className={`h-11 rounded-2xl transition-all flex items-center justify-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg hover:bg-black/30 ${
                     isWeekView
                       ? "gap-2 px-4 text-sm font-bold text-zinc-200"
@@ -1925,7 +1932,7 @@ export default function CalendarClient({
                   }`}
                 >
                   <CalendarDays className={`w-4 h-4${isWeekView ? " text-yellow-400" : ""}`} />
-                  {isWeekView && "Calendario"}
+                  {isWeekView && t("Calendario")}
                 </button>
 
                 {/* Icono y no texto: el botón está SIEMPRE, deshabilitado cuando ya
@@ -1935,8 +1942,8 @@ export default function CalendarClient({
                   type="button"
                   onClick={resetToToday}
                   disabled={isTodaySelected}
-                  title="Volver a hoy"
-                  aria-label="Volver a hoy"
+                  title={t("Volver a hoy")}
+                  aria-label={t("Volver a hoy")}
                   className="h-11 w-11 rounded-2xl transition-all flex items-center justify-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-yellow-400 hover:bg-black/30 hover:text-yellow-300 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-yellow-400"
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -1952,7 +1959,7 @@ export default function CalendarClient({
                 <ImageOff className="w-16 h-16 text-red-500/50 mb-4" />
                 <h3 className="text-xl font-bold text-red-200">{error}</h3>
                 <p className="text-red-400/60 mt-2 text-sm">
-                  Inténtalo de nuevo más tarde.
+                  {t("Inténtalo de nuevo más tarde.")}
                 </p>
               </div>
             ) : settled && !hasAnyItems ? (
@@ -1962,11 +1969,11 @@ export default function CalendarClient({
                 </div>
                 <h3 className="text-2xl font-bold text-zinc-300">
                   {!isWeekView && RANGE_MONTHS[groupBy] === 1
-                    ? "Mes tranquilo"
-                    : "Periodo tranquilo"}
+                    ? t("Mes tranquilo")
+                    : t("Periodo tranquilo")}
                 </h3>
                 <p className="text-zinc-500 mt-2 max-w-md px-4">
-                  No hay estrenos registrados ni episodios de tus series para{" "}
+                  {t("No hay estrenos registrados ni episodios de tus series para")}{" "}
                   <span className="text-yellow-400 font-bold capitalize">
                     {rangeLabel}
                   </span>
@@ -1991,8 +1998,8 @@ export default function CalendarClient({
                           tres fichas sería contradecirse. */}
                       <span className="text-yellow-100 font-bold text-xs sm:text-sm tracking-widest uppercase block drop-shadow-sm">
                         {dayFilter
-                          ? `${visibleItems.length} ${visibleItems.length === 1 ? "título" : "títulos"}`
-                          : `${selectedMovies.length} películas · ${sortedTrackedEpisodes.length} episodios`}
+                          ? `${visibleItems.length} ${visibleItems.length === 1 ? t("título") : t("títulos")}`
+                          : t("{n} películas · {n2} episodios", { n: selectedMovies.length, n2: sortedTrackedEpisodes.length })}
                       </span>
                       <span className="text-yellow-300/80 text-[10px] sm:text-xs capitalize block ml-2">
                         ({dayFilter ? selectedDayLabel : rangeLabel})
@@ -2021,7 +2028,7 @@ export default function CalendarClient({
                       <div className="relative overflow-hidden inline-flex max-w-[80%] items-center gap-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg px-4 py-1.5 text-xs sm:text-sm">
                         <MonitorPlay className="relative z-10 h-3.5 w-3.5 shrink-0 text-violet-300" />
                         <span className="relative z-10 truncate font-black uppercase tracking-wide text-violet-100 drop-shadow-sm">
-                          Tus episodios
+                          {t("Tus episodios")}
                         </span>
                         <span className="relative z-10 shrink-0 text-[10px] font-bold text-violet-300/80">
                           {loneEpisodes.length}
@@ -2044,10 +2051,10 @@ export default function CalendarClient({
                     <LayoutList className="w-16 h-16 text-zinc-800 mx-auto mb-4" />
                     <p className="text-zinc-500 font-medium">
                       {query
-                        ? "No se encontraron resultados."
+                        ? t("No se encontraron resultados.")
                         : dayFilter
-                          ? "Ese día no tiene nada."
-                          : "No hay nada de ese tipo en este periodo."}
+                          ? t("Ese día no tiene nada.")
+                          : t("No hay nada de ese tipo en este periodo.")}
                     </p>
                     {dayFilter && !query ? (
                       <button
@@ -2055,7 +2062,7 @@ export default function CalendarClient({
                         onClick={clearSelectedDay}
                         className="mt-4 text-yellow-500 text-sm font-bold hover:underline"
                       >
-                        Ver todo el mes
+                        {t("Ver todo el mes")}
                       </button>
                     ) : query ? (
                       <button
@@ -2063,7 +2070,7 @@ export default function CalendarClient({
                         onClick={() => setQuery("")}
                         className="mt-4 text-yellow-500 text-sm font-bold hover:underline"
                       >
-                        Limpiar búsqueda
+                        {t("Limpiar búsqueda")}
                       </button>
                     ) : (
                       <button
@@ -2071,7 +2078,7 @@ export default function CalendarClient({
                         onClick={() => setTypeFilter("all")}
                         className="mt-4 text-yellow-500 text-sm font-bold hover:underline"
                       >
-                        Ver todo
+                        {t("Ver todo")}
                       </button>
                     )}
                   </div>
@@ -2103,7 +2110,7 @@ export default function CalendarClient({
                       renderCard={renderWeekCard}
                     />
                     <nav
-                      aria-label="Cambiar de semanas"
+                      aria-label={t("Cambiar de semanas")}
                       className="mt-10 flex justify-between gap-3"
                     >
                       <button
@@ -2111,14 +2118,14 @@ export default function CalendarClient({
                         onClick={() => shiftWeeks(-1)}
                         className="flex h-11 items-center gap-2 rounded-2xl bg-white/5 px-4 text-sm font-bold text-zinc-200 transition-colors hover:bg-white/10"
                       >
-                        <ChevronLeft className="h-4 w-4" /> Anteriores
+                        <ChevronLeft className="h-4 w-4" /> {t("Anteriores")}
                       </button>
                       <button
                         type="button"
                         onClick={() => shiftWeeks(1)}
                         className="flex h-11 items-center gap-2 rounded-2xl bg-white/5 px-4 text-sm font-bold text-zinc-200 transition-colors hover:bg-white/10"
                       >
-                        Siguientes <ChevronRight className="h-4 w-4" />
+                        {t("Siguientes")} <ChevronRight className="h-4 w-4" />
                       </button>
                     </nav>
                   </div>
@@ -2139,7 +2146,7 @@ export default function CalendarClient({
                               </span>
                               <span className="relative z-10 shrink-0 text-[10px] font-bold text-yellow-300/80">
                                 {group.count}{" "}
-                                {group.count === 1 ? "título" : "títulos"}
+                                {group.count === 1 ? t("título") : t("títulos")}
                               </span>
                             </div>
                             <div className="h-px flex-1 bg-gradient-to-l from-transparent via-yellow-500/40 to-yellow-500/15" />

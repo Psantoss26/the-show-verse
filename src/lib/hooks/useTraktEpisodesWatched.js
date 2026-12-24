@@ -38,6 +38,8 @@ import {
   invalidateTraktGetCache,
 } from "@/lib/api/traktClient";
 import { cacheRemoveHistoryItem } from "@/lib/userLists/optimisticListCache";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const SHOW_BUSY_KEY = "SHOW";
 
@@ -109,6 +111,7 @@ export function useTraktEpisodesWatched({
   // se pasa, el hook usa una ref interna sembrada desde `traktId`.
   traktResolvedIdRef: externalTraktResolvedIdRef = null,
 } = {}) {
+  const { lang } = useLanguage();
   // Alias internos para reproducir la lógica de DetailsClient sin re-escribirla.
   const id = tmdbId;
   const type = mediaType === "tv" ? "tv" : "movie";
@@ -549,7 +552,7 @@ export function useTraktEpisodesWatched({
       rewatchRunsStorageKey,
       episodesViewStorageKey,
       cacheRewatchViewState,
-      restoreRewatchViewStateFromCache,
+      restoreRewatchViewStateFromCache, lang,
     ],
   );
 
@@ -581,7 +584,7 @@ export function useTraktEpisodesWatched({
             {
               id: legacy,
               startedAt: legacy,
-              label: `Rewatch · ${legacy.slice(0, 10)}`,
+              label: tr("Rewatch · {value}", { value: legacy.slice(0, 10) }),
             },
           ];
           try {
@@ -828,7 +831,7 @@ export function useTraktEpisodesWatched({
             watchedAtMs < rewatchStartMs
           ) {
             throw new Error(
-              "La fecha del episodio no puede ser anterior al inicio del rewatch activo.",
+              tr("La fecha del episodio no puede ser anterior al inicio del rewatch activo."),
             );
           }
 
@@ -850,7 +853,7 @@ export function useTraktEpisodesWatched({
           const hid = rewatchHistoryByEpisode?.[key];
           if (!hid) {
             throw new Error(
-              "No hay historyId para desmarcar este episodio en rewatch.",
+              tr("No hay historyId para desmarcar este episodio en rewatch."),
             );
           }
           await traktRemoveWatchPlay({ historyId: hid });
@@ -937,7 +940,7 @@ export function useTraktEpisodesWatched({
       cacheRewatchViewState,
       applyWatchedBySeasonState,
       persistRuns,
-      episodesViewStorageKey,
+      episodesViewStorageKey, lang,
     ],
   );
 
@@ -988,12 +991,12 @@ export function useTraktEpisodesWatched({
             parseError,
           );
           throw new Error(
-            "El servidor devolvió una respuesta inválida (no JSON).",
+            tr("El servidor devolvió una respuesta inválida (no JSON)."),
           );
         }
 
         if (!res.ok)
-          throw new Error(json?.error || "Error marcando serie en Trakt");
+          throw new Error(json?.error || tr("Error marcando serie en Trakt"));
         if (!watchedAtOrNull) {
           cacheRemoveHistoryItem({
             type: "tv",
@@ -1029,7 +1032,7 @@ export function useTraktEpisodesWatched({
         setEpisodeBusyKey("");
       }
     },
-    [type, connected, episodeBusyKey, id, seasons, title, reloadTraktStatus, applyWatchedBySeasonState],
+    [type, connected, episodeBusyKey, id, seasons, title, reloadTraktStatus, applyWatchedBySeasonState, lang],
   );
 
   const onAddShowPlay = useCallback(
@@ -1113,7 +1116,7 @@ export function useTraktEpisodesWatched({
       const run = {
         id: startedAt,
         startedAt,
-        label: `Rewatch · ${startedAt.slice(0, 10)}`,
+        label: tr("Rewatch · {value}", { value: startedAt.slice(0, 10) }),
       };
       const nextRuns = [
         run,
@@ -1135,7 +1138,7 @@ export function useTraktEpisodesWatched({
       const windowState = resolveRewatchWindow(run.id, nextRuns);
       await loadTraktShowPlays(windowState.startAt, windowState.endBefore || null);
     },
-    [episodesViewStorageKey, persistRuns, loadTraktShowPlays, resolveRewatchWindow],
+    [episodesViewStorageKey, persistRuns, loadTraktShowPlays, resolveRewatchWindow, lang],
   );
 
   const deleteRewatchRun = useCallback(

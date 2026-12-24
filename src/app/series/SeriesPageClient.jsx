@@ -22,7 +22,11 @@ import {
   useScrollRevealProps,
   useTopResetRevealProps,
 } from "@/lib/hooks/useHasScrolled";
-import { deriveSectionLabel } from "@/lib/dashboard/sectionLabel";
+import {
+  deriveSectionLabel,
+  translateSectionLabel,
+  translateSectionTitle,
+} from "@/lib/dashboard/sectionLabel";
 import { shouldUseDashboardBackdropRow } from "@/lib/dashboard/rowLayout";
 import {
   DASHBOARD_PREVIEW_CLOSE_DELAY_MS,
@@ -93,6 +97,8 @@ import {
   rowSwiperScrollProps,
   useTouchRowScroll,
 } from "@/lib/ui/rowSwiperTouch";
+import { contentLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const INITIAL_VISIBLE_ROWS = 6;
 const ROW_REVEAL_BATCH_SIZE = 4;
@@ -182,21 +188,21 @@ const dashboardPreviewBackdropFadeStyle = {
 };
 
 const TV_GENRES = {
-  10759: "Acción y aventura",
-  16: "Animación",
-  35: "Comedia",
-  80: "Crimen",
-  99: "Documental",
+  get 10759() { return tr("Acción y aventura"); },
+  get 16() { return tr("Animación"); },
+  get 35() { return tr("Comedia"); },
+  get 80() { return tr("Crimen"); },
+  get 99() { return tr("Documental"); },
   18: "Drama",
-  10751: "Familia",
-  10762: "Infantil",
-  9648: "Misterio",
-  10763: "Noticias",
+  get 10751() { return tr("Familia"); },
+  get 10762() { return tr("Infantil"); },
+  get 9648() { return tr("Misterio"); },
+  get 10763() { return tr("Noticias"); },
   10764: "Reality",
-  10765: "Ciencia ficción y fantasía",
-  10766: "Telenovela",
+  get 10765() { return tr("Ciencia ficción y fantasía"); },
+  get 10766() { return tr("Telenovela"); },
   10767: "Talk show",
-  10768: "Bélica y política",
+  get 10768() { return tr("Bélica y política"); },
   37: "Western",
 };
 
@@ -556,6 +562,7 @@ function Top10MobileBackdropCardTV({
  * Vista previa inline tipo Amazon (backdrop horizontal) para TV + TRAILER
  * ==================================================================== */
 function InlinePreviewCard({ show, heightClass }) {
+  const { t } = useLanguage();
   const { session, account } = useAuth();
   const router = useRouter();
   // Backdrop elegido en la ficha (pestaña «Backdrop») o, sin él, el más
@@ -679,7 +686,7 @@ function InlinePreviewCard({ show, heightClass }) {
           let genreObjects = [];
           try {
             const details = await getDetails("tv", show.id, {
-              language: "es-ES",
+              language: contentLocale(),
             });
             runtime = details?.episode_run_time?.[0] ?? null;
             status = details?.status || null;
@@ -701,7 +708,7 @@ function InlinePreviewCard({ show, heightClass }) {
             // Temporadas y episodios (mismo formato que FeaturedHero) para
             // mostrar en la vista previa en lugar de la duración del episodio.
             if (details?.number_of_seasons) {
-              seasons = `${details.number_of_seasons} Temp.`;
+              seasons = tr("{number_of_seasons} Temp.", { number_of_seasons: details.number_of_seasons });
               if (details.number_of_episodes) {
                 seasons += ` · ${details.number_of_episodes} Eps.`;
               }
@@ -819,7 +826,7 @@ function InlinePreviewCard({ show, heightClass }) {
     } catch {
       setFavorite((v) => !v);
       setWatchlist(wasInWatchlist);
-      setError("No se pudo actualizar favoritos.");
+      setError(t("No se pudo actualizar favoritos."));
     } finally {
       setUpdating(false);
     }
@@ -844,7 +851,7 @@ function InlinePreviewCard({ show, heightClass }) {
       });
     } catch {
       setWatchlist((v) => !v);
-      setError("No se pudo actualizar pendientes.");
+      setError(t("No se pudo actualizar pendientes."));
     } finally {
       setUpdating(false);
     }
@@ -881,7 +888,7 @@ function InlinePreviewCard({ show, heightClass }) {
     } catch {
       setTrailer(null);
       setShowTrailer(false);
-      setError("No se pudo cargar el trailer.");
+      setError(t("No se pudo cargar el trailer."));
     } finally {
       setTrailerLoading(false);
     }
@@ -1054,7 +1061,7 @@ function InlinePreviewCard({ show, heightClass }) {
               active
               activeColor="yellow"
               groupId="series-preview-actions"
-              title={showTrailer ? "Cerrar trailer" : "Ver trailer"}
+              title={showTrailer ? t("Cerrar trailer") : t("Ver trailer")}
               className={`!bg-white !text-black ${previewBtnClass}`}
             >
               {showTrailer ? (
@@ -1070,7 +1077,7 @@ function InlinePreviewCard({ show, heightClass }) {
               active={favorite}
               activeColor="red"
               groupId="series-preview-actions"
-              title={favorite ? "Quitar de favoritos" : "Añadir a favoritos"}
+              title={favorite ? t("Quitar de favoritos") : t("Añadir a favoritos")}
               className={previewBtnClass}
             >
               <Heart className={`translate-y-[4.1667%] ${favorite ? "fill-current" : ""}`} />
@@ -1083,7 +1090,7 @@ function InlinePreviewCard({ show, heightClass }) {
               activeColor="blue"
               groupId="series-preview-actions"
               title={
-                watchlist ? "Quitar de pendientes" : "Añadir a pendientes"
+                watchlist ? t("Quitar de pendientes") : t("Añadir a pendientes")
               }
               className={previewBtnClass}
             >
@@ -1105,6 +1112,7 @@ function Row({
   posterCacheRef,
   replayRevealAtTop = false,
 }) {
+  const { t } = useLanguage();
   const nativeTouch = useTouchRowScroll();
   const reduceMotion = useReducedMotion();
   // Tarjetas por fila en móvil (ajuste de usuario): NO afecta a filas
@@ -1124,7 +1132,8 @@ function Row({
   const hasItems = safeItems.length > 0;
 
   // ✅ Etiqueta superior representativa (centralizada): todas las filas la tienen.
-  const labelText = deriveSectionLabel(title);
+  const labelText = translateSectionLabel(deriveSectionLabel(title), t);
+  const displayTitle = translateSectionTitle(title, t);
 
   const swiperRef = useRef(null);
   const rowRef = useRef(null);
@@ -1235,7 +1244,7 @@ function Row({
       >
         <div className="mb-4 px-1 sm:px-0">
           <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
-            {title}
+            {displayTitle}
             <span className="text-fuchsia-400">.</span>
           </h3>
         </div>
@@ -1260,7 +1269,7 @@ function Row({
         <div className="mb-4 px-1 sm:px-0">
           <SectionEyebrow size="sm" accent="fuchsia">TOP 10</SectionEyebrow>
           <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
-            {title}<span className="text-fuchsia-400">.</span>
+            {displayTitle}<span className="text-fuchsia-400">.</span>
           </h3>
         </div>
         <RowEdgeFade enabled={true}>
@@ -1371,7 +1380,7 @@ function Row({
           <SectionEyebrow size="sm" accent="fuchsia">{labelText}</SectionEyebrow>
         )}
         <h3 className="text-xl sm:text-2xl md:text-3xl font-black tracking-tighter bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-transparent">
-          {title}
+          {displayTitle}
           <span className="text-fuchsia-400">.</span>
         </h3>
       </motion.div>

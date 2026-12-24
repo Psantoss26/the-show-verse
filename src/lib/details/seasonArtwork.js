@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // Portada elegida por el usuario para una TEMPORADA («Editar portada»).
 //
 // Mismo mecanismo que las colecciones (lib/lists/collectionCustomization) y
@@ -26,7 +28,7 @@ export function readSeasonCustomPoster(preferences, seasonId) {
 // retira el voto.
 export function buildSeasonCoverChanges(currentOwnPoster, nextOwnPoster) {
   const value = nextOwnPoster || null;
-  if (value && !TMDB_PATH.test(value)) throw new Error('Selecciona una imagen válida de TMDb.');
+  if (value && !TMDB_PATH.test(value)) throw new Error(tr("Selecciona una imagen válida de TMDb."));
   if (value === (currentOwnPoster || null)) return [];
   return [{ kind: 'poster', filePath: value }];
 }

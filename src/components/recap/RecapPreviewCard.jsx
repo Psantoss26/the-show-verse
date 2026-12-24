@@ -17,6 +17,7 @@ import { Play } from "lucide-react";
 import { fetchRecap, getCachedRecap } from "@/lib/recap/recapCache";
 import { backgroundArt, formatNumber, tmdbImg } from "@/lib/recap/recapModel";
 import { ANTON, recapStyles as styles } from "./recapUi";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Debe coincidir con la duración de .previewFill en recap.module.css.
 const FRAME_MS = 3800;
@@ -38,6 +39,7 @@ function useInView(ref) {
 }
 
 function MinutesFrame({ recap }) {
+  const { t } = useLanguage();
   // Solo pósters sin idioma (fondo decorativo).
   const posters = (recap.posterWall || []).filter((poster) => poster.textlessPosterPath).slice(0, 12);
   // Dos columnas que suben y bajan (como el muro de la portada), con pósters
@@ -69,9 +71,9 @@ function MinutesFrame({ recap }) {
         </div>
       ) : null}
       <div className="absolute inset-y-0 left-0 flex w-[66%] flex-col justify-end p-3.5">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em]">Tu {recap.year}</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em]">{t("Tu {year}", { year: recap.year })}</p>
         <p className={`${DISPLAY} mt-0.5 text-[34px]`} style={ANTON}>{formatNumber(recap.totals.minutes)}</p>
-        <p className="text-xs font-bold">minutos viendo películas y series</p>
+        <p className="text-xs font-bold">{t("minutos viendo películas y series")}</p>
       </div>
     </div>
   );
@@ -112,32 +114,35 @@ function TitleFrame({ card, kicker, detail }) {
 }
 
 function ShowFrame({ recap }) {
+  const { t } = useLanguage();
   const show = recap.shows.top[0];
   return (
     <TitleFrame
       card={show}
-      kicker="Tu serie del año"
-      detail={`${formatNumber(show.episodes)} episodios · ${formatNumber(Math.round(show.minutes / 60))} h`}
+      kicker={t("Tu serie del año")}
+      detail={t("{n} episodios · {n2} h", { n: formatNumber(show.episodes), n2: formatNumber(Math.round(show.minutes / 60)) })}
     />
   );
 }
 
 function MovieFrame({ recap }) {
+  const { t } = useLanguage();
   const movie = recap.movies.top[0];
   const detail = [
     movie.rating ? `★ ${movie.rating}` : null,
     movie.year,
-    movie.plays > 1 ? `${movie.plays} veces` : null,
+    movie.plays > 1 ? t("{n} veces", { n: movie.plays }) : null,
   ].filter(Boolean).join(" · ");
-  return <TitleFrame card={movie} kicker="Tu película del año" detail={detail} />;
+  return <TitleFrame card={movie} kicker={t("Tu película del año")} detail={detail} />;
 }
 
 // Tu top 5 de series: los pósters en fila con su número, estilo ranking.
 function TopShowsFrame({ recap }) {
+  const { t } = useLanguage();
   const shows = recap.shows.top.slice(0, 5);
   return (
     <div className="absolute inset-0 bg-[#0c1846] px-3.5 pb-3.5 pt-7 text-white">
-      <Kicker className="text-[#ff4fa3]">Tus series más vistas</Kicker>
+      <Kicker className="text-[#ff4fa3]">{t("Tus series más vistas")}</Kicker>
       <ol className="mt-2 grid grid-cols-5 gap-1.5 pr-10">
         {shows.map((show, index) => (
           <li key={show.key} className="relative">
@@ -163,6 +168,7 @@ function TopShowsFrame({ recap }) {
 
 // Tu género: el nombre en grande y sus pósters en abanico.
 function GenreFrame({ recap }) {
+  const { t } = useLanguage();
   const genre = recap.genres.top[0];
   const covers = (genre.covers || []).filter((cover) => cover.posterPath).slice(0, 4);
   return (
@@ -184,9 +190,9 @@ function GenreFrame({ recap }) {
         })}
       </div>
       <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col justify-end p-3.5">
-        <Kicker>Tu género del año</Kicker>
+        <Kicker>{t("Tu género del año")}</Kicker>
         <p className="mt-0.5 line-clamp-2 break-words text-[30px] uppercase leading-[1.05]" style={ANTON}>{genre.name}</p>
-        <p className="text-xs font-bold">El {formatNumber(genre.share)} % de tu tiempo</p>
+        <p className="text-xs font-bold">{t("El {n} % de tu tiempo", { n: formatNumber(genre.share) })}</p>
       </div>
     </div>
   );
@@ -194,6 +200,7 @@ function GenreFrame({ recap }) {
 
 // Tu cara más vista: retrato completo a la derecha.
 function PeopleFrame({ recap }) {
+  const { t } = useLanguage();
   const star = recap.people.actors[0];
   const src = tmdbImg(star.profilePath, "w185");
   return (
@@ -208,15 +215,16 @@ function PeopleFrame({ recap }) {
         </div>
       ) : null}
       <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col justify-end p-3.5">
-        <Kicker className="text-[#c6f432]">Tu cara más vista</Kicker>
+        <Kicker className="text-[#c6f432]">{t("Tu cara más vista")}</Kicker>
         <p className="mt-0.5 line-clamp-2 text-[24px] uppercase leading-[1.05]" style={ANTON}>{star.name}</p>
-        <p className="text-xs font-bold text-white/75">{star.titles} títulos juntos</p>
+        <p className="text-xs font-bold text-white/75">{t("{titles} títulos juntos", { titles: star.titles })}</p>
       </div>
     </div>
   );
 }
 
 function PersonaFrame({ recap }) {
+  const { t } = useLanguage();
   const persona = recap.persona;
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#ff4fa3] text-[#1a0010]">
@@ -224,7 +232,7 @@ function PersonaFrame({ recap }) {
         <div className="h-full w-full rounded-full opacity-80 blur-[28px]" style={{ background: "conic-gradient(from 0deg, #ffe14d, #5b2bff, #ff6b1a, #ffe14d)" }} />
       </div>
       <div className="absolute inset-0 flex flex-col items-center justify-center px-4 pt-3 text-center">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em]">En {recap.year} fuiste</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em]">{t("En {year} fuiste", { year: recap.year })}</p>
         <p className={`${DISPLAY} mt-0.5 text-[28px]`} style={ANTON}>{persona.name}</p>
         <p className="mt-0.5 line-clamp-1 text-xs font-bold">{persona.tagline}</p>
       </div>
@@ -247,6 +255,7 @@ function buildFrames(recap) {
 }
 
 export default function RecapPreviewCard({ renderHeader }) {
+  const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref);
   const reduce = useReducedMotion();
@@ -288,7 +297,7 @@ export default function RecapPreviewCard({ renderHeader }) {
       {renderHeader?.(year)}
       <Link
         href={recap?.year ? `/recap/${recap.year}` : "/recap"}
-        aria-label={`Ver tu ${year} en The Show Verse`}
+        aria-label={t("Ver tu {year} en The Show Verse", { year })}
         onPointerEnter={() => setHovered(true)}
         onPointerLeave={() => setHovered(false)}
         className="group relative block h-40 w-full overflow-hidden rounded-2xl bg-white/[0.03] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300/80"

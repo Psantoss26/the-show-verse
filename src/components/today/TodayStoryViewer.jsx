@@ -49,6 +49,8 @@ import {
 import { feedMarks } from "./TodayMarks";
 import { AvatarStack, Poster, TitleLink, UserAvatar } from "./TodayParts";
 import { displayName, episodeLabel, milestoneLabel, profileHref, ratingTen, tmdbImage } from "./todayUi";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Pieza del visor que entra al pasar de historia. El sentido se fija AL
 // MONTAR: la pieza que ya estaba (el cartel cuando solo cambia el fotograma)
@@ -119,8 +121,8 @@ const SNAP_BACK_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const REST_TRANSFORM = "translate3d(0px, 0px, 0)";
 
 const FOR_YOU_REASON = {
-  new_episode: "Nuevo episodio",
-  watchlist_release: "Se estrena algo de tu lista",
+  get new_episode() { return tr("Nuevo episodio"); },
+  get watchlist_release() { return tr("Se estrena algo de tu lista"); },
 };
 
 // Pie de cada fotograma: el MISMO recuadro que las filas de actividad de
@@ -135,6 +137,7 @@ const FRAME_TITLE = "min-w-0 truncate text-sm font-bold leading-5 text-white sm:
 const FRAME_QUIET = "text-xs font-semibold text-zinc-400";
 
 function FrameBody({ frame, media, onProfileClick }) {
+  const { t } = useLanguage();
   const [revealed, setRevealed] = useState(false);
 
   if (frame.type === "for-you") {
@@ -150,7 +153,7 @@ function FrameBody({ frame, media, onProfileClick }) {
           <Sparkles className="h-4 w-4" aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className={FRAME_TITLE}>Para ti</p>
+          <p className={FRAME_TITLE}>{t("Para ti")}</p>
           <p className={`mt-1.5 truncate leading-6 ${FRAME_QUIET}`}>{detail.join(" · ")}</p>
         </div>
       </div>
@@ -189,9 +192,9 @@ function FrameBody({ frame, media, onProfileClick }) {
     action.target === "episode"
       ? action.episodeCount > 1
         ? `${action.episodeCount} ep.`
-        : `T${action.season}·E${action.episode}`
+        : tr("T{season}·E{episode}", { season: action.season, episode: action.episode })
       : action.target === "season"
-        ? `T${action.season}`
+        ? tr("T{season}", { season: action.season })
         : null;
   // Todo el recuadro lleva al perfil (el enlace se estira con `after`), salvo
   // el botón de spoilers, que queda por encima.
@@ -221,14 +224,14 @@ function FrameBody({ frame, media, onProfileClick }) {
         </div>
         {href ? (
           <>
-            <span className="sr-only">Ver el perfil de {displayName(action.user)}</span>
+            <span className="sr-only">{t("Ver el perfil de")} {displayName(action.user)}</span>
             <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
           </>
         ) : null}
       </Row>
       {isComment ? (
         <figure className="mt-2 border-l-2 border-orange-400/60 pl-3.5">
-          <figcaption className="sr-only">Reseña</figcaption>
+          <figcaption className="sr-only">{t("Reseña")}</figcaption>
           {action.comment.spoiler && !revealed ? (
             <button
               type="button"
@@ -236,7 +239,7 @@ function FrameBody({ frame, media, onProfileClick }) {
               onClick={() => setRevealed(true)}
               className="relative z-10 inline-flex items-center gap-1 rounded text-xs font-bold text-zinc-200 transition-colors hover:text-white"
             >
-              <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Contiene spoilers · Mostrar
+              <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {t("Contiene spoilers · Mostrar")}
             </button>
           ) : (
             <blockquote className="line-clamp-2 text-sm leading-5 text-zinc-200" title={action.comment.body}>
@@ -262,6 +265,7 @@ export default function TodayStoryViewer({
   onClose,
   onLeave,
 }) {
+  const { t } = useLanguage();
   const open = startIndex != null && groups.length > 0;
   const active = open && !suspended;
   const halted = suspended || leaving;
@@ -589,7 +593,7 @@ export default function TodayStoryViewer({
       inert={suspended}
       role="dialog"
       aria-modal="true"
-      aria-label={`Historias: ${media?.title || ""}`}
+      aria-label={t("Historias: {value}", { value: media?.title || "" })}
     >
       {/* Fondo: negro y la imagen desenfocada; se funde al entrar y salir. */}
       <div ref={backdropRef} className="absolute inset-0 overflow-hidden bg-black">
@@ -620,7 +624,7 @@ export default function TodayStoryViewer({
         data-story-part="side"
         onClick={() => goFrame(-1)}
         className="absolute -left-16 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20 md:block"
-        aria-label="Historia anterior"
+        aria-label={t("Historia anterior")}
       >
         <ChevronLeft className="h-6 w-6" />
       </button>
@@ -629,7 +633,7 @@ export default function TodayStoryViewer({
         data-story-part="side"
         onClick={() => goFrame(1)}
         className="absolute -right-16 top-1/2 z-10 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-white hover:bg-white/20 md:block"
-        aria-label="Historia siguiente"
+        aria-label={t("Historia siguiente")}
       >
         <ChevronRight className="h-6 w-6" />
       </button>
@@ -680,7 +684,7 @@ export default function TodayStoryViewer({
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold text-white">{media?.title}</span>
               <span className="block text-xs text-zinc-400">
-                {groupIndex + 1} de {groups.length}
+                {groupIndex + 1}{" "}{t("de {n}", { n: groups.length })}
               </span>
             </span>
           </TitleLink>
@@ -689,7 +693,7 @@ export default function TodayStoryViewer({
             data-story-control
             onClick={() => setPaused((value) => !value)}
             className="rounded-full p-2 text-white hover:bg-white/10"
-            aria-label={leaving ? "Abriendo la página" : paused ? "Reanudar" : "Pausar"}
+            aria-label={leaving ? t("Abriendo la página") : paused ? t("Reanudar") : t("Pausar")}
           >
             {leaving ? <Loader2 className="h-5 w-5 animate-spin" /> : paused ? <Play className="h-5 w-5 fill-current" /> : <Pause className="h-5 w-5 fill-current" />}
           </button>
@@ -701,8 +705,8 @@ export default function TodayStoryViewer({
             data-story-control
             onClick={onClose}
             className="rounded-full p-2 text-white hover:bg-white/10"
-            aria-label="Ver toda la actividad"
-            title="Ver toda la actividad"
+            aria-label={t("Ver toda la actividad")}
+            title={t("Ver toda la actividad")}
           >
             <LayoutGrid className="h-5 w-5" />
           </Link>
@@ -712,7 +716,7 @@ export default function TodayStoryViewer({
             data-story-control
             {...closeTapHandlers(onClose)}
             className="-mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/10"
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
           >
             <X className="h-5 w-5" />
           </button>

@@ -35,6 +35,8 @@ export function createTitleRegistry(getDocument = () => (typeof document === "un
     if (!node) {
       node = doc.createElement("title");
       node.setAttribute(OWN_TITLE_ATTR, "");
+      // Sin él, React toma este nodo por el suyo al hidratar y le cambia el texto.
+      node.setAttribute("itemprop", "name");
     }
     if (node.textContent !== top.title) node.textContent = top.title;
     const first = head.querySelector("title");

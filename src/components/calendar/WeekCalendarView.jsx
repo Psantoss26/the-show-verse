@@ -7,6 +7,7 @@ import GroupSurface from "@/components/ui/GroupSurface";
 import { formatWeekRange, groupWeeksByMonth, splitDayEntries } from "@/lib/calendar/weekView";
 import useStickyGroup from "@/lib/hooks/useStickyGroup";
 import { GROUP_STICKY_TOP_CLASS } from "@/lib/ui/groupStickyTop";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Vista semanal de Calendario e Historial: una fila por semana, siete columnas y
 // las portadas de cada día apiladas en la suya. Solo se ven portadas: el título,
@@ -15,7 +16,7 @@ import { GROUP_STICKY_TOP_CLASS } from "@/lib/ui/groupStickyTop";
 // Manda el ancho del CONTENEDOR y no el de la pantalla: el panel de la ficha se
 // lleva parte del sitio.
 
-const WEEKDAYS = "Lun Mar Mié Jue Vie Sáb Dom".split(" ");
+const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 // Clases enteras: Tailwind no ve las que se montan por trozos.
 const ACCENTS = {
@@ -51,6 +52,7 @@ const scrollToElement = (element) => {
 // La cabecera de agrupación de Favoritos y Pendientes, siempre en su tamaño
 // compacto (el que allí toma al fijarse).
 function MonthHeader({ month, colors, isStart, isEnd, onStep }) {
+  const { t } = useLanguage();
   const { ref, isSticky } = useStickyGroup(false, false);
   const arrowClass = `inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-200 transition-[color,background-color,opacity] duration-200 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-35 ${colors.arrow}`;
 
@@ -91,7 +93,7 @@ function MonthHeader({ month, colors, isStart, isEnd, onStep }) {
                   />
                   <span>
                     <span className="tabular-nums text-white">{month.count}</span>{" "}
-                    {month.count === 1 ? "título" : "títulos"}
+                    {month.count === 1 ? t("título") : t("títulos")}
                   </span>
                 </div>
               </div>
@@ -105,7 +107,7 @@ function MonthHeader({ month, colors, isStart, isEnd, onStep }) {
             onClick={() => onStep(-1)}
             // Sin acoplar, la primera cabecera tiene encima solo el principio.
             disabled={isStart && !isSticky}
-            aria-label="Ir a la semana de arriba"
+            aria-label={t("Ir a la semana de arriba")}
             className={arrowClass}
           >
             <ChevronUp className="h-5 w-5" />
@@ -114,7 +116,7 @@ function MonthHeader({ month, colors, isStart, isEnd, onStep }) {
             type="button"
             onClick={() => onStep(1)}
             disabled={isEnd && month.weeks.length === 1}
-            aria-label="Ir a la semana de abajo"
+            aria-label={t("Ir a la semana de abajo")}
             className={arrowClass}
           >
             <ChevronDown className="h-5 w-5" />
@@ -137,6 +139,7 @@ function DayColumn({
   baseIndex,
   renderCard,
 }) {
+  const { t } = useLanguage();
   const { shown, hidden } = splitDayEntries(day.entries, expanded);
   const collapsible = expanded && splitDayEntries(day.entries, false).hidden > 0;
   const tone = isToday
@@ -161,7 +164,7 @@ function DayColumn({
         >
           {day.date.getDate()}
         </span>
-        {isToday && <span className="sr-only">Hoy</span>}
+        {isToday && <span className="sr-only">{t("Hoy")}</span>}
       </div>
 
       <div className="grid grid-cols-1 gap-1 @2xl:gap-3">
@@ -169,8 +172,8 @@ function DayColumn({
           const { lead, items, label } = entry;
           const text = [
             lead.title,
-            label || (lead.kind === "episode" ? lead.subtitle : "Película"),
-            items.length > 1 && `${items.length} episodios`,
+            label || (lead.kind === "episode" ? lead.subtitle : t("Película")),
+            items.length > 1 && t("{n} episodios", { n: items.length }),
             lead.timeLabel,
           ]
             .filter(Boolean)
@@ -203,7 +206,7 @@ function DayColumn({
           onClick={() => onToggle(day.key)}
           aria-expanded={expanded}
           aria-label={
-            hidden > 0 ? `Ver ${hidden} títulos más` : "Ver menos títulos"
+            hidden > 0 ? t("Ver {hidden} títulos más", { hidden }) : t("Ver menos títulos")
           }
           className={`mt-2 h-9 w-full rounded-xl bg-white/5 text-xs font-bold text-zinc-300 transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 ${colors.more}`}
         >
@@ -228,6 +231,7 @@ export default function WeekCalendarView({
   onEdge = null,
   renderCard,
 }) {
+  const { t } = useLanguage();
   const colors = ACCENTS[accent] || ACCENTS.yellow;
   const rootRef = useRef(null);
   const handledTargetRef = useRef(null);
@@ -285,7 +289,7 @@ export default function WeekCalendarView({
     scrollToElement(day);
   }, [scrollTarget, weekKeys]);
 
-  const months = useMemo(() => groupWeeksByMonth(weeks), [weeks]);
+  const months = useMemo(() => groupWeeksByMonth(weeks), [weeks, t]);
 
   // Las flechas van de semana en semana aunque la cabecera sea del mes: parten
   // de la última semana del mes que ya ha llegado bajo ella.
@@ -327,14 +331,14 @@ export default function WeekCalendarView({
               )}
               <section
                 data-week={week.key}
-                aria-label={`Semana del ${formatWeekRange(week.start)}`}
+                aria-label={t("Semana del {value}", { value: formatWeekRange(week.start) })}
                 className={`grid grid-cols-7 gap-1 @2xl:gap-3 ${SCROLL_MARGIN}`}
               >
                 {week.days.map((day, index) => (
                   <DayColumn
                     key={day.key}
                     day={day}
-                    weekday={WEEKDAYS[index]}
+                    weekday={t(WEEKDAYS[index])}
                     colors={colors}
                     isToday={day.key === todayKey}
                     isSelected={day.key === selectedDay}

@@ -207,7 +207,7 @@ export default function DetailsArtworkSection({
                 ${langEN ? "bg-white/10 text-white shadow-md" : "text-zinc-400 hover:text-white hover:bg-white/10"}`}
                   style={NO_TAP_HIGHLIGHT}
                 >
-                  EN
+                  {t("EN")}
                 </button>
               </div>
             )}

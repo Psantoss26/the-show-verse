@@ -93,6 +93,8 @@ import {
   getCachedTrailerAspect,
   getTrailerContentAspect,
 } from "@/lib/dashboard/trailerAspect";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { seasonsEpisodesLabel } from "@/lib/dashboard/seasonsEpisodesLabel";
 
 // Fundido a negro del pie del hero en móvil (ver el div que lo usa): curva
 // smootherstep en 12 tramos, sin esquinas que se lean como banda.
@@ -583,6 +585,7 @@ function FeaturedSlide({
   staticEntrance = false,
   onOpenDetails,
 }) {
+  const { t: tr } = useLanguage();
   const { session, account, preferences } = useAuth();
   // Ajustes > Reproducción automática del soundtrack (desactivada por
   // defecto): sin ella, el soundtrack solo suena en el título donde se pulsa.
@@ -1268,11 +1271,7 @@ function FeaturedSlide({
           if (r?.ok) {
             const d = await r.json();
             status = d?.status || null;
-            if (d?.number_of_seasons) {
-              runtime = `${d.number_of_seasons} Temp.`;
-              if (d.number_of_episodes)
-                runtime += ` · ${d.number_of_episodes} Eps.`;
-            }
+            runtime = seasonsEpisodesLabel(d?.number_of_seasons, d?.number_of_episodes, tr) ?? runtime;
           }
         }
 
@@ -1322,7 +1321,7 @@ function FeaturedSlide({
     return () => {
       abort = true;
     };
-  }, [isActive, secondaryReady, movie, mediaType]);
+  }, [isActive, secondaryReady, movie, mediaType, tr]);
 
   // Estado de Trakt (visto/plays/puntuación) para la fila de acciones compartida.
   // Versión ligera del que usa la preview del dashboard: sin el badge de progreso
@@ -1420,7 +1419,7 @@ function FeaturedSlide({
       return true;
     } catch {
       setRating(previousRating);
-      setError("No se pudo guardar la puntuación.");
+      setError(tr("No se pudo guardar la puntuación."));
       return false;
     } finally {
       setRatingLoading(false);
@@ -1439,7 +1438,7 @@ function FeaturedSlide({
       setError("");
       const t = await getBestTrailerCached(movie.id, mediaType);
       if (!t?.key) {
-        setError("No hay trailer disponible.");
+        setError(tr("No hay trailer disponible."));
         return;
       }
       if (isMobile) {
@@ -1460,7 +1459,7 @@ function FeaturedSlide({
       setShowTrailer(true);
       onTrailerVisibilityChange?.(true);
     } catch {
-      setError("No se pudo cargar el trailer.");
+      setError(tr("No se pudo cargar el trailer."));
     } finally {
       setTrailerLoading(false);
     }
@@ -1505,7 +1504,7 @@ function FeaturedSlide({
     } catch {
       setFavorite((v) => !v);
       setWatchlist(wasInWatchlist);
-      setError("No se pudo actualizar favoritos.");
+      setError(tr("No se pudo actualizar favoritos."));
     } finally {
       setUpdating("");
     }
@@ -1529,7 +1528,7 @@ function FeaturedSlide({
       });
     } catch {
       setWatchlist((v) => !v);
-      setError("No se pudo actualizar pendientes.");
+      setError(tr("No se pudo actualizar pendientes."));
     } finally {
       setUpdating("");
     }
@@ -1542,15 +1541,15 @@ function FeaturedSlide({
       movie.genre_ids ||
       (Array.isArray(movie.genres) ? movie.genres.map((g) => g.id) : []);
     return (Array.isArray(ids) ? ids : [])
-      .map((id) => (GENRES[id] ? { id, name: GENRES[id] } : null))
+      .map((id) => (GENRES[id] ? { id, name: tr(GENRES[id]) } : null))
       .filter(Boolean);
-  }, [movie]);
+  }, [movie, tr]);
 
   // Etiqueta contextual de la casilla (antes fija "MEJOR VALORADO"). Misma lógica
   // compartida que las tarjetas spotlight de los 3 dashboards (Estreno / Mejor
   // valorado / Destacado), ver getSpotlightBadge. Varía por título y solo usa
   // datos disponibles al instante, así que no parpadea ni reserva hueco de más.
-  const featuredBadge = useMemo(() => getSpotlightBadge(movie), [movie]);
+  const featuredBadge = useMemo(() => getSpotlightBadge(movie), [movie, tr]);
 
   const posterSrc = posterPath
     ? buildImg(posterPath, HERO_POSTER_SIZE)
@@ -1952,7 +1951,7 @@ function FeaturedSlide({
                   onTrailer={handleToggleTrailer}
                   trailerAvailable
                   trailerLoading={trailerLoading}
-                  trailerLabel={isMobile ? null : "Ver trailer"}
+                  trailerLabel={isMobile ? null : tr("Ver trailer")}
                   trailerPlaying={showTrailer}
                   soundtrackSlot={
                     /* En escritorio abre el reproductor; en táctil controla el sonido. */
@@ -1969,10 +1968,10 @@ function FeaturedSlide({
                       groupId="details-actions"
                       title={
                         hasSoundtrackPlayer
-                          ? soundtrackVisible ? "Ocultar soundtrack" : "Mostrar soundtrack"
+                          ? soundtrackVisible ? tr("Ocultar soundtrack") : tr("Mostrar soundtrack")
                           : !soundtrackTrack
-                            ? "Sonido no disponible"
-                            : soundtrackButtonActive ? "Silenciar sonido" : "Reproducir sonido"
+                            ? tr("Sonido no disponible")
+                            : soundtrackButtonActive ? tr("Silenciar sonido") : tr("Reproducir sonido")
                       }
                       className={`${
                         soundtrackButtonActive ? "!bg-white !text-black" : ""
@@ -2112,7 +2111,7 @@ function FeaturedSlide({
                   {featuredBadge && (
                     <>
                       <span className="shrink-0 rounded bg-white px-1.5 py-0.5 text-[0.8rem] font-black uppercase tracking-wide text-black">
-                        {featuredBadge}
+                        {tr(featuredBadge)}
                       </span>
                       <span className="w-1 h-1 rounded-full bg-white/30 shrink-0" />
                     </>
@@ -2225,6 +2224,7 @@ export default function FeaturedHero({
   items = [],
   deferInitialBackdrop = false,
 }) {
+  const { t } = useLanguage();
   // El layout lo decide el propio hero (no el `isMobile` por ancho de los
   // dashboards): una tablet en vertical usa también el layout móvil.
   const isMobile = useHeroMobileLayout();
@@ -2808,12 +2808,12 @@ export default function FeaturedHero({
   };
 
   const indicators = list.length > 1 && (
-    <div className="flex items-center justify-center gap-2" aria-label="Diapositivas destacadas">
+    <div className="flex items-center justify-center gap-2" aria-label={t("Diapositivas destacadas")}>
       {list.map((movie, index) => (
         <button
           key={movie.id}
           type="button"
-          aria-label={`Ver destacado ${index + 1}`}
+          aria-label={t("Ver destacado {n}", { n: index + 1 })}
           aria-current={index === activeIndex ? "true" : undefined}
           onClick={(event) => {
             event.stopPropagation();
@@ -2832,9 +2832,9 @@ export default function FeaturedHero({
   const scrollCue = (
     <button
       type="button"
-      aria-label="Ver más contenido"
+      aria-label={t("Ver más contenido")}
       aria-hidden={!scrollCueVisible}
-      title="Ver más contenido"
+      title={t("Ver más contenido")}
       tabIndex={scrollCueVisible ? 0 : -1}
       onClick={scrollToDashboardContent}
       className={`group flex h-10 w-10 items-center justify-center text-white/65 transition-[color,opacity,visibility] duration-300 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${
@@ -2861,7 +2861,7 @@ export default function FeaturedHero({
         className="featured-hero-shell relative isolate w-full touch-pan-y overflow-hidden bg-black hero-wide:bg-transparent h-[100svh] hero-wide:h-[var(--hero-wide-height)]"
         // Alto de la portada móvil (MobileHeroCover): el póster 2:3 a todo el ancho.
         style={isMobile ? { "--mobile-cover-h": "150vw" } : undefined}
-        aria-label="Contenido destacado"
+        aria-label={t("Contenido destacado")}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerEnd}
@@ -2894,7 +2894,7 @@ export default function FeaturedHero({
           <>
             <button
               type="button"
-              aria-label="Anterior"
+              aria-label={t("Anterior")}
               onClick={(event) => {
                 event.stopPropagation();
                 goToPrevious();
@@ -2905,7 +2905,7 @@ export default function FeaturedHero({
             </button>
             <button
               type="button"
-              aria-label="Siguiente"
+              aria-label={t("Siguiente")}
               onClick={(event) => {
                 event.stopPropagation();
                 goToNext();

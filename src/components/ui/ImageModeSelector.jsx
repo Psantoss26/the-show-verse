@@ -8,6 +8,8 @@
 
 import { Film, MonitorPlay } from "lucide-react";
 import { SheetOption, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const ACCENTS = {
   emerald: {
@@ -19,16 +21,17 @@ const ACCENTS = {
 };
 
 const OPTIONS = [
-  { value: "poster", label: "Póster", Icon: Film },
+  { value: "poster", get label() { return tr("Póster"); }, Icon: Film },
   { value: "backdrop", label: "Backdrop", Icon: MonitorPlay },
 ];
 
 export function ImageModeSegmented({ value, onChange, accent = "emerald", className = "" }) {
+  const { t } = useLanguage();
   const colors = ACCENTS[accent] || ACCENTS.emerald;
   return (
     <div
       role="group"
-      aria-label="Imagen de las tarjetas"
+      aria-label={t("Imagen de las tarjetas")}
       className={`flex h-11 shrink-0 items-center gap-1 rounded-2xl p-1 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${className}`}
     >
       {OPTIONS.map(({ value: option, label, Icon }) => (
@@ -52,13 +55,14 @@ export function ImageModeSegmented({ value, onChange, accent = "emerald", classN
 
 // Hoja de filtros móvil (MobileOptionsSheet): las dos opciones a la vista.
 export function ImageModeSheetGroup({ value, onChange }) {
+  const { t } = useLanguage();
   return (
-    <SheetOptionGroup label="Imagen" icon={Film}>
+    <SheetOptionGroup label={t("Imagen")} icon={Film}>
       <SheetOption icon={Film} active={value !== "backdrop"} onClick={() => onChange("poster")}>
-        Portada
+        {t("Portada")}
       </SheetOption>
       <SheetOption icon={MonitorPlay} active={value === "backdrop"} onClick={() => onChange("backdrop")}>
-        Fondo
+        {t("Fondo")}
       </SheetOption>
     </SheetOptionGroup>
   );

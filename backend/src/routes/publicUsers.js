@@ -9,8 +9,11 @@ import {
   getUserActivity,
 } from '../lib/userProfile.js';
 import { viewerArtLanguage } from '../lib/viewerLanguage.js';
+import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
 export default async function publicUsersRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
+
   // GET /users/public/resolve-usernames?usernames=a,b — resuelve en bloque los
   // handles que pertenecen a miembros reales. Se usa en comentarios importados
   // para no convertir autores externos (por ejemplo, de Trakt) en enlaces rotos.

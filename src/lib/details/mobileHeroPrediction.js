@@ -43,6 +43,7 @@ import { episodeStillSrc } from "./episodeHeroStills.js";
 import { readSeasonCustomPoster } from "./seasonArtwork.js";
 import { readCoverContrastScrim } from "./coverContrast.js";
 import { pickMobileHeroPosterPath } from "./tmdbImages.js";
+import { contentLocaleQuery } from "../language/activeLanguage.js";
 import { languageCacheKey } from "../language/contentLanguage.js";
 import { readClientLanguage } from "../language/languageCookiesClient.js";
 
@@ -167,7 +168,7 @@ async function predictTitle(entry, target) {
 // w780 encima.
 async function predictSeason(entry, { id, season }) {
   const [data, ladder] = await Promise.all([
-    fetchJson(`/api/tmdb/tv/${id}/season/${season}`),
+    fetchJson(`/api/tmdb/tv/${id}/season/${season}${contentLocaleQuery()}`),
     requestSeasonArtwork(id, season),
   ]);
   if (!data?.id) return null;

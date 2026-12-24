@@ -1,3 +1,5 @@
+import { activeLocale } from "../language/activeLanguage.js";
+
 // Datos agregados de una colección de TMDb a partir de sus películas.
 //
 // `/collection/{id}` no trae ni recaudación ni créditos de sus partes: el
@@ -14,7 +16,7 @@ export function sumCollectionRevenue(parts) {
 }
 
 const moneyFormat = (digits) =>
-  new Intl.NumberFormat('es-ES', { maximumFractionDigits: digits, useGrouping: 'always' });
+  new Intl.NumberFormat(activeLocale(), { maximumFractionDigits: digits, useGrouping: 'always' });
 
 // Mismo estilo que el resto de la app ("775 M$"), con "mil M$" para las sagas
 // que pasan de mil millones: "billón" en español sería un millón de millones.

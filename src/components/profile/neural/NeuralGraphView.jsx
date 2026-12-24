@@ -1,5 +1,6 @@
 "use client";
 
+import { trRows } from "@/lib/language/activeLanguage";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -61,19 +62,20 @@ import {
   searchNodes,
   titleFacts,
 } from "@/lib/profile/neuralGraph";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Opciones del menú, con la misma forma que las del resto de secciones del
 // perfil (ProfileSection: [valor, etiqueta]).
-const TYPE_OPTIONS = [["all", "Todo"], ["movie", "Películas"], ["tv", "Series"]];
-const RECORD_OPTIONS = [
+const TYPE_OPTIONS = trRows([["all", "Todo"], ["movie", "Películas"], ["tv", "Series"]]);
+const RECORD_OPTIONS = trRows([
   ["all", "Todos los registros"],
   ["watched", "Vistos"],
   ["rated", "Puntuados"],
   ["favorite", "Favoritos"],
   ["pending", "Pendientes"],
-];
+]);
 // Agrupar admite varias a la vez (se mezclan en la misma red).
-const GROUP_OPTIONS = [
+const GROUP_OPTIONS = trRows([
   ["genre", "Género"],
   ["saga", "Saga"],
   ["decade", "Década"],
@@ -81,9 +83,9 @@ const GROUP_OPTIONS = [
   ["lists", "Listas y colecciones"],
   ["money", "Presupuesto y recaudación"],
   ["ratings", "Puntuaciones"],
-];
+]);
 const optionLabel = (options, value) => options.find(([v]) => v === value)?.[1] || options[0][1];
-const GROUP_LABEL = Object.fromEntries(GROUP_OPTIONS);
+const groupLabel = (group) => optionLabel(GROUP_OPTIONS, group);
 
 // Mismo acabado que las piezas del menú de las secciones del perfil.
 const MENU_SURFACE = "overflow-clip rounded-2xl bg-black/30 bg-gradient-to-br from-white/10 to-white/5 shadow-lg";
@@ -146,6 +148,7 @@ function detailsHref(title) {
 // perfil: visto (ojo), nota (el número en ámbar), favorita (corazón) y
 // pendiente (marcador). `compact`: la fila de la ficha móvil.
 function TitleFlags({ title, compact = false, className = "" }) {
+  const { t } = useLanguage();
   const icon = compact ? "h-3.5 w-3.5" : "h-4 w-4";
   return (
     <div
@@ -155,31 +158,32 @@ function TitleFlags({ title, compact = false, className = "" }) {
       } ${className}`}
     >
       {title.flags & FLAG_WATCHED ? (
-        <span className="inline-flex items-center gap-1" title="Vista" aria-label="Vista">
+        <span className="inline-flex items-center gap-1" title={t("Vista")} aria-label={t("Vista")}>
           <Eye strokeWidth={2.5} className={`${icon} text-emerald-400`} aria-hidden="true" />
           {/* Solo el icono; el número únicamente si aporta algo. */}
-          {title.mediaType === "tv" ? `${title.plays} ep.` : title.plays > 1 ? `${title.plays} veces` : null}
+          {title.mediaType === "tv" ? `${title.plays} ep.` : title.plays > 1 ? t("{n} veces", { n: title.plays }) : null}
         </span>
       ) : null}
       {title.rating ? (
         <span
           className={`font-black leading-none tabular-nums text-amber-400 ${compact ? "text-sm" : "text-base"}`}
-          title="Tu puntuación"
+          title={t("Tu puntuación")}
         >
           {title.rating}
         </span>
       ) : null}
       {title.flags & FLAG_FAVORITE ? (
-        <Heart strokeWidth={2.5} className={`${icon} fill-current text-red-500`} aria-label="Favorita" />
+        <Heart strokeWidth={2.5} className={`${icon} fill-current text-red-500`} aria-label={t("Favorita")} />
       ) : null}
       {title.flags & FLAG_WATCHLIST ? (
-        <BookmarkPlus strokeWidth={2.5} className={`${icon} text-sky-400`} aria-label="Pendiente" />
+        <BookmarkPlus strokeWidth={2.5} className={`${icon} text-sky-400`} aria-label={t("Pendiente")} />
       ) : null}
     </div>
   );
 }
 
 function SelectedCard({ node, graph, onClose, onFocusNode }) {
+  const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   if (!node) return null;
 
@@ -192,7 +196,7 @@ function SelectedCard({ node, graph, onClose, onFocusNode }) {
     // su página.
     const isSaga = node.kind === "saga" || node.kind === "collection";
     const collectionHref = node.href || null;
-    const linkLabel = isSaga ? "Ver colección" : "Ver lista";
+    const linkLabel = isSaga ? t("Ver colección") : t("Ver lista");
     return (
       <div className={`pointer-events-auto relative w-full max-w-sm rounded-2xl p-4 text-left text-white ${LIQUID_GLASS_PANEL}`}>
         {/* Móvil: toda la ficha abre la colección (la flecha solo lo indica). */}
@@ -214,9 +218,9 @@ function SelectedCard({ node, graph, onClose, onFocusNode }) {
               {/* Solo lo que hay: un grupo sin series (sagas, rangos de
                   presupuesto) no dice "0 series". */}
               {[
-                titles.length - series ? `${titles.length - series} ${titles.length - series === 1 ? "película" : "películas"}` : null,
-                series ? `${series} ${series === 1 ? "serie" : "series"}` : null,
-              ].filter(Boolean).join(" · ") || "0 títulos"}
+                titles.length - series ? `${titles.length - series} ${titles.length - series === 1 ? t("película") : t("películas")}` : null,
+                series ? `${series} ${series === 1 ? t("serie") : "series"}` : null,
+              ].filter(Boolean).join(" · ") || t("0 títulos")}
             </p>
           </div>
           {/* La saga abre su colección: en móvil con la flecha (se cierra
@@ -233,7 +237,7 @@ function SelectedCard({ node, graph, onClose, onFocusNode }) {
           <button
             type="button"
             onClick={onClose}
-            aria-label="Cerrar"
+            aria-label={t("Cerrar")}
             className={`h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white ${collectionHref ? "hidden @[640px]/detail-page:flex" : "flex"}`}
           >
             <X className="h-4 w-4" />
@@ -289,7 +293,7 @@ function SelectedCard({ node, graph, onClose, onFocusNode }) {
       <Link
         href={href}
         onClick={openPreview}
-        aria-label={`Ver ficha de ${title.title}`}
+        aria-label={t("Ver ficha de {title}", { title: title.title })}
         className="absolute inset-0 z-10 rounded-2xl @[640px]/detail-page:hidden"
       />
       <div className="flex items-center gap-2.5 @[640px]/detail-page:items-start @[640px]/detail-page:gap-3">
@@ -312,13 +316,13 @@ function SelectedCard({ node, graph, onClose, onFocusNode }) {
           {/* Tipo y año encima del título (desde 640px, con el botón de cerrar). */}
           <div className="flex items-start gap-2">
             <p className="min-w-0 flex-1 truncate text-[10px] font-bold uppercase leading-4 tracking-[0.2em] text-white/45">
-              {title.mediaType === "tv" ? "Serie" : "Película"}
+              {title.mediaType === "tv" ? t("Serie") : t("Película")}
               {title.year ? ` · ${title.year}` : ""}
             </p>
             {/* El botón (28px) no estira la fila (16px): los márgenes negativos
                 lo dejan donde estaba sin separar el título de la línea de
                 arriba. */}
-            <button type="button" onClick={onClose} aria-label="Cerrar" className="-mb-2 -mr-1 -mt-1 hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white @[640px]/detail-page:flex">
+            <button type="button" onClick={onClose} aria-label={t("Cerrar")} className="-mb-2 -mr-1 -mt-1 hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white @[640px]/detail-page:flex">
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -367,7 +371,7 @@ function SelectedCard({ node, graph, onClose, onFocusNode }) {
         onClick={openPreview}
         className="mt-3 hidden h-9 items-center justify-center rounded-xl bg-white/10 text-xs font-bold text-white transition hover:bg-white/20 @[640px]/detail-page:flex"
       >
-        Ver ficha
+        {t("Ver ficha")}
       </Link>
     </div>
   );
@@ -411,6 +415,7 @@ function lockPageScroll(locked) {
 }
 
 export default function NeuralGraphView({ username, headerCollapsed = false, headerMorphing = false, onToggleHeader = null }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const { status, payload } = useNeuralPayload(username);
   // Preferencias guardadas (por cuenta). El componente solo existe en el
@@ -447,7 +452,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
   }, []);
   const graph = useMemo(
     () => (payload && !imdbPending ? buildNeuralGraph(payload, { groups, imdb, aspect: layoutAspect }) : null),
-    [payload, groups, imdb, imdbPending, layoutAspect],
+    [payload, groups, imdb, imdbPending, layoutAspect, t],
   );
 
   const containerRef = useRef(null);
@@ -562,7 +567,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
   }, [graph, visibility]);
   // Con varias agrupaciones en la leyenda, cada una lleva su encabezado.
   const legendHeadings = new Set(legend.map(({ node }) => node.group)).size > 1;
-  const summary = useMemo(() => (graph ? groupSummary(graph, visibility) : []), [graph, visibility]);
+  const summary = useMemo(() => (graph ? groupSummary(graph, visibility) : []), [graph, visibility, t]);
 
   const pos = useCallback((index) => {
     const positions = positionsRef.current;
@@ -1392,7 +1397,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
 
   const searchField = (className, placeholder, inputClass) => (
     <label className={`relative min-w-0 ${className}`}>
-      <span className="sr-only">Buscar en la vista neuronal</span>
+      <span className="sr-only">{t("Buscar en la vista neuronal")}</span>
       <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-emerald-400" aria-hidden="true" />
       <input
         value={query}
@@ -1408,7 +1413,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
             type="button"
             onClick={() => setQuery("")}
             className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/10 hover:text-white"
-            aria-label="Limpiar búsqueda"
+            aria-label={t("Limpiar búsqueda")}
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -1422,7 +1427,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
   const menuDropdowns = (
     <>
       <ProfileMenuDropdown
-        label="Tipo"
+        label={t("Tipo")}
         valueLabel={optionLabel(TYPE_OPTIONS, filters.type)}
         icon={Filter}
         options={TYPE_OPTIONS}
@@ -1430,7 +1435,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
         onChange={(type) => setFilters((current) => ({ ...current, type }))}
       />
       <ProfileMenuDropdown
-        label="Registro"
+        label={t("Registro")}
         valueLabel={optionLabel(RECORD_OPTIONS, filters.record)}
         icon={ListChecks}
         options={RECORD_OPTIONS}
@@ -1438,8 +1443,8 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
         onChange={(record) => setFilters((current) => ({ ...current, record }))}
       />
       <ProfileMenuDropdown
-        label="Agrupar"
-        valueLabel={groups.map((group) => GROUP_LABEL[group]).join(", ")}
+        label={t("Agrupar")}
+        valueLabel={groups.map((group) => groupLabel(group)).join(", ")}
         icon={Layers3}
         options={GROUP_OPTIONS}
         value={groups}
@@ -1455,21 +1460,21 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
         {onToggleHeader && !fullscreen ? (
           <span className="flex h-full flex-1">
             <MenuViewButton
-              label={headerCollapsed ? "Mostrar la cabecera del perfil" : "Compactar la cabecera del perfil"}
+              label={headerCollapsed ? t("Mostrar la cabecera del perfil") : t("Compactar la cabecera del perfil")}
               icon={headerCollapsed ? ChevronsDown : ChevronsUp}
               onClick={onToggleHeader}
               active={headerCollapsed}
             />
           </span>
         ) : null}
-        <MenuViewButton label="Alejar" icon={Minus} onClick={() => zoomBy(1 / 1.35)} />
-        <MenuViewButton label="Acercar" icon={Plus} onClick={() => zoomBy(1.35)} />
+        <MenuViewButton label={t("Alejar")} icon={Minus} onClick={() => zoomBy(1 / 1.35)} />
+        <MenuViewButton label={t("Acercar")} icon={Plus} onClick={() => zoomBy(1.35)} />
         {/* Por debajo de 1024px ya está en la fila del buscador: no se repite. */}
         <span className="hidden h-full flex-1 @[1024px]/detail-page:flex">
-          <MenuViewButton label="Centrar y encuadrar todo" icon={LocateFixed} onClick={() => fitView(true)} />
+          <MenuViewButton label={t("Centrar y encuadrar todo")} icon={LocateFixed} onClick={() => fitView(true)} />
         </span>
         <MenuViewButton
-          label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+          label={fullscreen ? t("Salir de pantalla completa") : t("Pantalla completa")}
           icon={fullscreen ? Minimize : Maximize}
           onClick={toggleFullscreen}
         />
@@ -1481,8 +1486,8 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
     return (
       <section className="flex min-h-72 flex-col items-center justify-center rounded-2xl bg-white/[0.02] px-6 text-center">
         <Network className="h-7 w-7 text-emerald-400/70" />
-        <h2 className="mt-4 text-lg font-black text-white">No se pudo cargar la vista neuronal</h2>
-        <p className="mt-1 max-w-sm text-sm text-zinc-500">Vuelve a intentarlo en unos segundos.</p>
+        <h2 className="mt-4 text-lg font-black text-white">{t("No se pudo cargar la vista neuronal")}</h2>
+        <p className="mt-1 max-w-sm text-sm text-zinc-500">{t("Vuelve a intentarlo en unos segundos.")}</p>
       </section>
     );
   }
@@ -1491,9 +1496,9 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
     return (
       <section className="flex min-h-72 flex-col items-center justify-center rounded-2xl bg-white/[0.02] px-6 text-center">
         <Network className="h-7 w-7 text-emerald-400/70" />
-        <h2 className="mt-4 text-lg font-black text-white">Aún no hay títulos que conectar</h2>
+        <h2 className="mt-4 text-lg font-black text-white">{t("Aún no hay títulos que conectar")}</h2>
         <p className="mt-1 max-w-sm text-sm text-zinc-500">
-          Cuando haya películas o series registradas, aparecerán aquí agrupadas por género y saga.
+          {t("Cuando haya películas o series registradas, aparecerán aquí agrupadas por género y saga.")}
         </p>
       </section>
     );
@@ -1525,14 +1530,14 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
       >
         {/* Sin recorte a la vista: los anillos de foco no deben cortarse. */}
         <div className={`min-h-0 ${!menuShown || menuAnimating ? "overflow-hidden" : ""}`}>
-      <section aria-label="Opciones de la vista neuronal" className="relative z-20 mb-5 space-y-2 @[640px]/detail-page:mb-6">
+      <section aria-label={t("Opciones de la vista neuronal")} className="relative z-20 mb-5 space-y-2 @[640px]/detail-page:mb-6">
         <div className="flex gap-2 @[1024px]/detail-page:hidden">
-          {searchField("flex-1", "Buscar...", "text-base")}
+          {searchField("flex-1", t("Buscar..."), "text-base")}
           <button
             type="button"
             onClick={() => fitView(true)}
             className={`flex h-11 w-11 shrink-0 items-center justify-center text-zinc-200 transition-all hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70 ${MENU_SURFACE}`}
-            aria-label="Centrar y encuadrar todo"
+            aria-label={t("Centrar y encuadrar todo")}
           >
             <LocateFixed className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -1544,13 +1549,13 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
             }`}
             aria-haspopup="dialog"
             aria-expanded={menuOpen}
-            aria-label="Mostrar opciones"
+            aria-label={t("Mostrar opciones")}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         <div className="hidden grid-cols-1 gap-2 @[1024px]/detail-page:grid @[1024px]/detail-page:grid-cols-[minmax(13rem,1.35fr)_repeat(3,minmax(10rem,1fr))_minmax(10rem,0.8fr)]">
-          {searchField("", "Buscar título, género o saga...", "text-sm")}
+          {searchField("", t("Buscar título, género o saga..."), "text-sm")}
           {menuControls}
         </div>
         {/* La misma hoja de filtros que el resto de páginas: los desplegables
@@ -1562,15 +1567,15 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
           accent="emerald"
         >
           {menuDropdowns}
-          <SheetOptionGroup label="Zoom" icon={ZoomIn}>
+          <SheetOptionGroup label={t("Zoom")} icon={ZoomIn}>
             <SheetOption icon={Minus} onClick={() => zoomBy(1 / 1.35)}>
-              Alejar
+              {t("Alejar")}
             </SheetOption>
             <SheetOption icon={Plus} onClick={() => zoomBy(1.35)}>
-              Acercar
+              {t("Acercar")}
             </SheetOption>
           </SheetOptionGroup>
-          <SheetOptionGroup label="Acciones" layout="stack">
+          <SheetOptionGroup label={t("Acciones")} layout="stack">
             {onToggleHeader && !fullscreen ? (
               <SheetAction
                 icon={headerCollapsed ? ChevronsDown : ChevronsUp}
@@ -1579,7 +1584,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
                   onToggleHeader();
                 }}
               >
-                {headerCollapsed ? "Mostrar la cabecera del perfil" : "Compactar la cabecera del perfil"}
+                {headerCollapsed ? t("Mostrar la cabecera del perfil") : t("Compactar la cabecera del perfil")}
               </SheetAction>
             ) : null}
             <SheetAction
@@ -1589,7 +1594,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
                 toggleFullscreen();
               }}
             >
-              {fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+              {fullscreen ? t("Salir de pantalla completa") : t("Pantalla completa")}
             </SheetAction>
           </SheetOptionGroup>
         </MobileOptionsSheet>
@@ -1600,7 +1605,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
       {/* ── LIENZO ── */}
       <section
         ref={stageRef}
-        aria-label="Vista neuronal de títulos"
+        aria-label={t("Vista neuronal de títulos")}
         // El grafo tiene gestos propios (arrastrar, pellizcar): en móvil no
         // deben cambiar de sección del perfil (data-profile-swipe-exempt) ni
         // de página de usuario (data-mobile-page-swipe-ignore).
@@ -1619,8 +1624,8 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
           role="img"
           aria-label={
             graph
-              ? `Red de ${graph.stats.titles} títulos agrupados en ${summary.join(", ")}`
-              : "Cargando la red de títulos"
+              ? t("Red de {titles} títulos agrupados en {value}", { titles: graph.stats.titles, value: summary.join(", ") })
+              : t("Cargando la red de títulos")
           }
           // En móvil la red se funde arriba y abajo en vez de cortarse en seco.
           className="absolute inset-0 h-full w-full touch-none cursor-grab select-none [-webkit-mask-image:linear-gradient(to_bottom,transparent,black_32px,black_calc(100%_-_32px),transparent)] [mask-image:linear-gradient(to_bottom,transparent,black_32px,black_calc(100%_-_32px),transparent)] @[640px]/detail-page:[-webkit-mask-image:none] @[640px]/detail-page:[mask-image:none]"
@@ -1644,7 +1649,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
           <div className={`pointer-events-auto flex min-w-0 ${searchOpen ? "flex-1 @[1024px]/detail-page:flex-none" : ""}`}>
           {searchOpen ? (
             <label className={`flex h-10 w-full items-center gap-2 rounded-xl pl-3 pr-1 @[1024px]/detail-page:w-72 ${LIQUID_GLASS_PANEL}`}>
-              <span className="sr-only">Buscar en la vista neuronal</span>
+              <span className="sr-only">{t("Buscar en la vista neuronal")}</span>
               <Search className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
               <input
                 ref={stageSearchRef}
@@ -1662,7 +1667,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
                 onBlur={() => {
                   if (!query) setSearchOpen(false);
                 }}
-                placeholder="Buscar título, género o saga..."
+                placeholder={t("Buscar título, género o saga...")}
                 className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-zinc-400 focus:outline-none"
               />
               {query ? <span className="shrink-0 text-[11px] font-semibold tabular-nums text-zinc-400">{matches.length}</span> : null}
@@ -1672,7 +1677,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
                   setQuery("");
                   setSearchOpen(false);
                 }}
-                aria-label="Cerrar la búsqueda"
+                aria-label={t("Cerrar la búsqueda")}
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/10 hover:text-white"
               >
                 <X className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1680,22 +1685,22 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
             </label>
           ) : (
             <span className={`flex rounded-xl p-1 ${LIQUID_GLASS_PANEL}`}>
-              <StageButton label="Buscar en la vista neuronal" icon={Search} onClick={() => setSearchOpen(true)} />
+              <StageButton label={t("Buscar en la vista neuronal")} icon={Search} onClick={() => setSearchOpen(true)} />
             </span>
           )}
           </div>
 
         <div
           role="group"
-          aria-label="Controles de la vista"
+          aria-label={t("Controles de la vista")}
           className={`pointer-events-auto flex shrink-0 items-center gap-0.5 rounded-xl p-1 ${LIQUID_GLASS_PANEL}`}
         >
-          <StageButton label="Alejar" icon={Minus} onClick={() => zoomBy(1 / 1.35)} />
-          <StageButton label="Acercar" icon={Plus} onClick={() => zoomBy(1.35)} />
+          <StageButton label={t("Alejar")} icon={Minus} onClick={() => zoomBy(1 / 1.35)} />
+          <StageButton label={t("Acercar")} icon={Plus} onClick={() => zoomBy(1.35)} />
           <span className="mx-0.5 h-5 w-px bg-white/10" aria-hidden="true" />
-          <StageButton label="Centrar y encuadrar todo" icon={LocateFixed} onClick={() => fitView(true)} />
+          <StageButton label={t("Centrar y encuadrar todo")} icon={LocateFixed} onClick={() => fitView(true)} />
           <StageButton
-            label={fullscreen ? "Salir de pantalla completa" : "Pantalla completa"}
+            label={fullscreen ? t("Salir de pantalla completa") : t("Pantalla completa")}
             icon={fullscreen ? Minimize : Maximize}
             onClick={toggleFullscreen}
           />
@@ -1712,8 +1717,8 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
           }}
           aria-expanded={menuVisible}
           aria-controls="neural-menu"
-          aria-label={menuVisible ? "Ocultar el menú" : "Mostrar el menú"}
-          title={menuVisible ? "Ocultar el menú" : "Mostrar el menú"}
+          aria-label={menuVisible ? t("Ocultar el menú") : t("Mostrar el menú")}
+          title={menuVisible ? t("Ocultar el menú") : t("Mostrar el menú")}
           className={`absolute left-1/2 top-1.5 z-10 h-8 w-12 -translate-x-1/2 @[640px]/detail-page:top-3 items-center justify-center rounded-xl text-zinc-300 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${LIQUID_GLASS_PANEL} ${
             // En pantallas estrechas el buscador abierto necesita ese hueco.
             // (en móvil no hay buscador en el lienzo, así que ahí siempre se ve).
@@ -1748,7 +1753,7 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
                   <li key={`${node.kind}:${node.id}`}>
                     {legendHeadings && node.group !== legend[i - 1]?.node.group ? (
                       <p className={`px-2 pb-1 text-[10px] font-bold uppercase tracking-[0.2em] text-white/40 ${i ? "pt-3" : "pt-1"}`}>
-                        {GROUP_LABEL[node.group]}
+                        {groupLabel(node.group)}
                       </p>
                     ) : null}
                     <button
@@ -1781,8 +1786,8 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
                   la red y la ficha del título seleccionado. */}
               <p className="hidden rounded-full bg-black/40 px-3 py-1 text-[11px] font-semibold text-white/55 backdrop-blur-md @[640px]/detail-page:block">
                 {visibleTitles === graph.stats.titles
-                  ? `${graph.stats.titles} títulos · ${graph.stats.movies} películas · ${graph.stats.series} series`
-                  : `${visibleTitles} de ${graph.stats.titles} títulos`}
+                  ? t("{titles} títulos · {movies} películas · {series} series", { titles: graph.stats.titles, movies: graph.stats.movies, series: graph.stats.series })
+                  : t("{visibleTitles} de {titles} títulos", { visibleTitles, titles: graph.stats.titles })}
                 {summary.map((part) => ` · ${part}`).join("")}
                 {!settled ? " · organizando…" : ""}
                 {payload?.missing ? ` · clasificando ${payload.missing}…` : ""}

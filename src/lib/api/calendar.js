@@ -1,3 +1,5 @@
+import { contentLocale } from "../language/activeLanguage.js";
+
 // Fecha en hora LOCAL para las consultas.
 //
 // `toISOString()` pasa a UTC, y en horario de verano español eso retrocede un
@@ -87,11 +89,11 @@ async function applySpanishReleaseDates(movies, start, end, fetchInit) {
   }, []);
 }
 
-export async function getMoviesByDateRange(startDate, endDate, { fetchInit } = {}) {
+export async function getMoviesByDateRange(startDate, endDate, { fetchInit, language = contentLocale() } = {}) {
   const formattedStart = ymd(startDate);
   const formattedEnd = ymd(endDate);
   const pageUrl = (page) =>
-    `https://api.themoviedb.org/3/discover/movie?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&language=es-ES&sort_by=release_date.asc&release_date.gte=${formattedStart}&release_date.lte=${formattedEnd}&region=ES&page=${page}`;
+    `https://api.themoviedb.org/3/discover/movie?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&language=${language}&sort_by=release_date.asc&release_date.gte=${formattedStart}&release_date.lte=${formattedEnd}&region=ES&page=${page}`;
   const fetchPage = async (page) => {
     const res = await fetch(pageUrl(page), fetchInit);
     return res.json();

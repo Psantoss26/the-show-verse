@@ -14,6 +14,7 @@ import { mediaKey, summarizeActions } from "@/lib/today/stories";
 import { FeedMarks, listMarksLabel } from "./TodayMarks";
 import { AvatarStack, Poster, UserAvatar } from "./TodayParts";
 import { CARD_SURFACE, dayHeading, displayName, milestoneLabel, shortWhenLabel, whenLabel } from "./todayUi";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const GRID = "grid grid-cols-[repeat(auto-fill,minmax(104px,1fr))] gap-x-3 gap-y-5 sm:grid-cols-[repeat(auto-fill,minmax(124px,1fr))] sm:gap-x-4";
 // Vista lista: una fila por título, con el cartel pequeño a la izquierda; cabe
@@ -49,6 +50,7 @@ function leadActivity(users, actions, latestAt) {
  * con lo que hizo ella, no la suma de todas.
  */
 function PosterTile({ media, users, actions, latestAt, tz, onOpen, entrance }) {
+  useLanguage();
   const line = summarizeActions(actions, { people: users.length });
   const { lead, ownActions, ownLatest } = leadActivity(users, actions, latestAt);
   return (
@@ -87,6 +89,7 @@ function PosterTile({ media, users, actions, latestAt, tz, onOpen, entrance }) {
  * texto y las caras, para que la fila no se quede pequeña en tanto ancho.
  */
 function ListRow({ media, users, actions, milestone, latestAt, tz, onOpen, entrance }) {
+  useLanguage();
   const line = summarizeActions(actions, { people: users.length });
   const { lead, ownActions, ownLatest } = leadActivity(users, actions, latestAt);
   return (
@@ -142,6 +145,7 @@ function TitleGrid({ stories, tz, onOpenStory, layout }) {
 
 // Por persona: cabecera con la cara y, debajo, sus títulos en la misma rejilla.
 function PersonSections({ people, tz, onOpenStory, onOpenPerson, layout }) {
+  const { t } = useLanguage();
   const Item = layout === "list" ? ListRow : PosterTile;
   const animateWithin = estimateEntrance(layout);
   const total = people.reduce((sum, group) => sum + new Set(group.actions.map((a) => mediaKey(a.media))).size, 0);
@@ -166,7 +170,7 @@ function PersonSections({ people, tz, onOpenStory, onOpenPerson, layout }) {
               <UserAvatar user={group.user} className="h-8 w-8" />
               <span className="text-base font-bold text-white">{displayName(group.user)}</span>
               <span className="text-sm tabular-nums text-zinc-400">
-                {group.actions.length} {group.actions.length === 1 ? "historia" : "historias"}
+                {group.actions.length} {group.actions.length === 1 ? t("historia") : t("historias")}
               </span>
             </button>
             <ol className={layout === "list" ? LIST : GRID}>
@@ -193,6 +197,7 @@ function PersonSections({ people, tz, onOpenStory, onOpenPerson, layout }) {
 
 // Por hora: una sección por franja (y por día si la ventana abarca varios).
 function TimeSections({ sections, tz, onOpenStory, layout }) {
+  useLanguage();
   const Item = layout === "list" ? ListRow : PosterTile;
   const animateWithin = estimateEntrance(layout);
   const total = sections.reduce((sum, section) => sum + section.actions.length, 0);

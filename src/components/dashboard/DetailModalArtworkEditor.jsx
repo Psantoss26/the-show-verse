@@ -15,8 +15,10 @@ import {
 import { buildDetailModalArtworkTabs } from '@/lib/details/artworkSheetTabs'
 import { buildImg, preloadImage } from '@/lib/dashboard/media'
 import { fetchTmdbImages } from '@/lib/tmdb/imageRequests'
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { tr } from "@/lib/language/activeLanguage";
 
-const META = { title: 'Editar imágenes', icon: Pencil }
+const META = { get title() { return tr("Editar imágenes"); }, icon: Pencil }
 const KINDS = ['backdrop', 'logo']
 // Mismo tamaño que pinta la cabecera ancha de DetailModal.
 const PREVIEW_SIZE = 'original'
@@ -45,6 +47,7 @@ function readOwn(type, id) {
  * `active`: lo que enseña ahora la cabecera ({ backdrop, logo }).
  */
 export default function DetailModalArtworkEditor({ type, id, active, defaults, onApply, onClose }) {
+  const { t } = useLanguage();
   const { authenticated, cacheArtworkOverrides } = useAuth()
   const [images, setImages] = useState(null)
   const [tab, setTab] = useState(null)
@@ -72,7 +75,7 @@ export default function DetailModalArtworkEditor({ type, id, active, defaults, o
       // Las del criterio automático (indicador «Por defecto»).
       defaults: { preview: defaults?.backdrop || null, logo: defaults?.logo || null },
     })
-  }, [images, draft, active?.backdrop, active?.logo, defaults?.backdrop, defaults?.logo])
+  }, [images, draft, active?.backdrop, active?.logo, defaults?.backdrop, defaults?.logo, t])
 
   function persist(changes) {
     for (const { kind, filePath } of changes) {
@@ -114,7 +117,7 @@ export default function DetailModalArtworkEditor({ type, id, active, defaults, o
       tabs,
       loading: !images,
       voteTarget: { type, id },
-      notice: authenticated ? null : 'Inicia sesión para guardar tu personalización.',
+      notice: authenticated ? null : t("Inicia sesión para guardar tu personalización."),
       onSelect: authenticated ? select : undefined,
       onReset: authenticated && KINDS.some((kind) => own[kind]) ? reset : undefined,
     },

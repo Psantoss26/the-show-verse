@@ -64,19 +64,20 @@ import useStagedCount from "@/hooks/useStagedCount";
 import useArtworkVoteCounts from "@/lib/hooks/useArtworkVoteCounts";
 import { getScoreItemKey, readScoreCache } from "@/lib/userLists/listScoreCache";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
 
 const SECTIONS = {
-  cast: { title: "Reparto", icon: Users },
-  recs: { title: "Recomendaciones", icon: MonitorPlay },
-  collection: { title: "Colección", icon: Layers },
-  awards: { title: "Premios", icon: Trophy },
-  images: { title: "Portadas y fondos", icon: ImageIcon },
-  videos: { title: "Tráiler y vídeos", icon: MonitorPlay },
-  soundtrack: { title: "Soundtrack y música", icon: Music2 },
-  sentiment: { title: "Análisis de sentimientos", icon: Sparkles },
-  seasons: { title: "Temporadas", icon: Layers },
-  comments: { title: "Comentarios", icon: MessageSquare },
-  lists: { title: "Listas", icon: ListVideo },
+  cast: { get title() { return tr("Reparto"); }, icon: Users },
+  recs: { get title() { return tr("Recomendaciones"); }, icon: MonitorPlay },
+  collection: { get title() { return tr("Colección"); }, icon: Layers },
+  awards: { get title() { return tr("Premios"); }, icon: Trophy },
+  images: { get title() { return tr("Portadas y fondos"); }, icon: ImageIcon },
+  videos: { get title() { return tr("Tráiler y vídeos"); }, icon: MonitorPlay },
+  soundtrack: { get title() { return tr("Soundtrack y música"); }, icon: Music2 },
+  sentiment: { get title() { return tr("Análisis de sentimientos"); }, icon: Sparkles },
+  seasons: { get title() { return tr("Temporadas"); }, icon: Layers },
+  comments: { get title() { return tr("Comentarios"); }, icon: MessageSquare },
+  lists: { get title() { return tr("Listas"); }, icon: ListVideo },
 };
 
 
@@ -86,8 +87,8 @@ function plural(count, one, many, { t, tmdb }) {
 
 function matches(query, ...values) {
   if (!query) return true;
-  const needle = query.toLocaleLowerCase("es-ES");
-  return values.some((value) => String(value || "").toLocaleLowerCase("es-ES").includes(needle));
+  const needle = query.toLocaleLowerCase(activeLocale());
+  return values.some((value) => String(value || "").toLocaleLowerCase(activeLocale()).includes(needle));
 }
 
 const serverSnapshot = () => null;
@@ -96,6 +97,7 @@ const serverSnapshot = () => null;
 export { hasSectionSheet, openSectionSheet } from "@/lib/details/sectionSheetIds";
 
 export default function DetailsSectionSheets({ store, data }) {
+  useLanguage();
   const openId = useSyncExternalStore(store.subscribe, store.get, serverSnapshot);
   const close = useCallback(() => store.set(null), [store]);
   const { shownId, presence } = useSheetPresence(openId && SECTIONS[openId] ? openId : null);
@@ -275,7 +277,7 @@ function RecommendationsSheet({ meta, data, onClose, query, setQuery }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(items.length, "título", "títulos", locale)}
+      subtitle={plural(items.length, tr("título"), tr("títulos"), locale)}
       search={items.length > 8 ? { value: query, onChange: setQuery, placeholder: t("Buscar título…") } : null}
     >
       {filtered.length ? (
@@ -331,7 +333,7 @@ function CollectionSheet({ meta, data, onClose }) {
       onClose={onClose}
       title={(collection.name || "").replace(/\s*[-–—]\s*(colecci[oó]n|collection)\s*$/i, "").trim() || meta.title}
       icon={meta.icon}
-      subtitle={plural(items.length, "película", "películas", locale)}
+      subtitle={plural(items.length, tr("película"), tr("películas"), locale)}
       headerAction={
         collection.id ? (
           // El mismo botón que el de cerrar del panel (SectionSheet): mismo
@@ -396,7 +398,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={`${plural(winners.length, "premio", "premios", locale)} · ${plural(nominees.length, "nominación", "nominaciones", locale)}`}
+      subtitle={`${plural(winners.length, "premio", "premios", locale)} · ${plural(nominees.length, tr("nominación"), "nominaciones", locale)}`}
       tabs={tabs}
       activeTab={activeTab}
       onTabChange={setTab}
@@ -420,9 +422,9 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
 
 // Orden y filtro de idioma de «Portadas y fondos».
 const IMAGE_SORTS = [
-  { id: "default", label: "Por defecto" },
-  { id: "res_desc", label: "Mayor resolución" },
-  { id: "res_asc", label: "Menor resolución" },
+  { id: "default", get label() { return tr("Por defecto"); } },
+  { id: "res_desc", get label() { return tr("Mayor resolución"); } },
+  { id: "res_asc", get label() { return tr("Menor resolución"); } },
 ];
 // Imágenes sin idioma (sin texto): TMDb las marca con null, "" o "xx".
 const NO_LANGUAGE = "none";
@@ -437,7 +439,7 @@ function languageLabel(code, { t, lang }) {
   try {
     if (!languageNames.has(lang)) languageNames.set(lang, new Intl.DisplayNames([lang], { type: "language" }));
     const name = languageNames.get(lang).of(code);
-    return name ? name.charAt(0).toLocaleUpperCase("es-ES") + name.slice(1) : code.toUpperCase();
+    return name ? name.charAt(0).toLocaleUpperCase(activeLocale()) + name.slice(1) : code.toUpperCase();
   } catch {
     return code.toUpperCase();
   }
@@ -651,7 +653,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
         icon={meta.icon}
         subtitle={
           language === "all"
-            ? plural(total, "imagen", "imágenes", locale)
+            ? plural(total, "imagen", tr("imágenes"), locale)
             : t("{length} de {n}", { length: images.length, n: plural(tabImages.length, "imagen", "imágenes", locale) })
         }
         tabs={tabs.map(({ id, label, count }) => ({ id, label, count }))}
@@ -693,7 +695,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
               const resolution = image.width && image.height ? `${image.width}×${image.height}` : null;
               const badge = [gridIsPoster ? null : image.iso_639_1?.toUpperCase(), imageQualityLabel(image)].filter(Boolean).join(" · ");
               const votes = voteCounts?.[gridCurrent.voteKind || gridCurrent.kind]?.[image.file_path] || 0;
-              const votesLabel = votes ? plural(votes, "selección", "selecciones", locale) : null;
+              const votesLabel = votes ? plural(votes, tr("selección"), "selecciones", locale) : null;
               // La que da el criterio automático (sin elecciones ni votos),
               // solo como información.
               const isDefault = Boolean(gridCurrent.defaultPath) && image.file_path === gridCurrent.defaultPath;
@@ -705,7 +707,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
                       if (!active) onSelect?.(gridCurrent.kind, image.file_path);
                     }}
                     aria-pressed={active}
-                    aria-label={`${active ? "Seleccionada" : "Seleccionar"}${resolution ? ` (${resolution})` : ""}${votesLabel ? `, ${votesLabel}` : ""}${isDefault ? ", imagen por defecto" : ""}`}
+                    aria-label={`${active ? tr("Seleccionada") : tr("Seleccionar")}${resolution ? ` (${resolution})` : ""}${votesLabel ? `, ${votesLabel}` : ""}${isDefault ? tr(", imagen por defecto") : ""}`}
                     className={`group/img relative block w-full overflow-hidden rounded-xl bg-zinc-900 after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${
                       active
                         ? "shadow-[0_0_12px_rgba(16,185,129,0.35)] after:shadow-[inset_0_0_0_2px_rgba(52,211,153,1)]"
@@ -886,7 +888,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
 // ─── Vídeos y soundtrack ──────────────────────────────────────────────────
 
 // Pestaña que junta los tipos de vídeo que no caben en la fila.
-const VIDEO_TYPES_OVERFLOW = { id: "other-types", label: "Otros" };
+const VIDEO_TYPES_OVERFLOW = { id: "other-types", get label() { return tr("Otros"); } };
 
 function VideosSheet({ meta, data, onClose, tab, setTab }) {
   const locale = useLanguage();
@@ -921,7 +923,7 @@ function VideosSheet({ meta, data, onClose, tab, setTab }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(videos.length, "vídeo", "vídeos", locale)}
+      subtitle={plural(videos.length, tr("vídeo"), tr("vídeos"), locale)}
       tabs={tabs}
       tabsOverflow={{ ...VIDEO_TYPES_OVERFLOW, label: t(VIDEO_TYPES_OVERFLOW.label) }}
       onTabsOverflowChange={setFoldedTypes}
@@ -962,7 +964,7 @@ function SoundtrackSheet({ meta, data, onClose, query, setQuery }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(tracks.length, "canción", "canciones", locale)}
+      subtitle={plural(tracks.length, tr("canción"), "canciones", locale)}
       search={tracks.length > 8 ? { value: query, onChange: setQuery, placeholder: t("Buscar canción o artista…") } : null}
     >
       {filtered.length ? (
@@ -1124,7 +1126,7 @@ function CommentsSheet({ meta, data, onClose }) {
       });
     } catch (error) {
       if (requestId !== requestIdRef.current) return;
-      setState((current) => ({ ...current, loading: false, error: error?.message || "Error cargando comentarios" }));
+      setState((current) => ({ ...current, loading: false, error: error?.message || tr("Error cargando comentarios") }));
     } finally {
       if (requestId === requestIdRef.current) loadingRef.current = false;
     }

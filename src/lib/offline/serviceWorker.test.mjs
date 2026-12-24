@@ -45,6 +45,8 @@ function harness() {
   return {
     context, caches, stores, messages, listeners,
     network(fn) { handler = fn; },
+    // Idioma elegido en la web (cookie showverse_lang).
+    language(lang) { context.self.cookieStore = { get: async (name) => (name === 'showverse_lang' ? { name, value: lang } : null) }; },
     // Arranque en frío: ninguna página del origen abierta.
     closeWindows() { windows.length = 0; },
     async online() { await context.connectivity(true); },
@@ -391,4 +393,51 @@ test('a page served from the saved copy is told so, to show the offline notice a
   assert.match(await response.text(), /Inicio/);
   assert.equal((await sw.message({ type: 'OFFLINE_STATUS' }, { id: 'window-2' })).servedOffline, true);
   assert.equal((await sw.message({ type: 'OFFLINE_STATUS' }, { id: 'window-1' })).servedOffline, false);
+});
+
+// Al cambiar de idioma la página pide OFFLINE_CLEAR y recarga: lo guardado en el
+// anterior no puede volver a salir, tampoco sin sesión iniciada.
+test('clearing the copy also drops what a signed-out visitor had saved', async () => {
+  const sw = harness();
+  sw.network(() => json({ title: 'El Padrino' }));
+  await sw.read('/api/tmdb/title-meta?id=238');
+  await sw.message({ type: 'OFFLINE_CLEAR' });
+  sw.network(() => { throw new Error('offline'); });
+  assert.equal((await sw.read('/api/tmdb/title-meta?id=238')).status, 503);
+});
+
+test('a read in flight while the copy is cleared is not saved in the old language', async () => {
+  const sw = harness();
+  let resolve;
+  sw.network(() => new Promise((done) => { resolve = done; }));
+  const request = sw.read('/api/tmdb/title-meta?id=238');
+  while (!resolve) await new Promise((done) => setImmediate(done));
+  await sw.message({ type: 'OFFLINE_CLEAR' });
+  resolve(json({ title: 'El Padrino' })); await request;
+  sw.network(() => { throw new Error('offline'); });
+  assert.equal((await sw.read('/api/tmdb/title-meta?id=238')).status, 503);
+});
+
+test('offline messages follow the chosen language', async () => {
+  const sw = harness(); sw.network(() => { throw new Error('offline'); });
+  await sw.context.connectivity(false);
+  const read = async () => (await (await sw.read('/api/favorites')).json()).error;
+  const write = async () => (await (await sw.fetch('/api/trakt/ratings', { method: 'POST', body: '{}' })).json()).error;
+  assert.match(await read(), /^No hay una copia/); assert.match(await write(), /^Modo sin conexión/);
+  sw.language('en');
+  assert.equal(await read(), 'There is no saved copy of this data on this device.');
+  assert.equal(await write(), 'Offline mode: view only. No changes have been saved.');
+});
+
+test('title preparation asks for seasons with the URL the English page uses', async () => {
+  const sw = harness(); await sw.login('alice'); sw.language('en');
+  sw.network((request) => {
+    const path = new URL(request.url).pathname;
+    if (path === '/api/auth/me') return json({ authenticated: true, user: { id: 'alice' } });
+    if (path.startsWith('/details/')) return new Response('<html>Series</html>', { headers: { 'Content-Type': 'text/html' } });
+    return json({ url: request.url });
+  });
+  await sw.message({ type: 'OFFLINE_PREPARE_TITLE', mediaType: 'tv', id: 42, seasons: [1] });
+  sw.network(() => { throw new Error('offline'); });
+  assert.equal((await sw.read('/api/tmdb/tv/42/season/1?language=en-US')).status, 200);
 });

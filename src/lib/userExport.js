@@ -1,3 +1,5 @@
+import { tr } from "./language/activeLanguage.js";
+
 // src/lib/userExport.js
 // Exportación de favoritos, pendientes y puntuaciones. /api/user/export
 // devuelve los datos en JSON y aquí se convierten, en el navegador, en el
@@ -258,10 +260,10 @@ export async function fetchUserExport(sections = EXPORT_SECTIONS) {
     credentials: "include",
   });
   const json = await res.json().catch(() => null);
-  if (res.status === 401) throw new Error("Inicia sesión para exportar tus datos.");
-  if (res.status === 429) throw new Error("Demasiadas exportaciones seguidas. Espera un minuto.");
+  if (res.status === 401) throw new Error(tr("Inicia sesión para exportar tus datos."));
+  if (res.status === 429) throw new Error(tr("Demasiadas exportaciones seguidas. Espera un minuto."));
   if (!res.ok || !json || json.error) {
-    throw new Error("No se pudieron leer tus datos. Inténtalo de nuevo.");
+    throw new Error(tr("No se pudieron leer tus datos. Inténtalo de nuevo."));
   }
   return json;
 }

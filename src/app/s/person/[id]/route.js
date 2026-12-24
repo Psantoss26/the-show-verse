@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { tr } from "../../../../lib/language/activeLanguage.js";
 
 export const runtime = 'nodejs'
 
@@ -64,10 +65,10 @@ export async function GET(_req, ctx) {
 
     const person = await fetchPerson(id)
 
-    const name = person?.name || 'Persona'
+    const name = person?.name || tr("Persona")
     const description =
         shortDesc(person?.biography) ||
-        (person?.known_for_department ? `${name} · ${person.known_for_department}` : `Ver detalles de ${name}.`)
+        (person?.known_for_department ? `${name} · ${person.known_for_department}` : tr("Ver detalles de {name}.", { name }))
 
     const profile = pickProfile(person)
 

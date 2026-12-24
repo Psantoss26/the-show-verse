@@ -48,7 +48,7 @@ function providerHref() {
     .replace(/^import .*;$/gm, "")
     .replaceAll("export function", "function");
   const context = vm.createContext({
-    window: globalThis.window, navigator: globalThis.navigator, getPlexLink,
+    window: globalThis.window, navigator: globalThis.navigator, getPlexLink, tr: (text) => text,
     isAndroidApp: () => Boolean(globalThis.window?.TSVAndroidBridge),
   });
   vm.runInContext(source, context);

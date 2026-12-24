@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 import { CloudUpload, RefreshCw } from "lucide-react";
 import { subscribeOfflineQueue } from "@/lib/offline/syncQueue";
 import { useServerOnline } from "@/context/ServerStatusContext";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Indicador de cambios pendientes de sincronizar (Fase 2). Aparece cuando hay
 // mutaciones en cola: mientras el servidor está caído las acumula ("se guardarán al
 // reconectar") y, al volver el servidor, muestra que se están sincronizando hasta
 // vaciarse.
 export default function OfflineQueueBadge() {
+  const { t } = useLanguage();
   const [pending, setPending] = useState(0);
   const online = useServerOnline();
 
@@ -17,10 +19,9 @@ export default function OfflineQueueBadge() {
 
   if (pending <= 0) return null;
 
-  const plural = pending === 1 ? "" : "s";
   const label = online
-    ? `Sincronizando ${pending} cambio${plural}…`
-    : `${pending} cambio${plural} se guardará${plural ? "n" : ""} al reconectar`;
+    ? t(pending === 1 ? "Sincronizando 1 cambio…" : "Sincronizando {pending} cambios…", { pending })
+    : t(pending === 1 ? "1 cambio se guardará al reconectar" : "{pending} cambios se guardarán al reconectar", { pending });
 
   return (
     <div

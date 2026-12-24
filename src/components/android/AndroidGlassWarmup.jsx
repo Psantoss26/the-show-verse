@@ -8,6 +8,7 @@ import {
   LIQUID_GLASS_MODAL_HEADER,
   LIQUID_GLASS_PANEL,
 } from "@/lib/ui/liquidGlass";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // PRECALENTADO DEL CRISTAL de la app de Android.
 //
@@ -26,6 +27,7 @@ const ROWS = [0, 1, 2, 3];
 let warmed = false;
 
 export default function AndroidGlassWarmup() {
+  const { t } = useLanguage();
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -57,10 +59,10 @@ export default function AndroidGlassWarmup() {
             </span>
             <div className="min-w-0">
               <p className="bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-xl font-black text-transparent">
-                Actividad de amigos
+                {t("Actividad de amigos")}
               </p>
               <p className="mt-1 text-xs font-medium uppercase tracking-wide text-zinc-500">
-                4 usuarios con actividad
+                {t("4 usuarios con actividad")}
               </p>
             </div>
           </div>
@@ -77,10 +79,10 @@ export default function AndroidGlassWarmup() {
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-baseline gap-1.5">
                       <span className="min-w-0 max-w-full shrink-0 truncate text-sm font-black leading-tight text-white">
-                        theshowverse
+                        {t("theshowverse")}
                       </span>
                       <span className="min-w-0 truncate text-xs font-semibold text-zinc-500">
-                        @theshowverse
+                        {t("@theshowverse")}
                       </span>
                     </span>
                     <span className="mt-1.5 flex h-6 min-w-0 items-center gap-2 overflow-hidden">

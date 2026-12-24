@@ -1,6 +1,7 @@
 // src/lib/details/videos.js
 
 import { SPANISH } from "../language/spanish.js";
+import { tr } from "../language/activeLanguage.js";
 export const uniqBy = (arr, keyFn) => {
     const seen = new Set()
     const out = []
@@ -80,14 +81,14 @@ export const normalizePlayableVideos = (rawVideos) =>
 // Nombre en español de cada tipo de vídeo de TMDb (los que no estén aquí se
 // muestran tal cual).
 export const VIDEO_TYPE_LABELS = {
-    Trailer: 'Tráiler',
+    get Trailer() { return tr("Tráiler"); },
     Teaser: 'Teaser',
     Clip: 'Clip',
     Featurette: 'Featurette',
-    'Behind the Scenes': 'Detrás de las cámaras',
-    Bloopers: 'Tomas falsas',
-    'Opening Credits': 'Créditos iniciales',
-    Recap: 'Resumen'
+    get 'Behind the Scenes'() { return tr("Detrás de las cámaras"); },
+    get Bloopers() { return tr("Tomas falsas"); },
+    get 'Opening Credits'() { return tr("Créditos iniciales"); },
+    get Recap() { return tr("Resumen"); }
 }
 
 export const videoTypeLabel = (type, { t } = SPANISH) => t(VIDEO_TYPE_LABELS[type] || type || 'Vídeo')

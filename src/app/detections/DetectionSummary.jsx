@@ -14,6 +14,7 @@ import {
   fetchDetectionStats,
   fetchRecentDiscards,
 } from "@/lib/api/detectionsClient";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const RELATIVE = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
 
@@ -39,29 +40,31 @@ function Count({ value, label, tone }) {
 }
 
 function PlatformRow({ entry }) {
+  const { t } = useLanguage();
   return (
     <li className="rounded-2xl bg-white/[0.04] p-3">
       <div className="flex items-baseline justify-between gap-3">
         <p className="truncate text-sm font-bold text-white">{detectionPlatformLabel(entry)}</p>
         <p className="shrink-0 text-xs text-zinc-400">
-          Acierto <span className="font-bold tabular-nums text-zinc-200">{percent(entry.successRate)}</span>
+          {t("Acierto")} <span className="font-bold tabular-nums text-zinc-200">{percent(entry.successRate)}</span>
         </p>
       </div>
       <dl className="mt-2 grid grid-cols-3 gap-2">
-        <Count value={entry.detected - entry.corrected} label="Reconocidas" tone="text-emerald-300" />
-        <Count value={entry.corrected} label="Corregidas" tone="text-amber-300" />
-        <Count value={entry.discarded} label="Sin reconocer" tone="text-red-300" />
+        <Count value={entry.detected - entry.corrected} label={t("Reconocidas")} tone="text-emerald-300" />
+        <Count value={entry.corrected} label={t("Corregidas")} tone="text-amber-300" />
+        <Count value={entry.discarded} label={t("Sin reconocer")} tone="text-red-300" />
       </dl>
     </li>
   );
 }
 
 function DiscardRow({ discard }) {
+  const { t } = useLanguage();
   return (
     <li className="rounded-xl bg-white/[0.03] px-3 py-2">
-      <p className="line-clamp-1 text-sm font-bold text-zinc-200">{discard.triggerText || "Sin texto"}</p>
+      <p className="line-clamp-1 text-sm font-bold text-zinc-200">{discard.triggerText || t("Sin texto")}</p>
       <p className="mt-0.5 line-clamp-2 text-xs text-zinc-400">
-        {detectionPlatformLabel(discard)} · {discard.kind === "detail" ? "Ficha" : "Reproducción"} ·{" "}
+        {detectionPlatformLabel(discard)} · {discard.kind === "detail" ? t("Ficha") : t("Reproducción")} ·{" "}
         {DISCARD_REASON_LABELS[discard.reason] || discard.reason}
         {discard.attempts > 1 ? ` · ${discard.attempts} intentos` : ""}
       </p>
@@ -73,6 +76,7 @@ function DiscardRow({ discard }) {
 }
 
 export default function DetectionSummary({ days = 7 }) {
+  const { t } = useLanguage();
   const [summary, setSummary] = useState(null);
   const [discards, setDiscards] = useState([]);
 
@@ -96,12 +100,10 @@ export default function DetectionSummary({ days = 7 }) {
   return (
     <section className="mb-6" aria-labelledby="detections-summary-title">
       <h2 id="detections-summary-title" className="text-sm font-bold text-zinc-200">
-        Resumen por plataforma
+        {t("Resumen por plataforma")}
       </h2>
-      <p className="mb-3 mt-0.5 text-xs leading-relaxed text-zinc-500">
-        Últimos {days} días. «Acierto» cuenta lo reconocido sin corregir sobre todo lo observado.
-      </p>
-      <ul className="grid gap-2 sm:grid-cols-2" aria-label="Resumen por plataforma">
+      <p className="mb-3 mt-0.5 text-xs leading-relaxed text-zinc-500">{t("Últimos {days} días. «Acierto» cuenta lo reconocido sin corregir sobre todo lo observado.", { days })}</p>
+      <ul className="grid gap-2 sm:grid-cols-2" aria-label={t("Resumen por plataforma")}>
         {platforms.map((entry) => (
           <PlatformRow key={entry.platform} entry={entry} />
         ))}
@@ -109,9 +111,7 @@ export default function DetectionSummary({ days = 7 }) {
       {discards.length > 0 && (
         <details className="group mt-3">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-xl px-1 text-sm font-bold text-zinc-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400 [&::-webkit-details-marker]:hidden">
-            <ChevronDown className="h-4 w-4 transition group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
-            Sin reconocer ({discards.length})
-          </summary>
+            <ChevronDown className="h-4 w-4 transition group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />{t("Sin reconocer ({n})", { n: discards.length })}</summary>
           <ul className="mt-2 grid gap-1.5">
             {discards.map((discard) => (
               <DiscardRow key={discard.id} discard={discard} />

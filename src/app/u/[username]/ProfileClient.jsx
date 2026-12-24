@@ -69,6 +69,8 @@ import {
   MessageSquare,
   Tv,
 } from "lucide-react";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const ChartLoading = ({ className = "h-[280px]" }) => (
   <div className={`${className} w-full animate-pulse rounded-2xl bg-white/[0.035]`} />
@@ -367,6 +369,7 @@ function SectionHeader({ label, action, onClick, entranceIndex = null }) {
 }
 
 function PendingPreview({ username, items, onOpen }) {
+  const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   const [pendingItems, setPendingItems] = useState(() => (
     Array.isArray(items) ? items.slice(0, 5) : []
@@ -405,7 +408,7 @@ function PendingPreview({ username, items, onOpen }) {
   return (
     <section>
       <SectionHeader
-        label="Pendientes"
+        label={t("Pendientes")}
         onClick={onOpen}
       />
       {pendingItems.length ? (
@@ -416,7 +419,7 @@ function PendingPreview({ username, items, onOpen }) {
               getOwnCardPoster(item.mediaType === "tv" ? "tv" : "movie", item.tmdbId) || item.posterPath;
             const source = posterPath ? `https://image.tmdb.org/t/p/w342${posterPath}` : null;
             const href = `/details/${item.mediaType === "tv" ? "tv" : "movie"}/${item.tmdbId}`;
-            const titleText = item.title || item.name || "Título";
+            const titleText = item.title || item.name || t("Título");
             const cardWidthPercent = 28;
             const leftPercent = maxItems > 1 ? (index * (100 - cardWidthPercent)) / (maxItems - 1) : 0;
 
@@ -450,7 +453,7 @@ function PendingPreview({ username, items, onOpen }) {
       ) : pendingStatus === "loading" ? (
         // Misma altura que el mazo de pósters para que al cargar no salte lo de debajo.
         <div className="flex h-[170px] @[640px]/detail-page:h-[190px] w-full items-center justify-center rounded-2xl border border-white/[0.06] bg-white/[0.025]">
-          <Loader2 className="h-5 w-5 animate-spin text-emerald-400/70" aria-label="Cargando pendientes" />
+          <Loader2 className="h-5 w-5 animate-spin text-emerald-400/70" aria-label={t("Cargando pendientes")} />
         </div>
       ) : (
         <button
@@ -458,7 +461,7 @@ function PendingPreview({ username, items, onOpen }) {
           onClick={onOpen}
           className="flex h-20 w-full items-center justify-center rounded-2xl border border-dashed border-white/[0.08] px-4 text-center text-xs font-semibold text-zinc-500 transition-colors hover:border-emerald-400/35 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
         >
-          No hay títulos pendientes todavía.
+          {t("No hay títulos pendientes todavía.")}
         </button>
       )}
     </section>
@@ -476,10 +479,11 @@ function relativeSidebarActivityTime(value) {
   if (hours < 24) return `${hours} h`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days} d`;
-  return new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short" }).format(date);
+  return new Intl.DateTimeFormat(activeLocale(), { day: "numeric", month: "short" }).format(date);
 }
 
 function SidebarActivityTitle({ item }) {
+  const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   if (!item?.tmdbId || !item?.mediaType) return null;
   const mediaType = ["tv", "show", "season", "episode"].includes(item.mediaType) ? "tv" : "movie";
@@ -490,7 +494,7 @@ function SidebarActivityTitle({ item }) {
       onClick={previewClick(item)}
       className="font-extrabold text-white transition-colors hover:text-emerald-400 focus-visible:outline-none focus-visible:text-emerald-400"
     >
-      {item.title || "Ver ficha"}
+      {item.title || t("Ver ficha")}
     </Link>
   );
 }
@@ -500,11 +504,12 @@ function SidebarActivityTitle({ item }) {
 // escrito"), que es lo correcto para quien lo lee.
 function activityVerbs(isSelf) {
   return isSelf
-    ? { escrito: "has escrito una reseña de ", anadido: "has añadido ", puntuado: "has puntuado ", creado: "has creado la lista ", visto: "has visto " }
-    : { escrito: "ha escrito una reseña de ", anadido: "ha añadido ", puntuado: "ha puntuado ", creado: "ha creado la lista ", visto: "ha visto " };
+    ? { escrito: (tr("has escrito una reseña de") + " "), anadido: (tr("has añadido") + " "), puntuado: (tr("has puntuado") + " "), creado: (tr("has creado la lista") + " "), visto: (tr("has visto") + " ") }
+    : { escrito: (tr("ha escrito una reseña de") + " "), anadido: (tr("ha añadido") + " "), puntuado: (tr("ha puntuado") + " "), creado: (tr("ha creado la lista") + " "), visto: (tr("ha visto") + " ") };
 }
 
 function SidebarActivityText({ item, isSelf = false }) {
+  const { t } = useLanguage();
   const verb = activityVerbs(isSelf);
   const seasonNumber = Number(item?.season ?? item?.seasonNumber ?? item?.season_number);
   const episodeNumber = Number(item?.episode ?? item?.episodeNumber ?? item?.episode_number);
@@ -514,32 +519,32 @@ function SidebarActivityText({ item, isSelf = false }) {
     seasonNumber >= 0 &&
     Number.isInteger(episodeNumber) &&
     episodeNumber >= 0
-    ? `S${String(seasonNumber).padStart(2, "0")}E${String(episodeNumber).padStart(2, "0")} de `
+    ? t("S{value}E{value2} de", { value: String(seasonNumber).padStart(2, "0"), value2: String(episodeNumber).padStart(2, "0") })
     : "";
 
   if (item.type === "review") {
     return <><span className="text-zinc-300">{verb.escrito}</span><SidebarActivityTitle item={item} /></>;
   }
   if (item.type === "watchlist") {
-    return <><span className="text-zinc-300">{verb.anadido}</span><SidebarActivityTitle item={item} /><span className="text-zinc-300"> a Pendientes</span></>;
+    return <><span className="text-zinc-300">{verb.anadido}</span><SidebarActivityTitle item={item} /><span className="text-zinc-300"> {t("a Pendientes")}</span></>;
   }
   if (item.type === "favorite") {
-    return <><span className="text-zinc-300">{verb.anadido}</span><SidebarActivityTitle item={item} /><span className="text-zinc-300"> a Favoritos</span></>;
+    return <><span className="text-zinc-300">{verb.anadido}</span><SidebarActivityTitle item={item} /><span className="text-zinc-300"> {t("a Favoritos")}</span></>;
   }
   if (item.type === "rating") {
     return <><span className="text-zinc-300">{verb.puntuado}</span><SidebarActivityTitle item={item} /><span className="text-zinc-300 font-medium">{typeof item.rating === "number" ? ` · ${item.rating}/10` : ""}</span></>;
   }
   if (item.type === "list") {
-    return <><span className="text-zinc-300">{verb.creado}</span><Link href={`/lists/${String(item.id || "").replace("list:", "")}`} className="font-extrabold text-white transition-colors hover:text-emerald-400">{item.name || "sin título"}</Link></>;
+    return <><span className="text-zinc-300">{verb.creado}</span><Link href={`/lists/${String(item.id || "").replace("list:", "")}`} className="font-extrabold text-white transition-colors hover:text-emerald-400">{item.name || t("sin título")}</Link></>;
   }
   if (item.type === "list_item") {
-    return <><span className="text-zinc-300">{verb.anadido}</span><SidebarActivityTitle item={item} /><span className="text-zinc-300">{item.listName ? ` a ${item.listName}` : " a una lista"}</span></>;
+    return <><span className="text-zinc-300">{verb.anadido}</span><SidebarActivityTitle item={item} /><span className="text-zinc-300">{item.listName ? ` a ${item.listName}` : (" " + t("a una lista"))}</span></>;
   }
   if (hasTargetActivity(item)) {
     const likeHref = likeTargetHref(item);
     return (
       <>
-        <span className="text-zinc-300">{likeVerb(item, { firstPerson: isSelf }).toLocaleLowerCase("es-ES")} </span>
+        <span className="text-zinc-300">{likeVerb(item, { firstPerson: isSelf }).toLocaleLowerCase(activeLocale())} </span>
         {likeHref ? (
           <Link href={likeHref} className="font-extrabold text-white transition-colors hover:text-emerald-400">{likeTargetName(item)}</Link>
         ) : (
@@ -558,6 +563,7 @@ function SidebarActivityText({ item, isSelf = false }) {
 const sidebarActivityCache = new Map();
 
 function ActivitySidebarPreview({ username, onOpen, isSelf = false }) {
+  const { t } = useLanguage();
   const [items, setItems] = useState(() => sidebarActivityCache.get(username) || []);
   const [status, setStatus] = useState(() => (sidebarActivityCache.has(username) ? "ready" : "loading"));
   // Al volver atrás o con "reducir movimiento" NO se anima: se pinta estático.
@@ -596,12 +602,12 @@ function ActivitySidebarPreview({ username, onOpen, isSelf = false }) {
 
   return (
     <section>
-      <SectionHeader label="Actividad" onClick={onOpen} />
+      <SectionHeader label={t("Actividad")} onClick={onOpen} />
       {status === "loading" ? (
         // El esqueleto REPLICA la estructura del timeline (5 filas con punto +
         // texto + hora) para reservar su altura final: así, al llegar los datos,
         // nada de lo que hay debajo (Puntuaciones…) salta de posición.
-        <ol className="relative ml-1 space-y-3.5 py-1" aria-label="Cargando actividad">
+        <ol className="relative ml-1 space-y-3.5 py-1" aria-label={t("Cargando actividad")}>
           {[0, 1, 2, 3, 4].map((index) => (
             <li key={index} className="relative pl-4">
               <span className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full bg-white/10" aria-hidden="true" />
@@ -645,7 +651,7 @@ function ActivitySidebarPreview({ username, onOpen, isSelf = false }) {
           onClick={onOpen}
           className="flex h-20 w-full items-center justify-center rounded-2xl border border-dashed border-white/[0.08] px-4 text-center text-xs font-semibold text-zinc-500 transition-colors hover:border-emerald-400/35 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
         >
-          Aún no hay actividad pública.
+          {t("Aún no hay actividad pública.")}
         </button>
       )}
     </section>
@@ -664,6 +670,7 @@ function formatStarValue(value) {
 }
 
 function StarRatingHistogram({ histogram }) {
+  const { t } = useLanguage();
   const ratings = buildHalfStarHistogram(histogram);
   const max = Math.max(1, ...ratings.map((item) => item.value));
   const [selectedStar, setSelectedStar] = useState(null);
@@ -682,12 +689,12 @@ function StarRatingHistogram({ histogram }) {
   if (!ratings.length) return null;
 
   return (
-    <div className="flex h-20 items-end gap-1.5" aria-label="Distribución de puntuaciones por medias estrellas">
+    <div className="flex h-20 items-end gap-1.5" aria-label={t("Distribución de puntuaciones por medias estrellas")}>
       <Star className="mb-1.5 h-3.5 w-3.5 shrink-0 fill-emerald-400 text-emerald-400" aria-hidden="true" />
       <ul className="flex h-full min-w-0 flex-1 items-end gap-1" role="list">
         {ratings.map((item, index) => {
-          const starText = `${formatStarValue(item.star)} ${item.star === 1 ? "estrella" : "estrellas"}`;
-          const label = `${item.value} valoraciones con ${starText}`;
+          const starText = `${formatStarValue(item.star)} ${item.star === 1 ? t("estrella") : t("estrellas")}`;
+          const label = t("{value} valoraciones con {starText}", { value: item.value, starText });
           const isSelected = selectedStar === item.star;
           return (
             <li
@@ -704,7 +711,7 @@ function StarRatingHistogram({ histogram }) {
                 <span
                   className={`pointer-events-none absolute bottom-[calc(100%+0.5rem)] left-1/2 z-30 w-max -translate-x-1/2 rounded-2xl ${LIQUID_GLASS_TOOLTIP} px-3 py-2 text-center text-xs font-bold text-white opacity-0 translate-y-1.5 scale-95 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:opacity-100 group-hover:translate-y-0 group-hover:scale-100 group-focus-visible:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:scale-100 ${isSelected ? "opacity-100 translate-y-0 scale-100" : ""} will-change-transform transform-gpu shadow-2xl`}
                 >
-                  <span className="block text-white font-extrabold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{item.value} {item.value === 1 ? "valoración" : "valoraciones"}</span>
+                  <span className="block text-white font-extrabold drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{item.value} {item.value === 1 ? t("valoración") : t("valoraciones")}</span>
                   <span className="mt-0.5 inline-flex items-center justify-center gap-1 text-emerald-400 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
                     <Star className="h-3 w-3 fill-current" aria-hidden="true" />
                     <span className="text-zinc-200 font-semibold">{starText}</span>
@@ -733,7 +740,12 @@ function StarRatingHistogram({ histogram }) {
           : (() => {
             const selected = ratings.find((item) => item.star === selectedStar);
             return selected
-              ? `${selected.value} ${selected.value === 1 ? "valoración" : "valoraciones"} con ${formatStarValue(selected.star)} ${selected.star === 1 ? "estrella" : "estrellas"}`
+              ? t("{n} {ratings} con {stars} {unit}", {
+                n: selected.value,
+                ratings: selected.value === 1 ? t("valoración") : t("valoraciones"),
+                stars: formatStarValue(selected.star),
+                unit: selected.star === 1 ? t("estrella") : t("estrellas"),
+              })
               : "";
           })()}
       </span>
@@ -760,14 +772,14 @@ function buildAnalyticsFromPrivateProfile(payload) {
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
     months.set(key, {
       date: key,
-      label: new Intl.DateTimeFormat("es-ES", { month: "short" }).format(date).replace(".", ""),
+      label: new Intl.DateTimeFormat(activeLocale(), { month: "short" }).format(date).replace(".", ""),
       movies: 0,
       episodes: 0,
       total: 0,
     });
   }
 
-  const dayOfWeek = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"].map((name) => ({ name, value: 0 }));
+  const dayOfWeek = [tr("Dom"), tr("Lun"), tr("Mar"), tr("Mié"), tr("Jue"), tr("Vie"), tr("Sáb")].map((name) => ({ name, value: 0 }));
   const hourOfDay = Array.from({ length: 24 }, (_, hour) => ({ name: `${hour}h`, value: 0 }));
   for (const item of Array.isArray(payload.history) ? payload.history : []) {
     const date = new Date(item?.watched_at || item?.watchedAt || "");
@@ -809,8 +821,8 @@ function buildAnalyticsFromPrivateProfile(payload) {
     thisMonth,
     monthlyActivity,
     timeDistribution: [
-      { name: "Películas", value: movieMinutes, color: "#3b82f6" },
-      { name: "Series", value: episodeMinutes, color: "#a855f7" },
+      { name: tr("Películas"), value: movieMinutes, color: "#3b82f6" },
+      { name: tr("Series"), value: episodeMinutes, color: "#a855f7" },
     ],
     dayOfWeek,
     hourOfDay,
@@ -834,6 +846,7 @@ function buildAnalyticsFromPrivateProfile(payload) {
 // ─────────────────────────────────────────────
 
 export default function ProfileClient({ username, initialTab = "profile", routeBase = null }) {
+  const { t } = useLanguage();
   const { user: viewer } = useAuth();
   // Cerrar sesión pide confirmación, igual que en el resto de páginas de usuario.
   // Cabecera compacta: solo en la vista neuronal, para que el lienzo gane alto.
@@ -1108,16 +1121,16 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black px-6 text-center">
         <Users className="h-12 w-12 text-zinc-700" />
-        <h1 className="text-2xl font-black text-white">Usuario no encontrado</h1>
+        <h1 className="text-2xl font-black text-white">{t("Usuario no encontrado")}</h1>
         <p className="max-w-sm text-sm text-zinc-500">
-          No existe ningún miembro con el usuario{" "}
+          {t("No existe ningún miembro con el usuario")}{" "}
           <span className="text-zinc-300">@{username}</span>.
         </p>
         <Link
           href="/members"
           className="mt-2 inline-flex h-11 items-center rounded-full bg-emerald-500 px-6 text-sm font-bold text-black hover:bg-emerald-400"
         >
-          Buscar miembros
+          {t("Buscar miembros")}
         </Link>
       </div>
     );
@@ -1126,9 +1139,9 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
   if (status === "error" || !profile) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-black px-6 text-center">
-        <h1 className="text-2xl font-black text-white">No se pudo cargar el perfil</h1>
+        <h1 className="text-2xl font-black text-white">{t("No se pudo cargar el perfil")}</h1>
         <p className="max-w-sm text-sm text-zinc-500">
-          Ha habido un problema temporal. Vuelve a intentarlo en un momento.
+          {t("Ha habido un problema temporal. Vuelve a intentarlo en un momento.")}
         </p>
       </div>
     );
@@ -1160,8 +1173,8 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
   const leadCards = sectionCards
     ? sectionCards.map((card) => ({ ...card, ...SECTION_STAT_ICONS[card.iconKey] }))
     : [
-        { iconKey: "films", label: "Películas", value: counts.films, icon: Film, colorClass: "text-sky-400" },
-        { iconKey: "shows", label: "Series", value: stats.completedShows, icon: CheckCircle2, colorClass: "text-violet-400" },
+        { iconKey: "films", label: t("Películas"), value: counts.films, icon: Film, colorClass: "text-sky-400" },
+        { iconKey: "shows", label: t("Series"), value: stats.completedShows, icon: CheckCircle2, colorClass: "text-violet-400" },
       ];
 
   const handleProfileTouchStart = (event) => {
@@ -1242,11 +1255,11 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
               </p>
               {/* Las cuatro tarjetas de recuento, en píldoras. */}
               <div className="flex shrink-0 items-center gap-1.5">
-                <CompactCount value={counts.films} label="Películas" icon={Film} iconClassName="text-sky-400" morph="stat-0" />
-                <CompactCount value={stats.completedShows} label="Series" icon={CheckCircle2} iconClassName="text-violet-400" morph="stat-1" />
+                <CompactCount value={counts.films} label={t("Películas")} icon={Film} iconClassName="text-sky-400" morph="stat-0" />
+                <CompactCount value={stats.completedShows} label={t("Series")} icon={CheckCircle2} iconClassName="text-violet-400" morph="stat-1" />
                 <CompactCount
                   value={counts.following}
-                  label="Siguiendo"
+                  label={t("Siguiendo")}
                   icon={UserRoundCheck}
                   iconClassName="text-emerald-400"
                   href={`/u/${user.username}/following`}
@@ -1254,7 +1267,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
                 />
                 <CompactCount
                   value={counts.followers}
-                  label="Seguidores"
+                  label={t("Seguidores")}
                   icon={Users}
                   iconClassName="text-amber-400"
                   href={`/u/${user.username}/followers`}
@@ -1324,7 +1337,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             <CountStat
               dense={denseStats}
               value={counts.following}
-              label="Siguiendo"
+              label={t("Siguiendo")}
               icon={UserRoundCheck}
               iconClassName="text-emerald-400"
               href={`/u/${user.username}/following`}
@@ -1334,7 +1347,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             <CountStat
               dense={denseStats}
               value={counts.followers}
-              label="Seguidores"
+              label={t("Seguidores")}
               icon={Users}
               iconClassName="text-amber-400"
               href={`/u/${user.username}/followers`}
@@ -1372,9 +1385,9 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             ) : (
               <section className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.02] px-6 text-center">
                 <Activity className="h-7 w-7 text-emerald-400/70" />
-                <h2 className="mt-4 text-lg font-black text-white">Estadísticas en preparación</h2>
+                <h2 className="mt-4 text-lg font-black text-white">{t("Estadísticas en preparación")}</h2>
                 <p className="mt-1 max-w-sm text-sm text-zinc-500">
-                  Este miembro todavía no tiene datos suficientes para mostrar sus gráficas.
+                  {t("Este miembro todavía no tiene datos suficientes para mostrar sus gráficas.")}
                 </p>
               </section>
             )}
@@ -1421,12 +1434,12 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             {/* Favoritos curados, separados por tipo para mostrar cinco de cada uno.
                 Las tres filas forman UNA cascada: 0-4, 5-9 y 10-14. */}
             <section>
-              <SectionHeader label="Películas favoritas" entranceIndex={entranceStart(0)} />
+              <SectionHeader label={t("Películas favoritas")} entranceIndex={entranceStart(0)} />
               {profileFavoriteMovies.length ? (
                 <ProfilePosterGrid
                   items={profileFavoriteMovies}
                   viewerTitleStates={viewerTitleStates}
-                  label="Películas favoritas"
+                  label={t("Películas favoritas")}
                   prioritizeHorizontalScroll
                   entranceStart={entranceStart(0)}
                   fixedIndicator="favorite"
@@ -1435,19 +1448,19 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
               ) : (
                 <ProfileEmptyNote entranceIndex={entranceStart(0)}>
                   {isSelf
-                    ? "Aún no has elegido películas favoritas. Edítalas en Ajustes."
-                    : "Este miembro todavía no ha destacado películas favoritas."}
+                    ? t("Aún no has elegido películas favoritas. Edítalas en Ajustes.")
+                    : t("Este miembro todavía no ha destacado películas favoritas.")}
                 </ProfileEmptyNote>
               )}
             </section>
 
             <section>
-              <SectionHeader label="Series favoritas" entranceIndex={entranceStart(5)} />
+              <SectionHeader label={t("Series favoritas")} entranceIndex={entranceStart(5)} />
               {profileFavoriteSeries.length ? (
                 <ProfilePosterGrid
                   items={profileFavoriteSeries}
                   viewerTitleStates={viewerTitleStates}
-                  label="Series favoritas"
+                  label={t("Series favoritas")}
                   prioritizeHorizontalScroll
                   entranceStart={entranceStart(5)}
                   fixedIndicator="favorite"
@@ -1456,26 +1469,26 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
               ) : (
                 <ProfileEmptyNote entranceIndex={entranceStart(5)}>
                   {isSelf
-                    ? "Aún no has elegido series favoritas. Edítalas en Ajustes."
-                    : "Este miembro todavía no ha destacado series favoritas."}
+                    ? t("Aún no has elegido series favoritas. Edítalas en Ajustes.")
+                    : t("Este miembro todavía no ha destacado series favoritas.")}
                 </ProfileEmptyNote>
               )}
             </section>
 
             {/* Actividad reciente */}
             <section>
-              <SectionHeader label="Actividad reciente" entranceIndex={entranceStart(10)} />
+              <SectionHeader label={t("Actividad reciente")} entranceIndex={entranceStart(10)} />
               {recentWatched?.length ? (
                 <ProfilePosterGrid
                   items={recentWatched}
                   showStars
                   viewerTitleStates={viewerTitleStates}
-                  label="Actividad reciente"
+                  label={t("Actividad reciente")}
                   prioritizeHorizontalScroll
                   entranceStart={entranceStart(10)}
                 />
               ) : (
-                <ProfileEmptyNote entranceIndex={entranceStart(10)}>Sin actividad reciente.</ProfileEmptyNote>
+                <ProfileEmptyNote entranceIndex={entranceStart(10)}>{t("Sin actividad reciente.")}</ProfileEmptyNote>
               )}
             </section>
           </div>
@@ -1495,7 +1508,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             {isSelf ? (
               <RecapPreviewCard
                 renderHeader={(year) => (
-                  <SectionHeader label={`Tu ${year}`} onClick={() => router.push("/recap")} />
+                  <SectionHeader label={t("Tu {year}", { year })} onClick={() => router.push("/recap")} />
                 )}
               />
             ) : null}
@@ -1509,7 +1522,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             {/* Vista previa de la vista neuronal: miniatura que abre la pestaña. */}
             <section>
               <SectionHeader
-                label="Vista neuronal"
+                label={t("Vista neuronal")}
                 onClick={() => navigateToTab("neuronal")}
               />
               <NeuralPreviewCard
@@ -1522,20 +1535,20 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             {/* Resumen del mes actual */}
             <section>
               <SectionHeader
-                label="Este mes"
+                label={t("Este mes")}
                 onClick={() => navigateToTab("statistics")}
               />
               <dl className="grid grid-cols-4 gap-2">
-                <StatCell value={thisMonth.movies || 0} label="Películas" />
-                <StatCell value={thisMonth.episodes || 0} label="Episodios" />
-                <StatCell value={thisMonth.total || 0} label="Visionados" />
-                <StatCell value={formatProfileTime(thisMonth.minutes)} label="Tiempo visto" />
+                <StatCell value={thisMonth.movies || 0} label={t("Películas")} />
+                <StatCell value={thisMonth.episodes || 0} label={t("Episodios")} />
+                <StatCell value={thisMonth.total || 0} label={t("Visionados")} />
+                <StatCell value={formatProfileTime(thisMonth.minutes)} label={t("Tiempo visto")} />
               </dl>
             </section>
 
             <section>
               <SectionHeader
-                label="Puntuaciones"
+                label={t("Puntuaciones")}
                 onClick={() => navigateToTab("ratings")}
               />
               {stats.totalRatings > 0 ? (
@@ -1546,7 +1559,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
                   onClick={() => navigateToTab("ratings")}
                   className="flex h-20 w-full items-center justify-center rounded-2xl border border-dashed border-white/[0.08] px-4 text-center text-xs font-semibold text-zinc-500 transition-colors hover:border-emerald-400/35 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
                 >
-                  Aún no hay puntuaciones.
+                  {t("Aún no hay puntuaciones.")}
                 </button>
               )}
             </section>
@@ -1557,7 +1570,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
             {followingPreview?.length > 0 && (
               <section>
                 <SectionHeader
-                  label="Siguiendo"
+                  label={t("Siguiendo")}
                   onClick={() => navigateToTab("social")}
                 />
                 <div className="flex flex-wrap gap-2">
@@ -1594,19 +1607,20 @@ const PROFILE_TAB_UNDERLINE =
 // bajo demanda. El conteo solo se ve desde 640 px de contenedor (no en móvil).
 // Allí cada pestaña mide un cuarto del menú: siempre se ven cuatro enteras.
 function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
+  const { t } = useLanguage();
   const navRef = useRef(null);
   const items = [
-    { id: "profile", label: "Perfil" },
-    { id: "level", label: "Nivel" },
-    { id: "statistics", label: "Estadísticas" },
-    { id: "activity", label: "Actividad", count: sections?.activity },
-    { id: "watched", label: "Diario", count: sections?.watched },
-    { id: "reviews", label: "Reseñas", count: sections?.reviews },
-    { id: "favorites", label: "Favoritos", count: sections?.favorites },
-    { id: "watchlist", label: "Pendientes", count: sections?.watchlist },
-    { id: "ratings", label: "Puntuaciones", count: sections?.ratings },
-    { id: "lists", label: "Listas", count: sections?.lists },
-    { id: "social", label: "Social" },
+    { id: "profile", label: t("Perfil") },
+    { id: "level", label: t("Nivel") },
+    { id: "statistics", label: t("Estadísticas") },
+    { id: "activity", label: t("Actividad"), count: sections?.activity },
+    { id: "watched", label: t("Diario"), count: sections?.watched },
+    { id: "reviews", label: t("Reseñas"), count: sections?.reviews },
+    { id: "favorites", label: t("Favoritos"), count: sections?.favorites },
+    { id: "watchlist", label: t("Pendientes"), count: sections?.watchlist },
+    { id: "ratings", label: t("Puntuaciones"), count: sections?.ratings },
+    { id: "lists", label: t("Listas"), count: sections?.lists },
+    { id: "social", label: t("Social") },
   ];
   // El subrayado de la pestaña activa se desliza de una a otra, como el del
   // menú Detalles · Producción · Sinopsis de la ficha. Vive dentro del nav con
@@ -1638,7 +1652,7 @@ function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
       data-profile-horizontal-scroll
       data-profile-swipe-exempt
       data-mobile-page-swipe-ignore
-      aria-label="Secciones del perfil"
+      aria-label={t("Secciones del perfil")}
       // Sin margen superior: el hueco con la cabecera es el padding inferior
       // de cada cabecera (con la compacta, igual al hueco de encima para que
       // la fila quede centrada entre la barra de navegación y las pestañas).
@@ -1701,6 +1715,7 @@ function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
 // compartidos de components/level. Sigue el acabado discreto del resto del
 // lateral (zinc-900/40), no el degradado de la cabecera.
 function ProfileLevelSidebar({ level, username, routeBase, onNavigate }) {
+  const { t } = useLanguage();
   if (!level) return null;
 
   const goToLevel = (event) => {
@@ -1716,14 +1731,14 @@ function ProfileLevelSidebar({ level, username, routeBase, onNavigate }) {
 
   return (
     <section>
-      <SectionHeader label="Nivel" onClick={() => onNavigate?.("level")} />
+      <SectionHeader label={t("Nivel")} onClick={() => onNavigate?.("level")} />
       <Link
         href={profileTabHref(username, "level", routeBase)}
         scroll={false}
         onClick={goToLevel}
         data-offline-local-nav="true"
         className="block rounded-2xl bg-zinc-900/40 px-3.5 py-3 shadow-sm transition-colors hover:bg-zinc-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
-        title={`Nivel ${level.level} · ${level.tier?.name || ""}`}
+        title={t("Nivel {level} · {value}", { level: level.level, value: level.tier?.name || "" })}
       >
         {/* Compacto: insignia y rango a la izquierda, la XP actual a la derecha
             en la misma fila; debajo la barra y, al final, los logros. */}
@@ -1731,10 +1746,10 @@ function ProfileLevelSidebar({ level, username, routeBase, onNavigate }) {
           <LevelBadge level={level.level} tier={level.tier} size="md" showTierName />
           <div className="min-w-0 text-right">
             <p className="text-lg font-black leading-none tabular-nums tracking-tight text-white">
-              {formatXp(level.xp)} <span className="text-[11px] font-bold text-zinc-400">XP</span>
+              {formatXp(level.xp)} <span className="text-[11px] font-bold text-zinc-400">{t("XP")}</span>
             </p>
             <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-              {level.isMax ? "Nivel máximo" : `${formatXp(level.xpToNextLevel)} para el ${Number(level.level) + 1}`}
+              {level.isMax ? t("Nivel máximo") : t("{value} para el {value2}", { value: formatXp(level.xpToNextLevel), value2: Number(level.level) + 1 })}
             </p>
           </div>
         </div>
@@ -1749,8 +1764,7 @@ function ProfileLevelSidebar({ level, username, routeBase, onNavigate }) {
         />
         {totalAchievements > 0 && (
           <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-zinc-500">
-            {level.achievementsUnlocked} de {totalAchievements} logros
-            {streak > 0 && ` · racha de ${streak} d`}
+            {t("{achievementsUnlocked} de {totalAchievements} logros", { achievementsUnlocked: level.achievementsUnlocked, totalAchievements })}{streak > 0 && (" " + t("· racha de {streak} d", { streak }))}
           </p>
         )}
       </Link>
@@ -1812,12 +1826,13 @@ function AnalyticsCard({ title, icon: Icon, iconClassName = "text-emerald-400", 
 }
 
 function ProfileAnalytics({ analytics }) {
+  const { t } = useLanguage();
   const hasActivity = analytics.monthlyActivity?.some((item) => item.total > 0);
   return (
     <section className="space-y-4">
       <div className="grid min-w-0 gap-4 @[1280px]/detail-page:grid-cols-12">
         <AnalyticsCard
-          title="Actividad mensual"
+          title={t("Actividad mensual")}
           icon={Activity}
           iconClassName="text-indigo-400"
           className="@[1280px]/detail-page:col-span-6"
@@ -1825,11 +1840,11 @@ function ProfileAnalytics({ analytics }) {
           {hasActivity ? (
             <MonthlyActivityChart data={analytics.monthlyActivity} />
           ) : (
-            <EmptyChart message="Aún no hay actividad para representar." />
+            <EmptyChart message={t("Aún no hay actividad para representar.")} />
           )}
         </AnalyticsCard>
         <AnalyticsCard
-          title="Tiempo de visionado"
+          title={t("Tiempo de visionado")}
           icon={PieChart}
           iconClassName="text-violet-400"
           className="@[1280px]/detail-page:col-span-3"
@@ -1840,27 +1855,27 @@ function ProfileAnalytics({ analytics }) {
               formattedTotalTime={analytics.formattedTotalTime || "0h 0m"}
             />
           ) : (
-            <EmptyChart message="Aún no hay tiempo de visionado registrado." />
+            <EmptyChart message={t("Aún no hay tiempo de visionado registrado.")} />
           )}
         </AnalyticsCard>
         <aside
-          aria-label="Resumen de hábitos"
+          aria-label={t("Resumen de hábitos")}
           className="grid min-w-0 grid-cols-3 gap-2 @[640px]/detail-page:grid-cols-2 @[1280px]/detail-page:col-span-3"
         >
           <HabitMetrics insights={analytics.insights} />
         </aside>
       </div>
       <div className="grid min-w-0 gap-4 @[768px]/detail-page:grid-cols-2">
-        <AnalyticsCard title="Hora del día" icon={Clock3} iconClassName="text-pink-400">
+        <AnalyticsCard title={t("Hora del día")} icon={Clock3} iconClassName="text-pink-400">
           {hasActivity ? <HourOfDayChart data={analytics.hourOfDay || []} /> : <EmptyChart />}
         </AnalyticsCard>
-        <AnalyticsCard title="Día de la semana" icon={CalendarDays} iconClassName="text-cyan-400">
+        <AnalyticsCard title={t("Día de la semana")} icon={CalendarDays} iconClassName="text-cyan-400">
           {hasActivity ? <DayOfWeekChart data={analytics.dayOfWeek || []} /> : <EmptyChart />}
         </AnalyticsCard>
-        <AnalyticsCard title="Gustos por género" icon={Target} iconClassName="text-lime-400">
+        <AnalyticsCard title={t("Gustos por género")} icon={Target} iconClassName="text-lime-400">
           {analytics.genres?.length ? <GenreRadarChart data={analytics.genres} /> : <EmptyChart />}
         </AnalyticsCard>
-        <AnalyticsCard title="Puntuaciones" icon={Star} iconClassName="text-amber-400">
+        <AnalyticsCard title={t("Puntuaciones")} icon={Star} iconClassName="text-amber-400">
           {analytics.ratings?.length ? <RatingsBarChart data={analytics.ratings} /> : <EmptyChart />}
         </AnalyticsCard>
       </div>
@@ -1868,7 +1883,8 @@ function ProfileAnalytics({ analytics }) {
   );
 }
 
-function EmptyChart({ message = "Todavía no hay datos suficientes." }) {
+function EmptyChart({ message = tr("Todavía no hay datos suficientes.") }) {
+  useLanguage();
   return (
     <div className="flex h-[280px] items-center justify-center rounded-xl border border-dashed border-white/[0.08] px-6 text-center text-sm text-zinc-600">
       {message}
@@ -1877,16 +1893,17 @@ function EmptyChart({ message = "Todavía no hay datos suficientes." }) {
 }
 
 function HabitMetrics({ insights = {} }) {
+  const { t } = useLanguage();
   const items = [
-    { icon: Flame, label: "Racha actual", value: `${insights.currentStreak || 0} días`, tone: "orange" },
-    { icon: Award, label: "Mejor racha", value: `${insights.bestStreak || 0} días`, tone: "rose" },
-    { icon: Star, label: "Nota media", value: insights.averageRating != null ? insights.averageRating.toFixed(1) : "—", tone: "amber" },
+    { icon: Flame, label: t("Racha actual"), value: t("{value} días", { value: insights.currentStreak || 0 }), tone: "orange" },
+    { icon: Award, label: t("Mejor racha"), value: t("{value} días", { value: insights.bestStreak || 0 }), tone: "rose" },
+    { icon: Star, label: t("Nota media"), value: insights.averageRating != null ? insights.averageRating.toFixed(1) : "—", tone: "amber" },
     // Mismo arreglo que el radar de "Gustos por género": este nombre sale
     // agregado del backend tal cual lo da TMDb, que deja sin traducir los
     // géneros combinados de TV.
-    { icon: Activity, label: "Género top", value: translateGenreName(insights.topGenre?.name) || "—", tone: "emerald" },
-    { icon: CalendarDays, label: "Día favorito", value: insights.topDay?.name || "—", tone: "sky" },
-    { icon: Clock3, label: "Hora punta", value: insights.peakHour?.name || "—", tone: "violet" },
+    { icon: Activity, label: t("Género top"), value: translateGenreName(insights.topGenre?.name) || "—", tone: "emerald" },
+    { icon: CalendarDays, label: t("Día favorito"), value: insights.topDay?.name || "—", tone: "sky" },
+    { icon: Clock3, label: t("Hora punta"), value: insights.peakHour?.name || "—", tone: "violet" },
   ];
 
   return items.map(({ icon, label, value, tone }) => (

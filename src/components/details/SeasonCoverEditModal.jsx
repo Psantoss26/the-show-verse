@@ -7,8 +7,10 @@ import { useAuth } from '@/context/AuthContext'
 import { saveArtworkOverrides } from '@/lib/artworkApi'
 import { SEASON_ARTWORK_TYPE, buildSeasonCoverChanges } from '@/lib/details/seasonArtwork'
 import { forgetCommunitySeasonPoster, retractCommunitySeasonPoster } from '@/lib/details/communitySeasonPosters'
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
-const META = { title: 'Portadas', icon: ImageIcon }
+const META = { get title() { return tr("Portadas"); }, icon: ImageIcon }
 
 // Solo pósters en español o inglés (con el título impreso que se espera ver):
 // el filtro de idioma de la vista ofrece así solo estos dos.
@@ -70,6 +72,7 @@ const cachedSeasonPosters = (showId, seasonNumber) => postersCache.get(postersKe
  * defecto»); `ownPoster`: la elección propia guardada (o `null`).
  */
 export default function SeasonCoverEditModal({ seasonId, showId, seasonNumber, defaultPoster, criterionPoster, ownPoster, onClose }) {
+  const { t } = useLanguage();
   const { authenticated, cacheArtworkOverrides } = useAuth()
   const [posters, setPosters] = useState(() => cachedSeasonPosters(showId, seasonNumber))
   const [tab, setTab] = useState(null)
@@ -118,15 +121,15 @@ export default function SeasonCoverEditModal({ seasonId, showId, seasonNumber, d
     const list = posters.filter((img) => img?.file_path && isSpanishOrEnglish(img))
     const index = list.findIndex((img) => img.file_path === active)
     const images = index > 0 ? [list[index], ...list.slice(0, index), ...list.slice(index + 1)] : list
-    return [{ id: 'posters', label: 'Portada', kind: 'poster', aspect: 'poster', images, activePath: active, defaultPath: criterionPoster || null, count: images.length }]
-  }, [posters, active, criterionPoster])
+    return [{ id: 'posters', label: t("Portada"), kind: 'poster', aspect: 'poster', images, activePath: active, defaultPath: criterionPoster || null, count: images.length }]
+  }, [posters, active, criterionPoster, t])
 
   const data = {
     images: {
       tabs,
       loading: !posters,
       voteTarget: { type: SEASON_ARTWORK_TYPE, id: seasonId },
-      notice: authenticated ? null : 'Inicia sesión para guardar tu personalización.',
+      notice: authenticated ? null : t("Inicia sesión para guardar tu personalización."),
       onSelect: authenticated ? (_, path) => apply(path) : undefined,
       onReset: authenticated && own ? () => apply(null) : undefined,
     },

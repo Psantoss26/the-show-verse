@@ -9,6 +9,7 @@ import {
 import { normalizeHistoryEntryIds } from "@/lib/trakt/historyEntryIds";
 import { unwrapCommentResponse } from "@/lib/community/commentResponse";
 import { commentFiltersQuery } from "@/lib/details/commentFilters";
+import { tr } from "@/lib/language/activeLanguage";
 
 async function safeJson(res) {
   try {
@@ -292,7 +293,7 @@ export async function traktSetWatched({ type, tmdbId, watched, watchedAt, title,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   }, {
-    label: watched ? "Marcar visto" : "Quitar visto",
+    label: watched ? tr("Marcar visto") : tr("Quitar visto"),
     dedupeKey: `trakt:watched:${type}:${tmdbId}`,
   });
 
@@ -336,7 +337,7 @@ export async function traktHistoryOp({
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   }, {
-    label: "Actualizar historial",
+    label: tr("Actualizar historial"),
     dedupeKey:
       op === "remove" && historyId != null
         ? `trakt:history:remove:${historyId}`
@@ -511,7 +512,7 @@ export async function traktSetEpisodeWatched({
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   }, {
-    label: watched ? "Marcar episodio visto" : "Quitar episodio visto",
+    label: watched ? tr("Marcar episodio visto") : tr("Quitar episodio visto"),
     dedupeKey: `trakt:episode:${tmdbId}:${season}:${episode}`,
   });
 
@@ -546,7 +547,7 @@ export async function traktSetSeasonWatched({
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   }, {
-    label: watched ? "Marcar temporada vista" : "Quitar temporada vista",
+    label: watched ? tr("Marcar temporada vista") : tr("Quitar temporada vista"),
     dedupeKey: `trakt:season:${tmdbId}:${season}`,
   });
 
@@ -585,7 +586,7 @@ export async function traktGetComments({
     { cache: "no-store" },
   );
   const json = await res.json();
-  if (!res.ok) throw new Error(json?.error || "Error cargando comentarios");
+  if (!res.ok) throw new Error(json?.error || tr("Error cargando comentarios"));
   return json;
 }
 
@@ -597,7 +598,7 @@ export async function traktGetMyComments({ type, tmdbId }) {
     cache: "no-store",
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(json?.error || "Error cargando tus reseñas");
+  if (!res.ok) throw new Error(json?.error || tr("Error cargando tus reseñas"));
   return Array.isArray(json?.items) ? json.items : [];
 }
 
@@ -605,7 +606,7 @@ export async function traktGetSentiments({ type, tmdbId }) {
   const t = type === "show" ? "tv" : type;
   const res = await fetch(`/api/community/${t}/${tmdbId}/sentiment`, { cache: "no-store" });
   const json = await res.json().catch(() => ({ good: [], bad: [], comment_count: 0 }));
-  if (!res.ok) throw new Error(json?.error || "Error cargando sentimientos");
+  if (!res.ok) throw new Error(json?.error || tr("Error cargando sentimientos"));
   return json;
 }
 
@@ -622,7 +623,7 @@ export async function traktGetLists({
     cache: "no-store",
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json?.error || "Error cargando listas");
+  if (!res.ok) throw new Error(json?.error || tr("Error cargando listas"));
   // Contract preserved: return json.items (each { list, user, previewPosters }).
   return countOnly ? { pagination: { itemCount: json.items?.length || 0 } } : json;
 }
@@ -636,7 +637,7 @@ export async function traktGetShowSeasons({ tmdbId, extended = "full" }) {
     cache: "no-store",
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json?.error || "Error cargando temporadas");
+  if (!res.ok) throw new Error(json?.error || tr("Error cargando temporadas"));
   return json;
 }
 
@@ -699,7 +700,7 @@ export async function traktSetRating({
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   }, {
-    label: rating == null ? "Quitar valoracion" : "Guardar valoracion",
+    label: rating == null ? tr("Quitar valoracion") : tr("Guardar valoracion"),
     dedupeKey: `trakt:rating:${type}:${body.tmdbId || body.traktId || ids?.trakt || "unknown"}:${season || ""}:${episode || ""}`,
   });
 
@@ -719,7 +720,7 @@ export async function traktRemoveRating({ type, ids }) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ type, ids }),
   }, {
-    label: "Quitar valoracion",
+    label: tr("Quitar valoracion"),
     dedupeKey: `trakt:rating:remove:${type}:${ids?.tmdb || ids?.trakt || "unknown"}`,
   });
 
@@ -880,7 +881,7 @@ export async function traktAddComment({ type, tmdbId, comment, spoiler }) {
     body: JSON.stringify({ comment, spoiler: !!spoiler }),
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json?.error || "Error al publicar comentario");
+  if (!res.ok) throw new Error(json?.error || tr("Error al publicar comentario"));
   return unwrapCommentResponse(json);
 }
 
@@ -898,7 +899,7 @@ export async function traktUpdateComment({
     body: JSON.stringify({ comment, spoiler: !!spoiler }),
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json?.error || "Error al actualizar comentario");
+  if (!res.ok) throw new Error(json?.error || tr("Error al actualizar comentario"));
   return unwrapCommentResponse(json);
 }
 
@@ -908,6 +909,6 @@ export async function traktDeleteComment({ commentId, type = "movie", tmdbId = 0
     method: "DELETE",
   });
   const json = await res.json();
-  if (!res.ok) throw new Error(json?.error || "Error al eliminar comentario");
+  if (!res.ok) throw new Error(json?.error || tr("Error al eliminar comentario"));
   return json;
 }

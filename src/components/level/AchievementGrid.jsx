@@ -17,6 +17,8 @@ import {
   formatXp,
   rarityVisual,
 } from "@/lib/level/tiers.mjs";
+import { activeLocale } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Los iconos los nombra el catálogo del backend (level/achievements.js).
 const ICONS = {
@@ -35,10 +37,11 @@ function unlockedDate(value) {
   if (!value) return null;
   const date = value instanceof Date ? value : new Date(value);
   if (Number.isNaN(date.getTime())) return null;
-  return date.toLocaleDateString("es-ES", { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString(activeLocale(), { day: "numeric", month: "short", year: "numeric" });
 }
 
 function AchievementCard({ achievement, delay = 0 }) {
+  const { t } = useLanguage();
   const Icon = ICONS[achievement.icon] || Award;
   const rarity = rarityVisual(achievement.rarity);
   const unlocked = Boolean(achievement.unlocked);
@@ -83,7 +86,7 @@ function AchievementCard({ achievement, delay = 0 }) {
       <div className="mt-auto pt-2.5">
         {unlocked ? (
           <p className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-            {date ? `Conseguido el ${date}` : "Conseguido"}
+            {date ? t("Conseguido el {date}", { date }) : t("Conseguido")}
           </p>
         ) : (
           <>

@@ -10,6 +10,7 @@ import { Star } from "lucide-react";
 
 import { backgroundArt, formatDecimal, formatNumber, tmdbImg } from "@/lib/recap/recapModel";
 import styles from "./recap.module.css";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export const ANTON = { fontFamily: "var(--font-anton), var(--font-pt-sans), sans-serif" };
 export const EASE_OUT = [0.22, 1, 0.36, 1];
@@ -68,6 +69,7 @@ export function WordsReveal({ text, delay = 0, stagger = 0.07, className = "", s
  * entraba, y el cambio de pantalla y las entradas daban tirones.
  */
 export function CountUp({ value, duration = 1.8, delay = 0.2, decimals = 0, className = "", style }) {
+  useLanguage();
   const reduce = useReducedMotion();
   const target = Number(value) || 0;
   const format = (n) => (decimals > 0 ? formatDecimal(n, decimals) : formatNumber(n));
@@ -129,6 +131,7 @@ export function fitDisplaySize(text, { max = 22, min = 9, base = 7 } = {}) {
 }
 
 export function Poster({ path, title, className = "", size = "w342", rounded = "rounded-[10px]", priority = false, style }) {
+  const { t } = useLanguage();
   const src = tmdbImg(path, size);
   return (
     <div
@@ -139,7 +142,7 @@ export function Poster({ path, title, className = "", size = "w342", rounded = "
         // eslint-disable-next-line @next/next/no-img-element
         <img
           src={src}
-          alt={title ? `Póster de ${title}` : ""}
+          alt={title ? t("Póster de {title}", { title }) : ""}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
           draggable={false}
@@ -159,6 +162,7 @@ export function Poster({ path, title, className = "", size = "w342", rounded = "
  * con esquinas apenas redondeadas: se ve la foto completa, sin recorte circular.
  */
 export function PersonPhoto({ path, name, className = "", size = "w185" }) {
+  const { t } = useLanguage();
   const src = tmdbImg(path, size);
   const initials = String(name || "?")
     .split(/\s+/)
@@ -169,7 +173,7 @@ export function PersonPhoto({ path, name, className = "", size = "w185" }) {
     <div className={`relative aspect-[2/3] overflow-hidden rounded-[8px] bg-white/15 shadow-[0_14px_30px_-12px_rgba(0,0,0,0.7)] ${className}`}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt={name ? `Foto de ${name}` : ""} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={src} alt={name ? t("Foto de {name}", { name }) : ""} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center text-lg font-bold">{initials}</span>
       )}
@@ -209,6 +213,7 @@ export function BackdropFill({ card, tint = "#050505" }) {
 }
 
 export function Stars({ value, className = "" }) {
+  useLanguage();
   const score = Number(value) || 0;
   return (
     <span className={`inline-flex items-center gap-1 font-bold ${className}`}>

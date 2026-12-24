@@ -5,10 +5,12 @@ import Avatar from "@/components/ui/Avatar";
 import LevelChip from "@/components/level/LevelChip";
 import PlanBadge from "@/components/billing/PlanBadge";
 import FollowButton from "./FollowButton";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Fila de un miembro: avatar + nombre/usuario (+ bio opcional) + nivel y
 // botón de seguir. Se usa en la búsqueda de miembros y en las listas seguidores/siguiendo.
 export default function MemberRow({ member }) {
+  const { t } = useLanguage();
   if (!member?.username) return null;
   const label = member.displayName || member.username;
   return (
@@ -31,7 +33,7 @@ export default function MemberRow({ member }) {
         ) : typeof member.followerCount === "number" ? (
           <p className="mt-0.5 text-xs text-zinc-600">
             {member.followerCount}{" "}
-            {member.followerCount === 1 ? "seguidor" : "seguidores"}
+            {member.followerCount === 1 ? t("seguidor") : t("seguidores")}
           </p>
         ) : null}
       </Link>

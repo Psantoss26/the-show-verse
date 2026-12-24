@@ -2,7 +2,7 @@ import { getBackendBaseUrl } from "@/lib/backend/server";
 
 const VALID_SURFACES = new Set(["home", "movies", "series"]);
 
-export async function fetchAnonymousDashboardRows(surface, { timeoutMs = 1800 } = {}) {
+export async function fetchAnonymousDashboardRows(surface, { timeoutMs = 1800, language = "es" } = {}) {
   if (!VALID_SURFACES.has(surface)) return [];
 
   const base = getBackendBaseUrl();
@@ -12,7 +12,7 @@ export async function fetchAnonymousDashboardRows(surface, { timeoutMs = 1800 } 
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const response = await fetch(`${base}/v1/dashboard/${surface}`, {
+    const response = await fetch(`${base}/v1/dashboard/${surface}${language === "en" ? "?language=en" : ""}`, {
       headers: { Accept: "application/json" },
       next: { revalidate: 300 },
       signal: controller.signal,

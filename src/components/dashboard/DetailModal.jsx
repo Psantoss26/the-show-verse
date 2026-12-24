@@ -244,6 +244,7 @@ import { PEEK_OVER_PAGE_Z } from "@/lib/ui/pageModal";
 import { CRISP_ZOOM_FILL_STYLE } from "@/lib/ui/crispZoom";
 import { useContinueWatchingPercent } from "@/hooks/useContinueWatchingPercent";
 import { traktStateWithCompletedProgress } from "@/lib/details/traktHistoryMutations";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function normalizeUrl(url) {
   if (!url) return null;
@@ -513,6 +514,9 @@ export default function DetailModal({
   // panel y modales hijos suben por encima de ese modal (z-[10000]).
   overModal = false,
 }) {
+  const { t } = useLanguage();
+  const language = useLanguage();
+  const { t: tr } = language;
   const isRightPlacement = placement === "right";
   const isDocked = isRightPlacement && drawerView === "docked";
   const mobileDetails = isRightPlacement && contentView === "mobile";
@@ -1490,7 +1494,7 @@ export default function DetailModal({
     try {
       await refreshEpisodePlays();
     } catch {
-      setError("No se pudo cargar el historial de visionados.");
+      setError(tr("No se pudo cargar el historial de visionados."));
     } finally {
       setEpWatch((s) => ({ ...s, busy: false }));
       // Aunque la recarga puntual falle, el usuario debe poder abrir el gestor
@@ -1514,7 +1518,7 @@ export default function DetailModal({
       });
       await refreshEpisodePlays();
     } catch {
-      setError("No se pudo añadir el visionado.");
+      setError(tr("No se pudo añadir el visionado."));
     } finally {
       setEpWatch((s) => ({ ...s, busy: false }));
     }
@@ -1536,7 +1540,7 @@ export default function DetailModal({
       });
       await refreshEpisodePlays();
     } catch {
-      setError("No se pudo actualizar el visionado.");
+      setError(tr("No se pudo actualizar el visionado."));
     } finally {
       setEpWatch((s) => ({ ...s, busy: false }));
     }
@@ -1550,7 +1554,7 @@ export default function DetailModal({
       await traktRemoveWatchPlay({ historyId });
       await refreshEpisodePlays();
     } catch {
-      setError("No se pudo eliminar el visionado.");
+      setError(tr("No se pudo eliminar el visionado."));
     } finally {
       setEpWatch((s) => ({ ...s, busy: false }));
     }
@@ -1618,7 +1622,7 @@ export default function DetailModal({
     } catch {
       setFavorite((v) => !v);
       setWatchlist(wasInWatchlist);
-      setError("No se pudo actualizar favoritos.");
+      setError(tr("No se pudo actualizar favoritos."));
     } finally {
       setUpdating(false);
     }
@@ -1643,7 +1647,7 @@ export default function DetailModal({
       });
     } catch {
       setWatchlist((v) => !v);
-      setError("No se pudo actualizar pendientes.");
+      setError(tr("No se pudo actualizar pendientes."));
     } finally {
       setUpdating(false);
     }
@@ -1698,7 +1702,7 @@ export default function DetailModal({
           );
           return false;
         }
-        throw new Error(json?.error || "No se pudo guardar la puntuación.");
+        throw new Error(json?.error || tr("No se pudo guardar la puntuación."));
       }
 
       const savedRating = json.rating == null ? null : Number(json.rating);
@@ -1727,7 +1731,7 @@ export default function DetailModal({
     } catch {
       setUserRating(previousRating);
       setTraktStatus((prev) => ({ ...prev, rating: previousRating }));
-      setError("No se pudo guardar la puntuación.");
+      setError(tr("No se pudo guardar la puntuación."));
       return false;
     } finally {
       setRatingLoading(false);
@@ -1800,7 +1804,7 @@ export default function DetailModal({
       .then(async (response) => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) {
-          throw new Error(payload?.error || payload?.message || "Error cargando listas");
+          throw new Error(payload?.error || payload?.message || tr("Error cargando listas"));
         }
         return payload;
       })
@@ -1821,7 +1825,7 @@ export default function DetailModal({
       cancelled = true;
       controller.abort();
     };
-  }, [item?.id, listsLoadingHook, mediaType, userLists]);
+  }, [item?.id, listsLoadingHook, mediaType, userLists, tr]);
 
   const openListsModal = (event) => {
     stopNestedModalOpeningEvent(event);
@@ -1855,7 +1859,7 @@ export default function DetailModal({
       });
       setMembershipMap((prev) => ({ ...prev, [lid]: true }));
     } catch (e) {
-      setListsError(e?.message || "Error añadiendo a la lista");
+      setListsError(e?.message || tr("Error añadiendo a la lista"));
     } finally {
       setBusyListId(null);
     }
@@ -1874,7 +1878,7 @@ export default function DetailModal({
       });
       setMembershipMap((prev) => ({ ...prev, [lid]: false }));
     } catch (e) {
-      setListsError(e?.message || "Error quitando de la lista");
+      setListsError(e?.message || tr("Error quitando de la lista"));
     } finally {
       setBusyListId(null);
     }
@@ -1892,7 +1896,7 @@ export default function DetailModal({
       });
       const newListId =
         created?.list_id != null ? String(created.list_id) : null;
-      if (!newListId) throw new Error("No se pudo crear la lista");
+      if (!newListId) throw new Error(tr("No se pudo crear la lista"));
       await backendAddMovieToList({
         listId: newListId,
         movieId: item.id,
@@ -1906,7 +1910,7 @@ export default function DetailModal({
       setNewListName("");
       setNewListDesc("");
     } catch (e) {
-      setListsError(e?.message || "Error creando lista");
+      setListsError(e?.message || t("Error creando lista"));
     } finally {
       setCreatingList(false);
     }
@@ -1946,15 +1950,15 @@ export default function DetailModal({
       if (!t?.key) {
         setTrailer(null);
         setShowTrailer(false);
-        setError("No hay tráiler disponible para este título.");
+        setError(tr("No hay tráiler disponible para este título."));
         return;
       }
-      setTrailer({ ...t, name: t.name || `Tráiler - ${title}` });
+      setTrailer({ ...t, name: t.name || tr("Tráiler - {title}", { title }) });
       setShowTrailer(true);
     } catch {
       setTrailer(null);
       setShowTrailer(false);
-      setError("No se pudo cargar el tráiler.");
+      setError(tr("No se pudo cargar el tráiler."));
     } finally {
       setTrailerLoading(false);
     }
@@ -2061,21 +2065,21 @@ export default function DetailModal({
       const res = await fetch(`/api/soundtrack?${params.toString()}`);
       const payload = await res.json();
       if (!res.ok) {
-        throw new Error(payload?.error || "No se pudo cargar el soundtrack");
+        throw new Error(payload?.error || tr("No se pudo cargar el soundtrack"));
       }
       const tracks = Array.isArray(payload?.tracks) ? payload.tracks : [];
       setSoundtrackTracks(tracks);
       if (!tracks.length) {
         setSoundtrackError(
           soundtrackExcludeKey
-            ? "No quedan más alternativas para este soundtrack."
-            : "No se encontraron canciones para este título.",
+            ? tr("No quedan más alternativas para este soundtrack.")
+            : tr("No se encontraron canciones para este título."),
         );
       }
     } catch (e) {
       setSoundtrackTracks([]);
       setSoundtrackError(
-        e?.message || "No se pudo cargar la música del título.",
+        e?.message || tr("No se pudo cargar la música del título."),
       );
       // Una petición fallida no se cachea: si no, el botón de reintentar
       // devolvería siempre el mismo error sin volver a pedir nada.
@@ -2116,7 +2120,7 @@ export default function DetailModal({
         traktUsername,
         ownedCommentIds,
       }),
-    [account?.username, ownedCommentIds, titleComments, traktUsername, viewerComments],
+    [account?.username, ownedCommentIds, titleComments, traktUsername, viewerComments, t],
   );
 
   useEffect(() => {
@@ -2203,8 +2207,8 @@ export default function DetailModal({
       spoiler: result?.spoiler ?? spoiler,
       created_at: result?.created_at || new Date().toISOString(),
       user: result?.user || {
-        username: account?.username || "Tú",
-        name: account?.name || account?.username || "Tú",
+        username: account?.username || tr("Tú"),
+        name: account?.name || account?.username || tr("Tú"),
         images: { avatar: { full: account?.avatarUrl || "" } },
       },
     };
@@ -2432,7 +2436,7 @@ export default function DetailModal({
       });
       await refreshTraktStatus(true);
     } catch {
-      setError("No se pudo añadir la reproducción.");
+      setError(tr("No se pudo añadir la reproducción."));
     } finally {
       setTraktBusy("");
     }
@@ -2452,7 +2456,7 @@ export default function DetailModal({
       });
       await refreshTraktStatus(true);
     } catch {
-      setError("No se pudo actualizar la reproducción.");
+      setError(tr("No se pudo actualizar la reproducción."));
     } finally {
       setTraktBusy("");
     }
@@ -2465,7 +2469,7 @@ export default function DetailModal({
       await traktRemoveWatchPlay({ historyId });
       await refreshTraktStatus(true);
     } catch {
-      setError("No se pudo eliminar la reproducción.");
+      setError(tr("No se pudo eliminar la reproducción."));
     } finally {
       setTraktBusy("");
     }
@@ -2664,7 +2668,7 @@ export default function DetailModal({
         }),
       )
       .filter((provider) => provider.icon && provider.hasValidLink);
-  }, [data.providers, mediaType, title]);
+  }, [data.providers, mediaType, title, t]);
 
   // Modal «Plataformas disponibles»: primero los cines (en cartelera o en
   // preventa), una fila por cadena, y después el streaming. Igual que en
@@ -2672,8 +2676,8 @@ export default function DetailModal({
   const platformModalItems = useMemo(() => {
     const cinemaStatus =
       mediaType === "movie" ? resolveCinemaStatus(data.cinema) : null;
-    return [...createCinemaPlatformItems(cinemaStatus), ...streamingProviders];
-  }, [data.cinema, mediaType, streamingProviders]);
+    return [...createCinemaPlatformItems(cinemaStatus, language), ...streamingProviders];
+  }, [data.cinema, mediaType, streamingProviders, language]);
 
   const titleQuery = title.trim();
   const yearIso = data.year ? String(data.year).trim() : "";
@@ -2841,8 +2845,8 @@ export default function DetailModal({
     if (officialSiteUrl) {
       links.push({
         id: "web",
-        label: "Web oficial",
-        title: "Web oficial",
+        label: t("Web oficial"),
+        title: t("Web oficial"),
         icon: "/logo-Web.png",
         href: officialSiteUrl,
       });
@@ -2872,8 +2876,8 @@ export default function DetailModal({
     if (mediaType === "tv" && seriesGraphUrl) {
       links.push({
         id: "sg",
-        label: "SeriesGraph",
-        title: "SeriesGraph",
+        label: t("SeriesGraph"),
+        title: t("SeriesGraph"),
         icon: "/logoseriesgraph.png",
         href: seriesGraphUrl,
       });
@@ -2906,7 +2910,7 @@ export default function DetailModal({
     letterboxdHref,
     mediaType,
     officialSiteUrl,
-    seriesGraphUrl,
+    seriesGraphUrl, t,
   ]);
 
   const ratingActionValue =
@@ -3119,7 +3123,7 @@ export default function DetailModal({
               seasons: mediaType === "tv" ? data.numberOfSeasons : null,
               episodes: mediaType === "tv" ? data.numberOfEpisodes : null,
               genres: data.genreObjects || [],
-              peopleLabel: mediaType === "movie" ? "Director" : "Creadores",
+              peopleLabel: mediaType === "movie" ? t("Director") : t("Creadores"),
               people: data.creditNames || [],
               overview: data.overview,
               facts: {
@@ -3137,7 +3141,7 @@ export default function DetailModal({
                 production: data.productionText,
               },
               endLabel:
-                data.status === "Ended" ? "Finalización" : "Última emisión",
+                data.status === "Ended" ? tr("Finalización") : tr("Última emisión"),
             },
           },
     [
@@ -3172,6 +3176,7 @@ export default function DetailModal({
       data.awards,
       data.productionText,
       data.status,
+      tr, t,
     ],
   );
 
@@ -3413,7 +3418,7 @@ export default function DetailModal({
   // larga, cada uno con su propia clase.
   const shareTitleProps = {
     title,
-    text: `Echa un vistazo a ${title} en The Show Verse`,
+    text: tr("Echa un vistazo a {title} en The Show Verse", { title }),
     url:
       typeof window !== "undefined" && item?.id
         ? `${window.location.origin}/details/${mediaType}/${item.id}`
@@ -3500,28 +3505,28 @@ export default function DetailModal({
             <ScoreboardTile
               wideBy="container"
               icon={MonitorPlay}
-              label="Plataformas"
+              label={t("Plataformas")}
               onClick={openPlatformsFromPanel}
               aria-haspopup="dialog"
-              aria-label="Abrir plataformas"
+              aria-label={tr("Abrir plataformas")}
             />
             {showActivityTile && (
               <ScoreboardTile
                 wideBy="container"
                 icon={UsersRound}
-                label="Actividad"
+                label={t("Actividad")}
                 onClick={openFollowingActivity}
                 aria-haspopup="dialog"
-                aria-label="Ver la actividad de quienes sigues"
+                aria-label={tr("Ver la actividad de quienes sigues")}
               />
             )}
             <ScoreboardTile
               wideBy="container"
               icon={Link2}
-              label="Enlaces"
+              label={t("Enlaces")}
               onClick={openLinksFromPanel}
               aria-haspopup="dialog"
-              aria-label="Abrir enlaces externos"
+              aria-label={tr("Abrir enlaces externos")}
             />
             <ActionShareButton variant="tile" tileWideBy="container" {...shareTitleProps} />
           </TilesLayoutFlip>
@@ -3806,7 +3811,7 @@ export default function DetailModal({
     const peekEpisodeCaption = isEpisode ? (
       <div className="flex flex-col items-center">
         <div className="mb-2 text-xs font-bold uppercase tracking-widest text-zinc-300 drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-          Episodio {peekEpisodeNumber} · Temporada {peekSeasonNumber}
+          {tr("Episodio")} {peekEpisodeNumber} {tr("· Temporada")} {peekSeasonNumber}
         </div>
         {data.isEpisode && title ? (
           <h2 className="line-clamp-2 max-w-[92%] text-3xl font-black leading-[1.05] tracking-tight text-white text-balance drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
@@ -3875,7 +3880,7 @@ export default function DetailModal({
       }`}
       role="dialog"
       aria-modal={isRightPlacement ? undefined : "true"}
-      aria-label={title || "Ficha rápida"}
+      aria-label={title || tr("Ficha rápida")}
     >
       {/* Backdrop difuminado — clic fuera cierra. Al ir a la ficha completa el
           modal real se oculta y la transición la asume una capa temporal sin
@@ -4026,8 +4031,8 @@ export default function DetailModal({
             onPointerDown={beginResize}
             role="separator"
             aria-orientation="vertical"
-            aria-label="Redimensionar panel"
-            title="Arrastra para redimensionar"
+            aria-label={t("Redimensionar panel")}
+            title={tr("Arrastra para redimensionar")}
             className={`group absolute inset-y-0 left-0 z-40 flex cursor-col-resize touch-none items-center justify-center ${tabletViewport ? "w-6" : "w-3"}`}
           >
             <div className={`h-16 w-1 rounded-full transition-colors duration-200 group-hover:bg-white/45 ${tabletViewport ? "bg-white/35" : "bg-white/15"}`} />
@@ -4041,7 +4046,7 @@ export default function DetailModal({
             onClick={onClose}
             disabled={navigatingToFullDetails}
             className={`absolute left-4 top-4 z-30 flex h-10 w-10 select-none items-center justify-center rounded-full transition-all duration-300 group ${DETAIL_MODAL_GLASS_CONTROL}`}
-            aria-label="Cerrar modal"
+            aria-label={tr("Cerrar modal")}
           >
             <X className="h-5 w-5 transition-transform duration-300 group-hover:rotate-90" />
           </button>
@@ -4067,13 +4072,13 @@ export default function DetailModal({
                 disabled={navigatingToFullDetails}
                 aria-label={
                   isRightPlacement
-                    ? "Mostrar como modal centrado"
-                    : "Mostrar como panel lateral"
+                    ? t("Mostrar como modal centrado")
+                    : t("Mostrar como panel lateral")
                 }
                 title={
                   isRightPlacement
-                    ? "Mostrar como modal centrado"
-                    : "Mostrar como panel lateral"
+                    ? t("Mostrar como modal centrado")
+                    : t("Mostrar como panel lateral")
                 }
                 aria-pressed={isRightPlacement}
                 className={`group flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${DETAIL_MODAL_GLASS_CONTROL}`}
@@ -4098,7 +4103,7 @@ export default function DetailModal({
                 type="button"
                 onClick={() => onDrawerViewChange(isDocked ? "overlay" : "docked")}
                 disabled={navigatingToFullDetails}
-                aria-label="Acoplar panel lateral"
+                aria-label={t("Acoplar panel lateral")}
                 aria-pressed={isDocked}
                 className={`group flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${DETAIL_MODAL_GLASS_CONTROL}`}
               >
@@ -4114,7 +4119,7 @@ export default function DetailModal({
                 type="button"
                 onClick={() => onContentViewChange(mobileDetails ? "modal" : "mobile")}
                 disabled={navigatingToFullDetails}
-                aria-label="Mostrar ficha móvil"
+                aria-label={tr("Mostrar ficha móvil")}
                 aria-pressed={mobileDetails}
                 className={`group flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full transition-all duration-300 ${DETAIL_MODAL_GLASS_CONTROL}`}
               >
@@ -4136,8 +4141,8 @@ export default function DetailModal({
                 // nada a quien lo escuche en un lector de pantalla.
                 aria-label={
                   episodeMeta.seasonNumber === 0
-                    ? "Ver especiales"
-                    : `Ver temporada ${episodeMeta.seasonNumber}`
+                    ? tr("Ver especiales")
+                    : tr("Ver temporada {seasonNumber}", { seasonNumber: episodeMeta.seasonNumber })
                 }
                 aria-busy={navigatingToFullDetails ? "true" : undefined}
               >
@@ -4145,7 +4150,7 @@ export default function DetailModal({
                   <Layers className="h-5 w-5 shrink-0" />
                 </div>
                 <span className={`max-w-0 overflow-hidden whitespace-nowrap text-xs font-bold leading-normal tracking-wide opacity-0 transition-[max-width,opacity] duration-200 ${mobileDetails ? "hidden" : "group-hover:max-w-[104px] group-hover:opacity-100"} translate-y-[1px]`}>
-                  Ver temporada
+                  {tr("Ver temporada")}
                 </span>
               </button>
             )}
@@ -4157,13 +4162,13 @@ export default function DetailModal({
                 onClick={openSeriesPreview}
                 disabled={navigatingToFullDetails}
                 className={`group flex h-10 w-10 select-none items-center justify-center gap-0 overflow-hidden rounded-full px-0 transition-all duration-300 ease-out ${mobileDetails ? "" : "hover:w-[124px] hover:gap-1.5 hover:px-3"} ${DETAIL_MODAL_GLASS_CONTROL}`}
-                aria-label="Ver serie"
+                aria-label={tr("Ver serie")}
               >
                 <div className="flex h-5 w-5 shrink-0 items-center justify-center transition-transform duration-300 group-hover:scale-110">
                   <MonitorPlay className="h-5 w-5 shrink-0" />
                 </div>
                 <span className={`max-w-0 overflow-hidden whitespace-nowrap text-xs font-bold leading-normal tracking-wide opacity-0 transition-[max-width,opacity] duration-200 ${mobileDetails ? "hidden" : "group-hover:max-w-[80px] group-hover:opacity-100"} translate-y-[1px]`}>
-                  Ver serie
+                  {tr("Ver serie")}
                 </span>
               </button>
             )}
@@ -4180,8 +4185,8 @@ export default function DetailModal({
                   setArtworkEditorOpen(true);
                 }}
                 disabled={navigatingToFullDetails}
-                aria-label="Editar imágenes"
-                title="Editar imágenes"
+                aria-label={tr("Editar imágenes")}
+                title={tr("Editar imágenes")}
                 aria-haspopup="dialog"
                 aria-expanded={artworkEditorOpen}
                 className={`group flex h-10 w-10 select-none items-center justify-center gap-0 overflow-hidden rounded-full px-0 transition-all duration-300 ease-out hover:w-[148px] hover:gap-1.5 hover:px-3 ${DETAIL_MODAL_GLASS_CONTROL}`}
@@ -4190,7 +4195,7 @@ export default function DetailModal({
                   <Pencil className="h-[18px] w-[18px] shrink-0" />
                 </div>
                 <span className="max-w-0 translate-y-[1px] overflow-hidden whitespace-nowrap text-xs font-bold leading-normal tracking-wide opacity-0 transition-[max-width,opacity] duration-200 group-hover:max-w-[104px] group-hover:opacity-100">
-                  Editar imágenes
+                  {tr("Editar imágenes")}
                 </span>
               </button>
             )}
@@ -4201,14 +4206,14 @@ export default function DetailModal({
               onClick={goToFullDetails}
               disabled={navigatingToFullDetails}
               className={`group flex h-10 w-10 select-none items-center justify-center gap-0 overflow-hidden rounded-full px-0 transition-all duration-300 ease-out ${mobileDetails ? "" : "hover:w-[166px] hover:gap-1.5 hover:px-3"} ${DETAIL_MODAL_GLASS_CONTROL}`}
-              aria-label="Ver ficha completa"
+              aria-label={tr("Ver ficha completa")}
               aria-busy={navigatingToFullDetails ? "true" : undefined}
             >
               <div className="flex h-5 w-5 shrink-0 items-center justify-center transition-transform duration-300 group-hover:rotate-45">
                 <ArrowUpRight className="h-5 w-5 shrink-0" />
               </div>
               <span className={`max-w-0 overflow-hidden whitespace-nowrap text-xs font-bold leading-normal tracking-wide opacity-0 transition-[max-width,opacity] duration-200 ${mobileDetails ? "hidden" : "group-hover:max-w-[120px] group-hover:opacity-100"} translate-y-[1px]`}>
-                Ver ficha completa
+                {tr("Ver ficha completa")}
               </span>
             </button>
           </div>
@@ -4466,7 +4471,7 @@ export default function DetailModal({
                 type="button"
                 onClick={goToFullDetails}
                 disabled={navigatingToFullDetails}
-                aria-label="Ver ficha completa"
+                aria-label={tr("Ver ficha completa")}
                 aria-busy={navigatingToFullDetails ? "true" : undefined}
                 className="absolute inset-0 z-[11] cursor-pointer touch-pan-y focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-yellow-400 disabled:cursor-default"
               />
@@ -4635,7 +4640,7 @@ export default function DetailModal({
                   {episodeMeta?.seasonNumber != null &&
                     episodeMeta?.episodeNumber != null && (
                       <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                        Episodio {episodeMeta.episodeNumber} · Temporada{" "}
+                        {tr("Episodio")} {episodeMeta.episodeNumber} {tr("· Temporada")}{" "}
                         {episodeMeta.seasonNumber}
                       </div>
                     )}
@@ -4692,40 +4697,40 @@ export default function DetailModal({
                     <ScoreboardPill
                       iconOnly
                       icon={MonitorPlay}
-                      label="Plataformas"
+                      label={t("Plataformas")}
                       onClick={(event) => {
                         stopNestedModalOpeningEvent(event);
                         setPlatformsOpen(true);
                       }}
                       aria-haspopup="dialog"
-                      aria-label="Abrir plataformas disponibles"
+                      aria-label={tr("Abrir plataformas disponibles")}
                     />
                     {showActivityTile ? (
                       <ScoreboardPill
                         iconOnly
                         icon={UsersRound}
-                        label="Actividad"
+                        label={t("Actividad")}
                         onClick={openFollowingActivity}
                         aria-haspopup="dialog"
-                        aria-label="Ver la actividad de tus amigos"
+                        aria-label={tr("Ver la actividad de tus amigos")}
                       />
                     ) : null}
                     <ScoreboardPill
                       iconOnly
                       icon={Link2}
-                      label="Enlaces"
+                      label={t("Enlaces")}
                       onClick={(event) => {
                         stopNestedModalOpeningEvent(event);
                         setExternalLinksOpen(true);
                       }}
                       aria-haspopup="dialog"
-                      aria-label="Abrir enlaces externos"
+                      aria-label={tr("Abrir enlaces externos")}
                     />
                     <ActionShareButton
                       variant="pill"
                       iconOnly
                       title={title}
-                      text={`Echa un vistazo a ${title} en The Show Verse`}
+                      text={tr("Echa un vistazo a {title} en The Show Verse", { title })}
                       url={
                         typeof window !== "undefined" && item?.id
                           ? `${window.location.origin}/details/${mediaType}/${item.id}`
@@ -4755,8 +4760,8 @@ export default function DetailModal({
               >
                 <DetailsTabsMenu
                   tabs={[
-                    { id: "details", label: "Detalles" },
-                    { id: "synopsis", label: "Sinopsis" },
+                    { id: "details", label: t("Detalles") },
+                    { id: "synopsis", label: t("Sinopsis") },
                   ]}
                   activeTab={episodeTab}
                   onChangeTab={setEpisodeTab}
@@ -4774,7 +4779,7 @@ export default function DetailModal({
                       >
                         <p className="text-sm leading-relaxed text-zinc-300 whitespace-pre-line">
                           {data.overview?.trim() ||
-                            "No hay descripción disponible."}
+                            tr("No hay descripción disponible.")}
                         </p>
                       </motion.div>
                     ) : (
@@ -4788,29 +4793,29 @@ export default function DetailModal({
                       >
                         <VisualMetaCard
                           icon={MonitorPlay}
-                          label="Serie"
+                          label={tr("Serie")}
                           value={episodeMeta?.showName || "—"}
                           className="w-full sm:w-auto sm:flex-1"
                         />
                         <VisualMetaCard
                           icon={Calendar}
-                          label="Emisión"
+                          label={tr("Emisión")}
                           value={episodeMeta?.airDate || "—"}
                           className="w-full sm:w-auto sm:flex-1"
                         />
                         <VisualMetaCard
                           icon={Clock}
-                          label="Duración"
+                          label={tr("Duración")}
                           value={episodeMeta?.runtime || "—"}
                           className="w-full sm:w-auto sm:flex-1"
                         />
                         <VisualMetaCard
                           icon={Star}
-                          label="Episodio"
+                          label={tr("Episodio")}
                           value={
                             episodeMeta?.seasonNumber != null &&
                             episodeMeta?.episodeNumber != null
-                              ? `T${episodeMeta.seasonNumber} · E${episodeMeta.episodeNumber}`
+                              ? tr("T{season} · E{episode}", { season: episodeMeta.seasonNumber, episode: episodeMeta.episodeNumber })
                               : "—"
                           }
                           className="w-full sm:w-auto sm:flex-1"
@@ -4917,7 +4922,7 @@ export default function DetailModal({
               >
                 <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                   <Users className="h-4 w-4" aria-hidden="true" />
-                  Reparto
+                  {tr("Reparto")}
                 </h3>
                 <DetailsArrowCarousel
                   {...MODAL_ARROW_PROPS}
@@ -4987,7 +4992,7 @@ export default function DetailModal({
               >
                 <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                   <MonitorPlay className="h-4 w-4" aria-hidden="true" />
-                  Títulos similares
+                  {tr("Títulos similares")}
                 </h3>
                 <DetailsArrowCarousel
                   {...MODAL_ARROW_PROPS}
@@ -5021,7 +5026,7 @@ export default function DetailModal({
               >
                 <h3 className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
                   <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Sentimientos de la comunidad
+                  {tr("Sentimientos de la comunidad")}
                 </h3>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                   {/* MISMAS TARJETAS QUE EN LA FICHA (`DetailsClient`, sección
@@ -5043,7 +5048,7 @@ export default function DetailModal({
                           <ThumbsUp className="h-4 w-4" />
                         </div>
                         <span className="font-bold tracking-wide text-emerald-100">
-                          Positivo
+                          {tr("Positivo")}
                         </span>
                       </div>
                       <ul className="space-y-3">
@@ -5066,7 +5071,7 @@ export default function DetailModal({
                           <ThumbsDown className="h-4 w-4" />
                         </div>
                         <span className="font-bold tracking-wide text-rose-100">
-                          Negativo
+                          {tr("Negativo")}
                         </span>
                       </div>
                       <ul className="space-y-3">

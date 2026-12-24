@@ -28,6 +28,7 @@ import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
 import useTraktScoreLoader from "@/hooks/useTraktScoreLoader";
 import { getTitleGroupingNeeds } from "@/lib/userLists/titleGrouping";
 import { readScoreCache } from "@/lib/userLists/listScoreCache";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TV_TYPES = new Set(["tv", "show", "season", "episode"]);
 const EMPTY = [];
@@ -49,6 +50,7 @@ export function profileTitleKey(item) {
 // Favoritos y Pendientes también piden datos por título (notas, plataformas,
 // fechas de visionado); solo los que use lo elegido.
 export default function useProfileAdvancedFilters({ section, items, enabled, viewerSignedIn, grouping }) {
+  const { lang } = useLanguage();
   const storageKey = profileAdvancedFiltersKey(section);
   // Se lee antes del primer pintado (no en el estado inicial) para que el
   // HTML del servidor y el primer render del cliente coincidan.
@@ -130,15 +132,15 @@ export default function useProfileAdvancedFilters({ section, items, enabled, vie
   const yearBounds = useMemo(() => getYearBounds(sourceItems, getYear), [sourceItems, getYear]);
   const genreOptions = useMemo(
     () => collectGenreOptions(titleKeys, (key) => metaByKey.get(key)?.genreIds),
-    [titleKeys, metaByKey],
+    [titleKeys, metaByKey, lang],
   );
   const languageOptions = useMemo(
     () => collectLanguageOptions(titleKeys, (key) => metaByKey.get(key)?.originalLanguage),
-    [titleKeys, metaByKey],
+    [titleKeys, metaByKey, lang],
   );
   const activeFilters = useMemo(
     () => (enabled ? listActiveAdvancedFilters(filters, { yearBounds }) : EMPTY),
-    [enabled, filters, yearBounds],
+    [enabled, filters, yearBounds, lang],
   );
 
   const filterItems = useCallback(
@@ -175,7 +177,7 @@ export default function useProfileAdvancedFilters({ section, items, enabled, vie
       traktScores,
       providersByKey,
       watchCounts,
-      watchReady,
+      watchReady, lang,
     ],
   );
 

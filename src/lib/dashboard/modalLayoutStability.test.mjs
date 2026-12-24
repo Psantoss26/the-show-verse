@@ -29,7 +29,7 @@ test("las filas tardías reservan su hueco en vez de aparecer de golpe", async (
   // `loading={!data.providersResolved}`. Así no hay nada que empuje lo de debajo.
   assert.doesNotMatch(modal, /\{hasProviders \? \(/);
   assert.ok(
-    (modal.match(/label="Plataformas"/g) || []).length >= 2,
+    (modal.match(/label=\{t\("Plataformas"\)\}/g) || []).length >= 2,
     "las plataformas deben seguir en la tesela del marcador y en la fila de píldoras del teléfono",
   );
   assert.match(modal, /mode="platforms"\s+loading=\{!data\.providersResolved\}/);

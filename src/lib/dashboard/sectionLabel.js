@@ -168,3 +168,33 @@ export function deriveSectionLabel(title, providedLabel = null) {
 
   return "SELECCIÓN";
 }
+
+/** Todas las etiquetas fijas; las de década se componen con el año. */
+export const SECTION_LABELS = [
+  ...new Set([...Object.values(EXACT_LABELS), "SIMILARES", "GÉNERO", "SELECCIÓN"]),
+].filter((label) => !label.startsWith("DÉCADA "));
+
+// Títulos del motor que llevan un dato dentro. El español sigue siendo el valor
+// interno: de él salen la etiqueta y el enlace, y solo se traduce al pintar.
+const DYNAMIC_TITLES = [
+  [/^Porque te gustó (.+)$/i, "Porque te gustó {name}"],
+  [/^Nombres que te gustan: (.+) y más$/i, "Nombres que te gustan: {name} y más"],
+  [/^Nombres que te gustan: (.+)$/i, "Nombres que te gustan: {name}"],
+  [/^Lo mejor de (\d{4})$/i, "Lo mejor de {name}"],
+];
+
+export function translateSectionTitle(title, t) {
+  const normalized = normalizeDashboardSectionTitle(title);
+  if (!normalized || typeof normalized !== "string") return normalized;
+  for (const [pattern, key] of DYNAMIC_TITLES) {
+    const match = normalized.match(pattern);
+    if (match) return t(key, { name: match[1] });
+  }
+  return t(normalized);
+}
+
+export function translateSectionLabel(label, t) {
+  if (!label) return label;
+  const decade = label.match(/^DÉCADA (\d{4})$/);
+  return decade ? t("DÉCADA {year}", { year: decade[1] }) : t(label);
+}

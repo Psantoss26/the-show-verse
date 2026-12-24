@@ -286,10 +286,10 @@ export default function AddToListModal(props) {
                 const locked = present && !!lockedMap?.[id];
                 const canRemove = typeof onRemoveFromList === "function" && !locked;
                 const actionLabel = locked
-                  ? t("Ya está en {n}, añadido por otra persona", { n: l?.name || "la lista" })
+                  ? t("Ya está en {n}, añadido por otra persona", { n: l?.name || t("la lista") })
                   : present
-                  ? t("Quitar de {n}", { n: l?.name || "la lista" })
-                  : t("Añadir a {n}", { n: l?.name || "la lista" });
+                  ? t("Quitar de {n}", { n: l?.name || t("la lista") })
+                  : t("Añadir a {n}", { n: l?.name || t("la lista") });
 
                 return (
                   <div

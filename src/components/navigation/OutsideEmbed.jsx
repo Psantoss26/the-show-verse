@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import { EMBEDDED_DETAILS_PREFIX } from "@/lib/navigation/embeddedDetails";
 
 // Lo que solo tiene sentido en la APP, no en la ficha que el panel de

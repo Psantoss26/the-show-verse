@@ -12,6 +12,7 @@
 // Este componente solo se monta si `useAndroidApp()` es cierto; fuera de la app
 // la tarjeta de Ajustes sigue funcionando exactamente igual que siempre.
 
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -37,15 +38,15 @@ import {
 // Con The Show Verse Sync instalada, la app completa le deja la sincronización y
 // el registro de detecciones: aquí solo se explica y se lleva a ella.
 function DelegadoEnSync({ onPair, pairing, error }) {
+  const { t } = useLanguage();
   return (
     <div className="space-y-2 border-t border-white/5 pt-4">
       <div className="flex items-start gap-2.5 rounded-2xl border border-white/5 bg-white/[0.03] p-3">
         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
         <div className="min-w-0">
-          <p className="text-xs font-bold text-white">La sincronización la hace The Show Verse Sync</p>
+          <p className="text-xs font-bold text-white">{t("La sincronización la hace The Show Verse Sync")}</p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-zinc-400">
-            Está instalada en este móvil, así que esta app deja de detectar para no duplicar nada. La
-            vinculación, los permisos y el registro de detecciones están en Sync.
+            {t("Está instalada en este móvil, así que esta app deja de detectar para no duplicar nada. La vinculación, los permisos y el registro de detecciones están en Sync.")}
           </p>
         </div>
       </div>
@@ -60,7 +61,7 @@ function DelegadoEnSync({ onPair, pairing, error }) {
           onClick={openSyncApp}
           className="flex min-h-9 items-center gap-1.5 rounded-lg bg-white/5 px-3.5 text-xs font-bold text-zinc-300 transition hover:bg-white/10"
         >
-          Abrir The Show Verse Sync
+          {t("Abrir The Show Verse Sync")}
           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
         <button
@@ -70,7 +71,7 @@ function DelegadoEnSync({ onPair, pairing, error }) {
           className="flex min-h-9 items-center gap-1.5 rounded-lg bg-emerald-500/10 px-3.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:opacity-60"
         >
           {pairing ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : null}
-          Vincular Sync
+          {t("Vincular Sync")}
         </button>
       </div>
     </div>
@@ -138,6 +139,7 @@ export default function AndroidSyncPanel({
   pairing,
   error,
 }) {
+  const { t } = useLanguage();
   const emparejado = !!status?.paired;
   const notificaciones = !!status?.notificationAccess;
   const a11yConcedida = !!status?.accessibilityGranted;
@@ -153,29 +155,29 @@ export default function AndroidSyncPanel({
     <div className="space-y-2 border-t border-white/5 pt-4">
       <Fila
         ok={emparejado}
-        titulo={emparejado ? "Dispositivo vinculado" : "Dispositivo sin vincular"}
+        titulo={emparejado ? t("Dispositivo vinculado") : t("Dispositivo sin vincular")}
         detalle={
           emparejado
-            ? `Enviando a ${status?.origin || "tu servidor"}.`
-            : "Vincula este móvil para que lo que veas en las apps de streaming llegue a tu historial."
+            ? t("Enviando a {server}.", { server: status?.origin || t("tu servidor") })
+            : t("Vincula este móvil para que lo que veas en las apps de streaming llegue a tu historial.")
         }
-        accion={pairing ? undefined : "Vincular"}
+        accion={pairing ? undefined : t("Vincular")}
         onAccion={onPair}
       />
 
       <Fila
         ok={notificaciones}
-        titulo="Acceso a notificaciones"
-        detalle="Necesario para leer qué se está reproduciendo en Netflix, Prime Video, Disney+…"
-        accion="Conceder"
+        titulo={t("Acceso a notificaciones")}
+        detalle={t("Necesario para leer qué se está reproduciendo en Netflix, Prime Video, Disney+…")}
+        accion={t("Conceder")}
         onAccion={openNotificationAccessSettings}
       />
 
       <Fila
         ok={a11yActiva}
-        titulo="Detección de fichas (opcional)"
-        detalle="Detecta el título que abres en una app de streaming sin darle a reproducir, para ofrecerte su ficha aquí."
-        accion={a11yConcedida ? "Activar" : "Conceder"}
+        titulo={t("Detección de fichas (opcional)")}
+        detalle={t("Detecta el título que abres en una app de streaming sin darle a reproducir, para ofrecerte su ficha aquí.")}
+        accion={a11yConcedida ? t("Activar") : t("Conceder")}
         onAccion={() => {
           if (a11yConcedida) {
             setAccessibilityDetection(true);
@@ -196,15 +198,15 @@ export default function AndroidSyncPanel({
         <p className="flex items-center gap-2 text-[11px] text-amber-400/90">
           <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
           {pendientes === 1
-            ? "1 envío pendiente de sincronizar."
-            : `${pendientes} envíos pendientes de sincronizar.`}
+            ? t("1 envío pendiente de sincronizar.")
+            : t("{n} envíos pendientes de sincronizar.", { n: pendientes })}
         </p>
       ) : null}
 
       {pairing ? (
         <p className="flex items-center gap-2 text-[11px] text-zinc-400">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Vinculando este dispositivo…
+          {t("Vinculando este dispositivo…")}
         </p>
       ) : null}
 
@@ -222,15 +224,15 @@ export default function AndroidSyncPanel({
         {emparejado ? (
           <Accion
             icono={Radar}
-            titulo="Detecciones de este móvil"
-            detalle="Revisa lo que ha detectado este móvil y corrige lo que no era."
+            titulo={t("Detecciones de este móvil")}
+            detalle={t("Revisa lo que ha detectado este móvil y corrige lo que no era.")}
             onClick={openDeviceDetections}
           />
         ) : null}
         <Accion
           icono={SlidersHorizontal}
-          titulo="Panel de sincronización"
-          detalle="Qué apps se sincronizan, acceso rápido y detección de fichas."
+          titulo={t("Panel de sincronización")}
+          detalle={t("Qué apps se sincronizan, acceso rápido y detección de fichas.")}
           onClick={openSyncPanel}
         />
         {emparejado ? (
@@ -238,11 +240,11 @@ export default function AndroidSyncPanel({
             icono={pausada ? Play : Pause}
             tono={pausada ? "aviso" : "normal"}
             flecha={false}
-            titulo={pausada ? "Reanudar sincronización" : "Pausar sincronización"}
+            titulo={pausada ? t("Reanudar sincronización") : t("Pausar sincronización")}
             detalle={
               pausada
-                ? "Pausada: lo que veas no se envía a tu historial."
-                : "Deja de enviar lo que veas hasta que la reanudes."
+                ? t("Pausada: lo que veas no se envía a tu historial.")
+                : t("Deja de enviar lo que veas hasta que la reanudes.")
             }
             onClick={() => {
               setSyncPaused(!pausada);
@@ -253,8 +255,7 @@ export default function AndroidSyncPanel({
       </div>
 
       <p className="text-[10px] leading-relaxed text-zinc-500">
-        Los permisos se conceden en los Ajustes de Android; al volver aquí el
-        estado se actualiza solo.
+        {t("Los permisos se conceden en los Ajustes de Android; al volver aquí el estado se actualiza solo.")}
       </p>
     </div>
   );

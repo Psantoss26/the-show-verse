@@ -2,6 +2,7 @@
 // Recomendados, Más esperadas). Solo servidor: la usan la página de la sección
 // (que la entrega ya en el RSC, sin estado de carga) y su ruta de la API
 // (/api/dashboard/sections/:section, el respaldo del cliente).
+import { readRequestLanguage } from "@/lib/language/language.server";
 import {
   getTraktMoviesPopular,
   getTraktMoviesTrending,
@@ -15,6 +16,7 @@ import {
   backendFetchJson,
   backendFetchPublicJson,
 } from "@/lib/backend/server";
+import { tr } from "@/lib/language/activeLanguage";
 
 const TMDB_KEY =
   process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -22,21 +24,20 @@ const TMDB_BASE = "https://api.themoviedb.org/3";
 
 export const SECTION_CONFIG = {
   tendencias: {
-    title: "Tendencias",
-    description: "Los títulos que más se están moviendo ahora mismo.",
+    get title() { return tr("Tendencias"); },
+    get description() { return tr("Los títulos que más se están moviendo ahora mismo."); },
   },
   populares: {
-    title: "Populares",
-    description: "Películas y series con mayor tracción entre la comunidad.",
+    get title() { return tr("Populares"); },
+    get description() { return tr("Películas y series con mayor tracción entre la comunidad."); },
   },
   recomendados: {
-    title: "Recomendados",
-    description: "Recomendaciones destacadas por Trakt para descubrir qué ver después.",
+    get title() { return tr("Recomendados"); },
+    get description() { return tr("Recomendaciones destacadas por Trakt para descubrir qué ver después."); },
   },
   "mas-esperadas": {
-    title: "Más esperadas",
-    description:
-      "Películas y series aún no estrenadas, ordenadas por el interés que despiertan.",
+    get title() { return tr("Más esperadas"); },
+    get description() { return tr("Películas y series aún no estrenadas, ordenadas por el interés que despiertan."); },
   },
 };
 
@@ -87,7 +88,7 @@ async function tmdb(path, params = {}) {
 
   const url = new URL(`${TMDB_BASE}${path}`);
   url.searchParams.set("api_key", TMDB_KEY);
-  url.searchParams.set("language", "es-ES");
+  url.searchParams.set("language", (await readRequestLanguage()).tmdb);
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null) {
       url.searchParams.set(key, String(value));

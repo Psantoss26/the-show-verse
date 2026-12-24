@@ -1,5 +1,6 @@
 import { buildImg } from "@/lib/dashboard/media";
 import { getPlexLink } from "./plexLinks.js";
+import { tr } from "@/lib/language/activeLanguage";
 
 function normalizeProviderName(name = "") {
   return String(name)
@@ -52,7 +53,7 @@ function canonicalizeStreamingProvider(provider) {
       ...provider,
       provider_id: 2241,
       provider_name: "Movistar +",
-      name: "Movistar +",
+      name: tr("Movistar +"),
       logo_path: "/jse4MOi92Jgetym7nbXFZZBI6LK.jpg",
     };
   }
@@ -115,8 +116,8 @@ export function createPlatformItem(provider, options) {
 
   return {
     key: provider?.provider_id ?? provider?.provider_name ?? provider?.name,
-    title: provider?.provider_name || provider?.name || "Plataforma",
-    subtitle: isPlexProvider ? "Disponible en tu servidor local" : null,
+    title: provider?.provider_name || provider?.name || tr("Plataforma"),
+    subtitle: isPlexProvider ? tr("Disponible en tu servidor local") : null,
     icon: getProviderLogoSrc(provider),
     href,
     target: isPlexProvider ? "_self" : hasValidLink ? "_blank" : undefined,

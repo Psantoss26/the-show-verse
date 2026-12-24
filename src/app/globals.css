@@ -6578,3 +6578,14 @@ html[data-details-sequence-transition] .sv-topbar {
 .sv-row-edge-fade[data-fade-end] {
   --sv-row-fade-end: var(--sv-row-fade-size);
 }
+
+/* Inglés elegido y textos aún en español: se ocultan solo las letras (los
+   iconos usan currentColor y siguen a la vista) hasta que llega la traducción.
+   Ver ClientLanguageProvider y LANGUAGE_BOOT_SCRIPT (layout.jsx). */
+html[data-sv-lang="en"] .sv-lang-pending {
+  -webkit-text-fill-color: transparent;
+}
+/* Lo que el servidor ya mandó en inglés (LanguageProvider) no espera. */
+html[data-sv-lang="en"] .sv-lang-pending .sv-lang-server {
+  -webkit-text-fill-color: currentcolor;
+}

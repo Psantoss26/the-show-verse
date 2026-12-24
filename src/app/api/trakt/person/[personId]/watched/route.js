@@ -1,3 +1,4 @@
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { NextResponse } from "next/server";
 import { getValidTraktToken, setTraktCookies, traktFetch } from "@/lib/trakt/server";
 import {
@@ -128,7 +129,7 @@ async function fetchTmdbPersonCredits(personId) {
 
   const qs = new URLSearchParams({
     api_key: TMDB_API_KEY,
-    language: "es-ES",
+    language: (await readRequestLanguage()).tmdb,
   });
   const res = await fetch(
     `${TMDB_BASE}/person/${encodeURIComponent(personId)}/combined_credits?${qs.toString()}`,

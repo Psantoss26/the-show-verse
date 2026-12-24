@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // Cliente de las detecciones de streaming (extensión del navegador y app
 // Android) y de su corrección. Ver backend routes/streamingDetections.js.
 
@@ -45,16 +47,16 @@ export async function fetchRecentDetections({ days = 7, signal } = {}) {
     credentials: "include",
     signal,
   });
-  const json = await readJson(res, "No se pudieron cargar las detecciones");
+  const json = await readJson(res, tr("No se pudieron cargar las detecciones"));
   return Array.isArray(json?.results) ? json.results : [];
 }
 
 /** Motivo legible de una observación que no se pudo convertir en un título. */
 export const DISCARD_REASON_LABELS = {
-  unresolved: "No se encontró el título",
-  not_a_title: "Marcado como «no es un título»",
-  hint_mismatch: "El episodio no es de la serie de la ficha",
-  empty_title: "Sin texto que buscar",
+  get unresolved() { return tr("No se encontró el título"); },
+  get not_a_title() { return tr("Marcado como «no es un título»"); },
+  get hint_mismatch() { return tr("El episodio no es de la serie de la ficha"); },
+  get empty_title() { return tr("Sin texto que buscar"); },
 };
 
 // Resumen por plataforma de la extensión del navegador (el de la app Android va
@@ -65,7 +67,7 @@ export async function fetchDetectionStats({ days = 7, origin = "browser", signal
     credentials: "include",
     signal,
   });
-  return readJson(res, "No se pudo cargar el resumen");
+  return readJson(res, tr("No se pudo cargar el resumen"));
 }
 
 export async function fetchRecentDiscards({ days = 7, origin = "browser", signal } = {}) {
@@ -74,7 +76,7 @@ export async function fetchRecentDiscards({ days = 7, origin = "browser", signal
     credentials: "include",
     signal,
   });
-  const json = await readJson(res, "No se pudieron cargar las observaciones sin reconocer");
+  const json = await readJson(res, tr("No se pudieron cargar las observaciones sin reconocer"));
   return Array.isArray(json?.results) ? json.results : [];
 }
 
@@ -84,7 +86,7 @@ export async function fetchDetection(id, { signal } = {}) {
     credentials: "include",
     signal,
   });
-  const json = await readJson(res, "No se pudo cargar la detección");
+  const json = await readJson(res, tr("No se pudo cargar la detección"));
   return json?.detection || null;
 }
 
@@ -113,6 +115,6 @@ export async function correctDetection(id, correction) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  const json = await readJson(res, "No se pudo guardar la corrección");
+  const json = await readJson(res, tr("No se pudo guardar la corrección"));
   return json?.detection || null;
 }

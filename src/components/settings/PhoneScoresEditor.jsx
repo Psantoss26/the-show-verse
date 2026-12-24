@@ -50,6 +50,8 @@ import {
   replacePhoneScore,
   sanitizePhoneScores,
 } from "@/lib/ui/phoneScoreboardScores";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Cifras de ejemplo (ya formateadas, como las pasa la ficha).
 const SAMPLE_SCORES = {
@@ -600,12 +602,12 @@ const PHONE_W = 430;
 const PHONE_H = 844;
 const SAMPLE_TITLES = {
   movie: {
-    title: "El club de la lucha",
+    get title() { return tr("El club de la lucha"); },
     poster: "https://image.tmdb.org/t/p/w500/fFkMxrBYnEBcEHotxTQwx2nAncy.jpg",
     logo: "https://image.tmdb.org/t/p/w500/4XkF0Rf7gvSfea8fYLFbU5tmuJw.png",
   },
   tv: {
-    title: "Juego de tronos",
+    get title() { return tr("Juego de tronos"); },
     poster: "https://image.tmdb.org/t/p/w500/cjrSkULmG2btwLOEvWZCeO5KRY2.jpg",
     logo: "https://image.tmdb.org/t/p/w500/6pObznbCoxVpY1lPQwJxETd7Phe.png",
   },
@@ -671,6 +673,7 @@ function usePhoneScale(slotRef) {
 }
 
 function PhoneDetailsMock({ isTv, children }) {
+  useLanguage();
   const slotRef = useRef(null);
   const scale = usePhoneScale(slotRef);
   const sample = SAMPLE_TITLES[isTv ? "tv" : "movie"];

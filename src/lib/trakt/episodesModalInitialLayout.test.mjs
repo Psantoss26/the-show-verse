@@ -49,7 +49,7 @@ test("la cabecera de episodios no marca un salto de tono con el contenido", () =
 test("el cierre y las tarjetas de episodios no muestran contornos visuales", () => {
   assert.match(
     modalSource,
-    /rounded-full border-0 bg-white\/5 text-white\/70 shadow-none[\s\S]*?aria-label="Cerrar \(Esc\)"/,
+    /rounded-full border-0 bg-white\/5 text-white\/70 shadow-none[\s\S]*?aria-label=\{t\("Cerrar \(Esc\)"\)\}/,
     "el botón de cierre no debe añadir borde ni relieve",
   );
   assert.match(
@@ -91,8 +91,8 @@ test("el selector de escritorio antepone Rewatch a la fecha", () => {
 });
 
 test("el desplegable conserva el formato y color morado de los rewatch", () => {
-  assert.match(modalSource, /label: `Rewatch · \$\{formatDate\(startedAt\)\}`/);
-  assert.match(modalSource, /label: `Rewatch · \$\{formatDate\(iso\)\}`/);
+  assert.match(modalSource, /label: t\("Rewatch · \{value\}", \{ value: formatDate\(startedAt\) \}\)/);
+  assert.match(modalSource, /label: t\("Rewatch · \{value\}", \{ value: formatDate\(iso\) \}\)/);
   assert.match(modalSource, /bg-purple-500\/12 text-purple-200/);
   assert.match(modalSource, /History className="w-4 h-4 text-purple-400 shrink-0"/);
 });

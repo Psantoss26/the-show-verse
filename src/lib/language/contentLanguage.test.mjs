@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { languageCacheKey, languageCookies, resolveContentLanguage } from "./contentLanguage.js";
+import { LANGUAGE_COOKIE, backendLanguageHeaders, languageCacheKey, languageCookies, resolveContentLanguage } from "./contentLanguage.js";
 
 test("sin cookies: español y el orden de portadas de siempre", () => {
   assert.deepEqual(resolveContentLanguage(), { lang: "es", tmdb: "es-ES", art: null });
@@ -22,4 +22,14 @@ test("la clave de caché no cambia sin idioma elegido y separa cada combinación
   assert.equal(languageCacheKey("k", resolveContentLanguage()), "k");
   const keys = [{ lang: "es" }, { lang: "en" }, { lang: "es", art: "en" }].map((c) => languageCacheKey("k", resolveContentLanguage(c)));
   assert.equal(new Set(["k", ...keys]).size, 4);
+});
+
+test("el backend sabe en qué idioma está la web por la cookie", () => {
+  const withCookie = (value) => ({
+    cookies: { get: (name) => (name === LANGUAGE_COOKIE && value ? { value } : undefined) },
+  });
+  assert.deepEqual(backendLanguageHeaders(withCookie("en")), { "X-ShowVerse-Language": "en" });
+  assert.deepEqual(backendLanguageHeaders(withCookie("es")), { "X-ShowVerse-Language": "es" });
+  assert.deepEqual(backendLanguageHeaders(withCookie(null)), { "X-ShowVerse-Language": "es" });
+  assert.deepEqual(backendLanguageHeaders(null), {});
 });

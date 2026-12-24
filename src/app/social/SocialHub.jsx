@@ -19,6 +19,8 @@ import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { summarize } from "@/lib/today/stories";
 import { fetchTodayFeed } from "@/lib/today/todayFeedClient";
 import SocialClient from "./SocialClient";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Tarjeta de cifra de la cabecera: la compartida de todas las cabeceras
 // (`PageStatCard`, mini tarjeta en móvil), como `CountStat` en Perfil, con el
@@ -67,27 +69,27 @@ function tarjetasDeSeccion(seccion, { todaySummary, summary }) {
   const dias = summary?.windowDays || 7;
   const activos = {
     value: summary?.activeWeek,
-    label: "Activos",
+    label: tr("Activos"),
     icon: Activity,
     iconClassName: "text-rose-400",
-    title: `Cuentas que sigues con actividad en los últimos ${dias} días`,
+    title: tr("Cuentas que sigues con actividad en los últimos {dias} días", { dias }),
   };
   if (seccion === "following") {
     const datos = summary?.sections?.following;
     return [
       {
         value: datos?.actions,
-        label: "Actividades",
+        label: tr("Actividades"),
         icon: Flame,
         iconClassName: "text-pink-400",
-        title: `Lo que han hecho las cuentas que sigues en los últimos ${dias} días`,
+        title: tr("Lo que han hecho las cuentas que sigues en los últimos {dias} días", { dias }),
       },
       {
         value: datos?.people,
-        label: "Personas",
+        label: tr("Personas"),
         icon: Users,
         iconClassName: "text-fuchsia-400",
-        title: "Cuentas que sigues",
+        title: tr("Cuentas que sigues"),
       },
       { ...activos, value: datos?.active },
     ];
@@ -97,48 +99,49 @@ function tarjetasDeSeccion(seccion, { todaySummary, summary }) {
     return [
       {
         value: datos?.actions,
-        label: "Actividades",
+        label: tr("Actividades"),
         icon: Flame,
         iconClassName: "text-pink-400",
-        title: `Lo que has hecho en los últimos ${dias} días`,
+        title: tr("Lo que has hecho en los últimos {dias} días", { dias }),
       },
       {
         value: datos?.titles,
-        label: "Títulos",
+        label: tr("Títulos"),
         icon: Clapperboard,
         iconClassName: "text-fuchsia-400",
-        title: `Títulos distintos con actividad tuya en los últimos ${dias} días`,
+        title: tr("Títulos distintos con actividad tuya en los últimos {dias} días", { dias }),
       },
       {
         value: datos?.days,
-        label: "Días activos",
-        shortLabel: "Días",
+        label: tr("Días activos"),
+        shortLabel: tr("Días"),
         icon: CalendarDays,
         iconClassName: "text-rose-400",
-        title: `Días con actividad tuya de los últimos ${dias}`,
+        title: tr("Días con actividad tuya de los últimos {dias}", { dias }),
       },
     ];
   }
   return [
     {
       value: todaySummary?.actions,
-      label: "Actividades",
+      label: tr("Actividades"),
       icon: Flame,
       iconClassName: "text-pink-400",
-      title: "Actividades en Actividad, con lo elegido en Quién y Día",
+      title: tr("Actividades en Actividad, con lo elegido en Quién y Día"),
     },
     {
       value: todaySummary?.people,
-      label: "Personas",
+      label: tr("Personas"),
       icon: Users,
       iconClassName: "text-fuchsia-400",
-      title: "Personas que salen en Actividad, con lo elegido en Quién y Día",
+      title: tr("Personas que salen en Actividad, con lo elegido en Quién y Día"),
     },
     activos,
   ];
 }
 
 export default function SocialHub({ initialView, initialToday, initialFeedPrefs }) {
+  const { t } = useLanguage();
   const { session, account, hydrated } = useAuth();
 
   // Entrada de las tarjetas igual que en Listas (bloque que sube y tarjetas
@@ -200,10 +203,10 @@ export default function SocialHub({ initialView, initialToday, initialFeedPrefs 
     return (
       <LoginRequiredScreen
         theme="pink"
-        eyebrow="COMUNIDAD"
-        title="Social"
-        description="Lo destacado de hoy y la actividad de la gente a la que sigues, y la tuya."
-        message="Inicia sesión para ver qué está viendo hoy la gente a la que sigues."
+        eyebrow={t("COMUNIDAD")}
+        title={t("Social")}
+        description={t("Lo destacado de hoy y la actividad de la gente a la que sigues, y la tuya.")}
+        message={t("Inicia sesión para ver qué está viendo hoy la gente a la que sigues.")}
         next="/social"
       />
     );
@@ -221,17 +224,17 @@ export default function SocialHub({ initialView, initialToday, initialFeedPrefs 
         <header className={`mb-6${statsEntry ? " sv-section-header-in" : ""}`}>
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <UserPageHeading
-              eyebrow="COMUNIDAD"
+              eyebrow={t("COMUNIDAD")}
               // En «Yo» la página es tu propia actividad. El título se releva
               // al cambiar de sección (mismo grupo que la pastilla del
               // selector, `swapIndex` en su orden: Actividad · Siguiendo · Yo).
-              title={seccion === "me" ? "Mi actividad" : "Social"}
-              fitTitle="Mi actividad"
+              title={seccion === "me" ? t("Mi actividad") : t("Social")}
+              fitTitle={t("Mi actividad")}
               swapGroup="social-scope"
               swapIndex={SECCIONES.indexOf(seccion)}
               accent="pink"
               animate={statsEntry}
-              description="Lo destacado de hoy y la actividad de la gente a la que sigues, y la tuya."
+              description={t("Lo destacado de hoy y la actividad de la gente a la que sigues, y la tuya.")}
             />
 
             <div

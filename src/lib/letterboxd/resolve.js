@@ -2,6 +2,7 @@
 // Películas de Letterboxd (nombre + año) → películas de TMDb. Solo servidor.
 
 import { normalizeText } from "./export.js";
+import { contentLocale } from "../language/activeLanguage.js";
 
 const TMDB_API = "https://api.themoviedb.org/3";
 const TMDB_KEY = process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -11,7 +12,7 @@ async function searchMovies(query, params = {}) {
   if (!TMDB_KEY) throw new Error("TMDB_API_KEY is not configured");
   const url = new URL(`${TMDB_API}/search/movie`);
   url.searchParams.set("api_key", TMDB_KEY);
-  url.searchParams.set("language", params.language || "es-ES");
+  url.searchParams.set("language", params.language || contentLocale());
   url.searchParams.set("include_adult", "false");
   url.searchParams.set("query", query);
   for (const [key, value] of Object.entries(params)) {
@@ -96,7 +97,7 @@ export async function resolveLetterboxdFilm(film, { search = searchMovies, detai
   const year = Number(film?.year) || null;
   const attempts = year ? [{ primary_release_year: year }, { year }, {}] : [{}];
   let loose = null;
-  for (const language of ["es-ES", "en-US"]) {
+  for (const language of [contentLocale(), "en-US"]) {
     for (const params of attempts) {
       const match = pickLetterboxdMatch(await search(query, { ...params, language }), film);
       if (!match) continue;

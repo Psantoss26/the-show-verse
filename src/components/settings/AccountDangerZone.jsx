@@ -11,6 +11,8 @@
 // enseñarían lo borrado hasta revalidar. Tras eliminar la cuenta, `logout`
 // limpia el resto y lleva al inicio.
 
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { msg } from "@/lib/language/translate";
 import { useEffect, useId, useState } from "react";
 import { AlertTriangle, Check, Eraser, Loader2, Trash2, UserX } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
@@ -20,14 +22,14 @@ import SettingsGlassModal from "@/components/settings/SettingsGlassModal";
 
 // Mismas claves que DATA_CATEGORIES en backend/src/lib/accountDeletion.js.
 export const DATA_CATEGORY_OPTIONS = [
-  { value: "history", label: "Historial y progreso", description: "Todo lo que has visto y por dónde vas en cada serie o película." },
-  { value: "ratings", label: "Puntuaciones", description: "Tus notas de películas, series, temporadas y episodios." },
-  { value: "favorites", label: "Favoritos", description: "Tus favoritos y los destacados de tu perfil." },
-  { value: "watchlist", label: "Pendientes", description: "Lo que tenías guardado para ver." },
-  { value: "lists", label: "Listas", description: "Tus listas, con sus títulos, y su versión publicada en Comunidad." },
-  { value: "social", label: "Actividad social", description: "Comentarios, me gusta, votos de portadas, a quién sigues y quién te sigue." },
-  { value: "streaming", label: "Detecciones de streaming", description: "Lo que la extensión y la app detectaron en Netflix y otras plataformas." },
-  { value: "achievements", label: "Logros", description: "Los logros desbloqueados. El nivel se recalcula con lo que quede." },
+  { value: "history", label: msg("Historial y progreso"), description: msg("Todo lo que has visto y por dónde vas en cada serie o película.") },
+  { value: "ratings", label: msg("Puntuaciones"), description: msg("Tus notas de películas, series, temporadas y episodios.") },
+  { value: "favorites", label: msg("Favoritos"), description: msg("Tus favoritos y los destacados de tu perfil.") },
+  { value: "watchlist", label: msg("Pendientes"), description: msg("Lo que tenías guardado para ver.") },
+  { value: "lists", label: msg("Listas"), description: msg("Tus listas, con sus títulos, y su versión publicada en Comunidad.") },
+  { value: "social", label: msg("Actividad social"), description: msg("Comentarios, me gusta, votos de portadas, a quién sigues y quién te sigue.") },
+  { value: "streaming", label: msg("Detecciones de streaming"), description: msg("Lo que la extensión y la app detectaron en Netflix y otras plataformas.") },
+  { value: "achievements", label: msg("Logros"), description: msg("Los logros desbloqueados. El nivel se recalcula con lo que quede.") },
 ];
 
 const DANGER_BUTTON =
@@ -43,11 +45,11 @@ function normalizeTyped(value) {
 function errorMessage(json, fallback) {
   switch (json?.code) {
     case "CONFIRMATION_MISMATCH":
-      return "El nombre de usuario no coincide.";
+      return msg("El nombre de usuario no coincide.");
     case "NO_CATEGORIES":
-      return "Elige al menos una categoría.";
+      return msg("Elige al menos una categoría.");
     case "SUBSCRIPTION_CANCEL_FAILED":
-      return "No se pudo cancelar tu suscripción, así que la cuenta sigue intacta. Inténtalo más tarde o cancélala desde Suscripción.";
+      return msg("No se pudo cancelar tu suscripción, así que la cuenta sigue intacta. Inténtalo más tarde o cancélala desde Suscripción.");
     default:
       return fallback;
   }
@@ -75,10 +77,11 @@ function DangerRow({ panelClassName, icon: Icon, title, description, buttonLabel
 }
 
 function UsernameConfirmField({ id, username, value, onChange, disabled }) {
+  const { t } = useLanguage();
   return (
     <label htmlFor={id} className="block">
       <span className="text-xs text-zinc-400 sm:text-sm">
-        Para confirmar, escribe tu nombre de usuario: <strong className="font-bold text-white">{username}</strong>
+        {t("Para confirmar, escribe tu nombre de usuario:")} <strong className="font-bold text-white">{username}</strong>
       </span>
       <input
         id={id}
@@ -98,6 +101,7 @@ function UsernameConfirmField({ id, username, value, onChange, disabled }) {
 }
 
 function ClearDataModal({ open, onClose, username }) {
+  const { t } = useLanguage();
   const fieldId = useId();
   const [selected, setSelected] = useState(() => new Set());
   const [typed, setTyped] = useState("");
@@ -138,7 +142,7 @@ function ClearDataModal({ open, onClose, username }) {
         body: JSON.stringify({ categories: [...selected], confirm: typed }),
       });
       const json = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(errorMessage(json, json?.error || "No se pudieron borrar los datos."));
+      if (!response.ok) throw new Error(t(errorMessage(json, json?.error || msg("No se pudieron borrar los datos."))));
       setState({ loading: false, error: "", done: true });
       await clearOfflineAccount().catch(() => {});
       try {
@@ -146,7 +150,7 @@ function ClearDataModal({ open, onClose, username }) {
       } catch {}
       window.setTimeout(() => window.location.reload(), 900);
     } catch (error) {
-      setState({ loading: false, error: error?.message || "No se pudieron borrar los datos.", done: false });
+      setState({ loading: false, error: error?.message || t("No se pudieron borrar los datos."), done: false });
     }
   };
 
@@ -155,8 +159,8 @@ function ClearDataModal({ open, onClose, username }) {
       open={open}
       onClose={state.loading ? () => {} : onClose}
       titleId={`${fieldId}-title`}
-      title="Borrar datos"
-      subtitle="Tu cuenta sigue activa"
+      title={t("Borrar datos")}
+      subtitle={t("Tu cuenta sigue activa")}
       icon={Eraser}
       tone="red"
       hideClose={state.loading}
@@ -165,15 +169,15 @@ function ClearDataModal({ open, onClose, username }) {
         <div className="flex items-start gap-3 rounded-2xl bg-red-500/10 p-4 text-xs leading-relaxed text-red-100 sm:text-sm">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" aria-hidden="true" />
           <p className="text-pretty">
-            Lo que marques se borra para siempre y <strong className="font-bold">no se puede deshacer</strong>. Si quieres una copia, usa antes «Exportar» en Importar y exportar.
+            {t("Lo que marques se borra para siempre y")} <strong className="font-bold">{t("no se puede deshacer")}</strong>{t(". Si quieres una copia, usa antes «Exportar» en Importar y exportar.")}
           </p>
         </div>
 
         <fieldset className="space-y-2" disabled={state.loading || state.done}>
           <div className="flex items-center justify-between gap-3">
-            <legend className="text-xs font-bold uppercase tracking-wide text-zinc-500">Qué borrar</legend>
+            <legend className="text-xs font-bold uppercase tracking-wide text-zinc-500">{t("Qué borrar")}</legend>
             <button type="button" onClick={toggleAll} className="text-xs font-bold text-zinc-300 hover:text-white">
-              {allSelected ? "Quitar todo" : "Marcar todo"}
+              {allSelected ? t("Quitar todo") : t("Marcar todo")}
             </button>
           </div>
           {DATA_CATEGORY_OPTIONS.map((option) => {
@@ -196,8 +200,8 @@ function ClearDataModal({ open, onClose, username }) {
                   {checked ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : null}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-bold text-white">{option.label}</span>
-                  <span className="mt-0.5 block text-pretty text-xs leading-relaxed text-zinc-400">{option.description}</span>
+                  <span className="block text-sm font-bold text-white">{t(option.label)}</span>
+                  <span className="mt-0.5 block text-pretty text-xs leading-relaxed text-zinc-400">{t(option.description)}</span>
                 </span>
               </label>
             );
@@ -205,7 +209,7 @@ function ClearDataModal({ open, onClose, username }) {
         </fieldset>
 
         <p className="text-pretty text-xs leading-relaxed text-zinc-500">
-          No se tocan tu perfil, tus ajustes ni las cuentas conectadas.
+          {t("No se tocan tu perfil, tus ajustes ni las cuentas conectadas.")}
         </p>
 
         <UsernameConfirmField
@@ -230,10 +234,10 @@ function ClearDataModal({ open, onClose, username }) {
           )}
           <span>
             {state.done
-              ? "Borrado. Recargando…"
+              ? t("Borrado. Recargando…")
               : selected.size > 0
-                ? `Borrar ${selected.size} ${selected.size === 1 ? "categoría" : "categorías"}`
-                : "Borrar"}
+                ? selected.size === 1 ? t("Borrar 1 categoría") : t("Borrar {n} categorías", { n: selected.size })
+                : t("Borrar")}
           </span>
         </button>
       </form>
@@ -242,6 +246,7 @@ function ClearDataModal({ open, onClose, username }) {
 }
 
 function DeleteAccountModal({ open, onClose, username, onDeleted }) {
+  const { t } = useLanguage();
   const fieldId = useId();
   const [typed, setTyped] = useState("");
   const [state, setState] = useState({ loading: false, error: "" });
@@ -268,10 +273,10 @@ function DeleteAccountModal({ open, onClose, username, onDeleted }) {
         body: JSON.stringify({ confirm: typed }),
       });
       const json = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(errorMessage(json, json?.error || "No se pudo eliminar la cuenta."));
+      if (!response.ok) throw new Error(t(errorMessage(json, json?.error || msg("No se pudo eliminar la cuenta."))));
       await onDeleted();
     } catch (error) {
-      setState({ loading: false, error: error?.message || "No se pudo eliminar la cuenta." });
+      setState({ loading: false, error: error?.message || t("No se pudo eliminar la cuenta.") });
     }
   };
 
@@ -280,8 +285,8 @@ function DeleteAccountModal({ open, onClose, username, onDeleted }) {
       open={open}
       onClose={state.loading ? () => {} : onClose}
       titleId={`${fieldId}-title`}
-      title="Eliminar cuenta"
-      subtitle="Para siempre"
+      title={t("Eliminar cuenta")}
+      subtitle={t("Para siempre")}
       icon={UserX}
       tone="red"
       hideClose={state.loading}
@@ -291,19 +296,19 @@ function DeleteAccountModal({ open, onClose, username, onDeleted }) {
           <p className="flex items-start gap-3 text-pretty">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" aria-hidden="true" />
             <span>
-              Se borran tu cuenta y todo lo que hay en ella, y <strong className="font-bold">no se puede deshacer</strong>:
+              {t("Se borran tu cuenta y todo lo que hay en ella, y")} <strong className="font-bold">{t("no se puede deshacer")}</strong>:
             </span>
           </p>
           <ul className="list-disc space-y-1 pl-11 text-red-100/90">
-            <li>Historial, progreso, puntuaciones, favoritos, pendientes y listas.</li>
-            <li>Comentarios, me gusta, seguidores y logros.</li>
-            <li>Ajustes, cuentas conectadas (Trakt, Plex, Netflix, Letterboxd…) y sesiones en todos tus dispositivos.</li>
-            <li>Si tienes una suscripción, se cancela al momento y sin reembolso.</li>
+            <li>{t("Historial, progreso, puntuaciones, favoritos, pendientes y listas.")}</li>
+            <li>{t("Comentarios, me gusta, seguidores y logros.")}</li>
+            <li>{t("Ajustes, cuentas conectadas (Trakt, Plex, Netflix, Letterboxd…) y sesiones en todos tus dispositivos.")}</li>
+            <li>{t("Si tienes una suscripción, se cancela al momento y sin reembolso.")}</li>
           </ul>
         </div>
 
         <p className="text-pretty text-xs leading-relaxed text-zinc-500">
-          Si quieres una copia, usa antes «Exportar» en Importar y exportar. Podrás volver a registrarte con el mismo correo, pero empezarás de cero.
+          {t("Si quieres una copia, usa antes «Exportar» en Importar y exportar. Podrás volver a registrarte con el mismo correo, pero empezarás de cero.")}
         </p>
 
         <UsernameConfirmField
@@ -324,7 +329,7 @@ function DeleteAccountModal({ open, onClose, username, onDeleted }) {
           ) : (
             <UserX className="h-4 w-4" aria-hidden="true" />
           )}
-          <span>Eliminar mi cuenta</span>
+          <span>{t("Eliminar mi cuenta")}</span>
         </button>
       </form>
     </SettingsGlassModal>
@@ -333,6 +338,7 @@ function DeleteAccountModal({ open, onClose, username, onDeleted }) {
 
 // Dos filas más de Ajustes → Usuario, a continuación de las demás.
 export default function AccountDangerZone({ panelClassName = "" }) {
+  const { t } = useLanguage();
   const { user, logout } = useAuth();
   const online = useServerOnline();
   const [openModal, setOpenModal] = useState(null);
@@ -344,18 +350,18 @@ export default function AccountDangerZone({ panelClassName = "" }) {
       <DangerRow
         panelClassName={panelClassName}
         icon={Eraser}
-        title="Borrar datos"
-        description="Elige qué borrar (historial, puntuaciones, listas…) y conserva la cuenta"
-        buttonLabel="Borrar"
+        title={t("Borrar datos")}
+        description={t("Elige qué borrar (historial, puntuaciones, listas…) y conserva la cuenta")}
+        buttonLabel={t("Borrar")}
         disabled={disabled}
         onClick={() => setOpenModal("clear")}
       />
       <DangerRow
         panelClassName={panelClassName}
         icon={UserX}
-        title="Eliminar cuenta"
-        description="Borra la cuenta y todos sus datos, y cierra la sesión en todos tus dispositivos"
-        buttonLabel="Eliminar"
+        title={t("Eliminar cuenta")}
+        description={t("Borra la cuenta y todos sus datos, y cierra la sesión en todos tus dispositivos")}
+        buttonLabel={t("Eliminar")}
         disabled={disabled}
         onClick={() => setOpenModal("delete")}
       />

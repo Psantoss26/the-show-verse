@@ -24,6 +24,7 @@ import OptimizedImage from "@/components/ui/OptimizedImage";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { mediaTypeOfRecommendation, useLadderPosters } from "./useLadderPoster";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Vueltas del carrete: se repite la lista y se aterriza en una de las últimas
 // copias, para que siempre haya recorrido de sobra.
@@ -67,6 +68,7 @@ function Poster({ item, posters, size = "w342", className = "" }) {
 }
 
 export default function AssistantRoulette({ items, onBack }) {
+  const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
   const previewClick = usePreviewOpen();
   const [excluded, setExcluded] = useState(() => new Set());
@@ -232,16 +234,15 @@ export default function AssistantRoulette({ items, onBack }) {
           className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-bold text-white transition hover:text-cyan-100 ${LIQUID_GLASS_PANEL}`}
         >
           <ArrowLeft className="h-4 w-4" />
-          <span className="hidden sm:inline">Volver al chat</span>
+          <span className="hidden sm:inline">{t("Volver al chat")}</span>
         </button>
         <div className="min-w-0">
           <h2 className="flex items-center gap-2 text-lg font-bold text-white">
             <Dices className="h-5 w-5 text-cyan-300" />
-            Ruleta
+            {t("Ruleta")}
           </h2>
           <p className="truncate text-xs text-zinc-400">
-            {count} {count === 1 ? "título" : "títulos"} en juego · uno al azar
-          </p>
+            {t("{n} {value} en juego · uno al azar", { n: count, value: count === 1 ? t("título") : t("títulos") })}</p>
         </div>
       </div>
 
@@ -295,7 +296,7 @@ export default function AssistantRoulette({ items, onBack }) {
           className="inline-flex h-12 items-center gap-2.5 rounded-full bg-gradient-to-r from-cyan-300 to-sky-400 px-8 text-base font-bold text-zinc-950 shadow-[0_12px_32px_-10px_rgba(34,211,238,0.75)] transition hover:brightness-110 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60"
         >
           <Dices className={`h-5 w-5 ${spinning ? "animate-spin motion-reduce:animate-none" : ""}`} />
-          {spinning ? "Girando…" : winner ? "Girar otra vez" : "Girar"}
+          {spinning ? t("Girando…") : winner ? t("Girar otra vez") : t("Girar")}
         </button>
       </div>
 
@@ -306,11 +307,11 @@ export default function AssistantRoulette({ items, onBack }) {
             <Poster item={winner} posters={posters} className="aspect-[2/3] w-24 shrink-0 rounded-2xl sm:w-32" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="w-fit rounded-full bg-cyan-400/15 px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-200">
-                Te toca ver
+                {t("Te toca ver")}
               </span>
               <h3 className="mt-2 line-clamp-2 text-xl font-bold leading-tight text-white sm:text-2xl">{winner.title}</h3>
               <p className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-zinc-400">
-                <span>{winnerType === "tv" ? "Serie" : "Película"}</span>
+                <span>{winnerType === "tv" ? t("Serie") : t("Película")}</span>
                 {winner.year ? <span>· {winner.year}</span> : null}
                 {winner.voteAverage ? (
                   <span className="inline-flex items-center gap-1 text-yellow-200">
@@ -334,7 +335,7 @@ export default function AssistantRoulette({ items, onBack }) {
                   onClick={previewClick({ ...winner, media_type: winnerType }, { mediaType: winnerType })}
                   className="inline-flex h-10 items-center rounded-full bg-cyan-400 px-5 text-sm font-bold text-zinc-950 transition hover:bg-cyan-300"
                 >
-                  Ver ficha
+                  {t("Ver ficha")}
                 </Link>
                 {count > 2 ? (
                   <button
@@ -344,7 +345,7 @@ export default function AssistantRoulette({ items, onBack }) {
                     className="inline-flex h-10 items-center gap-2 rounded-full bg-white/[0.08] px-4 text-sm font-bold text-zinc-200 transition hover:bg-white/[0.14] disabled:opacity-50"
                   >
                     <Shuffle className="h-4 w-4" />
-                    Descartar y girar
+                    {t("Descartar y girar")}
                   </button>
                 ) : null}
               </div>
@@ -352,7 +353,7 @@ export default function AssistantRoulette({ items, onBack }) {
           </div>
         ) : !spinning ? (
           <p className="sv-assistant-fade mt-4 text-center text-sm text-zinc-400" style={{ "--sv-enter-delay": "180ms" }}>
-            Pulsa <strong className="text-white">Girar</strong> y el carrete elegirá uno por ti.
+            {t("Pulsa")} <strong className="text-white">{t("Girar")}</strong> {t("y el carrete elegirá uno por ti.")}
           </p>
         ) : null}
       </div>
@@ -360,8 +361,8 @@ export default function AssistantRoulette({ items, onBack }) {
       {/* Quién participa */}
       <div className="sv-assistant-rise mt-6" style={{ "--sv-enter-delay": "180ms" }}>
         <div className="mb-2 flex items-baseline justify-between gap-3">
-          <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500">En la ruleta</h4>
-          <span className="text-[11px] text-zinc-500">Toca un póster para sacarlo o volver a meterlo</span>
+          <h4 className="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500">{t("En la ruleta")}</h4>
+          <span className="text-[11px] text-zinc-500">{t("Toca un póster para sacarlo o volver a meterlo")}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           {unique.map((item) => {
@@ -376,7 +377,7 @@ export default function AssistantRoulette({ items, onBack }) {
                 disabled={spinning || locked}
                 aria-pressed={!out}
                 aria-label={`${out ? "Meter" : "Sacar"} «${item.title}»`}
-                title={locked ? "Tienen que quedar al menos 2" : item.title}
+                title={locked ? t("Tienen que quedar al menos 2") : item.title}
                 className={`relative w-12 shrink-0 overflow-hidden rounded-lg transition sm:w-14 ${
                   out ? "opacity-35 grayscale" : "ring-1 ring-white/10 hover:ring-cyan-300/70"
                 } ${winnerKey === key ? "ring-2 ring-cyan-300" : ""} disabled:cursor-not-allowed`}

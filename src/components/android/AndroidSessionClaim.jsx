@@ -24,11 +24,14 @@ import {
   reclamarLoginPorNavegador,
   tomarResultadoNativoPendiente,
 } from "@/lib/android/appBridge";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const REINTENTOS_AL_VOLVER = 20; // ~30 s: lo que tarda un login normal
 const ESPERA_MS = 1500;
 
 export default function AndroidSessionClaim() {
+  useLanguage();
   const { refreshMe } = useAuth();
   const router = useRouter();
   // El efecto se monta una vez: lee siempre la versión actual de ambos.
@@ -79,7 +82,7 @@ export default function AndroidSessionClaim() {
       if (!vivo || !pendiente) return false;
       if (pendiente.cancelled) return false;
       if (!pendiente.ok || !pendiente.idToken) {
-        logToApp(`Google: resultado pendiente sin token (${pendiente.error || "?"})`);
+        logToApp(tr("Google: resultado pendiente sin token ({value})", { value: pendiente.error || "?" }));
         return false;
       }
       const canje = await canjearIdTokenDeGoogle(pendiente.idToken);

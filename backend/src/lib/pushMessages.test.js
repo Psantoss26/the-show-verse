@@ -105,3 +105,43 @@ test('push: las invitaciones a listas llevan a la lista y no se mezclan entre s�
   assert.equal(accepted.body, 'Ya colabora en tu lista «Terror»');
   assert.equal(accepted.url, '/lists/l2');
 });
+
+test('push: textos en inglés', () => {
+  const at = ago(1);
+  const base = { tmdbId: 1, mediaType: 'tv', title: 'A', createdAt: at };
+  const events = [
+    { ...base, id: '1', type: 'cw_added', season: 1, episode: 2, platform: 'netflix' },
+    { ...base, id: '2', tmdbId: 2, type: 'cw_added' },
+    { ...base, id: '3', tmdbId: 3, type: 'auto_watched', season: 1, episode: 3 },
+    { ...base, id: '4', tmdbId: 4, mediaType: 'movie', type: 'auto_watched' },
+    { ...base, id: '5', tmdbId: 5, type: 'season_completed', season: 2 },
+    { ...base, id: '6', tmdbId: 6, type: 'show_completed' },
+    { ...base, id: '7', tmdbId: 7, mediaType: 'movie', type: 'collection_next', afterTitle: 'The Matrix' },
+    { id: '8', type: 'new_follower', follower: { username: 'ana' }, createdAt: at },
+    { id: '9', type: 'list_invite', list: { id: 'l', name: 'Cine' }, createdAt: at },
+    { id: '10', type: 'list_accepted', list: { id: 'l', name: 'Cine' }, createdAt: at },
+  ];
+  const reminders = [
+    { ...base, id: 'a', tmdbId: 11, level: 'episode', season: 1, episode: 3, needsRating: true },
+    { ...base, id: 'b', tmdbId: 12, level: 'season', season: 2, needsRating: true, needsReview: true },
+    { ...base, id: 'c', tmdbId: 13, mediaType: 'movie', needsRating: true },
+    { ...base, id: 'd', tmdbId: 14, needsRating: false, needsReview: true },
+  ];
+  const bodies = buildPushMessages({ events, reminders }, { now: NOW, language: 'en' }).map((m) => m.body);
+  assert.deepEqual(bodies, [
+    'S01E02 was added to Continue watching · Netflix',
+    'Added to Continue watching',
+    'You finished S01E03',
+    'You finished the movie',
+    'You completed season 2',
+    'You completed the series',
+    'Next in the saga after The Matrix',
+    'Started following you',
+    'Invited you to collaborate on the list “Cine”',
+    'Now collaborates on your list “Cine”',
+    'Rate episode S01E03',
+    'Rate and review season 2',
+    'Rate the movie',
+    'Write your review',
+  ]);
+});

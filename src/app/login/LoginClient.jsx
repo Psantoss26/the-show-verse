@@ -8,8 +8,10 @@ import LoginForm from "@/components/auth/LoginForm";
 import { useAuth } from "@/context/AuthContext";
 import { GOOGLE_SESSION_PARAM } from "@/lib/auth/googleSignIn";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function LoginClient({ next, googleClientId }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { authenticated, hydrated } = useAuth();
@@ -72,7 +74,7 @@ export default function LoginClient({ next, googleClientId }) {
               />
               <div className="flex items-center gap-2 text-sm font-bold text-zinc-300">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Entrando…
+                {t("Entrando…")}
               </div>
             </div>
           ) : (

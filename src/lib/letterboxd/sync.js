@@ -23,6 +23,7 @@ import {
   pendingLetterboxdImport,
   readLetterboxdFiles,
 } from "./export.js";
+import { tr } from "../language/activeLanguage.js";
 
 const EXTENSION_ID = process.env.NEXT_PUBLIC_NETFLIX_EXTENSION_ID || "";
 const EXPORT_TIMEOUT_MS = 150000;
@@ -95,11 +96,11 @@ export async function requestLetterboxdExport() {
   if (!response) {
     throw new LetterboxdSyncError(
       "no_extension",
-      "No responde la extensión de The Show Verse. Instálala o actualízala (versión 3.2 o posterior) y recarga la página.",
+      tr("No responde la extensión de The Show Verse. Instálala o actualízala (versión 3.2 o posterior) y recarga la página."),
     );
   }
   if (!response.success || !response.base64) {
-    throw new LetterboxdSyncError(response.code || "export", response.error || "No se pudo descargar la exportación de Letterboxd.");
+    throw new LetterboxdSyncError(response.code || "export", response.error || tr("No se pudo descargar la exportación de Letterboxd."));
   }
   const binary = atob(response.base64);
   const bytes = new Uint8Array(binary.length);
@@ -222,14 +223,14 @@ export async function requestLetterboxdPush({ email, userId } = {}) {
   const appPush = readLetterboxdAppPush();
   if (appPush) {
     const response = await requestAppLetterboxdPush(appPush);
-    if (!response) throw new LetterboxdSyncError("push", "La app no terminó de enviar a Letterboxd. Vuelve a intentarlo.");
+    if (!response) throw new LetterboxdSyncError("push", tr("La app no terminó de enviar a Letterboxd. Vuelve a intentarlo."));
     if (!response.success) {
       const message =
         response.code === "not_logged_in"
-          ? "Inicia sesión en Letterboxd dentro de la app para enviar tus cambios."
+          ? tr("Inicia sesión en Letterboxd dentro de la app para enviar tus cambios.")
           : response.code === "unauthorized"
-            ? "No se pudo vincular la app con tu cuenta. Vuelve a intentarlo."
-            : response.error || "No se pudo enviar a Letterboxd.";
+            ? tr("No se pudo vincular la app con tu cuenta. Vuelve a intentarlo.")
+            : response.error || tr("No se pudo enviar a Letterboxd.");
       throw new LetterboxdSyncError(response.code || "push", message);
     }
     return {
@@ -246,16 +247,16 @@ export async function requestLetterboxdPush({ email, userId } = {}) {
   if (!response) {
     throw new LetterboxdSyncError(
       "no_extension",
-      "No responde la extensión de The Show Verse. Instálala o actualízala (versión 3.5 o posterior) y recarga la página.",
+      tr("No responde la extensión de The Show Verse. Instálala o actualízala (versión 3.5 o posterior) y recarga la página."),
     );
   }
   if (!response.success) {
     const message =
       response.code === "not_logged_in"
-        ? "Inicia sesión en letterboxd.com en este navegador para enviar tus cambios."
+        ? tr("Inicia sesión en letterboxd.com en este navegador para enviar tus cambios.")
         : response.code === "unauthorized"
-          ? "La extensión no está vinculada a tu cuenta. Vincúlala en Plataformas de streaming y vuelve a intentarlo."
-          : response.error || "No se pudo enviar a Letterboxd.";
+          ? tr("La extensión no está vinculada a tu cuenta. Vincúlala en Plataformas de streaming y vuelve a intentarlo.")
+          : response.error || tr("No se pudo enviar a Letterboxd.");
     throw new LetterboxdSyncError(response.code || "push", message);
   }
   return {
@@ -334,7 +335,7 @@ export async function runLetterboxdImport(data, { onChunk, onChunkDone, isCancel
       ),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new LetterboxdSyncError("import", json?.error || "No se pudo importar desde Letterboxd.");
+    if (!res.ok) throw new LetterboxdSyncError("import", json?.error || tr("No se pudo importar desde Letterboxd."));
     const history = json?.import?.chunk?.history || {};
     const ratings = json?.import?.chunk?.ratings || {};
     totals.historyImported += Number(history.imported || 0);
@@ -374,7 +375,7 @@ export async function previewLetterboxdImport(data, { onChunk, isCancelled } = {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || !json?.payload) {
-      throw new LetterboxdSyncError("import", json?.error || "No se pudo comprobar qué hay nuevo en Letterboxd.");
+      throw new LetterboxdSyncError("import", json?.error || tr("No se pudo comprobar qué hay nuevo en Letterboxd."));
     }
     payloads.push(json.payload);
     const preview = json.preview || {};
@@ -427,7 +428,7 @@ async function runExtensionSync({ username, full = false, onPhase, isCancelled, 
   onPhase?.("read", {});
   const texts = await readLetterboxdFiles([{ name: "letterboxd.zip", arrayBuffer: async () => buffer }]);
   if (!Object.keys(texts).length) {
-    throw new LetterboxdSyncError("export", "La exportación de Letterboxd no trae diario, películas vistas, puntuaciones, reseñas, favoritas ni pendientes.");
+    throw new LetterboxdSyncError("export", tr("La exportación de Letterboxd no trae diario, películas vistas, puntuaciones, reseñas, favoritas ni pendientes."));
   }
   const all = buildLetterboxdImport(texts);
 

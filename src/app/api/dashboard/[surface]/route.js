@@ -37,7 +37,7 @@ export async function GET(request, { params }) {
     return noStore(NextResponse.json(emptyPayload(surface), { status: 200 }));
   }
 
-  const path = `/v1/dashboard/${surface}`;
+  const path = `/v1/dashboard/${surface}${request.nextUrl.searchParams.get("language") === "en" ? "?language=en" : ""}`;
 
   // 1) Intento autenticado (maneja refresh de token). Si devuelve datos, los usamos.
   try {

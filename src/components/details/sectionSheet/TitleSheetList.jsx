@@ -11,21 +11,23 @@ import useCardPoster from "@/lib/hooks/useCardPoster";
 import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
 import useStagedCount from "@/hooks/useStagedCount";
 import { getScoreItemKey, readScoreCache } from "@/lib/userLists/listScoreCache";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export function plural(count, one, many) {
-  return `${Number(count).toLocaleString("es-ES")} ${count === 1 ? one : many}`;
+  return `${Number(count).toLocaleString(activeLocale())} ${count === 1 ? one : many}`;
 }
 
 export function matches(query, ...values) {
   if (!query) return true;
-  const needle = query.toLocaleLowerCase("es-ES");
-  return values.some((value) => String(value || "").toLocaleLowerCase("es-ES").includes(needle));
+  const needle = query.toLocaleLowerCase(activeLocale());
+  return values.some((value) => String(value || "").toLocaleLowerCase(activeLocale()).includes(needle));
 }
 
 // Papel de la persona en el título: «como Walter White» o su trabajo.
 export function creditRole(item) {
   if (item?.subtitle) return item.subtitle;
-  if (item?.character) return `como ${item.character}`;
+  if (item?.character) return tr("como {value}", { value: item.character });
   return item?.job || null;
 }
 
@@ -82,6 +84,7 @@ export function TitleList({
   triggerIndex,
   onTriggerVisible,
 }) {
+  useLanguage();
   const shownCount = useStagedCount(items.length);
   // La fila del aviso puede no estar montada aún: al llegar, se observa.
   const triggerMounted = triggerIndex < shownCount;

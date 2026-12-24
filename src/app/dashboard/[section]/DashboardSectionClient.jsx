@@ -36,7 +36,11 @@ import {
 } from "lucide-react";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import { usePageTitle } from "@/lib/hooks/usePageTitle";
-import { deriveSectionLabel } from "@/lib/dashboard/sectionLabel";
+import {
+  deriveSectionLabel,
+  translateSectionLabel,
+  translateSectionTitle,
+} from "@/lib/dashboard/sectionLabel";
 import {
   normalizeSearchText,
   titleMatchesQuery,
@@ -73,47 +77,49 @@ import {
   writeScoreCache,
 } from "@/lib/userLists/listScoreCache";
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
+import { tr, trRows } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const EMPTY_SCORES = new Map();
 
 const MOVIE_GENRES = {
-  28: "Acción",
-  12: "Aventura",
-  16: "Animación",
-  35: "Comedia",
-  80: "Crimen",
-  99: "Documental",
+  get 28() { return tr("Acción"); },
+  get 12() { return tr("Aventura"); },
+  get 16() { return tr("Animación"); },
+  get 35() { return tr("Comedia"); },
+  get 80() { return tr("Crimen"); },
+  get 99() { return tr("Documental"); },
   18: "Drama",
-  10751: "Familiar",
-  14: "Fantasía",
-  36: "Historia",
-  27: "Terror",
-  10402: "Música",
-  9648: "Misterio",
+  get 10751() { return tr("Familiar"); },
+  get 14() { return tr("Fantasía"); },
+  get 36() { return tr("Historia"); },
+  get 27() { return tr("Terror"); },
+  get 10402() { return tr("Música"); },
+  get 9648() { return tr("Misterio"); },
   10749: "Romance",
-  878: "Ciencia ficción",
-  10770: "TV Movie",
-  53: "Suspense",
-  10752: "Bélica",
+  get 878() { return tr("Ciencia ficción"); },
+  get 10770() { return tr("Película de TV"); },
+  get 53() { return tr("Suspense"); },
+  get 10752() { return tr("Bélica"); },
   37: "Western",
 };
 
 const TV_GENRES = {
-  10759: "Acción y aventura",
-  16: "Animación",
-  35: "Comedia",
-  80: "Crimen",
-  99: "Documental",
+  get 10759() { return tr("Acción y aventura"); },
+  get 16() { return tr("Animación"); },
+  get 35() { return tr("Comedia"); },
+  get 80() { return tr("Crimen"); },
+  get 99() { return tr("Documental"); },
   18: "Drama",
-  10751: "Familiar",
-  10762: "Infantil",
-  9648: "Misterio",
-  10763: "Noticias",
+  get 10751() { return tr("Familiar"); },
+  get 10762() { return tr("Infantil"); },
+  get 9648() { return tr("Misterio"); },
+  get 10763() { return tr("Noticias"); },
   10764: "Reality",
-  10765: "Ciencia ficción y fantasía",
-  10766: "Telenovela",
+  get 10765() { return tr("Ciencia ficción y fantasía"); },
+  get 10766() { return tr("Telenovela"); },
   10767: "Talk show",
-  10768: "Guerra y política",
+  get 10768() { return tr("Guerra y política"); },
   37: "Western",
 };
 
@@ -129,33 +135,33 @@ const SECTION_BACKDROP_VARIANT = {
 };
 
 const SORT_OPTIONS = [
-  { key: "rank", label: "Ranking original", short: "Ranking" },
-  { key: "title-asc", label: "Título A-Z", short: "A-Z" },
-  { key: "title-desc", label: "Título Z-A", short: "Z-A" },
-  { key: "rating-desc", label: "Mejor valoración", short: "Mejor" },
-  { key: "rating-asc", label: "Peor valoración", short: "Peor" },
-  { key: "date-desc", label: "Más recientes", short: "Reciente" },
-  { key: "date-asc", label: "Más antiguos", short: "Antiguo" },
+  { key: "rank", get label() { return tr("Ranking original"); }, short: "Ranking" },
+  { key: "title-asc", get label() { return tr("Título A-Z"); }, short: "A-Z" },
+  { key: "title-desc", get label() { return tr("Título Z-A"); }, short: "Z-A" },
+  { key: "rating-desc", get label() { return tr("Mejor valoración"); }, get short() { return tr("Mejor"); } },
+  { key: "rating-asc", get label() { return tr("Peor valoración"); }, get short() { return tr("Peor"); } },
+  { key: "date-desc", get label() { return tr("Más recientes"); }, get short() { return tr("Reciente"); } },
+  { key: "date-asc", get label() { return tr("Más antiguos"); }, get short() { return tr("Antiguo"); } },
 ];
 
 const GROUP_OPTIONS = [
-  { key: "none", label: "Sin agrupar", short: "Sin agr." },
-  { key: "media", label: "Tipo", short: "Tipo" },
-  { key: "genre", label: "Género", short: "Género" },
-  { key: "year", label: "Año", short: "Año" },
-  { key: "decade", label: "Década", short: "Década" },
-  { key: "rating", label: "Valoración", short: "Valoración" },
+  { key: "none", get label() { return tr("Sin agrupar"); }, get short() { return tr("Sin agr."); } },
+  { key: "media", get label() { return tr("Tipo"); }, get short() { return tr("Tipo"); } },
+  { key: "genre", get label() { return tr("Género"); }, get short() { return tr("Género"); } },
+  { key: "year", get label() { return tr("Año"); }, get short() { return tr("Año"); } },
+  { key: "decade", get label() { return tr("Década"); }, get short() { return tr("Década"); } },
+  { key: "rating", get label() { return tr("Valoración"); }, get short() { return tr("Valoración"); } },
 ];
 
-const VIEW_MODE_BUTTONS = [
+const VIEW_MODE_BUTTONS = trRows([
   ["list", List, "Vista lista"],
   ["compact", Grid2X2, "Vista compacta"],
   ["grid", LayoutGrid, "Vista cuadrícula"],
-];
-const IMAGE_MODE_BUTTONS = [
+], 2);
+const IMAGE_MODE_BUTTONS = trRows([
   ["poster", Film, "Pósters"],
   ["backdrop", MonitorPlay, "Fondos"],
-];
+], 2);
 // Botón activo de los selectores de vista: el acento de la sección (ámbar) con
 // la forma de los de Favoritos.
 const ACTIVE_TOGGLE_CLASS =
@@ -175,7 +181,7 @@ function resolveType(item) {
 }
 
 function getTitle(item) {
-  return item?.title || item?.name || "Sin título";
+  return item?.title || item?.name || tr("Sin título");
 }
 
 function getDate(item) {
@@ -192,7 +198,7 @@ function getGenreLabel(item) {
   const id = Array.isArray(item?.genre_ids)
     ? item.genre_ids.find(Boolean)
     : null;
-  if (id) return map[id] || `Género ${id}`;
+  if (id) return map[id] || tr("Género {id}", { id });
 
   const genre = Array.isArray(item?.genres)
     ? item.genres.find((entry) =>
@@ -207,12 +213,12 @@ function getGenreLabel(item) {
     : null;
   if (genreName) return genreName;
 
-  return "Sin género";
+  return tr("Sin género");
 }
 
 function getRatingGroup(item) {
   const rating = Number(item?.vote_average || 0);
-  if (!rating) return { key: "sin-rating", label: "Sin valoración" };
+  if (!rating) return { key: "sin-rating", label: tr("Sin valoración") };
   const floor = Math.floor(rating);
   return { key: String(floor), label: `${floor}.0 - ${floor}.9` };
 }
@@ -224,7 +230,7 @@ function getGroupMeta(item, groupBy) {
   if (groupBy === "media") {
     return {
       key: type,
-      label: type === "movie" ? "Películas" : "Series",
+      label: type === "movie" ? tr("Películas") : tr("Series"),
     };
   }
 
@@ -234,18 +240,18 @@ function getGroupMeta(item, groupBy) {
   }
 
   if (groupBy === "year") {
-    return { key: year || "sin-ano", label: year || "Sin año" };
+    return { key: year || "sin-ano", label: year || tr("Sin año") };
   }
 
   if (groupBy === "decade") {
-    if (!year) return { key: "sin-decada", label: "Sin década" };
+    if (!year) return { key: "sin-decada", label: tr("Sin década") };
     const decade = Math.floor(Number(year) / 10) * 10;
     return { key: String(decade), label: `${decade}s` };
   }
 
   if (groupBy === "rating") return getRatingGroup(item);
 
-  return { key: "all", label: "Todos" };
+  return { key: "all", label: tr("Todos") };
 }
 
 function sortGroups(groups, groupBy) {
@@ -659,6 +665,7 @@ function SectionCard({
   watchlisted = false,
   initialImdbScore,
 }) {
+  useLanguage();
   const type = resolveType(item);
   // Nota de IMDb: la de la caché compartida con Pendientes o, si no está, se
   // pide al pasar el ratón por primera vez (igual que en Pendientes).
@@ -903,6 +910,7 @@ export default function DashboardSectionClient({
   initialImageMode = null,
   initialArtwork = null,
 }) {
+  const { t } = useLanguage();
   // La lista llega normalmente con la página (ver page.jsx): sin petición ni
   // esqueletos. Solo si el servidor no la pudo dar, se pide aquí.
   const serverData = initialData?.section === section ? initialData : null;
@@ -936,7 +944,7 @@ export default function DashboardSectionClient({
     setEntryAnimations(true);
   }, []);
 
-  usePageTitle(data?.title || initialTitle || "Dashboard");
+  usePageTitle(translateSectionTitle(data?.title || initialTitle, t) || "Dashboard");
 
   // Vista guardada antes de que existiera la cookie (solo localStorage): se
   // recupera aquí una vez y, desde entonces, la cookie la trae el servidor.
@@ -987,10 +995,10 @@ export default function DashboardSectionClient({
           cache: "no-store",
         });
         const json = await response.json().catch(() => null);
-        if (!response.ok) throw new Error(json?.error || "No se pudo cargar.");
+        if (!response.ok) throw new Error(json?.error || tr("No se pudo cargar."));
         if (!cancelled) setData(json);
       } catch (err) {
-        if (!cancelled) setError(err?.message || "No se pudo cargar.");
+        if (!cancelled) setError(err?.message || tr("No se pudo cargar."));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -1059,7 +1067,7 @@ export default function DashboardSectionClient({
         normText(getYear(item)).includes(q)
       );
     });
-  }, [rawItems, deferredQuery, mediaFilter]);
+  }, [rawItems, deferredQuery, mediaFilter, t]);
 
   const sorted = useMemo(() => {
     const arr = [...filtered];
@@ -1083,7 +1091,7 @@ export default function DashboardSectionClient({
       return arr.sort((a, b) => dir * getDate(a).localeCompare(getDate(b)));
     }
     return arr;
-  }, [filtered, sortBy, rawItems]);
+  }, [filtered, sortBy, rawItems, t]);
 
   const getArtwork = useCallback(
     (item) => {
@@ -1140,7 +1148,7 @@ export default function DashboardSectionClient({
       groups.get(meta.key).items.push(item);
     }
     return sortGroups(Array.from(groups.values()), groupBy);
-  }, [sorted, groupBy]);
+  }, [sorted, groupBy, t]);
 
   const stats = useMemo(() => {
     let movies = 0;
@@ -1152,21 +1160,21 @@ export default function DashboardSectionClient({
     return { movies, shows };
   }, [rawItems]);
 
-  const sectionLabel = data?.title ? deriveSectionLabel(data.title) : null;
+  const sectionLabel = data?.title ? translateSectionLabel(deriveSectionLabel(data.title), t) : null;
 
   const sortOption = SORT_OPTIONS.find((option) => option.key === sortBy);
-  const sortLabel = sortOption?.label || "Orden";
+  const sortLabel = sortOption?.label || t("Orden");
   const groupOption = GROUP_OPTIONS.find((option) => option.key === groupBy);
-  const groupLabel = groupOption?.label || "Agrupar";
+  const groupLabel = groupOption?.label || t("Agrupar");
   const mediaTypeLabel =
-    mediaFilter === "all" ? "Todo" : mediaFilter === "movie" ? "Películas" : "Series";
+    mediaFilter === "all" ? t("Todo") : mediaFilter === "movie" ? t("Películas") : t("Series");
 
   // Opciones de los desplegables, compartidas por el panel móvil y la barra.
   const renderMediaOptions = ({ close }) =>
     [
-      ["all", "Todo"],
-      ["movie", "Películas"],
-      ["tv", "Series"],
+      ["all", t("Todo")],
+      ["movie", t("Películas")],
+      ["tv", t("Series")],
     ].map(([key, label]) => (
       <DropdownItem
         key={key}
@@ -1224,16 +1232,18 @@ export default function DashboardSectionClient({
                 (TENDENCIAS, POPULARES, PARA TI, ANTICIPADAS…). */}
             <UserPageHeading
               eyebrow={sectionLabel || "Dashboard"}
-              title={data?.title || initialTitle || "Sección"}
+              title={translateSectionTitle(data?.title || initialTitle, t) || t("Sección")}
               accent="amber"
               animate={!isBackNav}
               // Más ancha que en Favoritos: estas descripciones son más largas
               // y, en dos líneas, la cabecera crecía y descolocaba las cifras.
               descriptionClassName="max-w-3xl"
               description={
-                data?.description ||
-                initialDescription ||
-                "Explora todos los títulos de esta sección."
+                t(
+                  data?.description ||
+                    initialDescription ||
+                    "Explora todos los títulos de esta sección.",
+                )
               }
               actions={
                 // Acción junto al título, como las de Favoritos (y con su
@@ -1249,8 +1259,8 @@ export default function DashboardSectionClient({
                       loading={loading}
                       activeColor="amber"
                       groupId="dashboard-section-header-actions"
-                      title="Recargar sección"
-                      aria-label="Recargar sección"
+                      title={t("Recargar sección")}
+                      aria-label={t("Recargar sección")}
                       liquidGlass
                     >
                       <RotateCcw className={`w-5 h-5 ${loading ? "animate-spin" : ""}`} />
@@ -1268,8 +1278,8 @@ export default function DashboardSectionClient({
               >
                 {[
                   { label: "Total", value: rawItems.length, icon: Star, color: "text-amber-400", delay: 500 },
-                  { label: "Películas", value: stats.movies, icon: Film, color: "text-sky-400", delay: 600 },
-                  { label: "Series", value: stats.shows, icon: MonitorPlay, color: "text-purple-400", delay: 700 },
+                  { label: t("Películas"), value: stats.movies, icon: Film, color: "text-sky-400", delay: 600 },
+                  { label: t("Series"), value: stats.shows, icon: MonitorPlay, color: "text-purple-400", delay: 700 },
                 ].map(({ label, value, icon, color, delay }) => (
                   <div
                     key={label}
@@ -1308,7 +1318,7 @@ export default function DashboardSectionClient({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar..."
+                placeholder={t("Buscar...")}
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
               {query && (
@@ -1316,7 +1326,7 @@ export default function DashboardSectionClient({
                   type="button"
                   onClick={() => setQuery("")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-white/10 rounded-md transition-colors"
-                  aria-label="Limpiar búsqueda"
+                  aria-label={t("Limpiar búsqueda")}
                 >
                   <X className="w-3.5 h-3.5 text-zinc-400 hover:text-white" />
                 </button>
@@ -1330,7 +1340,7 @@ export default function DashboardSectionClient({
                   ? "text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.28)]"
                   : "text-zinc-200 hover:bg-white/10"
               }`}
-              aria-label="Mostrar filtros"
+              aria-label={t("Mostrar filtros")}
               aria-expanded={mobileFiltersOpen}
             >
               <SlidersHorizontal className="w-4 h-4" />
@@ -1342,16 +1352,16 @@ export default function DashboardSectionClient({
             onClose={() => setMobileFiltersOpen(false)}
             accent="amber"
           >
-            <Dropdown label="Tipo" valueLabel={mediaTypeLabel} icon={Filter}>
+            <Dropdown label={t("Tipo")} valueLabel={mediaTypeLabel} icon={Filter}>
               {renderMediaOptions}
             </Dropdown>
-            <Dropdown label="Orden" valueLabel={sortLabel} icon={ArrowUpDown}>
+            <Dropdown label={t("Orden")} valueLabel={sortLabel} icon={ArrowUpDown}>
               {renderSortOptions}
             </Dropdown>
-            <Dropdown label="Agrupar" valueLabel={groupLabel} icon={Layers3}>
+            <Dropdown label={t("Agrupar")} valueLabel={groupLabel} icon={Layers3}>
               {renderGroupOptions}
             </Dropdown>
-            <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+            <SheetOptionGroup label={t("Vista")} icon={LayoutGrid}>
               {VIEW_MODE_BUTTONS.map(([mode, Icon, label]) => (
                 <SheetOption key={mode} icon={Icon} active={viewMode === mode} onClick={() => chooseViewMode(mode)}>
                   {label.replace(/^Vista /, "").replace(/^./, (c) => c.toUpperCase())}
@@ -1370,7 +1380,7 @@ export default function DashboardSectionClient({
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar por título..."
+                placeholder={t("Buscar por título...")}
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-amber-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
               {query && (
@@ -1378,22 +1388,22 @@ export default function DashboardSectionClient({
                   type="button"
                   onClick={() => setQuery("")}
                   className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-white/10 rounded-md transition-colors"
-                  aria-label="Limpiar búsqueda"
+                  aria-label={t("Limpiar búsqueda")}
                 >
                   <X className="w-3.5 h-3.5 text-zinc-400 hover:text-white" />
                 </button>
               )}
             </div>
 
-            <Dropdown label="Tipo" valueLabel={mediaTypeLabel} icon={Filter}>
+            <Dropdown label={t("Tipo")} valueLabel={mediaTypeLabel} icon={Filter}>
               {renderMediaOptions}
             </Dropdown>
 
-            <Dropdown label="Ordenar" valueLabel={sortLabel} icon={ArrowUpDown}>
+            <Dropdown label={t("Ordenar")} valueLabel={sortLabel} icon={ArrowUpDown}>
               {renderSortOptions}
             </Dropdown>
 
-            <Dropdown label="Agrupar" valueLabel={groupLabel} icon={Layers3}>
+            <Dropdown label={t("Agrupar")} valueLabel={groupLabel} icon={Layers3}>
               {renderGroupOptions}
             </Dropdown>
 
@@ -1450,7 +1460,7 @@ export default function DashboardSectionClient({
           <div className="py-24 text-center border border-dashed border-zinc-800 rounded-3xl bg-zinc-900/20">
             <Film className="w-16 h-16 text-zinc-800 mx-auto mb-4" />
             <p className="text-zinc-500 font-medium">
-              No se encontraron títulos.
+              {t("No se encontraron títulos.")}
             </p>
           </div>
         ) : grouped ? (

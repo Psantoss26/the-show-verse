@@ -7,6 +7,7 @@ import {
   SOUNDTRACK_EXCLUDE_PARAM,
   trackCollectionKeys,
 } from "../soundtrack/soundtrackFeedback.js";
+import { tr } from "../language/activeLanguage.js";
 
 // Debe coincidir con CACHE_VERSION de src/app/api/soundtrack/route.js.
 export const SOUNDTRACK_ALGORITHM_VERSION = "soundtrack-ranking-v47";
@@ -61,17 +62,17 @@ export function soundtrackResult(payload, { excludeKey } = {}) {
   const spotifyRateLimited = Boolean(payload?.spotifyRateLimited);
   const retryAfterSecs = Number(payload?.spotifyRetryAfter || 0);
   let error;
-  if (excludeKey) error = "No quedan más alternativas para este soundtrack.";
-  else if (!spotifyConfigured) error = "Spotify no está configurado en el servidor.";
+  if (excludeKey) error = tr("No quedan más alternativas para este soundtrack.");
+  else if (!spotifyConfigured) error = tr("Spotify no está configurado en el servidor.");
   else if (spotifyRateLimited) {
     error =
       retryAfterSecs > 3600
-        ? `Límite de Spotify alcanzado. Disponible en aprox. ${Math.ceil(retryAfterSecs / 3600)}h.`
+        ? tr("Límite de Spotify alcanzado. Disponible en aprox. {value}h.", { value: Math.ceil(retryAfterSecs / 3600) })
         : retryAfterSecs > 60
-          ? `Límite de Spotify alcanzado. Disponible en aprox. ${Math.ceil(retryAfterSecs / 60)} min.`
-          : "Spotify ha limitado temporalmente las búsquedas. Reinténtalo en breve.";
-  } else if (spotifyActive) error = "No se encontraron canciones de Spotify para este título.";
-  else error = "Spotify está configurado, pero no se pudo autenticar con la API.";
+          ? tr("Límite de Spotify alcanzado. Disponible en aprox. {value} min.", { value: Math.ceil(retryAfterSecs / 60) })
+          : tr("Spotify ha limitado temporalmente las búsquedas. Reinténtalo en breve.");
+  } else if (spotifyActive) error = tr("No se encontraron canciones de Spotify para este título.");
+  else error = tr("Spotify está configurado, pero no se pudo autenticar con la API.");
   return { tracks, error };
 }
 

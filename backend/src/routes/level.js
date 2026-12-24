@@ -11,12 +11,20 @@ import { getLevelState } from '../level/store.js';
 import { ACHIEVEMENTS, ACHIEVEMENT_FAMILIES } from '../level/achievements.js';
 import { TIERS, MAX_LEVEL } from '../level/curve.js';
 import { XP_SOURCES } from '../level/rules.js';
+import { localizeLabelsHook } from '../lib/localizeLabels.js';
+import { LANGUAGE_HEADER, wantsEnglish } from '../lib/localizeTitles.js';
 
 export default async function levelRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeLabelsHook);
+
   // Catálogo estático: rangos, fuentes de XP y logros. Sirve para que el frontend
   // pueda explicar el sistema sin duplicar los números del backend.
   fastify.get('/level/catalog', async (req, reply) => {
-    reply.header('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+    // La caché compartida va por URL, así que solo guarda la versión española.
+    reply.header('Vary', LANGUAGE_HEADER);
+    reply.header('Cache-Control', wantsEnglish(req)
+      ? 'private, no-cache'
+      : 'public, s-maxage=86400, stale-while-revalidate=604800');
     return {
       maxLevel: MAX_LEVEL,
       tiers: TIERS,

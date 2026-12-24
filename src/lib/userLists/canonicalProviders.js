@@ -10,6 +10,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { getWatchProviders } from "@/lib/api/tmdb";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const PROVIDER_CACHE_KEY = "showverse:watch-providers:ES:v3";
 const PROVIDER_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -117,7 +119,7 @@ export function getCanonicalProviders(providers = [], plexAvailable = false) {
     byPlatform.set("plex", {
       platform_key: "plex",
       provider_id: "plex",
-      provider_name: "Servidor Plex",
+      provider_name: tr("Servidor Plex"),
       logo_path: "/logo-Plex.png",
       display_priority: TARGET_PROVIDER_ORDER.get("plex") ?? 9999,
       isPlex: true,
@@ -237,6 +239,7 @@ export function writeProvidersCache(providersMap) {
  * fusionando con lo que haya (otras páginas guardan ahí sus títulos).
  */
 export function useCanonicalProviders(keys, { enabled = true } = {}) {
+  useLanguage();
   const signature = useMemo(
     () => [...new Set((keys || []).filter(Boolean))].sort().join(","),
     [keys],

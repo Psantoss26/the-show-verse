@@ -4,8 +4,10 @@ import SectionEyebrow from "@/components/ui/SectionEyebrow";
 import { useEffect, useRef, useState } from "react";
 import { Search, Loader2, Users } from "lucide-react";
 import MemberRow from "@/components/social/MemberRow";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function MembersClient() {
+  const { t } = useLanguage();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [status, setStatus] = useState("idle"); // idle | loading | ready | error
@@ -45,12 +47,12 @@ export default function MembersClient() {
     <div className="min-h-screen bg-black text-zinc-100 pb-24">
       <div className="mx-auto max-w-[720px] px-4 py-8 sm:px-6 lg:py-12">
         <header className="mb-6">
-          <SectionEyebrow accent="emerald" className="mb-2">Red social</SectionEyebrow>
+          <SectionEyebrow accent="emerald" className="mb-2">{t("Red social")}</SectionEyebrow>
           <h1 className="text-3xl font-black tracking-tight text-white sm:text-4xl">
-            Miembros<span className="text-emerald-500">.</span>
+            {t("Miembros")}<span className="text-emerald-500">.</span>
           </h1>
           <p className="mt-2 text-sm text-zinc-500">
-            Busca a otros miembros por nombre o usuario y síguelos.
+            {t("Busca a otros miembros por nombre o usuario y síguelos.")}
           </p>
         </header>
 
@@ -60,7 +62,7 @@ export default function MembersClient() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar miembros…"
+            placeholder={t("Buscar miembros…")}
             autoFocus
             className="h-12 w-full rounded-full border border-white/10 bg-white/5 pl-12 pr-12 text-sm text-white placeholder:text-zinc-500 outline-none transition focus:border-emerald-400/50 focus:bg-white/[0.07]"
           />
@@ -74,20 +76,20 @@ export default function MembersClient() {
             <div className="flex flex-col items-center gap-3 py-16 text-center">
               <Users className="h-10 w-10 text-zinc-700" />
               <p className="text-sm text-zinc-500">
-                Escribe para empezar a buscar miembros.
+                {t("Escribe para empezar a buscar miembros.")}
               </p>
             </div>
           )}
 
           {status === "error" && (
             <p className="py-16 text-center text-sm text-zinc-500">
-              No se pudo buscar. Inténtalo de nuevo.
+              {t("No se pudo buscar. Inténtalo de nuevo.")}
             </p>
           )}
 
           {status === "ready" && results.length === 0 && (
             <p className="py-16 text-center text-sm text-zinc-500">
-              No hay miembros que coincidan con «{query.trim()}».
+              {t("No hay miembros que coincidan con «")}{query.trim()}».
             </p>
           )}
 

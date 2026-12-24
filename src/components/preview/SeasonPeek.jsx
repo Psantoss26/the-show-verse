@@ -38,6 +38,8 @@ import { loadSeasonVideos } from "@/lib/details/titleVideos";
 import { useTraktEpisodesWatched } from "@/lib/hooks/useTraktEpisodesWatched";
 import { offlineMutationFetch } from "@/lib/offline/syncQueue";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
+import { contentLocaleQuery, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const tmdbImg = (path, size) =>
   path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
@@ -48,7 +50,7 @@ async function fetchSeason(showId, seasonNumber, signal) {
   const key = `${showId}:${seasonNumber}`;
   if (seasonCache.has(key)) return seasonCache.get(key);
   const response = await fetch(
-    `/api/tmdb/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(seasonNumber)}`,
+    `/api/tmdb/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(seasonNumber)}${contentLocaleQuery()}`,
     { signal },
   );
   const json = await response.json().catch(() => null);
@@ -69,12 +71,13 @@ function seasonTmdbVotes(season) {
 }
 
 export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const showId = Number(item?.showId ?? item?.id);
   const seasonNumber = Number(item?.seasonNumber);
   const seasonHref = `/details/tv/${showId}/season/${seasonNumber}`;
   const isSpecials = seasonNumber === 0;
-  const seasonLabel = isSpecials ? "Especiales" : `Temporada ${seasonNumber}`;
+  const seasonLabel = isSpecials ? t("Especiales") : t("Temporada {seasonNumber}", { seasonNumber });
   const scrollRef = useRef(null);
 
   // ---- Datos de TMDb: la temporada y la serie ----
@@ -315,8 +318,8 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
           {
             label:
               value == null
-                ? "Quitar valoracion de temporada"
-                : "Guardar valoracion de temporada",
+                ? tr("Quitar valoracion de temporada")
+                : tr("Guardar valoracion de temporada"),
             dedupeKey: `trakt:season-rating:${showId}:${seasonNumber}`,
           },
         );
@@ -334,7 +337,7 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
         setRatingLoading(false);
       }
     },
-    [showId, seasonNumber, showName, posterPath, router, loginHref],
+    [showId, seasonNumber, showName, posterPath, router, loginHref, t],
   );
 
   // Sin rótulo «Temporada N»: como en la ficha móvil, el póster ya lo lleva

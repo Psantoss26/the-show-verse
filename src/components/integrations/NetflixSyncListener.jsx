@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { rememberLocalActivity, showToast } from "@/lib/notifications/actionFeedbackClient";
 import { platformLabel } from "@/lib/notifications/alerts";
+import { msg } from "@/lib/language/translate";
 
 // Sondeo de lo que sincroniza la extensión de Netflix: refresca las páginas que
 // dependen del historial y avisa con la ventana emergente común de la app
@@ -16,10 +17,13 @@ function syncedPlatform(item) {
 
 function syncedText(item) {
   const platform = syncedPlatform(item);
-  if (item.mediaType !== "tv") return `Película sincronizada desde ${platform}`;
-  if (item.season == null || item.episode == null) return `Serie sincronizada desde ${platform}`;
+  if (item.mediaType !== "tv") return { textKey: msg("Película sincronizada desde {platform}"), textValues: { platform } };
+  if (item.season == null || item.episode == null) return { textKey: msg("Serie sincronizada desde {platform}"), textValues: { platform } };
   const pad = (n) => String(n).padStart(2, "0");
-  return `S${pad(item.season)}E${pad(item.episode)} sincronizado desde ${platform}`;
+  return {
+    textKey: msg("{episode} sincronizado desde {platform}"),
+    textValues: { episode: `S${pad(item.season)}E${pad(item.episode)}`, platform },
+  };
 }
 
 export default function NetflixSyncListener() {
@@ -95,7 +99,7 @@ export default function NetflixSyncListener() {
             icon: "progress",
             label: syncedPlatform(item),
             title: item.title || null,
-            text: syncedText(item),
+            ...syncedText(item),
             posterPath: typeof item.posterPath === "string" && item.posterPath.startsWith("/") ? item.posterPath : null,
             image: typeof item.posterPath === "string" && /^https?:/.test(item.posterPath) ? item.posterPath : null,
             ...(Number.isInteger(tmdbId) && tmdbId > 0

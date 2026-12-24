@@ -20,6 +20,7 @@ import {
   seriesGraphUrl as buildSeriesGraphUrl,
 } from "@/lib/details/externalLinks";
 import { pickExternalIds } from "@/lib/details/titleExternalLinks";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 async function fetchResolvedLink(url, { signal } = {}) {
   const r = await fetch(url, { signal, cache: "no-store" });
@@ -45,6 +46,7 @@ export function useExternalLinks({
   resolvedImdbId,
   traktDeferredReady,
 }) {
+  const { lang } = useLanguage();
   const isMovie = endpointType === "movie";
   const seriesGraphUrl = buildSeriesGraphUrl(type, data);
 
@@ -210,7 +212,7 @@ export function useExternalLinks({
       type,
       seriesGraphUrl,
       filmAffinitySearchUrl,
-      titleExternalIds,
+      titleExternalIds, lang,
     ],
   );
 

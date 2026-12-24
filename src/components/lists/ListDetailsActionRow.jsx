@@ -11,6 +11,8 @@ import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { useShareAction } from "@/components/details/DetailHeaderBits";
 import { LIQUID_GLASS_ELEVATION, LIQUID_GLASS_SURFACE_CARD } from "@/lib/ui/liquidGlass";
 import { Check, Eraser, ExternalLink, Loader2, Pencil, Plus, Share2, Trash2, Users, UsersRound } from "lucide-react";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export const LIST_DETAILS_ACTION_ROW_CLASS = `flex w-full flex-nowrap items-center justify-center gap-1 sm:justify-start sm:gap-3
   ${DETAIL_ACTION_ITEM_SIZING_CLASS}
@@ -74,8 +76,9 @@ export const SHARE_ICON_OPTICAL_CLASS = "-translate-x-[4.1667%]";
 // imagen y el vídeo de la lista (lib/lists/shareList) o, sin ellos, manda el
 // enlace. `share`: { title, text?, card?, story? }.
 function ShareActionButton({ share }) {
-  const title = share.title || "Lista";
-  const text = share.text || `Echa un vistazo a ${title} en The Show Verse`;
+  const { t } = useLanguage();
+  const title = share.title || t("Lista");
+  const text = share.text || t("Echa un vistazo a {title} en The Show Verse", { title });
   const { handleShare, sheet, copied, warmProps } = useShareAction({
     title,
     text,
@@ -84,7 +87,7 @@ function ShareActionButton({ share }) {
     story: share.story || null,
     kind: share.card ? "list" : "details",
   });
-  const label = copied ? "¡Enlace copiado!" : "Compartir";
+  const label = copied ? t("¡Enlace copiado!") : t("Compartir");
   return (
     <>
       <LiquidButton
@@ -110,7 +113,7 @@ function ShareActionButton({ share }) {
 export default function ListDetailsActionRow({
   onAdd,
   onEdit,
-  editLabel = "Editar lista",
+  editLabel = tr("Editar lista"),
   onClear,
   onDelete,
   clearDisabled = false,
@@ -121,14 +124,15 @@ export default function ListDetailsActionRow({
   // ficha de una persona.
   progressAction = null,
   externalHref = null,
-  externalLabel = "Ver en fuente externa",
+  externalLabel = tr("Ver en fuente externa"),
   onCast = null,
-  castLabel = "Reparto destacado",
+  castLabel = tr("Reparto destacado"),
   share = null,
   // Listas colaborativas: abre el modal de colaboradores. Sin etiqueta no sale.
   onCollaborators = null,
   collaboratorsLabel = null,
 }) {
+  const { t } = useLanguage();
   return (
     <div className={LIST_DETAILS_ACTION_ROW_CLASS}>
       {favoriteAction}
@@ -136,11 +140,11 @@ export default function ListDetailsActionRow({
       <ActionLink href={externalHref} label={externalLabel} />
       {onCast ? <ActionButton label={castLabel} onClick={onCast} tone="orange"><Users /></ActionButton> : null}
       {share ? <ShareActionButton share={share} /> : null}
-      {onAdd ? <ActionButton mutation label="Añadir títulos" onClick={onAdd} tone="purple"><Plus /></ActionButton> : null}
+      {onAdd ? <ActionButton mutation label={t("Añadir títulos")} onClick={onAdd} tone="purple"><Plus /></ActionButton> : null}
       {onCollaborators && collaboratorsLabel ? <ActionButton label={collaboratorsLabel} onClick={onCollaborators} aria-haspopup="dialog"><UsersRound /></ActionButton> : null}
       {onEdit ? <ActionButton mutation label={editLabel} onClick={onEdit} tone="yellow"><Pencil /></ActionButton> : null}
-      {onClear ? <ActionButton mutation label="Vaciar lista" onClick={onClear} disabled={clearDisabled || clearing} tone="yellow">{clearing ? <Loader2 className="animate-spin" /> : <Eraser />}</ActionButton> : null}
-      {onDelete ? <ActionButton mutation label="Borrar lista" onClick={onDelete} disabled={deleting} tone="red">{deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}</ActionButton> : null}
+      {onClear ? <ActionButton mutation label={t("Vaciar lista")} onClick={onClear} disabled={clearDisabled || clearing} tone="yellow">{clearing ? <Loader2 className="animate-spin" /> : <Eraser />}</ActionButton> : null}
+      {onDelete ? <ActionButton mutation label={t("Borrar lista")} onClick={onDelete} disabled={deleting} tone="red">{deleting ? <Loader2 className="animate-spin" /> : <Trash2 />}</ActionButton> : null}
     </div>
   );
 }

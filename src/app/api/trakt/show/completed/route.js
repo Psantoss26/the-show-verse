@@ -1,5 +1,6 @@
 // /src/app/api/trakt/show/completed/route.js
 // Devuelve las series que el usuario ha completado (todos los episodios vistos)
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import {
@@ -30,9 +31,9 @@ const _completedCache = new Map();
 const CACHE_VERSION = "v3";
 const CACHE_TTL_MS = 3 * 60 * 1000;
 
-function _getCacheKey(token) {
+function _getCacheKey(token, language) {
   return typeof token === "string" && token.length > 0
-    ? `${CACHE_VERSION}:${token.slice(0, 24)}`
+    ? `${CACHE_VERSION}:${language}:${token.slice(0, 24)}`
     : null;
 }
 
@@ -65,7 +66,8 @@ async function safeJson(res) {
 
 async function fetchTmdbShow(tmdbId) {
   if (!TMDB_KEY || !tmdbId) return null;
-  const url = `${TMDB_BASE}/tv/${encodeURIComponent(tmdbId)}?api_key=${encodeURIComponent(TMDB_KEY)}&language=es-ES`;
+  const language = (await readRequestLanguage()).tmdb;
+  const url = `${TMDB_BASE}/tv/${encodeURIComponent(tmdbId)}?api_key=${encodeURIComponent(TMDB_KEY)}&language=${language}`;
   const res = await fetch(url, { next: { revalidate: 60 * 60 * 24 } });
   if (!res.ok) return null;
   const j = await safeJson(res);
@@ -205,7 +207,7 @@ export async function GET(request) {
     }
 
     // Comprobar caché servidor
-    const cacheKey = _getCacheKey(token);
+    const cacheKey = _getCacheKey(token, (await readRequestLanguage()).tmdb);
     const cachedData = _readCache(cacheKey);
     if (cachedData) {
       const res = NextResponse.json(cachedData);

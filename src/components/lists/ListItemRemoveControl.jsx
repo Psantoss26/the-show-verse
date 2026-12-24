@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Trash2, X } from "lucide-react";
 import FadePresence from "@/components/ui/FadePresence";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Quitar un título de una lista personal, con el gesto de Continuar viendo:
 // la papelera roja solo aparece con el MODO BORRAR activo (botón de la barra de
@@ -22,6 +23,7 @@ export default function ListItemRemoveControl({
   variant = "card",
   rounded = "rounded-xl",
 }) {
+  const { t } = useLanguage();
   const [confirming, setConfirming] = useState(false);
   // Al salir del modo borrar se cierra cualquier confirmación abierta.
   useEffect(() => {
@@ -58,8 +60,8 @@ export default function ListItemRemoveControl({
       type="button"
       data-online-only="true"
       onClick={ask}
-      title="Quitar de la lista"
-      aria-label="Quitar de la lista"
+      title={t("Quitar de la lista")}
+      aria-label={t("Quitar de la lista")}
       className={`flex items-center justify-center rounded-full border border-white/10 bg-black/50 text-red-400 shadow-lg backdrop-blur-md transition-colors hover:bg-red-500/30 hover:text-red-200 ${className}`}
     >
       <Trash2 className={iconClass} />
@@ -73,7 +75,7 @@ export default function ListItemRemoveControl({
         type="button"
         onClick={cancel}
         className={`flex items-center justify-center rounded-lg bg-zinc-800 ${buttonPad} text-zinc-300 transition-colors hover:bg-zinc-700`}
-        aria-label="Cancelar"
+        aria-label={t("Cancelar")}
       >
         <X className={iconClass} />
       </button>
@@ -83,7 +85,7 @@ export default function ListItemRemoveControl({
         onClick={confirm}
         disabled={busy}
         className={`flex items-center justify-center rounded-lg bg-red-600 ${buttonPad} text-white transition-colors hover:bg-red-500 disabled:cursor-wait`}
-        aria-label="Quitar de la lista"
+        aria-label={t("Quitar de la lista")}
       >
         {busy ? <Loader2 className={`${iconClass} animate-spin`} /> : <Trash2 className={iconClass} />}
       </button>
@@ -96,7 +98,7 @@ export default function ListItemRemoveControl({
         className="flex items-center gap-2 rounded-xl bg-black/90 py-1 pl-3 pr-1 shadow-lg"
         onClick={stop}
       >
-        <span className="text-xs font-bold tracking-wide text-red-200">¿Quitar?</span>
+        <span className="text-xs font-bold tracking-wide text-red-200">{t("¿Quitar?")}</span>
         {confirmButtons}
       </div>
     ) : (
@@ -121,7 +123,7 @@ export default function ListItemRemoveControl({
         onClick={stop}
       >
         <span className="text-center text-[10px] font-bold tracking-wide text-red-200 @min-[7.5rem]:text-xs">
-          ¿Quitar?
+          {t("¿Quitar?")}
         </span>
         <div className="flex items-center gap-1.5 @min-[7.5rem]:gap-2">{confirmButtons}</div>
       </FadePresence>

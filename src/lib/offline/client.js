@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // Browser-side bridge. No tokens or credentials are written into snapshots.
 export const CONNECTION_EVENT = "showverse:offline-connection";
 export const PREPARATION_EVENT = "showverse:offline-preparation";
@@ -12,7 +14,7 @@ export function reportConnection(value) {
   if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(CONNECTION_EVENT, { detail: { online } }));
 }
 export function requireOnline() {
-  if (!online) throw new Error("Sin conexión con el servidor: solo consulta. No se ha guardado ningún cambio.");
+  if (!online) throw new Error(tr("Sin conexión con el servidor: solo consulta. No se ha guardado ningún cambio."));
 }
 export async function workerMessage(message, timeout = 30000) {
   const worker = typeof navigator !== "undefined" && navigator.serviceWorker?.controller;

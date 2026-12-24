@@ -126,6 +126,8 @@ import {
 } from "@/lib/userLists/historyRenderWindow";
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { activeDateFormat, activeLocale, tr, contentLocale, contentLocaleQuery } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Tamaño de TMDb de los pósteres de las tarjetas: el mayor estándar (`w780`),
 // el mismo escalón que `w1280` en los backdrops. Antes era `w500` y en
@@ -396,23 +398,23 @@ function ymdLocal(date) {
 // de golpe → segundos de bloqueo del hilo principal justo cuando
 // <ScrollRestoration> intenta restaurar la posición. Con los formateadores
 // cacheados, `format()` es ~100× más barato y la restauración es inmediata.
-const DATE_FMT_MONTH_YEAR = new Intl.DateTimeFormat("es-ES", {
+const DATE_FMT_MONTH_YEAR = activeDateFormat({
   month: "long",
   year: "numeric",
 });
-const DATE_FMT_FULL_DAY = new Intl.DateTimeFormat("es-ES", {
+const DATE_FMT_FULL_DAY = activeDateFormat({
   weekday: "long",
   day: "2-digit",
   month: "long",
   year: "numeric",
 });
-const DATE_FMT_MONTH_SHORT = new Intl.DateTimeFormat("es-ES", {
+const DATE_FMT_MONTH_SHORT = activeDateFormat({
   month: "short",
 });
-const DATE_FMT_MONTH_LONG = new Intl.DateTimeFormat("es-ES", {
+const DATE_FMT_MONTH_LONG = activeDateFormat({
   month: "long",
 });
-const DATE_FMT_DAY_NUM = new Intl.DateTimeFormat("es-ES", { day: "numeric" });
+const DATE_FMT_DAY_NUM = activeDateFormat({ day: "numeric" });
 
 function formatDateHeader(date, mode = "day") {
   const d = date instanceof Date ? date : new Date(date);
@@ -508,7 +510,7 @@ function loadHistorySeasonMetadata(showId, season) {
   if (cached) return cached instanceof Promise ? cached : Promise.resolve(cached);
 
   const request = fetch(
-    `/api/tmdb/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(season)}`,
+    `/api/tmdb/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(season)}${contentLocaleQuery()}`,
   )
     .then((response) => (response.ok ? response.json() : null))
     .then((payload) => {
@@ -723,14 +725,14 @@ function getTmdbId(entry) {
 // Badge “bonito” (chip) con pad y punto
 function formatEpisodeBadge(meta) {
   if (!meta) return null;
-  return `T${pad2(meta.season)} · E${pad2(meta.episode)}`;
+  return tr("T{season} · E{episode}", { season: pad2(meta.season), episode: pad2(meta.episode) });
 }
 
 // formato para el TÍTULO (sin pad, sin punto)
 // Querías: "Juego de tronos T1 E1"
 function formatEpisodeInline(meta) {
   if (!meta) return null;
-  return `T${meta.season} E${meta.episode}`;
+  return `${tr("T{season}", { season: meta.season })} E${meta.episode}`;
 }
 
 // Agrupa episodios consecutivos de la misma serie (mismo tmdbId + poster_path)
@@ -767,11 +769,11 @@ function getEpisodeRange(group) {
   const seasons = [...new Set(metas.map((m) => m.season))];
   if (seasons.length === 1) {
     const eps = metas.map((m) => m.episode).sort((a, b) => a - b);
-    return `T${seasons[0]} E${eps[0]}-E${eps[eps.length - 1]}`;
+    return `${tr("T{season}", { season: seasons[0] })} E${eps[0]}-E${eps[eps.length - 1]}`;
   }
   const first = metas[0];
   const last = metas[metas.length - 1];
-  return `T${first.season}E${first.episode} – T${last.season}E${last.episode}`;
+  return `${tr("T{season}", { season: first.season })}E${first.episode} – ${tr("T{season}", { season: last.season })}E${last.episode}`;
 }
 
 function getMainTitle(entry) {
@@ -780,7 +782,7 @@ function getMainTitle(entry) {
     entry?.show?.title ||
     entry?.movie?.title ||
     entry?.title ||
-    "Sin título"
+    tr("Sin título")
   );
 }
 
@@ -862,13 +864,14 @@ function HistoryCornerIndicator({
   onDelete,
   compact = false,
 }) {
+  const { t } = useLanguage();
   if (confirmDel || !editMode) return null;
 
   return (
     <CardDeleteButton
       data-online-only="true"
       onClick={onDelete}
-      label="Borrar del historial"
+      label={t("Borrar del historial")}
       size={compact ? "sm" : "md"}
       className={`pointer-events-auto absolute z-20 origin-center transform-gpu scale-100 opacity-100 lg:scale-75 lg:opacity-0 lg:group-hover:scale-100 lg:group-hover:opacity-100 focus-visible:scale-100 focus-visible:opacity-100 ${
         compact ? "right-1.5 top-1.5" : "right-2 top-2"
@@ -1015,7 +1018,7 @@ async function fetchTmdbPoster({ type, tmdbId }) {
   const p = (async () => {
     if (!TMDB_API_KEY || !tmdbId) return null;
     try {
-      const url = `https://api.themoviedb.org/3/${t}/${encodeURIComponent(tmdbId)}?api_key=${TMDB_API_KEY}&language=es-ES`;
+      const url = `https://api.themoviedb.org/3/${t}/${encodeURIComponent(tmdbId)}?api_key=${TMDB_API_KEY}&language=${contentLocale()}`;
       const res = await fetch(url);
       const json = await res.json();
       if (!res.ok) return null;
@@ -1254,6 +1257,7 @@ function buildMonthGrid(year, month, weekStartsOn = 1) {
 
 // Grupo colapsado de episodios dentro del drawer del calendario
 function CalendarDrawerGroup({ entry, title, type, range }) {
+  const { t } = useLanguage();
   const [expanded, setExpanded] = useState(false);
   const count = entry._group.length;
 
@@ -1284,7 +1288,7 @@ function CalendarDrawerGroup({ entry, title, type, range }) {
           <p className="text-[15px] font-bold text-white truncate">{title}</p>
           <div className="flex items-center gap-2 mt-0.5">
             <span className="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">
-              Serie
+              {t("Serie")}
             </span>
             {range && (
               <span className="text-[10px] font-semibold text-emerald-400">
@@ -1375,6 +1379,7 @@ function CalendarDrawerGroup({ entry, title, type, range }) {
 // muestra películas / episodios sueltos como una fila que enlaza a su ficha.
 // Lo usa el modal de día (MobileDayTitlesModal).
 function DayItemsList({ items }) {
+  const { t } = useLanguage();
   const collapsed = useMemo(() => collapseConsecutive(items), [items]);
 
   return collapsed.map((entry, idx) => {
@@ -1419,7 +1424,7 @@ function DayItemsList({ items }) {
                   : "bg-purple-500/20 text-purple-300",
               ].join(" ")}
             >
-              {type === "movie" ? "Película" : "Serie"}
+              {type === "movie" ? t("Película") : t("Serie")}
             </span>
             {type === "show" && epMeta && (
               <span className="text-[10px] font-semibold text-emerald-400">
@@ -1456,14 +1461,15 @@ function CalendarPanel({
   // Dentro del panel lateral: sin tarjeta propia, el cristal ya lo pone él.
   bare = false,
 }) {
+  const { t, lang } = useLanguage();
   const year = monthDate.getFullYear();
   const month = monthDate.getMonth();
   const weeks = useMemo(() => buildMonthGrid(year, month, 1), [year, month]);
   const monthLabel = useMemo(
     () => DATE_FMT_MONTH_YEAR.format(monthDate),
-    [monthDate],
+    [monthDate, t],
   );
-  const dow = ["L", "M", "X", "J", "V", "S", "D"];
+  const dow = lang === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["L", "M", "X", "J", "V", "S", "D"];
 
   return (
     <div
@@ -1480,10 +1486,10 @@ function CalendarPanel({
           </h3>
           <p className="text-sm text-emerald-500/70 mt-1 font-medium">
             {visibleWeek
-              ? "Pulsa un día para ir a él"
+              ? t("Pulsa un día para ir a él")
               : onDayOpen
-                ? "Pulsa un día para ver su contenido"
-                : "Filtrar por día"}
+                ? t("Pulsa un día para ver su contenido")
+                : t("Filtrar por día")}
           </p>
         </div>
         <div className="flex gap-2 bg-black/20 rounded-xl p-1.5 shadow-inner">
@@ -1565,7 +1571,7 @@ function CalendarPanel({
           onClick={() => onSelectYmd(null)}
           className="mt-8 w-full py-3 text-sm font-bold text-emerald-400 hover:text-emerald-300 flex items-center justify-center gap-2 border-t border-white/10 uppercase tracking-wide transition-colors"
         >
-          <RotateCcw className="w-4 h-4" /> Ver todo el mes
+          <RotateCcw className="w-4 h-4" /> {t("Ver todo el mes")}
         </button>
       )}
 
@@ -1576,11 +1582,11 @@ function CalendarPanel({
       >
         {visibleWeek ? (
           <>
-            <LayoutList className="h-4 w-4" /> Volver al listado
+            <LayoutList className="h-4 w-4" /> {t("Volver al listado")}
           </>
         ) : (
           <>
-            <CalendarRange className="h-4 w-4" /> Vista calendario
+            <CalendarRange className="h-4 w-4" /> {t("Vista calendario")}
           </>
         )}
       </button>
@@ -1817,6 +1823,7 @@ const HistoryItemCard = memo(function HistoryItemCard({
   animateWithin = 24,
   editMode = false,
 }) {
+  const { t } = useLanguage();
   const type = getItemType(entry);
 
   const epMeta = isEpisodeEntry(entry) ? getEpisodeMeta(entry) : null;
@@ -1995,7 +2002,7 @@ const HistoryItemCard = memo(function HistoryItemCard({
         {(isGroup || (type === "show" && epMeta?.title)) && (
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
             <span className="truncate max-w-[260px]">
-              {isGroup ? `${groupCount} episodios agrupados` : epMeta.title}
+              {isGroup ? t("{groupCount} episodios agrupados", { groupCount }) : epMeta.title}
             </span>
           </div>
         )}
@@ -2015,19 +2022,19 @@ const HistoryItemCard = memo(function HistoryItemCard({
         onClick={(e) => e.stopPropagation()}
       >
         <span className="text-red-200 text-[10px] sm:text-xs lg:text-sm font-bold tracking-wide">
-          ¿Eliminar?
+          {t("¿Eliminar?")}
         </span>
         <button
           onClick={handleCancel}
           className="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors flex items-center justify-center"
-          aria-label="Cancelar"
+          aria-label={t("Cancelar")}
         >
           <X className="w-4 h-4" />
         </button>
         <button
           onClick={handleConfirm}
           className="p-2 rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center justify-center"
-          aria-label="Borrar"
+          aria-label={t("Borrar")}
         >
           {busy ? (
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -2088,6 +2095,7 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
   editMode = false,
   imageMode = "poster",
 }) {
+  const { t } = useLanguage();
   const type = getItemType(entry);
   const isGroup = entry?._group && entry._group.length > 1;
   const groupCount = isGroup ? entry._group.length : 0;
@@ -2189,20 +2197,20 @@ const HistoryCompactCard = memo(function HistoryCompactCard({
           onClick={(e) => e.stopPropagation()}
         >
           <p className="text-red-200 text-[11px] sm:text-xs lg:text-sm font-bold mb-2.5 tracking-wide">
-            ¿Eliminar del historial?
+            {t("¿Eliminar del historial?")}
           </p>
           <div className="flex gap-2 w-full">
             <button
               onClick={handleCancel}
               className="flex-1 p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors flex items-center justify-center"
-              aria-label="Cancelar"
+              aria-label={t("Cancelar")}
             >
               <X className="w-4 h-4" />
             </button>
             <button
               onClick={handleConfirm}
               className="flex-1 p-2 rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center justify-center"
-              aria-label="Borrar"
+              aria-label={t("Borrar")}
             >
               {busy ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -2273,6 +2281,7 @@ const HistoryGridCard = memo(function HistoryGridCard({
   // Solo la portada, sin banda de texto (las semanas del calendario).
   coverOnly = false,
 }) {
+  const { t } = useLanguage();
   // Una columna de día en móvil es estrecha: insignias pequeñas.
   const compact = coverOnly && isMobile;
   const type = getItemType(entry);
@@ -2343,8 +2352,7 @@ const HistoryGridCard = memo(function HistoryGridCard({
         {isGroup ? (
           <>
             <div className="leading-tight font-medium text-emerald-300/90">
-              {groupCount} episodios agrupados
-            </div>
+              {t("{groupCount} episodios agrupados", { groupCount })}</div>
             {groupRange && (
               <div className="leading-tight line-clamp-1 text-zinc-200/70">
                 {groupRange}
@@ -2415,20 +2423,20 @@ const HistoryGridCard = memo(function HistoryGridCard({
           onClick={(e) => e.stopPropagation()}
         >
           <p className="text-red-200 text-xs sm:text-sm lg:text-base font-bold mb-3 tracking-wide">
-            ¿Eliminar del historial?
+            {t("¿Eliminar del historial?")}
           </p>
           <div className="flex gap-2 w-full">
             <button
               onClick={handleCancel}
               className="flex-1 p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors flex items-center justify-center"
-              aria-label="Cancelar"
+              aria-label={t("Cancelar")}
             >
               <X className="w-4 h-4" />
             </button>
             <button
               onClick={handleConfirm}
               className="flex-1 p-2 rounded-lg bg-red-600 hover:bg-red-500 text-white transition-colors flex items-center justify-center"
-              aria-label="Borrar"
+              aria-label={t("Borrar")}
             >
               {busy ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -2487,6 +2495,7 @@ function EpisodeSubItem({
   metadataPending = false,
   eagerStill = false,
 }) {
+  const { t } = useLanguage();
   const meta = getEpisodeMeta(entry);
   const resolvedEpisodeTitle = meta?.title || episodeTitle || null;
   const href = getDetailsHref(entry);
@@ -2558,8 +2567,8 @@ function EpisodeSubItem({
         <button
           onClick={handleDeleteClick}
           className="pointer-events-auto absolute right-12 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 scale-100 items-center justify-center rounded-full bg-white/[0.04] text-white/45 transition-all duration-300 ease-out hover:bg-red-500/15 hover:text-red-300 lg:scale-95 lg:opacity-0 lg:group-hover/subitem:scale-100 lg:group-hover/subitem:opacity-100 sm:right-14"
-          aria-label="Borrar del historial"
-          title="Borrar del historial"
+          aria-label={t("Borrar del historial")}
+          title={t("Borrar del historial")}
         >
           <Trash2 className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
         </button>
@@ -2571,19 +2580,19 @@ function EpisodeSubItem({
         onClick={(e) => e.stopPropagation()}
       >
         <span className="text-red-200 text-xs sm:text-sm font-bold tracking-wide">
-          ¿Eliminar?
+          {t("¿Eliminar?")}
         </span>
         <button
           onClick={handleCancel}
           className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-300 transition hover:bg-white/10 hover:text-white"
-          aria-label="Cancelar"
+          aria-label={t("Cancelar")}
         >
           <X className="w-3.5 h-3.5" />
         </button>
         <button
           onClick={handleConfirm}
           className="flex h-9 w-9 items-center justify-center rounded-full border border-red-400/30 bg-red-500/20 text-red-200 transition hover:bg-red-500/35 hover:text-white"
-          aria-label="Borrar"
+          aria-label={t("Borrar")}
         >
           {isBusy ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -2631,6 +2640,7 @@ function ExpandedGroupPanel({
   panelRef,
   backdropRef,
 }) {
+  const { t } = useLanguage();
   const drawerWidth = useDrawerWidth();
   const title = getMainTitle(entry);
   const tmdbId = getTmdbId(entry);
@@ -2693,7 +2703,7 @@ function ExpandedGroupPanel({
             </div>
             <div className="min-w-0">
               <p className="mb-0.5 text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">
-                Serie
+                {t("Serie")}
               </p>
               <h2
                 id="history-grouped-episodes-title"
@@ -2711,16 +2721,15 @@ function ExpandedGroupPanel({
                 id="history-grouped-episodes-description"
                 className="mt-0.5 text-xs font-medium text-zinc-400 sm:text-sm"
               >
-                {episodes.length} episodios agrupados
-              </p>
+                {t("{n} episodios agrupados", { n: episodes.length })}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onCollapse}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-            title="Cerrar (Esc)"
-            aria-label="Cerrar episodios agrupados"
+            title={t("Cerrar (Esc)")}
+            aria-label={t("Cerrar episodios agrupados")}
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -2765,6 +2774,7 @@ function ExpandedGroupPanel({
 // document.body. El contenido es la lista compartida DayItemsList (películas y
 // episodios), así que al pulsar un título se abre su ficha.
 function MobileDayTitlesModal({ dayKey, items, onClose }) {
+  const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
   useModalGuard({ open: true, onClose });
 
@@ -2793,7 +2803,7 @@ function MobileDayTitlesModal({ dayKey, items, onClose }) {
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
-        aria-label={`Títulos vistos el ${dateLabel}`}
+        aria-label={t("Títulos vistos el {dateLabel}", { dateLabel })}
         initial={reduceMotion ? false : { opacity: 0, scale: 0.95, y: 10 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95, y: 10 }}
@@ -2807,21 +2817,21 @@ function MobileDayTitlesModal({ dayKey, items, onClose }) {
         <header className="flex w-full shrink-0 items-center justify-between gap-4 bg-white/[0.025] px-5 py-4 sm:px-8 sm:pb-6 sm:pt-8">
           <div className="min-w-0">
             <p className="mb-0.5 text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">
-              Historial
+              {t("Historial")}
             </p>
             <h2 className="truncate text-lg font-black capitalize tracking-tight text-white sm:text-xl">
               {dateLabel}
             </h2>
             <p className="mt-0.5 text-xs font-medium text-zinc-400 sm:text-sm">
-              {count} {count === 1 ? "visto" : "vistos"}
+              {count} {count === 1 ? t("visto") : t("vistos")}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
-            title="Cerrar (Esc)"
-            aria-label="Cerrar títulos del día"
+            title={t("Cerrar (Esc)")}
+            aria-label={t("Cerrar títulos del día")}
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -2906,6 +2916,7 @@ function HistoryCalendarDrawer({
 const CALENDAR_SLOT_SHIFT_PX = 52;
 
 export default function HistoryClient() {
+  const { lang } = useLanguage();
   // Buscador de la barra: con texto si cabe, o solo icono (ver el hook).
   const toolbarSearchFitRef = usePageToolbarSearchFit();
   const { session, account, hydrated: authHydrated, preferences } = useAuth();
@@ -3505,7 +3516,7 @@ export default function HistoryClient() {
           setAuth({ loading: false, connected: false });
           setHistoryError("");
         } else {
-          setHistoryError("No se pudo cargar el historial.");
+          setHistoryError(tr("No se pudo cargar el historial."));
         }
         if (reset) {
           hasMoreHistoryRef.current = false;
@@ -3519,7 +3530,7 @@ export default function HistoryClient() {
         setHistoryLoaded(true);
       }
     },
-    [],
+    [lang],
   );
 
   // Limpieza propia antes de cerrar sesión (ver LogoutConfirmModal): que el
@@ -3708,7 +3719,7 @@ export default function HistoryClient() {
         historyTitleKeys,
         (key) => titleMetaByKey.get(key)?.genreIds,
       ),
-    [historyTitleKeys, titleMetaByKey],
+    [historyTitleKeys, titleMetaByKey, lang],
   );
   const advancedLanguageOptions = useMemo(
     () =>
@@ -3716,7 +3727,7 @@ export default function HistoryClient() {
         historyTitleKeys,
         (key) => titleMetaByKey.get(key)?.originalLanguage,
       ),
-    [historyTitleKeys, titleMetaByKey],
+    [historyTitleKeys, titleMetaByKey, lang],
   );
   // Día y hora de cada visionado; los marcados en bloque no cuentan.
   const bulkWatchInstants = useMemo(() => findBulkWatchInstants(raw || []), [raw]);
@@ -3725,7 +3736,7 @@ export default function HistoryClient() {
       listActiveAdvancedFilters(advancedFilters, {
         yearBounds: advancedYearBounds,
       }),
-    [advancedFilters, advancedYearBounds],
+    [advancedFilters, advancedYearBounds, lang],
   );
   // Lo que comparten el panel lateral y la hoja móvil.
   const advancedGroupProps = {
@@ -3795,7 +3806,7 @@ export default function HistoryClient() {
       filterRatings,
       imdbScores,
       providersByKey,
-      bulkWatchInstants,
+      bulkWatchInstants, lang,
     ],
   );
 
@@ -3829,7 +3840,7 @@ export default function HistoryClient() {
     }
 
     return items;
-  }, [filtered, sortBy, showCalendarView]);
+  }, [filtered, sortBy, showCalendarView, lang]);
 
   const stats = useMemo(() => {
     // Con páginas sin cargar, la cabecera usa los totales del backend; con todo
@@ -3883,17 +3894,17 @@ export default function HistoryClient() {
     q,
     dayFilter,
     typeFilter,
-    activeAdvancedFilters.length,
+    activeAdvancedFilters.length, lang,
   ]);
 
   // Tarjetas de la cabecera. Llegando desde Continuar viendo, su primer
   // pintado son las de allí y se relevan, animadas, por estas
   // (useStatCardsHandoff + `animateChanges` de StatCard).
   const headerStatCards = useStatCardsHandoff("history-sections", "history", [
-    { label: "Vistos", value: stats.plays, loading: !historyLoaded, icon: CheckCircle2, iconKey: "check", colorClass: "text-emerald-400" },
-    { label: "Títulos", value: stats.unique, loading: !historyLoaded, icon: LayoutList, iconKey: "layout-list", colorClass: "text-purple-400" },
-    { label: "Películas", value: stats.movies, loading: !historyLoaded, icon: Film, iconKey: "film", colorClass: "text-sky-400" },
-    { label: "Episodios", value: stats.shows, loading: !historyLoaded, icon: Tv, iconKey: "tv", colorClass: "text-pink-400" },
+    { label: tr("Vistos"), value: stats.plays, loading: !historyLoaded, icon: CheckCircle2, iconKey: "check", colorClass: "text-emerald-400" },
+    { label: tr("Títulos"), value: stats.unique, loading: !historyLoaded, icon: LayoutList, iconKey: "layout-list", colorClass: "text-purple-400" },
+    { label: tr("Películas"), value: stats.movies, loading: !historyLoaded, icon: Film, iconKey: "film", colorClass: "text-sky-400" },
+    { label: tr("Episodios"), value: stats.shows, loading: !historyLoaded, icon: Tv, iconKey: "tv", colorClass: "text-pink-400" },
   ].map((card) => ({ ...card, swapGroup: "history" })));
 
   // En las semanas pulsar un día salta a él: solo cuentan los que se ven con los
@@ -4106,11 +4117,11 @@ export default function HistoryClient() {
           season: meta?.season ?? -1,
           number: meta?.episode ?? 0,
           title: getMainTitle(entry),
-          subtitle: meta?.title || "Episodio",
+          subtitle: meta?.title || tr("Episodio"),
           // Una importación da la misma hora a todo: esa hora no es la real.
           timeLabel: bulkWatchInstants.has(entry.watched_at)
             ? null
-            : date.toLocaleTimeString("es-ES", {
+            : date.toLocaleTimeString(activeLocale(), {
                 hour: "2-digit",
                 minute: "2-digit",
               }),
@@ -4119,7 +4130,7 @@ export default function HistoryClient() {
       }),
       { order: "desc" },
     );
-  }, [showCalendarView, visibleSorted, bulkWatchInstants]);
+  }, [showCalendarView, visibleSorted, bulkWatchInstants, lang]);
 
   // Episodios seguidos de una serie en una tarjeta. Se reutiliza la entrada de
   // antes si su grupo no cambia (mismo motivo que en `groupedWithCollapse`).
@@ -4272,12 +4283,12 @@ export default function HistoryClient() {
             transition={{ duration: 0.5, ease: "easeOut" }}
           >
             <UserPageHeading
-              eyebrow="REGISTRO"
-              title="Historial"
+              eyebrow={tr("REGISTRO")}
+              title={tr("Historial")}
               swapGroup="history-sections"
               swapIndex={0}
               accent="emerald"
-              description="Registro cronológico de todo lo que has visto."
+              description={tr("Registro cronológico de todo lo que has visto.")}
             />
           </motion.header>
 
@@ -4295,16 +4306,16 @@ export default function HistoryClient() {
                 />
               </div>
               <h2 className="text-2xl font-black text-white tracking-tight drop-shadow-md mb-2">
-                Inicia sesión
+                {tr("Inicia sesión")}
               </h2>
               <p className="text-zinc-400 text-xs font-medium max-w-sm mb-6 leading-relaxed">
-                Inicia sesión para ver tu historial de visualizaciones.
+                {tr("Inicia sesión para ver tu historial de visualizaciones.")}
               </p>
               <Link
                 href="/login?next=/history"
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500 hover:from-sky-400 hover:via-indigo-400 hover:to-emerald-400 text-white font-extrabold uppercase tracking-widest text-xs transition-all active:scale-[0.98] shadow-[0_4px_20px_rgba(99,102,241,0.25)] hover:shadow-[0_4px_25px_rgba(99,102,241,0.45)] cursor-pointer"
               >
-                Iniciar sesión
+                {tr("Iniciar sesión")}
               </Link>
             </motion.div>
           </div>
@@ -4416,13 +4427,13 @@ export default function HistoryClient() {
         >
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <UserPageHeading
-              eyebrow="REGISTRO"
-              title="Historial"
+              eyebrow={tr("REGISTRO")}
+              title={tr("Historial")}
               swapGroup="history-sections"
               swapIndex={0}
               accent="emerald"
               animate={!staticChrome}
-              description="Registro cronológico de todo lo que has visto."
+              description={tr("Registro cronológico de todo lo que has visto.")}
               actions={
                 auth.connected && (historyLoaded || fromSibling) && (
                   <div className="flex items-center gap-2">
@@ -4437,7 +4448,7 @@ export default function HistoryClient() {
                         loading={loading}
                         activeColor="green"
                         groupId="history-header-actions"
-                        title="Sincronizar"
+                        title={tr("Sincronizar")}
                         liquidGlass
                       >
                         <RotateCcw
@@ -4457,8 +4468,8 @@ export default function HistoryClient() {
                         loading={loading}
                         activeColor="red"
                         groupId="history-header-actions"
-                        title="Cerrar sesión"
-                        aria-label="Cerrar sesión"
+                        title={tr("Cerrar sesión")}
+                        aria-label={tr("Cerrar sesión")}
                         liquidGlass
                         className="!text-red-400 hover:!text-red-300"
                       >
@@ -4549,7 +4560,7 @@ export default function HistoryClient() {
                     <input
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
-                      placeholder="Buscar..."
+                      placeholder={tr("Buscar...")}
                       className="relative w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-transparent text-white"
                     />
                     {q && (
@@ -4569,7 +4580,7 @@ export default function HistoryClient() {
                   <button
                     type="button"
                     onClick={() => setMobileCalendarOpen(true)}
-                    aria-label="Abrir calendario"
+                    aria-label={tr("Abrir calendario")}
                     className="h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30"
                   >
                     <CalendarDays className="w-4 h-4" />
@@ -4577,7 +4588,7 @@ export default function HistoryClient() {
                   </div>
                   <OptionsSheetTrigger
                     controller={filtersSheet}
-                    aria-label="Filtros y vista"
+                    aria-label={tr("Filtros y vista")}
                     className={(open) =>
                       `relative h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
                       open
@@ -4614,13 +4625,13 @@ export default function HistoryClient() {
                   }
                 >
                   <InlineDropdown
-                    label="Tipo"
+                    label={tr("Tipo")}
                     valueLabel={
                       typeFilter === "all"
-                        ? "Todo"
+                        ? tr("Todo")
                         : typeFilter === "movies"
-                          ? "Películas"
-                          : "Series"
+                          ? tr("Películas")
+                          : tr("Series")
                     }
                     icon={Filter}
                   >
@@ -4633,7 +4644,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Todo
+                          {tr("Todo")}
                         </DropdownItem>
                         <DropdownItem
                           active={typeFilter === "movies"}
@@ -4642,7 +4653,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Películas
+                          {tr("Películas")}
                         </DropdownItem>
                         <DropdownItem
                           active={typeFilter === "shows"}
@@ -4651,19 +4662,19 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Series
+                          {tr("Series")}
                         </DropdownItem>
                       </>
                     )}
                   </InlineDropdown>
                   {!showCalendarView && (
                   <InlineDropdown
-                    label="Ordenar"
+                    label={tr("Ordenar")}
                     valueLabel={
                       sortBy === "date-desc"
-                        ? "Más reciente"
+                        ? tr("Más reciente")
                         : sortBy === "date-asc"
-                          ? "Más antiguo"
+                          ? tr("Más antiguo")
                           : sortBy === "title-asc"
                             ? "A-Z"
                             : "Z-A"
@@ -4679,7 +4690,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Más reciente
+                          {tr("Más reciente")}
                         </DropdownItem>
                         <DropdownItem
                           active={sortBy === "date-asc"}
@@ -4688,7 +4699,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Más antiguo
+                          {tr("Más antiguo")}
                         </DropdownItem>
                         <DropdownItem
                           active={sortBy === "title-asc"}
@@ -4697,7 +4708,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Título A-Z
+                          {tr("Título A-Z")}
                         </DropdownItem>
                         <DropdownItem
                           active={sortBy === "title-desc"}
@@ -4706,7 +4717,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Título Z-A
+                          {tr("Título Z-A")}
                         </DropdownItem>
                       </>
                     )}
@@ -4714,15 +4725,15 @@ export default function HistoryClient() {
                   )}
                   {!showCalendarView && (
                   <InlineDropdown
-                    label="Agrupar"
+                    label={tr("Agrupar")}
                     // Con el botón de borrar al lado no cabe el rótulo:
                     // icono y valor, como en la barra de escritorio.
                     compact
                     valueLabel={
                       groupBy === "day"
-                        ? "Día"
+                        ? tr("Día")
                         : groupBy === "month"
-                          ? "Mes"
+                          ? tr("Mes")
                           : "Año"
                     }
                     icon={Calendar}
@@ -4736,7 +4747,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Día
+                          {tr("Día")}
                         </DropdownItem>
                         <DropdownItem
                           active={groupBy === "month"}
@@ -4745,7 +4756,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Mes
+                          {tr("Mes")}
                         </DropdownItem>
                         <DropdownItem
                           active={groupBy === "year"}
@@ -4761,22 +4772,22 @@ export default function HistoryClient() {
                   </InlineDropdown>
                   )}
                   {!showCalendarView && (
-                  <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+                  <SheetOptionGroup label={tr("Vista")} icon={LayoutGrid}>
                     <SheetOption icon={LayoutList} active={viewMode === "list"} onClick={() => setViewMode("list")}>
-                      Lista
+                      {tr("Lista")}
                     </SheetOption>
                     <SheetOption icon={Grid3x3} active={viewMode === "compact"} onClick={() => setViewMode("compact")}>
-                      Compacta
+                      {tr("Compacta")}
                     </SheetOption>
                     <SheetOption icon={LayoutGrid} active={viewMode === "grid"} onClick={() => setViewMode("grid")}>
-                      Cuadrícula
+                      {tr("Cuadrícula")}
                     </SheetOption>
                   </SheetOptionGroup>
                   )}
                   {!showCalendarView && (viewMode === "grid" || viewMode === "compact") && (
                     <ImageModeSheetGroup value={gridImageMode} onChange={setGridImageMode} />
                   )}
-                  <SheetOptionGroup label="Acciones" layout="stack">
+                  <SheetOptionGroup label={tr("Acciones")} layout="stack">
                     {showCalendarView && (
                       <SheetAction
                         icon={LayoutList}
@@ -4785,7 +4796,7 @@ export default function HistoryClient() {
                           toggleCalendarView();
                         }}
                       >
-                        Volver al listado
+                        {tr("Volver al listado")}
                       </SheetAction>
                     )}
                     <SheetAction
@@ -4796,7 +4807,7 @@ export default function HistoryClient() {
                         filtersSheet.close();
                       }}
                     >
-                      {editMode ? "Salir del modo borrar" : "Borrar registros"}
+                      {editMode ? tr("Salir del modo borrar") : tr("Borrar registros")}
                     </SheetAction>
                   </SheetOptionGroup>
                 </ControlledOptionsSheet>
@@ -4819,7 +4830,7 @@ export default function HistoryClient() {
                     <input
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
-                      placeholder="Buscar por título..."
+                      placeholder={tr("Buscar por título...")}
                       className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
                     />
                     {q && (
@@ -4833,13 +4844,13 @@ export default function HistoryClient() {
                   </div>
 
                   <InlineDropdown
-                    label="Tipo"
+                    label={tr("Tipo")}
                     valueLabel={
                       typeFilter === "all"
-                        ? "Todo"
+                        ? tr("Todo")
                         : typeFilter === "movies"
-                          ? "Películas"
-                          : "Series"
+                          ? tr("Películas")
+                          : tr("Series")
                     }
                     icon={Filter}
                     compact
@@ -4853,7 +4864,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Todo
+                          {tr("Todo")}
                         </DropdownItem>
                         <DropdownItem
                           active={typeFilter === "movies"}
@@ -4862,7 +4873,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Películas
+                          {tr("Películas")}
                         </DropdownItem>
                         <DropdownItem
                           active={typeFilter === "shows"}
@@ -4871,7 +4882,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Series
+                          {tr("Series")}
                         </DropdownItem>
                       </>
                     )}
@@ -4879,12 +4890,12 @@ export default function HistoryClient() {
 
                   {!showCalendarView && (
                   <InlineDropdown
-                    label="Agrupar"
+                    label={tr("Agrupar")}
                     valueLabel={
                       groupBy === "day"
-                        ? "Día"
+                        ? tr("Día")
                         : groupBy === "month"
-                          ? "Mes"
+                          ? tr("Mes")
                           : "Año"
                     }
                     icon={Layers}
@@ -4899,7 +4910,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Día
+                          {tr("Día")}
                         </DropdownItem>
                         <DropdownItem
                           active={groupBy === "month"}
@@ -4908,7 +4919,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Mes
+                          {tr("Mes")}
                         </DropdownItem>
                         <DropdownItem
                           active={groupBy === "year"}
@@ -4926,12 +4937,12 @@ export default function HistoryClient() {
 
                   {!showCalendarView && (
                   <InlineDropdown
-                    label="Ordenar"
+                    label={tr("Ordenar")}
                     valueLabel={
                       sortBy === "date-desc"
-                        ? "Más reciente"
+                        ? tr("Más reciente")
                         : sortBy === "date-asc"
-                          ? "Más antiguo"
+                          ? tr("Más antiguo")
                           : sortBy === "title-asc"
                             ? "A-Z"
                             : "Z-A"
@@ -4948,7 +4959,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Más reciente
+                          {tr("Más reciente")}
                         </DropdownItem>
                         <DropdownItem
                           active={sortBy === "date-asc"}
@@ -4957,7 +4968,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Más antiguo
+                          {tr("Más antiguo")}
                         </DropdownItem>
                         <DropdownItem
                           active={sortBy === "title-asc"}
@@ -4966,7 +4977,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Título A-Z
+                          {tr("Título A-Z")}
                         </DropdownItem>
                         <DropdownItem
                           active={sortBy === "title-desc"}
@@ -4975,7 +4986,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Título Z-A
+                          {tr("Título Z-A")}
                         </DropdownItem>
                       </>
                     )}
@@ -4994,7 +5005,7 @@ export default function HistoryClient() {
                     onClick={toggleCalendarView}
                     className="flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm font-bold text-zinc-200 shadow-lg backdrop-blur-lg transition-all hover:bg-black/30"
                   >
-                    <LayoutList className="h-4 w-4 text-emerald-400" /> Volver al listado
+                    <LayoutList className="h-4 w-4 text-emerald-400" /> {tr("Volver al listado")}
                   </button>
                   ) : (
                   <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
@@ -5046,18 +5057,18 @@ export default function HistoryClient() {
                   <button
                     type="button"
                     onClick={() => setMobileCalendarOpen(true)}
-                    aria-label="Abrir calendario"
+                    aria-label={tr("Abrir calendario")}
                     className={`${showCalendarView ? "inline-flex gap-2 px-4 text-sm font-bold" : "sv-history-calendar-trigger w-11"} h-11 shrink-0 items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30`}
                   >
                     <CalendarDays className={`w-4 h-4${showCalendarView ? " text-emerald-400" : ""}`} />
-                    {showCalendarView && "Calendario"}
+                    {showCalendarView && tr("Calendario")}
                   </button>
                   )}
 
                   <button
                     onClick={() => setEditMode(!editMode)}
-                    title={editMode ? "Salir del modo borrar" : "Borrar registros"}
-                    aria-label={editMode ? "Salir del modo borrar" : "Borrar registros"}
+                    title={editMode ? tr("Salir del modo borrar") : tr("Borrar registros")}
+                    aria-label={editMode ? tr("Salir del modo borrar") : tr("Borrar registros")}
                     aria-pressed={editMode}
                     className={`h-11 w-11 rounded-2xl text-sm font-bold transition-all flex items-center justify-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
                       editMode
@@ -5090,10 +5101,10 @@ export default function HistoryClient() {
                     />
                   </div>
                   <h2 className="text-2xl font-black text-white tracking-tight drop-shadow-md mb-2">
-                    Inicia sesión
+                    {tr("Inicia sesión")}
                   </h2>
                   <p className="text-zinc-400 text-xs font-medium max-w-sm mb-6 leading-relaxed">
-                    Inicia sesión para ver tu historial de visualizaciones.
+                    {tr("Inicia sesión para ver tu historial de visualizaciones.")}
                   </p>
                   <button
                     type="button"
@@ -5104,7 +5115,7 @@ export default function HistoryClient() {
                     }
                     className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500 hover:from-sky-400 hover:via-indigo-400 hover:to-emerald-400 text-white font-extrabold uppercase tracking-widest text-xs transition-all active:scale-[0.98] shadow-[0_4px_20px_rgba(99,102,241,0.25)] hover:shadow-[0_4px_25px_rgba(99,102,241,0.45)] cursor-pointer"
                   >
-                    Iniciar sesión
+                    {tr("Iniciar sesión")}
                   </button>
                 </motion.div>
               </div>
@@ -5119,14 +5130,14 @@ export default function HistoryClient() {
               >
                 <LayoutList className="w-16 h-16 text-zinc-800 mx-auto mb-4" />
                 <p className="text-zinc-500 font-medium">
-                  {historyError || "No se encontraron resultados."}
+                  {historyError || tr("No se encontraron resultados.")}
                 </p>
                 {historyError && (
                   <button
                     onClick={() => loadHistory({ reset: true })}
                     className="mt-4 text-emerald-500 text-sm font-bold hover:underline"
                   >
-                    Reintentar
+                    {tr("Reintentar")}
                   </button>
                 )}
                 {q && (
@@ -5134,7 +5145,7 @@ export default function HistoryClient() {
                     onClick={() => setQ("")}
                     className="mt-4 text-emerald-500 text-sm font-bold hover:underline"
                   >
-                    Limpiar búsqueda
+                    {tr("Limpiar búsqueda")}
                   </button>
                 )}
                 {activeAdvancedFilters.length > 0 && (
@@ -5144,7 +5155,7 @@ export default function HistoryClient() {
                     }
                     className="mt-4 ml-4 text-emerald-500 text-sm font-bold hover:underline"
                   >
-                    Quitar filtros avanzados
+                    {tr("Quitar filtros avanzados")}
                   </button>
                 )}
               </motion.div>
@@ -5190,7 +5201,7 @@ export default function HistoryClient() {
                           </span>
                           <span className="relative z-10 shrink-0 text-[10px] font-bold text-emerald-300/80">
                             {g.items.length}{" "}
-                            {g.items.length === 1 ? "visto" : "vistos"}
+                            {g.items.length === 1 ? tr("visto") : tr("vistos")}
                           </span>
                         </div>
                         <div className="h-px flex-1 bg-gradient-to-l from-transparent via-emerald-500/40 to-emerald-500/15" />
@@ -5253,7 +5264,7 @@ export default function HistoryClient() {
                     {loadingMore ? (
                       <span className="inline-flex items-center gap-2 text-sm font-bold text-zinc-300">
                         <Loader2 className="w-4 h-4 animate-spin text-emerald-400" aria-hidden="true" />
-                        Cargando más...
+                        {tr("Cargando más...")}
                       </span>
                     ) : (
                       <button
@@ -5262,7 +5273,7 @@ export default function HistoryClient() {
                         disabled={loading}
                         className="rounded-full px-4 py-2 text-sm font-bold text-emerald-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 disabled:opacity-50"
                       >
-                        {loadMoreError ? "Reintentar cargar más" : "Cargar más"}
+                        {loadMoreError ? tr("Reintentar cargar más") : tr("Cargar más")}
                       </button>
                     )}
                   </div>
@@ -5278,7 +5289,7 @@ export default function HistoryClient() {
                         disabled={loadingMore || loading}
                         className="text-sm font-bold text-emerald-300 transition hover:text-white disabled:opacity-50"
                       >
-                        Reintentar
+                        {tr("Reintentar")}
                       </button>
                     )}
                   </div>

@@ -1,5 +1,6 @@
 // src/lib/details/sentiment.js
 import { stripHtml } from './formatters'
+import { tr } from "../language/activeLanguage.js";
 
 const normalizeText = (text = '') =>
     stripHtml(text)
@@ -21,7 +22,7 @@ const POSITIVE_PATTERNS = [
             'shot', 'shots', 'vfx', 'cgi', 'spectacle', 'visually', 'color', 'colour',
             'hermos', 'precioso', 'visual', 'fotografia', 'plano', 'efecto', 'color',
         ],
-        text: 'La comunidad destaca su apartado visual y la puesta en escena.',
+        get text() { return tr("La comunidad destaca su apartado visual y la puesta en escena."); },
     },
     {
         id: 'performances',
@@ -29,7 +30,7 @@ const POSITIVE_PATTERNS = [
             'performance', 'performances', 'acting', 'actor', 'actress', 'cast', 'chemistry',
             'interpretacion', 'actuacion', 'reparto', 'actor', 'actriz', 'quimica',
         ],
-        text: 'Las interpretaciones y la química del reparto salen especialmente bien paradas.',
+        get text() { return tr("Las interpretaciones y la química del reparto salen especialmente bien paradas."); },
     },
     {
         id: 'story',
@@ -37,7 +38,7 @@ const POSITIVE_PATTERNS = [
             'story', 'plot', 'script', 'writing', 'screenplay', 'narrative', 'arc',
             'historia', 'guion', 'trama', 'narrativa', 'arco',
         ],
-        text: 'Se valora positivamente la historia y cómo está construida.',
+        get text() { return tr("Se valora positivamente la historia y cómo está construida."); },
     },
     {
         id: 'emotion',
@@ -45,7 +46,7 @@ const POSITIVE_PATTERNS = [
             'emotional', 'moving', 'heart', 'touching', 'powerful', 'feel', 'felt',
             'emocion', 'emocional', 'conmovedor', 'corazon', 'potente', 'sentir',
         ],
-        text: 'Conecta emocionalmente y deja una impresión fuerte en parte del público.',
+        get text() { return tr("Conecta emocionalmente y deja una impresión fuerte en parte del público."); },
     },
     {
         id: 'world',
@@ -53,7 +54,7 @@ const POSITIVE_PATTERNS = [
             'immersive', 'world', 'worldbuilding', 'atmosphere', 'atmospheric', 'setting',
             'inmersiv', 'mundo', 'ambientacion', 'atmosfera', 'universo',
         ],
-        text: 'Su mundo y su atmósfera resultan envolventes.',
+        get text() { return tr("Su mundo y su atmósfera resultan envolventes."); },
     },
     {
         id: 'pacing',
@@ -61,7 +62,7 @@ const POSITIVE_PATTERNS = [
             'pacing', 'pace', 'rhythm', 'engaging', 'gripping', 'entertaining',
             'ritmo', 'entretenid', 'engancha', 'atrapa',
         ],
-        text: 'El ritmo funciona bien y mantiene el interés.',
+        get text() { return tr("El ritmo funciona bien y mantiene el interés."); },
     },
     {
         id: 'direction',
@@ -69,7 +70,7 @@ const POSITIVE_PATTERNS = [
             'directing', 'direction', 'director', 'filmmaking', 'crafted',
             'direccion', 'director', 'realizacion',
         ],
-        text: 'La dirección se percibe como uno de sus puntos fuertes.',
+        get text() { return tr("La dirección se percibe como uno de sus puntos fuertes."); },
     },
     {
         id: 'music',
@@ -77,7 +78,7 @@ const POSITIVE_PATTERNS = [
             'music', 'score', 'soundtrack', 'sound', 'song',
             'musica', 'banda sonora', 'sonido', 'cancion',
         ],
-        text: 'La música y el sonido refuerzan muy bien la experiencia.',
+        get text() { return tr("La música y el sonido refuerzan muy bien la experiencia."); },
     },
     {
         id: 'overall',
@@ -88,7 +89,7 @@ const POSITIVE_PATTERNS = [
             'maravilloso', 'excelente', 'obra maestra', 'perfect', 'mejor', 'favorit',
             'recomend',
         ],
-        text: 'La recepción general es muy positiva entre quienes la recomiendan.',
+        get text() { return tr("La recepción general es muy positiva entre quienes la recomiendan."); },
     },
 ]
 
@@ -99,7 +100,7 @@ const NEGATIVE_PATTERNS = [
             'boring', 'dull', 'slow', 'drag', 'dragged', 'pacing', 'pace',
             'aburrid', 'lento', 'pesad', 'ritmo', 'arrastra',
         ],
-        text: 'La queja más repetida apunta al ritmo y a tramos que se sienten lentos.',
+        get text() { return tr("La queja más repetida apunta al ritmo y a tramos que se sienten lentos."); },
     },
     {
         id: 'predictable',
@@ -107,7 +108,7 @@ const NEGATIVE_PATTERNS = [
             'predictable', 'cliche', 'cliched', 'formulaic', 'generic',
             'predecible', 'cliche', 'generico', 'formulaic',
         ],
-        text: 'Algunas opiniones la ven demasiado predecible o poco original.',
+        get text() { return tr("Algunas opiniones la ven demasiado predecible o poco original."); },
     },
     {
         id: 'story',
@@ -115,7 +116,7 @@ const NEGATIVE_PATTERNS = [
             'plot hole', 'plot holes', 'script', 'writing', 'story', 'mess', 'confusing',
             'guion', 'historia', 'trama', 'agujero', 'confus', 'desorden',
         ],
-        text: 'El guion y algunos giros narrativos generan reservas.',
+        get text() { return tr("El guion y algunos giros narrativos generan reservas."); },
     },
     {
         id: 'characters',
@@ -123,7 +124,7 @@ const NEGATIVE_PATTERNS = [
             'character', 'characters', 'flat', 'shallow', 'development', 'weak',
             'personaje', 'personajes', 'plano', 'superficial', 'desarrollo', 'flojo',
         ],
-        text: 'Hay críticas hacia personajes que se sienten poco desarrollados.',
+        get text() { return tr("Hay críticas hacia personajes que se sienten poco desarrollados."); },
     },
     {
         id: 'performances',
@@ -131,7 +132,7 @@ const NEGATIVE_PATTERNS = [
             'acting', 'performance', 'cast', 'wooden', 'overacting',
             'actuacion', 'interpretacion', 'reparto', 'sobreactu',
         ],
-        text: 'Parte del público no termina de conectar con algunas interpretaciones.',
+        get text() { return tr("Parte del público no termina de conectar con algunas interpretaciones."); },
     },
     {
         id: 'ending',
@@ -139,7 +140,7 @@ const NEGATIVE_PATTERNS = [
             'ending', 'finale', 'final', 'conclusion', 'resolved',
             'final', 'desenlace', 'conclusion', 'resolucion',
         ],
-        text: 'El desenlace divide y deja a algunos espectadores insatisfechos.',
+        get text() { return tr("El desenlace divide y deja a algunos espectadores insatisfechos."); },
     },
     {
         id: 'tone',
@@ -147,7 +148,7 @@ const NEGATIVE_PATTERNS = [
             'tone', 'tonal', 'cheesy', 'cringe', 'corny', 'silly',
             'tono', 'vergüenza', 'verguenza', 'ridicul', 'tonto',
         ],
-        text: 'El tono no convence a todo el mundo.',
+        get text() { return tr("El tono no convence a todo el mundo."); },
     },
     {
         id: 'overall',
@@ -157,7 +158,7 @@ const NEGATIVE_PATTERNS = [
             'malo', 'terrible', 'horrible', 'sobrevalorado', 'mediocre', 'decepcion',
             'perdida de tiempo', 'odio', 'peor', 'insipido',
         ],
-        text: 'La valoración negativa se concentra en una sensación general de decepción.',
+        get text() { return tr("La valoración negativa se concentra en una sensación general de decepción."); },
     },
 ]
 
@@ -171,7 +172,7 @@ const TRIVIA_PATTERNS = [
             'referencia', 'referencias', 'guiño', 'guino', 'homenaje', 'cameo', 'cameos',
             'conexion', 'conectad', 'universo', 'franquicia',
         ],
-        text: 'Se comentan referencias, guiños o conexiones con otras obras.',
+        get text() { return tr("Se comentan referencias, guiños o conexiones con otras obras."); },
     },
     {
         id: 'adaptation',
@@ -181,7 +182,7 @@ const TRIVIA_PATTERNS = [
             'basad', 'adaptacion', 'adaptado', 'libro', 'novela', 'comic', 'manga',
             'juego', 'material original', 'obra original',
         ],
-        text: 'Aparecen detalles sobre la obra original o el material en el que se basa.',
+        get text() { return tr("Aparecen detalles sobre la obra original o el material en el que se basa."); },
     },
     {
         id: 'production',
@@ -193,7 +194,7 @@ const TRIVIA_PATTERNS = [
             'efecto practico', 'efectos practicos', 'maquillaje', 'vestuario',
             'camara', 'montaje', 'presupuesto',
         ],
-        text: 'La conversación menciona detalles de rodaje, producción o puesta en escena.',
+        get text() { return tr("La conversación menciona detalles de rodaje, producción o puesta en escena."); },
     },
     {
         id: 'real-context',
@@ -203,7 +204,7 @@ const TRIVIA_PATTERNS = [
             'historia real', 'vida real', 'historico', 'historica', 'historia',
             'inspirad', 'hecho real', 'hechos reales', 'evento', 'eventos',
         ],
-        text: 'Se señalan conexiones con hechos reales, contexto histórico o inspiración real.',
+        get text() { return tr("Se señalan conexiones con hechos reales, contexto histórico o inspiración real."); },
     },
     {
         id: 'cast',
@@ -213,7 +214,7 @@ const TRIVIA_PATTERNS = [
             'actor era', 'actriz era', 'reparto', 'director era', 'originalmente',
             'audicion', 'papel', 'voz', 'doblaje', 'actor de voz',
         ],
-        text: 'Hay menciones curiosas sobre reparto, voces, casting o dirección.',
+        get text() { return tr("Hay menciones curiosas sobre reparto, voces, casting o dirección."); },
     },
     {
         id: 'details',
@@ -227,7 +228,7 @@ const TRIVIA_PATTERNS = [
             'postcreditos', 'post creditos', 'escena eliminada', 'version',
             'versiones', 'alternativa', 'extendida', 'cronologia',
         ],
-        text: 'Los usuarios destacan pequeños detalles, símbolos o lecturas ocultas.',
+        get text() { return tr("Los usuarios destacan pequeños detalles, símbolos o lecturas ocultas."); },
     },
 ]
 

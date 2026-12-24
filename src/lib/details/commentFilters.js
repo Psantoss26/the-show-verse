@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // Filtros de la sección de comentarios, compartidos por la ficha
 // (DetailsClient), la vista de teléfono (PhoneDetailsSections) y la vista
 // lateral (DetailsSectionSheets), para que no diverjan.
@@ -7,8 +9,8 @@
 //     recientes; ver backend/src/community/tabs.js).
 
 export const COMMENT_TABS = [
-  { id: "popular", label: "Populares" },
-  { id: "recent", label: "Recientes" },
+  { id: "popular", get label() { return tr("Populares"); } },
+  { id: "recent", get label() { return tr("Recientes"); } },
 ];
 
 export const DEFAULT_COMMENT_TAB = "popular";

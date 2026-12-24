@@ -16,6 +16,7 @@
 
 // Mismo lector de ZIP y CSV que la exportación de Letterboxd.
 import { listZipEntries, parseCsv } from "../letterboxd/export.js";
+import { tr } from "../language/activeLanguage.js";
 
 export const IMDB_CHUNK_TITLES = 80;
 export const IMDB_LIST_NAME_MAX = 100;
@@ -68,7 +69,7 @@ export function imdbListName(fileName) {
     .replace(/[_-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  return (base || "Lista de IMDb").slice(0, IMDB_LIST_NAME_MAX);
+  return (base || tr("Lista de IMDb")).slice(0, IMDB_LIST_NAME_MAX);
 }
 
 /**
@@ -244,7 +245,7 @@ export async function runImdbImport(data, { markWatched = true, onChunk, isCance
       body: JSON.stringify({ ...chunk, markWatched, reset: index === 0 }),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.error || "No se pudo importar desde IMDb.");
+    if (!res.ok) throw new Error(json?.error || tr("No se pudo importar desde IMDb."));
     const result = json?.import?.chunk || {};
     totals.ratingsImported += Number(result.ratings?.imported || 0);
     totals.ratingsUpdated += Number(result.ratings?.updated || 0);

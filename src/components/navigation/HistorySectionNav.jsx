@@ -2,13 +2,15 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import { useSlidingSectionIndicator } from "@/components/ui/useSlidingSectionIndicator";
 import { History, MonitorPlay } from "lucide-react";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const SECTIONS = [
-  { href: "/history", label: "Historial", Icon: History },
-  { href: "/continue-watching", label: "Continuar viendo", Icon: MonitorPlay },
+  { href: "/history", get label() { return tr("Historial"); }, Icon: History },
+  { href: "/continue-watching", get label() { return tr("Continuar viendo"); }, Icon: MonitorPlay },
 ];
 
 // La pastilla de la activa se desliza: al pasar a la ruta hermana, el
@@ -17,6 +19,7 @@ const SECTIONS = [
 const ACTIVE_PILL = "bg-gradient-to-br from-emerald-500 to-emerald-600 shadow-lg shadow-emerald-500/20";
 
 export default function HistorySectionNav({ className = "", ...rest }) {
+  const { t } = useLanguage();
   const pathname = usePathname();
   const navRef = useRef(null);
   const { ready, indicator } = useSlidingSectionIndicator({
@@ -30,7 +33,7 @@ export default function HistorySectionNav({ className = "", ...rest }) {
     <nav
       {...rest}
       ref={navRef}
-      aria-label="Historial y continuar viendo"
+      aria-label={t("Historial y continuar viendo")}
       className={`relative inline-flex max-w-full gap-1 overflow-x-auto rounded-2xl p-1 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${className}`}
     >
       {indicator}

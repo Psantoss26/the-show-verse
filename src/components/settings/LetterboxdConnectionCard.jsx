@@ -17,6 +17,8 @@
 // «Traer de Letterboxd» (metadata.pull: apagado, ni el RSS periódico ni la
 // exportación diaria traen nada) y «Enviar a Letterboxd» (metadata.push).
 
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { msg } from "@/lib/language/translate";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ArrowDownToLine, ArrowUpFromLine, DownloadCloud, Loader2, LogIn, Puzzle, RefreshCw, Send, Unlink } from "lucide-react";
 import {
@@ -39,53 +41,54 @@ const EXTENSION_INSTALL_URL =
     ? `https://chromewebstore.google.com/detail/${process.env.NEXT_PUBLIC_NETFLIX_EXTENSION_ID}`
     : "");
 
-function describeExtensionSync(state) {
-  const n = (value) => Number(value || 0).toLocaleString("es-ES");
-  if (!state || state.phase === "export") return "Descargando tu exportación de Letterboxd…";
-  if (state.phase === "read") return "Leyendo tu historial…";
-  if (state.phase === "confirm") return "Esperando tu confirmación…";
+function describeExtensionSync(state, t, locale) {
+  const n = (value) => Number(value || 0).toLocaleString(locale);
+  if (!state || state.phase === "export") return t("Descargando tu exportación de Letterboxd…");
+  if (state.phase === "read") return t("Leyendo tu historial…");
+  if (state.phase === "confirm") return t("Esperando tu confirmación…");
   if (state.phase === "preview") {
     return state.total
-      ? `Comprobando qué hay nuevo… ${n(state.done)} de ${n(state.total)} películas`
-      : "Comprobando qué hay nuevo…";
+      ? t("Comprobando qué hay nuevo… {done} de {total} películas", { done: n(state.done), total: n(state.total) })
+      : t("Comprobando qué hay nuevo…");
   }
-  if (!state.total) return "Comprobando cambios…";
-  return `Importando… ${n(state.done)} de ${n(state.total)} películas`;
+  if (!state.total) return t("Comprobando cambios…");
+  return t("Importando… {done} de {total} películas", { done: n(state.done), total: n(state.total) });
 }
 
-function formatSyncDate(value) {
+function formatSyncDate(value, locale) {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-function plural(count, one, many) {
-  return `${count} ${count === 1 ? one : many}`;
+function plural(t, count, one, many) {
+  return `${count} ${t(count === 1 ? one : many)}`;
 }
 
 // "3 visionados nuevos, 2 puntuaciones y 1 reseña" (solo lo que haya).
-function describeCounts(result) {
+function describeCounts(result, t) {
   const parts = [
-    [result?.history, "visionado nuevo", "visionados nuevos"],
-    [result?.ratings, "puntuación", "puntuaciones"],
-    [result?.favorites, "favorita", "favoritas"],
-    [result?.reviews, "reseña", "reseñas"],
+    [result?.history, msg("visionado nuevo"), msg("visionados nuevos")],
+    [result?.ratings, msg("puntuación"), msg("puntuaciones")],
+    [result?.favorites, msg("favorita"), msg("favoritas")],
+    [result?.reviews, msg("reseña"), msg("reseñas")],
   ]
     .filter(([count]) => Number(count) > 0)
-    .map(([count, one, many]) => plural(Number(count), one, many));
+    .map(([count, one, many]) => plural(t, Number(count), one, many));
   if (!parts.length) return "";
-  return parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}`;
+  return parts.length === 1 ? parts[0] : t("{list} y {last}", { list: parts.slice(0, -1).join(", "), last: parts.at(-1) });
 }
 
-function describeSync(sync) {
+function describeSync(sync, t) {
   if (!sync) return "";
-  if (!sync.ok) return sync.error || "No se pudo sincronizar.";
-  const counts = describeCounts(sync);
-  return counts ? `Añadido: ${counts}.` : "Todo al día: no había nada nuevo.";
+  if (!sync.ok) return t(sync.error || msg("No se pudo sincronizar."));
+  const counts = describeCounts(sync, t);
+  return counts ? t("Añadido: {counts}.", { counts }) : t("Todo al día: no había nada nuevo.");
 }
 
 export default function LetterboxdConnectionCard({ className = "", onOpenImport }) {
+  const { t, tmdb } = useLanguage();
   const inputId = useId();
   const { user } = useAuth();
   const [connection, setConnection] = useState(null);
@@ -166,15 +169,15 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
       const res = await fetch(url, init);
       const json = await res.json().catch(() => ({}));
       if (json && typeof json.connected === "boolean") setConnection(json);
-      if (!res.ok) throw new Error(json?.sync?.error || json?.error || "No se pudo completar la acción.");
+      if (!res.ok) throw new Error(json?.sync?.error || json?.error || t("No se pudo completar la acción."));
       return json;
     } catch (err) {
-      setError(err?.message || "No se pudo completar la acción.");
+      setError(err?.message || t("No se pudo completar la acción."));
       return null;
     } finally {
       setBusy("");
     }
-  }, []);
+  }, [t]);
 
   const connect = useCallback(
     async (event) => {
@@ -187,10 +190,10 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
       });
       if (json) {
         setUsername("");
-        if (json.sync) setMessage(`Conectado. ${describeSync(json.sync)}`);
+        if (json.sync) setMessage(`${t("Conectado.")} ${describeSync(json.sync, t)}`);
       }
     },
-    [run, username],
+    [run, t, username],
   );
 
   // Primero se simula (nada se escribe) y se avisa de lo que entraría.
@@ -198,12 +201,12 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
     const preview = await run("preview", "/api/letterboxd/sync/preview", { method: "POST" });
     if (!preview) return;
     if (!(await askConfirm("rss", preview))) {
-      setMessage("Sincronización cancelada: no se ha añadido nada.");
+      setMessage(t("Sincronización cancelada: no se ha añadido nada."));
       return;
     }
     const json = await run("sync", "/api/letterboxd/sync", { method: "POST" });
-    if (json) setMessage(describeSync(json.sync));
-  }, [askConfirm, run]);
+    if (json) setMessage(describeSync(json.sync, t));
+  }, [askConfirm, run, t]);
 
   // Historial completo con la exportación oficial (extensión).
   const syncWithExtension = useCallback(
@@ -228,20 +231,28 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
         await refreshConnection();
         setMessage(
           result.declined
-            ? "Sincronización cancelada: no se ha añadido nada."
+            ? t("Sincronización cancelada: no se ha añadido nada.")
             : result.cancelled
-              ? "Sincronización interrumpida."
+              ? t("Sincronización interrumpida.")
               : result.pending
-            ? `Sincronización terminada: ${plural(result.history, "visionado nuevo", "visionados nuevos")}, ${plural(result.ratings, "puntuación", "puntuaciones")}, ${plural(result.reviews || 0, "reseña", "reseñas")}, ${plural(result.favorites || 0, "favorita", "favoritas")} y ${plural(result.watchlist || 0, "pendiente", "pendientes")}.`
-            : "Historial completo al día: no había cambios en Letterboxd.",
+            ? t("Sincronización terminada: {list} y {last}.", {
+                  list: [
+                    plural(t, result.history, msg("visionado nuevo"), msg("visionados nuevos")),
+                    plural(t, result.ratings, msg("puntuación"), msg("puntuaciones")),
+                    plural(t, result.reviews || 0, msg("reseña"), msg("reseñas")),
+                    plural(t, result.favorites || 0, msg("favorita"), msg("favoritas")),
+                  ].join(", "),
+                  last: plural(t, result.watchlist || 0, msg("pendiente"), msg("pendientes")),
+                })
+            : t("Historial completo al día: no había cambios en Letterboxd."),
         );
       } catch (err) {
-        setError(err?.message || "No se pudo sincronizar con Letterboxd.");
+        setError(err?.message || t("No se pudo sincronizar con Letterboxd."));
       } finally {
         setExtSync(null);
       }
     },
-    [askConfirm, connection?.username, refreshConnection],
+    [askConfirm, connection.username, refreshConnection, t],
   );
 
   // Recién conectada y con la extensión en este navegador: se trae todo el
@@ -263,12 +274,12 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
       if (json) {
         setMessage(
           enabled
-            ? "Traer de Letterboxd activado: tu diario volverá a llegar solo."
-            : "Traer de Letterboxd desactivado. Lo ya importado se queda en tu cuenta.",
+            ? t("Traer de Letterboxd activado: tu diario volverá a llegar solo.")
+            : t("Traer de Letterboxd desactivado. Lo ya importado se queda en tu cuenta."),
         );
       }
     },
-    [run],
+    [run, t],
   );
 
   const togglePush = useCallback(
@@ -281,12 +292,12 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
       if (json) {
         setMessage(
           enabled
-            ? "Envío a Letterboxd activado: lo que marques desde ahora saldrá solo con la extensión del navegador o la app de Android."
-            : "Envío a Letterboxd desactivado. Lo pendiente se ha descartado.",
+            ? t("Envío a Letterboxd activado: lo que marques desde ahora saldrá solo con la extensión del navegador o la app de Android.")
+            : t("Envío a Letterboxd desactivado. Lo pendiente se ha descartado."),
         );
       }
     },
-    [run],
+    [run, t],
   );
 
   // «Enviar ahora»: la extensión vacía la cola ya, sin esperar a su pasada.
@@ -299,22 +310,27 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
       await refreshConnection();
       setMessage(
         result.sent
-          ? `${plural(result.sent, "cambio enviado", "cambios enviados")} a Letterboxd${result.failed ? `; ${plural(result.failed, "no se pudo enviar", "no se pudieron enviar")} y se reintentará` : ""}.`
+          ? (result.failed
+              ? t("{sent} a Letterboxd; {failed} y se reintentará.", {
+                  sent: plural(t, result.sent, msg("cambio enviado"), msg("cambios enviados")),
+                  failed: plural(t, result.failed, msg("no se pudo enviar"), msg("no se pudieron enviar")),
+                })
+              : t("{sent} a Letterboxd.", { sent: plural(t, result.sent, msg("cambio enviado"), msg("cambios enviados")) }))
           : result.failed
-            ? `${plural(result.failed, "cambio no se pudo enviar", "cambios no se pudieron enviar")}; se reintentará.`
-            : "No había nada pendiente de enviar a Letterboxd.",
+            ? t("{failed}; se reintentará.", { failed: plural(t, result.failed, msg("cambio no se pudo enviar"), msg("cambios no se pudieron enviar")) })
+            : t("No había nada pendiente de enviar a Letterboxd."),
       );
     } catch (err) {
-      setError(err?.message || "No se pudo enviar a Letterboxd.");
+      setError(err?.message || t("No se pudo enviar a Letterboxd."));
     } finally {
       setBusy("");
     }
-  }, [refreshConnection, user?.email, user?.id]);
+  }, [refreshConnection, t, user?.email, user?.id]);
 
   const disconnect = useCallback(async () => {
     const json = await run("disconnect", "/api/letterboxd/connection", { method: "DELETE" });
-    if (json) setMessage("Letterboxd desconectado. Lo ya importado se queda en tu cuenta.");
-  }, [run]);
+    if (json) setMessage(t("Letterboxd desconectado. Lo ya importado se queda en tu cuenta."));
+  }, [run, t]);
 
   // «Traer ahora»: con la extensión, el historial completo (incluye lo del
   // RSS); sin ella, solo el RSS.
@@ -326,7 +342,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
   const connected = Boolean(connection?.connected);
   const extensionDone = connection?.extensionSync || null;
   const extRunning = Boolean(extSync);
-  const lastSync = formatSyncDate(connection?.lastSyncedAt);
+  const lastSync = formatSyncDate(connection?.lastSyncedAt, tmdb);
   const lastResult = connection?.lastResult || null;
   const push = connection?.push || null;
   const pushOn = Boolean(push?.enabled);
@@ -338,13 +354,13 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
   const appNeedsLogin = Boolean(appPush) && appPush.loggedIn !== true;
 
   const rssStatus = connection?.lastError
-    ? `con error: ${connection.lastError}`
+    ? t("con error: {error}", { error: t(connection.lastError) })
     : lastResult
-      ? describeCounts(lastResult)
-        ? `${describeCounts(lastResult)}${lastResult.edited ? ` (${plural(lastResult.edited, "entrada editada", "entradas editadas")})` : ""}`
-        : "nada nuevo"
+      ? describeCounts(lastResult, t)
+        ? `${describeCounts(lastResult, t)}${lastResult.edited ? ` (${plural(t, lastResult.edited, msg("entrada editada"), msg("entradas editadas"))})` : ""}`
+        : t("nada nuevo")
       : "";
-  const extDate = formatSyncDate(extensionDone?.finishedAt);
+  const extDate = formatSyncDate(extensionDone?.finishedAt, tmdb);
 
   const smallBtn =
     "inline-flex min-h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-white/5 px-3 text-xs font-bold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60";
@@ -363,11 +379,11 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
             {connected ? (
               <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                Conectado
+                {t("Conectado")}
               </span>
             ) : (
               <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
-                Sin conectar
+                {t("Sin conectar")}
               </span>
             )}
           </div>
@@ -382,7 +398,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
                 @{connection.username}
               </a>
             ) : (
-              <>Tu usuario de Letterboxd<span className="hidden sm:inline"> para traer tu diario y, si quieres, enviar lo que marques aquí</span>. Perfil público.</>
+              <>{t("Tu usuario de Letterboxd")}<span className="hidden sm:inline"> {t("para traer tu diario y, si quieres, enviar lo que marques aquí")}</span>{t(". Perfil público.")}</>
             )}
           </p>
         </div>
@@ -392,8 +408,8 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
             data-online-only="true"
             onClick={disconnect}
             disabled={Boolean(busy) || extRunning}
-            aria-label="Desconectar"
-            title="Desconectar"
+            aria-label={t("Desconectar")}
+            title={t("Desconectar")}
             className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center gap-2 self-start shrink-0 disabled:opacity-60"
           >
             {busy === "disconnect" ? (
@@ -401,7 +417,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
             ) : (
               <Unlink className="h-4 w-4 sm:hidden" aria-hidden="true" />
             )}
-            <span className="hidden sm:inline">Desconectar</span>
+            <span className="hidden sm:inline">{t("Desconectar")}</span>
           </button>
         )}
       </div>
@@ -411,8 +427,8 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
           <SyncRow
             id={`${inputId}-pull`}
             icon={ArrowDownToLine}
-            title="Traer de Letterboxd"
-            description={<>Visionados, notas y reseñas<span className="hidden sm:inline">, «me gusta» y watchlist, sin tocar lo que ya tienes</span>.</>}
+            title={t("Traer de Letterboxd")}
+            description={<>{t("Visionados, notas y reseñas")}<span className="hidden sm:inline">{t(", «me gusta» y watchlist, sin tocar lo que ya tienes")}</span>.</>}
             checked={pullOn}
             disabled={Boolean(busy) || extRunning}
             onChange={togglePull}
@@ -421,21 +437,21 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
               <div aria-live="polite">
                 <p className="flex items-center gap-2 font-bold text-zinc-200">
                   <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-emerald-400" aria-hidden="true" />
-                  {describeExtensionSync(extSync)}
+                  {describeExtensionSync(extSync, t, tmdb)}
                 </p>
                 <progress
                   {...(extSync.total ? { value: extSync.done || 0, max: extSync.total } : {})}
-                  aria-label="Progreso de la sincronización completa"
+                  aria-label={t("Progreso de la sincronización completa")}
                   className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full accent-emerald-400 [&::-moz-progress-bar]:bg-emerald-400 [&::-webkit-progress-bar]:bg-white/10 [&::-webkit-progress-value]:bg-emerald-400"
                 />
-                <p className="mt-1.5 text-zinc-500">Deja esta página abierta hasta que termine.</p>
+                <p className="mt-1.5 text-zinc-500">{t("Deja esta página abierta hasta que termine.")}</p>
               </div>
             ) : pullOn ? (
               <dl className="grid gap-1.5">
                 <div>
-                  <dt className="inline font-bold text-zinc-300">Diario reciente</dt>
+                  <dt className="inline font-bold text-zinc-300">{t("Diario reciente")}</dt>
                   <dd className="inline text-zinc-500">
-                    <span className="hidden sm:inline"> · cada pocas horas</span>
+                    <span className="hidden sm:inline"> {t("· cada pocas horas")}</span>
                     {lastSync ? ` · ${lastSync}` : ""}
                     {rssStatus ? `: ` : ""}
                     {rssStatus && (
@@ -444,17 +460,17 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
                   </dd>
                 </div>
                 <div>
-                  <dt className="inline font-bold text-zinc-300">Historial completo</dt>
+                  <dt className="inline font-bold text-zinc-300">{t("Historial completo")}</dt>
                   <dd className="inline text-zinc-500">
                     {extensionDone ? (
                       <>
-                        <span className="hidden sm:inline"> · cada día</span>
-                        {` · ${Number(extensionDone.films || 0).toLocaleString("es-ES")} películas${extDate ? ` · ${extDate}` : ""}`}
+                        <span className="hidden sm:inline"> {t("· cada día")}</span>
+                        {` · ${t("{n} películas", { n: Number(extensionDone.films || 0).toLocaleString(tmdb) })}${extDate ? ` · ${extDate}` : ""}`}
                       </>
                     ) : noExtension ? (
-                      " · necesita la extensión"
+                      t(" · necesita la extensión")
                     ) : (
-                      " · cada día con la extensión"
+                      t(" · cada día con la extensión")
                     )}
                   </dd>
                 </div>
@@ -470,18 +486,18 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
                   className={smallBtn}
                 >
                   {pulling ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-                  Traer ahora
+                  {t("Traer ahora")}
                 </button>
               )}
               {pullOn && noExtension && EXTENSION_INSTALL_URL && (
                 <a href={EXTENSION_INSTALL_URL} target="_blank" rel="noopener noreferrer" className={smallBtn}>
                   <Puzzle className="h-3.5 w-3.5" aria-hidden="true" />
-                  Instalar la extensión
+                  {t("Instalar la extensión")}
                 </a>
               )}
               <button type="button" onClick={onOpenImport} className={linkBtn}>
                 <DownloadCloud className="h-3.5 w-3.5" aria-hidden="true" />
-                Subir el ZIP de tu exportación
+                {t("Subir el ZIP de tu exportación")}
               </button>
             </div>
           </SyncRow>
@@ -489,8 +505,8 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
           <SyncRow
             id={`${inputId}-push`}
             icon={ArrowUpFromLine}
-            title="Enviar a Letterboxd"
-            description={<>Lo que marques aquí<span className="hidden sm:inline">{appPush ? ", desde esta app" : ", con la extensión"}. Solo películas</span>.</>}
+            title={t("Enviar a Letterboxd")}
+            description={<>{t("Lo que marques aquí")}<span className="hidden sm:inline">{appPush ? t(", desde esta app") : t(", con la extensión")}{t(". Solo películas")}</span>.</>}
             checked={pushOn}
             disabled={Boolean(busy)}
             onChange={togglePush}
@@ -498,21 +514,23 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
             {pushOn ? (
               <>
                 <p className="text-zinc-500">
-                  {push.pending ? plural(push.pending, "envío pendiente", "envíos pendientes") : "Nada pendiente"}
-                  {formatSyncDate(push.lastSentAt) ? ` · último envío ${formatSyncDate(push.lastSentAt)}` : ""}
-                  {push.failed ? ` · ${plural(push.failed, "fallido", "fallidos")}` : ""}
-                  {noExtension && !appPush ? " · necesita la extensión" : ""}
+                  {push.pending ? plural(t, push.pending, msg("envío pendiente"), msg("envíos pendientes")) : t("Nada pendiente")}
+                  {formatSyncDate(push.lastSentAt, tmdb) ? ` · ${t("último envío {date}", { date: formatSyncDate(push.lastSentAt, tmdb) })}` : ""}
+                  {push.failed ? ` · ${plural(t, push.failed, msg("fallido"), msg("fallidos"))}` : ""}
+                  {noExtension && !appPush ? t(" · necesita la extensión") : ""}
                 </p>
-                {push.lastError && <p className="mt-1 font-bold text-amber-300/90">Último error: {push.lastError}</p>}
+                {push.lastError && <p className="mt-1 font-bold text-amber-300/90">{t("Último error:")} {t(push.lastError)}</p>}
                 {appNeedsLogin ? (
                   <p className="mt-1 font-bold text-amber-300/90">
-                    Para enviar desde esta app, inicia sesión en Letterboxd dentro de ella. Después enviará sola lo pendiente, también con la app cerrada.
+                    {t("Para enviar desde esta app, inicia sesión en Letterboxd dentro de ella. Después enviará sola lo pendiente, también con la app cerrada.")}
                   </p>
                 ) : push.extensionLinked === false && (
                   <p className="mt-1 font-bold text-amber-300/90">
                     {canPush
-                      ? `${appPush ? "Esta app" : "La extensión de este navegador"} no está enviando a Letterboxd. Pulsa «Enviar ahora» para vincularla y enviar lo pendiente.`
-                      : "Nada está enviando a Letterboxd: ni la extensión del navegador ni la app de Android. Abre The Show Verse en el ordenador con la extensión, o en la app, y pulsa «Enviar ahora»."}
+                      ? appPush
+                        ? t("Esta app no está enviando a Letterboxd. Pulsa «Enviar ahora» para vincularla y enviar lo pendiente.")
+                        : t("La extensión de este navegador no está enviando a Letterboxd. Pulsa «Enviar ahora» para vincularla y enviar lo pendiente.")
+                      : t("Nada está enviando a Letterboxd: ni la extensión del navegador ni la app de Android. Abre The Show Verse en el ordenador con la extensión, o en la app, y pulsa «Enviar ahora».")}
                   </p>
                 )}
                 {appNeedsLogin && (
@@ -524,7 +542,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
                     className={`mt-3 ${smallBtn}`}
                   >
                     <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-                    Iniciar sesión en Letterboxd
+                    {t("Iniciar sesión en Letterboxd")}
                   </button>
                 )}
                 {canPush && !appNeedsLogin && (push.pending > 0 || push.failed > 0 || push.extensionLinked === false) && (
@@ -536,7 +554,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
                     className={`mt-3 ${smallBtn}`}
                   >
                     {busy === "push-now" ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Send className="h-3.5 w-3.5" aria-hidden="true" />}
-                    {busy === "push-now" ? "Enviando…" : "Enviar ahora"}
+                    {busy === "push-now" ? t("Enviando…") : t("Enviar ahora")}
                   </button>
                 )}
               </>
@@ -547,7 +565,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
         <div className="flex flex-col gap-2.5">
           <form onSubmit={connect} className="flex flex-col gap-2 sm:flex-row">
             <label htmlFor={inputId} className="sr-only">
-              Usuario de Letterboxd
+              {t("Usuario de Letterboxd")}
             </label>
             <div className="flex min-h-10 flex-1 items-center rounded-xl bg-white/5 px-3 focus-within:ring-2 focus-within:ring-emerald-400/60">
               <span className="text-sm text-zinc-500" aria-hidden="true">@</span>
@@ -556,7 +574,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
                 type="text"
                 value={username}
                 onChange={(event) => setUsername(event.target.value)}
-                placeholder="usuario o enlace del perfil"
+                placeholder={t("usuario o enlace del perfil")}
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -571,12 +589,12 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
               className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-5 text-xs sm:text-sm font-bold text-black transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {busy === "connect" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              Conectar
+              {t("Conectar")}
             </button>
           </form>
           <button type="button" onClick={onOpenImport} className={`self-start ${linkBtn}`}>
             <DownloadCloud className="h-3.5 w-3.5" aria-hidden="true" />
-            ¿Prefieres no conectar? Sube el ZIP de tu exportación
+            {t("¿Prefieres no conectar? Sube el ZIP de tu exportación")}
           </button>
         </div>
       )}

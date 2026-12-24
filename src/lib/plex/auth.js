@@ -1,4 +1,5 @@
 import { createHash, createPrivateKey, createPublicKey, sign } from "node:crypto";
+import { tr } from "../language/activeLanguage.js";
 
 const NONCE_URL = "https://clients.plex.tv/api/v2/auth/nonce";
 const TOKEN_URL = "https://clients.plex.tv/api/v2/auth/token";
@@ -89,7 +90,7 @@ function getSignerFromEnv() {
 
   if (!alg) {
     throw new Error(
-      `PLEX_JWT_PRIVATE_KEY usa un tipo no soportado: ${String(keyType)}`,
+      tr("PLEX_JWT_PRIVATE_KEY usa un tipo no soportado: {value}", { value: String(keyType) }),
     );
   }
 
@@ -185,7 +186,7 @@ async function refreshJwtToken({ signer, clientIdentifier, scope }) {
 
   const nonce = nonceData?.nonce;
   if (!nonce || typeof nonce !== "string") {
-    throw new Error("Plex nonce inválido o ausente");
+    throw new Error(tr("Plex nonce inválido o ausente"));
   }
 
   const deviceJwt = signDeviceJwt({
@@ -207,7 +208,7 @@ async function refreshJwtToken({ signer, clientIdentifier, scope }) {
 
   const token = tokenData?.auth_token || tokenData?.authToken || "";
   if (!token || typeof token !== "string") {
-    throw new Error("Plex no devolvió auth_token en el refresh JWT");
+    throw new Error(tr("Plex no devolvió auth_token en el refresh JWT"));
   }
 
   state.token = token;

@@ -1,3 +1,4 @@
+import { readRequestLanguage } from "@/lib/language/language.server";
 const TMDB_BASE = "https://api.themoviedb.org/3";
 const TMDB_KEY = process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const BACKEND_BASE = (
@@ -36,12 +37,12 @@ async function fetchFromBackendCache(tmdbId, type) {
   return safeJson(res);
 }
 
-async function fetchFromTmdbDirect(tmdbId, type) {
+async function fetchFromTmdbDirect(tmdbId, type, language) {
   if (!TMDB_KEY) return null;
 
   const url = `${TMDB_BASE}/${type}/${encodeURIComponent(tmdbId)}?api_key=${encodeURIComponent(
     TMDB_KEY,
-  )}&language=es-ES`;
+  )}&language=${language}`;
 
   const res = await fetch(url, { next: { revalidate: 60 * 60 * 24 } });
   if (!res.ok) return null;
@@ -52,9 +53,11 @@ export async function fetchTmdbMetadata(tmdbId, mediaType) {
   const type = safeMediaType(mediaType);
   if (!tmdbId || !type) return null;
 
+  // La caché del backend solo guarda los textos en español.
+  const { lang, tmdb: language } = await readRequestLanguage();
   const data =
-    (await fetchFromBackendCache(tmdbId, type).catch(() => null)) ||
-    (await fetchFromTmdbDirect(tmdbId, type).catch(() => null));
+    (lang === "es" && (await fetchFromBackendCache(tmdbId, type).catch(() => null))) ||
+    (await fetchFromTmdbDirect(tmdbId, type, language).catch(() => null));
   if (!data) return null;
 
   const isMovie = type === "movie";

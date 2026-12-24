@@ -21,6 +21,7 @@
 // (`defaultPath`, de `defaults`), solo como información.
 
 import { isLanguageNeutralImage } from "./tmdbImages.js";
+import { tr } from "../language/activeLanguage.js";
 
 const withPath = (list) => (Array.isArray(list) ? list : []).filter((img) => img?.file_path);
 
@@ -77,7 +78,7 @@ export function buildDetailModalArtworkTabs({ backdrops, logos, active = {}, def
     [
       {
         id: "backdrops",
-        label: "Vista previa",
+        label: tr("Vista previa"),
         kind: "backdrop",
         aspect: "backdrop",
         images: orAll(galleryBackdrops.filter(isLanguageNeutralImage), galleryBackdrops),
@@ -86,7 +87,7 @@ export function buildDetailModalArtworkTabs({ backdrops, logos, active = {}, def
       },
       {
         id: "logos",
-        label: "Logo",
+        label: tr("Logo"),
         kind: "logo",
         aspect: "logo",
         images: languageLogosOf(allLogos),
@@ -132,7 +133,7 @@ export function buildArtworkSheetTabs({ mobile = false, posters, backdrops, logo
     ? [
         {
           id: "posters",
-          label: "Portada",
+          label: tr("Portada"),
           kind: "mobilePoster",
           aspect: "poster",
           // Primero las sin idioma y después las con idioma en español e
@@ -146,7 +147,7 @@ export function buildArtworkSheetTabs({ mobile = false, posters, backdrops, logo
         },
         {
           id: "cardPosters",
-          label: "Tarjetas",
+          label: tr("Tarjetas"),
           kind: "poster",
           aspect: "poster",
           // Las con idioma de «Portada»; sin ninguna con idioma, todas.
@@ -159,7 +160,7 @@ export function buildArtworkSheetTabs({ mobile = false, posters, backdrops, logo
         cardBackdropTab,
         {
           id: "logos",
-          label: "Logo",
+          label: tr("Logo"),
           kind: "logo",
           aspect: "logo",
           images: languageLogos,
@@ -170,7 +171,7 @@ export function buildArtworkSheetTabs({ mobile = false, posters, backdrops, logo
     : [
         {
           id: "posters",
-          label: "Portada",
+          label: tr("Portada"),
           kind: "poster",
           aspect: "poster",
           images: allPosters,
@@ -180,7 +181,7 @@ export function buildArtworkSheetTabs({ mobile = false, posters, backdrops, logo
         cardBackdropTab,
         {
           id: "background",
-          label: "Fondo",
+          label: tr("Fondo"),
           kind: "background",
           aspect: "backdrop",
           images: neutralBackdrops,
@@ -189,7 +190,7 @@ export function buildArtworkSheetTabs({ mobile = false, posters, backdrops, logo
         },
         {
           id: "logos",
-          label: "Logo",
+          label: tr("Logo"),
           kind: "logo",
           aspect: "logo",
           images: languageLogos,

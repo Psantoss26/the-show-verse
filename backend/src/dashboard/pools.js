@@ -369,21 +369,22 @@ export function withinCalendarWindow(airDate, now = Date.now()) {
 // next_episode_to_air), cacheados en memoria y COMPARTIDOS entre el build del pool
 // base y las peticiones de /calendar del usuario, para no repetir GET /tv/{id}.
 const CALENDAR_SHOW_TTL_MS = 60 * 60 * 1000; // 1h
-const calendarShowCache = new Map(); // tmdbId -> { ts, value }
+const calendarShowCache = new Map(); // `idioma:tmdbId` -> { ts, value }
 
 // Máximo de próximos episodios por serie: evita que una serie diaria (o con
 // muchos episodios programados) inunde el calendario. Se muestran los N más
 // cercanos por fecha.
 export const MAX_EPISODES_PER_SHOW = 4;
 
-export async function getCalendarShowDetails(tmdbId) {
+export async function getCalendarShowDetails(tmdbId, { language = 'es-ES' } = {}) {
   if (!tmdbId) return null;
-  const cached = calendarShowCache.get(tmdbId);
+  const cacheKey = `${language}:${tmdbId}`;
+  const cached = calendarShowCache.get(cacheKey);
   if (cached && Date.now() - cached.ts < CALENDAR_SHOW_TTL_MS) return cached.value;
 
-  const details = await tmdbDetails('tv', tmdbId);
+  const details = await tmdbDetails('tv', tmdbId, { language });
   if (!details) {
-    calendarShowCache.set(tmdbId, { ts: Date.now(), value: null });
+    calendarShowCache.set(cacheKey, { ts: Date.now(), value: null });
     return null;
   }
 
@@ -395,7 +396,7 @@ export async function getCalendarShowDetails(tmdbId) {
   let upcomingEpisodes = [];
   const seasonNum = Number(nextEp?.season_number);
   if (nextEp?.air_date && Number.isFinite(seasonNum)) {
-    const season = await tmdbSeason(tmdbId, seasonNum);
+    const season = await tmdbSeason(tmdbId, seasonNum, { language });
     const eps = Array.isArray(season?.episodes) ? season.episodes : [];
     upcomingEpisodes = eps
       .filter((e) => e?.air_date && withinCalendarWindow(e.air_date))
@@ -431,7 +432,7 @@ export async function getCalendarShowDetails(tmdbId) {
     upcomingEpisodes,
   };
 
-  calendarShowCache.set(tmdbId, { ts: Date.now(), value });
+  calendarShowCache.set(cacheKey, { ts: Date.now(), value });
   return value;
 }
 
@@ -442,8 +443,8 @@ export async function getCalendarShowDetails(tmdbId) {
 // la ficha y la temporada de su próximo episodio (dos lecturas de TMDb). Se
 // separa del filtrado para que el Calendario, que pide varios rangos a la vez
 // (?ranges=), lea cada serie UNA vez y no una por rango.
-export async function getShowEpisodeSource(tmdbId) {
-  const details = await tmdbDetails('tv', tmdbId);
+export async function getShowEpisodeSource(tmdbId, { language = 'es-ES' } = {}) {
+  const details = await tmdbDetails('tv', tmdbId, { language });
   if (!details) return null;
   const show = {
     tmdbId: Number(tmdbId),
@@ -455,7 +456,7 @@ export async function getShowEpisodeSource(tmdbId) {
   const seasonNum = Number(nextEp?.season_number);
   let episodes = [];
   if (Number.isFinite(seasonNum)) {
-    const season = await tmdbSeason(tmdbId, seasonNum);
+    const season = await tmdbSeason(tmdbId, seasonNum, { language });
     episodes = Array.isArray(season?.episodes) ? season.episodes : [];
   }
   return { show, nextEp, seasonNum, episodes };

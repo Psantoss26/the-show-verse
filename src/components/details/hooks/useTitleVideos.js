@@ -13,6 +13,7 @@ import {
 import { getVideos } from "@/lib/api/tmdb";
 import { pickPreferredVideo, playableRankedVideos } from "@/lib/details/videos";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { contentLocale } from "@/lib/language/activeLanguage";
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
@@ -92,7 +93,7 @@ export function useTitleVideos({ backSnapshot, id, endpointType, initialVideos }
 
       try {
         const [es, en] = await Promise.all([
-          safeFetchVideos("es-ES"),
+          safeFetchVideos(contentLocale()),
           safeFetchVideos("en-US"),
         ]);
         if (ignore) return;

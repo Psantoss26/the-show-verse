@@ -143,7 +143,7 @@ test("vista de lista como la de Favoritos, con selector y preferencia guardada",
   // Se elige en el panel (escritorio) o con el botón de la cabecera (móvil) y
   // se recuerda en el dispositivo.
   assert.match(assistant, /<ViewModeSwitch value=\{viewMode\} onChange=\{setViewMode\} \/>/);
-  assert.match(assistant, /aria-label=\{viewMode === "list" \? "Ver como pósters" : "Ver como lista"\}/);
+  assert.match(assistant, /aria-label=\{viewMode === "list" \? t\("Ver como pósters"\) : t\("Ver como lista"\)\}/);
   assert.match(assistant, /const VIEW_MODE_KEY = "showverse:assistant:viewMode";/);
   assert.match(assistant, /<Message\s+message=\{message\}\s+viewMode=\{viewMode\}\s+imdbScores=\{imdbScores\}\s+imdbLoading=\{imdbLoading\}/);
 });
@@ -154,8 +154,8 @@ test("la página se llama Asistente", async () => {
     readFile(pagePath, "utf8"),
   ]);
   assert.match(page, /title: "Asistente",/);
-  assert.match(assistant, /<h1 className="truncate text-base font-bold text-white">Asistente<\/h1>/);
-  assert.match(assistant, /const activeTitle = empty \? "Asistente"/);
+  assert.match(assistant, /<h1 className="truncate text-base font-bold text-white">\{t\("Asistente"\)\}<\/h1>/);
+  assert.match(assistant, /const activeTitle = empty \? t\("Asistente"\)/);
 });
 
 test("la conversación y Recientes no enseñan barra de desplazamiento", async () => {

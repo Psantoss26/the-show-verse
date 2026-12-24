@@ -26,6 +26,7 @@ import {
   px,
   rgba,
 } from "@/lib/share/ogKit";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Zona de contenido de las secciones: bajo la cabecera y con aire abajo.
 const HEADER_TITLE_TOP = BRAND.top + BRAND.height + 44;
@@ -298,8 +299,8 @@ export function StoryHeader({ card, logo, brand, fonts }) {
   );
 }
 
-function episodeCode(season, episode) {
-  return `T${season} · E${String(episode).padStart(2, "0")}`;
+function episodeCode(t, season, episode) {
+  return t("T{season} · E{episode}", { season: season, episode: String(episode).padStart(2, "0") });
 }
 
 function ResumeBar({ percent, height = 22, style }) {
@@ -345,7 +346,7 @@ function ResumeBlock({ resume, style, t }) {
           </div>
           {resume.season != null ? (
             <div style={{ display: "flex", marginLeft: 22, fontSize: 38, fontWeight: 700, color: WHITE(0.86) }}>
-              {episodeCode(resume.season, resume.episode)}
+              {episodeCode(t, resume.season, resume.episode)}
             </div>
           ) : null}
         </div>
@@ -364,6 +365,7 @@ function ResumeBlock({ resume, style, t }) {
  * lleva visto si el título está en «Continuar viendo».
  */
 export function PlaysScene({ plays, fonts, language = SPANISH }) {
+  useLanguage();
   const { t } = language;
   const resume = plays.resume || null;
 
@@ -374,7 +376,7 @@ export function PlaysScene({ plays, fonts, language = SPANISH }) {
       <SceneBody fonts={fonts}>
         <Eyebrow icon="play" label={t("Viendo")} color={GREEN_300} />
         <BigFigure value={String(resume.percent)} suffix="%" color={GREEN_300} glow={GREEN_GLOW} />
-        <Caption>{resume.season != null ? t("de {code}", { code: episodeCode(resume.season, resume.episode) }) : t("de la película vista")}</Caption>
+        <Caption>{resume.season != null ? t("de {code}", { code: episodeCode(t, resume.season, resume.episode) }) : t("de la película vista")}</Caption>
         {/* Solo la barra: repetir aquí la píldora y la cifra decía dos veces lo mismo. */}
         <Glass style={{ width: PANEL_W, marginTop: 64, padding: "52px 60px" }}>
           <ResumeBar percent={resume.percent} height={30} />
@@ -519,7 +521,7 @@ export function EpisodesScene({ episodes, assets, fonts, language = SPANISH }) {
             }}
           >
             <div style={{ display: "flex", width: 210, fontSize: rowSize - 6, fontWeight: 700, color: WHITE(0.55) }}>
-              {episodeCode(item.season, item.episode)}
+              {episodeCode(t, item.season, item.episode)}
             </div>
             <div
               style={{
@@ -558,6 +560,7 @@ export function EpisodesScene({ episodes, assets, fonts, language = SPANISH }) {
 
 /** Reseña del usuario (solo si la ha incluido y no tiene spoilers). */
 export function ReviewScene({ card, review, fonts, language = SPANISH }) {
+  useLanguage();
   const { t } = language;
   const rating = card.actions.rating;
   return (

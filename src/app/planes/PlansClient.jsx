@@ -6,8 +6,11 @@ import { CheckCircle2, CreditCard, Info, Receipt, RotateCcw, Sparkles } from "lu
 
 import useEntitlements from "@/hooks/useEntitlements";
 import PlanPicker from "@/components/billing/PlanPicker";
+import { activeLocale } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function PlansClient() {
+  const { t } = useLanguage();
   const { billingEnabled, ready, refresh, entitlements } = useEntitlements();
   const searchParams = useSearchParams();
   const checkoutResult = searchParams.get("checkout");
@@ -23,17 +26,17 @@ export default function PlansClient() {
   // Un solo aviso a la vez, del más relevante al menos.
   const notice =
     checkoutResult === "success"
-      ? { tone: "success", icon: CheckCircle2, text: "¡Gracias! Tu suscripción se está activando; en unos segundos verás tu nuevo plan." }
+      ? { tone: "success", icon: CheckCircle2, text: t("¡Gracias! Tu suscripción se está activando; en unos segundos verás tu nuevo plan.") }
       : checkoutResult === "cancel"
-        ? { tone: "neutral", icon: Info, text: "No se ha hecho ningún cargo. Puedes elegir un plan cuando quieras." }
+        ? { tone: "neutral", icon: Info, text: t("No se ha hecho ningún cargo. Puedes elegir un plan cuando quieras.") }
         : entitlements.source === "grace" && entitlements.graceEndsAt
           ? {
               tone: "success",
               icon: Sparkles,
-              text: `Por estar desde el principio, tienes Pro gratis hasta el ${new Date(entitlements.graceEndsAt).toLocaleDateString("es-ES", { day: "numeric", month: "long" })}.`,
+              text: t("Por estar desde el principio, tienes Pro gratis hasta el {value}.", { value: new Date(entitlements.graceEndsAt).toLocaleDateString(activeLocale(), { day: "numeric", month: "long" }) }),
             }
           : !billingEnabled && ready
-            ? { tone: "neutral", icon: Info, text: "Los planes de pago llegarán pronto. Mientras tanto, todo es gratis para todos." }
+            ? { tone: "neutral", icon: Info, text: t("Los planes de pago llegarán pronto. Mientras tanto, todo es gratis para todos.") }
             : null;
 
   return (
@@ -43,9 +46,9 @@ export default function PlansClient() {
       <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-6 sm:pt-10 lg:pt-16">
         <header className="mx-auto max-w-xl text-center">
           <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-            Elige tu plan<span className="text-emerald-500">.</span>
+            {t("Elige tu plan")}<span className="text-emerald-500">.</span>
           </h1>
-          <p className="mt-2 text-sm text-zinc-400 sm:mt-3 sm:text-base">Lo esencial es gratis. Paga solo si quieres quitar los anuncios o ir a por todo.</p>
+          <p className="mt-2 text-sm text-zinc-400 sm:mt-3 sm:text-base">{t("Lo esencial es gratis. Paga solo si quieres quitar los anuncios o ir a por todo.")}</p>
         </header>
 
         {notice ? (
@@ -65,15 +68,15 @@ export default function PlansClient() {
         <ul className="mx-auto mt-12 flex max-w-3xl flex-wrap items-center justify-center gap-x-8 gap-y-3 text-xs text-zinc-500">
           <li className="flex items-center gap-2">
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Cancela cuando quieras
+            {t("Cancela cuando quieras")}
           </li>
           <li className="flex items-center gap-2">
             <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
-            IVA incluido
+            {t("IVA incluido")}
           </li>
           <li className="flex items-center gap-2">
             <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-            Pago seguro con Stripe
+            {t("Pago seguro con Stripe")}
           </li>
         </ul>
       </div>

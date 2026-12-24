@@ -8,6 +8,7 @@
 // estreno en cines en España de TMDb, igual que en la ficha (ver cinema.js).
 
 import { pickSpainTheatricalDate, todayInMadrid } from "./cinema.js";
+import { contentLocale } from "../language/activeLanguage.js";
 
 const JUSTWATCH_API_URL = "https://apis.justwatch.com/graphql";
 const TMDB_BASE_URL = "https://api.themoviedb.org/3";
@@ -62,12 +63,12 @@ async function fetchCinemaTmdbIds(first) {
   return ids;
 }
 
-async function fetchMovieWithReleaseDates(id) {
+async function fetchMovieWithReleaseDates(id, language) {
   const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
   if (!apiKey) return null;
   try {
     const response = await fetch(
-      `${TMDB_BASE_URL}/movie/${id}?api_key=${apiKey}&language=es-ES&append_to_response=release_dates`,
+      `${TMDB_BASE_URL}/movie/${id}?api_key=${apiKey}&language=${language}&append_to_response=release_dates`,
       {
         signal: AbortSignal.timeout(6000),
         next: { revalidate: LISTINGS_REVALIDATE_SECONDS },
@@ -124,13 +125,13 @@ export function selectNowInCinemas(movies, today = todayInMadrid()) {
 
 // Películas que se pueden ver hoy en un cine en España, por popularidad en
 // JustWatch. Nunca lanza: si algo falla, la fila no se pinta.
-export async function fetchNowInCinemas({ limit = 40 } = {}) {
+export async function fetchNowInCinemas({ limit = 40, language = contentLocale() } = {}) {
   try {
     const ids = await fetchCinemaTmdbIds(CANDIDATES);
     const movies = await mapWithConcurrency(
       ids,
       DETAILS_CONCURRENCY,
-      fetchMovieWithReleaseDates,
+      (id) => fetchMovieWithReleaseDates(id, language),
     );
     return selectNowInCinemas(movies).slice(0, limit);
   } catch (error) {

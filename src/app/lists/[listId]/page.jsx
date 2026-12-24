@@ -62,6 +62,8 @@ import {
     UserPlus,
     UsersRound,
 } from 'lucide-react'
+import { contentLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 
 // --- COMPONENTES UI ---
@@ -90,10 +92,10 @@ function Segmented({ options, value, onChange }) {
 }
 
 const CATS = [
-    { id: 'popular', label: 'Popular', icon: Flame },
-    { id: 'top_rated', label: 'Mejor Valoradas', icon: Star },
-    { id: 'now_playing', label: 'En Cartelera', icon: Clapperboard },
-    { id: 'upcoming', label: 'Próximamente', icon: CalendarClock }
+    { id: 'popular', get label() { return tr("Popular"); }, icon: Flame },
+    { id: 'top_rated', get label() { return tr("Mejor Valoradas"); }, icon: Star },
+    { id: 'now_playing', get label() { return tr("En Cartelera"); }, icon: Clapperboard },
+    { id: 'upcoming', get label() { return tr("Próximamente"); }, icon: CalendarClock }
 ]
 
 const TMDB_LIST_DETAILS_CACHE_TTL_MS = 20 * 60 * 1000
@@ -133,6 +135,7 @@ function clearTmdbListDetailsCache(listId) {
 }
 
 function CatalogDropdown({ value, onChange }) {
+    const { t } = useLanguage();
     const [open, setOpen] = useState(false)
     const wrapRef = useRef(null)
     const current = CATS.find((c) => c.id === value) || CATS[0]
@@ -155,7 +158,7 @@ function CatalogDropdown({ value, onChange }) {
                 className="inline-flex h-10 w-full items-center justify-between rounded-xl bg-gradient-to-br from-white/10 to-white/5 px-3 text-sm text-zinc-200 shadow-lg backdrop-blur-lg transition hover:from-white/15 hover:to-white/10 hover:text-white"
             >
                 <div className="flex items-center gap-2 overflow-hidden">
-                    <span className="text-zinc-500 text-xs font-bold uppercase tracking-wider whitespace-nowrap">Ver:</span>
+                    <span className="text-zinc-500 text-xs font-bold uppercase tracking-wider whitespace-nowrap">{t("Ver:")}</span>
                     <div className="w-[1px] h-3 bg-zinc-700 mx-1" />
                     <Icon className="w-4 h-4 text-purple-400 shrink-0" />
                     <span className="font-medium truncate">{current.label}</span>
@@ -199,6 +202,7 @@ function CatalogDropdown({ value, onChange }) {
 // --- PÁGINA PRINCIPAL ---
 
 export default function ListDetailsPage() {
+    const { t } = useLanguage();
     const params = useParams()
     const router = useRouter()
 
@@ -315,13 +319,13 @@ export default function ListDetailsPage() {
         setLoading(!cached)
         setErr('')
         try {
-            const json = await getListDetails({ listId, page: 1, language: 'es-ES', sessionId: session })
+            const json = await getListDetails({ listId, page: 1, language: contentLocale(), sessionId: session })
             writeTmdbListDetailsCache(listId, json)
             setData(json)
             setEditName(json?.name || '')
             setEditDesc(json?.description || '')
         } catch (e) {
-            setErr(e?.message || 'Error cargando lista')
+            setErr(e?.message || t("Error cargando lista"))
             if (!cached) setData(null)
         } finally {
             setLoading(false)
@@ -333,7 +337,7 @@ export default function ListDetailsPage() {
         load()
     }, [listId])
 
-    usePageTitle(data?.name || 'Lista')
+    usePageTitle(data?.name || t("Lista"))
 
     // Search debounce
     useEffect(() => {
@@ -356,11 +360,11 @@ export default function ListDetailsPage() {
                 const json = await searchTitles({
                     query,
                     page: 1,
-                    languages: ['es-ES', 'en-US']
+                    languages: [contentLocale(), 'en-US']
                 })
                 setSearchRes(Array.isArray(json?.results) ? json.results : [])
             } catch (e) {
-                setErr(e?.message || 'Error buscando títulos')
+                setErr(e?.message || tr("Error buscando títulos"))
             } finally {
                 setSearchLoading(false)
             }
@@ -382,12 +386,12 @@ export default function ListDetailsPage() {
                 const json = await fetchMovieCatalogList({
                     category: cat,
                     page: 1,
-                    language: 'es-ES',
+                    language: contentLocale(),
                     region: 'ES'
                 })
                 if (!ignore) setCatRes(Array.isArray(json?.results) ? json.results : [])
             } catch (e) {
-                if (!ignore) setErr(e?.message || 'Error cargando catálogo')
+                if (!ignore) setErr(e?.message || tr("Error cargando catálogo"))
             } finally {
                 if (!ignore) setCatLoading(false)
             }
@@ -419,7 +423,7 @@ export default function ListDetailsPage() {
                 return next
             })
         } catch (e) {
-            setErr(e?.message || 'Error quitando película')
+            setErr(e?.message || t("Error quitando película"))
             await load()
         } finally {
             setBusyId(null)
@@ -455,7 +459,7 @@ export default function ListDetailsPage() {
                 return next
             })
         } catch (e) {
-            setErr(e?.message || 'Error añadiendo película')
+            setErr(e?.message || t("Error añadiendo película"))
             await load()
         } finally {
             setBusyId(null)
@@ -471,7 +475,7 @@ export default function ListDetailsPage() {
             await load()
             setActionDialog(null)
         } catch (e) {
-            setErr(e?.message || 'Error vaciando lista')
+            setErr(e?.message || t("Error vaciando lista"))
         } finally {
             setClearing(false)
         }
@@ -485,7 +489,7 @@ export default function ListDetailsPage() {
             await deleteUserList({ listId })
             router.push('/lists')
         } catch (e) {
-            setErr(e?.message || 'Error borrando lista')
+            setErr(e?.message || t("Error borrando lista"))
         } finally {
             setDeleting(false)
         }
@@ -539,7 +543,7 @@ export default function ListDetailsPage() {
 
             await load()
         } catch (e) {
-            setErr(e?.message || 'Error guardando cambios')
+            setErr(e?.message || t("Error guardando cambios"))
         } finally {
             setSavingEdit(false)
         }
@@ -559,7 +563,7 @@ export default function ListDetailsPage() {
             await acceptListInvitation({ listId })
             await load()
         } catch (e) {
-            setMembershipError(e?.message || 'Error aceptando la invitación')
+            setMembershipError(e?.message || t("Error aceptando la invitación"))
         } finally {
             setMembershipBusy(false)
         }
@@ -576,7 +580,7 @@ export default function ListDetailsPage() {
             clearTmdbListDetailsCache(listId)
             router.push('/lists')
         } catch (e) {
-            setMembershipError(e?.message || 'Error saliendo de la lista')
+            setMembershipError(e?.message || t("Error saliendo de la lista"))
         } finally {
             setMembershipBusy(false)
         }
@@ -595,7 +599,7 @@ export default function ListDetailsPage() {
     const backdropPath = coverItem?.backdrop_path || coverItem?.poster_path || null
     const movieCount = items.filter((item) => item?.media_type !== 'tv').length
     const tvCount = items.filter((item) => item?.media_type === 'tv').length
-    const visibility = data?.public ? 'Pública' : 'Privada'
+    const visibility = data?.public ? t("Pública") : t("Privada")
     const averageRating = summarizeListRatings(items)
 
     // IMAGEN Y VÍDEO COMPARTIBLES: mosaico con los pósters de la lista, vista
@@ -603,10 +607,10 @@ export default function ListDetailsPage() {
     // valoradas y las mismas cifras que la fila de stats.
     const shareItems = items.map((item) => normalizeListShareItem(item, imdbRatings))
     const share = {
-        title: data?.name || 'Lista',
+        title: data?.name || t("Lista"),
         card: buildListShareCard({
-            title: data?.name || 'Lista',
-            label: 'Lista de usuario',
+            title: data?.name || t("Lista"),
+            label: t("Lista de usuario"),
             items: shareItems,
             count: items.length,
             tmdb: averageRating,
@@ -617,20 +621,20 @@ export default function ListDetailsPage() {
             count: items.length,
             description: data?.description || '',
             facts: [
-                { icon: 'layers', label: 'Elementos', value: String(items.length) },
-                ...(movieCount ? [{ icon: 'film', label: 'Películas', value: String(movieCount) }] : []),
-                ...(tvCount ? [{ icon: 'tv', label: 'Series', value: String(tvCount) }] : []),
-                { icon: 'eye', label: 'Visibilidad', value: visibility },
+                { icon: 'layers', label: t("Elementos"), value: String(items.length) },
+                ...(movieCount ? [{ icon: 'film', label: t("Películas"), value: String(movieCount) }] : []),
+                ...(tvCount ? [{ icon: 'tv', label: t("Series"), value: String(tvCount) }] : []),
+                { icon: 'eye', label: t("Visibilidad"), value: visibility },
             ],
         }),
     }
 
     return (
         <UnifiedListDetailsLayout
-            title={data?.name || 'Lista'}
+            title={data?.name || t("Lista")}
             description={data ? data.description || '' : undefined}
             descriptionPending={loading}
-            sourceLabel="Lista de usuario"
+            sourceLabel={t("Lista de usuario")}
             posterItems={items}
             // Con la vista provisional los títulos aún no han llegado: portada
             // en carga, no la de una lista vacía. Y los botones de gestión
@@ -639,12 +643,12 @@ export default function ListDetailsPage() {
             actionsPending={loading || !hydrated}
             backdropImage={backdropPath ? `https://image.tmdb.org/t/p/original${backdropPath}` : null}
             scoreboardStats={[
-                { icon: ListVideo, label: 'ELEMENTOS', value: items.length || Number(data?.item_count) || 0, tooltip: 'Títulos de la lista' },
-                ...(movieCount ? [{ icon: Clapperboard, label: 'PELÍCULAS', value: movieCount, tooltip: 'Películas en la lista' }] : []),
-                ...(tvCount ? [{ icon: MonitorPlay, label: 'SERIES', value: tvCount, tooltip: 'Series en la lista' }] : []),
+                { icon: ListVideo, label: t("ELEMENTOS"), value: items.length || Number(data?.item_count) || 0, tooltip: t("Títulos de la lista") },
+                ...(movieCount ? [{ icon: Clapperboard, label: t("PELÍCULAS"), value: movieCount, tooltip: t("Películas en la lista") }] : []),
+                ...(tvCount ? [{ icon: MonitorPlay, label: t("SERIES"), value: tvCount, tooltip: t("Series en la lista") }] : []),
                 data?.inCommunity
-                    ? { icon: UsersRound, label: 'VISIBILIDAD', value: 'Comunidad', tooltip: 'Publicada en Listas de la comunidad' }
-                    : { icon: data?.public ? Globe2 : LockKeyhole, label: 'VISIBILIDAD', value: visibility, tooltip: `Lista ${visibility.toLowerCase()}` },
+                    ? { icon: UsersRound, label: t("VISIBILIDAD"), value: t("Comunidad"), tooltip: t("Publicada en Listas de la comunidad") }
+                    : { icon: data?.public ? Globe2 : LockKeyhole, label: t("VISIBILIDAD"), value: visibility, tooltip: t("Lista {value}", { value: visibility.toLowerCase() }) },
             ]}
             scoreboardRatings={{
                 tmdb: reserveRatingSlot(ratingSummaryBadge(averageRating), loading),
@@ -682,9 +686,9 @@ export default function ListDetailsPage() {
             {items.length === 0 && !loading ? (
                 <div className="flex flex-col items-center justify-center rounded-3xl bg-black/[0.08] bg-gradient-to-br from-white/10 via-transparent to-black/15 py-20 text-center shadow-none backdrop-blur-[28px]">
                     <ListVideo className="w-12 h-12 text-zinc-700 mb-4" />
-                    <h3 className="text-lg font-bold text-zinc-300">Lista vacía</h3>
+                    <h3 className="text-lg font-bold text-zinc-300">{t("Lista vacía")}</h3>
                     <p className="text-zinc-500 mt-1 text-sm">
-                        {canAdd ? <>Usa la acción <b>Añadir títulos</b> para agregar contenido.</> : "Esta lista todavía no tiene títulos."}
+                        {canAdd ? <>{t("Usa la acción")} <b>{t("Añadir títulos")}</b> {t("para agregar contenido.")}</> : t("Esta lista todavía no tiene títulos.")}
                     </p>
                 </div>
             ) : items.length > 0 || loading ? (
@@ -742,19 +746,19 @@ export default function ListDetailsPage() {
                             />
                         )
                     }}
-                    emptyTitle="Sin resultados"
-                    emptyText="No hay títulos que coincidan con los filtros."
+                    emptyTitle={t("Sin resultados")}
+                    emptyText={t("No hay títulos que coincidan con los filtros.")}
                 />
             ) : null}
 
-            <ListActionModal open={actionDialog === 'add'} onClose={() => setActionDialog(null)} title="Añadir títulos" subtitle={data?.name} size="lg">
+            <ListActionModal open={actionDialog === 'add'} onClose={() => setActionDialog(null)} title={t("Añadir títulos")} subtitle={data?.name} size="lg">
                 <div className="space-y-4">
                     <Segmented
                         value={addMode}
                         onChange={setAddMode}
                         options={[
-                            { id: 'search', label: 'Buscar', icon: Search },
-                            { id: 'catalog', label: 'Catálogo', icon: Flame }
+                            { id: 'search', label: t("Buscar"), icon: Search },
+                            { id: 'catalog', label: t("Catálogo"), icon: Flame }
                         ]}
                     />
 
@@ -764,7 +768,7 @@ export default function ListDetailsPage() {
                             <input
                                 value={q}
                                 onChange={(event) => setQ(event.target.value)}
-                                placeholder="Buscar película o serie..."
+                                placeholder={t("Buscar película o serie...")}
                                 className="h-11 w-full rounded-xl bg-white/10 pl-9 pr-10 text-sm text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-purple-500/50"
                                 autoFocus
                             />
@@ -791,7 +795,7 @@ export default function ListDetailsPage() {
                                             <ListPosterCard href={`/details/${mediaType}/${id}`} title={title} year={year} mediaType={mediaType} posterPath={item?.poster_path || item?.backdrop_path || null} voteAverage={item?.vote_average} disableHover />
                                             <button data-online-only="true"
                                                 type="button"
-                                                aria-label={inList ? `${title}: añadido` : `Añadir ${title}`}
+                                                aria-label={inList ? t("{title}: añadido", { title }) : t("Añadir {title}", { title })}
                                                 disabled={busyId === id || inList}
                                                 onClick={() => handleAdd(item)}
                                                 className={`absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full text-white shadow-lg backdrop-blur transition disabled:cursor-not-allowed ${inList ? 'bg-emerald-500/90' : 'bg-black/40 hover:bg-purple-600 disabled:opacity-50'}`}
@@ -802,7 +806,7 @@ export default function ListDetailsPage() {
                                     )
                                 })}
                             </div>
-                        ) : !searchLoading && !catLoading ? <p className="py-12 text-center text-sm text-zinc-500">{addMode === 'search' ? 'Busca un título para añadirlo a la lista.' : 'No hay títulos disponibles.'}</p> : null}
+                        ) : !searchLoading && !catLoading ? <p className="py-12 text-center text-sm text-zinc-500">{addMode === 'search' ? t("Busca un título para añadirlo a la lista.") : t("No hay títulos disponibles.")}</p> : null}
                     </div>
                 </div>
             </ListActionModal>
@@ -810,65 +814,65 @@ export default function ListDetailsPage() {
             <ListActionModal
                 open={actionDialog === 'edit'}
                 onClose={() => setActionDialog(null)}
-                title={confirmStopCollab ? '¿Dejar de colaborar?' : 'Editar lista'}
+                title={confirmStopCollab ? t("¿Dejar de colaborar?") : t("Editar lista")}
                 subtitle={data?.name}
                 busy={savingEdit}
                 footer={confirmStopCollab ? (
                     <>
-                        <ModalButton onClick={() => setConfirmStopCollab(false)} disabled={savingEdit}>Volver</ModalButton>
-                        <ModalButton tone="warning" loading={savingEdit} disabled={savingEdit} onClick={handleSaveEdit}>Desactivar y guardar</ModalButton>
+                        <ModalButton onClick={() => setConfirmStopCollab(false)} disabled={savingEdit}>{t("Volver")}</ModalButton>
+                        <ModalButton tone="warning" loading={savingEdit} disabled={savingEdit} onClick={handleSaveEdit}>{t("Desactivar y guardar")}</ModalButton>
                     </>
                 ) : (
                     <>
-                        <ModalButton onClick={() => setActionDialog(null)} disabled={savingEdit}>Cancelar</ModalButton>
+                        <ModalButton onClick={() => setActionDialog(null)} disabled={savingEdit}>{t("Cancelar")}</ModalButton>
                         <ModalButton type="submit" form="list-edit-form" tone="primary" icon={Save} loading={savingEdit} disabled={savingEdit || !editName.trim()}>
-                            {savingEdit ? 'Guardando…' : 'Guardar cambios'}
+                            {savingEdit ? t("Guardando…") : t("Guardar cambios")}
                         </ModalButton>
                     </>
                 )}
             >
                 {confirmStopCollab ? (
-                    <p className="text-sm leading-6 text-zinc-300">Los colaboradores perderán el acceso para añadir títulos y se cancelarán las invitaciones pendientes. Los títulos que añadieron se quedan en la lista.</p>
+                    <p className="text-sm leading-6 text-zinc-300">{t("Los colaboradores perderán el acceso para añadir títulos y se cancelarán las invitaciones pendientes. Los títulos que añadieron se quedan en la lista.")}</p>
                 ) : null}
                 <form id="list-edit-form" hidden={confirmStopCollab} className="space-y-6" onSubmit={(event) => { event.preventDefault(); handleSaveEdit() }}>
                     <fieldset disabled={savingEdit} className="min-w-0 space-y-6">
                         <label className={MODAL_LABEL_CLASS}>
-                            Nombre
+                            {t("Nombre")}
                             <input required value={editName} onChange={(event) => setEditName(event.target.value)} maxLength={60} autoFocus className={MODAL_FIELD_CLASS} />
                         </label>
                         <label className={MODAL_LABEL_CLASS}>
-                            Descripción
+                            {t("Descripción")}
                             <textarea rows={3} value={editDesc} onChange={(event) => setEditDesc(event.target.value)} maxLength={200} className={`${MODAL_FIELD_CLASS} resize-none`} />
                         </label>
                         <ModalToggleRow
                             icon={editPublic ? Globe2 : LockKeyhole}
-                            title="Lista pública"
+                            title={t("Lista pública")}
                             description={editPublic
-                                ? 'Otros usuarios pueden verla en tu perfil.'
-                                : editCollaborative ? 'Solo la veis tú y quienes participan.' : 'Solo tú puedes verla.'}
+                                ? t("Otros usuarios pueden verla en tu perfil.")
+                                : editCollaborative ? t("Solo la veis tú y quienes participan.") : t("Solo tú puedes verla.")}
                             checked={editPublic}
                             onChange={setEditPublic}
                         />
                         <ModalToggleRow
                             icon={UsersRound}
-                            title="Publicar en Listas de la comunidad"
+                            title={t("Publicar en Listas de la comunidad")}
                             description={!editPublic
-                                ? 'Hazla pública para poder compartirla con la comunidad.'
+                                ? t("Hazla pública para poder compartirla con la comunidad.")
                                 : editInCommunity
-                                    ? 'Aparece en Listas → Comunidad para todos los usuarios, y se actualiza al cambiarla.'
-                                    : 'Añádela a Listas → Comunidad para que cualquiera pueda descubrirla.'}
+                                    ? t("Aparece en Listas → Comunidad para todos los usuarios, y se actualiza al cambiarla.")
+                                    : t("Añádela a Listas → Comunidad para que cualquiera pueda descubrirla.")}
                             checked={editPublic && editInCommunity}
                             onChange={setEditInCommunity}
                             disabled={!editPublic}
                         />
                         <ModalToggleRow
                             icon={UserPlus}
-                            title="Lista colaborativa"
+                            title={t("Lista colaborativa")}
                             description={editCollaborative
                                 ? data?.isCollaborative
-                                    ? 'Las personas que invites pueden añadir títulos.'
-                                    : 'Al guardar podrás invitar a tus seguidores a añadir títulos.'
-                                : 'Invita a tus seguidores para que añadan títulos contigo.'}
+                                    ? t("Las personas que invites pueden añadir títulos.")
+                                    : t("Al guardar podrás invitar a tus seguidores a añadir títulos.")
+                                : t("Invita a tus seguidores para que añadan títulos contigo.")}
                             checked={editCollaborative}
                             onChange={setEditCollaborative}
                         />
@@ -893,35 +897,35 @@ export default function ListDetailsPage() {
             <ListActionModal
                 open={actionDialog === 'clear'}
                 onClose={() => setActionDialog(null)}
-                title="¿Vaciar la lista?"
+                title={t("¿Vaciar la lista?")}
                 subtitle={data?.name}
                 size="sm"
                 busy={clearing}
                 footer={(
                     <>
-                        <ModalButton onClick={() => setActionDialog(null)} disabled={clearing}>Cancelar</ModalButton>
-                        <ModalButton tone="warning" icon={Eraser} loading={clearing} onClick={handleClear} disabled={clearing}>Vaciar lista</ModalButton>
+                        <ModalButton onClick={() => setActionDialog(null)} disabled={clearing}>{t("Cancelar")}</ModalButton>
+                        <ModalButton tone="warning" icon={Eraser} loading={clearing} onClick={handleClear} disabled={clearing}>{t("Vaciar lista")}</ModalButton>
                     </>
                 )}
             >
-                <p className="text-sm leading-6 text-zinc-300">Se eliminarán los {items.length} títulos de esta lista. La lista y sus detalles se conservarán.</p>
+                <p className="text-sm leading-6 text-zinc-300">{t("Se eliminarán los {n} títulos de esta lista. La lista y sus detalles se conservarán.", { n: items.length })}</p>
             </ListActionModal>
 
             <ListActionModal
                 open={actionDialog === 'delete'}
                 onClose={() => setActionDialog(null)}
-                title="¿Borrar la lista?"
+                title={t("¿Borrar la lista?")}
                 subtitle={data?.name}
                 size="sm"
                 busy={deleting}
                 footer={(
                     <>
-                        <ModalButton onClick={() => setActionDialog(null)} disabled={deleting}>Cancelar</ModalButton>
-                        <ModalButton tone="danger" icon={Trash2} loading={deleting} onClick={handleDeleteList} disabled={deleting}>Borrar definitivamente</ModalButton>
+                        <ModalButton onClick={() => setActionDialog(null)} disabled={deleting}>{t("Cancelar")}</ModalButton>
+                        <ModalButton tone="danger" icon={Trash2} loading={deleting} onClick={handleDeleteList} disabled={deleting}>{t("Borrar definitivamente")}</ModalButton>
                     </>
                 )}
             >
-                <p className="text-sm leading-6 text-zinc-300">Esta acción elimina la lista y todos sus títulos de forma permanente. No se puede deshacer.</p>
+                <p className="text-sm leading-6 text-zinc-300">{t("Esta acción elimina la lista y todos sus títulos de forma permanente. No se puede deshacer.")}</p>
             </ListActionModal>
         </UnifiedListDetailsLayout>
     )

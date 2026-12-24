@@ -40,7 +40,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import { AnimatePresence } from "framer-motion";
 
 import { useRouter } from "@/lib/offline/useOfflineRouter";

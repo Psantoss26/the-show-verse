@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // Colecciones de TMDb del índice de /lists (pestaña Colecciones): la selección
 // de sagas conocidas y el formato con el que se envía cada una al cliente (lo
 // usa /api/tmdb/collections/featured).
@@ -295,7 +297,7 @@ export const FEATURED_COLLECTION_IDS = [
 
 /** Nombre del índice: sin « - Colección» / « Collection» (la ficha lo lleva). */
 export function cleanCollectionName(name) {
-  return String(name || "Colección")
+  return String(name || tr("Colección"))
     .replace(/ Collection$/i, "")
     .replace(/ - Colección$/i, "");
 }

@@ -66,6 +66,8 @@ import {
   formatVotes,
   isRuntimeRangeActive,
 } from "@/lib/userLists/advancedFilters";
+import { activeLocale } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Color de la barra y del tirador (el acento de la página).
 const ACCENT_HEX = {
@@ -175,6 +177,7 @@ function useActiveThumb() {
 // Barra de dos tiradores. Mientras se arrastra solo cambia el estado local; el
 // filtro se aplica al soltar, para no recalcular la lista en cada paso.
 function RangeBar({ label, min, max, step = 1, value, onChange, format = (v) => v }) {
+  const { t } = useLanguage();
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   const [activeThumb, bind] = useActiveThumb();
@@ -191,7 +194,7 @@ function RangeBar({ label, min, max, step = 1, value, onChange, format = (v) => 
     <div>
       <RangeHeader
         label={label}
-        valueLabel={full ? "Cualquiera" : lo === hi ? format(lo) : `${format(lo)} – ${format(hi)}`}
+        valueLabel={full ? t("Cualquiera") : lo === hi ? format(lo) : `${format(lo)} – ${format(hi)}`}
         active={!full}
       />
       <RangeTrack
@@ -214,7 +217,7 @@ function RangeBar({ label, min, max, step = 1, value, onChange, format = (v) => 
             max={max}
             step={step}
             value={draft[index]}
-            aria-label={`${label} ${index === 0 ? "mínimo" : "máximo"}`}
+            aria-label={`${label} ${index === 0 ? t("mínimo") : t("máximo")}`}
             aria-valuetext={String(format(draft[index]))}
             onChange={(event) => {
               const next = [...draft];
@@ -232,7 +235,9 @@ function RangeBar({ label, min, max, step = 1, value, onChange, format = (v) => 
 
 // Barra de un tirador sobre una escala de escalones (mínimo de votos): el
 // tirador recorre los índices y la etiqueta enseña el valor del escalón.
-function StepBar({ label, steps, value, onChange, format = (v) => v, anyLabel = "Cualquiera" }) {
+function StepBar({ label, steps, value, onChange, format = (v) => v, anyLabel }) {
+  const { t } = useLanguage();
+  const emptyLabel = anyLabel ?? t("Cualquiera");
   const index = Math.max(0, steps.findIndex((step) => step >= value));
   const [draft, setDraft] = useState(index);
   useEffect(() => setDraft(index), [index]);
@@ -241,7 +246,7 @@ function StepBar({ label, steps, value, onChange, format = (v) => v, anyLabel = 
     if (steps[draft] !== value) onChange(steps[draft]);
   };
   const percent = (draft / (steps.length - 1 || 1)) * 100;
-  const valueLabel = draft === 0 ? anyLabel : format(steps[draft]);
+  const valueLabel = draft === 0 ? emptyLabel : format(steps[draft]);
 
   return (
     <div>
@@ -250,7 +255,7 @@ function StepBar({ label, steps, value, onChange, format = (v) => v, anyLabel = 
         from={percent}
         to={100}
         active={draft !== 0}
-        minLabel={anyLabel}
+        minLabel={emptyLabel}
         maxLabel={format(steps[steps.length - 1])}
         bubble={activeThumb == null ? null : { percent, label: valueLabel }}
       >
@@ -328,6 +333,7 @@ export function AdvancedFilterGroups({
   loadingTitleMeta = false,
   showReset = false,
 }) {
+  const { t } = useLanguage();
   const panelMounted = useRef(false);
   useEffect(() => {
     panelMounted.current = true;
@@ -344,13 +350,13 @@ export function AdvancedFilterGroups({
       ]
     : null;
   const sameRange = (a, b) => a?.[0] === b?.[0] && a?.[1] === b?.[1];
-  const loadingLabel = (label, active) => (loadingTitleMeta && active ? `${label} · cargando…` : label);
+  const loadingLabel = (label, active) => (loadingTitleMeta && active ? t("{label} · cargando…", { label }) : label);
 
   return (
     <div className="space-y-5" style={{ "--sv-range-accent": ACCENT_HEX[accent] || ACCENT_HEX.red }}>
       {showSeriesStatus ? (
         <SheetOptionGroup
-          label={loadingLabel("Estado de la serie", filters.seriesStatus.length > 0)}
+          label={loadingLabel(t("Estado de la serie"), filters.seriesStatus.length > 0)}
           icon={Radio}
         >
           {SERIES_STATUS_OPTIONS.map((option) => (
@@ -367,7 +373,7 @@ export function AdvancedFilterGroups({
 
       {genreOptions.length ? (
         <LateEnter panelMounted={panelMounted}>
-          <SheetOptionGroup label="Géneros" icon={Tag}>
+          <SheetOptionGroup label={t("Géneros")} icon={Tag}>
             {genreOptions.map((genre) => (
               <SheetOption
                 key={genre.id}
@@ -386,7 +392,7 @@ export function AdvancedFilterGroups({
         <LateEnter panelMounted={panelMounted}>
           <SheetOptionGroup label="Año" icon={CalendarRange} layout="stack">
             <RangeBar
-              label="Estreno"
+              label={t("Estreno")}
               min={yearBounds[0]}
               max={yearBounds[1]}
               value={yearValue}
@@ -403,7 +409,7 @@ export function AdvancedFilterGroups({
 
       {languageOptions.length > 1 ? (
         <LateEnter panelMounted={panelMounted}>
-          <SheetOptionGroup label="Idioma original" icon={Languages}>
+          <SheetOptionGroup label={t("Idioma original")} icon={Languages}>
             {languageOptions.map((language) => (
               <SheetOption
                 key={language.id}
@@ -420,7 +426,7 @@ export function AdvancedFilterGroups({
 
       {showRuntime ? (
         <SheetOptionGroup
-          label={loadingLabel("Duración", isRuntimeRangeActive(filters.runtimeRange))}
+          label={loadingLabel(t("Duración"), isRuntimeRangeActive(filters.runtimeRange))}
           icon={Timer}
           layout="stack"
         >
@@ -441,7 +447,7 @@ export function AdvancedFilterGroups({
             })}
           </div>
           <RangeBar
-            label="De la película o del episodio"
+            label={t("De la película o del episodio")}
             min={0}
             max={RUNTIME_MAX}
             step={5}
@@ -452,7 +458,7 @@ export function AdvancedFilterGroups({
         </SheetOptionGroup>
       ) : null}
 
-      <SheetOptionGroup label={loadingProviders ? "Disponibilidad · cargando…" : "Disponibilidad"} icon={Tv}>
+      <SheetOptionGroup label={loadingProviders ? t("Disponibilidad · cargando…") : t("Disponibilidad")} icon={Tv}>
         {ADVANCED_PROVIDER_OPTIONS.map((provider) => (
           <SheetOption
             key={provider.key}
@@ -475,12 +481,12 @@ export function AdvancedFilterGroups({
           active={filters.providers.includes(NO_PROVIDER_KEY)}
           onClick={() => toggle("providers", NO_PROVIDER_KEY)}
         >
-          Sin plataforma
+          {t("Sin plataforma")}
         </SheetOption>
       </SheetOptionGroup>
 
       {showWatched ? (
-        <SheetOptionGroup label="Visto" icon={Eye}>
+        <SheetOptionGroup label={t("Visto")} icon={Eye}>
           {WATCHED_OPTIONS.map((option) => (
             <SheetOption
               key={option.key}
@@ -494,7 +500,7 @@ export function AdvancedFilterGroups({
       ) : null}
 
       {showRelease ? (
-        <SheetOptionGroup label="Estreno" icon={CalendarClock}>
+        <SheetOptionGroup label={t("Estreno")} icon={CalendarClock}>
           {RELEASE_OPTIONS.map((option) => (
             <SheetOption
               key={option.key}
@@ -508,7 +514,7 @@ export function AdvancedFilterGroups({
       ) : null}
 
       {showLastWatched ? (
-        <SheetOptionGroup label="Visto por última vez" icon={History}>
+        <SheetOptionGroup label={t("Visto por última vez")} icon={History}>
           {LAST_WATCHED_OPTIONS.map((option) => (
             <SheetOption
               key={option.key}
@@ -522,7 +528,7 @@ export function AdvancedFilterGroups({
       ) : null}
 
       {showRemaining ? (
-        <SheetOptionGroup label="Episodios que faltan" icon={Clock}>
+        <SheetOptionGroup label={t("Episodios que faltan")} icon={Clock}>
           {REMAINING_OPTIONS.map((option) => (
             <SheetOption
               key={option.key}
@@ -536,9 +542,9 @@ export function AdvancedFilterGroups({
       ) : null}
 
       {showProgress ? (
-        <SheetOptionGroup label="Progreso" icon={ListChecks} layout="stack">
+        <SheetOptionGroup label={t("Progreso")} icon={ListChecks} layout="stack">
           <RangeBar
-            label="Episodios vistos"
+            label={t("Episodios vistos")}
             min={0}
             max={100}
             step={5}
@@ -551,7 +557,7 @@ export function AdvancedFilterGroups({
 
       {showWatchTime ? (
         <>
-          <SheetOptionGroup label="Día de la semana" icon={CalendarDays}>
+          <SheetOptionGroup label={t("Día de la semana")} icon={CalendarDays}>
             {WEEKDAY_OPTIONS.map((option) => (
               <SheetOption
                 key={option.key}
@@ -562,7 +568,7 @@ export function AdvancedFilterGroups({
               </SheetOption>
             ))}
           </SheetOptionGroup>
-          <SheetOptionGroup label="Franja horaria" icon={SunMoon}>
+          <SheetOptionGroup label={t("Franja horaria")} icon={SunMoon}>
             {DAY_PART_OPTIONS.map((option) => (
               <SheetOption
                 key={option.key}
@@ -577,7 +583,7 @@ export function AdvancedFilterGroups({
       ) : null}
 
       {showVotes ? (
-        <SheetOptionGroup label="Votos en TMDb" icon={Users} layout="stack">
+        <SheetOptionGroup label={t("Votos en TMDb")} icon={Users} layout="stack">
           <div className="flex flex-wrap gap-2">
             {MIN_VOTES_OPTIONS.map((option) => (
               <SheetOption
@@ -590,7 +596,7 @@ export function AdvancedFilterGroups({
             ))}
           </div>
           <StepBar
-            label="Mínimo"
+            label={t("Mínimo")}
             steps={VOTE_STEPS}
             value={filters.minVotes}
             format={(value) => `${formatVotes(value)}+`}
@@ -599,10 +605,10 @@ export function AdvancedFilterGroups({
         </SheetOptionGroup>
       ) : null}
 
-      <SheetOptionGroup label="Puntuación" icon={Star} layout="stack">
+      <SheetOptionGroup label={t("Puntuación")} icon={Star} layout="stack">
         {showUserRating ? (
           <RangeBar
-            label="Mi nota"
+            label={t("Mi nota")}
             min={RATING_MIN}
             max={RATING_MAX}
             value={filters.userRating}
@@ -642,7 +648,7 @@ export function AdvancedFilterGroups({
 
       {showReset ? (
         <SheetAction icon={RotateCcw} onClick={() => onChange(createDefaultAdvancedFilters())}>
-          Restablecer filtros avanzados
+          {t("Restablecer filtros avanzados")}
         </SheetAction>
       ) : null}
     </div>
@@ -720,6 +726,7 @@ export function useAdvancedFiltersRequested(controller, pageSheetController = nu
 }
 
 export function AdvancedFiltersButton({ controller, count = 0, accent = "red" }) {
+  const { t } = useLanguage();
   const open = useOptionsSheetOpen(controller);
   return (
     <button
@@ -732,7 +739,7 @@ export function AdvancedFiltersButton({ controller, count = 0, accent = "red" })
       className="sv-page-toolbar-trigger inline-flex h-11 min-w-0 shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm text-zinc-200 shadow-lg backdrop-blur-lg transition hover:from-white/15 hover:to-white/10"
     >
       <SlidersHorizontal className="h-4 w-4 shrink-0" style={{ color: ACCENT_HEX[accent] || ACCENT_HEX.red }} />
-      <span className="sv-page-toolbar-value whitespace-nowrap font-bold text-white">Filtros</span>
+      <span className="sv-page-toolbar-value whitespace-nowrap font-bold text-white">{t("Filtros")}</span>
       <AdvancedFiltersBadge count={count} accent={accent} />
     </button>
   );
@@ -741,6 +748,7 @@ export function AdvancedFiltersButton({ controller, count = 0, accent = "red" })
 // Móvil: botón de la cabecera de la hoja de filtros de la página, que abre
 // los filtros avanzados en su propia hoja (AdvancedFiltersPanel).
 export function AdvancedFiltersSheetButton({ onClick, count = 0, accent = "red" }) {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
@@ -749,7 +757,7 @@ export function AdvancedFiltersSheetButton({ onClick, count = 0, accent = "red" 
       className="flex h-10 items-center gap-1.5 rounded-full bg-white/5 pl-3 pr-3.5 text-[13px] font-bold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
     >
       <SlidersHorizontal className="h-4 w-4 shrink-0" style={{ color: ACCENT_HEX[accent] || ACCENT_HEX.red }} aria-hidden="true" />
-      Avanzados
+      {t("Avanzados")}
       <AdvancedFiltersBadge count={count} accent={accent} />
     </button>
   );
@@ -766,15 +774,16 @@ export function AdvancedFiltersPanel({
   onChange,
   ...groupProps
 }) {
+  const { t } = useLanguage();
   const accentHex = ACCENT_HEX[accent] || ACCENT_HEX.red;
   return (
     <ControlledOptionsSheet
       controller={controller}
-      title="Filtros avanzados"
+      title={t("Filtros avanzados")}
       subtitle={
         activeFilters.length
           ? activeFilters.map((filter) => filter.label).join(" · ")
-          : "Sin filtros"
+          : t("Sin filtros")
       }
       accent={accent}
       placement="side"
@@ -787,7 +796,7 @@ export function AdvancedFiltersPanel({
             className="flex min-h-11 items-center gap-2 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm font-bold text-zinc-200 shadow-lg transition hover:from-white/15 hover:to-white/10 disabled:pointer-events-none disabled:opacity-40"
           >
             <RotateCcw className="h-4 w-4" style={{ color: accentHex }} />
-            Restablecer
+            {t("Restablecer")}
           </button>
           <button
             type="button"
@@ -796,8 +805,8 @@ export function AdvancedFiltersPanel({
             style={{ background: accentHex }}
           >
             {resultCount == null
-              ? "Ver resultados"
-              : `Ver ${resultCount.toLocaleString("es-ES")} ${resultCount === 1 ? "título" : "títulos"}`}
+              ? t("Ver resultados")
+              : t("Ver {n} {value}", { n: resultCount.toLocaleString(activeLocale()), value: resultCount === 1 ? t("título") : t("títulos") })}
           </button>
         </div>
       }

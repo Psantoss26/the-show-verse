@@ -27,6 +27,8 @@ import {
 } from "./todayUi";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
 import { FeedMarks, listMarksLabel } from "./TodayMarks";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export function previewItem(media) {
   return {
@@ -41,6 +43,7 @@ export function previewItem(media) {
 
 /** Avatar redondo con la inicial de respaldo. */
 export function UserAvatar({ user, className = "h-8 w-8", ring = "" }) {
+  useLanguage();
   return (
     <span
       className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-800 text-xs font-bold text-zinc-200 ${ring} ${className}`}
@@ -112,6 +115,7 @@ export function TitleLink({ media, className = "", children, ...props }) {
 }
 
 function PersonName({ user, onOpenPerson }) {
+  useLanguage();
   return (
     <button
       type="button"
@@ -128,12 +132,13 @@ function PersonName({ user, onOpenPerson }) {
 // ─────────────────────────────────────────────
 
 export function StoryRail({ groups, seen, onOpen }) {
+  const { t } = useLanguage();
   if (!groups.length) return null;
   return (
     // Ancho medido sobre el carril (@container): en móvil caben 4 carteles
     // enteros y medio quinto asomando (1rem de margen + 4 huecos de 8 px), sea
     // cual sea el ancho del teléfono; en tabletas se queda en 112 px.
-    <section aria-label="Historias" className="@container -mx-4 mb-6 sm:mx-0" data-mobile-page-swipe-ignore>
+    <section aria-label={t("Historias")} className="@container -mx-4 mb-6 sm:mx-0" data-mobile-page-swipe-ignore>
       <ol className="no-scrollbar flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-1 sm:px-0">
         {groups.map((group, index) => {
           const unseen = hasUnseenFrames(group, seen);
@@ -146,7 +151,7 @@ export function StoryRail({ groups, seen, onOpen }) {
                 type="button"
                 onClick={() => onOpen(index)}
                 className="group block w-full focus-visible:outline-none"
-                aria-label={`Ver historia de ${group.kind === "for-you" ? "Para ti" : group.media?.title}`}
+                aria-label={t("Ver historia de {value}", { value: group.kind === "for-you" ? t("Para ti") : group.media?.title })}
               >
                 {/* Radios concéntricos: el cartel lleva el de las tarjetas
                     (rounded-card, 8 px) y cada anillo suma su grosor. */}
@@ -202,12 +207,13 @@ export function ColumnHeading({ id, children, count, action }) {
  * píldora (`leading-none`).
  */
 export function RatingBadge({ rating, className = "" }) {
+  const { t } = useLanguage();
   const value = ratingTen(rating);
   if (!value) return null;
   return (
     <span
       className={`inline-flex h-6 items-center gap-1 rounded-full bg-white/[0.07] pl-1.5 pr-2 text-xs font-bold leading-none tabular-nums text-zinc-100 ${className}`}
-      aria-label={`Nota ${value} de 10`}
+      aria-label={t("Nota {value} de 10", { value })}
     >
       <Star size={13} strokeWidth={2} absoluteStrokeWidth className="shrink-0 fill-amber-400 text-amber-400" aria-hidden="true" />
       <span>{value}</span>
@@ -216,7 +222,7 @@ export function RatingBadge({ rating, className = "" }) {
 }
 
 function mediaKind(media) {
-  return media?.type === "tv" ? "Serie" : "Película";
+  return media?.type === "tv" ? tr("Serie") : tr("Película");
 }
 
 // ─────────────────────────────────────────────
@@ -224,6 +230,7 @@ function mediaKind(media) {
 // ─────────────────────────────────────────────
 
 export function TodayHero({ story, tz, onPlay, onOpenPerson }) {
+  const { t } = useLanguage();
   if (!story) return null;
   const backdrop = tmdbImage(story.media.backdropPath, "w780");
   // La cara y el nombre son los de quien dio el hito (el final visto); si no
@@ -246,7 +253,7 @@ export function TodayHero({ story, tz, onPlay, onOpenPerson }) {
           >
             <UserAvatar user={lead.user} className="h-7 w-7" />
             <span className="truncate">{displayName(lead.user)}</span>
-            {story.users.length > 1 ? <span className="text-zinc-400">y {story.users.length - 1} más</span> : null}
+            {story.users.length > 1 ? <span className="text-zinc-400">y {story.users.length - 1} {t("más")}</span> : null}
           </button>
           <span className="shrink-0 rounded-full bg-pink-500/90 px-2.5 py-1 text-xs font-bold leading-none text-white">
             {chip}
@@ -256,7 +263,7 @@ export function TodayHero({ story, tz, onPlay, onOpenPerson }) {
         <button
           type="button"
           onClick={onPlay}
-          aria-label={`Reproducir la historia de ${story.media.title}`}
+          aria-label={t("Reproducir la historia de {title}", { title: story.media.title })}
           className="mx-auto my-5 block w-[38%] max-w-[170px] transition-transform duration-300 hover:scale-[1.03] focus-visible:outline-none"
         >
           <Poster media={story.media} size="w342" className="aspect-[2/3] w-full rounded-card shadow-2xl" />
@@ -276,7 +283,7 @@ export function TodayHero({ story, tz, onPlay, onOpenPerson }) {
           onClick={onPlay}
           className="mt-4 inline-flex h-10 w-fit items-center gap-2 rounded-full bg-white/10 px-4 text-sm font-bold text-white transition-colors hover:bg-white/15"
         >
-          Reproducir historia
+          {t("Reproducir historia")}
           <Play className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
@@ -294,6 +301,7 @@ export function TodayHero({ story, tz, onPlay, onOpenPerson }) {
  * derecha. El texto de la reseña no va: haría la fila más alta que las demás.
  */
 export function TodayHighlightCard({ action, actions, tz, onOpenPerson }) {
+  useLanguage();
   const openPerson = () => onOpenPerson?.(action.user);
   return (
     <article className={`flex items-center gap-3 rounded-2xl p-2.5 ${CARD_SURFACE}`}>
@@ -333,8 +341,8 @@ export function TodayHighlightCard({ action, actions, tz, onOpenPerson }) {
 // Debajo de cada cartel de «Para ti» solo va una etiqueta corta: el título ya
 // está en la portada (y en el `title` y la `aria-label` del enlace).
 const FOR_YOU_REASON = {
-  new_episode: "Nuevo episodio",
-  watchlist_release: "Estreno",
+  get new_episode() { return tr("Nuevo episodio"); },
+  get watchlist_release() { return tr("Estreno"); },
 };
 
 function forYouLabel(item) {
@@ -347,10 +355,11 @@ function forYouLabel(item) {
 // antes era una fila de ancho fijo con scroll y en la columna de la historia
 // destacada el tercero quedaba cortado contra el borde.
 export function TodayForYouRow({ items, className = "" }) {
+  const { t } = useLanguage();
   if (!items?.length) return null;
   return (
     <section aria-labelledby="today-for-you" className={`mt-8 w-full ${className}`}>
-      <ColumnHeading id="today-for-you" count={items.length}>Para ti</ColumnHeading>
+      <ColumnHeading id="today-for-you" count={items.length}>{t("Para ti")}</ColumnHeading>
       <ol className="grid grid-cols-3 gap-3">
         {items.map((item) => {
           const label = forYouLabel(item);
@@ -382,6 +391,7 @@ export function TodayForYouRow({ items, className = "" }) {
 // ─────────────────────────────────────────────
 
 export function TodayMostActive({ ranking, onOpenPerson }) {
+  const { t } = useLanguage();
   if (!ranking.length) return null;
   return (
     <ol className={`space-y-1 rounded-2xl p-2 ${CARD_SURFACE}`}>
@@ -398,7 +408,7 @@ export function TodayMostActive({ ranking, onOpenPerson }) {
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-sm font-bold text-white">{displayName(entry.user)}</span>
                 <span className="shrink-0 text-xs tabular-nums text-zinc-400">
-                  {entry.count} {entry.count === 1 ? "historia" : "historias"}
+                  {entry.count} {entry.count === 1 ? t("historia") : t("historias")}
                 </span>
               </span>
               <span className="mt-2 block h-1 overflow-hidden rounded-full bg-white/10">
@@ -420,6 +430,7 @@ export function TodayMostActive({ ranking, onOpenPerson }) {
 // ─────────────────────────────────────────────
 
 export function TodayFollows({ follows, tz, onOpenPerson }) {
+  const { t } = useLanguage();
   if (!follows?.length) return null;
   return (
     <ol className={`space-y-1 rounded-2xl p-2 ${CARD_SURFACE}`}>
@@ -435,7 +446,7 @@ export function TodayFollows({ follows, tz, onOpenPerson }) {
           </button>
           <UserPlus className="h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
           <span className="min-w-0 flex-1 text-sm leading-5 text-zinc-400">
-            <PersonName user={follow.user} onOpenPerson={onOpenPerson} /> ha empezado a seguir a{" "}
+            <PersonName user={follow.user} onOpenPerson={onOpenPerson} /> {t("ha empezado a seguir a")}{" "}
             <PersonName user={follow.target} onOpenPerson={onOpenPerson} />
             <span className="block text-xs text-zinc-500">{whenLabel(follow.at, tz)}</span>
           </span>

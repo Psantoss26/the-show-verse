@@ -19,11 +19,12 @@
 // dispositivo (lastTodayFeed) mientras llega la nueva.
 
 import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import Avatar from "@/components/ui/Avatar";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import { LIQUID_GLASS_BAR } from "@/lib/ui/liquidGlass";
 import { readLastToday, writeLastToday } from "@/lib/today/lastTodayFeed";
 import { SEEN_STORIES_EVENT, hasUnseenFrames, readSeenStories } from "@/lib/today/seenStories";
@@ -153,6 +154,7 @@ const FACE_GAP_PX = 2;
 const FACE_CUTOUT_MASK = `radial-gradient(circle ${FACE_PX / 2 + FACE_GAP_PX}px at calc(100% + ${FACE_PX / 2 - FACE_OVERLAP_PX}px) 50%, transparent 98%, #000 100%)`;
 
 function Faces({ users }) {
+  useLanguage();
   return (
     <span className="flex items-center" style={{ gap: 0 }}>
       {users.map((user, index) => {
@@ -184,9 +186,10 @@ export default function TodayNavbarEntry({ account, variant = "desktop" }) {
 }
 
 function TodayPill({ entry, variant, onOpen }) {
+  const { t } = useLanguage();
   const label = entry.unseen
-    ? `Actividad: ${entry.unseen} ${entry.unseen === 1 ? "historia sin ver" : "historias sin ver"}`
-    : "Actividad: historias de la gente que sigues";
+    ? t(entry.unseen === 1 ? "Actividad: {n} historia sin ver" : "Actividad: {n} historias sin ver", { n: entry.unseen })
+    : t("Actividad: historias de la gente que sigues");
   // El cristal de la casa (LIQUID_GLASS_BAR + capas ópticas), el mismo de las
   // flechas y los menús de cristal: relieve sin contorno dibujado.
   //
@@ -248,7 +251,7 @@ function TodayPill({ entry, variant, onOpen }) {
           <Faces users={entry.faces} />
         </span>
       ) : null}
-      <span className="relative font-bold [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">Actividad</span>
+      <span className="relative font-bold [text-shadow:0_1px_3px_rgba(0,0,0,0.6)]">{t("Actividad")}</span>
       <Badge count={entry.unseen} className="relative" />
     </button>
   );

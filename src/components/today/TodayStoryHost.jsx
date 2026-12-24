@@ -7,7 +7,7 @@
 // aquí, oculta, y atrás la descubre donde estaba (ver lib/today/storySessions).
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 
 import { usesBackGestureCapture, navigateWithCleanBackCapture } from "@/lib/navigation/backGestureCapture";
 import { useRouter } from "@/lib/offline/useOfflineRouter";

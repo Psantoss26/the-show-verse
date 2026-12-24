@@ -11,6 +11,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Por color: la variante del fondo común y el acento del título (los mismos
 // que usa la página con sesión), y el color de la selección de texto.
@@ -24,6 +25,7 @@ const THEMES = {
 // Solo la tarjeta, para las páginas que siguen enseñando su cabecera y sus
 // pestañas y bloquean una sola sección (Mis listas, en /lists).
 export function LoginRequiredCard({ message, next }) {
+  const { t } = useLanguage();
   return (
     <div className="flex items-center justify-center py-12 lg:py-24">
       <motion.div
@@ -39,7 +41,7 @@ export function LoginRequiredCard({ message, next }) {
           />
         </div>
         <h2 className="text-2xl font-black text-white tracking-tight drop-shadow-md mb-2">
-          Inicia sesión
+          {t("Inicia sesión")}
         </h2>
         <p className="text-zinc-400 text-xs font-medium max-w-sm mb-6 leading-relaxed">
           {message}
@@ -48,7 +50,7 @@ export function LoginRequiredCard({ message, next }) {
           href={`/login?next=${next}`}
           className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500 hover:from-sky-400 hover:via-indigo-400 hover:to-emerald-400 text-white font-extrabold uppercase tracking-widest text-xs transition-all active:scale-[0.98] shadow-[0_4px_20px_rgba(99,102,241,0.25)] hover:shadow-[0_4px_25px_rgba(99,102,241,0.45)] cursor-pointer"
         >
-          Iniciar sesión
+          {t("Iniciar sesión")}
         </Link>
       </motion.div>
     </div>

@@ -102,8 +102,8 @@ test("las vistas laterales abren sus filtros en la hoja, dentro del ancho del pa
   // Filmografía: el rol y el tipo de título, solo en la hoja (sin pestañas
   // ni selector en la cabecera del panel).
   const filmography = read("components/details/sectionSheet/FilmographySheet.jsx");
-  assert.match(filmography, /<SheetOptionGroup label="Rol"/);
-  assert.match(filmography, /<SheetOptionGroup label="Tipo de título"/);
+  assert.match(filmography, /<SheetOptionGroup label=\{t\("Rol"\)\}/);
+  assert.match(filmography, /<SheetOptionGroup label=\{t\("Tipo de título"\)\}/);
   assert.doesNotMatch(filmography, /tabs=\{|role="radiogroup"/);
   assert.match(sheet, /placement === "sectionSheet" \? "sm:ml-auto sm:w-\[30rem\]/);
   // La vista lateral de debajo marca `data-sv-sheet-open`: la hoja no lo toca.

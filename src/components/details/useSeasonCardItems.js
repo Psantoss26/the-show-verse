@@ -11,6 +11,7 @@ import { getSeriesGraphSeasonAverages } from "@/lib/details/seriesGraphRatings";
 import { seasonStructuresAlign } from "@/lib/details/episodeRatingsStructure";
 import { getWatchedEpisodeCountForSeason } from "@/lib/hooks/useTraktEpisodesWatched";
 import { prefetchSubrouteDetails } from "@/lib/navigation/subroutePrefetch";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function toRatingNumber(value) {
   const parsed = Number(value);
@@ -28,6 +29,7 @@ export default function useSeasonCardItems({
   // (iframe, subroutePrefetch); quien abra otra cosa precarga lo suyo.
   onPrefetchSeason,
 }) {
+  const { t } = useLanguage();
   const id = item?.id ?? null;
   const prefetchSeason = (seasonNumber) =>
     onPrefetchSeason
@@ -205,7 +207,7 @@ export default function useSeasonCardItems({
             showId: item?.id ?? null,
             seasonNumber: 0,
             seasonId: specialSeason.id ?? null,
-            name: "Especiales",
+            name: t("Especiales"),
             posterPath: specialSeason.poster_path || null,
             fallbackPosterPath: data?.poster_path || null,
             airDate: specialSeason.air_date || null,

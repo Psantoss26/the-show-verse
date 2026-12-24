@@ -11,6 +11,8 @@
 
 "use client";
 
+import { tr } from "../language/activeLanguage.js";
+
 const SESSION_KEY = "showverse:plex:conn:v1";
 const SESSION_TTL_MS = 10 * 60 * 1000;
 
@@ -178,7 +180,7 @@ async function createPin(clientId, product) {
     `&X-Plex-Client-Identifier=${encodeURIComponent(clientId)}`;
   const res = await plexTvFetch(url, { method: "POST" });
   const json = await res.json().catch(() => null);
-  if (!res.ok || !json?.id || !json?.code) throw new Error("No se pudo crear el PIN de Plex");
+  if (!res.ok || !json?.id || !json?.code) throw new Error(tr("No se pudo crear el PIN de Plex"));
   return { id: json.id, code: json.code };
 }
 

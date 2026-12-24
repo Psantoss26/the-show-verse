@@ -19,8 +19,10 @@ import { useReportListActionPending } from "@/components/lists/listActionsReady"
 import { useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import { computeListProgress, normalizeProgressItem, progressItemKey } from "@/lib/lists/listProgress";
 import { formatProgressPercent } from "@/lib/progress/titleProgress";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function ListProgressAction({ items, complete = true, loadAllItems = null, noun = "lista" }) {
+  const { t } = useLanguage();
   const { authenticated = false, hydrated = true } = useAuth();
   const [open, setOpen] = useState(false);
   const loaded = useMemo(() => (Array.isArray(items) ? items : []), [items]);
@@ -71,10 +73,10 @@ export default function ListProgressAction({ items, complete = true, loadAllItem
   const badge = authenticated && !loading && progress.watched > 0 ? formatProgressPercent(progress) : null;
 
   const label = !authenticated
-    ? "Inicia sesión para ver tu progreso"
+    ? t("Inicia sesión para ver tu progreso")
     : badge
-      ? `Tu progreso: ${badge} de la ${noun}`
-      : `Tu progreso en la ${noun}`;
+      ? t("Tu progreso: {badge} de la {noun}", { badge, noun })
+      : t("Tu progreso en la {noun}", { noun });
 
   return (
     <>
@@ -95,8 +97,8 @@ export default function ListProgressAction({ items, complete = true, loadAllItem
         open={open}
         onClose={() => setOpen(false)}
         progress={progress}
-        searchPlaceholder="Buscar título…"
-        emptyWatched={`Aún no has visto nada de esta ${noun}.`}
+        searchPlaceholder={t("Buscar título…")}
+        emptyWatched={t("Aún no has visto nada de esta {noun}.", { noun })}
       />
     </>
   );

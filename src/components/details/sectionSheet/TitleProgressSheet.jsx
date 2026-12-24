@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import SectionSheet, { SectionSheetEmpty, SectionSheetPresence, useSheetPresence } from "./SectionSheet";
 import { TitleList, creditRole, matches, plural, useSheetImdbScores } from "./TitleSheetList";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Panel lateral «Tu progreso».
 // Qué parte has visto de una filmografía (lib/actor/filmographyProgress) o de
@@ -13,6 +15,7 @@ const RING_RADIUS = 24;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 function ProgressRing({ percent }) {
+  const { t } = useLanguage();
   const value = Math.min(100, Math.max(0, Number(percent) || 0));
   // Se llena al abrir: arranca vacío y la transición CSS lo lleva a su valor.
   const [shown, setShown] = useState(0);
@@ -21,7 +24,7 @@ function ProgressRing({ percent }) {
     return () => cancelAnimationFrame(frame);
   }, [value]);
   return (
-    <span className="relative grid h-14 w-14 place-items-center" role="img" aria-label={`${value}% visto`}>
+    <span className="relative grid h-14 w-14 place-items-center" role="img" aria-label={t("{value}% visto", { value })}>
       <svg viewBox="0 0 56 56" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
         <circle cx="28" cy="28" r={RING_RADIUS} fill="none" strokeWidth="4.5" className="stroke-white/10" />
         <circle
@@ -57,7 +60,7 @@ function ProgressStat({ label, bucket }) {
 }
 
 export default function TitleProgressSheet({
-  title = "Tu progreso",
+  title = tr("Tu progreso"),
   progress: rawProgress,
   onClose,
   tab,
@@ -65,9 +68,10 @@ export default function TitleProgressSheet({
   query,
   setQuery,
   accent = "emerald",
-  searchPlaceholder = "Buscar título o papel…",
-  emptyWatched = "Aún no has visto nada suyo.",
+  searchPlaceholder = tr("Buscar título o papel…"),
+  emptyWatched = tr("Aún no has visto nada suyo."),
 }) {
+  const { t } = useLanguage();
   const progress = rawProgress || {};
   const pending = useMemo(() => progress.pending || [], [progress.pending]);
   const watched = useMemo(() => progress.watchedItems || [], [progress.watchedItems]);
@@ -76,14 +80,14 @@ export default function TitleProgressSheet({
   const items = activeTab === "pending" ? pending : watched;
   const filtered = useMemo(
     () => items.filter((item) => matches(query, item.title, item.name, creditRole(item))),
-    [items, query],
+    [items, query, t],
   );
   const scores = useSheetImdbScores(filtered);
   // Películas y series solo si hay de los dos: con un único tipo repetirían
   // el total.
   const byType = [
-    { label: "Películas", bucket: progress.movies },
-    { label: "Series", bucket: progress.tv },
+    { label: t("Películas"), bucket: progress.movies },
+    { label: t("Series"), bucket: progress.tv },
   ].filter((stat) => stat.bucket?.total > 0);
   const stats = [
     ...(progress.total > 0 ? [{ label: "Total", bucket: progress }] : []),
@@ -97,7 +101,7 @@ export default function TitleProgressSheet({
       title={title}
       leading={<ProgressRing percent={progress.percent} />}
       centerHeading
-      subtitle={`${progress.watched || 0} de ${plural(progress.total || 0, "título", "títulos")}`}
+      subtitle={t("{n} de {total}", { n: progress.watched || 0, total: plural(progress.total || 0, t("título"), t("títulos")) })}
       summary={
         stats.length ? (
           <div className={`mt-4 grid gap-2 ${stats.length === 3 ? "grid-cols-3" : "grid-cols-1"}`}>
@@ -108,8 +112,8 @@ export default function TitleProgressSheet({
         ) : null
       }
       tabs={[
-        { id: "pending", label: "Te faltan", count: pending.length },
-        { id: "watched", label: "Vistos", count: watched.length },
+        { id: "pending", label: t("Te faltan"), count: pending.length },
+        { id: "watched", label: t("Vistos"), count: watched.length },
       ]}
       activeTab={activeTab}
       onTabChange={setTab}
@@ -120,9 +124,9 @@ export default function TitleProgressSheet({
       ) : (
         <SectionSheetEmpty>
           {query
-            ? "Ningún título coincide."
+            ? t("Ningún título coincide.")
             : activeTab === "pending"
-              ? "No te falta nada."
+              ? t("No te falta nada.")
               : emptyWatched}
         </SectionSheetEmpty>
       )}

@@ -10,6 +10,7 @@ import Avatar from "@/components/ui/Avatar";
 import CommentLikeButton from "@/components/community/CommentLikeButton";
 import { formatDateTimeEs, stripHtml } from "@/lib/details/formatters";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { tr } from "@/lib/language/activeLanguage";
 
 export default function TraktCommentCard({
   comment: c,
@@ -99,7 +100,7 @@ export default function TraktCommentCard({
             {user?.vip && (
               <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-widest text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.6)]">
                 <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.8)]" />
-                VIP
+                {tr("VIP")}
               </span>
             )}
           </div>

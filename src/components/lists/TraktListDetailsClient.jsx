@@ -24,6 +24,8 @@ import { useRevealSkippedEffect, useRevealSkippedLayoutEffect } from '@/lib/navi
 import { useIsHistoryNavigation } from '@/lib/hooks/useIsHistoryNavigation'
 import { requestListArtwork } from '@/lib/tmdb/artworkBatch'
 import { buildListShareCard, buildListShareStory, listNoun, normalizeListShareItem } from '@/lib/lists/shareList'
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const PAGE_SIZE = 48
 // Títulos de la primera pantalla cuyo arte se espera antes de pedir las notas
@@ -114,6 +116,7 @@ function computeHasMore(json, list, loadedCount) {
 const tmdbImg = (path, size = 'w500') => path ? `https://image.tmdb.org/t/p/${size}${path}` : null
 
 export default function TraktListDetailsClient({ username, listId }) {
+    const { t } = useLanguage();
     const { authenticated = false } = useAuth()
     const isBackNav = useIsHistoryNavigation()
     const loadMoreRef = useRef(null)
@@ -173,7 +176,7 @@ export default function TraktListDetailsClient({ username, listId }) {
         return `/api/community/lists/${encodeURIComponent(listId)}`
     }, [listId])
 
-    usePageTitle(state.list?.name || 'Lista')
+    usePageTitle(state.list?.name || t("Lista"))
 
     const fetchPage = useCallback(
         async (pageToLoad) => {
@@ -181,10 +184,10 @@ export default function TraktListDetailsClient({ username, listId }) {
             const url = `${baseApiUrl}?page=${pageToLoad}&limit=${PAGE_SIZE}`
             const res = await fetch(url, { cache: 'no-store' })
             const json = await res.json().catch(() => ({}))
-            if (!res.ok) throw new Error(json?.error || 'No se pudo cargar la lista')
+            if (!res.ok) throw new Error(json?.error || tr("No se pudo cargar la lista"))
             return json
         },
-        [baseApiUrl]
+        [baseApiUrl, t]
     )
 
     // La lista entera para el % exacto de «Tu progreso» cuando la página solo
@@ -195,13 +198,13 @@ export default function TraktListDetailsClient({ username, listId }) {
         for (let pageToLoad = 1; pageToLoad <= 40; pageToLoad += 1) {
             const res = await fetch(`${baseApiUrl}?page=${pageToLoad}&limit=150`, { cache: 'no-store' })
             const json = await res.json().catch(() => ({}))
-            if (!res.ok) throw new Error(json?.error || 'No se pudo cargar la lista')
+            if (!res.ok) throw new Error(json?.error || tr("No se pudo cargar la lista"))
             const pageItems = Array.isArray(json?.items) ? json.items : []
             all.push(...pageItems)
             if (!pageItems.length || json?.hasMore === false) break
         }
         return all
-    }, [baseApiUrl])
+    }, [baseApiUrl, t])
 
     // Load inicial (page 1). Si se ocultó a medias, se repite al revelar.
     const initialLoadDoneRef = useRef(false)
@@ -339,7 +342,7 @@ export default function TraktListDetailsClient({ username, listId }) {
     const list = state.list
     const items = Array.isArray(state.items) ? state.items : []
     const itemsPending = state.loading && items.length === 0
-    const creatorUsername = list?.user?.username || username || 'Usuario'
+    const creatorUsername = list?.user?.username || username || t("Usuario")
     const listItemCount = Number(list?.item_count || items.length)
     // Las notas de IMDb (120 títulos de muestra, sin id de IMDb: el servidor
     // consulta TMDb por cada uno) esperan al arte de la primera pantalla.
@@ -381,7 +384,7 @@ export default function TraktListDetailsClient({ username, listId }) {
         const mediaType = it?.mediaType || null
         return {
             id: tmdbId || index,
-            title: it?.title || 'Elemento',
+            title: it?.title || tr("Elemento"),
             mediaType,
             year: '',
             posterPath: it?.posterPath || null,
@@ -391,7 +394,7 @@ export default function TraktListDetailsClient({ username, listId }) {
             addedAt: it?.addedAt || '',
             posterLoading: Boolean(it?._englishPosterPending),
         }
-    }, [imdbRatings])
+    }, [imdbRatings, t])
 
     if (state.loading && !list && items.length === 0) {
         return null
@@ -399,9 +402,9 @@ export default function TraktListDetailsClient({ username, listId }) {
 
     if (state.error && !list && items.length === 0) {
         return (
-            <UnifiedListDetailsLayout title="Lista" sourceLabel="Comunidad" backHref="/lists">
+            <UnifiedListDetailsLayout title={t("Lista")} sourceLabel={t("Comunidad")} backHref="/lists">
                 <div className="rounded-2xl bg-black/[0.08] bg-gradient-to-br from-white/10 via-transparent to-black/15 p-6 text-zinc-300 shadow-none backdrop-blur-[28px]">
-                    <p className="font-bold text-red-300">Error</p>
+                    <p className="font-bold text-red-300">{t("Error")}</p>
                     <p className="mt-2 text-sm text-zinc-400">{state.error}</p>
                 </div>
             </UnifiedListDetailsLayout>
@@ -416,10 +419,10 @@ export default function TraktListDetailsClient({ username, listId }) {
     const movieCount = shareItems.filter((item) => item.mediaType === 'movie').length
     const tvCount = shareItems.length - movieCount
     const share = {
-        title: list?.name || 'Lista',
+        title: list?.name || t("Lista"),
         card: buildListShareCard({
-            title: list?.name || 'Lista',
-            label: 'Lista de la comunidad',
+            title: list?.name || t("Lista"),
+            label: t("Lista de la comunidad"),
             items: shareItems,
             count: listItemCount,
             noun: shareNoun,
@@ -433,13 +436,13 @@ export default function TraktListDetailsClient({ username, listId }) {
             noun: shareNoun,
             description: list?.description || '',
             facts: [
-                { icon: 'layers', label: 'Elementos', value: String(listItemCount) },
-                { icon: 'users', label: 'Creador', value: `@${creatorUsername}` },
-                { icon: 'heart', label: 'Me gusta', value: String(Number(list?.likes || 0)) },
+                { icon: 'layers', label: t("Elementos"), value: String(listItemCount) },
+                { icon: 'users', label: t("Creador"), value: `@${creatorUsername}` },
+                { icon: 'heart', label: t("Me gusta"), value: String(Number(list?.likes || 0)) },
                 ...(allLoaded && movieCount && tvCount
                     ? [
-                        { icon: 'film', label: 'Películas', value: String(movieCount) },
-                        { icon: 'tv', label: 'Series', value: String(tvCount) },
+                        { icon: 'film', label: t("Películas"), value: String(movieCount) },
+                        { icon: 'tv', label: t("Series"), value: String(tvCount) },
                     ]
                     : []),
             ],
@@ -448,19 +451,19 @@ export default function TraktListDetailsClient({ username, listId }) {
 
     return (
         <UnifiedListDetailsLayout
-            title={list?.name || 'Lista'}
+            title={list?.name || t("Lista")}
             description={list ? list.description || '' : undefined}
             descriptionPending={state.loading}
-            sourceLabel="Lista de la comunidad"
+            sourceLabel={t("Lista de la comunidad")}
             posterItems={items}
             itemsPending={itemsPending}
             actionsPending={!likeReady}
             backdropImage={tmdbImg(firstBackdrop, 'original')}
             scoreboardStats={[
-                { icon: ListVideo, label: 'ELEMENTOS', value: listItemCount, tooltip: 'Títulos de la lista' },
-                { icon: UserRound, label: 'USUARIO', value: `@${creatorUsername}`, tooltip: 'Creador de la lista' },
-                { icon: Heart, label: 'LIKES', value: Number(list?.likes || 0), tooltip: 'Me gusta de la comunidad' },
-                { icon: ExternalLink, label: 'FUENTE', value: 'Comunidad', tooltip: 'Lista de la comunidad', hideOnPhone: true },
+                { icon: ListVideo, label: t("ELEMENTOS"), value: listItemCount, tooltip: t("Títulos de la lista") },
+                { icon: UserRound, label: t("USUARIO"), value: `@${creatorUsername}`, tooltip: t("Creador de la lista") },
+                { icon: Heart, label: t("LIKES"), value: Number(list?.likes || 0), tooltip: t("Me gusta de la comunidad") },
+                { icon: ExternalLink, label: t("FUENTE"), value: t("Comunidad"), tooltip: t("Lista de la comunidad"), hideOnPhone: true },
             ]}
             scoreboardRatings={{
                 tmdb: reserveRatingSlot(ratingSummaryBadge(state.ratingSummary), itemsPending),
@@ -470,7 +473,7 @@ export default function TraktListDetailsClient({ username, listId }) {
             heroActions={
                 <ListDetailsActionRow
                     externalHref={list?.traktUrl || null}
-                    externalLabel="Abrir lista en Trakt"
+                    externalLabel={t("Abrir lista en Trakt")}
                     share={share}
                     favoriteAction={list?.id ? (
                     <ListLikeButton
@@ -479,7 +482,7 @@ export default function TraktListDetailsClient({ username, listId }) {
                         liked={Boolean(list?.liked)}
                         canLike={authenticated && likeReady}
                         onChange={handleLikeChange}
-                        confirmSubject="esta lista"
+                        confirmSubject={t("esta lista")}
                         confirmTitle={list?.name || ''}
                         liquidGlass
                     />
@@ -504,8 +507,8 @@ export default function TraktListDetailsClient({ username, listId }) {
                 loading={itemsPending}
                 loadingCount={list?.item_count}
                 onTitleHover={requestImdbRating}
-                emptyTitle="Lista vacía"
-                emptyText="No hay títulos disponibles en esta lista."
+                emptyTitle={t("Lista vacía")}
+                emptyText={t("No hay títulos disponibles en esta lista.")}
             />
 
             {state.hasMore && (
@@ -520,12 +523,12 @@ export default function TraktListDetailsClient({ username, listId }) {
                             {state.loadingMore ? (
                                 <>
                                     <Loader2 className="h-4 w-4 animate-spin text-indigo-300" />
-                                    <span className="text-white">Cargando más...</span>
+                                    <span className="text-white">{t("Cargando más...")}</span>
                                 </>
                             ) : (
                                 <>
                                     <span className="bg-gradient-to-r from-indigo-200 to-white bg-clip-text text-transparent group-hover:text-white">
-                                        Cargar más
+                                        {t("Cargar más")}
                                     </span>
                                     <ChevronDown className="h-4 w-4 text-indigo-300 group-hover:text-white" />
                                 </>

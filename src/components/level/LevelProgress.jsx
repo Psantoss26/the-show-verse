@@ -2,6 +2,7 @@
 // Barra de experiencia hacia el siguiente nivel.
 
 import { formatXp, tierVisual } from "@/lib/level/tiers.mjs";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function LevelProgress({
   level,
@@ -19,6 +20,7 @@ export default function LevelProgress({
   showLabels = true,
   barClassName = "h-2",
 }) {
+  const { t } = useLanguage();
   const visual = tierVisual(tier);
   const percent = Math.max(0, Math.min(100, Number(progress?.percent) || 0));
   const isMax = Boolean(progress?.isMax);
@@ -31,12 +33,12 @@ export default function LevelProgress({
         {/* La XP acumulada es el dato principal de la barra: va en blanco y sin
             versalitas, que a este tamaño son lo que más cuesta leer. */}
         <span className="text-sm font-black tabular-nums tracking-tight text-white">
-          {formatXp(totalXp)} <span className="text-[11px] font-bold text-zinc-400">XP</span>
+          {formatXp(totalXp)} <span className="text-[11px] font-bold text-zinc-400">{t("XP")}</span>
         </span>
         <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
           {isMax
-            ? "Nivel máximo"
-            : `${formatXp(progress?.xpToNextLevel)} XP para el nivel ${Number(level) + 1}`}
+            ? t("Nivel máximo")
+            : t("{value} XP para el nivel {value2}", { value: formatXp(progress?.xpToNextLevel), value2: Number(level) + 1 })}
         </span>
       </div>
       ) : null}
@@ -47,7 +49,7 @@ export default function LevelProgress({
         aria-valuenow={percent}
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-label={`Progreso hacia el siguiente nivel: ${percent}%`}
+        aria-label={t("Progreso hacia el siguiente nivel: {percent}%", { percent })}
       >
         {/* `sv-level-bar` la llena desde cero al montar; el `transition-[width]`
             sigue cubriendo el caso posterior: cuando llega el detalle de la API

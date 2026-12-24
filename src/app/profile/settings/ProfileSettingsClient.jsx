@@ -1,5 +1,7 @@
 "use client";
 
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { msg } from "@/lib/language/translate";
 import SectionEyebrow from "@/components/ui/SectionEyebrow";
 import OnlineOnlyForm from "@/components/pwa/OnlineOnlyForm";
 import Link from "next/link";
@@ -73,6 +75,7 @@ import { planName } from "@/lib/billing/plans";
 import LetterboxdConnectionCard from "@/components/settings/LetterboxdConnectionCard";
 import { pairDevice, pairSyncApp, readSyncStatus, useAndroidStatusBarMode, useSyncStatus } from "@/lib/android/appBridge";
 import { useTranslation } from "@/lib/i18n";
+import { usePageTitle } from "@/lib/hooks/usePageTitle";
 import {
   getPlexConnection,
   clearPlexConnectionCache,
@@ -91,6 +94,7 @@ import LanguageFlag from "@/components/settings/LanguageFlag";
 import SettingChoiceRow from "@/components/settings/SettingChoiceRow";
 import SettingsGlassModal from "@/components/settings/SettingsGlassModal";
 import ExtensionConnectModal from "@/components/settings/ExtensionConnectModal";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
 
 const GLASS_SURFACE =
   "relative overflow-hidden border border-white/[0.08] bg-black/40 shadow-2xl shadow-black/40 backdrop-blur-xl before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-br before:from-white/[0.08] before:via-white/[0.02] before:to-transparent";
@@ -140,6 +144,7 @@ const MOBILE_BOTTOM_NAV_PREVIEW_TONES = {
 };
 
 function PlatformBadges({ activeId = null, className = "" }) {
+  const { t: tr } = useLanguage();
   return (
     <div className={`flex flex-wrap items-center gap-x-5 gap-y-3 ${className}`}>
       {STREAMING_PLATFORMS.map((platform) => {
@@ -147,7 +152,7 @@ function PlatformBadges({ activeId = null, className = "" }) {
         return (
           <div
             key={platform.id}
-            title={active ? `${platform.name} · último visionado` : platform.name}
+            title={active ? tr("{platform} · último visionado", { platform: platform.name }) : platform.name}
             className="flex items-center gap-2"
           >
             <img
@@ -275,7 +280,8 @@ function ToggleRow({ icon: Icon, title, description, checked, disabled: disabled
 
 // `wrapDescription`: la descripción baja a varias líneas en vez de cortarse
 // con «…» cuando no cabe junto al botón (filas con texto explicativo).
-function SettingActionRow({ icon: Icon, avatarSrc, avatarName, title, description, buttonLabel = "Cambiar", disabled: disabledProp, onClick, wrapDescription = false }) {
+function SettingActionRow({ icon: Icon, avatarSrc, avatarName, title, description, buttonLabel, disabled: disabledProp, onClick, wrapDescription = false }) {
+  const { t: tr } = useLanguage();
   const online = useServerOnline();
   const disabled = disabledProp || !online;
   return (
@@ -308,7 +314,7 @@ function SettingActionRow({ icon: Icon, avatarSrc, avatarName, title, descriptio
         onClick={onClick}
         className="min-h-9 px-4 shrink-0 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-xs sm:text-sm font-bold text-emerald-300 transition-all duration-200 flex items-center justify-center gap-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98]"
       >
-        <span>{buttonLabel}</span>
+        <span>{buttonLabel || tr("Cambiar")}</span>
       </button>
     </div>
   );
@@ -322,6 +328,7 @@ function ProfileNamesModal({
   onSave,
   loading,
 }) {
+  const { t: tr } = useLanguage();
   const [username, setUsername] = useState(currentUsername || "");
   const [displayName, setDisplayName] = useState(
     currentDisplayName || currentUsername || "",
@@ -342,20 +349,20 @@ function ProfileNamesModal({
     e.preventDefault();
     const cleaned = username.trim().toLowerCase();
     if (cleaned.length < 3 || cleaned.length > 30) {
-      setError("El nombre de usuario debe tener entre 3 y 30 caracteres.");
+      setError(tr("El nombre de usuario debe tener entre 3 y 30 caracteres."));
       return;
     }
     if (!/^[a-zA-Z0-9_-]+$/.test(cleaned)) {
-      setError("Solo se permiten letras, números, guiones (-) y guiones bajos (_).");
+      setError(tr("Solo se permiten letras, números, guiones (-) y guiones bajos (_)."));
       return;
     }
     const cleanedDisplayName = displayName.trim();
     if (!cleanedDisplayName) {
-      setError("El nombre visible no puede estar vacío.");
+      setError(tr("El nombre visible no puede estar vacío."));
       return;
     }
     if (cleanedDisplayName.length > 50) {
-      setError("El nombre visible no puede superar los 50 caracteres.");
+      setError(tr("El nombre visible no puede superar los 50 caracteres."));
       return;
     }
     setError("");
@@ -366,7 +373,7 @@ function ProfileNamesModal({
       });
       onClose();
     } catch (err) {
-      setError(err?.message || "No se pudieron actualizar los nombres del perfil.");
+      setError(err?.message || tr("No se pudieron actualizar los nombres del perfil."));
     }
   };
 
@@ -398,16 +405,16 @@ function ProfileNamesModal({
                 id="profile-names-modal-title"
                 className="text-lg font-black text-white"
               >
-                Editar nombres del perfil
+                {tr("Editar nombres del perfil")}
               </h3>
-              <p className="text-xs text-zinc-400">Configura cómo te identificas y cómo te ven los demás.</p>
+              <p className="text-xs text-zinc-400">{tr("Configura cómo te identificas y cómo te ven los demás.")}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition"
-            aria-label="Cerrar"
+            aria-label={tr("Cerrar")}
           >
             <X className="h-5 w-5" />
           </button>
@@ -427,7 +434,7 @@ function ProfileNamesModal({
               htmlFor="profile-username"
               className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2"
             >
-              Nombre de usuario
+              {tr("Nombre de usuario")}
             </label>
             <div className="relative">
               <AtSign className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -442,7 +449,7 @@ function ProfileNamesModal({
                 required
                 autoComplete="username"
                 aria-describedby="profile-username-help"
-                placeholder="nuevo_usuario"
+                placeholder={tr("nuevo_usuario")}
                 disabled={loading}
                 className="h-11 w-full rounded-xl border border-white/10 bg-black/40 pl-10 pr-4 text-sm font-semibold text-white outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 disabled:opacity-60"
               />
@@ -451,7 +458,7 @@ function ProfileNamesModal({
               id="profile-username-help"
               className="mt-1.5 text-[11px] text-zinc-500"
             >
-              Entre 3 y 30 caracteres. Solo letras, números, guiones y guiones bajos.
+              {tr("Entre 3 y 30 caracteres. Solo letras, números, guiones y guiones bajos.")}
             </p>
           </div>
 
@@ -460,7 +467,7 @@ function ProfileNamesModal({
               htmlFor="profile-display-name"
               className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2"
             >
-              Nombre visible
+              {tr("Nombre visible")}
             </label>
             <div className="relative">
               <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -474,7 +481,7 @@ function ProfileNamesModal({
                 required
                 autoComplete="nickname"
                 aria-describedby="profile-display-name-help"
-                placeholder="Tu nombre visible"
+                placeholder={tr("Tu nombre visible")}
                 disabled={loading}
                 className="h-11 w-full rounded-xl border border-white/10 bg-black/40 pl-10 pr-4 text-sm font-semibold text-white outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 disabled:opacity-60"
               />
@@ -483,7 +490,7 @@ function ProfileNamesModal({
               id="profile-display-name-help"
               className="mt-1.5 text-[11px] text-zinc-500"
             >
-              Es el nombre que se muestra en tu perfil, comentarios y resultados de búsqueda.
+              {tr("Es el nombre que se muestra en tu perfil, comentarios y resultados de búsqueda.")}
             </p>
           </div>
 
@@ -494,7 +501,7 @@ function ProfileNamesModal({
               disabled={loading}
               className="h-10 px-4 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition hover:bg-white/5"
             >
-              Cancelar
+              {tr("Cancelar")}
             </button>
             <button
               type="submit"
@@ -502,7 +509,7 @@ function ProfileNamesModal({
               className="h-10 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-black transition flex items-center gap-2 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-              Guardar cambios
+              {tr("Guardar cambios")}
             </button>
           </div>
         </OnlineOnlyForm>
@@ -519,6 +526,7 @@ function AccountSecurityModal({
   hasPassword,
   onPasswordChanged,
 }) {
+  const { t: tr } = useLanguage();
   const [email, setEmail] = useState(currentEmail || "");
   const [emailPassword, setEmailPassword] = useState("");
   const [currentPassword, setCurrentPassword] = useState("");
@@ -554,28 +562,28 @@ function AccountSecurityModal({
         }),
       });
       const json = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(json?.error || "No se pudo solicitar el cambio de correo.");
+      if (!response.ok) throw new Error(json?.error || tr("No se pudo solicitar el cambio de correo."));
       setEmailState({
         loading: false,
         error: "",
         message: json?.alreadyVerified
-          ? "Este correo ya está verificado."
-          : "Te hemos enviado un enlace. El correo no se actualizará hasta que lo confirmes.",
+          ? tr("Este correo ya está verificado.")
+          : tr("Te hemos enviado un enlace. El correo no se actualizará hasta que lo confirmes."),
       });
       setEmailPassword("");
     } catch (error) {
-      setEmailState({ loading: false, message: "", error: error?.message || "No se pudo solicitar el cambio de correo." });
+      setEmailState({ loading: false, message: "", error: error?.message || tr("No se pudo solicitar el cambio de correo.") });
     }
   };
 
   const changePassword = async (event) => {
     event.preventDefault();
     if (newPassword.length < 8) {
-      setPasswordState({ loading: false, error: "La nueva contraseña debe tener al menos 8 caracteres." });
+      setPasswordState({ loading: false, error: tr("La nueva contraseña debe tener al menos 8 caracteres.") });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPasswordState({ loading: false, error: "Las contraseñas no coinciden." });
+      setPasswordState({ loading: false, error: tr("Las contraseñas no coinciden.") });
       return;
     }
 
@@ -591,10 +599,10 @@ function AccountSecurityModal({
         }),
       });
       const json = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(json?.error || "No se pudo cambiar la contraseña.");
+      if (!response.ok) throw new Error(json?.error || tr("No se pudo cambiar la contraseña."));
       await onPasswordChanged();
     } catch (error) {
-      setPasswordState({ loading: false, error: error?.message || "No se pudo cambiar la contraseña." });
+      setPasswordState({ loading: false, error: error?.message || tr("No se pudo cambiar la contraseña.") });
     }
   };
 
@@ -622,11 +630,11 @@ function AccountSecurityModal({
               <Shield className="h-5 w-5" />
             </div>
             <div>
-              <h3 id="account-security-modal-title" className="text-lg font-black text-white">Seguridad de la cuenta</h3>
-              <p className="mt-0.5 text-xs text-zinc-400">Actualiza tus credenciales de acceso de forma segura.</p>
+              <h3 id="account-security-modal-title" className="text-lg font-black text-white">{tr("Seguridad de la cuenta")}</h3>
+              <p className="mt-0.5 text-xs text-zinc-400">{tr("Actualiza tus credenciales de acceso de forma segura.")}</p>
             </div>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white" aria-label="Cerrar">
+          <button type="button" onClick={onClose} className="rounded-full p-1.5 text-zinc-400 transition hover:bg-white/10 hover:text-white" aria-label={tr("Cerrar")}>
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -637,13 +645,13 @@ function AccountSecurityModal({
               <div className="flex items-center gap-2.5">
                 <Mail className="h-4.5 w-4.5 text-emerald-400" />
                 <div>
-                  <h4 className="text-sm font-bold text-white">Correo electrónico</h4>
-                  <p className="mt-0.5 text-xs text-zinc-400">{emailVerified ? "Correo verificado" : "Correo pendiente de verificar"}</p>
+                  <h4 className="text-sm font-bold text-white">{tr("Correo electrónico")}</h4>
+                  <p className="mt-0.5 text-xs text-zinc-400">{emailVerified ? tr("Correo verificado") : tr("Correo pendiente de verificar")}</p>
                 </div>
               </div>
-              {emailVerified ? <MailCheck className="h-4.5 w-4.5 text-emerald-400" aria-label="Correo verificado" /> : null}
+              {emailVerified ? <MailCheck className="h-4.5 w-4.5 text-emerald-400" aria-label={tr("Correo verificado")} /> : null}
             </div>
-            <label htmlFor="account-email" className="mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-400">Nuevo correo</label>
+            <label htmlFor="account-email" className="mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-400">{tr("Nuevo correo")}</label>
             <input
               id="account-email"
               name="email"
@@ -657,7 +665,7 @@ function AccountSecurityModal({
             />
             {hasPassword && (
               <>
-                <label htmlFor="account-email-password" className="mb-2 mt-3 block text-xs font-bold uppercase tracking-wider text-zinc-400">Contraseña actual</label>
+                <label htmlFor="account-email-password" className="mb-2 mt-3 block text-xs font-bold uppercase tracking-wider text-zinc-400">{tr("Contraseña actual")}</label>
                 <input
                   id="account-email-password"
                   name="currentPassword"
@@ -675,7 +683,7 @@ function AccountSecurityModal({
             {emailState.message ? <p role="status" className="mt-3 text-xs text-emerald-300">{emailState.message}</p> : null}
             <button type="submit" disabled={emailState.loading} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-500/10 px-4 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60">
               {emailState.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-              Enviar verificación
+              {tr("Enviar verificación")}
             </button>
           </OnlineOnlyForm>
 
@@ -683,24 +691,24 @@ function AccountSecurityModal({
             <div className="mb-4 flex items-center gap-2.5">
               <KeyRound className="h-4.5 w-4.5 text-emerald-400" />
               <div>
-                <h4 className="text-sm font-bold text-white">{hasPassword ? "Cambiar contraseña" : "Crear contraseña"}</h4>
-                <p className="mt-0.5 text-xs text-zinc-400">{hasPassword ? "Cerrarás sesión en todos tus dispositivos." : "Añade una contraseña para iniciar sesión también con tu correo o usuario."}</p>
+                <h4 className="text-sm font-bold text-white">{hasPassword ? tr("Cambiar contraseña") : tr("Crear contraseña")}</h4>
+                <p className="mt-0.5 text-xs text-zinc-400">{hasPassword ? tr("Cerrarás sesión en todos tus dispositivos.") : tr("Añade una contraseña para iniciar sesión también con tu correo o usuario.")}</p>
               </div>
             </div>
             {hasPassword && (
               <>
-                <label htmlFor="account-current-password" className="mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-400">Contraseña actual</label>
+                <label htmlFor="account-current-password" className="mb-2 block text-xs font-bold uppercase tracking-wider text-zinc-400">{tr("Contraseña actual")}</label>
                 <input id="account-current-password" name="currentPassword" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required disabled={passwordState.loading} className="h-11 w-full rounded-xl border border-white/10 bg-black/40 px-3.5 text-base font-medium text-white outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 disabled:opacity-60" />
               </>
             )}
-            <label htmlFor="account-new-password" className="mb-2 mt-3 block text-xs font-bold uppercase tracking-wider text-zinc-400">Nueva contraseña</label>
+            <label htmlFor="account-new-password" className="mb-2 mt-3 block text-xs font-bold uppercase tracking-wider text-zinc-400">{tr("Nueva contraseña")}</label>
             <input id="account-new-password" name="newPassword" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => { setNewPassword(event.target.value); setPasswordState((state) => ({ ...state, error: "" })); }} required disabled={passwordState.loading} className="h-11 w-full rounded-xl border border-white/10 bg-black/40 px-3.5 text-base font-medium text-white outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 disabled:opacity-60" />
-            <label htmlFor="account-confirm-password" className="mb-2 mt-3 block text-xs font-bold uppercase tracking-wider text-zinc-400">Repite la nueva contraseña</label>
+            <label htmlFor="account-confirm-password" className="mb-2 mt-3 block text-xs font-bold uppercase tracking-wider text-zinc-400">{tr("Repite la nueva contraseña")}</label>
             <input id="account-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => { setConfirmPassword(event.target.value); setPasswordState((state) => ({ ...state, error: "" })); }} required disabled={passwordState.loading} className="h-11 w-full rounded-xl border border-white/10 bg-black/40 px-3.5 text-base font-medium text-white outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 disabled:opacity-60" />
             {passwordState.error ? <p role="alert" className="mt-3 text-xs text-red-300">{passwordState.error}</p> : null}
             <button type="submit" disabled={passwordState.loading} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-black text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60">
               {passwordState.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-              {hasPassword ? "Cambiar contraseña" : "Crear contraseña"}
+              {hasPassword ? tr("Cambiar contraseña") : tr("Crear contraseña")}
             </button>
           </OnlineOnlyForm>
         </div>
@@ -717,7 +725,7 @@ const AVATAR_EXPORT_QUALITIES = [0.82, 0.7, 0.58];
 function canvasToBlob(canvas, quality) {
   return new Promise((resolve, reject) => {
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("No se pudo optimizar la imagen."))),
+      (blob) => (blob ? resolve(blob) : reject(new Error(msg("No se pudo optimizar la imagen.")))),
       "image/webp",
       quality,
     );
@@ -727,7 +735,7 @@ function canvasToBlob(canvas, quality) {
 function blobToDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("No se pudo preparar la imagen."));
+    reader.onerror = () => reject(new Error(msg("No se pudo preparar la imagen.")));
     reader.onload = () => resolve(String(reader.result || ""));
     reader.readAsDataURL(blob);
   });
@@ -740,12 +748,12 @@ async function createOptimizedAvatar(file) {
       const source = new Image();
       source.decoding = "async";
       source.onload = () => resolve(source);
-      source.onerror = () => reject(new Error("No se pudo leer esta imagen."));
+      source.onerror = () => reject(new Error(msg("No se pudo leer esta imagen.")));
       source.src = objectUrl;
     });
 
     const sourceSide = Math.min(image.naturalWidth, image.naturalHeight);
-    if (!sourceSide) throw new Error("La imagen no tiene dimensiones válidas.");
+    if (!sourceSide) throw new Error(msg("La imagen no tiene dimensiones válidas."));
 
     const sourceX = (image.naturalWidth - sourceSide) / 2;
     const sourceY = (image.naturalHeight - sourceSide) / 2;
@@ -755,7 +763,7 @@ async function createOptimizedAvatar(file) {
       canvas.width = size;
       canvas.height = size;
       const context = canvas.getContext("2d", { alpha: false });
-      if (!context) throw new Error("Tu navegador no puede preparar esta imagen.");
+      if (!context) throw new Error(msg("Tu navegador no puede preparar esta imagen."));
 
       context.drawImage(image, sourceX, sourceY, sourceSide, sourceSide, 0, 0, size, size);
 
@@ -767,13 +775,14 @@ async function createOptimizedAvatar(file) {
       }
     }
 
-    throw new Error("No se pudo reducir la imagen lo suficiente. Prueba con otra foto.");
+    throw new Error(msg("No se pudo reducir la imagen lo suficiente. Prueba con otra foto."));
   } finally {
     URL.revokeObjectURL(objectUrl);
   }
 }
 
 function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, loading }) {
+  const { t: tr } = useLanguage();
   const [mode, setMode] = useState("file");
   const [urlInput, setUrlInput] = useState(currentAvatarUrl || "");
   const [selectedFile, setSelectedFile] = useState(null);
@@ -800,11 +809,11 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setError("Por favor, selecciona un archivo de imagen válido.");
+      setError(tr("Por favor, selecciona un archivo de imagen válido."));
       return;
     }
     if (file.size > MAX_AVATAR_FILE_BYTES) {
-      setError("La imagen no debe superar los 5MB.");
+      setError(tr("La imagen no debe superar los 5MB."));
       return;
     }
 
@@ -814,7 +823,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
     try {
       setPreviewUrl(await createOptimizedAvatar(file));
     } catch (err) {
-      setError(err?.message || "No se pudo optimizar esta imagen.");
+      setError(tr(err?.message || "No se pudo optimizar esta imagen."));
     } finally {
       setOptimizing(false);
     }
@@ -841,7 +850,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
       await onSave(finalAvatar);
       onClose();
     } catch (err) {
-      setError(err?.message || "No se pudo actualizar la foto de perfil.");
+      setError(err?.message || tr("No se pudo actualizar la foto de perfil."));
     }
   };
 
@@ -866,15 +875,15 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
               <ImageIcon className="h-5 w-5" />
             </div>
             <div>
-              <h3 className="text-lg font-black text-white">Cambiar foto de perfil</h3>
-              <p className="text-xs text-zinc-400">Selecciona un archivo local o pega una URL.</p>
+              <h3 className="text-lg font-black text-white">{tr("Cambiar foto de perfil")}</h3>
+              <p className="text-xs text-zinc-400">{tr("Selecciona un archivo local o pega una URL.")}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="rounded-full p-1.5 text-zinc-400 hover:bg-white/10 hover:text-white transition"
-            aria-label="Cerrar"
+            aria-label={tr("Cerrar")}
           >
             <X className="h-5 w-5" />
           </button>
@@ -886,9 +895,9 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
             {previewUrl ? (
               <img
                 src={previewUrl}
-                alt="Vista previa"
+                alt={tr("Vista previa")}
                 className="h-full w-full object-cover"
-                onError={() => setError("No se pudo cargar la imagen desde la URL especificada.")}
+                onError={() => setError(tr("No se pudo cargar la imagen desde la URL especificada."))}
               />
             ) : (
               // Sin foto la vista previa enseña la inicial, que es exactamente
@@ -905,7 +914,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
               className="mt-2.5 text-xs font-semibold text-red-400 hover:text-red-300 transition flex items-center gap-1"
             >
               <X className="h-3.5 w-3.5" />
-              Eliminar foto
+              {tr("Eliminar foto")}
             </button>
           )}
         </div>
@@ -919,7 +928,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
               mode === "file" ? "bg-white/15 text-white shadow-sm" : "text-zinc-400 hover:text-white"
             }`}
           >
-            Archivo local
+            {tr("Archivo local")}
           </button>
           <button
             type="button"
@@ -928,7 +937,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
               mode === "url" ? "bg-white/15 text-white shadow-sm" : "text-zinc-400 hover:text-white"
             }`}
           >
-            URL de imagen
+            {tr("URL de imagen")}
           </button>
         </div>
 
@@ -942,7 +951,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
           {mode === "file" ? (
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                Seleccionar imagen local
+                {tr("Seleccionar imagen local")}
               </label>
               <input
                 ref={fileInputRef}
@@ -959,15 +968,15 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
               >
                 <Upload className="h-7 w-7 text-emerald-400 mb-1" />
                 <span className="text-xs font-bold text-white">
-                  {optimizing ? "Optimizando imagen…" : selectedFile ? selectedFile.name : "Haz clic para buscar o seleccionar una imagen"}
+                  {optimizing ? tr("Optimizando imagen…") : selectedFile ? selectedFile.name : tr("Haz clic para buscar o seleccionar una imagen")}
                 </span>
-                <span className="text-[10px] text-zinc-500 mt-1">PNG, JPG, GIF o WEBP (máx 5MB, se optimiza automáticamente)</span>
+                <span className="text-[10px] text-zinc-500 mt-1">{tr("PNG, JPG, GIF o WEBP (máx 5MB, se optimiza automáticamente)")}</span>
               </label>
             </div>
           ) : (
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                URL de la imagen (HTTPS)
+                {tr("URL de la imagen (HTTPS)")}
               </label>
               <div className="relative">
                 <ImageIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
@@ -990,7 +999,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
               disabled={loading || optimizing}
               className="h-10 px-4 rounded-xl text-xs font-bold text-zinc-400 hover:text-white transition hover:bg-white/5"
             >
-              Cancelar
+              {tr("Cancelar")}
             </button>
             <button
               type="submit"
@@ -998,7 +1007,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
               className="h-10 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-black text-black transition flex items-center gap-2 active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading || optimizing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
-              {optimizing ? "Optimizando" : "Guardar foto"}
+              {optimizing ? tr("Optimizando") : tr("Guardar foto")}
             </button>
           </div>
         </OnlineOnlyForm>
@@ -1008,6 +1017,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
 }
 
 function MobileBottomNavEditor({ isOpen, onClose, value, onSave, saving }) {
+  useLanguage();
   const { t } = useTranslation();
   const [draft, setDraft] = useState(() => sanitizeMobileBottomNav(value));
   const [draggedKey, setDraggedKey] = useState(null);
@@ -1379,6 +1389,7 @@ function ImportPanel({
   onImported,
   logoSrc,
 }) {
+  const { t: tr } = useLanguage();
   const { t } = useTranslation();
   const [status, setStatus] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -1409,10 +1420,10 @@ function ImportPanel({
       signal: options.signal,
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.error || "No se pudo consultar el progreso.");
+    if (!res.ok) throw new Error(json?.error || tr("No se pudo consultar el progreso."));
     setStatus(json);
     return json;
-  }, [statusUrl]);
+  }, [statusUrl, tr]);
 
   const stopIfFinal = useCallback(
     (nextStatus) => {
@@ -1421,17 +1432,17 @@ function ImportPanel({
         setLoading(false);
         if (startedHereRef.current) {
           startedHereRef.current = false;
-          setNotice(tRef.current("settings_imported", "Importación completada. Tus datos ya están en The Show Verse."));
+          setNotice(tRef.current("settings_imported", tr("Importación completada. Tus datos ya están en The Show Verse.")));
           onImportedRef.current?.();
         }
       } else if (nextStatus?.status === "error") {
         clearPolling();
         setLoading(false);
-        setError(nextStatus?.error || "La importación no pudo completarse.");
+        setError(nextStatus?.error || tr("La importación no pudo completarse."));
         startedHereRef.current = false;
       }
     },
-    [clearPolling],
+    [clearPolling, tr],
   );
 
   const startPolling = useCallback(() => {
@@ -1441,10 +1452,10 @@ function ImportPanel({
         const nextStatus = await loadStatus();
         stopIfFinal(nextStatus);
       } catch (err) {
-        setError(err?.message || "No se pudo consultar el progreso.");
+        setError(err?.message || tr("No se pudo consultar el progreso."));
       }
     }, 2500);
-  }, [clearPolling, loadStatus, stopIfFinal]);
+  }, [clearPolling, loadStatus, stopIfFinal, tr]);
 
   useEffect(() => {
     let ignore = false;
@@ -1479,16 +1490,16 @@ function ImportPanel({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(json?.error || "No se pudo iniciar la importación.");
+        throw new Error(json?.error || tr("No se pudo iniciar la importación."));
       }
       setStatus(json);
       setNotice(t("settings_importing", "Importación iniciada. Puedes dejar esta página abierta para ver el progreso."));
       startPolling();
     } catch (err) {
-      setError(err?.message || "No se pudo iniciar la importación.");
+      setError(err?.message || tr("No se pudo iniciar la importación."));
       setLoading(false);
     }
-  }, [startBody, startPolling, startUrl, t]);
+  }, [startBody, startPolling, startUrl, t, tr]);
 
   const steps = status?.steps || {};
   const running = loading || status?.status === "running";
@@ -1537,10 +1548,10 @@ function ImportPanel({
                           {t("settings_imported", "Completado")}
                         </span>
                       ) : (
-                        stepData.status || "Pendiente"
+                        stepData.status || tr("Pendiente")
                       )
                     ) : (
-                      "Pendiente"
+                      tr("Pendiente")
                     )}
                   </span>
                 </div>
@@ -1655,6 +1666,9 @@ function SettingsTabs({ tabs, activeTab, onSelect }) {
 }
 
 function ProfileSettingsClient() {
+  const { t: tr, lang } = useLanguage();
+  // La página es estática y su metadata está en español.
+  usePageTitle(lang === "en" ? tr("Ajustes") : "");
   // Si la sección cabe entera sobre el navbar inferior, la página no se desplaza.
   useFitViewportPage();
   const {
@@ -1695,7 +1709,7 @@ function ProfileSettingsClient() {
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
     } catch (err) {
-      setError(err?.message || "No se pudieron actualizar los nombres del perfil.");
+      setError(err?.message || tr("No se pudieron actualizar los nombres del perfil."));
       throw err;
     } finally {
       setProfileSaving(false);
@@ -1711,7 +1725,7 @@ function ProfileSettingsClient() {
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
     } catch (err) {
-      setError(err?.message || "No se pudo cambiar el idioma.");
+      setError(err?.message || tr("No se pudo cambiar el idioma."));
     } finally {
       setSaving(false);
     }
@@ -1726,7 +1740,7 @@ function ProfileSettingsClient() {
       setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
     } catch (err) {
-      setError(err?.message || "No se pudo actualizar la foto de perfil.");
+      setError(err?.message || tr("No se pudo actualizar la foto de perfil."));
       throw err;
     } finally {
       setProfileSaving(false);
@@ -1754,7 +1768,7 @@ function ProfileSettingsClient() {
   }, []);
 
   const handleDisconnectSpotify = useCallback(async () => {
-    if (!confirm("¿Seguro que deseas desconectar tu cuenta de Spotify?")) return;
+    if (!confirm(tr("¿Seguro que deseas desconectar tu cuenta de Spotify?"))) return;
     try {
       await fetch("/api/spotify/auth/disconnect", { method: "POST" });
     } catch {
@@ -1762,7 +1776,7 @@ function ProfileSettingsClient() {
     } finally {
       setSpotify({ loading: false, connected: false, profile: null });
     }
-  }, []);
+  }, [tr]);
 
   // Estado de la conexión de Plex (token por usuario en cookie, flujo PIN).
   // `link` indica si el servidor (local/relay) es accesible DESDE EL NAVEGADOR.
@@ -1809,12 +1823,12 @@ function ProfileSettingsClient() {
         await fetchPlexStatus();
         setActiveTab("connections");
       } else if (result?.error && result.error !== "cancelled" && result.error !== "popup_blocked") {
-        alert("No se pudo conectar con Plex. Inténtalo de nuevo.");
+        alert(tr("No se pudo conectar con Plex. Inténtalo de nuevo."));
       }
     } finally {
       setPlexConnecting(false);
     }
-  }, [fetchPlexStatus]);
+  }, [fetchPlexStatus, tr]);
 
   const [plexSync, setPlexSync] = useState({ running: false, result: null });
 
@@ -1823,21 +1837,25 @@ function ProfileSettingsClient() {
     try {
       const result = await syncPlexHistory();
       if (!result?.ok) {
-        setPlexSync({ running: false, result: { error: true, message: "No se pudo leer el historial de Plex desde tu navegador. Asegúrate de estar en la misma red que el servidor." } });
+        setPlexSync({ running: false, result: { error: true, message: tr("No se pudo leer el historial de Plex desde tu navegador. Asegúrate de estar en la misma red que el servidor.") } });
         return;
       }
       const { added = 0, duplicates = 0, skipped = 0, empty } = result;
       const message = empty
-        ? "No se encontró historial reciente en tu servidor de Plex."
-        : `Sincronizado: ${added} nuevo${added === 1 ? "" : "s"}, ${duplicates} ya estaba${duplicates === 1 ? "" : "n"}${skipped ? `, ${skipped} sin coincidencia` : ""}.`;
+        ? tr("No se encontró historial reciente en tu servidor de Plex.")
+        : `${[
+            added === 1 ? tr("Sincronizado: 1 nuevo") : tr("Sincronizado: {n} nuevos", { n: added }),
+            duplicates === 1 ? tr("1 ya estaba") : tr("{n} ya estaban", { n: duplicates }),
+            ...(skipped ? [tr("{n} sin coincidencia", { n: skipped })] : []),
+          ].join(", ")}.`;
       setPlexSync({ running: false, result: { error: false, message } });
     } catch {
-      setPlexSync({ running: false, result: { error: true, message: "Error al sincronizar el historial de Plex." } });
+      setPlexSync({ running: false, result: { error: true, message: tr("Error al sincronizar el historial de Plex.") } });
     }
-  }, []);
+  }, [tr]);
 
   const handleDisconnectPlex = useCallback(async () => {
-    if (!confirm("¿Seguro que deseas desconectar tu servidor de Plex?")) return;
+    if (!confirm(tr("¿Seguro que deseas desconectar tu servidor de Plex?"))) return;
     try {
       await fetch("/api/plex/auth/disconnect", { method: "POST" });
     } catch {
@@ -1846,7 +1864,7 @@ function ProfileSettingsClient() {
       clearPlexConnectionCache();
       setPlex({ loading: false, connected: false, account: null, server: null, link: null });
     }
-  }, []);
+  }, [tr]);
 
   // Netflix connection modal states
   const [showNetflixModal, setShowNetflixModal] = useState(false);
@@ -1897,7 +1915,7 @@ function ProfileSettingsClient() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json?.syncToken) {
-        throw new Error(json?.error || "No se pudo generar el emparejamiento.");
+        throw new Error(json?.error || tr("No se pudo generar el emparejamiento."));
       }
       const origin =
         typeof window !== "undefined" ? window.location.origin : "";
@@ -1910,13 +1928,13 @@ function ProfileSettingsClient() {
         : pairDevice(json.syncToken, origin);
       setAndroidPair({
         loading: false,
-        error: ok ? "" : "No se pudo guardar el emparejamiento en la app.",
+        error: ok ? "" : tr("No se pudo guardar el emparejamiento en la app."),
       });
       refreshAndroidSync();
     } catch (err) {
-      setAndroidPair({ loading: false, error: err?.message || "Error al emparejar." });
+      setAndroidPair({ loading: false, error: err?.message || tr("Error al emparejar.") });
     }
-  }, [inAndroidApp, androidSyncStatus?.delegatedToSyncApp, refreshAndroidSync]);
+  }, [inAndroidApp, androidSyncStatus?.delegatedToSyncApp, tr, refreshAndroidSync]);
 
   const fetchConnections = useCallback(async () => {
     if (!authenticated) return;
@@ -2034,13 +2052,13 @@ function ProfileSettingsClient() {
   const openNetflixExtensionInstall = useCallback(() => {
     if (!NETFLIX_EXTENSION_INSTALL_URL) {
       setConnectError(
-        "La extensión todavía no está en la Chrome Web Store. Añádela a este navegador y recarga esta página.",
+        tr("La extensión todavía no está en la Chrome Web Store. Añádela a este navegador y recarga esta página."),
       );
       return;
     }
 
     window.open(NETFLIX_EXTENSION_INSTALL_URL, "_blank", "noopener,noreferrer");
-  }, []);
+  }, [tr]);
 
   // Realiza la conexión propiamente dicha asumiendo que la extensión ya está
   // instalada: genera el token de sincronización del navegador y lo vincula.
@@ -2084,7 +2102,7 @@ function ProfileSettingsClient() {
       const selectedEmail = hasNetflix
         ? detailsResult.email
         : user?.email || `tsv-${user?.id || "user"}@users.theshowverse.local`;
-      const selectedProfile = hasNetflix ? detailsResult.profileName || "Principal" : "Streaming";
+      const selectedProfile = hasNetflix ? detailsResult.profileName || tr("Principal") : tr("Streaming");
 
       setConnectedEmail(selectedEmail);
 
@@ -2116,8 +2134,8 @@ function ProfileSettingsClient() {
       });
 
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || "No se pudo establecer la conexión.");
-      if (!json.syncToken) throw new Error("El servidor no devolvió el token de sincronización.");
+      if (!res.ok) throw new Error(json.error || tr("No se pudo establecer la conexión."));
+      if (!json.syncToken) throw new Error(tr("El servidor no devolvió el token de sincronización."));
 
       const bindResult = await bindNetflixExtension({
         syncToken: json.syncToken,
@@ -2125,7 +2143,7 @@ function ProfileSettingsClient() {
         profileName: selectedProfile,
       });
       if (!bindResult?.success) {
-        throw new Error(bindResult?.error || "No se pudo guardar la vinculación en la extensión.");
+        throw new Error(bindResult?.error || tr("No se pudo guardar la vinculación en la extensión."));
       }
 
       setConnectStep(3);
@@ -2142,10 +2160,10 @@ function ProfileSettingsClient() {
       setConnectLoading(false);
     } catch (err) {
       timers.forEach(clearTimeout);
-      setConnectError(err?.message || "No se pudo conectar la cuenta. Inténtalo de nuevo.");
+      setConnectError(err?.message || tr("No se pudo conectar la cuenta. Inténtalo de nuevo."));
       setConnectLoading(false);
     }
-  }, [requestNetflixExtensionDetails, bindNetflixExtension, fetchConnections, user]);
+  }, [requestNetflixExtensionDetails, user?.email, user?.id, tr, bindNetflixExtension, fetchConnections]);
 
   const handleConnectNetflix = useCallback(async () => {
     setShowNetflixModal(true);
@@ -2195,7 +2213,7 @@ function ProfileSettingsClient() {
 
 
   const handleDisconnectNetflix = async () => {
-    if (!confirm("¿Quieres desconectar la extensión de tus navegadores? La app de Android sigue vinculada.")) return;
+    if (!confirm(tr("¿Quieres desconectar la extensión de tus navegadores? La app de Android sigue vinculada."))) return;
     setSaving(true);
     try {
       // Solo la extensión: la app de Android tiene su propia vinculación.
@@ -2273,7 +2291,7 @@ function ProfileSettingsClient() {
             <Settings className="mx-auto mb-5 h-12 w-12 text-emerald-400 animate-[spin_6s_linear_infinite]" />
             <h1 className="text-2xl font-black tracking-tight text-white">{t("settings_title", "Configuración")}</h1>
             <p className="mt-3 text-zinc-400 text-sm leading-relaxed">
-              Inicia sesión para gestionar tus importaciones y preferencias personales de The Show Verse.
+              {tr("Inicia sesión para gestionar tus importaciones y preferencias personales de The Show Verse.")}
             </p>
             <Link
               href={`/login?next=${encodeURIComponent("/profile/settings")}`}
@@ -2393,7 +2411,7 @@ function ProfileSettingsClient() {
             </div>
             <div className="min-w-0 flex-1">
               <h2 className="text-base sm:text-lg font-black text-white leading-tight truncate">
-                {user?.displayName || user?.username || "Usuario"}
+                {user?.displayName || user?.username || tr("Usuario")}
               </h2>
               <p className="text-xs sm:text-sm text-zinc-400 mt-0.5 truncate">
                 {user?.email}
@@ -2406,7 +2424,7 @@ function ProfileSettingsClient() {
               onClick={() => setActiveTab("subscription")}
               className="text-[10px] sm:text-xs font-black uppercase tracking-wider text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1 rounded-full shadow-sm whitespace-nowrap transition"
             >
-              {billingEnabled ? `Plan ${planName(effectivePlan)}` : "Planes"}
+              {billingEnabled ? tr("Plan {plan}", { plan: tr(planName(effectivePlan)) }) : tr("Planes")}
             </button>
           </div>
         </div>
@@ -2440,9 +2458,8 @@ function ProfileSettingsClient() {
                       description={
                         user?.username
                           ? `${user?.displayName || user.username} · @${user.username}`
-                          : "Configura tu nombre visible y tu identificador único"
+                          : tr("Configura tu nombre visible y tu identificador único")
                       }
-                      buttonLabel="Cambiar"
                       disabled={profileSaving}
                       onClick={() => setShowProfileNamesModal(true)}
                     />
@@ -2450,33 +2467,32 @@ function ProfileSettingsClient() {
                     <SettingActionRow
                       icon={ImageIcon}
                       avatarSrc={user?.avatarUrl}
-                      avatarName={user?.displayName || user?.username || "Usuario"}
+                      avatarName={user?.displayName || user?.username || tr("Usuario")}
                       title={t("settings_avatar", "Foto de perfil")}
-                      description={user?.avatarUrl ? "Imagen de perfil personalizada activa" : "Personaliza tu imagen con un archivo local o URL"}
-                      buttonLabel="Cambiar"
+                      description={user?.avatarUrl ? tr("Imagen de perfil personalizada activa") : tr("Personaliza tu imagen con un archivo local o URL")}
                       disabled={profileSaving}
                       onClick={() => setShowAvatarModal(true)}
                     />
 
                     <SettingActionRow
                       icon={Shield}
-                      title="Correo y contraseña"
+                      title={tr("Correo y contraseña")}
                       // En móvil la fila es estrecha: texto corto para que
                       // no se corte con "…".
                       description={
                         user?.emailVerified ? (
                           <>
-                            <span className="sm:hidden">Correo verificado</span>
-                            <span className="hidden sm:inline">Correo verificado y opciones de acceso seguras</span>
+                            <span className="sm:hidden">{tr("Correo verificado")}</span>
+                            <span className="hidden sm:inline">{tr("Correo verificado y opciones de acceso seguras")}</span>
                           </>
                         ) : (
                           <>
-                            <span className="sm:hidden">Verifica tu correo</span>
-                            <span className="hidden sm:inline">Verifica tu correo y administra la contraseña de acceso</span>
+                            <span className="sm:hidden">{tr("Verifica tu correo")}</span>
+                            <span className="hidden sm:inline">{tr("Verifica tu correo y administra la contraseña de acceso")}</span>
                           </>
                         )
                       }
-                      buttonLabel="Gestionar"
+                      buttonLabel={tr("Gestionar")}
                       onClick={() => setShowAccountSecurityModal(true)}
                     />
                     <OfflineStorageStatus panelClassName={GLASS_PANEL} />
@@ -2513,7 +2529,7 @@ function ProfileSettingsClient() {
                       panelClassName={GLASS_PANEL}
                       icon={Languages}
                       title={t("settings_language", "Idioma")}
-                      description={t("settings_language_desc", "Cambia los textos de las fichas y las colecciones. El resto de la web sigue en español por ahora.")}
+                      description={t("settings_language_desc", "Cambia los textos de toda la web, y los títulos y sinopsis cuando existen en ese idioma.")}
                       value={String(preferences.language || "").startsWith("en") ? "en-US" : "es-ES"}
                       disabled={saving}
                       options={[
@@ -2755,7 +2771,7 @@ function ProfileSettingsClient() {
                     buttonLabel={t("settings_import_now", "Importar ahora")}
                     stepsConfig={[
                       { key: "history", label: t("nav_history", "Historial") },
-                      { key: "ratings", label: "Ratings" },
+                      { key: "ratings", label: tr("Ratings") },
                     ]}
                     logoSrc="/logo-Trakt.png"
                   />
@@ -2771,7 +2787,7 @@ function ProfileSettingsClient() {
                     stepsConfig={[
                       { key: "favorites", label: t("nav_favorites", "Favoritos") },
                       { key: "watchlist", label: t("nav_watchlist", "Pendientes") },
-                      { key: "ratings", label: "Ratings" },
+                      { key: "ratings", label: tr("Ratings") },
                     ]}
                     logoSrc="/logo-TMDb.png"
                   />
@@ -2817,19 +2833,19 @@ function ProfileSettingsClient() {
                           <div className="flex items-center gap-2 flex-wrap">
                             <h3 className="text-base font-extrabold text-white tracking-wide">The Show Verse Sync</h3>
                             <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
-                              Integrada en la app
+                              {tr("Integrada en la app")}
                             </span>
                             {androidSyncStatus?.version && (
                               <span
                                 className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-300 font-mono tracking-normal"
-                                title="Versión de la app instalada en este dispositivo"
+                                title={tr("Versión de la app instalada en este dispositivo")}
                               >
                                 v{androidSyncStatus.version}
                               </span>
                             )}
                           </div>
                           <p className="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                            Sincroniza automáticamente lo que ves en las apps oficiales de streaming de este dispositivo. Ya viene incluida en la app: solo hay que vincularla y conceder los permisos.
+                            {tr("Sincroniza automáticamente lo que ves en las apps oficiales de streaming de este dispositivo. Ya viene incluida en la app: solo hay que vincularla y conceder los permisos.")}
                           </p>
                         </div>
                       </div>
@@ -2855,24 +2871,24 @@ function ProfileSettingsClient() {
                               {isNetflixConnected ? (
                                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center gap-1">
                                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                  Conectada
+                                  {tr("Conectada")}
                                 </span>
                               ) : (
                                 <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
-                                  Sin conectar
+                                  {tr("Sin conectar")}
                                 </span>
                               )}
                               <span
                                 className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-300 tracking-normal"
-                                title={extensionVersion ? "Versión de la extensión instalada en este navegador" : undefined}
+                                title={extensionVersion ? tr("Versión de la extensión instalada en este navegador") : undefined}
                               >
-                                Extensión{extensionVersion ? <span className="font-mono"> {extensionVersion}</span> : null}
+                                {tr("Extensión")}{extensionVersion ? <span className="font-mono"> {extensionVersion}</span> : null}
                               </span>
                             </div>
                             <p className="mt-1 hidden sm:block text-xs sm:text-sm text-zinc-400 leading-relaxed">
                               {isNetflixConnected
-                                ? `Vinculada como ${netflixAccountInfo.email}. Sincroniza lo que reproduces en servicios compatibles de este navegador y recupera los envíos pendientes al volver la conexión.`
-                                : "Extensión del navegador que sincroniza lo que reproduces en servicios compatibles. Instálala y vincúlala con tu cuenta; no necesitas tener Netflix."}
+                                ? tr("Vinculada como {email}. Sincroniza lo que reproduces en servicios compatibles de este navegador y recupera los envíos pendientes al volver la conexión.", { email: netflixAccountInfo.email })
+                                : tr("Extensión del navegador que sincroniza lo que reproduces en servicios compatibles. Instálala y vincúlala con tu cuenta; no necesitas tener Netflix.")}
                             </p>
                           </div>
                         </div>
@@ -2880,23 +2896,23 @@ function ProfileSettingsClient() {
                           <button data-online-only="true"
                             type="button"
                             onClick={handleDisconnectNetflix}
-                            aria-label="Desconectar"
-                            title="Desconectar"
+                            aria-label={tr("Desconectar")}
+                            title={tr("Desconectar")}
                             className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center self-start sm:self-auto shrink-0"
                           >
                             <Unlink className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                            <span className="hidden sm:inline">Desconectar</span>
+                            <span className="hidden sm:inline">{tr("Desconectar")}</span>
                           </button>
                         ) : (
                           <button data-online-only="true"
                             type="button"
                             onClick={handleConnectNetflix}
-                            aria-label="Conectar"
-                            title="Conectar"
+                            aria-label={tr("Conectar")}
+                            title={tr("Conectar")}
                             className="min-h-10 px-3 sm:px-5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-xs sm:text-sm font-bold text-emerald-300 transition flex items-center justify-center self-start sm:self-auto shrink-0"
                           >
                             <Link2 className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                            <span className="hidden sm:inline">Conectar</span>
+                            <span className="hidden sm:inline">{tr("Conectar")}</span>
                           </button>
                         )}
                       </div>
@@ -2914,9 +2930,9 @@ function ProfileSettingsClient() {
                       >
                         <Radar className="h-5 w-5 shrink-0 text-emerald-400" aria-hidden="true" />
                         <span className="min-w-0 flex-1">
-                          <span className="block text-sm font-bold text-white">Detecciones del navegador</span>
+                          <span className="block text-sm font-bold text-white">{tr("Detecciones del navegador")}</span>
                           <span className="block text-xs leading-relaxed text-zinc-400">
-                            Revisa los títulos que detectó la extensión y corrige los que no eran correctos.
+                            {tr("Revisa los títulos que detectó la extensión y corrige los que no eran correctos.")}
                           </span>
                         </span>
                         <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
@@ -2936,30 +2952,30 @@ function ProfileSettingsClient() {
                           {plex.connected && (
                             <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                              Conectado
+                              {tr("Conectado")}
                             </span>
                           )}
                         </div>
                         <p className="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
                           {plex.connected
-                            ? `Conectado${plex.account?.username ? ` como ${plex.account.username}` : ""}${plex.server?.name ? "" : " · No se detectó ningún servidor"}.`
+                            ? `${plex.account?.username ? tr("Conectado como {name}", { name: plex.account.username }) : tr("Conectado")}${plex.server?.name ? "" : tr(" · No se detectó ningún servidor")}.`
                             : plexLocked
-                              ? "La sincronización con tu servidor Plex está incluida en Pro."
-                              : "Conecta tu cuenta de Plex (inicio de sesión en plex.tv) y detectaremos tu servidor local automáticamente, sin tokens ni configuración manual."}
+                              ? tr("La sincronización con tu servidor Plex está incluida en Pro.")
+                              : tr("Conecta tu cuenta de Plex (inicio de sesión en plex.tv) y detectaremos tu servidor local automáticamente, sin tokens ni configuración manual.")}
                         </p>
                         {plex.connected && plex.server && (
                           <p className="mt-1.5 text-xs sm:text-sm font-bold leading-relaxed">
                             {plex.link === undefined ? (
-                              <span className="text-zinc-500">Comprobando acceso al servidor…</span>
+                              <span className="text-zinc-500">{tr("Comprobando acceso al servidor…")}</span>
                             ) : plex.link?.kind === "local" ? (
-                              <span className="text-emerald-400">● Servidor local: {plex.server.name}</span>
+                              <span className="text-emerald-400">● {tr("Servidor local: {name}", { name: plex.server.name })}</span>
                             ) : plex.link?.kind === "relay" ? (
-                              <span className="text-amber-400">● Accesible vía relay de Plex (no estás en la red local)</span>
+                              <span className="text-amber-400">{tr("● Accesible vía relay de Plex (no estás en la red local)")}</span>
                             ) : plex.link?.kind === "remote" ? (
-                              <span className="text-emerald-400">● Servidor accesible (conexión remota)</span>
+                              <span className="text-emerald-400">{tr("● Servidor accesible (conexión remota)")}</span>
                             ) : (
                               <span className="text-zinc-500">
-                                ○ No accesible desde este dispositivo. Conéctate a la misma red que tu servidor para acceso local.
+                                {tr("○ No accesible desde este dispositivo. Conéctate a la misma red que tu servidor para acceso local.")}
                               </span>
                             )}
                           </p>
@@ -2976,19 +2992,19 @@ function ProfileSettingsClient() {
                         {plexLocked ? (
                           <Link
                             href="/planes"
-                            aria-label="Plex es una función Pro: ver planes"
+                            aria-label={tr("Plex es una función Pro: ver planes")}
                             className="min-h-10 px-3 sm:px-5 rounded-xl bg-emerald-400/10 hover:bg-emerald-400/20 text-xs sm:text-sm font-bold text-emerald-300 transition flex items-center justify-center gap-2 self-start sm:self-auto shrink-0"
                           >
                             <Sparkles className="h-4 w-4" aria-hidden="true" />
-                            <span className="hidden sm:inline">Pro</span>
+                            <span className="hidden sm:inline">{tr("Pro")}</span>
                           </Link>
                         ) : (
                         <button data-online-only="true"
                           type="button"
                           onClick={handleSyncPlex}
                           disabled={plexSync.running}
-                          aria-label="Sincronizar historial"
-                          title="Sincronizar historial de Plex"
+                          aria-label={tr("Sincronizar historial")}
+                          title={tr("Sincronizar historial de Plex")}
                           className="min-h-10 px-3 sm:px-5 rounded-xl bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-bold text-white transition flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           {plexSync.running ? (
@@ -2996,36 +3012,36 @@ function ProfileSettingsClient() {
                           ) : (
                             <RotateCcw className="h-4 w-4" aria-hidden="true" />
                           )}
-                          <span className="hidden sm:inline">{plexSync.running ? "Sincronizando…" : "Sincronizar"}</span>
+                          <span className="hidden sm:inline">{plexSync.running ? tr("Sincronizando…") : tr("Sincronizar")}</span>
                         </button>
                         )}
                         <button data-online-only="true"
                           type="button"
                           onClick={handleDisconnectPlex}
-                          aria-label="Desconectar"
-                          title="Desconectar"
+                          aria-label={tr("Desconectar")}
+                          title={tr("Desconectar")}
                           className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center"
                         >
                           <Unlink className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                          <span className="hidden sm:inline">Desconectar</span>
+                          <span className="hidden sm:inline">{tr("Desconectar")}</span>
                         </button>
                       </div>
                     ) : plexLocked ? (
                       <Link
                         href="/planes"
-                        aria-label="Plex es una función Pro: ver planes"
+                        aria-label={tr("Plex es una función Pro: ver planes")}
                         className="min-h-10 px-3 sm:px-5 rounded-xl bg-emerald-400/10 hover:bg-emerald-400/20 text-xs sm:text-sm font-bold text-emerald-300 transition flex items-center justify-center gap-2 self-start sm:self-auto shrink-0"
                       >
                         <Sparkles className="h-4 w-4" aria-hidden="true" />
-                        <span className="hidden sm:inline">Pro</span>
+                        <span className="hidden sm:inline">{tr("Pro")}</span>
                       </Link>
                     ) : (
                       <button data-online-only="true"
                         type="button"
                         onClick={handleConnectPlex}
                         disabled={plexConnecting}
-                        aria-label="Conectar"
-                        title="Conectar"
+                        aria-label={tr("Conectar")}
+                        title={tr("Conectar")}
                         className="min-h-10 px-3 sm:px-5 rounded-xl bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-bold text-white transition flex items-center justify-center self-start sm:self-auto shrink-0 disabled:opacity-60 disabled:cursor-not-allowed"
                       >
                         {plexConnecting ? (
@@ -3033,7 +3049,7 @@ function ProfileSettingsClient() {
                         ) : (
                           <>
                             <Link2 className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                            <span className="hidden sm:inline">Conectar</span>
+                            <span className="hidden sm:inline">{tr("Conectar")}</span>
                           </>
                         )}
                       </button>
@@ -3052,14 +3068,14 @@ function ProfileSettingsClient() {
                           {spotify.connected && (
                             <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 flex items-center gap-1">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                              Conectado
+                              {tr("Conectado")}
                             </span>
                           )}
                         </div>
                         <p className="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
                           {spotify.connected
-                            ? `Vinculado${spotify.profile?.displayName ? ` como ${spotify.profile.displayName}` : ""}. Las bandas sonoras usan tu propia cuenta de Spotify.`
-                            : "Vincula tu cuenta de Spotify para acceder a las bandas sonoras originales de tus películas y series directamente desde sus fichas, usando tu propia cuenta."}
+                            ? `${spotify.profile?.displayName ? tr("Vinculado como {name}", { name: spotify.profile.displayName }) : tr("Vinculado")}. ${tr("Las bandas sonoras usan tu propia cuenta de Spotify.")}`
+                            : tr("Vincula tu cuenta de Spotify para acceder a las bandas sonoras originales de tus películas y series directamente desde sus fichas, usando tu propia cuenta.")}
                         </p>
                       </div>
                     </div>
@@ -3067,24 +3083,24 @@ function ProfileSettingsClient() {
                       <button data-online-only="true"
                         type="button"
                         onClick={handleDisconnectSpotify}
-                        aria-label="Desconectar"
-                        title="Desconectar"
+                        aria-label={tr("Desconectar")}
+                        title={tr("Desconectar")}
                         className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center self-start sm:self-auto shrink-0"
                       >
                         <Unlink className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                        <span className="hidden sm:inline">Desconectar</span>
+                        <span className="hidden sm:inline">{tr("Desconectar")}</span>
                       </button>
                     ) : (
                       // Ruta de API que redirige a Spotify (OAuth): navegación completa, no <Link>
                       // eslint-disable-next-line @next/next/no-html-link-for-pages
                       <a
                         href="/api/spotify/login?next=/profile/settings"
-                        aria-label="Conectar"
-                        title="Conectar"
+                        aria-label={tr("Conectar")}
+                        title={tr("Conectar")}
                         className="min-h-10 px-3 sm:px-5 rounded-xl bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-bold text-white transition flex items-center justify-center self-start sm:self-auto shrink-0"
                       >
                         <Link2 className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                        <span className="hidden sm:inline">Conectar</span>
+                        <span className="hidden sm:inline">{tr("Conectar")}</span>
                       </a>
                     )}
                   </div>
@@ -3100,18 +3116,18 @@ function ProfileSettingsClient() {
                           <h3 className="text-base font-extrabold text-white tracking-wide">Trakt.tv</h3>
                         </div>
                         <p className="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                          Vincula tu cuenta de Trakt para registrar automáticamente tu historial de visionado, listas y calificaciones en tiempo real.
+                          {tr("Vincula tu cuenta de Trakt para registrar automáticamente tu historial de visionado, listas y calificaciones en tiempo real.")}
                         </p>
                       </div>
                     </div>
                     <Link
                       href={`/api/trakt/auth/start?next=${encodeURIComponent("/profile/settings")}`}
-                      aria-label="Conectar"
-                      title="Conectar"
+                      aria-label={tr("Conectar")}
+                      title={tr("Conectar")}
                       className="min-h-10 px-3 sm:px-5 rounded-xl bg-white/5 hover:bg-white/10 text-xs sm:text-sm font-bold text-white transition flex items-center justify-center self-start sm:self-auto shrink-0"
                     >
                       <Link2 className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                      <span className="hidden sm:inline">Conectar</span>
+                      <span className="hidden sm:inline">{tr("Conectar")}</span>
                     </Link>
                   </div>
 
@@ -3128,23 +3144,23 @@ function ProfileSettingsClient() {
                         <div className="flex items-center gap-2">
                           <h3 className="text-base font-extrabold text-white tracking-wide">Filmaffinity</h3>
                           <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-white/5 text-zinc-400">
-                            Próximamente
+                            {tr("Próximamente")}
                           </span>
                         </div>
                         <p className="mt-1 text-xs sm:text-sm text-zinc-400 leading-relaxed">
-                          Sincroniza tus calificaciones e historial de visionado desde Filmaffinity importando tus listas directamente.
+                          {tr("Sincroniza tus calificaciones e historial de visionado desde Filmaffinity importando tus listas directamente.")}
                         </p>
                       </div>
                     </div>
                     <button
                       type="button"
                       disabled
-                      aria-label="Conectar"
-                      title="Conectar"
+                      aria-label={tr("Conectar")}
+                      title={tr("Conectar")}
                       className="min-h-10 px-3 sm:px-5 rounded-xl bg-white/5 text-xs sm:text-sm font-bold text-zinc-400 cursor-not-allowed opacity-60 self-start sm:self-auto shrink-0 flex items-center justify-center"
                     >
                       <Link2 className="h-4 w-4 sm:hidden" aria-hidden="true" />
-                      <span className="hidden sm:inline">Conectar</span>
+                      <span className="hidden sm:inline">{tr("Conectar")}</span>
                     </button>
                   </div>
                 </motion.div>

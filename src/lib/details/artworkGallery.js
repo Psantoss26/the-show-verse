@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // src/lib/details/artworkGallery.js
 // Cálculos puros de la galería «Portadas y fondos» de la ficha. El estado de
 // sus controles vive en useArtworkGalleryControls y la sección en
@@ -8,9 +10,9 @@
 export const ARTWORK_DESKTOP_TABS = ["posters", "cardBackdrops", "background", "logos"];
 
 const ARTWORK_TAB_LABELS = {
-  posters: "Portada",
+  get posters() { return tr("Portada"); },
   cardBackdrops: "Backdrop",
-  background: "Fondo",
+  get background() { return tr("Fondo"); },
   logos: "Logo",
 };
 
@@ -20,10 +22,10 @@ export function artworkTabLabel(tab) {
 
 // Opciones del menú de resolución.
 export const ARTWORK_RES_OPTIONS = [
-  { id: "all", label: "Todas" },
+  { id: "all", get label() { return tr("Todas"); } },
   { id: "720p", label: "720p" },
   { id: "1080p", label: "1080p" },
-  { id: "2k", label: "2K" },
+  { id: "2k", get label() { return tr("2K"); } },
   { id: "4k", label: "4K" },
 ];
 
@@ -120,15 +122,15 @@ export function artworkImageAlt(selection, title) {
   } = selection || {};
   if (isPoster) {
     const kind = isLocalizedPosterTab
-      ? "Portada con idioma"
+      ? tr("Portada con idioma")
       : isMobilePosterTab
-        ? "Portada sin idioma"
+        ? tr("Portada sin idioma")
         : isCardPosterTab
-          ? "Portada de tarjetas"
-          : "Portada";
-    return `${kind} de ${title}`;
+          ? tr("Portada de tarjetas")
+          : tr("Portada");
+    return tr("{kind} de {title}", { kind, title });
   }
-  if (isLogoTab) return `Logo de ${title}`;
-  if (isBackdropTab) return `Vista previa de ${title}`;
-  return `Fondo de ${title}`;
+  if (isLogoTab) return tr("Logo de {title}", { title });
+  if (isBackdropTab) return tr("Vista previa de {title}", { title });
+  return tr("Fondo de {title}", { title });
 }

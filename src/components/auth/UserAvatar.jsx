@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import Avatar from "@/components/ui/Avatar";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Mismo marco que el avatar real —anillo, tamaño y tipografía— para que el
 // relevo al hidratar no mueva ni un píxel. Lo de dentro lo pone `.avatar-boot`
@@ -21,9 +22,10 @@ export function UserAvatarBoot({ className = "" }) {
 }
 
 export default function UserAvatar({ account, className = "" }) {
+  const { t } = useLanguage();
   const pathname = usePathname();
   const avatarUrl = account?.avatarUrl || account?.avatar_path || null;
-  const label = account?.displayName || account?.name || account?.username || "Mi perfil";
+  const label = account?.displayName || account?.name || account?.username || t("Mi perfil");
   const isWithinProfile = pathname === "/profile" || pathname?.startsWith("/profile/");
 
   const handleProfileClick = (event) => {

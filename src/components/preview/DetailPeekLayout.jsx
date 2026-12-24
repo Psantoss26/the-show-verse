@@ -18,6 +18,7 @@ import {
 import { morphPeekCard, peekHrefKeepsParts } from "@/lib/navigation/peekHandoff";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { takeBackGesture } from "@/lib/navigation/modalBackGesture";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 /* ======================= VISTA PREVIA (PULSACIÓN LARGA) ======================= */
 // Ancho de la tarjeta: lo que da el teléfono menos 6px por lado, sin pasar de
@@ -141,6 +142,7 @@ export default function DetailPeekLayout({
   scrollRef,
   children,
 }) {
+  const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
   const router = useRouter();
   const [geometry] = useState(() =>
@@ -305,7 +307,7 @@ export default function DetailPeekLayout({
       className="fixed inset-0 z-[9999]"
       role="dialog"
       aria-modal="true"
-      aria-label={title ? `Vista previa de ${title}` : "Vista previa"}
+      aria-label={title ? t("Vista previa de {title}", { title }) : t("Vista previa")}
     >
       {/* Fondo: la página se queda a la vista, difuminada y algo apagada.
           Se anima el desenfoque y el velo, NUNCA la opacidad: la WebView de
@@ -385,7 +387,7 @@ export default function DetailPeekLayout({
             data-peek-full-poster={cover ? undefined : ""}
             type="button"
             onClick={handleOpenFull}
-            aria-label={title ? `Abrir la ficha de ${title}` : "Abrir la ficha"}
+            aria-label={title ? t("Abrir la ficha de {title}", { title }) : t("Abrir la ficha")}
             className="relative block w-full overflow-hidden bg-transparent text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-yellow-400"
             style={{ height: geometry.posterHeight }}
           >

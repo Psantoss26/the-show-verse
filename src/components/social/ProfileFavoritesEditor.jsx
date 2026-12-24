@@ -8,6 +8,8 @@ import { Search, Plus, Loader2, ImageOff, Check, Film, Tv, Lock } from "lucide-r
 import CardDeleteButton from "@/components/ui/CardDeleteButton";
 import useEntitlements from "@/hooks/useEntitlements";
 import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const MAX_PER_TYPE = 5;
 const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -41,7 +43,8 @@ function payloadItem(item) {
 }
 
 function FavoriteRow({ type, items, loaded, maxAllowed, onRemove, onReorder, onAddRequest }) {
-  const label = type === "movie" ? "Películas favoritas" : "Series favoritas";
+  const { t } = useLanguage();
+  const label = type === "movie" ? t("Películas favoritas") : t("Series favoritas");
   const RowIcon = type === "movie" ? Film : Tv;
   const posterItems = useEnglishPosterItems(items);
   const dragRef = useRef(null);
@@ -195,7 +198,7 @@ function FavoriteRow({ type, items, loaded, maxAllowed, onRemove, onReorder, onA
                     event.stopPropagation();
                     onRemove(item);
                   }}
-                  label={`Quitar ${item.title || label}`}
+                  label={t("Quitar {value}", { value: item.title || label })}
                   className={`absolute right-1.5 top-1.5 z-20 origin-center transform-gpu focus-visible:scale-100 focus-visible:opacity-100 ${
                     deleteArmed
                       ? "scale-100 opacity-100"
@@ -211,11 +214,11 @@ function FavoriteRow({ type, items, loaded, maxAllowed, onRemove, onReorder, onA
               <Link
                 key={`locked-${type}-${index}`}
                 href="/planes"
-                aria-label="Más favoritos destacados con Pro"
+                aria-label={t("Más favoritos destacados con Pro")}
                 className="flex aspect-[2/3] flex-col items-center justify-center gap-1 rounded-md border border-dashed border-emerald-400/20 bg-emerald-500/[0.03] text-emerald-400/60 transition-colors hover:bg-emerald-500/[0.08] hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
               >
                 <Lock className="h-4 w-4" aria-hidden="true" />
-                <span className="text-[10px] font-bold uppercase tracking-wider">Pro</span>
+                <span className="text-[10px] font-bold uppercase tracking-wider">{t("Pro")}</span>
               </Link>
             );
           }
@@ -225,7 +228,7 @@ function FavoriteRow({ type, items, loaded, maxAllowed, onRemove, onReorder, onA
               key={`empty-${type}-${index}`}
               type="button"
               onClick={onAddRequest}
-              aria-label={`Añadir ${type === "movie" ? "película" : "serie"} favorita`}
+              aria-label={t("Añadir {value} favorita", { value: type === "movie" ? t("película") : t("serie") })}
               className="flex aspect-[2/3] items-center justify-center rounded-md bg-white/[0.03] text-zinc-600 transition-colors hover:bg-white/[0.06] hover:text-emerald-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-400"
             >
               <Plus className="h-5 w-5" aria-hidden="true" />
@@ -269,6 +272,7 @@ function FavoriteRow({ type, items, loaded, maxAllowed, onRemove, onReorder, onA
 // Editor de favoritos destacados: cinco películas y cinco series, guardadas
 // por separado para que una categoría nunca desplace a la otra.
 export default function ProfileFavoritesEditor({ panelClassName = "" }) {
+  const { t } = useLanguage();
   // El plan limita cuántos se pueden AÑADIR (gratis: 3 por tipo); los que ya
   // estaban guardados por encima del límite se conservan.
   const { limits } = useEntitlements();
@@ -318,7 +322,7 @@ export default function ProfileFavoritesEditor({ panelClassName = "" }) {
     const requestId = ++reqIdRef.current;
     const timeout = setTimeout(async () => {
       try {
-        const url = `https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}&language=es-ES&include_adult=false&page=1&query=${encodeURIComponent(normalizedQuery)}`;
+        const url = `https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}&language=${readClientLanguage().tmdb}&include_adult=false&page=1&query=${encodeURIComponent(normalizedQuery)}`;
         const response = await fetch(url);
         const data = await response.json().catch(() => ({}));
         if (requestId !== reqIdRef.current) return;
@@ -428,17 +432,15 @@ export default function ProfileFavoritesEditor({ panelClassName = "" }) {
       <div>
         <div className="flex items-center justify-between gap-3">
           <h3 id="profile-favorites-title" className="block text-xs font-black uppercase tracking-widest text-emerald-400/80">
-            Favoritos del perfil
+            {t("Favoritos del perfil")}
           </h3>
           <span className="flex shrink-0 items-center gap-1.5 text-xs tabular-nums text-zinc-500" aria-live="polite">
-            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label="Guardando" /> : null}
-            {!saving && savedTick ? <Check className="h-3.5 w-3.5 text-emerald-400" aria-label="Guardado" /> : null}
+            {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-label={t("Guardando")} /> : null}
+            {!saving && savedTick ? <Check className="h-3.5 w-3.5 text-emerald-400" aria-label={t("Guardado")} /> : null}
             {itemsByType.movie.length + itemsByType.tv.length}/{maxPerType * 2}
           </span>
         </div>
-        <p className="mt-2 text-xs sm:text-sm text-zinc-400 leading-relaxed">
-          Hasta {MAX_PER_TYPE} películas y {MAX_PER_TYPE} series en tu perfil. Arrastra para ordenarlas.
-        </p>
+        <p className="mt-2 text-xs sm:text-sm text-zinc-400 leading-relaxed">{t("Hasta {MAX_PER_TYPE} películas y {MAX_PER_TYPE2} series en tu perfil. Arrastra para ordenarlas.", { MAX_PER_TYPE, MAX_PER_TYPE2: MAX_PER_TYPE })}</p>
       </div>
 
       {!completelyFull && (
@@ -449,8 +451,8 @@ export default function ProfileFavoritesEditor({ panelClassName = "" }) {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Añadir película o serie…"
-            aria-label="Buscar película o serie para añadir"
+            placeholder={t("Añadir película o serie…")}
+            aria-label={t("Buscar película o serie para añadir")}
             className="h-10 w-full rounded-full bg-white/[0.06] pl-10 pr-9 text-sm text-white placeholder:text-zinc-500 outline-none transition-colors focus:bg-white/[0.09] focus-visible:ring-2 focus-visible:ring-emerald-400/40"
           />
           {searching && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-emerald-400" />}
@@ -483,9 +485,9 @@ export default function ProfileFavoritesEditor({ panelClassName = "" }) {
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-white">{result.title}</p>
                       <p className="text-xs text-zinc-500">
-                        {result.mediaType === "tv" ? "Serie" : "Película"}
+                        {result.mediaType === "tv" ? t("Serie") : t("Película")}
                         {result.year ? ` · ${result.year}` : ""}
-                        {typeFull && !alreadyAdded ? " · fila completa" : ""}
+                        {typeFull && !alreadyAdded ? (" " + t("· fila completa")) : ""}
                       </p>
                     </div>
                     {alreadyAdded ? <Check className="h-4 w-4 text-emerald-400" /> : <Plus className="h-4 w-4 text-zinc-400" />}

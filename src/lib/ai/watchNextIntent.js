@@ -15,6 +15,8 @@
 // terror, romance, suspense ni historia como género: se cubren con palabras
 // clave o con el género más cercano.
 
+import { englishLabel, englishToSpanish, looksSpanish, similarTitleInEnglish } from "./watchNextEnglish.js";
+
 // ---------------------------------------------------------------------------
 // Texto
 
@@ -331,10 +333,11 @@ function parseYears(text, now) {
 // ---------------------------------------------------------------------------
 // «Parecida a X».
 
-function parseSimilar(original, text) {
+function parseSimilar(original, text, englishTitle) {
   if (/\b(?:parecid[oa]s? a|como|del estilo de|segun|en la linea de) mis (?:favorit[oa]s|gustos)\b|\bsegun (?:lo que he visto|mis gustos)\b|\bbasad[oa] en mis gustos\b/.test(text)) {
     return { favorites: true, title: null };
   }
+  if (englishTitle !== undefined) return englishTitle ? { favorites: false, title: englishTitle } : null;
   const src = String(original || "");
   // Mismo largo que `src` (solo quita tildes, no colapsa espacios): así un
   // índice encontrado aquí sirve para recortar el título del original, con
@@ -432,10 +435,20 @@ function parseCount(text) {
  * - `origin`: entrada de ORIGINS; `keywords`: claves de KEYWORDS.
  * - `similar`: { title } o { favorites: true }.
  * - `onlyWatchlist`, `rewatch`, `future`, `free`, `count`.
+ *
+ * Con `lang: "en"` la petición se lee en inglés, salvo que esté escrita en
+ * español.
  */
-export function parseWatchIntent(message, { now = new Date() } = {}) {
+export function parseWatchIntent(message, { now = new Date(), lang = "es" } = {}) {
   const original = String(message || "");
-  const text = normalizeText(original);
+  let text = normalizeText(original);
+  let englishTitle;
+  if (lang === "en" && !looksSpanish(text)) {
+    englishTitle = similarTitleInEnglish(original);
+    // El nombre del título no cuenta como criterio («Modern Family»).
+    const rest = englishTitle ? original.replace(/[‘’]/g, "'").replace(englishTitle, " ") : original;
+    text = englishToSpanish(normalizeText(rest));
+  }
 
   const genres = new Set();
   const excludeGenres = new Set();
@@ -510,7 +523,7 @@ export function parseWatchIntent(message, { now = new Date() } = {}) {
   const originEntry = ORIGINS.find((o) => findMatches(text, o.re).some((m) => !isNegatedAt(text, m.index))) || null;
   // «anime» = animación japonesa.
   const origin = originEntry || (/\banime\b/.test(text) ? ORIGINS.find((o) => o.language === "ja") : null);
-  const similar = parseSimilar(original, text);
+  const similar = parseSimilar(original, text, englishTitle);
 
   const onlyWatchlist = /\b(de mis pendientes|de mi lista|de mi watchlist|que tengo pendientes?|que tenga pendientes?|que (?:tenga|tengo) en (?:mis )?pendientes|(?:tenga|tengo) en (?:mis )?pendientes|que (?:tenga|tengo) guardad[oa]s?|de lo que tengo pendiente|de las que tengo guardadas|de los que tengo guardados|de mi lista de pendientes|entre mis pendientes|en mis pendientes|de pendientes|en pendientes|de mi watch ?list)\b/.test(text);
   const seasons = parseSeasons(text);
@@ -614,7 +627,8 @@ function joinList(items, conjunction = "y") {
 }
 
 /** Frase con los criterios aplicados, para la respuesta del asistente. */
-export function describeIntent(intent) {
+export function describeIntent(intent, lang = "es") {
+  if (lang === "en") return describeIntentInEnglish(intent);
   const parts = [];
   const implicit = new Set(intent.implicitGenres || []);
   const named = intent.genres.filter((g) => !implicit.has(g));
@@ -648,5 +662,44 @@ export function describeIntent(intent) {
   if (intent.similar?.title) parts.push(`parecidas a «${intent.similar.title}»`);
   if (intent.similar?.favorites) parts.push("parecidas a tus favoritas");
   if (intent.onlyWatchlist) parts.push("de tus pendientes");
+  return parts.filter(Boolean).join(", ");
+}
+
+function describeIntentInEnglish(intent) {
+  const parts = [];
+  const implicit = new Set(intent.implicitGenres || []);
+  const named = intent.genres.filter((g) => !implicit.has(g));
+  const onlyDocs = named.length === 1 && named[0] === "documentary";
+  let what = intent.mediaType === "movie" ? "movies" : intent.mediaType === "tv" ? "series" : "titles";
+  if (intent.keywords.includes("miniseries")) what = "miniseries";
+  if (onlyDocs) what = intent.mediaType === "tv" ? "documentary series" : "documentaries";
+  const genres = onlyDocs ? "" : joinList(named.map((g) => englishLabel(GENRES[g].label)), "and");
+  parts.push(genres ? `${genres} ${what}` : what);
+  if (intent.origin) parts.push(englishLabel(intent.origin.label));
+  for (const k of intent.keywords) if (k !== "miniseries") parts.push(englishLabel(KEYWORDS[k].label));
+  if (intent.moods.length) parts.push(joinList(intent.moods.map((m) => englishLabel(MOODS[m].label)), "and"));
+  const implicitExclude = new Set(intent.implicitExclude || []);
+  const excluded = intent.excludeGenres.filter((g) => !implicitExclude.has(g));
+  if (excluded.length) parts.push(`no ${joinList(excluded.map((g) => englishLabel(GENRES[g].label)), "or")}`);
+  const rt = intent.runtime || {};
+  if (rt.episodes?.max) parts.push(`with episodes up to ${rt.episodes.max} min`);
+  else if (rt.episodes?.min) parts.push(`with episodes of ${rt.episodes.min} min or more`);
+  if (rt.short && !intent.mediaType) parts.push("short");
+  else if (rt.long && !intent.mediaType) parts.push("long");
+  else if (rt.min != null && rt.max != null) parts.push(`${rt.min} to ${rt.max} min`);
+  else if (rt.max != null) parts.push(`${rt.max} min at most`);
+  else if (rt.min != null) parts.push(`over ${rt.min} min`);
+  if (intent.rating) parts.push(englishLabel(intent.rating.label));
+  if (intent.seasons) {
+    const seasons = englishLabel(intent.seasons.label);
+    parts.push(intent.mediaType === "tv" ? seasons : `if it’s a series, ${seasons}`);
+  }
+  if (intent.years) parts.push(englishLabel(intent.years.label));
+  if (intent.inCinemas) parts.push("in theaters");
+  if (intent.providers.length) parts.push(`on ${joinList(intent.providers.map((p) => p.label), "or")}`);
+  if (intent.free) parts.push("free");
+  if (intent.similar?.title) parts.push(`similar to “${intent.similar.title}”`);
+  if (intent.similar?.favorites) parts.push("similar to your favorites");
+  if (intent.onlyWatchlist) parts.push("from your watchlist");
   return parts.filter(Boolean).join(", ");
 }

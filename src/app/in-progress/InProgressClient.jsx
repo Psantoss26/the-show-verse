@@ -87,6 +87,8 @@ import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
 import { readScoreCache } from "@/lib/userLists/listScoreCache";
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { activeDateFormat, activeLocale, tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Tamaño de TMDb de los pósteres de las tarjetas: el mayor estándar (`w780`),
 // el mismo escalón que `w1280` en los backdrops. Antes era `w500` y en
@@ -109,36 +111,36 @@ function getInProgressGenres(item) {
 }
 
 function formatLastWatched(iso) {
-  if (!iso) return "Desconocido";
+  if (!iso) return tr("Desconocido");
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "Desconocido";
+  if (Number.isNaN(d.getTime())) return tr("Desconocido");
   const now = new Date();
   const diffMs = now - d;
   const diffMins = Math.floor(diffMs / 60000);
   const diffHours = Math.floor(diffMs / 3600000);
   const diffDays = Math.floor(diffMs / 86400000);
 
-  if (diffMins < 1) return "Justo ahora";
-  if (diffMins < 60) return `Hace ${diffMins} min`;
-  if (diffHours < 24) return `Hace ${diffHours}h`;
-  if (diffDays < 7) return `Hace ${diffDays}d`;
-  if (diffDays < 30) return `Hace ${Math.floor(diffDays / 7)} sem`;
-  return new Intl.DateTimeFormat("es-ES", {
+  if (diffMins < 1) return tr("Justo ahora");
+  if (diffMins < 60) return tr("Hace {diffMins} min", { diffMins });
+  if (diffHours < 24) return tr("Hace {diffHours}h", { diffHours });
+  if (diffDays < 7) return tr("Hace {diffDays}d", { diffDays });
+  if (diffDays < 30) return tr("Hace {value} sem", { value: Math.floor(diffDays / 7) });
+  return new Intl.DateTimeFormat(activeLocale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
   }).format(d);
 }
 
-const MONTH_YEAR_FORMATTER = new Intl.DateTimeFormat("es-ES", {
+const MONTH_YEAR_FORMATTER = activeDateFormat({
   month: "short",
   year: "numeric",
 });
 
 function formatWatchMonthYear(iso) {
-  if (!iso) return "Sin fecha";
+  if (!iso) return tr("Sin fecha");
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? "Sin fecha" : MONTH_YEAR_FORMATTER.format(date);
+  return Number.isNaN(date.getTime()) ? tr("Sin fecha") : MONTH_YEAR_FORMATTER.format(date);
 }
 
 function formatEpCode(season, number) {
@@ -152,11 +154,11 @@ function getEpisodeProgress(item) {
   const hasKnownAired = item?.hasKnownAired !== false && aired > 0;
   const remaining = hasKnownAired ? Math.max(0, aired - completed) : null;
   const label = hasKnownAired
-    ? `${completed}/${aired} episodios`
-    : `${completed} episodios vistos`;
+    ? tr("{completed}/{aired} episodios", { completed, aired })
+    : tr("{completed} episodios vistos", { completed });
   const longLabel = hasKnownAired
-    ? `${completed} de ${aired} episodios`
-    : `${completed} episodios vistos`;
+    ? tr("{completed} de {aired} episodios", { completed, aired })
+    : tr("{completed} episodios vistos", { completed });
 
   return { completed, aired, hasKnownAired, remaining, label, longLabel };
 }
@@ -181,7 +183,7 @@ function getProgressColor(pct) {
       glow: "shadow-emerald-500/25",
       stroke: "#34d399",
       trail: "rgba(52,211,153,0.15)",
-      label: "Casi completa",
+      label: tr("Casi completa"),
       accent: "52,211,153",
     };
   if (pct >= 70)
@@ -193,7 +195,7 @@ function getProgressColor(pct) {
       glow: "shadow-violet-500/25",
       stroke: "#a78bfa",
       trail: "rgba(167,139,250,0.15)",
-      label: "Avanzada",
+      label: tr("Avanzada"),
       accent: "167,139,250",
     };
   if (pct >= 50)
@@ -205,7 +207,7 @@ function getProgressColor(pct) {
       glow: "shadow-sky-500/25",
       stroke: "#38bdf8",
       trail: "rgba(56,189,248,0.15)",
-      label: "Media",
+      label: tr("Media"),
       accent: "56,189,248",
     };
   if (pct >= 30)
@@ -217,7 +219,7 @@ function getProgressColor(pct) {
       glow: "shadow-amber-500/25",
       stroke: "#fbbf24",
       trail: "rgba(251,191,36,0.15)",
-      label: "Parcial",
+      label: tr("Parcial"),
       accent: "251,191,36",
     };
   if (pct >= 10)
@@ -229,7 +231,7 @@ function getProgressColor(pct) {
       glow: "shadow-orange-500/25",
       stroke: "#fb923c",
       trail: "rgba(251,146,60,0.15)",
-      label: "Inicial",
+      label: tr("Inicial"),
       accent: "251,146,60",
     };
   return {
@@ -240,7 +242,7 @@ function getProgressColor(pct) {
     glow: "shadow-rose-500/25",
     stroke: "#fb7185",
     trail: "rgba(251,113,133,0.15)",
-    label: "Recién empezada",
+    label: tr("Recién empezada"),
     accent: "251,113,133",
   };
 }
@@ -639,6 +641,7 @@ function GroupDivider({
   avgProgress,
   isFirstGroup = false,
 }) {
+  const { t } = useLanguage();
   const pct = total > 0 ? Math.round((count / total) * 100) : 0;
   // Se decide al montar (como las tarjetas): al volver atrás, quieto.
   const isBackNav = useIsHistoryNavigation();
@@ -675,7 +678,7 @@ function GroupDivider({
                 <div className="flex items-center gap-1.5 mb-1 opacity-75 min-w-0">
                   <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 shrink-0 text-emerald-400" />
                   <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-zinc-400 truncate">
-                    Progreso medio
+                    {t("Progreso medio")}
                   </span>
                 </div>
                 <div className="flex items-baseline gap-1.5 min-w-0">
@@ -852,6 +855,7 @@ function InProgressPosterHoverIndicator({
   progressPct,
   progressColor,
 }) {
+  const { t } = useLanguage();
   return (
     <div
       className={`pointer-events-none absolute bottom-2 inset-x-0 z-20 mx-auto hidden w-fit items-center overflow-hidden rounded-full px-1 ${LIQUID_GLASS_PANEL} text-white ${LIQUID_GLASS_HOVER_PILL_CLIP} opacity-0 transition-opacity duration-200 ease-out motion-reduce:transition-none lg:flex lg:group-hover:opacity-100`}
@@ -860,7 +864,7 @@ function InProgressPosterHoverIndicator({
       <span className="mr-1 flex h-9 max-w-[7rem] shrink-0 items-center gap-1.5 px-2 text-emerald-400">
         <Play className="h-4 w-4 shrink-0" fill="currentColor" />
         <span className="truncate text-xs font-bold leading-none text-zinc-100 [text-box:trim-both_cap_alphabetic]">
-          {nextEpisode || "Próximo episodio"}
+          {nextEpisode || t("Próximo episodio")}
         </span>
       </span>
       <span className={`flex h-9 shrink-0 items-center justify-center pl-1.5 pr-2 text-xl font-black leading-none tabular-nums ${progressColor}`}>
@@ -871,9 +875,10 @@ function InProgressPosterHoverIndicator({
 }
 
 function CompletedHoverIndicator({ lastWatchedAt, rating }) {
+  useLanguage();
   const ratingValue = Number(rating);
   const ratingLabel = Number.isFinite(ratingValue)
-    ? ratingValue.toLocaleString("es-ES", { maximumFractionDigits: 1 })
+    ? ratingValue.toLocaleString(activeLocale(), { maximumFractionDigits: 1 })
     : "—";
 
   return (
@@ -906,13 +911,14 @@ const InProgressCard = memo(function InProgressCard({
   imageMode = "poster",
   activeTab = "inprogress",
 }) {
+  const { t } = useLanguage();
   const itemType =
     item.type === "movie" ||
     item.media_type === "movie" ||
     item.detailsHref?.includes("/movie/")
       ? "movie"
       : "tv";
-  const title = item.title_es || item.title || "Sin título";
+  const title = item.title_es || item.title || t("Sin título");
   const href =
     item.detailsHref || `/details/${itemType}/${item.tmdbId || item.id}`;
   // Al pulsar la tarjeta se abre la ficha rápida de la serie/película (drawer desde
@@ -1013,8 +1019,7 @@ const InProgressCard = memo(function InProgressCard({
                   <>
                     <span className="text-zinc-600">•</span>
                     <span className="text-zinc-300 font-semibold">
-                      {remaining} eps restantes
-                    </span>
+                      {t("{remaining} eps restantes", { remaining })}</span>
                   </>
                 )}
               </div>
@@ -1057,11 +1062,11 @@ const InProgressCard = memo(function InProgressCard({
         {activeTab === "inprogress" ? (
           <div
             role="progressbar"
-            aria-label={`Progreso de ${title}`}
+            aria-label={t("Progreso de {title}", { title })}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progressPct}
-            aria-valuetext={episodeProgress.longLabel || `${progressPct}% visto`}
+            aria-valuetext={episodeProgress.longLabel || t("{progressPct}% visto", { progressPct })}
             className="mx-auto mt-2 h-1 w-[85%] overflow-hidden rounded-full bg-white/25"
           >
             <div
@@ -1151,7 +1156,7 @@ const InProgressCard = memo(function InProgressCard({
             <div>
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-xs font-bold text-zinc-300 uppercase tracking-wider">
-                  Progreso
+                  {t("Progreso")}
                 </span>
                 <span className="text-xs text-zinc-300 font-semibold">
                   {episodeProgress.longLabel}
@@ -1182,7 +1187,7 @@ const InProgressCard = memo(function InProgressCard({
                   <div className="flex items-center gap-1.5">
                     <Eye className="w-3.5 h-3.5 text-zinc-400" />
                     <span className="text-xs text-zinc-300 font-semibold">
-                      Último:{" "}
+                      {t("Último:")}{" "}
                       <span className="text-white font-semibold">
                         {lastEpCode}
                       </span>
@@ -1193,7 +1198,7 @@ const InProgressCard = memo(function InProgressCard({
                   <div className="flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5 text-zinc-400" />
                     <span className="text-xs text-zinc-300 font-semibold">
-                      Faltan:{" "}
+                      {t("Faltan:")}{" "}
                       <span className="text-white font-semibold">
                         {remaining}
                       </span>
@@ -1272,6 +1277,7 @@ export default function InProgressClient({
   // y la navegación entre ellas la hace <WatchingSectionNav />.
   mode = "inprogress",
 }) {
+  const { t } = useLanguage();
   // Buscador de la barra: con texto si cabe, o solo icono (ver el hook).
   const toolbarSearchFitRef = usePageToolbarSearchFit();
   const { session, account, hydrated } = useAuth();
@@ -1420,7 +1426,7 @@ export default function InProgressClient({
     window.localStorage.setItem("showverse:inprogress:groupBy", groupBy);
   }, [groupBy, uiReady]);
 
-  usePageTitle(activeTab === "completed" ? "Completadas" : "En progreso");
+  usePageTitle(activeTab === "completed" ? t("Completadas") : t("En progreso"));
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 1024px)");
@@ -1718,21 +1724,21 @@ export default function InProgressClient({
       totalEpisodesWatched,
       totalEpisodesRemaining,
     };
-  }, [currentItems, currentStats]);
+  }, [currentItems, currentStats, t]);
 
   // Tarjetas de la cabecera: las cuatro, con lo que se pinta (las cifras de la
   // página hermana durante el relevo).
   const statCards = [
-    { label: "Series", value: displayStats?.total ?? 0, icon: Tv, colorClass: "text-emerald-400" },
+    { label: t("Series"), value: displayStats?.total ?? 0, icon: Tv, colorClass: "text-emerald-400" },
     {
-      label: "Progreso Medio",
-      shortLabel: "Progreso",
+      label: t("Progreso Medio"),
+      shortLabel: t("Progreso"),
       value: `${displayStats?.avgProgress ?? 0}%`,
       icon: TrendingUp,
       colorClass: "text-purple-400",
     },
-    { label: "Eps. Vistos", value: displayStats?.totalEpisodesWatched ?? 0, icon: Eye, colorClass: "text-sky-400" },
-    { label: "Eps. Restantes", value: displayStats?.totalEpisodesRemaining ?? 0, icon: Layers, colorClass: "text-amber-400" },
+    { label: t("Eps. Vistos"), value: displayStats?.totalEpisodesWatched ?? 0, icon: Eye, colorClass: "text-sky-400" },
+    { label: t("Eps. Restantes"), value: displayStats?.totalEpisodesRemaining ?? 0, icon: Layers, colorClass: "text-amber-400" },
   ].map((card, index) => ({
     ...card,
     value: statsHandoff ? statsHandoff[index].value : card.value,
@@ -1800,12 +1806,12 @@ export default function InProgressClient({
         currentItems,
         (item) => titleMetaByKey.get(`tv:${item?.tmdbId}`)?.originalLanguage,
       ),
-    [currentItems, titleMetaByKey],
+    [currentItems, titleMetaByKey, t],
   );
   const advancedYearBounds = useMemo(() => getYearBounds(currentItems), [currentItems]);
   const advancedGenreOptions = useMemo(
     () => collectGenreOptions(currentItems, getInProgressGenres),
-    [currentItems],
+    [currentItems, t],
   );
   // Progreso y episodios que faltan no aplican en Completadas (todas al
   // 100 %): ahí se ignoran aunque estén puestos desde En progreso.
@@ -1821,7 +1827,7 @@ export default function InProgressClient({
       listActiveAdvancedFilters(effectiveAdvancedFilters, {
         yearBounds: advancedYearBounds,
       }),
-    [effectiveAdvancedFilters, advancedYearBounds],
+    [effectiveAdvancedFilters, advancedYearBounds, t],
   );
   // Lo que comparten el panel lateral y la hoja móvil.
   const advancedGroupProps = {
@@ -1929,17 +1935,17 @@ export default function InProgressClient({
     advancedYearBounds,
     imdbScores,
     providersByKey,
-    titleMetaByKey,
+    titleMetaByKey, t,
   ]);
 
   const allSortLabels = {
-    recent: "Recientes",
-    oldest: "Más antiguas",
-    "progress-high": "Más avanzadas",
-    "progress-low": "Menos avanzadas",
-    alpha: "Alfabético",
-    "episodes-left": "Menos eps. restantes",
-    "rating-high": "Mi puntuación",
+    recent: t("Recientes"),
+    oldest: t("Más antiguas"),
+    "progress-high": t("Más avanzadas"),
+    "progress-low": t("Menos avanzadas"),
+    alpha: t("Alfabético"),
+    "episodes-left": t("Menos eps. restantes"),
+    "rating-high": t("Mi puntuación"),
   };
 
   // For completed tab, filter out sort options that don't make sense
@@ -1954,11 +1960,11 @@ export default function InProgressClient({
       : allSortLabels;
 
   const groupLabels = {
-    none: "Sin agrupar",
-    progress: "Por progreso",
-    status: "Por estado",
-    remaining: "Por episodios restantes",
-    last_watched: "Por última vez visto",
+    none: t("Sin agrupar"),
+    progress: t("Por progreso"),
+    status: t("Por estado"),
+    remaining: t("Por episodios restantes"),
+    last_watched: t("Por última vez visto"),
   };
 
   // Grouping logic
@@ -2014,22 +2020,22 @@ export default function InProgressClient({
         const remaining = getEpisodeProgress(item).remaining;
         if (remaining == null) {
           groupKey = "unknown";
-          groupLabel = "Total pendiente desconocido";
+          groupLabel = t("Total pendiente desconocido");
         } else if (remaining === 0) {
           groupKey = "0";
           groupLabel = "Completas";
         } else if (remaining <= 5) {
           groupKey = "1-5";
-          groupLabel = "1-5 episodios restantes";
+          groupLabel = t("1-5 episodios restantes");
         } else if (remaining <= 10) {
           groupKey = "6-10";
-          groupLabel = "6-10 episodios restantes";
+          groupLabel = t("6-10 episodios restantes");
         } else if (remaining <= 20) {
           groupKey = "11-20";
-          groupLabel = "11-20 episodios restantes";
+          groupLabel = t("11-20 episodios restantes");
         } else {
           groupKey = "21+";
-          groupLabel = "Más de 20 episodios restantes";
+          groupLabel = t("Más de 20 episodios restantes");
         }
       } else if (groupBy === "last_watched") {
         // Group by last watched time
@@ -2039,19 +2045,19 @@ export default function InProgressClient({
 
         if (diffDays === 0) {
           groupKey = "today";
-          groupLabel = "Hoy";
+          groupLabel = t("Hoy");
         } else if (diffDays === 1) {
           groupKey = "yesterday";
-          groupLabel = "Ayer";
+          groupLabel = t("Ayer");
         } else if (diffDays <= 7) {
           groupKey = "this_week";
-          groupLabel = "Esta semana";
+          groupLabel = t("Esta semana");
         } else if (diffDays <= 30) {
           groupKey = "this_month";
-          groupLabel = "Este mes";
+          groupLabel = t("Este mes");
         } else {
           groupKey = "older";
-          groupLabel = "Más antiguo";
+          groupLabel = t("Más antiguo");
         }
       }
 
@@ -2080,12 +2086,12 @@ export default function InProgressClient({
     } else if (groupBy === "status") {
       // Sort by status (best progress first)
       const order = [
-        "Casi completa",
-        "Avanzada",
+        t("Casi completa"),
+        t("Avanzada"),
         "Media",
-        "Parcial",
-        "Inicial",
-        "Recién empezada",
+        t("Parcial"),
+        t("Inicial"),
+        t("Recién empezada"),
       ];
       groupsArray.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
     } else if (groupBy === "remaining") {
@@ -2099,7 +2105,7 @@ export default function InProgressClient({
     }
 
     return groupsArray;
-  }, [filtered, groupBy]);
+  }, [filtered, groupBy, t]);
 
   // Reset sort if current option is not available in the active tab
   useEffect(() => {
@@ -2135,14 +2141,14 @@ export default function InProgressClient({
         <div className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-8 lg:py-12">
           <header className="mb-8 sv-section-header-in">
             <UserPageHeading
-              eyebrow="SEGUIMIENTO"
-              title={activeTab === "completed" ? "Completadas" : "En Progreso"}
+              eyebrow={t("SEGUIMIENTO")}
+              title={activeTab === "completed" ? t("Completadas") : t("En Progreso")}
               swapGroup="watching-sections"
               swapIndex={activeTab === "completed" ? 1 : 0}
               accent="emerald"
               description={activeTab === "completed"
-                ? "Series que ya has terminado de ver."
-                : "Series que estás viendo actualmente con su progreso."}
+                ? t("Series que ya has terminado de ver.")
+                : t("Series que estás viendo actualmente con su progreso.")}
             />
           </header>
 
@@ -2164,10 +2170,10 @@ export default function InProgressClient({
                 />
               </div>
               <h2 className="text-2xl font-black text-white tracking-tight drop-shadow-md mb-2">
-                Inicia sesión
+                {t("Inicia sesión")}
               </h2>
               <p className="text-zinc-400 text-xs font-medium max-w-sm mb-6 leading-relaxed">
-                Inicia sesión para ver las series que estás viendo actualmente con su progreso detallado.
+                {t("Inicia sesión para ver las series que estás viendo actualmente con su progreso detallado.")}
               </p>
               <button
                 type="button"
@@ -2178,7 +2184,7 @@ export default function InProgressClient({
                 }
                 className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-indigo-500 to-emerald-500 hover:from-sky-400 hover:via-indigo-400 hover:to-emerald-400 text-white font-extrabold uppercase tracking-widest text-xs transition-all active:scale-[0.98] shadow-[0_4px_20px_rgba(99,102,241,0.25)] hover:shadow-[0_4px_25px_rgba(99,102,241,0.45)] cursor-pointer"
               >
-                Iniciar sesión
+                {t("Iniciar sesión")}
               </button>
             </div>
           </div>
@@ -2198,15 +2204,15 @@ export default function InProgressClient({
         <header className={`mb-6 lg:mb-10${staticHeader ? "" : " sv-section-header-in"}`}>
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <UserPageHeading
-              eyebrow="SEGUIMIENTO"
-              title={activeTab === "completed" ? "Completadas" : "En Progreso"}
+              eyebrow={t("SEGUIMIENTO")}
+              title={activeTab === "completed" ? t("Completadas") : t("En Progreso")}
               swapGroup="watching-sections"
               swapIndex={activeTab === "completed" ? 1 : 0}
               accent="emerald"
               animate={!staticHeader}
               description={activeTab === "completed"
-                  ? "Series que ya has terminado de ver."
-                  : "Series que estás viendo actualmente con su progreso."}
+                  ? t("Series que ya has terminado de ver.")
+                  : t("Series que estás viendo actualmente con su progreso.")}
               actions={
                 <div className="flex items-center gap-2">
                   <div
@@ -2221,7 +2227,7 @@ export default function InProgressClient({
                       loading={currentLoading || auth.loading}
                       activeColor="green"
                       groupId="inprogress-header-actions"
-                      title="Sincronizar"
+                      title={t("Sincronizar")}
                       liquidGlass
                     >
                       <RotateCcw
@@ -2240,8 +2246,8 @@ export default function InProgressClient({
                       loading={currentLoading || auth.loading}
                       activeColor="red"
                       groupId="inprogress-header-actions"
-                      title="Cerrar sesión"
-                      aria-label="Cerrar sesión"
+                      title={t("Cerrar sesión")}
+                      aria-label={t("Cerrar sesión")}
                       liquidGlass
                       className="!text-red-400 hover:!text-red-300"
                     >
@@ -2293,7 +2299,7 @@ export default function InProgressClient({
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar..."
+                placeholder={t("Buscar...")}
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
               {q && (
@@ -2308,7 +2314,7 @@ export default function InProgressClient({
             <WatchingSectionNav className="h-11 shrink-0" />
             <OptionsSheetTrigger
               controller={filtersSheet}
-              aria-label="Filtros y vista"
+              aria-label={t("Filtros y vista")}
               className={(open) =>
                 `relative h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
                 open
@@ -2344,7 +2350,7 @@ export default function InProgressClient({
             }
           >
             <InlineDropdown
-              label="Ordenar"
+              label={t("Ordenar")}
               valueLabel={sortLabels[sortBy]}
               icon={ArrowUpDown}
             >
@@ -2366,7 +2372,7 @@ export default function InProgressClient({
               )}
             </InlineDropdown>
             <InlineDropdown
-              label="Agrupar"
+              label={t("Agrupar")}
               valueLabel={groupLabels[groupBy]}
               icon={Layers}
             >
@@ -2387,15 +2393,15 @@ export default function InProgressClient({
                 </>
               )}
             </InlineDropdown>
-            <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+            <SheetOptionGroup label={t("Vista")} icon={LayoutGrid}>
               <SheetOption icon={Film} active={viewMode === "cards"} onClick={() => setViewMode("cards")}>
-                Tarjetas
+                {t("Tarjetas")}
               </SheetOption>
               <SheetOption icon={LayoutGrid} active={viewMode === "poster"} onClick={() => setViewMode("poster")}>
-                Portadas
+                {t("Portadas")}
               </SheetOption>
               <SheetOption icon={LayoutList} active={viewMode === "compact"} onClick={() => setViewMode("compact")}>
-                Lista
+                {t("Lista")}
               </SheetOption>
             </SheetOptionGroup>
             {viewMode === "poster" && (
@@ -2421,7 +2427,7 @@ export default function InProgressClient({
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar por título..."
+                placeholder={t("Buscar por título...")}
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
               {q && (
@@ -2435,7 +2441,7 @@ export default function InProgressClient({
             </div>
 
             <InlineDropdown
-              label="Ordenar"
+              label={t("Ordenar")}
               valueLabel={sortLabels[sortBy]}
               icon={ArrowUpDown}
             >
@@ -2458,7 +2464,7 @@ export default function InProgressClient({
             </InlineDropdown>
 
             <InlineDropdown
-              label="Agrupar"
+              label={t("Agrupar")}
               valueLabel={groupLabels[groupBy]}
               icon={Layers}
             >
@@ -2548,26 +2554,26 @@ export default function InProgressClient({
             </div>
             <h3 className="text-lg font-bold text-zinc-400 mb-2">
               {q || activeAdvancedFilters.length
-                ? "Sin resultados"
+                ? t("Sin resultados")
                 : activeTab === "completed"
-                  ? "No tienes series completadas"
-                  : "No tienes series en progreso"}
+                  ? t("No tienes series completadas")
+                  : t("No tienes series en progreso")}
             </h3>
             <p className="text-sm text-zinc-600 max-w-sm">
               {q
-                ? `No se encontraron series que coincidan con "${q}"`
+                ? t("No se encontraron series que coincidan con \"{q}\"", { q })
                 : activeAdvancedFilters.length
-                  ? "Ninguna serie cumple los filtros avanzados."
+                  ? t("Ninguna serie cumple los filtros avanzados.")
                   : activeTab === "completed"
-                    ? "Completa una serie en Trakt para verla aquí."
-                    : "Empieza a ver una serie y márcala en Trakt para verla aquí."}
+                    ? t("Completa una serie en Trakt para verla aquí.")
+                    : t("Empieza a ver una serie y márcala en Trakt para verla aquí.")}
             </p>
             {activeAdvancedFilters.length > 0 && (
               <button
                 onClick={() => setAdvancedFilters(createDefaultAdvancedFilters())}
                 className="mt-4 text-emerald-500 text-sm font-bold hover:underline"
               >
-                Quitar filtros avanzados
+                {t("Quitar filtros avanzados")}
               </button>
             )}
           </motion.div>

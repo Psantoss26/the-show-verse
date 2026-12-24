@@ -49,6 +49,8 @@ import {
     MobileHeroRevealContext,
     useMobileDetailsHero,
 } from '@/components/details/MobileDetailsHero'
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Arte sin texto de los primeros títulos de la lista para el FONDO móvil (ver
 // MobileCollageBackground). Mismo lote y misma caché que la portada; sin
@@ -222,7 +224,8 @@ function CoverShape({ backdrop, ratio = 1.5, animate, children, ...props }) {
 // del teclado). Póster: a la derecha, «Ver imagen de fondo»; backdrop: a la
 // izquierda, «Ver póster».
 function CoverModeToggle({ backdrop, onToggle }) {
-    const label = backdrop ? 'Ver póster' : 'Ver imagen de fondo'
+    const { t } = useLanguage();
+    const label = backdrop ? t("Ver póster") : t("Ver imagen de fondo")
     const Icon = backdrop ? ChevronLeft : ChevronRight
     return (
         <button
@@ -686,7 +689,7 @@ export default function UnifiedListDetailsLayout({
     actionsPending = false,
     backdropImage,
     heroBackground,
-    sourceLabel = 'Lista',
+    sourceLabel = tr("Lista"),
     stats = [],
     scoreboardStats = [],
     scoreboardRatings = {},
@@ -700,6 +703,7 @@ export default function UnifiedListDetailsLayout({
     topControls,
     children
 }) {
+    const { t } = useLanguage();
     const router = useRouter()
     // Al VOLVER (atrás/adelante) el header se pinta estático, sin animación de entrada.
     const isBackNav = useIsHistoryNavigation()
@@ -1020,7 +1024,7 @@ export default function UnifiedListDetailsLayout({
                             type="button"
                             onClick={() => router.back()}
                             className="inline-flex items-center justify-center rounded-full bg-black/40 bg-gradient-to-br from-white/10 to-white/5 shadow-lg backdrop-blur-md p-2 text-zinc-200 hover:bg-white/10 transition"
-                            aria-label="Volver"
+                            aria-label={t("Volver")}
                         >
                             <ArrowLeft className="w-4 h-4" />
                         </button>
@@ -1094,7 +1098,7 @@ export default function UnifiedListDetailsLayout({
                                         {sourceLabel}
                                     </div>
                                     <h1 className="max-w-[90%] text-4xl font-black leading-[1] tracking-tight text-white text-balance drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-                                        {title || 'Lista'}
+                                        {title || t("Lista")}
                                     </h1>
                                 </div>
                             ) : null}
@@ -1132,7 +1136,7 @@ export default function UnifiedListDetailsLayout({
                                         key={posterLowImage || posterImage}
                                         src={posterImage}
                                         lowSrc={posterLowImage}
-                                        alt={title || 'Colección'}
+                                        alt={title || t("Colección")}
                                     />
                                 </CoverLayer>
                             ) : (
@@ -1157,7 +1161,7 @@ export default function UnifiedListDetailsLayout({
                                             key={coverBackdrop.src}
                                             src={coverBackdrop.src}
                                             lowSrc={coverBackdrop.lowSrc}
-                                            alt={title || 'Colección'}
+                                            alt={title || t("Colección")}
                                         />
                                     ) : (
                                         <PosterShelf
@@ -1183,7 +1187,7 @@ export default function UnifiedListDetailsLayout({
                                 {sourceLabel}
                             </div>
                             <h1 className="text-center text-4xl font-black leading-[1] tracking-tight text-white drop-shadow-xl text-balance md:text-left md:text-5xl lg:text-6xl">
-                                {title || 'Lista'}
+                                {title || t("Lista")}
                             </h1>
                         </div>
 

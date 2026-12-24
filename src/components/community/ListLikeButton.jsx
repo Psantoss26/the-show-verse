@@ -12,6 +12,8 @@ import { useState } from "react";
 import { Heart, Loader2 } from "lucide-react";
 import LiquidButton from "@/components/ui/LiquidButton";
 import ListToggleConfirmModal from "@/components/details/ListToggleConfirmModal";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function ListLikeButton({
   listId,
@@ -28,9 +30,10 @@ export default function ListLikeButton({
   groupId = "list-details-actions",
   // Modal de confirmación del botón de la ficha (`liquidGlass`): qué se marca
   // («esta lista», «esta colección»…) y su nombre.
-  confirmSubject = "esta lista",
+  confirmSubject = tr("esta lista"),
   confirmTitle = "",
 }) {
+  const { t } = useLanguage();
   const online = useServerOnline();
   const [state, setState] = useState({ liked: Boolean(liked), likes: Number(likes) || 0 });
   const [pending, setPending] = useState(false);
@@ -73,8 +76,8 @@ export default function ListLikeButton({
 
   if (liquidGlass) {
     const label = !canLike
-      ? "Inicia sesión para marcar como favorito"
-      : active ? "Quitar de favoritos" : "Marcar como favorito";
+      ? t("Inicia sesión para marcar como favorito")
+      : active ? t("Quitar de favoritos") : t("Marcar como favorito");
     return (
       <>
       <LiquidButton
@@ -136,7 +139,7 @@ export default function ListLikeButton({
         aria-hidden="true"
       />
       <span className="tabular-nums">{state.likes}</span>
-      <span className="sr-only">{active ? "Quitar me gusta de la lista" : "Me gusta a la lista"}</span>
+      <span className="sr-only">{active ? t("Quitar me gusta de la lista") : t("Me gusta a la lista")}</span>
     </button>
   );
 }

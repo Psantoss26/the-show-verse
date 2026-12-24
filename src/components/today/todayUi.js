@@ -4,6 +4,7 @@
 // Social, así que lleva su mismo rosa/fucsia.
 
 import { MILESTONE_LABELS } from "@/lib/today/stories";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
 
 export const CONTROL_GLASS =
   "bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg";
@@ -21,7 +22,7 @@ export function tmdbImage(path, size = "w342") {
 }
 
 export function displayName(user) {
-  return user?.displayName || user?.username || "Alguien";
+  return user?.displayName || user?.username || tr("Alguien");
 }
 
 export function profileHref(user) {
@@ -35,13 +36,13 @@ export function titleHref(media) {
 
 export function episodeLabel(action) {
   if (action?.season == null || action?.episode == null) return "";
-  return `T${action.season} · E${action.episode}`;
+  return tr("T{season} · E{episode}", { season: action.season, episode: action.episode });
 }
 
 /** Nota tal cual se puntúa, de 0 a 10 con coma: 9.5 → «9,5», 8 → «8». */
 export function ratingTen(rating) {
   if (typeof rating !== "number" || !Number.isFinite(rating)) return "";
-  return (Math.round(rating * 10) / 10).toLocaleString("es-ES", { maximumFractionDigits: 1 });
+  return (Math.round(rating * 10) / 10).toLocaleString(activeLocale(), { maximumFractionDigits: 1 });
 }
 
 const keyFormatters = new Map();
@@ -63,8 +64,8 @@ export function whenLabel(value, tz, now = Date.now()) {
   const time = clockTime(ms, tz);
   const day = localKey(ms, tz);
   if (day === localKey(now, tz)) return time;
-  if (day === localKey(now - 24 * 60 * 60 * 1000, tz)) return `ayer, ${time}`;
-  const weekday = new Intl.DateTimeFormat("es-ES", { weekday: "short", timeZone: tz || undefined })
+  if (day === localKey(now - 24 * 60 * 60 * 1000, tz)) return tr("ayer, {time}", { time });
+  const weekday = new Intl.DateTimeFormat(activeLocale(), { weekday: "short", timeZone: tz || undefined })
     .format(new Date(ms))
     .replace(".", "");
   return `${weekday}, ${time}`;
@@ -81,12 +82,12 @@ export function shortWhenLabel(value, tz, now = Date.now()) {
   const day = localKey(ms, tz);
   if (day === localKey(now, tz)) {
     const minutes = Math.max(0, Math.floor((now - ms) / 60000));
-    if (minutes < 1) return "ahora";
+    if (minutes < 1) return tr("ahora");
     if (minutes < 60) return `${minutes} min`;
     return `${Math.floor(minutes / 60)} h`;
   }
-  if (day === localKey(now - 24 * 60 * 60 * 1000, tz)) return "ayer";
-  return new Intl.DateTimeFormat("es-ES", { weekday: "short", timeZone: tz || undefined })
+  if (day === localKey(now - 24 * 60 * 60 * 1000, tz)) return tr("ayer");
+  return new Intl.DateTimeFormat(activeLocale(), { weekday: "short", timeZone: tz || undefined })
     .format(new Date(ms))
     .replace(".", "");
 }
@@ -104,40 +105,40 @@ export function actionPhrase(action) {
   if (action.kind === "watch") {
     if (action.target === "episode") {
       return action.episodeCount > 1
-        ? `ha visto ${action.episodeCount} episodios`
-        : `ha visto ${episodeLabel(action)}`;
+        ? tr("ha visto {episodeCount} episodios", { episodeCount: action.episodeCount })
+        : tr("ha visto {value}", { value: episodeLabel(action) });
     }
-    return "ha visto";
+    return tr("ha visto");
   }
   if (action.kind === "rating") {
-    if (action.target === "episode") return `ha puntuado ${episodeLabel(action)}`;
-    if (action.target === "season") return `ha puntuado la temporada ${action.season}`;
-    return "ha puntuado";
+    if (action.target === "episode") return tr("ha puntuado {value}", { value: episodeLabel(action) });
+    if (action.target === "season") return tr("ha puntuado la temporada {season}", { season: action.season });
+    return tr("ha puntuado");
   }
-  if (action.kind === "comment") return "ha escrito una reseña";
+  if (action.kind === "comment") return tr("ha escrito una reseña");
   return "";
 }
 
 /** Etiqueta de una pestaña de día: Hoy, Ayer, o el día de la semana. */
 export function dayTabLabel(key, index) {
-  if (key === "today") return "Hoy";
-  if (key === "week") return "Semana";
-  if (index === 1) return "Ayer";
+  if (key === "today") return tr("Hoy");
+  if (key === "week") return tr("Semana");
+  if (index === 1) return tr("Ayer");
   const [y, m, d] = key.split("-").map(Number);
   const date = new Date(Date.UTC(y, m - 1, d, 12));
-  const label = new Intl.DateTimeFormat("es-ES", { weekday: "short", timeZone: "UTC" }).format(date);
+  const label = new Intl.DateTimeFormat(activeLocale(), { weekday: "short", timeZone: "UTC" }).format(date);
   return label.charAt(0).toUpperCase() + label.slice(1).replace(".", "");
 }
 
 export function clockTime(value, tz) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: tz || undefined }).format(date);
+  return new Intl.DateTimeFormat(activeLocale(), { hour: "2-digit", minute: "2-digit", timeZone: tz || undefined }).format(date);
 }
 
 export function dayHeading(dayKey) {
   const [y, m, d] = dayKey.split("-").map(Number);
-  const label = new Intl.DateTimeFormat("es-ES", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+  const label = new Intl.DateTimeFormat(activeLocale(), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
     .format(new Date(Date.UTC(y, m - 1, d, 12)));
   return label.charAt(0).toUpperCase() + label.slice(1);
 }

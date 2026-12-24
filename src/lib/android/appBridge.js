@@ -12,6 +12,7 @@
 // esto queda inerte: la web sigue funcionando exactamente igual que hoy.
 
 import { useEffect, useState } from "react";
+import { tr } from "../language/activeLanguage.js";
 
 function bridge() {
   if (typeof window === "undefined") return null;
@@ -444,13 +445,13 @@ export async function canjearIdTokenDeGoogle(idToken) {
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
       const error = json?.error || "exchange_failed";
-      logToApp(`Google: ✗ el servidor rechazó el token (${res.status} ${error})`);
+      logToApp(tr("Google: ✗ el servidor rechazó el token ({status} {error})", { status: res.status, error }));
       return { ok: false, error };
     }
-    logToApp("Google: ✓ sesión iniciada en la app");
+    logToApp(tr("Google: ✓ sesión iniciada en la app"));
     return { ok: true };
   } catch {
-    logToApp("Google: ✗ sin red al canjear el token");
+    logToApp(tr("Google: ✗ sin red al canjear el token"));
     return { ok: false, error: "network" };
   }
 }
@@ -553,13 +554,13 @@ export async function reclamarLoginPorNavegador(appId) {
     if (json?.status === "ready") {
       olvidarEntrega();
       pararVigilanciaDeLogin();
-      logToApp("Google: ✓ sesión recogida del navegador");
+      logToApp(tr("Google: ✓ sesión recogida del navegador"));
       return { status: "ready", next: json.next };
     }
     if (json?.status === "pending") return { status: "pending" };
     olvidarEntrega();
     if (json?.status === "error") {
-      logToApp(`Google: ✗ el navegador devolvió un error (${json.error})`);
+      logToApp(tr("Google: ✗ el navegador devolvió un error ({error})", { error: json.error }));
       return { status: "error", error: json.error };
     }
     return { status: "unknown" };

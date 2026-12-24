@@ -1,4 +1,5 @@
 // src/app/api/trakt/community/seasons/route.js
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { NextResponse } from "next/server";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,8 @@ export async function GET(req) {
       return NextResponse.json({ error: "Falta tmdbId" }, { status: 400 });
     if (!TMDB_API_KEY) return NextResponse.json({ items: [] });
 
-    const url = `${TMDB_API}/tv/${encodeURIComponent(tmdbId)}?api_key=${TMDB_API_KEY}&language=es-ES`;
+    const { lang, tmdb: language } = await readRequestLanguage();
+    const url = `${TMDB_API}/tv/${encodeURIComponent(tmdbId)}?api_key=${TMDB_API_KEY}&language=${language}`;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 5000);
     const res = await fetch(url, { cache: "no-store", signal: controller.signal });
@@ -34,7 +36,7 @@ export async function GET(req) {
         return {
           number,
           season_number: number,
-          title: s?.name || `Temporada ${number}`,
+          title: s?.name || `${lang === "en" ? "Season" : "Temporada"} ${number}`,
           episode_count: Number(s?.episode_count) || 0,
           ids: { tmdb: Number(tmdbId) },
         };

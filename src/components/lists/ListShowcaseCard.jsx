@@ -10,6 +10,8 @@ import ListCountPills from "@/components/lists/ListCountPills";
 import { LIQUID_GLASS_CARD } from "@/lib/ui/liquidGlass";
 import { stripHtml } from "@/lib/details/formatters";
 import { getOwnCardPoster } from "@/lib/artworkApi";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Tarjeta de lista de la vista «Cuadrícula»: pósters en abanico (PosterStack,
 // se abren al pasar el ratón) en escritorio y fila compacta de cinco pósters en
@@ -52,6 +54,7 @@ const CARD_HOVER_CLASS =
 const ROW_POSTER_SLOTS = 5;
 
 function PosterRow({ posters, loading, pulse, alt }) {
+  const { t } = useLanguage();
   if (loading) {
     return (
       <div className="flex justify-center gap-1.5">
@@ -82,7 +85,7 @@ function PosterRow({ posters, loading, pulse, alt }) {
               Entra con fundido al tenerla descargada (PosterFadeIn). */}
           <PosterFadeIn
             src={src}
-            alt={`${alt}: título ${index + 1}`}
+            alt={t("{alt}: título {value}", { alt, value: index + 1 })}
             className="h-full w-full"
             imgClassName="block h-full w-full object-cover"
           />
@@ -115,7 +118,7 @@ export default function ListShowcaseCard({
   cardRef,
   href = null,
   externalHref = null,
-  name = "Lista",
+  name = tr("Lista"),
   description = "",
   posters = [],
   // `loading`: aún sin pósters (hueco). `pending`: la petición está EN CURSO;
@@ -135,9 +138,10 @@ export default function ListShowcaseCard({
   // título de color, ni abanico de pósters). Sección Listas del Perfil.
   hoverEffects = true,
 }) {
+  const { t } = useLanguage();
   const bp = BREAKPOINT_CLASSES[breakpoint] || BREAKPOINT_CLASSES.viewport;
   const cleanDescription = stripHtml(description || "");
-  const alt = name || "Lista";
+  const alt = name || t("Lista");
 
   return (
     <div ref={cardRef} className="group/card relative h-full">

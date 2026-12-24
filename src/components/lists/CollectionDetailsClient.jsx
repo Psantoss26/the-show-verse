@@ -37,6 +37,7 @@ import { pickLadderPoster, pickBestNeutralPosterByResVotes, pickHeroBackdropPath
 import { pickCollectionCoverBackdrop } from '@/lib/lists/coverBackdrop'
 import { buildListShareCard, buildListShareStory, listYearSpan, normalizeListShareItem } from '@/lib/lists/shareList'
 import { waitListDetailsPrefetch } from '@/lib/lists/detailsPrefetch'
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const COLLECTION_DETAILS_CACHE_TTL_MS = 30 * 60 * 1000
 
@@ -122,9 +123,10 @@ function pickTextlessMobileBackground(images) {
 }
 
 function MovieCard({ movie, imdbRating, disableHover = false, posterLoading = false }) {
+    const { t } = useLanguage();
     const href = `/details/movie/${movie.id}`
     const poster = movie.poster_path || movie.backdrop_path || null
-    const title = movie.title || 'Película sin título'
+    const title = movie.title || t("Película sin título")
     const year = movie.release_date ? String(new Date(movie.release_date).getFullYear()) : null
 
     // La entrada la anima FilterableListItems (ListCardEntrance), como en las
@@ -147,6 +149,7 @@ function MovieCard({ movie, imdbRating, disableHover = false, posterLoading = fa
 const COMMUNITY_ARTWORK_TIMEOUT_MS = 1500
 
 export default function CollectionDetailsClient({ collectionId }) {
+    const { t } = useLanguage();
     const { preferences, authenticated = false } = useAuth()
     const like = useCollectionLike(collectionId)
     const [editing, setEditing] = useState(false)
@@ -246,7 +249,7 @@ export default function CollectionDetailsClient({ collectionId }) {
     const artworkOverride = readCollectionArtworkOverride(preferences, collectionId)
     // Solo las imágenes son personalizables; nombre y descripción, los de TMDb.
     const collection = applyCollectionCustomization(state.collection, artworkOverride)
-    usePageTitle(collection?.name || 'Colección')
+    usePageTitle(collection?.name || t("Colección"))
 
     const loadDoneRef = useRef(false)
     useRevealSkippedEffect(() => {
@@ -276,7 +279,7 @@ export default function CollectionDetailsClient({ collectionId }) {
                 const json = await res.json().catch(() => ({}))
                 
                 if (!res.ok) {
-                    throw new Error(json?.error || 'No se pudo cargar la colección')
+                    throw new Error(json?.error || t("No se pudo cargar la colección"))
                 }
                 
                 if (cancelled) return
@@ -295,7 +298,7 @@ export default function CollectionDetailsClient({ collectionId }) {
                 loadDoneRef.current = true
                 setState((p) => ({
                     loading: false,
-                    error: e?.message || 'Error al cargar la colección',
+                    error: e?.message || t("Error al cargar la colección"),
                     collection: p.collection,
                     parts: p.parts,
                 }))
@@ -338,9 +341,9 @@ export default function CollectionDetailsClient({ collectionId }) {
 
     if (state.error && !collection && parts.length === 0) {
         return (
-            <UnifiedListDetailsLayout title="Colección" sourceLabel="Colección TMDb" backHref="/lists">
+            <UnifiedListDetailsLayout title={t("Colección")} sourceLabel={t("Colección TMDb")} backHref="/lists">
                 <div className="rounded-2xl border border-red-500/20 bg-red-950/20 p-6 text-zinc-300">
-                    <p className="font-bold text-red-300 text-lg">Error al cargar la colección</p>
+                    <p className="font-bold text-red-300 text-lg">{t("Error al cargar la colección")}</p>
                     <p className="mt-1 text-sm text-zinc-400">{state.error}</p>
                 </div>
             </UnifiedListDetailsLayout>
@@ -396,11 +399,11 @@ export default function CollectionDetailsClient({ collectionId }) {
     const shareItems = parts.map((movie) => normalizeListShareItem(movie, imdbRatings))
     const yearSpan = listYearSpan(shareItems)
     const share = {
-        title: collection?.name || 'Colección',
+        title: collection?.name || t("Colección"),
         card: buildListShareCard({
             kind: 'collection',
-            title: collection?.name || 'Colección',
-            label: 'Colección TMDb',
+            title: collection?.name || t("Colección"),
+            label: t("Colección TMDb"),
             layout: 'poster',
             coverPath: collectionPoster || backgroundPoster,
             backdropPath: backgroundPoster || collectionPoster,
@@ -418,10 +421,10 @@ export default function CollectionDetailsClient({ collectionId }) {
             description: collection?.description || '',
             cast: castMembers,
             facts: [
-                { icon: 'film', label: 'Películas', value: String(parts.length) },
-                ...(yearSpan ? [{ icon: 'calendar', label: 'Años', value: yearSpan }] : []),
-                ...(totalRuntime > 0 ? [{ icon: 'clock', label: 'Duración', value: `${Math.round(totalRuntime / 60)} h` }] : []),
-                ...(revenueLabel ? [{ icon: 'trending', label: 'Ingresos', value: revenueLabel }] : []),
+                { icon: 'film', label: t("Películas"), value: String(parts.length) },
+                ...(yearSpan ? [{ icon: 'calendar', label: t("Años"), value: yearSpan }] : []),
+                ...(totalRuntime > 0 ? [{ icon: 'clock', label: t("Duración"), value: `${Math.round(totalRuntime / 60)} h` }] : []),
+                ...(revenueLabel ? [{ icon: 'trending', label: t("Ingresos"), value: revenueLabel }] : []),
             ],
         }),
     }
@@ -429,10 +432,10 @@ export default function CollectionDetailsClient({ collectionId }) {
     return (
         <>
         <UnifiedListDetailsLayout
-            title={collection?.name || 'Colección'}
+            title={collection?.name || t("Colección")}
             description={collection ? collection.description || '' : undefined}
             descriptionPending={state.loading}
-            sourceLabel="Colección TMDb"
+            sourceLabel={t("Colección TMDb")}
             posterImage={collectionPoster ? `https://image.tmdb.org/t/p/w780${collectionPoster}` : null}
             posterLowImage={collectionPoster ? `https://image.tmdb.org/t/p/w342${collectionPoster}` : null}
             posterPending={posterPending}
@@ -447,29 +450,29 @@ export default function CollectionDetailsClient({ collectionId }) {
                 mobile: backgroundPoster ? `https://image.tmdb.org/t/p/w780${backgroundPoster}` : null,
             }}
             scoreboardStats={[
-                { icon: Film, label: 'PELÍCULAS', value: parts.length || Number(collection?.item_count) || 0, tooltip: 'Películas de la colección' },
-                ...(totalRuntime > 0 ? [{ icon: Clock3, label: 'DURACIÓN', value: `${Math.round(totalRuntime / 60)} h`, tooltip: 'Duración total aproximada' }] : []),
-                ...(revenueLabel ? [{ icon: Banknote, label: 'INGRESOS', value: revenueLabel, tooltip: 'Recaudación total en taquilla de las películas con dato en TMDb' }] : []),
-                { icon: Heart, label: 'LIKES', value: like.likes, tooltip: 'Me gusta de la comunidad' },
-                { icon: ExternalLink, label: 'FUENTE', value: 'TMDb', tooltip: 'Datos de TMDb', hideOnPhone: true },
+                { icon: Film, label: t("PELÍCULAS"), value: parts.length || Number(collection?.item_count) || 0, tooltip: t("Películas de la colección") },
+                ...(totalRuntime > 0 ? [{ icon: Clock3, label: t("DURACIÓN"), value: `${Math.round(totalRuntime / 60)} h`, tooltip: t("Duración total aproximada") }] : []),
+                ...(revenueLabel ? [{ icon: Banknote, label: t("INGRESOS"), value: revenueLabel, tooltip: t("Recaudación total en taquilla de las películas con dato en TMDb") }] : []),
+                { icon: Heart, label: t("LIKES"), value: like.likes, tooltip: t("Me gusta de la comunidad") },
+                { icon: ExternalLink, label: t("FUENTE"), value: 'TMDb', tooltip: t("Datos de TMDb"), hideOnPhone: true },
             ]}
             scoreboardRatings={{
                 tmdb: reserveRatingSlot(ratingSummaryBadge(averageRating), state.loading),
                 imdb: reserveRatingSlot(ratingSummaryBadge(imdbSummary), state.loading || imdbPending),
             }}
             showTopBar={false}
-            heroActions={<ListDetailsActionRow onEdit={() => setEditing(true)} editLabel="Editar colección" externalHref={tmdbUrl} externalLabel="Ver colección en TMDb" favoriteAction={(
+            heroActions={<ListDetailsActionRow onEdit={() => setEditing(true)} editLabel={t("Editar colección")} externalHref={tmdbUrl} externalLabel={t("Ver colección en TMDb")} favoriteAction={(
                 <ListLikeButton
                     endpoint={`/api/community/collections/${encodeURIComponent(collectionId)}/like`}
                     likes={like.likes}
                     liked={like.liked}
                     canLike={authenticated && like.ready}
                     onChange={like.update}
-                    confirmSubject="esta colección"
+                    confirmSubject={t("esta colección")}
                     confirmTitle={collection?.name || ''}
                     liquidGlass
                 />
-            )} progressAction={<ListProgressAction items={parts} noun="colección" />} onCast={castMembers.length ? () => setCastOpen(true) : null} share={share} />}
+            )} progressAction={<ListProgressAction items={parts} noun={t("colección")} />} onCast={castMembers.length ? () => setCastOpen(true) : null} share={share} />}
         >
             {parts.length > 0 || state.loading ? (
                 <FilterableListItems
@@ -491,15 +494,15 @@ export default function CollectionDetailsClient({ collectionId }) {
                             disableHover={viewMode === 'compact'}
                         />
                     )}
-                    emptyTitle="Sin resultados"
-                    emptyText="No hay películas que coincidan con los filtros."
+                    emptyTitle={t("Sin resultados")}
+                    emptyText={t("No hay películas que coincidan con los filtros.")}
                 />
             ) : !state.loading ? (
                 <div className="py-20 text-center text-zinc-500">
                     <div className="mb-4 inline-flex h-20 w-20 items-center justify-center rounded-full bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/30 shadow-lg backdrop-blur-[28px]">
                         <Film className="h-10 w-10 opacity-40" />
                     </div>
-                    <p className="text-sm font-medium">No hay películas en esta colección</p>
+                    <p className="text-sm font-medium">{t("No hay películas en esta colección")}</p>
                 </div>
             ) : null}
         </UnifiedListDetailsLayout>

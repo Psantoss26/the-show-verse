@@ -10,6 +10,7 @@ import {
   scoreSoundtrackAlbumCandidate,
 } from "@/lib/api/soundtrack-utils";
 import { deezerCollectionKey } from "@/lib/soundtrack/soundtrackFeedback";
+import { tr } from "@/lib/language/activeLanguage";
 
 const DEEZER_API = "https://api.deezer.com";
 const MAX_TRACKS = 40;
@@ -107,7 +108,7 @@ function normalizeTrack(track, album, index = 0) {
   return {
     id: `deezer:${track.id}`,
     trackName: track.title ?? "",
-    artistName: track.artist?.name ?? "Artista desconocido",
+    artistName: track.artist?.name ?? tr("Artista desconocido"),
     collectionName: albumTitle,
     previewUrl: track.preview ?? "",
     artworkUrl: cover,

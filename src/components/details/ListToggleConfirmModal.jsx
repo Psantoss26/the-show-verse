@@ -9,6 +9,7 @@ import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import useHeldWhileOpen from "@/hooks/useHeldWhileOpen";
 import { LIQUID_GLASS_PANEL, LIQUID_GLASS_MODAL_HEADER } from "@/lib/ui/liquidGlass";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { tr } from "@/lib/language/activeLanguage";
 
 // Textos y colores por tipo. El color es el del botón de la fila de acciones:
 // rojo para favoritos y azul para pendientes (`activeColor` de LiquidButton).
@@ -17,10 +18,10 @@ import { useLanguage } from "@/lib/language/LanguageProvider";
 // botón dice «Eliminar».
 const KINDS = {
   favorite: {
-    addTitle: "Añadir a favoritos",
-    removeTitle: "Quitar de favoritos",
-    addText: "¿Quieres añadir {subject} a tus favoritos?",
-    removeText: "¿Quieres quitar {subject} de tus favoritos?",
+    get addTitle() { return tr("Añadir a favoritos"); },
+    get removeTitle() { return tr("Quitar de favoritos"); },
+    get addText() { return tr("¿Quieres añadir {subject} a tus favoritos?"); },
+    get removeText() { return tr("¿Quieres quitar {subject} de tus favoritos?"); },
     AddIcon: Heart,
     RemoveIcon: HeartOff,
     iconTone: "red",
@@ -28,10 +29,10 @@ const KINDS = {
       "bg-red-500/85 bg-gradient-to-b from-red-400/90 to-red-600/90 shadow-[0_0_18px_rgba(239,68,68,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] hover:from-red-400 hover:to-red-500 focus-visible:outline-red-300",
   },
   watchlist: {
-    addTitle: "Añadir a pendientes",
-    removeTitle: "Quitar de pendientes",
-    addText: "¿Quieres añadir {subject} a tu lista de pendientes?",
-    removeText: "¿Quieres quitar {subject} de tu lista de pendientes?",
+    get addTitle() { return tr("Añadir a pendientes"); },
+    get removeTitle() { return tr("Quitar de pendientes"); },
+    get addText() { return tr("¿Quieres añadir {subject} a tu lista de pendientes?"); },
+    get removeText() { return tr("¿Quieres quitar {subject} de tu lista de pendientes?"); },
     AddIcon: BookmarkPlus,
     RemoveIcon: BookmarkMinus,
     iconTone: "blue",
@@ -39,18 +40,18 @@ const KINDS = {
       "bg-blue-500/85 bg-gradient-to-b from-blue-400/90 to-blue-600/90 shadow-[0_0_18px_rgba(59,130,246,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] hover:from-blue-400 hover:to-blue-500 focus-visible:outline-blue-300",
   },
   comment: {
-    removeTitle: "Eliminar comentario",
-    removeText: "¿Quieres eliminar {subject}? No se puede deshacer.",
-    removeLabel: "Eliminar",
+    get removeTitle() { return tr("Eliminar comentario"); },
+    get removeText() { return tr("¿Quieres eliminar {subject}? No se puede deshacer."); },
+    get removeLabel() { return tr("Eliminar"); },
     RemoveIcon: Trash2,
     iconTone: "red",
     confirmClass:
       "bg-red-500/85 bg-gradient-to-b from-red-400/90 to-red-600/90 shadow-[0_0_18px_rgba(239,68,68,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] hover:from-red-400 hover:to-red-500 focus-visible:outline-red-300",
   },
   play: {
-    removeTitle: "Eliminar visionado",
-    removeText: "¿Quieres eliminar {subject} de tu historial? No se puede deshacer.",
-    removeLabel: "Eliminar",
+    get removeTitle() { return tr("Eliminar visionado"); },
+    get removeText() { return tr("¿Quieres eliminar {subject} de tu historial? No se puede deshacer."); },
+    get removeLabel() { return tr("Eliminar"); },
     RemoveIcon: Trash2,
     iconTone: "red",
     confirmClass:
@@ -79,7 +80,7 @@ export default function ListToggleConfirmModal({
   kind: kindProp = "favorite",
   active: activeProp = false,
   itemTitle: itemTitleProp = "",
-  subject: subjectProp = "este título",
+  subject: subjectProp = tr("este título"),
   layerClassName = "z-[10060]",
   onConfirm,
   onClose,

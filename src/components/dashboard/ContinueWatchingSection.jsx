@@ -88,6 +88,9 @@ import {
   rowSwiperScrollProps,
   useTouchRowScroll,
 } from "@/lib/ui/rowSwiperTouch";
+import { useLanguage } from "@/lib/language/LanguageProvider";
+import { seasonsEpisodesLabel } from "@/lib/dashboard/seasonsEpisodesLabel";
+import { tr } from "@/lib/language/activeLanguage";
 
 const EMPTY_ARRAY = [];
 const MAX_ITEMS = 20;
@@ -170,14 +173,14 @@ function formatRemainingTime(runtimeSeconds, positionSeconds) {
 
   const remainingMinutes = Math.max(0, Math.ceil(remainingSeconds / 60));
   if (remainingMinutes < 60) {
-    return `Quedan ${remainingMinutes} min`;
+    return tr("Quedan {remainingMinutes} min", { remainingMinutes });
   }
   const hours = Math.floor(remainingMinutes / 60);
   const mins = remainingMinutes % 60;
   if (mins === 0) {
-    return `Quedan ${hours} h`;
+    return tr("Quedan {hours} h", { hours });
   }
-  return `Quedan ${hours} h ${mins} min`;
+  return tr("Quedan {hours} h {mins} min", { hours, mins });
 }
 
 function mapLocalProgressItems(rows) {
@@ -337,12 +340,12 @@ function nextEpisodeHref(show) {
 
 // Fecha de estreno del episodio del calendario, en español y de forma discreta.
 // Solo se usa como respaldo cuando el item no trae `calendar.countdown`.
-function formatEpisodeAirDate(airDate) {
+function formatEpisodeAirDate(airDate, locale) {
   if (!airDate) return null;
   const d = new Date(`${airDate}T00:00:00`);
   if (Number.isNaN(d.getTime())) return null;
   try {
-    return d.toLocaleDateString("es-ES", {
+    return d.toLocaleDateString(locale, {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -589,6 +592,7 @@ function ContinueWatchingPreviewCard({
   onPreviewMouseLeave,
   onNestedModalOpenChange,
 }) {
+  const { t, tmdb, lang } = useLanguage();
   const reduceMotion = useReducedMotion();
   const { session, account } = useAuth();
   const { openDetailModal } = useDetailModal();
@@ -787,10 +791,10 @@ function ContinueWatchingPreviewCard({
         // Detalles de título + episodio EN PARALELO, para que todos los extras
         // aparezcan juntos y no haya un salto extra en la preview.
         const [details, epData] = await Promise.all([
-          getDetails(mediaType, id, { language: "es-ES" }).catch(() => null),
+          getDetails(mediaType, id, { language: tmdb }).catch(() => null),
           isEpisodePreview && apiKey
             ? fetch(
-                `https://api.themoviedb.org/3/tv/${id}/season/${episodeSeason}/episode/${episodeNumber}?api_key=${apiKey}&language=es-ES`,
+                `https://api.themoviedb.org/3/tv/${id}/season/${episodeSeason}/episode/${episodeNumber}?api_key=${apiKey}&language=${tmdb}`,
               )
                 .then((r) => (r.ok ? r.json() : null))
                 .catch(() => null)
@@ -808,25 +812,22 @@ function ContinueWatchingPreviewCard({
         const rating = isEpisodePreview ? episodeTmdbRating : titleTmdbRating;
         // Solo series: nº de temporadas/episodios. Las películas usan la duración.
         let seasons = null;
-        if (mediaType === "tv" && details?.number_of_seasons) {
-          seasons = `${details.number_of_seasons} Temp.`;
-          if (details.number_of_episodes) {
-            seasons += ` · ${details.number_of_episodes} Eps.`;
-          }
+        if (mediaType === "tv") {
+          seasons = seasonsEpisodesLabel(details?.number_of_seasons, details?.number_of_episodes, t);
         } else if (mediaType === "movie" && details?.runtime) {
           seasons = `${details.runtime} min`;
         }
         const year = (details?.first_air_date || details?.release_date)
           ? String(details.first_air_date || details.release_date).slice(0, 4)
           : null;
-        // Géneros SIEMPRE en español. Pedimos los detalles con language es-ES,
+        // En español, géneros SIEMPRE en español: pedimos los detalles en ese idioma,
         // pero TMDb NO traduce algunos géneros combinados de TV ("Sci-Fi &
         // Fantasy", "Action & Adventure", "War & Politics"…), que se quedan en
         // inglés. Por eso mapeamos por ID con el diccionario GENRES (español para
         // todos los IDs) y solo caemos al nombre de la API si faltara el ID.
         const genresEs = Array.isArray(details?.genres)
           ? details.genres
-              .map((g) => GENRES[g?.id] || g?.name)
+              .map((g) => (lang === "es" && GENRES[g?.id]) || g?.name)
               .filter(Boolean)
               .slice(0, 2)
               .join(" • ")
@@ -894,6 +895,7 @@ function ContinueWatchingPreviewCard({
     episodeNumber,
     hasEpisodeRef,
     extrasCacheKey,
+    lang, t, tmdb,
   ]);
 
   const prefetchHref = () => {
@@ -1022,7 +1024,7 @@ function ContinueWatchingPreviewCard({
     } catch {
       setFavorite((v) => !v);
       setWatchlist(wasInWatchlist);
-      setError("No se pudo actualizar favoritos.");
+      setError(t("No se pudo actualizar favoritos."));
     } finally {
       setUpdating(false);
     }
@@ -1047,7 +1049,7 @@ function ContinueWatchingPreviewCard({
       });
     } catch {
       setWatchlist((v) => !v);
-      setError("No se pudo actualizar pendientes.");
+      setError(t("No se pudo actualizar pendientes."));
     } finally {
       setUpdating(false);
     }
@@ -1091,7 +1093,7 @@ function ContinueWatchingPreviewCard({
       return true;
     } catch {
       setRating(previousRating);
-      setError("No se pudo guardar la puntuación.");
+      setError(t("No se pudo guardar la puntuación."));
       return false;
     } finally {
       setRatingLoading(false);
@@ -1146,7 +1148,7 @@ function ContinueWatchingPreviewCard({
 
       if (!track?.previewUrl) {
         setSoundtrackError(
-          "No se encontró una canción con preview para este título.",
+          t("No se encontró una canción con preview para este título."),
         );
         return;
       }
@@ -1161,7 +1163,7 @@ function ContinueWatchingPreviewCard({
       });
     } catch (requestError) {
       if (requestError?.name !== "AbortError") {
-        setSoundtrackError("No se pudo cargar el soundtrack.");
+        setSoundtrackError(t("No se pudo cargar el soundtrack."));
       }
     } finally {
       if (soundtrackAbortRef.current === controller) {
@@ -1206,7 +1208,7 @@ function ContinueWatchingPreviewCard({
   const tmdbRating =
     typeof extras?.rating === "number" ? extras.rating.toFixed(1) : null;
   const episodeAirLabel =
-    calendar?.countdown || formatEpisodeAirDate(ep?.airDate);
+    calendar?.countdown || formatEpisodeAirDate(ep?.airDate, tmdb);
   const episodeTitle = ep?.title || extras?.episodeName || null;
 
   // Determinar la alineación horizontal de la tarjeta absoluta
@@ -1352,7 +1354,7 @@ function ContinueWatchingPreviewCard({
                     <span className="truncate">{episodeAirLabel}</span>
                     {calendar?.isPremiere && (
                       <span className="shrink-0 rounded bg-white px-1.5 text-[9px] font-black uppercase leading-4 tracking-wide text-black">
-                        Estreno
+                        {t("Estreno")}
                       </span>
                     )}
                   </div>
@@ -1360,7 +1362,7 @@ function ContinueWatchingPreviewCard({
                 {ep && (
                   <div className="flex min-w-0 items-center gap-1.5 text-xs font-bold leading-4">
                     <span className="shrink-0">
-                      T{ep.season}·E{ep.number}
+                      {tr("T{season}·E{episode}", { season: ep.season, episode: ep.number })}
                     </span>
                     {episodeTitle && (
                       <>
@@ -1383,7 +1385,7 @@ function ContinueWatchingPreviewCard({
                 <div className="mb-1 flex items-center gap-1 truncate text-[11px] font-semibold text-white drop-shadow">
                   <Play className="h-3 w-3 shrink-0 fill-current text-white" aria-hidden="true" />
                   <span className="truncate">
-                    {ep ? `T${ep.season}·E${ep.number}` : ""}
+                    {ep ? tr("T{season}·E{episode}", { season: ep.season, episode: ep.number }) : ""}
                     {ep && show?.remainingLabel ? " · " : ""}
                     {show?.remainingLabel || ""}
                   </span>
@@ -1423,15 +1425,15 @@ function ContinueWatchingPreviewCard({
             onTrailer={isCalendar ? handleToggleTrailer : undefined}
             trailerAvailable={isCalendar}
             trailerLoading={isCalendar ? trailerLoading : false}
-            trailerLabel={isCalendar ? "Ver tráiler" : null}
+            trailerLabel={isCalendar ? t("Ver tráiler") : null}
             trailerPlaying={isCalendar && showTrailer}
             play={
               isCalendar
                 ? undefined
                 : {
-                    label: "Reproducir",
+                    label: t("Reproducir"),
                     onPlay: handleContinue,
-                    title: "Reproducir",
+                    title: t("Reproducir"),
                   }
             }
             onSoundtrack={handleToggleSoundtrack}
@@ -1520,7 +1522,7 @@ function ContinueWatchingPreviewCard({
             transition={{ duration: 0.2 }}
             className="absolute inset-0 z-30 flex items-center justify-center overflow-hidden rounded-[inherit] p-4"
             role="dialog"
-            aria-label={`Soundtrack de ${show?.title || ""}`}
+            aria-label={t("Soundtrack de {title}", { title: show?.title || "" })}
             onClick={(e) => e.stopPropagation()}
           >
             {bgSrc && (
@@ -1547,7 +1549,7 @@ function ContinueWatchingPreviewCard({
                 onClick={closeSoundtrackOverlay}
                 autoFocus
                 className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.07] text-white/70 transition hover:bg-white/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:h-10 sm:w-10"
-                aria-label="Cerrar soundtrack"
+                aria-label={t("Cerrar soundtrack")}
               >
                 <X className="h-4 w-4 sm:h-5 sm:w-5" />
               </button>
@@ -1559,7 +1561,7 @@ function ContinueWatchingPreviewCard({
                 >
                   <Loader2 className="h-7 w-7 animate-spin text-amber-300" />
                   <span className="text-sm font-semibold">
-                    Buscando música...
+                    {t("Buscando música...")}
                   </span>
                 </div>
               ) : soundtrackTrack ? (
@@ -1568,7 +1570,7 @@ function ContinueWatchingPreviewCard({
                     {soundtrackTrack.artworkUrl ? (
                       <OptimizedImage
                         src={soundtrackTrack.artworkUrl}
-                        alt={`Portada de ${soundtrackTrack.trackName}`}
+                        alt={t("Portada de {trackName}", { trackName: soundtrackTrack.trackName })}
                         decoding="async"
                         fetchPriority="high"
                         className="h-full w-full object-cover"
@@ -1601,7 +1603,7 @@ function ContinueWatchingPreviewCard({
                       onClick={handleToggleSoundtrackPlayback}
                       className="mt-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_10px_30px_-12px_rgba(255,255,255,0.35)] backdrop-blur-xl transition hover:scale-105 hover:bg-white/20 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                       aria-label={
-                        soundtrackPlaying ? "Pausar canción" : "Reproducir canción"
+                        soundtrackPlaying ? t("Pausar canción") : t("Reproducir canción")
                       }
                     >
                       {soundtrackPlaying ? (
@@ -1634,7 +1636,7 @@ function ContinueWatchingPreviewCard({
                   <Music2 className="h-8 w-8 text-amber-300/50" />
                   <p className="max-w-72 text-sm font-medium">
                     {soundtrackError ||
-                      "No se encontró música para este título."}
+                      t("No se encontró música para este título.")}
                   </p>
                 </div>
               )}
@@ -1672,6 +1674,7 @@ function ContinueWatchingSection({
   externalShows = null,
   mode = "continue",
 }) {
+  const { t } = useLanguage();
   const nativeTouch = useTouchRowScroll();
   const reduceMotion = useReducedMotion();
   const { authenticated, hydrated: authReady, preferences } = useAuth();
@@ -2039,7 +2042,7 @@ function ContinueWatchingSection({
       variants={titleReveal}
       className="relative z-20 mb-5 px-1 sm:px-0 pointer-events-none"
     >
-      <SectionEyebrow size="sm" accent="amber">{isCalendar ? "PRÓXIMOS EPISODIOS" : "CONTINUAR"}</SectionEyebrow>
+      <SectionEyebrow size="sm" accent="amber">{isCalendar ? t("PRÓXIMOS EPISODIOS") : t("CONTINUAR")}</SectionEyebrow>
       {/* Mismo indicador de título que el resto de secciones del dashboard
           (ExpandableSectionTitle): flecha tenue, siempre visible, que se aviva
           y avanza al pasar el cursor. El `pointer-events-auto` lo hace
@@ -2047,9 +2050,9 @@ function ContinueWatchingSection({
       <Link
         href={isCalendar ? "/calendar" : "/continue-watching"}
         className="group/title pointer-events-auto inline-flex w-fit items-center bg-gradient-to-r from-white via-neutral-100 to-neutral-200 bg-clip-text text-xl font-black tracking-tighter text-transparent transition-all duration-200 hover:from-amber-100 hover:via-white hover:to-amber-200 active:scale-[0.98] active:opacity-90 sm:text-2xl md:text-3xl"
-        aria-label={isCalendar ? "Ver el calendario completo" : "Ver todo lo que tienes a medias"}
+        aria-label={isCalendar ? t("Ver el calendario completo") : t("Ver todo lo que tienes a medias")}
       >
-        <span>{isCalendar ? "Calendario" : "Continuar viendo"}</span>
+        <span>{isCalendar ? t("Calendario") : t("Continuar viendo")}</span>
         <span className="text-amber-500">.</span>
         <ChevronRight className="ml-1 h-5 w-5 text-amber-400 opacity-60 transition duration-200 group-hover/title:translate-x-1 group-hover/title:opacity-100 sm:h-6 sm:w-6" />
       </Link>
@@ -2244,7 +2247,7 @@ function ContinueWatchingSection({
                   {!isCalendar && (
                     <div
                       role="progressbar"
-                      aria-label={`Progreso de reproducción de ${show.title || "este título"}`}
+                      aria-label={t("Progreso de reproducción de {title}", { title: show.title || t("este título") })}
                       aria-valuemin={0}
                       aria-valuemax={100}
                       aria-valuenow={clampPct(show.pct)}

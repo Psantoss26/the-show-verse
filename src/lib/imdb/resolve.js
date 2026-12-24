@@ -1,3 +1,5 @@
+import { contentLocale } from "../language/activeLanguage.js";
+
 // src/lib/imdb/resolve.js
 // Títulos de IMDb (ids tt…) → títulos de TMDb con /find, que resuelve por el
 // id exacto: sin búsquedas por nombre ni dudas de año. Solo servidor.
@@ -10,7 +12,7 @@ async function tmdb(path, params = {}) {
   if (!TMDB_KEY) throw new Error("TMDB_API_KEY is not configured");
   const url = new URL(`${TMDB_API}${path}`);
   url.searchParams.set("api_key", TMDB_KEY);
-  url.searchParams.set("language", "es-ES");
+  url.searchParams.set("language", contentLocale());
   for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
   const res = await fetch(url, { next: { revalidate: 86400 } });
   if (!res.ok) return null;

@@ -29,6 +29,7 @@ import { LIQUID_GLASS_MODAL_HEADER, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGl
 import CountBadge from "@/components/ui/CountBadge";
 import { markOptionsSheetOpen } from "@/lib/ui/optionsSheetState";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { tr } from "@/lib/language/activeLanguage";
 
 export const MOBILE_OPTIONS_SHEET_EXIT_MS = 220;
 // Si `animationend` no llega (pestaña oculta, animación anulada), se desmonta
@@ -146,7 +147,7 @@ function prefersReducedMotion() {
 export default function MobileOptionsSheet({
   open,
   onClose,
-  title = "Filtros y vista",
+  title = tr("Filtros y vista"),
   subtitle = null,
   icon: Icon = SlidersHorizontal,
   accent = "zinc",

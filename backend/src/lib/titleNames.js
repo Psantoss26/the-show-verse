@@ -71,10 +71,13 @@ async function mapWithConcurrency(values, worker, concurrency) {
   await Promise.all(Array.from({ length: Math.min(concurrency, values.length) }, run));
 }
 
-/** Map "movie:603" → { en, es, original } (null si TMDb no tiene el título). */
-export async function resolveTitleNames(db, keys) {
+/**
+ * Map "movie:603" → { en, es, original } (null si TMDb no tiene el título).
+ * `resolved` se va llenando sobre la marcha: quien tenga prisa puede usar lo
+ * que haya sin esperar al final (el resto sigue guardándose en la caché).
+ */
+export async function resolveTitleNames(db, keys, resolved = new Map()) {
   const now = new Date();
-  const resolved = new Map();
   for (const key of keys) {
     const memory = titleNamesMemory.get(key);
     if (memory?.expiresAt > now) resolved.set(key, memory.names);

@@ -8,6 +8,8 @@
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import { formatScore } from "@/lib/details/followingActivity";
 import { actionBadges } from "@/lib/today/stories";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 function averageOf(actions) {
   const values = actions
@@ -27,11 +29,11 @@ export function feedMarks(actions) {
   const badges = actionBadges(actions);
   const rating = averageOf(actions);
   const marks = [];
-  if (typeof rating === "number") marks.push({ id: "rating", value: formatScore(rating), label: `Su nota: ${formatScore(rating)}` });
-  if (badges.watched) marks.push({ id: "watched", label: "Vista" });
-  if (actions.some((a) => a.favorite)) marks.push({ id: "favorite", label: "En favoritos" });
-  if (actions.some((a) => a.watchlist)) marks.push({ id: "watchlist", label: "En pendientes" });
-  if (badges.reviewed) marks.push({ id: "review", label: "Ha escrito una reseña" });
+  if (typeof rating === "number") marks.push({ id: "rating", value: formatScore(rating), label: tr("Su nota: {value}", { value: formatScore(rating) }) });
+  if (badges.watched) marks.push({ id: "watched", label: tr("Vista") });
+  if (actions.some((a) => a.favorite)) marks.push({ id: "favorite", label: tr("En favoritos") });
+  if (actions.some((a) => a.watchlist)) marks.push({ id: "watchlist", label: tr("En pendientes") });
+  if (badges.reviewed) marks.push({ id: "review", label: tr("Ha escrito una reseña") });
   return marks;
 }
 
@@ -46,10 +48,11 @@ export function listMarksLabel(actions) {
 
 /** `feedMarks` y detrás el episodio («T1·E2») o cuántos («3 ep.») y cuándo. */
 export function FeedMarks({ actions, when, wrap, className }) {
+  useLanguage();
   const badges = actionBadges(actions);
   const marks = feedMarks(actions);
   const episode = badges.episode
-    ? `T${badges.episode.season}·E${badges.episode.episode}`
+    ? tr("T{season}·E{episode}", { season: badges.episode.season, episode: badges.episode.episode })
     : badges.episodes
       ? `${badges.episodes} ep.`
       : null;

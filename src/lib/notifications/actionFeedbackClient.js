@@ -9,6 +9,7 @@
 //       (reglas en actionFeedback.js), sin tocar cada botón.
 
 import { activityTypeOf, describeAction } from "@/lib/notifications/actionFeedback";
+import { contentLocale } from "@/lib/language/activeLanguage";
 
 export const TOAST_EVENT = "tsv:toast";
 
@@ -97,14 +98,14 @@ export function installActionFeedback() {
 // el título y el cartel en cuanto llegan (TMDb, con caché en memoria).
 const artCache = new Map();
 
-export function resolveTitleArt(mediaType, tmdbId) {
+export function resolveTitleArt(mediaType, tmdbId, language = contentLocale()) {
   const type = mediaType === "tv" ? "tv" : mediaType === "movie" ? "movie" : null;
   const id = Number(tmdbId);
   const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
   if (!type || !Number.isInteger(id) || id <= 0 || !apiKey) return Promise.resolve(null);
-  const key = `${type}:${id}`;
+  const key = `${type}:${id}:${language}`;
   if (!artCache.has(key)) {
-    const url = `https://api.themoviedb.org/3/${type}/${id}?api_key=${encodeURIComponent(apiKey)}&language=es-ES`;
+    const url = `https://api.themoviedb.org/3/${type}/${id}?api_key=${encodeURIComponent(apiKey)}&language=${language}`;
     artCache.set(
       key,
       fetch(url, { cache: "force-cache" })

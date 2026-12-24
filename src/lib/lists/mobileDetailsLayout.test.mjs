@@ -72,8 +72,8 @@ test("los campos de edición separan su etiqueta del recuadro", async () => {
     readFile(LIST_ACTION_MODAL, "utf8"),
   ]);
 
-  assert.match(page, /<label className=\{MODAL_LABEL_CLASS\}>\s*Nombre/);
-  assert.match(page, /<label className=\{MODAL_LABEL_CLASS\}>\s*Descripción/);
+  assert.match(page, /<label className=\{MODAL_LABEL_CLASS\}>\s*\{t\("Nombre"\)\}/);
+  assert.match(page, /<label className=\{MODAL_LABEL_CLASS\}>\s*\{t\("Descripción"\)\}/);
   // El recuadro va separado de la etiqueta (mt-2) y en bloque.
   assert.match(modal, /MODAL_FIELD_CLASS = 'mt-2 block w-full rounded-xl/);
 });

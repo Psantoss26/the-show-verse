@@ -18,6 +18,7 @@ import { X } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useModalGuard from "@/hooks/useModalGuard";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import { LIQUID_GLASS_MODAL_HEADER, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 
 // Escape con un <select> desplegado cierra solo su lista, no el modal. En
@@ -46,7 +47,7 @@ export default function SettingsGlassModal({
   subtitle,
   icon,
   tone = "neutral",
-  closeLabel = "Cerrar",
+  closeLabel,
   // Botones extra de la cabecera, antes del de cerrar (p. ej. Restablecer).
   headerActions = null,
   // Sin botón de cerrar (p. ej. mientras una operación no se puede cortar).
@@ -56,6 +57,7 @@ export default function SettingsGlassModal({
   bodyClassName = "sv-modal-scroll-fade flex-1 overflow-y-auto p-6",
   children,
 }) {
+  const { t } = useLanguage();
   const [portalReady, setPortalReady] = useState(false);
   useEffect(() => setPortalReady(true), []);
   // Escape va aparte (abajo) para respetar los <select> desplegados.
@@ -118,7 +120,7 @@ export default function SettingsGlassModal({
           <div className="flex shrink-0 items-center gap-2">
             {headerActions}
             {hideClose ? null : (
-              <button type="button" onClick={onClose} className={SETTINGS_MODAL_ICON_BUTTON} aria-label={closeLabel}>
+              <button type="button" onClick={onClose} className={SETTINGS_MODAL_ICON_BUTTON} aria-label={closeLabel || t("Cerrar")}>
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             )}

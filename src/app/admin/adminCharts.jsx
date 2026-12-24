@@ -21,6 +21,7 @@ import {
   YAxis,
 } from "recharts";
 import { bucketLabel, formatCompact, formatCount, formatMs, tooltipLabel } from "./adminFormat";
+import { tr } from "@/lib/language/activeLanguage";
 
 export const SERIES = { primary: "#3987e5", secondary: "#d95926" };
 export const STATUS = { ok: "#0ca30c", redirect: "#71717a", client: "#fab219", server: "#d03b3b" };
@@ -89,9 +90,9 @@ export function TrafficChart({ series, bucket }) {
     <>
       <Legend
         items={[
-          { label: "Correctas", color: STATUS.ok },
-          { label: "Errores 4xx", color: STATUS.client },
-          { label: "Errores 5xx", color: STATUS.server },
+          { label: tr("Correctas"), color: STATUS.ok },
+          { label: tr("Errores 4xx"), color: STATUS.client },
+          { label: tr("Errores 5xx"), color: STATUS.server },
         ]}
       />
       <ResponsiveContainer width="100%" height={HEIGHT}>
@@ -101,9 +102,9 @@ export function TrafficChart({ series, bucket }) {
             cursor={{ fill: "rgba(255,255,255,0.04)" }}
             content={<ChartTooltip bucket={bucket} format={formatCount} total />}
           />
-          <Bar dataKey="ok" name="Correctas" stackId="s" fill={STATUS.ok} stroke="#09090b" strokeWidth={1} isAnimationActive={false} />
-          <Bar dataKey="errors4xx" name="Errores 4xx" stackId="s" fill={STATUS.client} stroke="#09090b" strokeWidth={1} isAnimationActive={false} />
-          <Bar dataKey="errors5xx" name="Errores 5xx" stackId="s" fill={STATUS.server} stroke="#09090b" strokeWidth={1} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          <Bar dataKey="ok" name={tr("Correctas")} stackId="s" fill={STATUS.ok} stroke="#09090b" strokeWidth={1} isAnimationActive={false} />
+          <Bar dataKey="errors4xx" name={tr("Errores 4xx")} stackId="s" fill={STATUS.client} stroke="#09090b" strokeWidth={1} isAnimationActive={false} />
+          <Bar dataKey="errors5xx" name={tr("Errores 5xx")} stackId="s" fill={STATUS.server} stroke="#09090b" strokeWidth={1} radius={[3, 3, 0, 0]} isAnimationActive={false} />
         </BarChart>
       </ResponsiveContainer>
     </>
@@ -129,7 +130,7 @@ export function UsersChart({ series, bucket }) {
         <Area
           type="monotone"
           dataKey="users"
-          name="Usuarios con sesión"
+          name={tr("Usuarios con sesión")}
           stroke={SERIES.primary}
           strokeWidth={2}
           fill="url(#admin-users-fill)"
@@ -147,7 +148,7 @@ export function LatencyChart({ series, bucket }) {
     <>
       <Legend
         items={[
-          { label: "Mediana (p50)", color: SERIES.primary, line: true },
+          { label: tr("Mediana (p50)"), color: SERIES.primary, line: true },
           { label: "p95", color: SERIES.secondary, line: true },
         ]}
       />
@@ -159,7 +160,7 @@ export function LatencyChart({ series, bucket }) {
             content={<ChartTooltip bucket={bucket} format={formatMs} />}
           />
           {/* Sin peticiones en un tramo no hay latencia: hueco, no 0 ms. */}
-          <Line type="monotone" dataKey="p50Ms" name="Mediana (p50)" stroke={SERIES.primary} strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "#09090b" }} connectNulls={false} isAnimationActive={false} />
+          <Line type="monotone" dataKey="p50Ms" name={tr("Mediana (p50)")} stroke={SERIES.primary} strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "#09090b" }} connectNulls={false} isAnimationActive={false} />
           <Line type="monotone" dataKey="p95Ms" name="p95" stroke={SERIES.secondary} strokeWidth={2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: "#09090b" }} connectNulls={false} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>

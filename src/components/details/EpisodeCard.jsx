@@ -16,6 +16,7 @@ import OptimizedImage from "@/components/ui/OptimizedImage";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import { LIQUID_GLASS_CARD } from "@/lib/ui/liquidGlass";
 import { tmdbSrcSet } from "@/lib/tmdb/imageSrcSet";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function EpisodeCard({
   href,
@@ -36,7 +37,8 @@ export default function EpisodeCard({
   watched = null,
   onPrefetch,
 }) {
-  const title = name || `Episodio ${episodeNumber}`;
+  const { t } = useLanguage();
+  const title = name || t("Episodio {episodeNumber}", { episodeNumber });
   const minutes = Number(runtime) > 0 ? Number(runtime) : null;
   const tmdbScore = Number(tmdbRating) > 0 ? Number(tmdbRating) : null;
   const imdbScore = Number(imdbRating) > 0 ? Number(imdbRating) : null;
@@ -50,7 +52,7 @@ export default function EpisodeCard({
       onTouchStart={onPrefetch}
       // Cristal de TARJETA compartido, sin sombra: van apiladas (ver SeasonCard).
       className={`group relative isolate block w-full transform-gpu overflow-hidden rounded-card p-3 text-left ${LIQUID_GLASS_CARD} transition-all lg:hover:-translate-y-1 lg:hover:brightness-110`}
-      aria-label={`Ver episodio ${episodeNumber}: ${title}`}
+      aria-label={t("Ver episodio {episodeNumber}: {title}", { episodeNumber, title })}
     >
       <LiquidGlassOpticalLayers />
 
@@ -60,9 +62,9 @@ export default function EpisodeCard({
       {watched != null ? (
         <span className="absolute right-3 top-3 z-20 flex">
           {watched ? (
-            <CheckCircle2 className="h-5 w-5 text-emerald-400" aria-label="Visto" role="img" />
+            <CheckCircle2 className="h-5 w-5 text-emerald-400" aria-label={t("Visto")} role="img" />
           ) : (
-            <Circle className="h-5 w-5 text-zinc-500" aria-label="Sin ver" role="img" />
+            <Circle className="h-5 w-5 text-zinc-500" aria-label={t("Sin ver")} role="img" />
           )}
         </span>
       ) : null}
@@ -96,8 +98,7 @@ export default function EpisodeCard({
 
         {/* `pr-6`: sitio para el icono de la esquina si el texto llega arriba. */}
         <span className={`relative flex min-w-0 flex-1 flex-col justify-center ${watched != null ? "pr-6" : ""}`}>
-          <span className="block text-xs font-bold uppercase text-zinc-400">
-            Episodio {episodeNumber}
+          <span className="block text-xs font-bold uppercase text-zinc-400">{t("Episodio {episodeNumber}", { episodeNumber })}
           </span>
           {/* Una línea en el móvil: con dos la tarjeta crecería más que la
               imagen. En el ordenador la imagen es lo bastante alta para dos. */}
@@ -117,21 +118,20 @@ export default function EpisodeCard({
               {minutes ? (
                 <span className="flex items-center gap-1.5">
                   <Clock className="h-3.5 w-3.5 shrink-0 text-zinc-500" aria-hidden="true" />
-                  {minutes} min
-                </span>
+                  {t("{minutes} min", { minutes })}</span>
               ) : null}
             </span>
           ) : null}
           {tmdbScore != null || imdbScore != null ? (
             <span className="mt-2 flex items-center gap-3 text-sm font-bold text-white">
               {tmdbScore != null ? (
-                <span className="flex items-center gap-1.5" title="Nota en TMDb">
+                <span className="flex items-center gap-1.5" title={t("Nota en TMDb")}>
                   <OptimizedImage src="/logo-TMDb.png" alt="TMDb" className="h-3.5 w-auto" />
                   {tmdbScore.toFixed(1)}
                 </span>
               ) : null}
               {imdbScore != null ? (
-                <span className="flex items-center gap-1.5" title="Nota en IMDb">
+                <span className="flex items-center gap-1.5" title={t("Nota en IMDb")}>
                   <OptimizedImage src="/logo-IMDb.png" alt="IMDb" className="h-4 w-auto" />
                   {imdbScore.toFixed(1)}
                 </span>

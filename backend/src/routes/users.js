@@ -42,6 +42,8 @@ import { loadUserExport } from '../lib/userExport.js';
 import { parseExportSections } from '../lib/userExportCore.js';
 import { applyArtworkVoteChanges } from '../lib/artworkVotes.js';
 import { viewerArtLanguage } from '../lib/viewerLanguage.js';
+import { localizeTitlesHook, wantsEnglish } from '../lib/localizeTitles.js';
+import { localizeNeural, neuralSince } from '../lib/localizeNeural.js';
 
 // `cardBackdrop`: backdrop CON idioma de la portada backdrop de la ficha y de
 // las tarjetas backdrop de páginas y dashboards.
@@ -203,6 +205,8 @@ async function updateArtworkPreferences(userId, changes) {
 }
 
 export default async function usersRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
+
   fastify.addHook('preHandler', fastify.requireAuth);
 
   // GET /users/feed?scope=following|me — feed de la sección social.
@@ -581,12 +585,13 @@ export default async function usersRoutes(fastify) {
     const target = await findUserByUsername(db, req.params.username);
     if (!target) return reply.status(404).send({ error: 'User not found' });
     const since = typeof req.query?.v === 'string' ? req.query.v.slice(0, 64) : null;
+    const english = wantsEnglish(req);
     const graph = await getUserNeuralGraph(db, target.id, {
-      since,
+      since: neuralSince(since, english),
       log: req.log,
       // Las listas privadas solo cuentan en la red de uno mismo.
       includePrivateLists: target.id === req.user?.id,
     });
-    return reply.send(graph);
+    return reply.send(english ? await localizeNeural(graph) : graph);
   });
 }

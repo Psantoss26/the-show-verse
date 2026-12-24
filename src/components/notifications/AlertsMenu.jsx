@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import { createPortal } from "react-dom";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useHeldWhileOpen from "@/hooks/useHeldWhileOpen";
@@ -30,6 +30,7 @@ import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { useTranslation } from "@/lib/i18n";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 import {
   ALERTS_LOADED_EVENT,
   ALERTS_MENU_EVENT,
@@ -41,21 +42,18 @@ import {
   alertsLastSeenKey,
   alertsUnreadKey,
   countUnread,
-  episodeCode,
   alertPerson,
+  alertPhrase,
   normalizeAlerts,
   platformIcon,
   platformLabel,
   relativeTime,
-  upcomingRelease,
 } from "@/lib/notifications/alerts";
-import {
-  formatActivityRatingTarget,
-  getActivityDetailsHref,
-} from "@/lib/profile/activityRatingTarget";
+import { getActivityDetailsHref } from "@/lib/profile/activityRatingTarget";
 import { profileTabHref } from "@/app/u/[username]/profileRoutes";
 import { useAppPullToRefreshLock } from "@/lib/android/appBridge";
 import { canScrollInDirection } from "@/lib/ui/touchScrollGuard";
+import { tr } from "@/lib/language/activeLanguage";
 
 // Icono y tono de cada acción: los MISMOS que la Actividad del perfil, para
 // que una acción se reconozca igual en los dos sitios.
@@ -129,72 +127,29 @@ function MenuDivider() {
 // cuando la página de detrás es clara (el cristal es translúcido).
 const READABLE = "[text-shadow:0_1px_2px_rgba(0,0,0,0.6)]";
 
-function Title({ item }) {
-  return <span className="font-bold text-white">{item.title || "Sin título"}</span>;
-}
-
 // Frase de cada alerta, con la misma construcción que la Actividad del perfil
-// ("Has visto S01E02 de <título>"), en primera persona.
+// ("Has visto S01E02 de <título>"), en primera persona. Los huecos del título,
+// la persona y la lista van en negrita.
 function AlertText({ kind, item }) {
-  const code = episodeCode(item);
-  if (kind === "reminder") {
-    // "Puntúa la temporada 2 de", "Puntúa y reseña la película"… La reseña solo
-    // llega de películas y series terminadas.
-    if (!item.needsRating) return <>Escribe tu reseña de <Title item={item} /></>;
-    const verb = item.needsReview ? "Puntúa y reseña" : "Puntúa";
-    return <>{verb} {formatActivityRatingTarget(item)} <Title item={item} /></>;
-  }
-  if (kind === "event") {
-    if (item.type === "cw_added") {
-      const platform = platformLabel(item.platform);
-      return (
-        <>
-          {code ? `${code.charAt(0).toUpperCase()}${code.slice(1)}` : ""}<Title item={item} /> se ha añadido a Continuar viendo
-          {platform ? ` · ${platform}` : null}
-        </>
-      );
-    }
-    if (item.type === "auto_watched") {
-      return <>Has terminado {code}<Title item={item} />: pasa de Continuar viendo a visto</>;
-    }
-    if (item.type === "season_completed") return <>Has completado la temporada {item.season} de <Title item={item} /></>;
-    if (item.type === "show_completed") return <>Has completado la serie <Title item={item} /></>;
-    if (item.type === "new_follower") {
-      return <><span className="font-bold text-white">{alertPerson(item).name}</span> ha empezado a seguirte</>;
-    }
-    if (item.type === "list_invite" || item.type === "list_accepted") {
-      return (
-        <>
-          <span className="font-bold text-white">{alertPerson(item).name}</span>
-          {item.type === "list_invite" ? " te invita a colaborar en la lista " : " ya colabora en tu lista "}
-          <span className="font-bold text-white">{item.list?.name}</span>
-        </>
-      );
-    }
-    if (item.type === "collection_next") {
-      const upcoming = upcomingRelease(item.releaseDate);
-      return (
-        <>
-          {item.afterTitle ? `Después de ${item.afterTitle}, ` : "Siguiente de la saga: "}
-          sigue con <Title item={item} />
-          {upcoming ? ` · se estrena el ${upcoming}` : null}
-        </>
-      );
-    }
-  }
-  if (item.type === "rating") {
-    return (
-      <>
-        Has puntuado {formatActivityRatingTarget(item)} <Title item={item} />
-        {/* La nota se ve a la izquierda, en lugar del icono (como en Actividad). */}
-        {typeof item.rating === "number" ? <span className="sr-only"> · {item.rating}/10</span> : null}
-      </>
-    );
-  }
-  if (item.type === "watchlist") return <>Has añadido <Title item={item} /> a Pendientes</>;
-  if (item.type === "favorite") return <>Has añadido <Title item={item} /> a Favoritas</>;
-  if (item.completedShow) return <>Has completado <Title item={item} /></>;
-  return <>Has visto {code}<Title item={item} /></>;
+  const language = useLanguage();
+  const names = {
+    "{title}": item.title || language.t("Sin título"),
+    "{person}": alertPerson(item, language)?.name,
+    "{list}": item.list?.name,
+  };
+  return (
+    <>
+      {alertPhrase({ kind, item }, language)
+        .split(/(\{title\}|\{person\}|\{list\})/)
+        .map((part, index) =>
+          part in names ? <span key={index} className="font-bold text-white">{names[part]}</span> : part,
+        )}
+      {/* La nota se ve a la izquierda, en lugar del icono (como en Actividad). */}
+      {kind === "action" && item.type === "rating" && typeof item.rating === "number"
+        ? <span className="sr-only"> · {item.rating}/10</span>
+        : null}
+    </>
+  );
 }
 
 function alertIcon(kind, item) {
@@ -210,6 +165,7 @@ function alertIcon(kind, item) {
 // Fila con la misma forma que las del desplegable de secciones de Perfil,
 // en orden cartel, icono y texto. `isNew` marca lo llegado desde la última apertura.
 function AlertRow({ kind, item, isNew, onNavigate, onDismiss }) {
+  const language = useLanguage();
   const href = alertHref(item, getActivityDetailsHref);
   const { Icon, tone, filled } = alertIcon(kind, item);
   const person = kind === "event" ? alertPerson(item) : null;
@@ -261,8 +217,8 @@ function AlertRow({ kind, item, isNew, onNavigate, onDismiss }) {
           <AlertText kind={kind} item={item} />
         </span>
         <span className="mt-1 flex items-center gap-1.5 text-xs text-zinc-400">
-          {isNew ? <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-label="Nueva" /> : null}
-          <time dateTime={item.createdAt}>{relativeTime(item.createdAt)}</time>
+          {isNew ? <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-label={language.t("Nueva")} /> : null}
+          <time dateTime={item.createdAt}>{relativeTime(item.createdAt, Date.now(), language)}</time>
         </span>
       </span>
     </>
@@ -288,7 +244,7 @@ function AlertRow({ kind, item, isNew, onNavigate, onDismiss }) {
         <button
           type="button"
           onClick={onDismiss}
-          aria-label={`Descartar recordatorio: ${item.title || "sin título"}`}
+          aria-label={language.t("Descartar recordatorio: {title}", { title: item.title || language.t("Sin título") })}
           className="mr-2 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <XIcon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -393,6 +349,7 @@ export default function AlertsMenu({
   heroNavMode = false,
   alignRef = null,
 }) {
+  const language = useLanguage();
   const { t } = useTranslation();
   const pathname = usePathname();
   const accountId = account?.id || null;
@@ -450,7 +407,7 @@ export default function AlertsMenu({
       if (request !== requestRef.current) return;
       if (!ok) {
         // Un fallo conserva lo que ya hubiera en vez de vaciar el panel.
-        setError("No se pudieron cargar las alertas.");
+        setError(tr("No se pudieron cargar las alertas."));
         return;
       }
       const dismissed = new Set(readStorage(alertsDismissedKey(accountId), []));
@@ -460,7 +417,7 @@ export default function AlertsMenu({
       // Las ventanas emergentes (InAppNotifications) enseñan lo que acaba de llegar.
       window.dispatchEvent(new CustomEvent(ALERTS_LOADED_EVENT, { detail: { accountId, alerts: next } }));
     } catch {
-      if (request === requestRef.current) setError("No se pudieron cargar las alertas.");
+      if (request === requestRef.current) setError(tr("No se pudieron cargar las alertas."));
     } finally {
       if (request === requestRef.current) setLoading(false);
     }
@@ -715,7 +672,7 @@ export default function AlertsMenu({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         aria-haspopup="menu"
-        aria-label={unread > 0 ? `${label} (${unread} nuevas)` : label}
+        aria-label={unread > 0 ? language.t("{label} ({n} nuevas)", { label, n: unread }) : label}
         title={label}
         className={buttonClass}
       >
@@ -753,12 +710,12 @@ export default function AlertsMenu({
                         ) : (
                           <Bell className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
                         )}
-                        <span>{error || "Cargando alertas…"}</span>
+                        <span>{error ? language.t(error) : language.t("Cargando alertas…")}</span>
                       </div>
                     ) : total === 0 ? (
                       <div className={`flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-zinc-300 ${READABLE}`}>
                         <Bell className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
-                        <span>{error || "No tienes alertas."}</span>
+                        <span>{error ? language.t(error) : language.t("No tienes alertas.")}</span>
                       </div>
                     ) : (
                       // UNA sola lista por fecha: lo más reciente, sea del tipo que
@@ -789,7 +746,7 @@ export default function AlertsMenu({
                         className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-zinc-300 transition-colors hover:bg-white/5 hover:text-white"
                       >
                         <Activity className="h-4 w-4 shrink-0 text-emerald-400" />
-                        <span className={`truncate ${READABLE}`}>Ver toda tu actividad</span>
+                        <span className={`truncate ${READABLE}`}>{language.t("Ver toda tu actividad")}</span>
                       </Link>
                     </>
                   ) : null}

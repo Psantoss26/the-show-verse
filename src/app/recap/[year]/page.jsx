@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import RecapClient from "@/components/recap/RecapClient";
+import { tr } from "@/lib/language/activeLanguage";
 
 function parseYear(value) {
   const year = Number(value);
@@ -11,8 +12,8 @@ export async function generateMetadata({ params }) {
   const parsed = parseYear(year);
   if (!parsed) return {};
   return {
-    title: `Tu ${parsed} en The Show Verse`,
-    description: `Tu resumen de ${parsed}: lo que viste, tus series y películas del año y tu perfil de espectador.`,
+    title: tr("Tu {parsed} en The Show Verse", { parsed }),
+    description: tr("Tu resumen de {parsed}: lo que viste, tus series y películas del año y tu perfil de espectador.", { parsed }),
   };
 }
 

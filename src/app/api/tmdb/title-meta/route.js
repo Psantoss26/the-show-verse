@@ -1,3 +1,4 @@
+import { readRequestLanguage } from "@/lib/language/language.server";
 import { NextResponse } from "next/server";
 
 import { normalizeTitleMetaKey, pickTitleMeta } from "@/lib/tmdb/titleMeta";
@@ -67,28 +68,29 @@ function remember(key, meta) {
 }
 
 // `null` = no se pudo consultar (distinto de «consultado, sin datos»).
-function resolveMeta(key) {
-  const known = readRemembered(key);
+function resolveMeta(key, language) {
+  const memoryKey = `${key}:${language}`;
+  const known = readRemembered(memoryKey);
   if (known !== undefined) return Promise.resolve(known);
-  const pending = inFlight.get(key);
+  const pending = inFlight.get(memoryKey);
   if (pending) return pending;
 
   const promise = (async () => {
     try {
       const [mediaType, id] = key.split(":");
       const details = await fetchTmdbJson(
-        `https://api.themoviedb.org/3/${mediaType}/${id}?api_key=${TMDB_KEY}&language=es-ES`,
+        `https://api.themoviedb.org/3/${mediaType}/${id}?api_key=${TMDB_KEY}&language=${language}`,
       );
       const meta = details ? pickTitleMeta(details, mediaType) : null;
-      if (meta) remember(key, meta);
+      if (meta) remember(memoryKey, meta);
       return meta;
     } catch {
       return null;
     } finally {
-      inFlight.delete(key);
+      inFlight.delete(memoryKey);
     }
   })();
-  inFlight.set(key, promise);
+  inFlight.set(memoryKey, promise);
   return promise;
 }
 
@@ -103,7 +105,10 @@ export async function POST(request) {
     ),
   ].slice(0, MAX_ITEMS);
 
-  const entries = await Promise.all(keys.map(async (key) => [key, await resolveMeta(key)]));
+  const language = (await readRequestLanguage()).tmdb;
+  const entries = await Promise.all(
+    keys.map(async (key) => [key, await resolveMeta(key, language)]),
+  );
 
   return NextResponse.json(
     { ok: true, meta: Object.fromEntries(entries) },

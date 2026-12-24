@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // src/lib/today/stories.js
 //
 // PÁGINA HOY: del listado plano de acciones que entrega /api/users/today
@@ -20,10 +22,10 @@ export const MILESTONE_RANK = {
 };
 
 export const MILESTONE_LABELS = {
-  season_premiere: "Estreno de temporada",
-  season_finale: "Final de temporada",
-  series_premiere: "Estreno de la serie",
-  series_finale: "Final de la serie",
+  get season_premiere() { return tr("Estreno de temporada"); },
+  get season_finale() { return tr("Final de temporada"); },
+  get series_premiere() { return tr("Estreno de la serie"); },
+  get series_finale() { return tr("Final de la serie"); },
 };
 
 export const MOST_ACTIVE_MAX = 5;
@@ -218,10 +220,10 @@ export function toMostActive(groups, max = MOST_ACTIVE_MAX) {
 
 // Franjas de la línea temporal. La madrugada (23–5) cierra el día.
 export const DAY_PARTS = [
-  { key: "morning", label: "Mañana", from: 5, to: 12 },
-  { key: "afternoon", label: "Tarde", from: 12, to: 18 },
-  { key: "evening", label: "Noche", from: 18, to: 23 },
-  { key: "night", label: "Madrugada", from: 23, to: 29 },
+  { key: "morning", get label() { return tr("Mañana"); }, from: 5, to: 12 },
+  { key: "afternoon", get label() { return tr("Tarde"); }, from: 12, to: 18 },
+  { key: "evening", get label() { return tr("Noche"); }, from: 18, to: 23 },
+  { key: "night", get label() { return tr("Madrugada"); }, from: 23, to: 29 },
 ];
 
 const hourFormatters = new Map();
@@ -309,24 +311,28 @@ const STORY_VERBS = [
   {
     kind: "watch",
     matches: (a) => a.kind === "watch",
-    phrase: (acts, many) => {
-      const verb = many ? "han visto" : "ha visto";
-      return acts.every((a) => a.target === "episode") ? `${verb} episodios` : `la ${verb}`;
-    },
+    phrase: (acts, many) =>
+      acts.every((a) => a.target === "episode")
+        ? many ? tr("han visto episodios") : tr("ha visto episodios")
+        : many ? tr("la han visto") : tr("la ha visto"),
   },
   {
     kind: "rating",
     matches: (a) => a.kind === "rating" || (a.kind === "watch" && a.rating != null),
     phrase: (acts, many) => {
-      const verb = many ? "han puntuado" : "ha puntuado";
-      if (acts.some((a) => a.target === "movie" || a.target === "show")) return `la ${verb}`;
-      return acts.every((a) => a.target === "season") ? `${verb} temporadas` : `${verb} episodios`;
+      if (acts.some((a) => a.target === "movie" || a.target === "show")) {
+        return many ? tr("la han puntuado") : tr("la ha puntuado");
+      }
+      if (acts.every((a) => a.target === "season")) {
+        return many ? tr("han puntuado temporadas") : tr("ha puntuado temporadas");
+      }
+      return many ? tr("han puntuado episodios") : tr("ha puntuado episodios");
     },
   },
   {
     kind: "comment",
     matches: (a) => a.kind === "comment",
-    phrase: (_acts, many) => (many ? "han escrito reseña" : "ha escrito reseña"),
+    phrase: (_acts, many) => (many ? tr("han escrito reseña") : tr("ha escrito reseña")),
   },
 ];
 
@@ -346,7 +352,7 @@ export function storySummaryLines(story) {
     return { ...verb, acts, people };
   }).filter((verb) => verb.people > 0);
   const lead = verbs.find((verb) => verb.people === total) || null;
-  const headline = lead ? `${total} personas ${lead.phrase(lead.acts, true)}` : `${total} personas`;
+  const headline = [tr("{n} personas", { n: total }), lead?.phrase(lead.acts, true)].filter(Boolean).join(" ");
   const details = verbs
     .filter((verb) => verb !== lead)
     .map((verb) => `${verb.people} ${verb.phrase(verb.acts, verb.people > 1)}`);
@@ -360,22 +366,22 @@ export function storySummaryLines(story) {
  * reseña», «Visto, puntuado y con reseña». Con varias personas: «3 personas».
  */
 export function summarizeActions(actions, { people = 1 } = {}) {
-  if (people > 1) return `${people} personas`;
+  if (people > 1) return tr("{n} personas", { n: people });
   const list = Array.isArray(actions) ? actions : [];
   const watch = list.find((a) => a.kind === "watch");
   const rated = list.some((a) => a.kind === "rating" || (a.kind === "watch" && a.rating != null));
   const reviewed = list.some((a) => a.kind === "comment");
-  const extras = [rated && "puntuado", reviewed && "con reseña"].filter(Boolean);
+  const extras = [rated && tr("puntuado"), reviewed && tr("con reseña")].filter(Boolean);
   const count = watch ? watch.episodeCount || (watch.target === "episode" ? 1 : 0) : 0;
   let first = null;
   if (watch) {
-    if (count > 1) first = `Vistos ${count} episodios`;
-    else if (watch.target === "episode" && !extras.length) first = `Visto T${watch.season} · E${watch.episode}`;
-    else first = "Visto";
+    if (count > 1) first = tr("Vistos {n} episodios", { n: count });
+    else if (watch.target === "episode" && !extras.length) first = tr("Visto T{season} · E{episode}", { season: watch.season, episode: watch.episode });
+    else first = tr("Visto");
   }
   const parts = first ? [first, ...extras] : extras;
   if (!parts.length) return "";
-  const text = parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} y ${parts[parts.length - 1]}`;
+  const text = parts.length === 1 ? parts[0] : tr("{first} y {last}", { first: parts.slice(0, -1).join(", "), last: parts[parts.length - 1] });
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

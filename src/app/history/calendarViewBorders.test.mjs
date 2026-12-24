@@ -24,7 +24,7 @@ test("a la vista calendario solo se entra desde el componente del calendario", (
     history.indexOf("// History Item Component"),
   );
   assert.match(panel, /Vista calendario/);
-  assert.equal(history.split("Vista calendario\n").length - 1, 1);
+  assert.equal(history.split('t("Vista calendario")').length - 1, 1);
 });
 
 test("las portadas de cada día van apiladas en la columna de su día", () => {

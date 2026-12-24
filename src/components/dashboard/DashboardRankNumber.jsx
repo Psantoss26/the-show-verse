@@ -2,6 +2,7 @@ import {
   DASHBOARD_PREVIEW_ENTER_TRANSITION,
   DASHBOARD_PREVIEW_EXIT_TRANSITION,
 } from "@/lib/dashboard/previewTiming";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const TONE_STYLES = {
   movies: {
@@ -65,6 +66,7 @@ export default function DashboardRankNumber({
   hovered = false,
   className = "",
 }) {
+  const { t } = useLanguage();
   const styles = TONE_STYLES[tone] || TONE_STYLES.movies;
 
   if (!interactive) {
@@ -72,7 +74,7 @@ export default function DashboardRankNumber({
     return (
       <span
         role="img"
-        aria-label={`Puesto ${rank}`}
+        aria-label={t("Puesto {rank}", { rank })}
         className={`relative isolate inline-grid select-none font-black [-webkit-font-smoothing:antialiased] [text-rendering:geometricPrecision] [font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe_UI",sans-serif] ${className}`}
       >
         <span
@@ -122,7 +124,7 @@ export default function DashboardRankNumber({
   return (
     <span
       role="img"
-      aria-label={`Puesto ${rank}`}
+      aria-label={t("Puesto {rank}", { rank })}
       className={wrapperClass}
       style={transformStyle}
     >

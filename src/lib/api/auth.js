@@ -1,3 +1,5 @@
+import { tr } from "../language/activeLanguage.js";
+
 // src/lib/api/auth.js
 const API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY
 const BASE_URL = 'https://api.themoviedb.org/3'
@@ -10,7 +12,7 @@ export async function createRequestToken() {
 
   if (!res.ok || !data.success) {
     console.error('Error creando request token TMDb:', data)
-    throw new Error(data.status_message || 'No se pudo crear request_token')
+    throw new Error(data.status_message || tr("No se pudo crear request_token"))
   }
 
   return data.request_token
@@ -42,7 +44,7 @@ export async function createSession(request_token) {
 
   if (!res.ok || !data.success) {
     console.error('Error creando session TMDb:', data)
-    throw new Error(data.status_message || 'No se pudo crear session_id')
+    throw new Error(data.status_message || tr("No se pudo crear session_id"))
   }
 
   return data.session_id
@@ -56,7 +58,7 @@ export async function getAccount(session_id) {
 
   if (!res.ok) {
     console.error('Error obteniendo cuenta TMDb:', data)
-    throw new Error(data.status_message || 'No se pudo obtener la cuenta')
+    throw new Error(data.status_message || tr("No se pudo obtener la cuenta"))
   }
 
   return data

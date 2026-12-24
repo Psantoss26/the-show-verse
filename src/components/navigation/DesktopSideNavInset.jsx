@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import { showsDesktopSideNav } from "@/lib/ui/mobileBottomNav";
 
 // Hueco de la barra lateral de escritorio (ver Navbar): igual que el contenedor

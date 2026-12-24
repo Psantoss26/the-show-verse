@@ -56,15 +56,18 @@ import {
   upsertConversation,
   writeConversations,
 } from "@/lib/assistant/conversations";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { msg } from "@/lib/language/translate";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const PROMPT_SUGGESTIONS = [
-  "Algo corto, intenso y con buena nota",
-  "Una serie ligera para desconectar",
-  "Ciencia ficción con buen ritmo",
-  "Algo parecido a mis favoritas",
+  msg("Algo corto, intenso y con buena nota"),
+  msg("Una serie ligera para desconectar"),
+  msg("Ciencia ficción con buen ritmo"),
+  msg("Algo parecido a mis favoritas"),
 ];
 
-const QUICK_PICK_PROMPT = "Recomiéndame 3 cosas para ver ahora";
+const QUICK_PICK_PROMPT = msg("Recomiéndame 3 cosas para ver ahora");
 
 // Vista de las recomendaciones: pósters (rejilla) o lista, como en Favoritos.
 // Preferencia del dispositivo; se lee tras montar (el servidor no la conoce).
@@ -114,10 +117,10 @@ function relativeDay(ts) {
       new Date(date.getFullYear(), date.getMonth(), date.getDate())) /
       86400000,
   );
-  if (days <= 0) return "Hoy";
-  if (days === 1) return "Ayer";
-  if (days < 7) return `Hace ${days} días`;
-  return date.toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+  if (days <= 0) return tr("Hoy");
+  if (days === 1) return tr("Ayer");
+  if (days < 7) return tr("Hace {days} días", { days });
+  return date.toLocaleDateString(activeLocale(), { day: "numeric", month: "short" });
 }
 
 // ---------------------------------------------------------------------------
@@ -184,12 +187,13 @@ function TitleListRow({ item, imdbRating = null, imdbLoading = false }) {
 
 // Selector Pósters / Lista (panel de escritorio).
 function ViewModeSwitch({ value, onChange }) {
+  const { t } = useLanguage();
   const options = [
-    { id: "grid", label: "Pósters", Icon: LayoutGrid },
-    { id: "list", label: "Lista", Icon: List },
+    { id: "grid", label: t("Pósters"), Icon: LayoutGrid },
+    { id: "list", label: t("Lista"), Icon: List },
   ];
   return (
-    <div role="radiogroup" aria-label="Vista de las recomendaciones" className="grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.05] p-1">
+    <div role="radiogroup" aria-label={t("Vista de las recomendaciones")} className="grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.05] p-1">
       {options.map(({ id, label, Icon }) => {
         const active = value === id;
         return (
@@ -282,8 +286,9 @@ function Message({ message, viewMode = "grid", imdbScores = null, imdbLoading = 
 }
 
 function TypingIndicator() {
+  const { t } = useLanguage();
   return (
-    <div className="sv-assistant-rise flex gap-3" role="status" aria-label="El asistente está escribiendo">
+    <div className="sv-assistant-rise flex gap-3" role="status" aria-label={t("El asistente está escribiendo")}>
       <AssistantAvatar />
       <div className="flex items-center gap-1 rounded-3xl rounded-tl-lg bg-white/[0.06] px-4 py-3.5">
         {[0, 160, 320].map((delay) => (
@@ -299,6 +304,7 @@ function TypingIndicator() {
 }
 
 function ConversationList({ conversations, loaded, activeId, onSelect, onDelete, baseDelay = 0 }) {
+  const { t } = useLanguage();
   // Hasta haber leído las conversaciones guardadas no se pinta NADA: si no,
   // al cargar la página salía un instante «Tus conversaciones aparecerán
   // aquí» antes de que llegara la lista (se lee de localStorage tras hidratar).
@@ -306,7 +312,7 @@ function ConversationList({ conversations, loaded, activeId, onSelect, onDelete,
   if (!conversations.length) {
     return (
       <p className="sv-assistant-fade px-3 py-2 text-xs leading-relaxed text-zinc-500" style={enterDelay(baseDelay)}>
-        Tus conversaciones aparecerán aquí. Se guardan en este dispositivo.
+        {t("Tus conversaciones aparecerán aquí. Se guardan en este dispositivo.")}
       </p>
     );
   }
@@ -334,7 +340,7 @@ function ConversationList({ conversations, loaded, activeId, onSelect, onDelete,
             <button
               type="button"
               onClick={() => onDelete(c.id)}
-              aria-label={`Borrar «${c.title}»`}
+              aria-label={t("Borrar «{title}»", { title: c.title })}
               className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-lg text-zinc-500 transition hover:bg-white/10 hover:text-red-300 desktop:opacity-0 desktop:group-hover/conv:opacity-100 desktop:focus-visible:opacity-100"
             >
               <Trash2 className="h-3.5 w-3.5" />
@@ -349,6 +355,7 @@ function ConversationList({ conversations, loaded, activeId, onSelect, onDelete,
 // ---------------------------------------------------------------------------
 
 export default function WatchNextAssistant() {
+  const { t } = useLanguage();
   useFitViewportPage();
 
   const [conversationId, setConversationId] = useState(newConversationId);
@@ -550,14 +557,14 @@ export default function WatchNextAssistant() {
       signal,
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(json?.error || "No se pudo recomendar");
+    if (!res.ok) throw new Error(json?.error || tr("No se pudo recomendar"));
     return json;
-  }, []);
+  }, [t]);
 
   const sendPrompt = async (value = input, { mode = "chat" } = {}) => {
     const isQuickPick = mode === "quick_pick";
     const prompt = String(value || "").trim();
-    const displayPrompt = prompt || (isQuickPick ? QUICK_PICK_PROMPT : "");
+    const displayPrompt = prompt || (isQuickPick ? tr(QUICK_PICK_PROMPT) : "");
     if (!displayPrompt || loading) return;
 
     const controller = new AbortController();
@@ -579,14 +586,14 @@ export default function WatchNextAssistant() {
       const note =
         json?.mode === "ranking"
           ? json?.contextSummary?.aiEnabled
-            ? " La IA no ha podido completar la selección, así que he usado ranking local con tus datos."
-            : " No hay IA configurada ahora mismo, así que he usado ranking local con tus datos."
+            ? (" " + t("La IA no ha podido completar la selección, así que he usado ranking local con tus datos."))
+            : (" " + t("No hay IA configurada ahora mismo, así que he usado ranking local con tus datos."))
           : "";
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          text: `${json?.reply || "Estas opciones encajan bien para ahora."}${note}`,
+          text: `${json?.reply || t("Estas opciones encajan bien para ahora.")}${note}`,
           recommendations,
           provider: json?.provider || null,
           mode: json?.mode || null,
@@ -599,7 +606,7 @@ export default function WatchNextAssistant() {
         ...prev,
         {
           role: "assistant",
-          text: error?.message || "No he podido preparar recomendaciones ahora mismo.",
+          text: error?.message || t("No he podido preparar recomendaciones ahora mismo."),
           recommendations: [],
           error: true,
           at: Date.now(),
@@ -624,13 +631,13 @@ export default function WatchNextAssistant() {
     try {
       const json = await requestRecommendations({ message: "", mode: "quick_pick", limit: 8 });
       const recs = Array.isArray(json?.recommendations) ? json.recommendations : [];
-      if (recs.length < 3) throw new Error("No hay recomendaciones suficientes para la ruleta.");
+      if (recs.length < 3) throw new Error(t("No hay recomendaciones suficientes para la ruleta."));
       setMessages((prev) => [
         ...prev,
-        { role: "user", text: "Probar la ruleta", at: Date.now() },
+        { role: "user", text: t("Probar la ruleta"), at: Date.now() },
         {
           role: "assistant",
-          text: "He preparado estas recomendaciones para girar la ruleta.",
+          text: t("He preparado estas recomendaciones para girar la ruleta."),
           recommendations: recs,
           provider: json?.provider || null,
           mode: json?.mode || null,
@@ -644,7 +651,7 @@ export default function WatchNextAssistant() {
         ...prev,
         {
           role: "assistant",
-          text: error?.message || "No se pudo iniciar la ruleta.",
+          text: error?.message || t("No se pudo iniciar la ruleta."),
           error: true,
           at: Date.now(),
         },
@@ -661,7 +668,7 @@ export default function WatchNextAssistant() {
   };
 
   const empty = messages.length === 0;
-  const activeTitle = empty ? "Asistente" : conversationTitle(messages);
+  const activeTitle = empty ? t("Asistente") : conversationTitle(messages);
   const hasRecommendations = latestRecommendations.length > 0;
 
   const quickActions = (
@@ -673,7 +680,7 @@ export default function WatchNextAssistant() {
         className="inline-flex items-center gap-2 rounded-full bg-cyan-500/20 px-3.5 py-2 text-xs font-bold text-cyan-100 transition hover:bg-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Zap className="h-3.5 w-3.5" />
-        Recomiéndame 3
+        {t("Recomiéndame 3")}
       </button>
       <button
         type="button"
@@ -682,7 +689,7 @@ export default function WatchNextAssistant() {
         className="inline-flex items-center gap-2 rounded-full bg-cyan-500/20 px-3.5 py-2 text-xs font-bold text-cyan-100 transition hover:bg-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-50"
       >
         {rouletteLoading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Dices className="h-3.5 w-3.5" />}
-        {rouletteLoading ? "Cargando…" : "Probar la ruleta"}
+        {rouletteLoading ? t("Cargando…") : t("Probar la ruleta")}
       </button>
     </>
   );
@@ -742,7 +749,7 @@ export default function WatchNextAssistant() {
           está la barra lateral de la app. `max-h` le guarda al menos 1.5rem
           arriba tras ese desplazamiento; si no cabe todo, desplaza la lista. */}
       <aside
-        aria-label="Conversaciones"
+        aria-label={t("Conversaciones")}
         // Entra desde la izquierda al cargar; el fundido va en el PROPIO
         // panel de cristal (ver `.sv-assistant-side-in` en globals.css).
         className={`sv-assistant-side-in relative -top-8 isolate z-10 ml-16 hidden h-[min(50rem,90%)] max-h-[calc(100%-7rem)] w-80 shrink-0 flex-col self-center overflow-hidden rounded-[2rem] ${LIQUID_GLASS_BAR} transform-gpu desktop:flex`}
@@ -752,8 +759,8 @@ export default function WatchNextAssistant() {
             <Bot className="h-5 w-5" />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-base font-bold text-white">Asistente</h1>
-            <p className="truncate text-xs text-zinc-400">Con tus listas, historial y notas</p>
+            <h1 className="truncate text-base font-bold text-white">{t("Asistente")}</h1>
+            <p className="truncate text-xs text-zinc-400">{t("Con tus listas, historial y notas")}</p>
           </div>
         </div>
         <div className="sv-assistant-rise px-4" style={enterDelay(140)}>
@@ -763,20 +770,20 @@ export default function WatchNextAssistant() {
             className="flex w-full items-center gap-2.5 rounded-2xl bg-white/[0.07] px-3.5 py-2.5 text-sm font-bold text-white transition hover:bg-white/[0.12]"
           >
             <MessageSquarePlus className="h-4 w-4 text-cyan-300" />
-            Conversación nueva
+            {t("Conversación nueva")}
           </button>
           {/* En filas a todo el ancho: en dos columnas no cabían y partían
               el texto en dos líneas. */}
           <div className="mt-2 grid gap-1.5">{quickActions}</div>
           <div className="mt-4">
             <div className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500">
-              Vista
+              {t("Vista")}
             </div>
             <ViewModeSwitch value={viewMode} onChange={setViewMode} />
           </div>
         </div>
         <div className="sv-assistant-fade mx-4 mb-1.5 mt-6 text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-500" style={enterDelay(200)}>
-          Recientes
+          {t("Recientes")}
         </div>
         {/* Sin barra de desplazamiento visible (como la conversación): se sigue
             desplazando con rueda, panel táctil o dedo. */}
@@ -815,7 +822,7 @@ export default function WatchNextAssistant() {
             <button
               type="button"
               onClick={() => setViewMode(viewMode === "list" ? "grid" : "list")}
-              aria-label={viewMode === "list" ? "Ver como pósters" : "Ver como lista"}
+              aria-label={viewMode === "list" ? t("Ver como pósters") : t("Ver como lista")}
               className={`sv-assistant-rise grid h-10 w-10 place-items-center rounded-full text-white ${LIQUID_GLASS_PANEL}`}
             >
               {viewMode === "list" ? (
@@ -828,7 +835,7 @@ export default function WatchNextAssistant() {
           <button
             type="button"
             onClick={() => setHistoryOpen(true)}
-            aria-label="Conversaciones guardadas"
+            aria-label={t("Conversaciones guardadas")}
             style={enterDelay(60)}
             className={`sv-assistant-rise grid h-10 w-10 place-items-center rounded-full text-white ${LIQUID_GLASS_PANEL}`}
           >
@@ -837,7 +844,7 @@ export default function WatchNextAssistant() {
           <button
             type="button"
             onClick={startNewConversation}
-            aria-label="Conversación nueva"
+            aria-label={t("Conversación nueva")}
             style={enterDelay(100)}
             className={`sv-assistant-rise grid h-10 w-10 place-items-center rounded-full text-white ${LIQUID_GLASS_PANEL}`}
           >
@@ -860,19 +867,19 @@ export default function WatchNextAssistant() {
               <div className="sv-assistant-rise mb-4 grid h-14 w-14 place-items-center rounded-3xl bg-cyan-300/10 text-cyan-100" style={enterDelay(120)}>
                 <Sparkles className="h-7 w-7" />
               </div>
-              <h2 className="sv-assistant-rise text-2xl font-bold text-white sm:text-3xl" style={enterDelay(180)}>¿Qué te apetece ver?</h2>
-              <p className="sv-assistant-rise mt-2 max-w-lg text-sm leading-relaxed text-zinc-400" style={enterDelay(240)}>{WELCOME_TEXT}</p>
+              <h2 className="sv-assistant-rise text-2xl font-bold text-white sm:text-3xl" style={enterDelay(180)}>{t("¿Qué te apetece ver?")}</h2>
+              <p className="sv-assistant-rise mt-2 max-w-lg text-sm leading-relaxed text-zinc-400" style={enterDelay(240)}>{t(WELCOME_TEXT)}</p>
               <div className="mt-6 grid gap-2 sm:grid-cols-2">
                 {PROMPT_SUGGESTIONS.map((suggestion, index) => (
                   <button
                     key={suggestion}
                     type="button"
-                    onClick={() => sendPrompt(suggestion)}
+                    onClick={() => sendPrompt(t(suggestion))}
                     disabled={loading}
                     style={enterDelay(300 + index * 50)}
                     className="sv-assistant-rise rounded-2xl bg-white/[0.06] px-4 py-3 text-left text-sm text-zinc-200 transition hover:bg-white/[0.1] hover:text-white disabled:opacity-50"
                   >
-                    {suggestion}
+                    {t(suggestion)}
                   </button>
                 ))}
               </div>
@@ -922,8 +929,8 @@ export default function WatchNextAssistant() {
                 const el = scrollerRef.current;
                 if (el) window.setTimeout(() => el.scrollTo({ top: el.scrollHeight }), 250);
               }}
-              placeholder="¿Qué te apetece ver?"
-              aria-label="Mensaje para el asistente"
+              placeholder={t("¿Qué te apetece ver?")}
+              aria-label={t("Mensaje para el asistente")}
               enterKeyHint="send"
               className="max-h-40 min-w-0 flex-1 resize-none self-center bg-transparent py-2.5 text-[15px] leading-6 text-white outline-none placeholder:text-zinc-500"
             />
@@ -935,7 +942,7 @@ export default function WatchNextAssistant() {
               active={Boolean(input.trim())}
               disabled={loading || !input.trim()}
               loading={loading}
-              title="Enviar"
+              title={t("Enviar")}
               onClick={() => sendPrompt()}
               className="!h-11 !w-11 shrink-0"
             >
@@ -943,7 +950,7 @@ export default function WatchNextAssistant() {
             </LiquidButton>
           </div>
           <p className="mx-auto mt-1.5 hidden max-w-3xl text-center text-[11px] text-zinc-500 desktop:block">
-            Enter para enviar · Shift + Enter para un salto de línea
+            {t("Enter para enviar · Shift + Enter para un salto de línea")}
           </p>
         </div>
       </section>
@@ -951,7 +958,7 @@ export default function WatchNextAssistant() {
       <MobileOptionsSheet
         open={historyOpen}
         onClose={() => setHistoryOpen(false)}
-        title="Conversaciones"
+        title={t("Conversaciones")}
         icon={History}
         accent="zinc"
       >
@@ -962,7 +969,7 @@ export default function WatchNextAssistant() {
             className="flex w-full items-center gap-2.5 rounded-2xl bg-white/[0.07] px-3.5 py-3 text-sm font-bold text-white"
           >
             <MessageSquarePlus className="h-4 w-4 text-cyan-300" />
-            Conversación nueva
+            {t("Conversación nueva")}
           </button>
           <ConversationList
             conversations={conversations}

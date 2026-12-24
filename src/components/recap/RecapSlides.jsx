@@ -60,6 +60,8 @@ import {
   fitDisplaySize,
   recapStyles as styles,
 } from "./recapUi";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const BODY = "text-[clamp(14px,4.2cqw,19px)] leading-snug";
 const SMALL = "text-[clamp(12px,3.4cqw,15px)] leading-snug";
@@ -126,15 +128,16 @@ function PosterWall({ posters }) {
 }
 
 export function IntroSlide({ recap, theme, started, onStart, muted, onToggleMute }) {
+  const { t } = useLanguage();
   const reduce = useReducedMotion();
   const years = (recap.availableYears || []).filter((y) => y.plays >= 5).slice(0, 6);
   return (
     <>
       <PosterWall posters={recap.posterWall} />
       <SlideBody className="items-center justify-center text-center">
-        <Kicker color={theme.accent}>The Show Verse · Resumen anual</Kicker>
+        <Kicker color={theme.accent}>{t("The Show Verse · Resumen anual")}</Kicker>
         <div className="relative mt-[4cqh]">
-          <WordsReveal as="h1" text="Tu año" delay={0.15} className={`${DISPLAY} text-[17cqw]`} style={ANTON} />
+          <WordsReveal as="h1" text={t("Tu año")} delay={0.15} className={`${DISPLAY} text-[17cqw]`} style={ANTON} />
           <motion.p
             aria-hidden="true"
             initial={reduce ? { opacity: 0 } : { scale: 0.6, opacity: 0, rotate: -6 }}
@@ -148,8 +151,8 @@ export function IntroSlide({ recap, theme, started, onStart, muted, onToggleMute
         </div>
         <Reveal delay={0.8} className={`mt-[3cqh] max-w-[78cqw] ${BODY}`} style={{ color: theme.muted }}>
           {recap.isCurrentYear
-            ? "Lo que has visto, repetido y devorado este año, hasta hoy. Prepara las palomitas."
-            : "Lo que viste, lo que repetiste y lo que no pudiste dejar. Prepara las palomitas."}
+            ? t("Lo que has visto, repetido y devorado este año, hasta hoy. Prepara las palomitas.")
+            : t("Lo que viste, lo que repetiste y lo que no pudiste dejar. Prepara las palomitas.")}
         </Reveal>
         <Reveal delay={1.05} className="mt-[5cqh] flex flex-col items-center gap-3">
           {!started ? (
@@ -161,10 +164,10 @@ export function IntroSlide({ recap, theme, started, onStart, muted, onToggleMute
               style={{ background: theme.accent, color: "#0b0b0b" }}
             >
               <Play aria-hidden="true" className="h-5 w-5 fill-current" />
-              Empezar
+              {t("Empezar")}
             </button>
           ) : (
-            <p className={SMALL} style={{ color: theme.muted }}>Toca a la derecha para seguir →</p>
+            <p className={SMALL} style={{ color: theme.muted }}>{t("Toca a la derecha para seguir →")}</p>
           )}
           <button
             type="button"
@@ -175,12 +178,12 @@ export function IntroSlide({ recap, theme, started, onStart, muted, onToggleMute
             style={{ color: theme.muted }}
           >
             {muted ? <VolumeX aria-hidden="true" className="h-4 w-4" /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
-            {muted ? "Sin banda sonora" : "Con banda sonora"}
+            {muted ? t("Sin banda sonora") : t("Con banda sonora")}
           </button>
         </Reveal>
         {years.length > 1 ? (
           <Reveal delay={1.25} className="mt-[4cqh] flex flex-wrap justify-center gap-2" data-recap-interactive>
-            <nav aria-label="Otros años" className="flex flex-wrap justify-center gap-2">
+            <nav aria-label={t("Otros años")} className="flex flex-wrap justify-center gap-2">
               {years.map((item) => (
                 <Link
                   key={item.year}
@@ -209,6 +212,7 @@ export function IntroSlide({ recap, theme, started, onStart, muted, onToggleMute
 // ─────────────────────────────────────────────
 
 export function MinutesSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const minutes = recap.totals.minutes;
   const equivalences = minutesEquivalences(minutes).slice(0, 2);
   const previous = previousYearLine(recap);
@@ -217,11 +221,11 @@ export function MinutesSlide({ recap, theme }) {
     <>
       <Shapes variant={0} accent={theme.accent} accent2={theme.accent2} />
       <SlideBody>
-        <Kicker color={theme.accent}>Tiempo de pantalla</Kicker>
-        <WordsReveal text={`En ${recap.year} le diste al play durante`} delay={0.15} className={`mt-[6cqh] ${DISPLAY} text-[9.5cqw]`} style={ANTON} />
+        <Kicker color={theme.accent}>{t("Tiempo de pantalla")}</Kicker>
+        <WordsReveal text={t("En {year} le diste al play durante", { year: recap.year })} delay={0.15} className={`mt-[6cqh] ${DISPLAY} text-[9.5cqw]`} style={ANTON} />
         <Reveal delay={0.55} y={40} className="mt-[3cqh]">
           <CountUp value={minutes} delay={0.6} className={`${DISPLAY} block`} style={{ ...ANTON, fontSize: `${Math.min(30, 150 / Math.max(digits, 4))}cqw` }} />
-          <p className={`mt-1 font-bold ${BODY}`}>minutos</p>
+          <p className={`mt-1 font-bold ${BODY}`}>{t("minutos")}</p>
         </Reveal>
         <div className="mt-auto space-y-2.5">
           {equivalences.map((item, index) => (
@@ -238,9 +242,7 @@ export function MinutesSlide({ recap, theme }) {
             </Reveal>
           ) : null}
           {recap.community ? (
-            <Reveal delay={2.45} className={`${SMALL} font-bold`}>
-              Estás en el top {recap.community.topPercent} % de la comunidad de The Show Verse.
-            </Reveal>
+            <Reveal delay={2.45} className={`${SMALL} font-bold`}>{t("Estás en el top {topPercent} % de la comunidad de The Show Verse.", { topPercent: recap.community.topPercent })}</Reveal>
           ) : null}
         </div>
       </SlideBody>
@@ -253,6 +255,7 @@ export function MinutesSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 export function SplitSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const { totals } = recap;
   const movieShare = totals.minutes ? totals.movies.minutes / totals.minutes : 0;
   const blocks = [
@@ -260,23 +263,23 @@ export function SplitSlide({ recap, theme }) {
       id: "movies",
       icon: Clapperboard,
       value: totals.movies.unique,
-      label: totals.movies.unique === 1 ? "película" : "películas",
-      detail: `${formatNumber(totals.movies.plays)} sesiones · ${formatHours(totals.movies.minutes)} h`,
+      label: totals.movies.unique === 1 ? t("película") : t("películas"),
+      detail: t("{n} sesiones · {value} h", { n: formatNumber(totals.movies.plays), value: formatHours(totals.movies.minutes) }),
     },
     {
       id: "episodes",
       icon: Tv,
       value: totals.episodes.plays,
-      label: totals.episodes.plays === 1 ? "episodio" : "episodios",
-      detail: `de ${formatNumber(totals.shows.unique)} ${totals.shows.unique === 1 ? "serie" : "series"} · ${formatHours(totals.episodes.minutes)} h`,
+      label: totals.episodes.plays === 1 ? t("episodio") : t("episodios"),
+      detail: t("de {n} {value} · {value2} h", { n: formatNumber(totals.shows.unique), value: totals.shows.unique === 1 ? t("serie") : t("series"), value2: formatHours(totals.episodes.minutes) }),
     },
   ];
   return (
     <>
       <Shapes variant={2} accent={theme.accent2} accent2={theme.accent} />
       <SlideBody>
-        <Kicker color={theme.accent}>Películas y series</Kicker>
-        <WordsReveal text="Así se repartió tu año" delay={0.1} className={`mt-[4cqh] ${DISPLAY} text-[11cqw]`} style={ANTON} />
+        <Kicker color={theme.accent}>{t("Películas y series")}</Kicker>
+        <WordsReveal text={t("Así se repartió tu año")} delay={0.1} className={`mt-[4cqh] ${DISPLAY} text-[11cqw]`} style={ANTON} />
         <div className="mt-[5cqh] space-y-[4cqh]">
           {blocks.map((block, index) => (
             <Reveal key={block.id} delay={0.45 + index * 0.35} y={34} className="flex items-end gap-4">
@@ -296,12 +299,11 @@ export function SplitSlide({ recap, theme }) {
             <div className={`h-full ${styles.growX}`} style={{ width: `${Math.max(4, movieShare * 100)}%`, background: theme.accent, animationDelay: "1.5s" }} />
           </div>
           <div className={`mt-2 flex justify-between font-bold ${SMALL}`}>
-            <span>Cine {formatNumber(movieShare * 100)} %</span>
-            <span>Series {formatNumber((1 - movieShare) * 100)} %</span>
+            <span>{t("Cine {n} %", { n: formatNumber(movieShare * 100) })}</span>
+            <span>{t("Series {n} %", { n: formatNumber((1 - movieShare) * 100) })}</span>
           </div>
           <p className={`mt-3 ${SMALL}`} style={{ color: theme.muted }}>
-            {formatNumber(totals.titles)} títulos distintos en {formatNumber(totals.activeDays)} días con actividad.
-          </p>
+            {t("{n} títulos distintos en {n2} días con actividad.", { n: formatNumber(totals.titles), n2: formatNumber(totals.activeDays) })}</p>
         </Reveal>
       </SlideBody>
     </>
@@ -313,18 +315,19 @@ export function SplitSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 function episodeLabel(card) {
-  return card?.season && card?.episode ? `T${card.season} · E${card.episode}` : null;
+  return card?.season && card?.episode ? tr("T{season} · E{episode}", { season: card.season, episode: card.episode }) : null;
 }
 
 export function BookendsSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const first = recap.firstOfYear;
   const last = recap.lastOfYear;
   return (
     <>
       <Shapes variant={1} accent={`${theme.accent}33`} accent2={theme.accent2} />
       <SlideBody>
-        <Kicker color={theme.accent}>Principio y final</Kicker>
-        <WordsReveal text="Abriste el año con…" delay={0.1} className={`mt-[4cqh] ${DISPLAY} text-[10cqw]`} style={ANTON} />
+        <Kicker color={theme.accent}>{t("Principio y final")}</Kicker>
+        <WordsReveal text={t("Abriste el año con…")} delay={0.1} className={`mt-[4cqh] ${DISPLAY} text-[10cqw]`} style={ANTON} />
         <div className="relative mt-[3cqh] flex flex-1 flex-col">
           <Reveal delay={0.45} y={30} className="flex items-center gap-4">
             <Poster path={first.posterPath} title={first.title} className="w-[30cqw] rotate-[-4deg]" priority />
@@ -334,7 +337,7 @@ export function BookendsSlide({ recap, theme }) {
               {episodeLabel(first) ? <p className={SMALL} style={{ color: theme.muted }}>{episodeLabel(first)}</p> : null}
             </div>
           </Reveal>
-          <WordsReveal text="…y lo cerraste con" delay={1.6} className={`mt-[4cqh] ${DISPLAY} text-[10cqw]`} style={ANTON} as="p" />
+          <WordsReveal text={t("…y lo cerraste con")} delay={1.6} className={`mt-[4cqh] ${DISPLAY} text-[10cqw]`} style={ANTON} as="p" />
           <Reveal delay={2} y={30} className="mt-[2.5cqh] flex flex-row-reverse items-center gap-4 text-right">
             <Poster path={last.posterPath} title={last.title} className="w-[30cqw] rotate-[4deg]" />
             <div className="min-w-0">
@@ -354,21 +357,20 @@ export function BookendsSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 export function GenresSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const top = recap.genres.top;
   const first = top[0];
   const covers = (first.covers || []).filter((c) => c.posterPath).slice(0, 5);
   return (
     <>
       <SlideBody>
-        <Kicker color={theme.accent2}>Tu género del año</Kicker>
+        <Kicker color={theme.accent2}>{t("Tu género del año")}</Kicker>
         <Reveal delay={0.15} y={40}>
           <h2 className={`mt-[3cqh] ${DISPLAY}`} style={{ ...ANTON, fontSize: fitDisplaySize(first.name, { max: 20, base: 9 }) }}>
             {first.name}
           </h2>
         </Reveal>
-        <Reveal delay={0.3} className={`${BODY} font-bold`}>
-          El {formatNumber(first.share)} % de tu tiempo · {formatNumber(first.titles)} títulos
-        </Reveal>
+        <Reveal delay={0.3} className={`${BODY} font-bold`}>{t("El {n} % de tu tiempo · {n2} títulos", { n: formatNumber(first.share), n2: formatNumber(first.titles) })}</Reveal>
         {covers.length ? (
           <div aria-hidden="true" className="relative mx-auto mt-[3cqh] h-[34cqw] w-full">
             {covers.map((cover, index) => {
@@ -406,9 +408,7 @@ export function GenresSlide({ recap, theme }) {
           ))}
         </ol>
         {recap.genres.distinct > 5 ? (
-          <Reveal delay={1.8} className={`mt-[2cqh] ${SMALL}`} style={{ color: theme.muted }}>
-            Probaste {recap.genres.distinct} géneros distintos.
-          </Reveal>
+          <Reveal delay={1.8} className={`mt-[2cqh] ${SMALL}`} style={{ color: theme.muted }}>{t("Probaste {distinct} géneros distintos.", { distinct: recap.genres.distinct })}</Reveal>
         ) : null}
       </SlideBody>
     </>
@@ -442,29 +442,30 @@ function Teaser({ text, theme, until = 1.9 }) {
 }
 
 export function TopShowSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const show = recap.shows.top[0];
   const badges = [
-    show.completedThisYear ? "La terminaste este año" : null,
-    show.isNew ? "Nueva para ti" : show.rewatchedEpisodes > 0 ? "Volviste a ella" : null,
+    show.completedThisYear ? t("La terminaste este año") : null,
+    show.isNew ? t("Nueva para ti") : show.rewatchedEpisodes > 0 ? t("Volviste a ella") : null,
   ].filter(Boolean);
   const share = recap.totals.minutes ? Math.round((show.minutes / recap.totals.minutes) * 100) : 0;
   return (
     <>
       <BackdropFill card={show} tint="#050505" />
-      <Teaser text="Hubo una serie que no pudiste soltar…" theme={theme} />
+      <Teaser text={t("Hubo una serie que no pudiste soltar…")} theme={theme} />
       <SlideBody className="justify-end">
         <Reveal delay={2} className="mb-[3cqh] flex items-end gap-4">
           <Poster path={show.posterPath} title={show.title} className="w-[26cqw]" priority />
           <div className="flex flex-wrap gap-1.5 pb-1">
-            {show.rating ? <Pill theme={theme} inverted><Stars value={show.rating} /> tu nota</Pill> : null}
+            {show.rating ? <Pill theme={theme} inverted><Stars value={show.rating} /> {t("tu nota")}</Pill> : null}
             {badges.map((badge) => <Pill key={badge} theme={theme}>{badge}</Pill>)}
           </div>
         </Reveal>
-        <Kicker color={theme.accent} className="!mb-2">Tu serie del año</Kicker>
+        <Kicker color={theme.accent} className="!mb-2">{t("Tu serie del año")}</Kicker>
         <WordsReveal text={show.title} delay={2.15} className={DISPLAY} style={{ ...ANTON, fontSize: fitDisplaySize(show.title, { max: 17, base: 8 }) }} />
         <Reveal delay={2.6} className="mt-[3cqh] grid grid-cols-3 gap-3">
           {[
-            [formatNumber(show.episodes), show.episodes === 1 ? "episodio" : "episodios"],
+            [formatNumber(show.episodes), show.episodes === 1 ? t("episodio") : t("episodios")],
             [formatHours(show.minutes), "horas"],
             [show.seasons.length ? formatNumber(show.seasons.length) : "—", show.seasons.length === 1 ? "temporada" : "temporadas"],
           ].map(([value, label]) => (
@@ -475,9 +476,7 @@ export function TopShowSlide({ recap, theme }) {
           ))}
         </Reveal>
         {share >= 5 ? (
-          <Reveal delay={2.9} className={`mt-[2cqh] ${SMALL}`} style={{ color: theme.muted }}>
-            Se llevó el {share} % de todo tu tiempo de pantalla.
-          </Reveal>
+          <Reveal delay={2.9} className={`mt-[2cqh] ${SMALL}`} style={{ color: theme.muted }}>{t("Se llevó el {share} % de todo tu tiempo de pantalla.", { share })}</Reveal>
         ) : null}
       </SlideBody>
     </>
@@ -485,33 +484,34 @@ export function TopShowSlide({ recap, theme }) {
 }
 
 export function TopMovieSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const movie = recap.movies.top[0];
   const reason = movie.rating
     ? movie.rating >= 9
-      ? "La que mejor puntuaste"
-      : "Tu nota más alta del año"
+      ? t("La que mejor puntuaste")
+      : t("Tu nota más alta del año")
     : movie.plays > 1
-      ? "La que más repetiste"
-      : "La que más te marcó";
+      ? t("La que más repetiste")
+      : t("La que más te marcó");
   return (
     <>
       <BackdropFill card={movie} tint="#050505" />
-      <Teaser text="Y una película que se quedó contigo…" theme={theme} />
+      <Teaser text={t("Y una película que se quedó contigo…")} theme={theme} />
       <SlideBody className="justify-end">
         <Reveal delay={2} className="mb-[3cqh] flex items-end gap-4">
           <Poster path={movie.posterPath} title={movie.title} className="w-[26cqw]" priority />
           <div className="flex flex-wrap gap-1.5 pb-1">
             <Pill theme={theme} inverted>{reason}</Pill>
-            {movie.rewatch ? <Pill theme={theme}><RotateCcw aria-hidden="true" className="h-3.5 w-3.5" /> {movie.plays > 1 ? `${movie.plays} veces este año` : "Volviste a verla"}</Pill> : null}
+            {movie.rewatch ? <Pill theme={theme}><RotateCcw aria-hidden="true" className="h-3.5 w-3.5" /> {movie.plays > 1 ? t("{plays} veces este año", { plays: movie.plays }) : t("Volviste a verla")}</Pill> : null}
           </div>
         </Reveal>
-        <Kicker color={theme.accent} className="!mb-2">Tu película del año</Kicker>
+        <Kicker color={theme.accent} className="!mb-2">{t("Tu película del año")}</Kicker>
         <WordsReveal text={movie.title} delay={2.15} className={DISPLAY} style={{ ...ANTON, fontSize: fitDisplaySize(movie.title, { max: 17, base: 8 }) }} />
         <Reveal delay={2.6} className="mt-[3cqh] grid grid-cols-3 gap-3">
           {[
-            [movie.rating ? formatDecimal(movie.rating, movie.rating % 1 ? 1 : 0) : "—", "tu nota"],
+            [movie.rating ? formatDecimal(movie.rating, movie.rating % 1 ? 1 : 0) : "—", t("tu nota")],
             [movie.voteAverage ? formatDecimal(movie.voteAverage, 1) : "—", "TMDb"],
-            [movie.runtime ? `${movie.runtime}′` : "—", "duración"],
+            [movie.runtime ? `${movie.runtime}′` : "—", t("duración")],
           ].map(([value, label]) => (
             <div key={label}>
               <p className={`${DISPLAY} text-[11cqw]`} style={{ ...ANTON, color: theme.accent }}>{value}</p>
@@ -520,9 +520,7 @@ export function TopMovieSlide({ recap, theme }) {
           ))}
         </Reveal>
         {movie.year ? (
-          <Reveal delay={2.9} className={`mt-[2cqh] ${SMALL}`} style={{ color: theme.muted }}>
-            Estrenada en {movie.year}. Vista por primera vez este año el {formatDay(movie.firstWatched)}.
-          </Reveal>
+          <Reveal delay={2.9} className={`mt-[2cqh] ${SMALL}`} style={{ color: theme.muted }}>{t("Estrenada en {year}. Vista por primera vez este año el {value}.", { year: movie.year, value: formatDay(movie.firstWatched) })}</Reveal>
         ) : null}
       </SlideBody>
     </>
@@ -549,32 +547,33 @@ function RankList({ items, theme, detail }) {
 }
 
 export function TopShowsSlide({ recap, theme }) {
+  const { t } = useLanguage();
   return (
     <>
       <Shapes variant={3} accent={`${theme.accent}22`} accent2={theme.accent2} />
       <SlideBody>
-        <Kicker color={theme.accent}>Tus series más vistas</Kicker>
-        <WordsReveal text="Las que te tuvieron enganchado" delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[10cqw]`} style={ANTON} />
+        <Kicker color={theme.accent}>{t("Tus series más vistas")}</Kicker>
+        <WordsReveal text={t("Las que te tuvieron enganchado")} delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[10cqw]`} style={ANTON} />
         <RankList
           items={recap.shows.top}
           theme={theme}
           detail={(show) => `${formatNumber(show.episodes)} ep. · ${formatHours(show.minutes)} h${show.rating ? ` · ★ ${formatDecimal(show.rating, show.rating % 1 ? 1 : 0)}` : ""}`}
         />
         <Reveal delay={1.3} className={`mt-[3cqh] shrink-0 ${SMALL}`} style={{ color: theme.muted }}>
-          {formatNumber(recap.shows.total)} series vistas este año.
-        </Reveal>
+          {t("{n} series vistas este año.", { n: formatNumber(recap.shows.total) })}</Reveal>
       </SlideBody>
     </>
   );
 }
 
 export function TopMoviesSlide({ recap, theme }) {
+  const { t } = useLanguage();
   return (
     <>
       <Shapes variant={1} accent={`${theme.accent}30`} accent2={`${theme.fg}22`} />
       <SlideBody>
-        <Kicker color={theme.accent}>Tus películas del año</Kicker>
-        <WordsReveal text="Tu top de cartelera" delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[11cqw]`} style={ANTON} />
+        <Kicker color={theme.accent}>{t("Tus películas del año")}</Kicker>
+        <WordsReveal text={t("Tu top de cartelera")} delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[11cqw]`} style={ANTON} />
         <RankList
           items={recap.movies.top}
           theme={theme}
@@ -582,16 +581,14 @@ export function TopMoviesSlide({ recap, theme }) {
             [
               movie.rating ? `★ ${formatDecimal(movie.rating, movie.rating % 1 ? 1 : 0)}` : null,
               movie.year,
-              movie.plays > 1 ? `${movie.plays} veces` : null,
+              movie.plays > 1 ? t("{n} veces", { n: movie.plays }) : null,
             ]
               .filter(Boolean)
               .join(" · ")
           }
         />
         {recap.movies.longest ? (
-          <Reveal delay={1.3} className={`mt-[3cqh] shrink-0 ${SMALL}`} style={{ color: theme.muted }}>
-            La más larga: {recap.movies.longest.title} ({recap.movies.longest.runtime} min).
-          </Reveal>
+          <Reveal delay={1.3} className={`mt-[3cqh] shrink-0 ${SMALL}`} style={{ color: theme.muted }}>{t("La más larga: {title} ({runtime} min).", { title: recap.movies.longest.title, runtime: recap.movies.longest.runtime })}</Reveal>
         ) : null}
       </SlideBody>
     </>
@@ -603,6 +600,7 @@ export function TopMoviesSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 export function BingeSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const binge = recap.binge;
   if (!binge) {
     const day = recap.calendar.busiestDay;
@@ -610,14 +608,13 @@ export function BingeSlide({ recap, theme }) {
       <>
         <Shapes variant={4} accent={theme.accent} accent2={theme.accent2} />
         <SlideBody>
-          <Kicker color={theme.accent2}>Tu día más intenso</Kicker>
+          <Kicker color={theme.accent2}>{t("Tu día más intenso")}</Kicker>
           <Reveal delay={0.2} y={40} className="mt-[8cqh]">
             <p className={`${DISPLAY} text-[30cqw]`} style={ANTON}><CountUp value={day.minutes} /></p>
-            <p className={`font-bold ${BODY}`}>minutos en un solo día</p>
+            <p className={`font-bold ${BODY}`}>{t("minutos en un solo día")}</p>
           </Reveal>
           <Reveal delay={0.9} className={`mt-auto ${BODY}`}>
-            Fue el <strong>{formatDay(day.date, { weekday: true })}</strong>: {formatNumber(day.plays)} {day.plays === 1 ? "título" : "títulos"} seguidos.
-          </Reveal>
+            {t("Fue el")} <strong>{formatDay(day.date, { weekday: true })}</strong>{t(": {n} {value} seguidos.", { n: formatNumber(day.plays), value: day.plays === 1 ? t("título") : t("títulos") })}</Reveal>
         </SlideBody>
       </>
     );
@@ -626,18 +623,16 @@ export function BingeSlide({ recap, theme }) {
     <>
       <Shapes variant={4} accent={theme.accent} accent2={theme.accent2} />
       <SlideBody>
-        <Kicker color={theme.accent2}>Tu maratón más épico</Kicker>
+        <Kicker color={theme.accent2}>{t("Tu maratón más épico")}</Kicker>
         <Reveal delay={0.2} y={40} className="mt-[4cqh]">
           <p className={`${DISPLAY} text-[42cqw]`} style={ANTON}><CountUp value={binge.episodes} duration={1.2} /></p>
-          <p className={`${DISPLAY} mt-[1.5cqh] text-[12cqw]`} style={ANTON}>{binge.episodes === 1 ? "episodio" : "episodios"}</p>
+          <p className={`${DISPLAY} mt-[1.5cqh] text-[12cqw]`} style={ANTON}>{binge.episodes === 1 ? t("episodio") : t("episodios")}</p>
         </Reveal>
         <Reveal delay={0.8} className={`mt-[2cqh] ${BODY}`}>
-          de <strong>{binge.title}</strong> en un solo día. Fue el {formatDay(binge.date, { weekday: true })}.
-        </Reveal>
+          {t("de")} <strong>{binge.title}</strong>{" "}{t("en un solo día. Fue el {value}.", { value: formatDay(binge.date, { weekday: true }) })}</Reveal>
         <div className="mt-auto flex items-end justify-between gap-4">
           <Reveal delay={1.1} className={`${BODY} font-bold`}>
-            {formatHours(binge.minutes)} horas del tirón.
-            <span className={`block font-normal ${SMALL}`} style={{ color: theme.muted }}>«Solo uno más», dijiste.</span>
+            {t("{value} horas del tirón.", { value: formatHours(binge.minutes) })}<span className={`block font-normal ${SMALL}`} style={{ color: theme.muted }}>{t("«Solo uno más», dijiste.")}</span>
           </Reveal>
           <div aria-hidden="true" className="relative h-[40cqw] w-[30cqw] shrink-0">
             {[0, 1, 2].map((index) => (
@@ -663,17 +658,18 @@ export function BingeSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 const SLOT_COPY = {
-  madrugada: { title: "Eres de madrugada", icon: Moon },
-  manana: { title: "Eres de mañanas", icon: Sunrise },
-  tarde: { title: "Eres de tarde", icon: Sun },
-  noche: { title: "Eres de noche", icon: Sunset },
+  madrugada: { get title() { return tr("Eres de madrugada"); }, icon: Moon },
+  manana: { get title() { return tr("Eres de mañanas"); }, icon: Sunrise },
+  tarde: { get title() { return tr("Eres de tarde"); }, icon: Sun },
+  noche: { get title() { return tr("Eres de noche"); }, icon: Sunset },
 };
 
 function HourClock({ hours, peakHour, theme }) {
+  const { t } = useLanguage();
   const max = Math.max(1, ...hours);
   const center = 100;
   return (
-    <svg viewBox="0 0 200 200" className="h-full w-full" role="img" aria-label={`Visionados por hora. Hora punta: las ${peakHour}:00.`}>
+    <svg viewBox="0 0 200 200" className="h-full w-full" role="img" aria-label={t("Visionados por hora. Hora punta: las {peakHour}:00.", { peakHour })}>
       <circle cx={center} cy={center} r="44" fill="none" stroke={`${theme.fg}22`} strokeWidth="1" />
       {hours.map((count, hour) => {
         const angle = (hour / 24) * Math.PI * 2 - Math.PI / 2;
@@ -712,6 +708,7 @@ function HourClock({ hours, peakHour, theme }) {
 }
 
 export function RhythmSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const rhythm = recap.rhythm;
   const slot = rhythm.topSlot ? SLOT_COPY[rhythm.topSlot.id] : null;
   const maxDay = Math.max(1, ...rhythm.weekdays.map((d) => d.count));
@@ -719,9 +716,9 @@ export function RhythmSlide({ recap, theme }) {
   return (
     <>
       <SlideBody>
-        <Kicker color={theme.accent}>Tu reloj</Kicker>
+        <Kicker color={theme.accent}>{t("Tu reloj")}</Kicker>
         <WordsReveal
-          text={slot ? slot.title : `Tu día es el ${rhythm.peakWeekday}`}
+          text={slot ? slot.title : t("Tu día es el {peakWeekday}", { peakWeekday: rhythm.peakWeekday })}
           delay={0.1}
           className={`mt-[3cqh] ${DISPLAY} text-[13cqw]`}
           style={ANTON}
@@ -729,9 +726,7 @@ export function RhythmSlide({ recap, theme }) {
         {rhythm.reliable ? (
           <>
             <Reveal delay={0.35} className={`${BODY}`}>
-              <SlotIcon aria-hidden="true" className="mr-1.5 inline h-[1.1em] w-[1.1em] align-[-0.15em]" style={{ color: theme.accent }} />
-              El {formatNumber(rhythm.topSlot.share)} % de lo que viste fue {rhythm.topSlot.label.toLowerCase()}. Hora punta: las {rhythm.peakHour}:00.
-            </Reveal>
+              <SlotIcon aria-hidden="true" className="mr-1.5 inline h-[1.1em] w-[1.1em] align-[-0.15em]" style={{ color: theme.accent }} />{t("El {n} % de lo que viste fue", { n: formatNumber(rhythm.topSlot.share) })}{" "}{rhythm.topSlot.label.toLowerCase()}{t(". Hora punta: las {peakHour}:00.", { peakHour: rhythm.peakHour })}</Reveal>
             <div className="mx-auto mt-[2cqh] aspect-square w-[66cqw]">
               <HourClock hours={rhythm.hours} peakHour={rhythm.peakHour} theme={theme} />
             </div>
@@ -739,10 +734,10 @@ export function RhythmSlide({ recap, theme }) {
         ) : null}
         <div className="mt-auto">
           <Reveal delay={1} className={`mb-2 font-bold ${SMALL}`}>
-            {rhythm.peakWeekday ? `Tu día favorito: el ${rhythm.peakWeekday}` : "Por días de la semana"}
-            {rhythm.weekendShare ? <span className="font-normal" style={{ color: theme.muted }}> · {formatNumber(rhythm.weekendShare)} % en fin de semana</span> : null}
+            {rhythm.peakWeekday ? t("Tu día favorito: el {peakWeekday}", { peakWeekday: rhythm.peakWeekday }) : t("Por días de la semana")}
+            {rhythm.weekendShare ? <span className="font-normal" style={{ color: theme.muted }}>{" "}{t("· {n} % en fin de semana", { n: formatNumber(rhythm.weekendShare) })}</span> : null}
           </Reveal>
-          <div className={`flex items-end gap-[2cqw] ${rhythm.reliable ? "h-[13cqh]" : "h-[30cqh]"}`} role="img" aria-label="Visionados por día de la semana">
+          <div className={`flex items-end gap-[2cqw] ${rhythm.reliable ? "h-[13cqh]" : "h-[30cqh]"}`} role="img" aria-label={t("Visionados por día de la semana")}>
             {rhythm.weekdays.map((day, index) => (
               <div key={day.day} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
                 <div
@@ -768,6 +763,7 @@ export function RhythmSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 function Heatmap({ perDay, year, theme }) {
+  const { t } = useLanguage();
   const max = Math.max(1, ...perDay);
   const firstWeekday = (new Date(Date.UTC(year, 0, 1)).getUTCDay() + 6) % 7; // 0 = lunes
   const cells = [...Array(firstWeekday).fill(null), ...perDay];
@@ -775,7 +771,7 @@ function Heatmap({ perDay, year, theme }) {
   return (
     <div
       role="img"
-      aria-label={`Mapa de actividad de ${year}: ${perDay.filter(Boolean).length} días con algo visto.`}
+      aria-label={t("Mapa de actividad de {year}: {n} días con algo visto.", { year, n: perDay.filter(Boolean).length })}
       className="grid gap-[0.5cqw]"
       style={{ gridTemplateRows: "repeat(7, 1fr)", gridAutoFlow: "column", gridTemplateColumns: `repeat(${columns}, 1fr)` }}
     >
@@ -801,18 +797,18 @@ function Heatmap({ perDay, year, theme }) {
 }
 
 export function CalendarSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const { monthly, calendar } = recap;
   const maxMinutes = Math.max(1, ...monthly.months.map((m) => m.minutes));
   const streak = calendar.longestStreak;
   return (
     <>
       <SlideBody>
-        <Kicker color={theme.accent}>Tu año, día a día</Kicker>
-        <WordsReveal text={`Tu mes fuerte: ${monthly.peak.label}`} delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[11.5cqw]`} style={ANTON} />
+        <Kicker color={theme.accent}>{t("Tu año, día a día")}</Kicker>
+        <WordsReveal text={t("Tu mes fuerte: {label}", { label: monthly.peak.label })} delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[11.5cqw]`} style={ANTON} />
         <Reveal delay={0.35} className={BODY}>
-          {formatHours(monthly.peak.minutes)} horas en un solo mes.
-        </Reveal>
-        <div className="mt-[3cqh] flex h-[16cqh] items-end gap-[1.4cqw]" role="img" aria-label="Horas vistas por mes">
+          {t("{value} horas en un solo mes.", { value: formatHours(monthly.peak.minutes) })}</Reveal>
+        <div className="mt-[3cqh] flex h-[16cqh] items-end gap-[1.4cqw]" role="img" aria-label={t("Horas vistas por mes")}>
           {monthly.months.map((month, index) => (
             <div key={month.month} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
               <div
@@ -836,13 +832,13 @@ export function CalendarSlide({ recap, theme }) {
               <Flame aria-hidden="true" className="h-[0.8em] w-[0.8em]" style={{ color: theme.accent }} />
               {formatNumber(streak.length)}
             </p>
-            <p className={`font-bold ${SMALL}`}>{streak.length === 1 ? "día de racha" : "días de racha seguidos"}</p>
+            <p className={`font-bold ${SMALL}`}>{streak.length === 1 ? t("día de racha") : t("días de racha seguidos")}</p>
             {streak.length > 1 ? <p className={SMALL} style={{ color: theme.muted }}>{formatDay(streak.start)} – {formatDay(streak.end)}</p> : null}
           </Reveal>
           <Reveal delay={1.8}>
             <p className={`${DISPLAY} text-[13cqw]`} style={ANTON}>{formatNumber(calendar.activeDays)}</p>
-            <p className={`font-bold ${SMALL}`}>días con actividad</p>
-            <p className={SMALL} style={{ color: theme.muted }}>el {formatNumber(calendar.activeShare)} % {recap.isCurrentYear ? "de lo que va de año" : "del año"}</p>
+            <p className={`font-bold ${SMALL}`}>{t("días con actividad")}</p>
+            <p className={SMALL} style={{ color: theme.muted }}>{t("el {n} % {value}", { n: formatNumber(calendar.activeShare), value: recap.isCurrentYear ? t("de lo que va de año") : t("del año") })}</p>
           </Reveal>
         </div>
       </SlideBody>
@@ -855,6 +851,7 @@ export function CalendarSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 export function RatingsSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const ratings = recap.ratings;
   const max = Math.max(1, ...ratings.distribution.map((d) => d.count));
   const critic = criticLine(ratings.compared >= 3 ? ratings.vsTmdb : null);
@@ -863,16 +860,15 @@ export function RatingsSlide({ recap, theme }) {
     <>
       <Shapes variant={2} accent={`${theme.accent}55`} accent2={`${theme.fg}18`} />
       <SlideBody>
-        <Kicker color={theme.accent}>Tu lado crítico</Kicker>
+        <Kicker color={theme.accent}>{t("Tu lado crítico")}</Kicker>
         <div className="mt-[3cqh] flex items-end gap-3">
           <Reveal delay={0.15} y={36}>
             <p className={`${DISPLAY} text-[34cqw]`} style={ANTON}><CountUp value={ratings.average} decimals={1} /></p>
           </Reveal>
-          <Reveal delay={0.45} className={`pb-[3cqh] ${BODY} font-bold`}>
-            de nota media en {formatNumber(ratings.count)} {ratings.count === 1 ? "nota" : "notas"}
+          <Reveal delay={0.45} className={`pb-[3cqh] ${BODY} font-bold`}>{t("de nota media en {n} {value}", { n: formatNumber(ratings.count), value: ratings.count === 1 ? t("nota") : t("notas") })}
           </Reveal>
         </div>
-        <div className="flex h-[12cqh] items-end gap-[1.2cqw]" role="img" aria-label="Reparto de tus notas del 1 al 10">
+        <div className="flex h-[12cqh] items-end gap-[1.2cqw]" role="img" aria-label={t("Reparto de tus notas del 1 al 10")}>
           {ratings.distribution.map((bucket, index) => (
             <div key={bucket.score} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
               <div
@@ -890,17 +886,17 @@ export function RatingsSlide({ recap, theme }) {
               <Poster path={controversial.posterPath} title={controversial.title} className="w-[17cqw] shrink-0" rounded="rounded-[6px]" />
               <div className="min-w-0">
                 <p className={`text-[clamp(10px,3cqw,13px)] font-bold uppercase tracking-[0.18em]`} style={{ color: theme.muted }}>
-                  {controversial.diff > 0 ? "Tu defensa más apasionada" : "Tu opinión impopular"}
+                  {controversial.diff > 0 ? t("Tu defensa más apasionada") : t("Tu opinión impopular")}
                 </p>
                 <p className={`truncate font-bold ${BODY}`}>{controversial.title}</p>
                 <p className={SMALL}>
-                  Tú: <strong>{formatDecimal(controversial.rating, controversial.rating % 1 ? 1 : 0)}</strong> · TMDb: {formatDecimal(controversial.voteAverage, 1)}
+                  {t("Tú:")} <strong>{formatDecimal(controversial.rating, controversial.rating % 1 ? 1 : 0)}</strong>{" "}{t("· TMDb: {value}", { value: formatDecimal(controversial.voteAverage, 1) })}
                 </p>
               </div>
             </Reveal>
           ) : ratings.perfectScores ? (
             <Reveal delay={1.5} className={`${BODY}`}>
-              Repartiste <strong>{ratings.perfectScores}</strong> {ratings.perfectScores === 1 ? "diez" : "dieces"}.
+              {t("Repartiste")} <strong>{ratings.perfectScores}</strong> {ratings.perfectScores === 1 ? "diez" : "dieces"}.
             </Reveal>
           ) : null}
         </div>
@@ -914,17 +910,18 @@ export function RatingsSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 export function ErasSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const eras = recap.eras;
   const max = Math.max(1, ...eras.decades.map((d) => d.count));
   return (
     <>
       <SlideBody>
-        <Kicker color={theme.accent}>Viaje en el tiempo</Kicker>
-        <WordsReveal text={`Tu década: los ${eras.topDecade.label}`} delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[12cqw]`} style={ANTON} />
+        <Kicker color={theme.accent}>{t("Viaje en el tiempo")}</Kicker>
+        <WordsReveal text={t("Tu década: los {label}", { label: eras.topDecade.label })} delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[12cqw]`} style={ANTON} />
         <Reveal delay={0.35} className={BODY}>
-          El año medio de lo que viste es <strong>{eras.averageYear}</strong>.
+          {t("El año medio de lo que viste es")} <strong>{eras.averageYear}</strong>.
         </Reveal>
-        <div className="mt-[3cqh] space-y-[1.1cqh]" role="img" aria-label="Títulos por década de estreno">
+        <div className="mt-[3cqh] space-y-[1.1cqh]" role="img" aria-label={t("Títulos por década de estreno")}>
           {eras.decades.map((decade, index) => (
             <div key={decade.decade} className="grid grid-cols-[11cqw_1fr_8cqw] items-center gap-2">
               <span className={`${DISPLAY} text-[5.5cqw]`} style={ANTON}>{decade.label}</span>
@@ -943,13 +940,11 @@ export function ErasSlide({ recap, theme }) {
             <Poster path={eras.oldest.posterPath} title={eras.oldest.title} className="w-[22cqw] rotate-[-3deg] sepia-[0.35]" />
           </Reveal>
           <Reveal delay={1.4}>
-            <p className={`text-[clamp(10px,3cqw,13px)] font-bold uppercase tracking-[0.18em]`} style={{ color: theme.muted }}>Lo más antiguo</p>
+            <p className={`text-[clamp(10px,3cqw,13px)] font-bold uppercase tracking-[0.18em]`} style={{ color: theme.muted }}>{t("Lo más antiguo")}</p>
             <p className={`font-bold ${BODY}`}>{eras.oldest.title}</p>
             <p className={`${DISPLAY} text-[10cqw]`} style={{ ...ANTON, color: theme.accent }}>{eras.oldest.year}</p>
             {eras.releasesThisYear ? (
-              <p className={SMALL} style={{ color: theme.muted }}>
-                Y viste {eras.releasesThisYear} {eras.releasesThisYear === 1 ? "estreno" : "estrenos"} de {recap.year}.
-              </p>
+              <p className={SMALL} style={{ color: theme.muted }}>{t("Y viste {releasesThisYear} {value} de {year}.", { releasesThisYear: eras.releasesThisYear, value: eras.releasesThisYear === 1 ? "estreno" : "estrenos", year: recap.year })}</p>
             ) : null}
           </Reveal>
         </div>
@@ -963,15 +958,16 @@ export function ErasSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 export function WorldSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const world = recap.world;
   return (
     <>
       <Shapes variant={3} accent={`${theme.accent2}33`} accent2={theme.accent} />
       <SlideBody>
-        <Kicker color={theme.accent}>La vuelta al mundo</Kicker>
+        <Kicker color={theme.accent}>{t("La vuelta al mundo")}</Kicker>
         <Reveal delay={0.15} y={40} className="mt-[3cqh] flex items-end gap-3">
           <p className={`${DISPLAY} text-[30cqw]`} style={ANTON}><CountUp value={world.distinctCountries} duration={1.2} /></p>
-          <p className={`pb-[2.5cqh] font-bold ${BODY}`}>{world.distinctCountries === 1 ? "país" : "países"} en tu pantalla</p>
+          <p className={`pb-[2.5cqh] font-bold ${BODY}`}>{t("{value} en tu pantalla", { value: world.distinctCountries === 1 ? t("país") : t("países") })}</p>
         </Reveal>
         <ul className="mt-[2cqh] grid grid-cols-2 gap-x-4 gap-y-[1.4cqh]">
           {world.countries.slice(0, 6).map((country, index) => (
@@ -979,13 +975,13 @@ export function WorldSlide({ recap, theme }) {
               <span aria-hidden="true" className="text-[7cqw] leading-none">{flagEmoji(country.code) || <Globe2 className="h-6 w-6" />}</span>
               <span className="min-w-0">
                 <span className={`block truncate font-bold ${SMALL}`}>{country.name}</span>
-                <span className="block text-[clamp(10px,2.9cqw,13px)]" style={{ color: theme.muted }}>{country.titles} {country.titles === 1 ? "título" : "títulos"}</span>
+                <span className="block text-[clamp(10px,2.9cqw,13px)]" style={{ color: theme.muted }}>{country.titles} {country.titles === 1 ? t("título") : t("títulos")}</span>
               </span>
             </Reveal>
           ))}
         </ul>
         <div className="mt-auto">
-          <Reveal delay={1.2} className={`mb-2 font-bold ${SMALL}`}>{world.distinctLanguages} idiomas originales</Reveal>
+          <Reveal delay={1.2} className={`mb-2 font-bold ${SMALL}`}>{t("{distinctLanguages} idiomas originales", { distinctLanguages: world.distinctLanguages })}</Reveal>
           <Reveal delay={1.3} className="flex flex-wrap gap-1.5">
             {world.languages.map((language, index) => (
               <Pill key={language.code} theme={theme} inverted={index === 0}>
@@ -995,8 +991,7 @@ export function WorldSlide({ recap, theme }) {
           </Reveal>
           {world.discovery ? (
             <Reveal delay={1.6} className={`mt-[2.5cqh] ${BODY}`}>
-              Tu idioma descubrimiento: <strong style={{ color: theme.accent }}>{world.discovery.name}</strong>, con {world.discovery.titles} {world.discovery.titles === 1 ? "título" : "títulos"}.
-            </Reveal>
+              {t("Tu idioma descubrimiento:")} <strong style={{ color: theme.accent }}>{world.discovery.name}</strong>{t(", con {titles} {value}.", { titles: world.discovery.titles, value: world.discovery.titles === 1 ? t("título") : t("títulos") })}</Reveal>
           ) : null}
         </div>
       </SlideBody>
@@ -1009,13 +1004,14 @@ export function WorldSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 export function PeopleSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const { actors = [], directors = [] } = recap.people;
   const star = actors[0] || null;
   return (
     <>
       <Shapes variant={2} accent={`${theme.accent}40`} accent2={`${theme.accent2}55`} />
       <SlideBody>
-        <Kicker color={theme.accent}>Las caras de tu año</Kicker>
+        <Kicker color={theme.accent}>{t("Las caras de tu año")}</Kicker>
         {star ? (
           <>
             <Reveal delay={0.2} y={30} className="mt-[4cqh] flex items-center gap-[5cqw]">
@@ -1024,9 +1020,9 @@ export function PeopleSlide({ recap, theme }) {
                 <span aria-hidden="true" className="absolute -right-[2.5cqw] -top-[2.5cqw] flex h-[10cqw] w-[10cqw] items-center justify-center rounded-full text-[5cqw] font-bold shadow-lg" style={{ background: theme.accent, color: "#0b0b0b" }}>1</span>
               </div>
               <div className="min-w-0">
-                <p className={`text-[clamp(10px,3cqw,13px)] font-bold uppercase tracking-[0.18em]`} style={{ color: theme.muted }}>Tu cara más vista</p>
+                <p className={`text-[clamp(10px,3cqw,13px)] font-bold uppercase tracking-[0.18em]`} style={{ color: theme.muted }}>{t("Tu cara más vista")}</p>
                 <p className={`${DISPLAY} text-[10cqw]`} style={ANTON}>{star.name}</p>
-                <p className={`font-bold ${SMALL}`}>{star.titles} títulos juntos · {formatHours(star.minutes)} h</p>
+                <p className={`font-bold ${SMALL}`}>{t("{titles} títulos juntos · {value} h", { titles: star.titles, value: formatHours(star.minutes) })}</p>
               </div>
             </Reveal>
             {actors.length > 1 ? (
@@ -1035,7 +1031,7 @@ export function PeopleSlide({ recap, theme }) {
                   <Reveal key={person.id} as="li" delay={0.7 + index * 0.1} y={16} className="flex flex-col items-center text-center">
                     <PersonPhoto path={person.profilePath} name={person.name} className="w-full" />
                     <span className="mt-1 line-clamp-2 text-[clamp(10px,2.8cqw,12px)] font-bold leading-tight">{person.name}</span>
-                    <span className="text-[clamp(9px,2.6cqw,11px)]" style={{ color: theme.muted }}>{person.titles} tít.</span>
+                    <span className="text-[clamp(9px,2.6cqw,11px)]" style={{ color: theme.muted }}>{t("{titles} tít.", { titles: person.titles })}</span>
                   </Reveal>
                 ))}
               </ul>
@@ -1045,7 +1041,7 @@ export function PeopleSlide({ recap, theme }) {
         {directors.length ? (
           <div className="mt-auto">
             <Reveal delay={1.3} className={`mb-2 font-bold uppercase tracking-[0.18em] text-[clamp(10px,3cqw,13px)]`} style={{ color: theme.muted }}>
-              Detrás de la cámara
+              {t("Detrás de la cámara")}
             </Reveal>
             {/* Una fila de tres: con retratos 2:3, una lista vertical no cabe en el marco. */}
             <ul className="grid grid-cols-3 gap-[2.5cqw]">
@@ -1054,7 +1050,7 @@ export function PeopleSlide({ recap, theme }) {
                   <PersonPhoto path={person.profilePath} name={person.name} className="w-[9cqw] shrink-0 !rounded-[6px]" />
                   <span className="min-w-0">
                     <span className="line-clamp-2 text-[clamp(11px,3.1cqw,14px)] font-bold leading-tight">{person.name}</span>
-                    <span className="block text-[clamp(9px,2.6cqw,12px)]" style={{ color: theme.muted }}>{person.titles} títulos</span>
+                    <span className="block text-[clamp(9px,2.6cqw,12px)]" style={{ color: theme.muted }}>{t("{titles} títulos", { titles: person.titles })}</span>
                   </span>
                 </Reveal>
               ))}
@@ -1087,14 +1083,15 @@ const TILE_ICONS = {
 const RARITY_COLORS = { comun: "#a1a1aa", raro: "#38bdf8", epico: "#c084fc", legendario: "#facc15" };
 
 export function MilestonesSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const tiles = milestoneTiles(recap).slice(0, 6);
   const completed = recap.milestones.completedShows || [];
   const achievements = recap.milestones.achievements || [];
   return (
     <>
       <SlideBody>
-        <Kicker color={theme.accent}>Tus hitos</Kicker>
-        <WordsReveal text="Un año de récords" delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[12cqw]`} style={ANTON} />
+        <Kicker color={theme.accent}>{t("Tus hitos")}</Kicker>
+        <WordsReveal text={t("Un año de récords")} delay={0.1} className={`mt-[3cqh] ${DISPLAY} text-[12cqw]`} style={ANTON} />
         <ul className="mt-[3cqh] grid grid-cols-2 gap-[2.5cqw]">
           {tiles.map((tile, index) => {
             const Icon = TILE_ICONS[tile.id] || Sparkles;
@@ -1117,7 +1114,7 @@ export function MilestonesSlide({ recap, theme }) {
         <div className="mt-auto">
           {completed.length ? (
             <Reveal delay={1.2}>
-              <p className={`mb-2 font-bold ${SMALL}`}>Series que cerraste</p>
+              <p className={`mb-2 font-bold ${SMALL}`}>{t("Series que cerraste")}</p>
               <div className="flex gap-2 overflow-hidden">
                 {completed.slice(0, 6).map((show) => (
                   <Poster key={show.key} path={show.posterPath} title={show.title} className="w-[13cqw] shrink-0" rounded="rounded-[5px]" size="w185" />
@@ -1145,6 +1142,7 @@ export function MilestonesSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 export function PersonaSlide({ recap, theme }) {
+  const { t } = useLanguage();
   const persona = recap.persona;
   const traits = persona.traits.filter((trait) => trait.score > 0.05).slice(0, 4);
   return (
@@ -1155,9 +1153,9 @@ export function PersonaSlide({ recap, theme }) {
         </div>
       </div>
       <SlideBody>
-        <Kicker color={theme.fg}>Tu perfil de espectador</Kicker>
+        <Kicker color={theme.fg}>{t("Tu perfil de espectador")}</Kicker>
         <Reveal delay={0.2} y={30} className="mt-[6cqh] text-center">
-          <p className={`${SMALL} font-bold uppercase tracking-[0.2em]`}>En {recap.year} fuiste</p>
+          <p className={`${SMALL} font-bold uppercase tracking-[0.2em]`}>{t("En {year} fuiste", { year: recap.year })}</p>
           <h2 className={`${DISPLAY} mt-2`} style={{ ...ANTON, fontSize: fitDisplaySize(persona.name, { max: 18, base: 8.5 }) }}>
             {persona.name}
           </h2>
@@ -1167,12 +1165,12 @@ export function PersonaSlide({ recap, theme }) {
         </Reveal>
         <Reveal delay={0.85} className={`mx-auto mt-[1.5cqh] max-w-[80cqw] text-center ${SMALL}`}>
           {persona.description}
-          {persona.secondary ? <> Con un toque de <strong>{persona.secondary.name.replace(/^El /, "")}</strong>.</> : null}
+          {persona.secondary ? <> {t("Con un toque de")} <strong>{persona.secondary.name.replace(/^(El|The) /, "")}</strong>.</> : null}
         </Reveal>
         <div className="mt-auto space-y-[1.3cqh] rounded-[18px] p-[4cqw]" style={{ background: "rgba(11,11,11,0.86)", color: "#fff" }}>
           {traits.map((trait, index) => (
             <Reveal key={trait.id} delay={1.2 + index * 0.12} y={10} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-1">
-              <span className={`font-bold ${SMALL}`}>{trait.name.replace(/^El /, "")}</span>
+              <span className={`font-bold ${SMALL}`}>{trait.name.replace(/^(El|The) /, "")}</span>
               <span className={`tabular-nums ${SMALL}`}>{formatNumber(trait.score * 100)}</span>
               <span className="col-span-2 h-[0.9cqh] overflow-hidden rounded-full bg-white/15">
                 <span className={`block h-full rounded-full ${styles.growX}`} style={{ width: `${Math.max(4, trait.score * 100)}%`, background: index === 0 ? theme.accent : "#fff", animationDelay: `${1.3 + index * 0.12}s` }} />
@@ -1190,6 +1188,7 @@ export function PersonaSlide({ recap, theme }) {
 // ─────────────────────────────────────────────
 
 export function SummarySlide({ recap, theme, user, onReplay, onShare, shareState }) {
+  const { t } = useLanguage();
   const shows = recap.shows.top.slice(0, 5);
   const movies = recap.movies.top.slice(0, 5);
   const genre = recap.genres.top[0]?.name;
@@ -1204,9 +1203,9 @@ export function SummarySlide({ recap, theme, user, onReplay, onShare, shareState
         style={{ background: theme.accent, color: "#0b0b0b" }}
       >
         <p className="text-[clamp(10px,3cqw,13px)] font-bold uppercase tracking-[0.2em]">The Show Verse</p>
-        <p className={`${DISPLAY} text-[16cqw]`} style={ANTON}>Mi {recap.year}</p>
+        <p className={`${DISPLAY} text-[16cqw]`} style={ANTON}>{t("Mi {year}", { year: recap.year })}</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
-          <span className={`font-bold ${SMALL}`}>@{user?.username || "yo"}</span>
+          <span className={`font-bold ${SMALL}`}>@{user?.username || t("yo")}</span>
           {recap.persona ? (
             <span className="rounded-full bg-[#0b0b0b] px-2.5 py-0.5 text-[clamp(11px,3.2cqw,14px)] font-bold" style={{ color: theme.accent }}>
               {recap.persona.name}
@@ -1230,9 +1229,9 @@ export function SummarySlide({ recap, theme, user, onReplay, onShare, shareState
         ) : null}
 
         <div className="mt-[4cqw] grid grid-cols-2 gap-[4cqw]">
-          {[["Series", shows], ["Películas", movies]].map(([label, list]) => (
+          {[[t("Series"), shows], [t("Películas"), movies]].map(([label, list]) => (
             <div key={label} className="min-w-0">
-              <p className="text-[clamp(10px,3cqw,13px)] font-bold uppercase tracking-[0.16em]">Top {label.toLowerCase()}</p>
+              <p className="text-[clamp(10px,3cqw,13px)] font-bold uppercase tracking-[0.16em]">{t("Top")} {label.toLowerCase()}</p>
               <ol className="mt-1.5 space-y-1">
                 {list.map((item, index) => (
                   <li key={item.key} className={listItem}>
@@ -1248,19 +1247,19 @@ export function SummarySlide({ recap, theme, user, onReplay, onShare, shareState
 
         <div className="mt-auto grid grid-cols-3 gap-[3cqw] border-t border-black/20 pt-[3cqw]">
           {[
-            [formatNumber(recap.totals.minutes), "minutos"],
-            [formatNumber(recap.totals.titles), "títulos"],
-            [genre || "—", "género top"],
-          ].map(([value, label]) => (
+            [formatNumber(recap.totals.minutes), t("minutos")],
+            [formatNumber(recap.totals.titles), t("títulos")],
+            [genre || "—", t("género top"), true],
+          ].map(([value, label, isGenre]) => (
             <div key={label} className="min-w-0">
               <p
                 // Anton es muy alta: con el interlineado apretado de DISPLAY, el
                 // recorte de truncate/line-clamp cortaba la parte de arriba y de
                 // abajo de las cifras. Aquí el interlineado deja sitio al glifo.
-                className={`uppercase tracking-[-0.005em] ${label === "género top" ? "line-clamp-2 break-words leading-[1.15]" : "whitespace-nowrap leading-[1.2]"}`}
+                className={`uppercase tracking-[-0.005em] ${isGenre ? "line-clamp-2 break-words leading-[1.15]" : "whitespace-nowrap leading-[1.2]"}`}
                 // Cada cifra a su tamaño para que entre COMPLETA en su columna
                 // (≈25cqw): "7.284" a 9cqw, "26.823" más pequeña.
-                style={{ ...ANTON, fontSize: label === "género top" ? "6.5cqw" : `${Math.min(9, 42 / Math.max(String(value).length, 1))}cqw` }}
+                style={{ ...ANTON, fontSize: isGenre ? "6.5cqw" : `${Math.min(9, 42 / Math.max(String(value).length, 1))}cqw` }}
               >
                 {value}
               </p>
@@ -1279,7 +1278,7 @@ export function SummarySlide({ recap, theme, user, onReplay, onShare, shareState
           className="inline-flex items-center justify-center gap-2 rounded-full px-4 py-3 text-[clamp(13px,3.8cqw,16px)] font-bold transition-transform hover:scale-[1.02] focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70 disabled:opacity-60"
           style={{ background: theme.fg, color: theme.bg }}
         >
-          <Share2 aria-hidden="true" className="h-4 w-4" /> Compartir
+          <Share2 aria-hidden="true" className="h-4 w-4" /> {t("Compartir")}
         </button>
         <button
           type="button"
@@ -1288,7 +1287,7 @@ export function SummarySlide({ recap, theme, user, onReplay, onShare, shareState
           disabled={shareState === "working"}
           className="inline-flex items-center justify-center gap-2 rounded-full bg-white/12 px-4 py-3 text-[clamp(13px,3.8cqw,16px)] font-bold transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70 disabled:opacity-60"
         >
-          <Download aria-hidden="true" className="h-4 w-4" /> Descargar
+          <Download aria-hidden="true" className="h-4 w-4" /> {t("Descargar")}
         </button>
         <button
           type="button"
@@ -1296,18 +1295,18 @@ export function SummarySlide({ recap, theme, user, onReplay, onShare, shareState
           onClick={onReplay}
           className="inline-flex items-center justify-center gap-2 rounded-full bg-white/12 px-4 py-3 text-[clamp(13px,3.8cqw,16px)] font-bold transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
         >
-          <RotateCcw aria-hidden="true" className="h-4 w-4" /> Ver de nuevo
+          <RotateCcw aria-hidden="true" className="h-4 w-4" /> {t("Ver de nuevo")}
         </button>
         <Link
           href="/profile/statistics"
           data-recap-interactive
           className="inline-flex items-center justify-center gap-2 rounded-full bg-white/12 px-4 py-3 text-[clamp(13px,3.8cqw,16px)] font-bold transition-colors hover:bg-white/20 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
         >
-          <Sparkles aria-hidden="true" className="h-4 w-4" /> Estadísticas
+          <Sparkles aria-hidden="true" className="h-4 w-4" /> {t("Estadísticas")}
         </Link>
       </Reveal>
       <p role="status" className={`mt-2 min-h-[1.4em] text-center ${SMALL}`} style={{ color: theme.muted }}>
-        {shareState === "working" ? "Preparando tu imagen…" : shareState === "done" ? "¡Listo!" : shareState === "error" ? "No se pudo generar la imagen." : ""}
+        {shareState === "working" ? t("Preparando tu imagen…") : shareState === "done" ? t("¡Listo!") : shareState === "error" ? t("No se pudo generar la imagen.") : ""}
       </p>
     </SlideBody>
   );

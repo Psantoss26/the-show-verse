@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const YOUTUBE_NOCOOKIE_ORIGIN = "https://www.youtube-nocookie.com";
 
@@ -57,12 +58,13 @@ export default function PreviewTrailerAudioButton({
   onToggle,
   className = "",
 }) {
+  const { t } = useLanguage();
   return (
     <button
       type="button"
       onClick={onToggle}
       className={`absolute right-3 top-3 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/35 text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.18),0_12px_28px_-14px_rgba(0,0,0,0.95)] backdrop-blur-xl transition hover:scale-105 hover:border-white/25 hover:bg-white/15 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 ${className}`}
-      aria-label={muted ? "Activar sonido del tráiler" : "Silenciar tráiler"}
+      aria-label={muted ? t("Activar sonido del tráiler") : t("Silenciar tráiler")}
       aria-pressed={!muted}
     >
       {muted ? (

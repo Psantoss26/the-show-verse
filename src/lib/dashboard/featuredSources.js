@@ -22,11 +22,12 @@ function isoDaysAgo(days, now = new Date()) {
 const pages = async (fetchPage, count) =>
   (await Promise.all(Array.from({ length: count }, (_, i) => fetchPage(i + 1).catch(() => [])))).flat();
 
-export async function fetchFeaturedSources({ movies = true, tv = true } = {}) {
+export async function fetchFeaturedSources({ movies = true, tv = true, language } = {}) {
   const today = isoDaysAgo(0);
   const recentFrom = isoDaysAgo(Math.round(RECENT_YEARS * 365.25));
   const windowFrom = isoDaysAgo(Math.round(MAX_AGE_YEARS * 365.25));
   const none = async () => [];
+  const languageParam = language ? { language } : {};
 
   const [
     trendingMovies,
@@ -39,14 +40,15 @@ export async function fetchFeaturedSources({ movies = true, tv = true } = {}) {
     recognizedTV,
     awarded,
   ] = await Promise.all([
-    movies ? fetchTrendingMovies().catch(() => []) : none(),
-    tv ? fetchTrendingTV().catch(() => []) : none(),
-    movies ? fetchPopularMovies().catch(() => []) : none(),
-    tv ? fetchPopularTV().catch(() => []) : none(),
+    movies ? fetchTrendingMovies({ language }).catch(() => []) : none(),
+    tv ? fetchTrendingTV({ language }).catch(() => []) : none(),
+    movies ? fetchPopularMovies({ language }).catch(() => []) : none(),
+    tv ? fetchPopularTV({ language }).catch(() => []) : none(),
     // Estrenos importantes: lo más popular de los dos últimos años que ya
     // tiene un mínimo de votos (descarta lo que aún nadie ha visto).
     movies
       ? pages((page) => discoverMovies({
+        ...languageParam,
         "primary_release_date.gte": recentFrom,
         "primary_release_date.lte": today,
         "vote_count.gte": 150,
@@ -56,6 +58,7 @@ export async function fetchFeaturedSources({ movies = true, tv = true } = {}) {
       : none(),
     tv
       ? pages((page) => discoverTV({
+        ...languageParam,
         "first_air_date.gte": recentFrom,
         "first_air_date.lte": today,
         "vote_count.gte": 80,
@@ -67,6 +70,7 @@ export async function fetchFeaturedSources({ movies = true, tv = true } = {}) {
     // Reconocidos: los más votados (y bien valorados) de los últimos 20 años.
     movies
       ? pages((page) => discoverMovies({
+        ...languageParam,
         "primary_release_date.gte": windowFrom,
         "vote_average.gte": 7,
         "vote_count.gte": 4000,
@@ -76,6 +80,7 @@ export async function fetchFeaturedSources({ movies = true, tv = true } = {}) {
       : none(),
     tv
       ? pages((page) => discoverTV({
+        ...languageParam,
         "first_air_date.gte": windowFrom,
         "vote_average.gte": 7.3,
         "vote_count.gte": 2500,
@@ -87,6 +92,7 @@ export async function fetchFeaturedSources({ movies = true, tv = true } = {}) {
     // Las mejor valoradas con respaldo amplio (premiadas / de culto).
     movies
       ? discoverMovies({
+        ...languageParam,
         "primary_release_date.gte": windowFrom,
         "vote_average.gte": 7.5,
         "vote_count.gte": 4000,

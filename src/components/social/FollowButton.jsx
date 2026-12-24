@@ -3,6 +3,7 @@
 import { useServerOnline } from "@/context/ServerStatusContext";
 import { useCallback, useEffect, useState } from "react";
 import { UserPlus, UserCheck, Loader2 } from "lucide-react";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 /**
  * Seguir/dejar de seguir a `username`, optimista con reversión si la petición
@@ -52,6 +53,7 @@ export default function FollowButton({
   iconOnly = false,
   className = "",
 }) {
+  const { t } = useLanguage();
   const [following, setFollowing] = useState(Boolean(initialFollowing));
   const { toggle, busy, disabled } = useFollowToggle({ username, following, setFollowing, onChange });
 
@@ -60,7 +62,7 @@ export default function FollowButton({
   const dims = iconOnly
     ? "h-10 w-10 shrink-0"
     : size === "sm" ? "h-8 px-3 text-xs" : "h-10 px-5 text-sm";
-  const label = following ? "Siguiendo" : "Seguir";
+  const label = following ? t("Siguiendo") : t("Seguir");
   const iconSize = iconOnly ? "h-5 w-5" : "h-4 w-4";
 
   return (
@@ -68,8 +70,8 @@ export default function FollowButton({
       type="button"
       onClick={toggle}
       disabled={disabled}
-      aria-label={iconOnly ? (following ? "Dejar de seguir" : "Seguir") : undefined}
-      title={iconOnly ? (following ? "Siguiendo · pulsa para dejar de seguir" : "Seguir") : undefined}
+      aria-label={iconOnly ? (following ? t("Dejar de seguir") : t("Seguir")) : undefined}
+      title={iconOnly ? (following ? t("Siguiendo · pulsa para dejar de seguir") : t("Seguir")) : undefined}
       className={`inline-flex items-center justify-center gap-1.5 rounded-full font-bold transition-all active:scale-[0.98] disabled:opacity-60 ${dims} ${
         following
           ? iconOnly

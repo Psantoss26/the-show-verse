@@ -22,7 +22,7 @@ import {
   getPeekHandoffPathname,
   subscribePeekHandoff,
 } from "@/lib/navigation/peekHandoff";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation/usePathname";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { isHistoryNavigation } from "@/lib/navigation/historyNavigation";
 import { createPortal } from "react-dom";
@@ -101,6 +101,8 @@ import {
 } from "@/lib/search/history";
 import { getPrimarySearchTitle } from "@/lib/search/titleMatching";
 import { getMobileBottomNavItems, hidesAppNavigation, showsDesktopSideNav } from "@/lib/ui/mobileBottomNav";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Destinos del desplegable del PERFIL. Siguen el mismo orden que el subconjunto
 // equivalente del menú móvil/tablet; las recomendaciones y la IA quedan al final
@@ -112,19 +114,19 @@ import { getMobileBottomNavItems, hidesAppNavigation, showsDesktopSideNav } from
 // es así en las otras dos superficies.
 const PROFILE_MENU_GROUPS = [
   [
-    { href: "/in-progress", label: "En Progreso", Icon: Play, tone: "text-emerald-400" },
-    { href: "/completed", label: "Completadas", Icon: CheckCircle2, tone: "text-emerald-400" },
-    { href: "/history", label: "Historial", Icon: History, tone: "text-emerald-400" },
-    { href: "/continue-watching", label: "Continuar viendo", Icon: MonitorPlay, tone: "text-emerald-400" },
+    { href: "/in-progress", labelKey: "nav_in_progress", Icon: Play, tone: "text-emerald-400" },
+    { href: "/completed", labelKey: "nav_completed", Icon: CheckCircle2, tone: "text-emerald-400" },
+    { href: "/history", labelKey: "nav_history", Icon: History, tone: "text-emerald-400" },
+    { href: "/continue-watching", labelKey: "nav_continue_watching", Icon: MonitorPlay, tone: "text-emerald-400" },
   ],
   [
-    { href: "/favorites", label: "Favoritas", Icon: Heart, tone: "text-red-400" },
-    { href: "/watchlist", label: "Pendientes", Icon: Bookmark, tone: "text-sky-400" },
+    { href: "/favorites", labelKey: "nav_favorites", Icon: Heart, tone: "text-red-400" },
+    { href: "/watchlist", labelKey: "nav_watchlist", Icon: Bookmark, tone: "text-sky-400" },
   ],
   [
-    { href: "/social", label: "Social", Icon: Users, tone: "text-pink-400" },
-    { href: "/lists", label: "Listas", Icon: ListVideo, tone: "text-purple-400" },
-    { href: "/calendar", label: "Calendario", Icon: CalendarDaysIcon, tone: "text-amber-400" },
+    { href: "/social", labelKey: "nav_social", Icon: Users, tone: "text-pink-400" },
+    { href: "/lists", labelKey: "nav_lists", Icon: ListVideo, tone: "text-purple-400" },
+    { href: "/calendar", labelKey: "nav_calendar", Icon: CalendarDaysIcon, tone: "text-amber-400" },
   ],
 ];
 
@@ -162,37 +164,37 @@ const SEARCH_FILTER_OPTIONS = [
   {
     id: "all",
     labelKey: "search_filter_all",
-    fallbackLabel: "Todo",
+    get fallbackLabel() { return tr("Todo"); },
     Icon: SlidersHorizontal,
   },
   {
     id: "movies",
     labelKey: "search_filter_movies",
-    fallbackLabel: "Películas",
+    get fallbackLabel() { return tr("Películas"); },
     Icon: FilmIcon,
   },
   {
     id: "series",
     labelKey: "search_filter_series",
-    fallbackLabel: "Series",
+    get fallbackLabel() { return tr("Series"); },
     Icon: TvIcon,
   },
   {
     id: "collections",
     labelKey: "search_filter_collections",
-    fallbackLabel: "Colecciones",
+    get fallbackLabel() { return tr("Colecciones"); },
     Icon: FolderKanban,
   },
   {
     id: "users",
     labelKey: "search_filter_users",
-    fallbackLabel: "Usuarios",
+    get fallbackLabel() { return tr("Usuarios"); },
     Icon: Users,
   },
   {
     id: "people",
     labelKey: "search_filter_people",
-    fallbackLabel: "Actores y directores",
+    get fallbackLabel() { return tr("Actores y directores"); },
     Icon: UserRoundSearch,
   },
 ];
@@ -264,6 +266,7 @@ function SearchBar({
   autoFocus = false,
   onEscape,
 }) {
+  useLanguage();
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
@@ -1413,7 +1416,7 @@ function SearchBar({
                       item.title ||
                       item.name ||
                       item.username ||
-                      "Resultado";
+                      t("nav_result");
                     const href = isUser
                       ? `/u/${encodeURIComponent(item.username)}`
                       : isCollection
@@ -1716,6 +1719,7 @@ export default function Navbar() {
 }
 
 function NavbarContent() {
+  useLanguage();
   const { account, hydrated, preferences } = useNavbarAuth();
   const { t } = useTranslation();
   const currentPathname = usePathname();
@@ -2962,7 +2966,7 @@ function NavbarContent() {
                           <div className="flex flex-col">
                             {PROFILE_MENU_GROUPS.map((items) => (
                               <div key={items[0].href}>
-                                {items.map(({ href, label, Icon, tone }) => (
+                                {items.map(({ href, labelKey, Icon, tone }) => (
                                   <Link
                                     key={href}
                                     href={href}
@@ -2978,7 +2982,7 @@ function NavbarContent() {
                                     }`}
                                   >
                                     <Icon className={`h-[18px] w-[18px] shrink-0 ${tone}`} />
-                                    <span className="truncate">{label}</span>
+                                    <span className="truncate">{t(labelKey)}</span>
                                   </Link>
                                 ))}
                                 <div className="my-2.5 h-px bg-white/5" />
@@ -2998,7 +3002,7 @@ function NavbarContent() {
                               }`}
                             >
                               <PartyPopper className="h-[18px] w-[18px] shrink-0 text-lime-300" />
-                              <span className="truncate">Recap</span>
+                              <span className="truncate">{tr("Recap")}</span>
                             </Link>
 
 
@@ -3017,7 +3021,7 @@ function NavbarContent() {
                               }`}
                             >
                               <Sparkles className="h-[18px] w-[18px] shrink-0 text-cyan-400" />
-                              <span className="truncate">Asistente</span>
+                              <span className="truncate">{t("nav_assistant")}</span>
                             </Link>
                           </div>
                         </div>
@@ -3092,7 +3096,7 @@ function NavbarContent() {
               onClick={() => setShowMobileSearch((open) => !open)}
               aria-expanded={showMobileSearch}
               className="grid h-11 w-11 place-items-center rounded-full text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] transition-transform duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 md:hidden"
-              aria-label="Buscar"
+              aria-label={t("nav_search")}
             >
               <span className="sv-topbar-icon" aria-hidden="true">
                 <SearchIcon className="h-6 w-6" />
@@ -3114,11 +3118,11 @@ function NavbarContent() {
                 className="flex w-max items-center gap-1 pl-1"
               >
                 {[
-                  ["/", "nav_home", "Inicio"],
-                  ["/movies", "nav_movies", "Películas"],
-                  ["/series", "nav_series", "Series"],
-                  ["/discover", "nav_discover", "Descubrir"],
-                  ["/biblioteca", "nav_library", "Biblioteca"],
+                  ["/", "nav_home", tr("Inicio")],
+                  ["/movies", "nav_movies", tr("Películas")],
+                  ["/series", "nav_series", tr("Series")],
+                  ["/discover", "nav_discover", tr("Descubrir")],
+                  ["/biblioteca", "nav_library", tr("Biblioteca")],
                 ].map(([href, labelKey, fallback]) => (
                   <Link
                     key={href}
@@ -3206,7 +3210,7 @@ function NavbarContent() {
                   data-nav-tap="search"
                   onClick={() => setTabletSearchOpen(true)}
                   className="grid h-11 w-11 place-items-center rounded-full text-white drop-shadow-[0_1px_3px_rgba(0,0,0,0.9)] transition-transform duration-200 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
-                  aria-label="Buscar"
+                  aria-label={t("nav_search")}
                 >
                   <span className="sv-topbar-icon" aria-hidden="true">
                 <SearchIcon className="h-6 w-6" />
@@ -3226,7 +3230,7 @@ function NavbarContent() {
                 href={loginHref}
                 className="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-full text-sm font-medium transition-colors"
               >
-                Acceder
+                {t("nav_access")}
               </a>
             ) : (
               <UserAvatar account={account} />
@@ -3477,7 +3481,7 @@ function NavbarContent() {
                     type="button"
                     onClick={() => setMobileMenuOpen(false)}
                     className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-white/[0.06] text-zinc-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] backdrop-blur-[6px] transition-[color,background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-white/[0.1] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80"
-                    aria-label="Cerrar menú"
+                    aria-label={t("nav_close_menu")}
                   >
                     <XIcon className="h-4 w-4" />
                   </button>
@@ -3664,7 +3668,7 @@ function NavbarContent() {
                       }`}
                     >
                       <PartyPopper className="h-5 w-5 text-lime-300" />
-                      <span>Recap</span>
+                      <span>{tr("Recap")}</span>
                     </Link>
 
 
@@ -3678,7 +3682,7 @@ function NavbarContent() {
                       }`}
                     >
                       <Sparkles className="h-5 w-5 text-cyan-400" />
-                      <span>Asistente</span>
+                      <span>{t("nav_assistant")}</span>
                     </Link>
                   </section>
                 </div>
@@ -3729,7 +3733,7 @@ function NavbarContent() {
                   type="button"
                   onClick={() => setShowMobileSearch(false)}
                   className={`absolute right-0 top-0 flex h-12 w-12 items-center justify-center overflow-hidden rounded-full text-white/90 transition-[color,background-color,transform] duration-200 hover:bg-white/[0.12] hover:text-white active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/80 ${LIQUID_GLASS_PANEL}`}
-                  aria-label="Cerrar búsqueda"
+                  aria-label={t("nav_close_search")}
                 >
                   <XIcon className="w-6 h-6" />
                 </button>

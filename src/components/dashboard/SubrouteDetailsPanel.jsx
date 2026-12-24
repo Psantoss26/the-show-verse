@@ -25,6 +25,7 @@ import {
   wait,
   waitForDetailsRoot,
 } from "@/components/dashboard/detailPanelMotion";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // PANEL DE TEMPORADA Y EPISODIO.
 //
@@ -106,6 +107,7 @@ function paintFrameSnapshot(frame, host) {
 
 export default function SubrouteDetailsPanel({ item, placement, contentView, drawerView, tabletViewport,
   onClose, onOpenDetail, onPlacementChange, onContentViewChange, onDrawerViewChange, onDrawerWidthChange, switching, overModal = false }) {
+  const { t } = useLanguage();
   const router = useRouter();
   const frame = useRef(null);
   const panelRef = useRef(null);
@@ -117,10 +119,10 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
   const docked = right && drawerView === "docked";
   const href = panelDetailsHref(item);
   const label = item.media_type === "person"
-    ? item.name || "Ficha de la persona"
+    ? item.name || t("Ficha de la persona")
     : item.media_type === "season"
-      ? `Temporada ${item.seasonNumber}`
-      : `Episodio ${item.seasonNumber}×${item.episodeNumber}`;
+      ? t("Temporada {seasonNumber}", { seasonNumber: item.seasonNumber })
+      : t("Episodio {seasonNumber}×{episodeNumber}", { seasonNumber: item.seasonNumber, episodeNumber: item.episodeNumber });
   const panelVariantsRight = useMemo(() => createPanelVariantsRight(reducedMotion), [reducedMotion]);
   const panelVariantsCenter = useMemo(() => createPanelVariants(reducedMotion), [reducedMotion]);
   const [panelSettled, setPanelSettled] = useState(restoredFromHistory);
@@ -487,9 +489,9 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
             role="separator"
             tabIndex={0}
             aria-orientation="vertical"
-            aria-label="Redimensionar panel"
+            aria-label={t("Redimensionar panel")}
             aria-valuenow={panelWidth}
-            title="Arrastra para redimensionar"
+            title={t("Arrastra para redimensionar")}
             className={`group absolute inset-y-0 left-0 z-40 flex cursor-col-resize touch-none items-center justify-center outline-none ${tabletViewport ? "w-6" : "w-3"}`}
           >
             <div className={`h-16 w-1 rounded-full transition-colors duration-200 group-hover:bg-white/45 group-focus-visible:bg-white/60 ${tabletViewport ? "bg-white/35" : "bg-white/15"}`} />
@@ -502,7 +504,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
             onClick={onClose}
             disabled={navigating}
             className={`absolute left-4 top-4 z-30 flex h-10 w-10 select-none items-center justify-center rounded-full transition-all duration-300 group ${DETAIL_MODAL_GLASS_CONTROL}`}
-            aria-label="Cerrar modal"
+            aria-label={t("Cerrar modal")}
           >
             <X className="h-5 w-5 transition-transform duration-300 group-hover:rotate-90" />
           </button>
@@ -513,8 +515,8 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
                 type="button"
                 onClick={() => onPlacementChange(right ? "center" : "right")}
                 disabled={navigating}
-                aria-label={right ? "Mostrar como modal centrado" : "Mostrar como panel lateral"}
-                title={right ? "Mostrar como modal centrado" : "Mostrar como panel lateral"}
+                aria-label={right ? t("Mostrar como modal centrado") : t("Mostrar como panel lateral")}
+                title={right ? t("Mostrar como modal centrado") : t("Mostrar como panel lateral")}
                 aria-pressed={right}
                 className={CONTROL_CLASS}
               >
@@ -528,7 +530,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
                 type="button"
                 onClick={() => onDrawerViewChange(docked ? "overlay" : "docked")}
                 disabled={navigating}
-                aria-label="Acoplar panel lateral"
+                aria-label={t("Acoplar panel lateral")}
                 aria-pressed={docked}
                 className={CONTROL_CLASS}
               >
@@ -540,7 +542,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
                 type="button"
                 onClick={() => onContentViewChange(phone ? "modal" : "mobile")}
                 disabled={navigating}
-                aria-label="Mostrar ficha móvil"
+                aria-label={t("Mostrar ficha móvil")}
                 aria-pressed={phone}
                 className={CONTROL_CLASS}
               >
@@ -552,14 +554,14 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
               onClick={goToFullDetails}
               disabled={navigating}
               className={`group flex h-10 w-10 select-none items-center justify-center gap-0 overflow-hidden rounded-full px-0 transition-all duration-300 ease-out ${phone ? "" : "hover:w-[166px] hover:gap-1.5 hover:px-3"} ${DETAIL_MODAL_GLASS_CONTROL}`}
-              aria-label="Ver ficha completa"
+              aria-label={t("Ver ficha completa")}
               aria-busy={navigating ? "true" : undefined}
             >
               <div className="flex h-5 w-5 shrink-0 items-center justify-center transition-transform duration-300 group-hover:rotate-45">
                 <ArrowUpRight className="h-5 w-5 shrink-0" />
               </div>
               <span className={`max-w-0 overflow-hidden whitespace-nowrap text-xs font-bold leading-normal tracking-wide opacity-0 transition-[max-width,opacity] duration-200 ${phone ? "hidden" : "group-hover:max-w-[120px] group-hover:opacity-100"} translate-y-[1px]`}>
-                Ver ficha completa
+                {t("Ver ficha completa")}
               </span>
             </button>
           </div>
@@ -567,7 +569,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
           <div data-subroute-frame="" className="relative min-h-0 w-full flex-1 overflow-hidden rounded-[inherit]" aria-busy={loading}>
             {loading && (
               <div role="status" className="pointer-events-none absolute inset-0">
-                <span className="sr-only">Cargando ficha…</span>
+                <span className="sr-only">{t("Cargando ficha…")}</span>
                 <div className="absolute inset-0 bg-gradient-to-br from-neutral-900 via-neutral-800 to-neutral-900 motion-safe:animate-pulse" style={{ maskImage: "linear-gradient(black 65%, transparent 100%)" }} />
               </div>
             )}

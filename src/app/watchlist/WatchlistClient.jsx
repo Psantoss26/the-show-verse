@@ -135,6 +135,8 @@ import useUserDetailsSequenceSource from "@/lib/navigation/useUserDetailsSequenc
 import { useOwnCardImage } from "@/lib/hooks/useOwnCardPoster";
 import { entryAnimationsSettled } from "@/lib/ui/entryAnimationsSettled";
 import { GROUP_STICKY_TOP_CLASS } from "@/lib/ui/groupStickyTop";
+import { tr } from "@/lib/language/activeLanguage";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Tamaño de TMDb de los pósteres de las tarjetas: el mayor estándar (`w780`),
 // el mismo escalón que `w1280` en los backdrops. Antes era `w500` y en
@@ -219,43 +221,43 @@ function cancelWatchlistRenderChunk(handle) {
 
 // TMDb Genre mappings
 const MOVIE_GENRES = {
-  28: "Acción",
-  12: "Aventura",
-  16: "Animación",
-  35: "Comedia",
-  80: "Crimen",
-  99: "Documental",
+  get 28() { return tr("Acción"); },
+  get 12() { return tr("Aventura"); },
+  get 16() { return tr("Animación"); },
+  get 35() { return tr("Comedia"); },
+  get 80() { return tr("Crimen"); },
+  get 99() { return tr("Documental"); },
   18: "Drama",
-  10751: "Familiar",
-  14: "Fantasía",
-  36: "Historia",
-  27: "Terror",
-  10402: "Música",
-  9648: "Misterio",
+  get 10751() { return tr("Familiar"); },
+  get 14() { return tr("Fantasía"); },
+  get 36() { return tr("Historia"); },
+  get 27() { return tr("Terror"); },
+  get 10402() { return tr("Música"); },
+  get 9648() { return tr("Misterio"); },
   10749: "Romance",
-  878: "Ciencia ficción",
-  10770: "Película de TV",
-  53: "Suspense",
-  10752: "Bélica",
+  get 878() { return tr("Ciencia ficción"); },
+  get 10770() { return tr("Película de TV"); },
+  get 53() { return tr("Suspense"); },
+  get 10752() { return tr("Bélica"); },
   37: "Western",
 };
 
 const TV_GENRES = {
-  10759: "Acción y aventura",
-  16: "Animación",
-  35: "Comedia",
-  80: "Crimen",
-  99: "Documental",
+  get 10759() { return tr("Acción y aventura"); },
+  get 16() { return tr("Animación"); },
+  get 35() { return tr("Comedia"); },
+  get 80() { return tr("Crimen"); },
+  get 99() { return tr("Documental"); },
   18: "Drama",
-  10751: "Familiar",
-  10762: "Infantil",
-  9648: "Misterio",
-  10763: "Noticias",
+  get 10751() { return tr("Familiar"); },
+  get 10762() { return tr("Infantil"); },
+  get 9648() { return tr("Misterio"); },
+  get 10763() { return tr("Noticias"); },
   10764: "Reality",
-  10765: "Ciencia ficción y fantasía",
-  10766: "Telenovela",
+  get 10765() { return tr("Ciencia ficción y fantasía"); },
+  get 10766() { return tr("Telenovela"); },
   10767: "Talk show",
-  10768: "Bélica y política",
+  get 10768() { return tr("Bélica y política"); },
   37: "Western",
 };
 
@@ -405,41 +407,41 @@ function providerGroupKey(provider) {
 }
 
 const WATCHLIST_GROUP_OPTIONS = [
-  { key: "none", label: "Sin agrupar", itemLabel: "Sin agrupar" },
-  { key: "year", label: "Año", itemLabel: "Por año" },
-  { key: "decade", label: "Década", itemLabel: "Por década" },
-  { key: "genre", label: "Género", itemLabel: "Por género" },
-  { key: "provider", label: "Plataformas", itemLabel: "Por plataforma" },
-  { key: "tmdb_rating", label: "TMDb", itemLabel: "Puntuación TMDb" },
-  { key: "imdb_rating", label: "IMDb", itemLabel: "Puntuación IMDb" },
-  { key: "trakt_rating", label: "Trakt", itemLabel: "Puntuación Trakt" },
-  { key: "watch_count", label: "Veces vista", itemLabel: "Por veces vista" },
+  { key: "none", get label() { return tr("Sin agrupar"); }, get itemLabel() { return tr("Sin agrupar"); } },
+  { key: "year", get label() { return tr("Año"); }, get itemLabel() { return tr("Por año"); } },
+  { key: "decade", get label() { return tr("Década"); }, get itemLabel() { return tr("Por década"); } },
+  { key: "genre", get label() { return tr("Género"); }, get itemLabel() { return tr("Por género"); } },
+  { key: "provider", get label() { return tr("Plataformas"); }, get itemLabel() { return tr("Por plataforma"); } },
+  { key: "tmdb_rating", label: "TMDb", get itemLabel() { return tr("Puntuación TMDb"); } },
+  { key: "imdb_rating", label: "IMDb", get itemLabel() { return tr("Puntuación IMDb"); } },
+  { key: "trakt_rating", label: "Trakt", get itemLabel() { return tr("Puntuación Trakt"); } },
+  { key: "watch_count", get label() { return tr("Veces vista"); }, get itemLabel() { return tr("Por veces vista"); } },
 ];
 
 function getGroupOptionLabel(key) {
   return (
     WATCHLIST_GROUP_OPTIONS.find((option) => option.key === key)?.label ||
-    "Sin agrupar"
+    tr("Sin agrupar")
   );
 }
 
 // La subagrupación ya no va en este valor: tiene su propio botón.
 function getGroupingValueLabel(groupBy) {
-  if (groupBy === "none") return "Sin agrupar";
+  if (groupBy === "none") return tr("Sin agrupar");
   return getGroupOptionLabel(groupBy);
 }
 
 function getSubGroupingValueLabel(subGroupBy) {
-  if (!subGroupBy || subGroupBy === "none") return "Ninguna";
+  if (!subGroupBy || subGroupBy === "none") return tr("Ninguna");
   return getGroupOptionLabel(subGroupBy);
 }
 
 function getCompactGroupOptionLabel(key) {
   const labels = {
-    none: "Sin",
-    year: "Año",
-    decade: "Déc",
-    genre: "Gén",
+    none: tr("Sin"),
+    year: tr("Año"),
+    decade: tr("Déc"),
+    genre: tr("Gén"),
     provider: "Plat",
     tmdb_rating: "TMDb",
     imdb_rating: "IMDb",
@@ -450,7 +452,7 @@ function getCompactGroupOptionLabel(key) {
 }
 
 function getCompactGroupingValueLabel(groupBy) {
-  if (groupBy === "none") return "Sin agr.";
+  if (groupBy === "none") return tr("Sin agr.");
   return getCompactGroupOptionLabel(groupBy);
 }
 
@@ -509,19 +511,19 @@ function buildWatchlistGroupMetas(
     const genreMap = type === "movie" ? MOVIE_GENRES : TV_GENRES;
     const genreIds = item.genre_ids || [];
     if (genreIds.length === 0)
-      return [{ key: "no_genre", label: "Sin género" }];
+      return [{ key: "no_genre", label: tr("Sin género") }];
     return genreIds.map((genreId) => ({
       key: String(genreId),
-      label: genreMap[genreId] || `Género ${genreId}`,
+      label: genreMap[genreId] || tr("Género {genreId}", { genreId }),
     }));
   }
 
   if (groupBy === "provider") {
     const providers = providersByItem.get(getProviderMediaKey(item));
     if (!providers)
-      return [{ key: "loading_providers", label: "Cargando plataformas..." }];
+      return [{ key: "loading_providers", label: tr("Cargando plataformas...") }];
     if (providers.length === 0)
-      return [{ key: "no_provider", label: "Sin plataforma disponible" }];
+      return [{ key: "no_provider", label: tr("Sin plataforma disponible") }];
     return providers.map((provider) => ({
       key: providerGroupKey(provider),
       label: provider.provider_name,
@@ -530,12 +532,12 @@ function buildWatchlistGroupMetas(
 
   if (groupBy === "year") {
     const year = (item.release_date || item.first_air_date || "").slice(0, 4);
-    return [{ key: year || "Sin año", label: year || "Sin año" }];
+    return [{ key: year || "Sin año", label: year || tr("Sin año") }];
   }
 
   if (groupBy === "decade") {
     const year = (item.release_date || item.first_air_date || "").slice(0, 4);
-    if (!year) return [{ key: "Sin década", label: "Sin década" }];
+    if (!year) return [{ key: "Sin década", label: tr("Sin década") }];
     const decade = Math.floor(parseInt(year) / 10) * 10;
     return [{ key: decade.toString(), label: `${decade}s` }];
   }
@@ -545,7 +547,7 @@ function buildWatchlistGroupMetas(
       ratingRangeMeta(
         item.vote_average,
         "no_tmdb",
-        "Sin puntuación TMDb",
+        tr("Sin puntuación TMDb"),
         ratingStep,
         ratingOffset,
       ),
@@ -557,7 +559,7 @@ function buildWatchlistGroupMetas(
       ratingRangeMeta(
         imdbScores.get(getScoreItemKey(item)),
         "no_imdb",
-        "Sin puntuación IMDb",
+        tr("Sin puntuación IMDb"),
         ratingStep,
         ratingOffset,
       ),
@@ -569,7 +571,7 @@ function buildWatchlistGroupMetas(
       ratingRangeMeta(
         traktScores.get(getScoreItemKey(item)),
         "no_trakt",
-        "Sin puntuación Trakt",
+        tr("Sin puntuación Trakt"),
         ratingStep,
         ratingOffset,
       ),
@@ -767,7 +769,7 @@ function getCanonicalProviders(providers = [], plexAvailable = false) {
     byPlatform.set("plex", {
       platform_key: "plex",
       provider_id: "plex",
-      provider_name: "Servidor Plex",
+      provider_name: tr("Servidor Plex"),
       logo_path: "/logo-Plex.png",
       display_priority: TARGET_PROVIDER_ORDER.get("plex") ?? 9999,
       isPlex: true,
@@ -1108,6 +1110,7 @@ function GroupDivider({
   onNextGroup,
   onDemand = null,
 }) {
+  const { t } = useLanguage();
   // El divisor es sticky y entra animándose: al retroceder eso recoloca la
   // lista. Se consulta aquí porque este componente vive FUERA del cliente
   // principal y no recibe `isBackNav` por props.
@@ -1186,7 +1189,7 @@ function GroupDivider({
                 <div data-group-meta className="flex shrink-0">
                   <div className="flex items-center gap-x-2 whitespace-nowrap text-sm font-bold text-zinc-300 sm:gap-x-3 sm:text-base">
                     <span aria-hidden="true" className="h-1 w-1 rounded-full bg-zinc-500" />
-                    <span><span className="text-white tabular-nums">{count}</span> items</span>
+                    <span><span className="text-white tabular-nums">{count}</span> {t("items")}</span>
                     <span aria-hidden="true" className="h-1 w-1 rounded-full bg-zinc-500" />
                     <span className="text-white tabular-nums">{pct}%</span>
                   </div>
@@ -1207,7 +1210,7 @@ function GroupDivider({
             type="button"
             onClick={onPreviousGroup}
             disabled={!hasPreviousGroup}
-            aria-label="Ir a la agrupación anterior"
+            aria-label={t("Ir a la agrupación anterior")}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-200 transition-[color,background-color,opacity] duration-200 hover:bg-blue-500/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 disabled:pointer-events-none disabled:opacity-35"
           >
             <ChevronUp className="h-5 w-5" />
@@ -1216,7 +1219,7 @@ function GroupDivider({
             type="button"
             onClick={onNextGroup}
             disabled={!hasNextGroup}
-            aria-label="Ir a la siguiente agrupación"
+            aria-label={t("Ir a la siguiente agrupación")}
             className="inline-flex h-9 w-9 items-center justify-center rounded-full text-zinc-200 transition-[color,background-color,opacity] duration-200 hover:bg-blue-500/15 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400 disabled:pointer-events-none disabled:opacity-35"
           >
             <ChevronDown className="h-5 w-5" />
@@ -1445,6 +1448,7 @@ function GroupingDropdownContent({
   // Progreso por clave de agrupación mientras llegan sus datos.
   progressByKey = null,
 }) {
+  const { t } = useLanguage();
   // En la hoja móvil el grupo ya lleva su título («Agrupar»).
   const inSheet = useInOptionsSheet();
 
@@ -1452,7 +1456,7 @@ function GroupingDropdownContent({
     <>
       {inSheet ? null : (
         <div className="px-3 pb-1 pt-2 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">
-          Agrupación
+          {t("Agrupación")}
         </div>
       )}
       {WATCHLIST_GROUP_OPTIONS.map((option) => (
@@ -1480,6 +1484,7 @@ function SubGroupingDropdownContent({
   close,
   progressByKey = null,
 }) {
+  const { t } = useLanguage();
   const subgroupOptions = WATCHLIST_GROUP_OPTIONS.filter(
     (option) => option.key !== "none" && option.key !== groupBy,
   );
@@ -1489,7 +1494,7 @@ function SubGroupingDropdownContent({
     <>
       {inSheet ? null : (
         <div className="px-3 pb-1 pt-2 text-[10px] font-black uppercase tracking-[0.18em] text-zinc-500">
-          Subagrupación
+          {t("Subagrupación")}
         </div>
       )}
       <DropdownItem
@@ -1499,7 +1504,7 @@ function SubGroupingDropdownContent({
           close();
         }}
       >
-        Sin subagrupación
+        {t("Sin subagrupación")}
       </DropdownItem>
       {subgroupOptions.map((option) => (
         <DropdownItem
@@ -1612,8 +1617,9 @@ const WatchlistCard = memo(function WatchlistCard({
   imageMode = "poster",
   imdbScore: initialImdbScore,
 }) {
+  const { t } = useLanguage();
   const type = item.media_type || (item.title ? "movie" : "tv");
-  const title = item.title || item.name || "Sin título";
+  const title = item.title || item.name || t("Sin título");
   const year =
     item.release_date?.slice(0, 4) || item.first_air_date?.slice(0, 4) || "";
   const [imdbScore, setImdbScore] = useState(initialImdbScore);
@@ -1827,6 +1833,7 @@ function areWatchlistCardPropsEqual(prev, next) {
 
 // ================== MAIN COMPONENT ==================
 export default function WatchlistClient() {
+  const { lang } = useLanguage();
   // Buscador de la barra: con texto si cabe, o solo icono (ver el hook).
   const toolbarSearchFitRef = usePageToolbarSearchFit();
   const {
@@ -2427,7 +2434,7 @@ export default function WatchlistClient() {
   // Límites de la barra de año y géneros: de toda la lista, no de lo filtrado,
   // para que elegir un filtro no encoja los demás.
   const advancedYearBounds = useMemo(() => getYearBounds(items), [items]);
-  const advancedGenreOptions = useMemo(() => collectGenreOptions(items), [items]);
+  const advancedGenreOptions = useMemo(() => collectGenreOptions(items), [items, lang]);
   // Idioma original y votos no vienen en la lista (duración y estado sí, casi
   // siempre): salen de la ficha de cada título (title-meta por lotes), al
   // abrir los filtros para ofrecer los idiomas o con alguno activo.
@@ -2451,14 +2458,14 @@ export default function WatchlistClient() {
           item.original_language ||
           titleMetaByKey.get(getScoreItemKey(item))?.originalLanguage,
       ),
-    [items, titleMetaByKey],
+    [items, titleMetaByKey, lang],
   );
   const activeAdvancedFilters = useMemo(
     () =>
       listActiveAdvancedFilters(advancedFilters, {
         yearBounds: advancedYearBounds,
       }),
-    [advancedFilters, advancedYearBounds],
+    [advancedFilters, advancedYearBounds, lang],
   );
 
   // Lo que comparten el panel lateral y la hoja móvil.
@@ -2506,7 +2513,7 @@ export default function WatchlistClient() {
     watchCounts,
     watchCountsReady,
     layoutTraktScores,
-    titleMetaByKey,
+    titleMetaByKey, lang,
   ]);
 
   const sorted = useMemo(() => {
@@ -2741,7 +2748,7 @@ export default function WatchlistClient() {
     tmdbScores,
     layoutProvidersByItem,
     watchCounts,
-    loadingProviders,
+    loadingProviders, lang,
   ]);
 
   // Anterior/Siguiente de la ficha recorre la página en el orden en que se
@@ -2925,10 +2932,10 @@ export default function WatchlistClient() {
 
   const scoreLoadingLabel =
     loadingImdb && loadingTrakt
-      ? "Actualizando puntuaciones de IMDb y Trakt..."
+      ? tr("Actualizando puntuaciones de IMDb y Trakt...")
       : loadingImdb
-        ? "Actualizando puntuaciones de IMDb..."
-        : "Actualizando puntuaciones de Trakt...";
+        ? tr("Actualizando puntuaciones de IMDb...")
+        : tr("Actualizando puntuaciones de Trakt...");
 
   const getMediaKey = (item) => `${resolveItemType(item)}-${item.id}`;
   const getItemsGridClass = (withTopMargin = false) => {
@@ -2964,10 +2971,10 @@ export default function WatchlistClient() {
     return (
       <LoginRequiredScreen
         theme="blue"
-        eyebrow="POR VER"
-        title="Pendientes"
-        description="Títulos guardados para ver más tarde."
-        message="Inicia sesión para ver y gestionar tu lista de títulos pendientes."
+        eyebrow={tr("POR VER")}
+        title={tr("Pendientes")}
+        description={tr("Títulos guardados para ver más tarde.")}
+        message={tr("Inicia sesión para ver y gestionar tu lista de títulos pendientes.")}
         next="/watchlist"
       />
     );
@@ -2986,11 +2993,11 @@ export default function WatchlistClient() {
         <header ref={headerRef} className={`mb-6 sm:mb-10${pageEntry ? " sv-section-header-in" : ""}`}>
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <UserPageHeading
-              eyebrow="POR VER"
-              title="Pendientes"
+              eyebrow={tr("POR VER")}
+              title={tr("Pendientes")}
               accent="blue"
               animate={pageEntry && !reduceMotion}
-              description="Títulos guardados para ver más tarde."
+              description={tr("Títulos guardados para ver más tarde.")}
               actions={
                 <div className="flex items-center gap-2">
                   <div
@@ -3003,7 +3010,7 @@ export default function WatchlistClient() {
                       loading={loading}
                       activeColor="blue"
                       groupId="watchlist-header-actions"
-                      title="Sincronizar lista"
+                      title={tr("Sincronizar lista")}
                       liquidGlass
                     >
                       <RotateCcw
@@ -3022,8 +3029,8 @@ export default function WatchlistClient() {
                       loading={loading || logoutLoading}
                       activeColor="red"
                       groupId="watchlist-header-actions"
-                      title="Cerrar sesión"
-                      aria-label="Cerrar sesión"
+                      title={tr("Cerrar sesión")}
+                      aria-label={tr("Cerrar sesión")}
                       liquidGlass
                       className="!text-red-400 hover:!text-red-300"
                     >
@@ -3061,7 +3068,7 @@ export default function WatchlistClient() {
                 >
                   <PageStatCard
                     loading={loading}
-                    label="Películas"
+                    label={tr("Películas")}
                     value={stats.movies}
                     icon={Film}
                     colorClass="text-sky-400"
@@ -3073,7 +3080,7 @@ export default function WatchlistClient() {
                 >
                   <PageStatCard
                     loading={loading}
-                    label="Series"
+                    label={tr("Series")}
                     value={stats.shows}
                     icon={TvGlyph}
                     colorClass="text-purple-400"
@@ -3103,7 +3110,7 @@ export default function WatchlistClient() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar..."
+                placeholder={tr("Buscar...")}
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
               {q && (
@@ -3117,7 +3124,7 @@ export default function WatchlistClient() {
             </div>
             <OptionsSheetTrigger
               controller={filtersSheet}
-              aria-label="Filtros y vista"
+              aria-label={tr("Filtros y vista")}
               className={(open) =>
                 `relative h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
                 open
@@ -3153,13 +3160,13 @@ export default function WatchlistClient() {
             }
           >
             <InlineDropdown
-              label="Tipo"
+              label={tr("Tipo")}
               valueLabel={
                 typeFilter === "all"
-                  ? "Todo"
+                  ? tr("Todo")
                   : typeFilter === "movies"
-                    ? "Películas"
-                    : "Series"
+                    ? tr("Películas")
+                    : tr("Series")
               }
               icon={Filter}
             >
@@ -3172,7 +3179,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Todo
+                    {tr("Todo")}
                   </DropdownItem>
                   <DropdownItem
                     active={typeFilter === "movies"}
@@ -3181,7 +3188,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Películas
+                    {tr("Películas")}
                   </DropdownItem>
                   <DropdownItem
                     active={typeFilter === "shows"}
@@ -3190,26 +3197,26 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Series
+                    {tr("Series")}
                   </DropdownItem>
                 </>
               )}
             </InlineDropdown>
             <InlineDropdown
-              label="Orden"
+              label={tr("Orden")}
               valueLabel={
                 sortBy === "title-asc"
                   ? "A-Z"
                   : sortBy === "title-desc"
                     ? "Z-A"
                     : sortBy === "rating-desc"
-                      ? "Mejor"
+                      ? tr("Mejor")
                       : sortBy === "rating-asc"
-                        ? "Peor"
+                        ? tr("Peor")
                         : sortBy === "added-desc"
-                          ? "Reciente"
+                          ? tr("Reciente")
                           : sortBy === "added-asc"
-                            ? "Antiguo"
+                            ? tr("Antiguo")
                             : "A-Z"
               }
               icon={ArrowUpDown}
@@ -3223,7 +3230,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Título A-Z
+                    {tr("Título A-Z")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "title-desc"}
@@ -3232,7 +3239,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Título Z-A
+                    {tr("Título Z-A")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "rating-desc"}
@@ -3241,7 +3248,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Valoración ↓
+                    {tr("Valoración ↓")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "rating-asc"}
@@ -3250,7 +3257,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Valoración ↑
+                    {tr("Valoración ↑")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "added-desc"}
@@ -3259,7 +3266,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Añadido reciente
+                    {tr("Añadido reciente")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "added-asc"}
@@ -3268,13 +3275,13 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Añadido antiguo
+                    {tr("Añadido antiguo")}
                   </DropdownItem>
                 </>
               )}
             </InlineDropdown>
             <InlineDropdown
-              label="Agrupar"
+              label={tr("Agrupar")}
               valueLabel={getGroupingValueLabel(groupBy)}
               mobileValueLabel={getCompactGroupingValueLabel(groupBy)}
               compactMobile
@@ -3292,7 +3299,7 @@ export default function WatchlistClient() {
             </InlineDropdown>
             {/* Solo con una agrupación puesta. */}
             <InlineDropdown
-              label="Subagrupar"
+              label={tr("Subagrupar")}
               valueLabel={getSubGroupingValueLabel(subGroupBy)}
               mobileValueLabel={getCompactSubGroupingValueLabel(subGroupBy)}
               compactMobile
@@ -3310,15 +3317,15 @@ export default function WatchlistClient() {
                 />
               )}
             </InlineDropdown>
-            <SheetOptionGroup label="Vista" icon={LayoutGrid}>
+            <SheetOptionGroup label={tr("Vista")} icon={LayoutGrid}>
               <SheetOption icon={List} active={viewMode === "list"} onClick={() => setViewMode("list")}>
-                Lista
+                {tr("Lista")}
               </SheetOption>
               <SheetOption icon={Grid2X2} active={viewMode === "compact"} onClick={() => setViewMode("compact")}>
-                Compacta
+                {tr("Compacta")}
               </SheetOption>
               <SheetOption icon={LayoutGrid} active={viewMode === "grid"} onClick={() => setViewMode("grid")}>
-                Cuadrícula
+                {tr("Cuadrícula")}
               </SheetOption>
             </SheetOptionGroup>
             <ImageModeSheetGroup value={imageMode} onChange={setImageMode} />
@@ -3331,7 +3338,7 @@ export default function WatchlistClient() {
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar por título..."
+                placeholder={tr("Buscar por título...")}
                 className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
               />
               {q && (
@@ -3345,13 +3352,13 @@ export default function WatchlistClient() {
             </div>
 
             <InlineDropdown
-              label="Tipo"
+              label={tr("Tipo")}
               valueLabel={
                 typeFilter === "all"
-                  ? "Todo"
+                  ? tr("Todo")
                   : typeFilter === "movies"
-                    ? "Películas"
-                    : "Series"
+                    ? tr("Películas")
+                    : tr("Series")
               }
               icon={Filter}
             >
@@ -3364,7 +3371,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Todo
+                    {tr("Todo")}
                   </DropdownItem>
                   <DropdownItem
                     active={typeFilter === "movies"}
@@ -3373,7 +3380,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Películas
+                    {tr("Películas")}
                   </DropdownItem>
                   <DropdownItem
                     active={typeFilter === "shows"}
@@ -3382,27 +3389,27 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Series
+                    {tr("Series")}
                   </DropdownItem>
                 </>
               )}
             </InlineDropdown>
 
             <InlineDropdown
-              label="Ordenar"
+              label={tr("Ordenar")}
               valueLabel={
                 sortBy === "title-asc"
                   ? "A-Z"
                   : sortBy === "title-desc"
                     ? "Z-A"
                     : sortBy === "rating-desc"
-                      ? "Mejor valorado"
+                      ? tr("Mejor valorado")
                       : sortBy === "rating-asc"
-                        ? "Peor valorado"
+                        ? tr("Peor valorado")
                         : sortBy === "added-desc"
-                          ? "Añadido reciente"
+                          ? tr("Añadido reciente")
                           : sortBy === "added-asc"
-                            ? "Añadido antiguo"
+                            ? tr("Añadido antiguo")
                             : "A-Z"
               }
               icon={ArrowUpDown}
@@ -3416,7 +3423,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Título A-Z
+                    {tr("Título A-Z")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "title-desc"}
@@ -3425,7 +3432,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Título Z-A
+                    {tr("Título Z-A")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "rating-desc"}
@@ -3434,7 +3441,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Valoración más alta
+                    {tr("Valoración más alta")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "rating-asc"}
@@ -3443,7 +3450,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Valoración más baja
+                    {tr("Valoración más baja")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "added-desc"}
@@ -3452,7 +3459,7 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Añadido reciente
+                    {tr("Añadido reciente")}
                   </DropdownItem>
                   <DropdownItem
                     active={sortBy === "added-asc"}
@@ -3461,14 +3468,14 @@ export default function WatchlistClient() {
                       close();
                     }}
                   >
-                    Añadido antiguo
+                    {tr("Añadido antiguo")}
                   </DropdownItem>
                 </>
               )}
             </InlineDropdown>
 
             <InlineDropdown
-              label="Agrupar"
+              label={tr("Agrupar")}
               valueLabel={getGroupingValueLabel(groupBy)}
               mobileValueLabel={getCompactGroupingValueLabel(groupBy)}
               compactMobile
@@ -3486,7 +3493,7 @@ export default function WatchlistClient() {
             </InlineDropdown>
             {/* Solo con una agrupación puesta. */}
             <InlineDropdown
-              label="Subagrupar"
+              label={tr("Subagrupar")}
               valueLabel={getSubGroupingValueLabel(subGroupBy)}
               mobileValueLabel={getCompactSubGroupingValueLabel(subGroupBy)}
               compactMobile
@@ -3591,14 +3598,14 @@ export default function WatchlistClient() {
           >
             <Bookmark className="w-16 h-16 text-zinc-800 mx-auto mb-4" />
             <p className="text-zinc-500 font-medium">
-              No se encontraron títulos.
+              {tr("No se encontraron títulos.")}
             </p>
             {q && (
               <button
                 onClick={() => setQ("")}
                 className="mt-4 text-blue-500 text-sm font-bold hover:underline"
               >
-                Limpiar búsqueda
+                {tr("Limpiar búsqueda")}
               </button>
             )}
             {activeAdvancedFilters.length > 0 && (
@@ -3608,7 +3615,7 @@ export default function WatchlistClient() {
                 }
                 className="mt-4 ml-4 text-blue-500 text-sm font-bold hover:underline"
               >
-                Quitar filtros avanzados
+                {tr("Quitar filtros avanzados")}
               </button>
             )}
           </motion.div>

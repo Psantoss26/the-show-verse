@@ -34,6 +34,7 @@ import {
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { SPANISH } from "@/lib/language/spanish";
+import { tr } from "@/lib/language/activeLanguage";
 
 // --- Helpers de Fecha (Mismos que tenías) ---
 const todayYmd = () => new Date().toISOString().slice(0, 10);
@@ -643,7 +644,7 @@ export default function TraktWatchedModal({
         kind="play"
         active
         itemTitle={confirmRemove?.date || ""}
-        subject="este visionado"
+        subject={tr("este visionado")}
         onConfirm={doRemove}
         onClose={() => setConfirmRemove(null)}
       />

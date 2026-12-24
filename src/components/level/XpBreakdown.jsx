@@ -7,16 +7,17 @@
 // puede comprobar se percibe como arbitrario.
 
 import { formatXp, tierVisual } from "@/lib/level/tiers.mjs";
+import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export default function XpBreakdown({ breakdown, tier, total }) {
+  const { t } = useLanguage();
   const rows = Array.isArray(breakdown) ? breakdown : [];
   const visual = tierVisual(tier);
 
   if (!rows.length) {
     return (
       <p className="rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.02] px-5 py-8 text-center text-sm text-zinc-500">
-        Marca una película como vista, puntúa un título o escribe una reseña y la
-        experiencia empezará a contar aquí.
+        {t("Marca una película como vista, puntúa un título o escribe una reseña y la experiencia empezará a contar aquí.")}
       </p>
     );
   }
@@ -71,10 +72,10 @@ export default function XpBreakdown({ breakdown, tier, total }) {
         style={{ "--sv-level-delay": `${rowDelay(rows.length) + 60}ms` }}
       >
         <span className="text-xs font-bold uppercase tracking-widest text-zinc-400">
-          Experiencia total
+          {t("Experiencia total")}
         </span>
         <span className="text-lg font-black tracking-tight text-white">
-          {formatXp(total)} <span className="text-xs font-bold text-zinc-500">XP</span>
+          {formatXp(total)} <span className="text-xs font-bold text-zinc-500">{t("XP")}</span>
         </span>
       </div>
     </div>

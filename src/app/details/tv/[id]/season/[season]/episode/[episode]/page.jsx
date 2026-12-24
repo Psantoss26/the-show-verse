@@ -1,14 +1,24 @@
 import EpisodeDetailsClient from "@/components/details/EpisodeDetailsClient";
 import { getShareData, shareMetadata } from "@/lib/share/shareMeta";
 import { pickEpisodeBackdrop, pickEpisodeHeroStills } from "@/lib/details/episodeHeroStills";
+import { LanguageProvider } from "@/lib/language/LanguageProvider";
+import { createTranslator } from "@/lib/language/translate";
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
 
 export const revalidate = 3600; // 1h
 
 const TMDB_API_KEY =
   process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
-async function tmdbFetch(path) {
-  const url = `https://api.themoviedb.org/3${path}${path.includes("?") ? "&" : "?"}api_key=${TMDB_API_KEY}&language=es-ES`;
+// Idioma de la petición, sus textos y su t(): el HTML ya sale en él.
+async function requestTexts() {
+  const language = await readRequestLanguage();
+  const messages = await loadMessages(language.lang);
+  return { language, messages, t: createTranslator(messages) };
+}
+
+async function tmdbFetch(path, locale) {
+  const url = `https://api.themoviedb.org/3${path}${path.includes("?") ? "&" : "?"}api_key=${TMDB_API_KEY}&language=${locale}`;
   const res = await fetch(url, { next: { revalidate } });
   const json = await res.json().catch(() => ({}));
   if (!res.ok)
@@ -17,7 +27,7 @@ async function tmdbFetch(path) {
 }
 
 export async function generateMetadata({ params }) {
-  const p = await params;
+  const [p, { language, t }] = await Promise.all([params, requestTexts()]);
   const showId = Number(p?.id);
   const seasonNumber = Number(p?.season);
   const episodeNumber = Number(p?.episode);
@@ -27,7 +37,7 @@ export async function generateMetadata({ params }) {
     !Number.isFinite(seasonNumber) ||
     !Number.isFinite(episodeNumber)
   ) {
-    return { title: "Episodio" };
+    return { title: t("Episodio") };
   }
 
   // Título + vista previa al compartir (Open Graph). Ver lib/share/shareMeta.js.
@@ -36,15 +46,16 @@ export async function generateMetadata({ params }) {
     id: showId,
     season: seasonNumber,
     episode: episodeNumber,
+    language: language.tmdb,
   }).catch(() => null);
-  return shareMetadata(share, `Episodio ${episodeNumber}`);
+  return shareMetadata(share, t("Episodio {episodeNumber}", { episodeNumber }));
 }
 
 export default async function EpisodePage({ params }) {
   if (!TMDB_API_KEY)
     throw new Error("Missing TMDB_API_KEY or NEXT_PUBLIC_TMDB_API_KEY");
 
-  const p = await params;
+  const [p, { language, messages, t }] = await Promise.all([params, requestTexts()]);
   const showId = Number(p?.id);
   const seasonNumber = Number(p?.season);
   const episodeNumber = Number(p?.episode);
@@ -56,25 +67,28 @@ export default async function EpisodePage({ params }) {
   ) {
     return (
       <div className="min-h-screen bg-[#101010] text-white flex items-center justify-center">
-        <div className="text-zinc-400">Ruta inválida (id/season/episode).</div>
+        <div className="text-zinc-400">{t("Ruta inválida (id/season/episode).")}</div>
       </div>
     );
   }
 
-  const showPromise = tmdbFetch(`/tv/${showId}?append_to_response=external_ids`);
+  const showPromise = tmdbFetch(`/tv/${showId}?append_to_response=external_ids`, language.tmdb);
   const episodePromise = tmdbFetch(
     `/tv/${showId}/season/${seasonNumber}/episode/${episodeNumber}?append_to_response=external_ids`,
+    language.tmdb,
   );
-  const seasonPromise = tmdbFetch(`/tv/${showId}/season/${seasonNumber}`);
+  const seasonPromise = tmdbFetch(`/tv/${showId}/season/${seasonNumber}`, language.tmdb);
   // Portada móvil: varias imágenes del episodio apiladas (ver
   // lib/details/episodeHeroStills). Sin ellas, la página sigue funcionando con
   // la imagen oficial, así que un fallo aquí no la tumba.
   const imageLanguages = "include_image_language=null,xx,en,es";
   const episodeImagesPromise = tmdbFetch(
     `/tv/${showId}/season/${seasonNumber}/episode/${episodeNumber}/images?${imageLanguages}`,
+    language.tmdb,
   ).catch(() => null);
   const showImagesPromise = tmdbFetch(
     `/tv/${showId}/images?include_image_language=null,xx`,
+    language.tmdb,
   ).catch(() => null);
 
   const [show, episode, season, episodeImages, showImages] = await Promise.all([
@@ -105,20 +119,22 @@ export default async function EpisodePage({ params }) {
     : null;
 
   return (
-    <EpisodeDetailsClient
-      showId={showId}
-      seasonNumber={seasonNumber}
-      episodeNumber={episodeNumber}
-      show={show}
-      episode={episode}
-      season={season}
-      initialScoreboard={null}
-      initialShowWatched={null}
-      imdb={null}
-      imdbId={showImdbId}
-      imdbUrl={imdbUrl}
-      heroStillPaths={heroStillPaths}
-      backdropPath={backdropPath}
-    />
+    <LanguageProvider {...language} messages={messages}>
+      <EpisodeDetailsClient
+        showId={showId}
+        seasonNumber={seasonNumber}
+        episodeNumber={episodeNumber}
+        show={show}
+        episode={episode}
+        season={season}
+        initialScoreboard={null}
+        initialShowWatched={null}
+        imdb={null}
+        imdbId={showImdbId}
+        imdbUrl={imdbUrl}
+        heroStillPaths={heroStillPaths}
+        backdropPath={backdropPath}
+      />
+    </LanguageProvider>
   );
 }
