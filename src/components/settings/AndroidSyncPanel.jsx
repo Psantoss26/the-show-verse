@@ -52,7 +52,7 @@ function DelegadoEnSync({ onPair, pairing, error }) {
       </div>
       {error ? (
         <p className="rounded-xl border border-red-500/20 bg-red-500/5 p-2.5 text-xs text-red-400">
-          {error}
+          {t(error)}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -212,7 +212,7 @@ export default function AndroidSyncPanel({
 
       {error ? (
         <p className="rounded-xl border border-red-500/20 bg-red-500/5 p-2.5 text-xs text-red-400">
-          {error}
+          {t(error)}
         </p>
       ) : null}
 

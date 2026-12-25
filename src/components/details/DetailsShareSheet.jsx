@@ -913,7 +913,7 @@ export default function DetailsShareSheet({
             )}
           </div>
           <p className="mt-3 min-h-4 text-center text-xs font-semibold text-white/50" aria-live="polite">
-            {message}
+            {t(message)}
           </p>
         </div>
       </div>

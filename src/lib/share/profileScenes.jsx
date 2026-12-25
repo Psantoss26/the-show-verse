@@ -8,6 +8,8 @@
 
 import { PROFILE_FAVORITES_ROW_MAX } from "@/lib/profile/shareProfile";
 import { tierVisual } from "@/lib/level/tiers.mjs";
+import { SPANISH } from "@/lib/language/spanish";
+import { msg } from "@/lib/language/translate";
 import {
   AmbientBackground,
   Brand,
@@ -40,13 +42,11 @@ const POSTER_SHEEN = "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(25
 
 // Los colores de los iconos de las cifras de la cabecera del perfil.
 const STATS = [
-  { key: "films", label: "Películas", icon: "film", color: "#38bdf8" },
-  { key: "shows", label: "Series", icon: "badgeCheck", color: "#a78bfa" },
-  { key: "episodes", label: "Episodios", icon: "tv", color: "#34d399" },
-  { key: "followers", label: "Seguidores", icon: "users", color: "#fbbf24" },
+  { key: "films", label: msg("Películas"), icon: "film", color: "#38bdf8" },
+  { key: "shows", label: msg("Series"), icon: "badgeCheck", color: "#a78bfa" },
+  { key: "episodes", label: msg("Episodios"), icon: "tv", color: "#34d399" },
+  { key: "followers", label: msg("Seguidores"), icon: "users", color: "#fbbf24" },
 ];
-
-const NUMBER = new Intl.NumberFormat("es-ES");
 
 // `#rrggbb` + opacidad → rgba (el halo del aro).
 function hexAlpha(hex, alpha) {
@@ -113,7 +113,7 @@ function Avatar({ avatar, card, ring }) {
   );
 }
 
-function LevelChip({ level, ring }) {
+function LevelChip({ level, ring, t }) {
   return (
     <div
       style={{
@@ -129,16 +129,16 @@ function LevelChip({ level, ring }) {
     >
       <Icon name="trophy" size={34} color={ring.hex} />
       <div style={{ display: "flex", marginLeft: 14, fontSize: 34, fontWeight: 700, color: "#ffffff" }}>
-        {`Nivel ${level.level}`}
+        {`${t("Nivel")} ${level.level}`}
       </div>
       <div style={{ display: "flex", marginLeft: 14, fontSize: 34, fontWeight: 700, color: ring.hex }}>
-        {`· ${level.tierName || ring.name}`}
+        {`· ${t(level.tierName || ring.name)}`}
       </div>
     </div>
   );
 }
 
-function StatCell({ stat, value }) {
+function StatCell({ stat, value, language }) {
   return (
     <div
       style={{
@@ -156,10 +156,10 @@ function StatCell({ stat, value }) {
     >
       <Icon name={stat.icon} size={40} color={stat.color} />
       <div style={{ display: "flex", marginTop: 14, fontSize: value >= 10_000 ? 52 : 62, fontWeight: 700, lineHeight: 1, letterSpacing: -1 }}>
-        {NUMBER.format(value)}
+        {value.toLocaleString(language.tmdb)}
       </div>
       <div style={{ display: "flex", marginTop: 12, fontSize: 22, fontWeight: 700, letterSpacing: 3, textTransform: "uppercase", color: WHITE(0.6) }}>
-        {stat.label}
+        {language.t(stat.label)}
       </div>
     </div>
   );
@@ -233,7 +233,8 @@ function FavoritesRow({ label, icon, color, images }) {
 }
 
 /** Imagen de un perfil (/api/share/profile-card). */
-export function ProfileCard({ card, avatar, movies, series, ambient, ambientBase, assets, fonts }) {
+export function ProfileCard({ card, avatar, movies, series, ambient, ambientBase, assets, fonts, language = SPANISH }) {
+  const { t } = language;
   const ring = tierVisual(card.level?.tier);
   const nameSize = card.displayName.length > 24 ? 64 : card.displayName.length > 16 ? 76 : 92;
 
@@ -296,19 +297,19 @@ export function ProfileCard({ card, avatar, movies, series, ambient, ambientBase
         <div style={{ display: "flex", marginTop: 16, fontSize: 38, fontWeight: 700, color: WHITE(0.6) }}>
           {`@${card.username}`}
         </div>
-        {card.level ? <LevelChip level={card.level} ring={ring} /> : null}
+        {card.level ? <LevelChip level={card.level} ring={ring} t={t} /> : null}
 
         <div style={{ display: "flex", justifyContent: "space-between", width: ROW_W, marginTop: 56 }}>
           {STATS.map((stat) => (
-            <StatCell key={stat.key} stat={stat} value={card.stats[stat.key]} />
+            <StatCell key={stat.key} stat={stat} value={card.stats[stat.key]} language={language} />
           ))}
         </div>
 
         {movies.length ? (
-          <FavoritesRow label="Películas favoritas" icon="film" color="#38bdf8" images={movies} />
+          <FavoritesRow label={t("Películas favoritas")} icon="film" color="#38bdf8" images={movies} />
         ) : null}
         {series.length ? (
-          <FavoritesRow label="Series favoritas" icon="tv" color="#a78bfa" images={series} />
+          <FavoritesRow label={t("Series favoritas")} icon="tv" color="#a78bfa" images={series} />
         ) : null}
       </div>
     </div>

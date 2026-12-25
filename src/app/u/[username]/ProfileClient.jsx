@@ -35,7 +35,7 @@ import {
   readNeuralPreferences,
   saveNeuralPreferences,
 } from "@/lib/profile/neuralPreferences";
-import { profileSectionStatCards } from "@/lib/profile/sectionStatCards";
+import { formatStars, profileSectionStatCards } from "@/lib/profile/sectionStatCards";
 import { prefetchNeuralGraph } from "@/lib/profile/neuralGraphData";
 import { HEADER_MORPH_EASING, HEADER_MORPH_MS, morphProfileHeader } from "@/lib/profile/headerMorph";
 import NeuralGraphSkeleton from "@/components/profile/neural/NeuralGraphSkeleton";
@@ -473,7 +473,7 @@ function relativeSidebarActivityTime(value) {
   if (Number.isNaN(date.getTime())) return "";
   const elapsed = Math.max(0, Date.now() - date.getTime());
   const minutes = Math.floor(elapsed / 60_000);
-  if (minutes < 1) return "ahora";
+  if (minutes < 1) return tr("ahora");
   if (minutes < 60) return `${minutes} min`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours} h`;
@@ -665,10 +665,6 @@ function buildHalfStarHistogram(histogram) {
   })).filter((item) => Number.isFinite(item.value) && item.value > 0);
 }
 
-function formatStarValue(value) {
-  return Number.isInteger(value) ? String(value) : String(value).replace(".", ",");
-}
-
 function StarRatingHistogram({ histogram }) {
   const { t } = useLanguage();
   const ratings = buildHalfStarHistogram(histogram);
@@ -693,7 +689,7 @@ function StarRatingHistogram({ histogram }) {
       <Star className="mb-1.5 h-3.5 w-3.5 shrink-0 fill-emerald-400 text-emerald-400" aria-hidden="true" />
       <ul className="flex h-full min-w-0 flex-1 items-end gap-1" role="list">
         {ratings.map((item, index) => {
-          const starText = `${formatStarValue(item.star)} ${item.star === 1 ? t("estrella") : t("estrellas")}`;
+          const starText = `${formatStars(item.star)} ${item.star === 1 ? t("estrella") : t("estrellas")}`;
           const label = t("{value} valoraciones con {starText}", { value: item.value, starText });
           const isSelected = selectedStar === item.star;
           return (
@@ -743,7 +739,7 @@ function StarRatingHistogram({ histogram }) {
               ? t("{n} {ratings} con {stars} {unit}", {
                 n: selected.value,
                 ratings: selected.value === 1 ? t("valoración") : t("valoraciones"),
-                stars: formatStarValue(selected.star),
+                stars: formatStars(selected.star),
                 unit: selected.star === 1 ? t("estrella") : t("estrellas"),
               })
               : "";
@@ -1738,7 +1734,7 @@ function ProfileLevelSidebar({ level, username, routeBase, onNavigate }) {
         onClick={goToLevel}
         data-offline-local-nav="true"
         className="block rounded-2xl bg-zinc-900/40 px-3.5 py-3 shadow-sm transition-colors hover:bg-zinc-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
-        title={t("Nivel {level} · {value}", { level: level.level, value: level.tier?.name || "" })}
+        title={t("Nivel {level} · {value}", { level: level.level, value: level.tier?.name ? t(level.tier.name) : "" })}
       >
         {/* Compacto: insignia y rango a la izquierda, la XP actual a la derecha
             en la misma fila; debajo la barra y, al final, los logros. */}
@@ -1887,7 +1883,7 @@ function EmptyChart({ message = tr("Todavía no hay datos suficientes.") }) {
   useLanguage();
   return (
     <div className="flex h-[280px] items-center justify-center rounded-xl border border-dashed border-white/[0.08] px-6 text-center text-sm text-zinc-600">
-      {message}
+      {tr(message)}
     </div>
   );
 }

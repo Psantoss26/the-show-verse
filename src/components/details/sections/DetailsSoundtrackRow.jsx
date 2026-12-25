@@ -60,7 +60,7 @@ export default function DetailsSoundtrackRow({
           // de al lado. Sin anillo de hover: no es interactivo.
           <div className="relative isolate overflow-hidden rounded-card bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu p-5 text-sm text-zinc-400">
             <div className="relative z-10">
-              {error ||
+              {t(error) ||
                 t("No se encontraron canciones de Spotify para este título.")}
               {spotifySearchUrl && (
                 <a

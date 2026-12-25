@@ -80,6 +80,23 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
   (`WebAppActivity.kt` configura la WebView y el atrás, `WebAppBridge.kt` expone el
   puente). Más en [[Companion-Apps]].
 
+## Coste gráfico al desplazar
+
+Lo que más pesa en un móvil modesto es lo que la GPU repinta en cada fotograma. Tres
+piezas están recortadas para no gastar en lo que no se ve:
+
+- **Borde suave de la barra superior** (`.sv-topbar-glass-soft` en `src/app/globals.css`):
+  ocupa solo su franja visible más 8 px de margen, no toda la barra. El desenfoque va en
+  varias pasadas pequeñas para que el texto no tiemble, y su número depende de la densidad
+  de la pantalla (`--sv-soft-blur`): las pasadas suman siempre 2,5 px (en raíz de suma de
+  cuadrados) y ninguna pasa de 4 px físicos. Si se cambia el radio, hay que recalcular
+  todos los tramos.
+- **Esqueletos** (`.sv-skeleton-shimmer`): llevan `content-visibility: auto`, así que los
+  que están lejos de la pantalla no se animan ni se pintan.
+- **Destacado de Inicio** (`src/components/dashboard/FeaturedHero.jsx` y `.css`): no pasa
+  al siguiente título mientras está entero fuera de la pantalla, salvo si suena su música,
+  y la flecha que invita a bajar se pausa cuando está oculta.
+
 ## Retirado
 
 - **Modo ligero (`data-sv-lite`):** se retiró en noviembre de 2026 (ver CHANGELOG). El

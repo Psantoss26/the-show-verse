@@ -1507,7 +1507,7 @@ function ContinueWatchingPreviewCard({
         </div>
 
         {error && (
-          <p className="mt-1.5 line-clamp-1 text-[11px] text-red-400">{error}</p>
+          <p className="mt-1.5 line-clamp-1 text-[11px] text-red-400">{t(error)}</p>
         )}
       </div>
 
@@ -1635,7 +1635,7 @@ function ContinueWatchingPreviewCard({
                 >
                   <Music2 className="h-8 w-8 text-amber-300/50" />
                   <p className="max-w-72 text-sm font-medium">
-                    {soundtrackError ||
+                    {t(soundtrackError) ||
                       t("No se encontró música para este título.")}
                   </p>
                 </div>

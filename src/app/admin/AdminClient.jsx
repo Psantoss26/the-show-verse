@@ -288,7 +288,7 @@ function UsersTable({ rows, onUser }) {
             <th className={`${th} w-44`}>{tr("Peticiones")}</th>
             <th className={`${th} text-right`}>{tr("Errores")}</th>
             <th className={`${th} text-right`}>{tr("Redes")}</th>
-            <th className={`${th} pr-4 text-right`}>Última</th>
+            <th className={`${th} pr-4 text-right`}>{tr("Última")}</th>
           </tr>
         </thead>
         <tbody>
@@ -489,7 +489,7 @@ function Breakdowns({ data }) {
   return (
     <>
       <SharesCard title={tr("Países")} subtitle={tr("Según Cloudflare")} rows={data.countries} render={(r) => `${countryFlag(r.country)}  ${countryName(r.country)}`} />
-      <SharesCard title={tr("Clientes")} subtitle={tr("Por agente de usuario")} rows={data.clients} render={(r) => r.kind} />
+      <SharesCard title={tr("Clientes")} subtitle={tr("Por agente de usuario")} rows={data.clients} render={(r) => tr(r.kind)} />
     </>
   );
 }
@@ -610,7 +610,7 @@ function ErrorBanner({ message, onRetry }) {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-200" role="alert">
       <span className="flex items-center gap-2">
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-        {message}
+        {tr(message)}
       </span>
       <button type="button" onClick={onRetry} className="rounded-md bg-white/10 px-3 py-1 text-xs text-white hover:bg-white/15">
         {tr("Reintentar")}

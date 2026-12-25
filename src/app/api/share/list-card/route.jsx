@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 
 import { LIST_PREVIEW_MAX, sanitizeListShareCard } from "@/lib/lists/shareList";
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
+import { createTranslator } from "@/lib/language/translate";
 import {
   H,
   W,
@@ -42,16 +44,18 @@ export async function POST(request) {
   }
 
   const card = sanitizeListShareCard(body);
+  const requested = await readRequestLanguage();
+  const language = { ...requested, t: createTranslator(await loadMessages(requested.lang)) };
   // Opaca: JPEG y guardada por el cuerpo validado (ver `shareImageResponse`).
   const response = await shareImageResponse(
-    `list-card|${JSON.stringify(card)}`,
-    () => renderListCard(card),
+    `list-card|${JSON.stringify(card)}|${language.lang}`,
+    () => renderListCard(card, language),
     { jpeg: true },
   );
   return response || new Response("Render failed", { status: 500 });
 }
 
-async function renderListCard(card) {
+async function renderListCard(card, language) {
   const posterLayout = card.layout === "poster";
   // El fondo ambiental de la composición normal se pide A LA VEZ que lo demás.
   // Antes esperaba a saber si había llegado el póster (solo cae a ella si no
@@ -85,6 +89,7 @@ async function renderListCard(card) {
         previews={previews}
         assets={assets}
         fonts={Boolean(fonts)}
+        language={language}
       />
     ) : (
       <ListCard
@@ -96,6 +101,7 @@ async function renderListCard(card) {
         ambientBase={ambientBase}
         assets={assets}
         fonts={Boolean(fonts)}
+        language={language}
       />
     );
 

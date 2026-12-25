@@ -72,7 +72,7 @@ export default function DetailsVideosRow({
 
         {!!error && (
           <div className="text-sm text-red-400">
-            {error}
+            {t(error)}
           </div>
         )}
 

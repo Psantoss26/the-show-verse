@@ -647,7 +647,7 @@ export default function SoundtrackModal({
           <div className="flex h-[340px] flex-col items-center justify-center gap-3 text-center text-zinc-400 p-6">
             <Music2 className="h-12 w-12 opacity-25" />
             <p className="text-sm">
-              {error || t("No se encontraron canciones para este título.")}
+              {t(error) || t("No se encontraron canciones para este título.")}
             </p>
             {/* Tras un 👎 puede no quedar ninguna alternativa (o fallar la
                 búsqueda): volver al soundtrack anterior, empezar de cero

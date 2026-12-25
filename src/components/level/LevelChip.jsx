@@ -16,12 +16,12 @@ export default function LevelChip({ level, tier, className = "" }) {
   return (
     <span
       className={`inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full px-2 text-xs font-bold leading-none tabular-nums ${visual.chip} ${className}`}
-      title={t("Nivel {shownLevel} · {name}", { shownLevel, name: visual.name })}
+      title={t("Nivel {shownLevel} · {name}", { shownLevel, name: t(visual.name) })}
     >
       <span className="sv-level-chip-label">
         <span className="sr-only">{t("Nivel")} </span>
         {shownLevel}
-        <span className="sr-only">{t(", rango {name}", { name: visual.name })}</span>
+        <span className="sr-only">{t(", rango {name}", { name: t(visual.name) })}</span>
       </span>
     </span>
   );

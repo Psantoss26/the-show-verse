@@ -736,8 +736,8 @@ export default function DetailsInfoTabs({
                     label={mediaType === "movie" ? t("Director") : t("Creadores")}
                     value={
                       mediaType === "movie"
-                        ? director || "Desconocido"
-                        : creators || "Desconocido"
+                        ? director || t("Desconocido")
+                        : creators || t("Desconocido")
                     }
                     isLoading={metadataLoading}
                     className="w-full"
@@ -793,8 +793,8 @@ export default function DetailsInfoTabs({
                     label={mediaType === "movie" ? t("Director") : t("Creadores")}
                     value={
                       mediaType === "movie"
-                        ? director || "Desconocido"
-                        : creators || "Desconocido"
+                        ? director || t("Desconocido")
+                        : creators || t("Desconocido")
                     }
                     expanded={true}
                     className={infoCardClass({ mobileLayout, wrapCards })}
@@ -870,7 +870,7 @@ export default function DetailsInfoTabs({
                   <VisualMetaCard
                     icon={MonitorPlay}
                     label={t("Plataformas")}
-                    value="No hay plataformas disponibles."
+                    value={t("No hay plataformas disponibles.")}
                     className="w-full"
                   />
                 )}
@@ -918,7 +918,7 @@ export default function DetailsInfoTabs({
                           )
                         }
                         label={t("Enlace externo")}
-                        value={link.label || "Enlace"}
+                        value={link.label || t("Enlace")}
                         className="w-full transition-colors group-hover/link:from-white/15 group-hover/link:to-black/5"
                       />
                     </a>
@@ -927,7 +927,7 @@ export default function DetailsInfoTabs({
                   <VisualMetaCard
                     icon={ExternalLink}
                     label={t("Enlaces externos")}
-                    value="No hay enlaces disponibles."
+                    value={t("No hay enlaces disponibles.")}
                     className="w-full"
                   />
                 )}

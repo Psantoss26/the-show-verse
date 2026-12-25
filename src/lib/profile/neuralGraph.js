@@ -107,7 +107,7 @@ export const HUB_KIND_LABEL = {
   get collection() { return tr("Colección"); },
   get budget() { return tr("Presupuesto"); },
   get revenue() { return tr("Recaudación"); },
-  profit: "Beneficio",
+  get profit() { return tr("Beneficio"); },
   get rating() { return tr("Tu nota"); },
   get imdb() { return tr("Nota de IMDb"); },
 };
@@ -255,7 +255,7 @@ export function buildNeuralGraph(payload, { groups: requested = DEFAULT_GROUPS, 
     PROFIT_RANGES.forEach(([, label], i) => {
       if (rows.some((row) => profitRange(row) === i)) {
         const color = i === 0 ? "hsl(350 72% 60%)" : gradientColor(i - 1, PROFIT_RANGES.length - 1, { from: 200, to: 285, light: 66 });
-        addHub("profit", i, i === 0 ? label : `Beneficio ${label}`, color, { order: 200 + i });
+        addHub("profit", i, i === 0 ? label : tr("Beneficio {label}", { label }), color, { order: 200 + i });
       }
     });
   }

@@ -9,6 +9,8 @@
 // Los hex se usan en el SVG de la insignia (un `stroke` no puede depender de una
 // clase que Tailwind podría no generar); las clases, en los elementos normales.
 
+import { activeNumberFormat } from "../language/activeLanguage.js";
+
 export const LEVEL_TIER_VISUALS = Object.freeze({
   espectador: {
     name: "Espectador",
@@ -92,6 +94,7 @@ export const LEVEL_TIER_VISUALS = Object.freeze({
   },
 });
 
+const XP_FORMAT = activeNumberFormat();
 const FALLBACK_TIER = "espectador";
 
 /**
@@ -128,8 +131,8 @@ export const ACHIEVEMENT_FAMILY_LABELS = Object.freeze({
   rareza: "Rareza",
 });
 
-/** XP con separador de miles español. */
+/** XP con el separador de miles del idioma activo. */
 export function formatXp(xp) {
   const n = Number(xp);
-  return new Intl.NumberFormat("es-ES").format(Number.isFinite(n) ? Math.trunc(n) : 0);
+  return XP_FORMAT.format(Number.isFinite(n) ? Math.trunc(n) : 0);
 }

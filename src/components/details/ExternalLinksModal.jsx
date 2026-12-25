@@ -121,7 +121,7 @@ export default function ExternalLinksModal({
                                     <div
                                         className="rounded-2xl border border-dashed border-white/10 bg-white/[0.01] px-4 py-10 text-center text-sm font-semibold text-zinc-400"
                                     >
-                                        {emptyMessage}
+                                        {t(emptyMessage)}
                                     </div>
                                 )
                             ) : (

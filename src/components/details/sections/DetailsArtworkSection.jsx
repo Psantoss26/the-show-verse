@@ -231,7 +231,7 @@ export default function DetailsArtworkSection({
         </div>
       </div>
 
-      {!!error && <div className="text-sm text-red-400 mb-3">{error}</div>}
+      {!!error && <div className="text-sm text-red-400 mb-3">{t(error)}</div>}
 
       <ArtworkRowSwap
         identity={rowIdentity}

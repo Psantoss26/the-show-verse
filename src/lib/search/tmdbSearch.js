@@ -1,9 +1,10 @@
 // src/lib/search/tmdbSearch.js
 // Motor de la búsqueda general en TMDb: películas, series, personas y
-// colecciones en español e inglés, sin resultados vacíos, ordenadas por
+// colecciones buscadas en español e inglés, sin resultados vacíos, ordenadas por
 // parecido y por lo conocidas que son, y con tolerancia a erratas. Lo comparten
 // el buscador del Navbar y el modal «Añadir título» de Continuar viendo, para
 // que la misma consulta dé los mismos títulos en los dos sitios.
+import { contentLocale } from "../language/activeLanguage.js";
 import { fuzzySimilarity, tokenFuzzyMatches } from "./fuzzy.js";
 import {
   isEmptySearchResult,
@@ -44,7 +45,11 @@ const SEARCH_MORE_ENDPOINTS = {
 // Relevancia mínima de título (fuzzy) para conservar un candidato del fallback,
 // y así no colar ruido del prefijo corto (que puede devolver cientos de títulos).
 const FALLBACK_TITLE_MIN_SIMILARITY = 0.6;
-const SEARCH_LANGUAGES = ["es-ES", "en-US"];
+// Siempre los dos idiomas, para encontrar un título por cualquiera de sus nombres.
+// Al quitar repetidos queda el primero, así que va delante el elegido: es el del
+// título, la sinopsis y el póster que se ven.
+const searchLanguages = () =>
+  contentLocale() === "en-US" ? ["en-US", "es-ES"] : ["es-ES", "en-US"];
 const ENDPOINT_MEDIA_TYPES = {
   "/search/movie": "movie",
   "/search/tv": "tv",
@@ -159,7 +164,7 @@ function dedupeSearchResults(results) {
 async function fetchTmdbSearchPage(path, query, page, signal) {
   const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
   const payloads = await Promise.all(
-    SEARCH_LANGUAGES.map(async (language) => {
+    searchLanguages().map(async (language) => {
       const params = new URLSearchParams({
         api_key: apiKey || "",
         language,

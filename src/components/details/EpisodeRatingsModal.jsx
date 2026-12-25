@@ -220,7 +220,7 @@ export default function EpisodeRatingsModal({
           {!loading && error && (
             <div className="grid min-h-72 place-items-center text-center">
               <div className="max-w-md">
-                <p className="text-sm font-semibold text-red-300">{error}</p>
+                <p className="text-sm font-semibold text-red-300">{t(error)}</p>
                 <button
                   type="button"
                   onClick={() => setRequestKey((current) => current + 1)}

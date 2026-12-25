@@ -214,7 +214,7 @@ function ListsLoaderState({
       <div className="flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-10 h-10 animate-spin text-purple-500" />
         <span className="text-neutral-500 text-sm font-medium animate-pulse">
-          {message}
+          {tr(message)}
         </span>
       </div>
     </div>
@@ -910,7 +910,7 @@ function CreateListModal({ open, onClose, onCreate, creating, error }) {
           </div>
           {error && (
             <p className="text-red-400 text-xs">
-              {error}
+              {t(error)}
               {/* Límite de listas del plan (ver backendLists.js). */}
               {/Con Pro/.test(String(error)) ? (
                 <>

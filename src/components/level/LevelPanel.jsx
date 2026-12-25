@@ -164,7 +164,7 @@ export default function LevelPanel({ username, initialSummary = null }) {
                             style={{ backgroundColor: tier.hex }}
                             aria-hidden="true"
                           />
-                          {t("{name} · nivel {minLevel}–{maxLevel}", { name: tier.name, minLevel: tier.minLevel, maxLevel: tier.maxLevel })}
+                          {t("{name} · nivel {minLevel}–{maxLevel}", { name: t(tier.name), minLevel: tier.minLevel, maxLevel: tier.maxLevel })}
                         </li>
                       ))}
                     </ol>
@@ -176,7 +176,7 @@ export default function LevelPanel({ username, initialSummary = null }) {
               className={`sv-level-rise mt-0.5 text-[clamp(1.6rem,5vw,2.5rem)] font-black leading-none tracking-[-0.04em] ${visual.accent}`}
               style={{ "--sv-level-delay": "160ms" }}
             >
-              {visual.name}
+              {t(visual.name)}
             </h2>
             <LevelProgress
               className="sv-level-rise mt-3 max-w-md"

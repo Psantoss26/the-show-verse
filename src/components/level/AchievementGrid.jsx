@@ -71,16 +71,16 @@ function AchievementCard({ achievement, delay = 0 }) {
         </span>
         <div className="min-w-0 flex-1">
           <p className={`truncate text-sm font-black tracking-tight ${unlocked ? "text-white" : "text-zinc-400"}`}>
-            {achievement.name}
+            {t(achievement.name)}
           </p>
           <p className={`mt-0.5 text-[10px] font-bold uppercase tracking-widest ${unlocked ? rarity.accent : "text-zinc-600"}`}>
-            {rarity.label}
+            {t(rarity.label)}
           </p>
         </div>
       </div>
 
       <p className={`mt-2 text-xs leading-snug ${unlocked ? "text-zinc-400" : "text-zinc-500"}`}>
-        {achievement.description}
+        {t(achievement.description)}
       </p>
 
       <div className="mt-auto pt-2.5">
@@ -113,6 +113,7 @@ function AchievementCard({ achievement, delay = 0 }) {
 }
 
 export default function AchievementGrid({ achievements }) {
+  const { t } = useLanguage();
   const items = Array.isArray(achievements?.items) ? achievements.items : [];
   if (!items.length) return null;
 
@@ -143,7 +144,7 @@ export default function AchievementGrid({ achievements }) {
               style={{ "--sv-level-delay": `${baseDelay}ms` }}
             >
               <h3 className="text-xs font-bold uppercase tracking-widest text-zinc-400">
-                {ACHIEVEMENT_FAMILY_LABELS[family]}
+                {t(ACHIEVEMENT_FAMILY_LABELS[family])}
               </h3>
               <span className="text-[10px] font-bold uppercase tracking-widest tabular-nums text-zinc-500">
                 {unlocked} / {group.length}

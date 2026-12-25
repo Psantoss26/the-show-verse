@@ -391,7 +391,7 @@ export default function TraktCommentModal({
 
             {error && (
               <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-medium text-center">
-                {error}
+                {t(error)}
               </div>
             )}
 

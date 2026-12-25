@@ -4623,7 +4623,7 @@ export default function DetailModal({
 
               {error && (
                 <p className="line-clamp-1 text-xs font-medium text-red-400">
-                  {error}
+                  {t(error)}
                 </p>
               )}
 

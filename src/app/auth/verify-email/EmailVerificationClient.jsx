@@ -66,7 +66,7 @@ export default function EmailVerificationClient({ token }) {
           <ShieldCheck className="h-3.5 w-3.5" /> {t("Seguridad de la cuenta")}
         </div>
         <h1 className="mt-3 text-2xl font-black tracking-tight text-white">{success ? t("Correo verificado") : loading ? t("Verificando correo") : t("No se pudo verificar")}</h1>
-        <p className="mt-3 text-sm leading-6 text-zinc-400" role="status" aria-live="polite">{state.message}</p>
+        <p className="mt-3 text-sm leading-6 text-zinc-400" role="status" aria-live="polite">{t(state.message)}</p>
         {!loading && (
           <Link
             href="/login"

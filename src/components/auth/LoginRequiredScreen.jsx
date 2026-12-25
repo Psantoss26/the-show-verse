@@ -44,7 +44,7 @@ export function LoginRequiredCard({ message, next }) {
           {t("Inicia sesión")}
         </h2>
         <p className="text-zinc-400 text-xs font-medium max-w-sm mb-6 leading-relaxed">
-          {message}
+          {t(message)}
         </p>
         <Link
           href={`/login?next=${next}`}

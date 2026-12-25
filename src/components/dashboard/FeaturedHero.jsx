@@ -2141,7 +2141,7 @@ function FeaturedSlide({
                 className="hero-reveal mt-2 text-xs text-red-400"
                 style={{ "--hero-delay": "420ms" }}
               >
-                {error}
+                {tr(error)}
               </p>
             )}
           </div>
@@ -2577,7 +2577,15 @@ export default function FeaturedHero({
         const playerIsActive =
           player?.matches(":hover") || player?.contains(document.activeElement);
 
-        if (playerIsActive) {
+        // Con el hero entero por encima de la pantalla, cambiar de destacado
+        // repintaba la pantalla completa mientras se desplazaban las filas.
+        // Espera a que vuelva a verse, salvo que esté sonando su música.
+        const heroAudio = heroSectionRef.current?.querySelector("audio");
+        const audioPlaying = heroAudio && !heroAudio.paused;
+        const heroOffscreen =
+          heroSectionRef.current?.getBoundingClientRect().bottom <= 0;
+
+        if (playerIsActive || (heroOffscreen && !audioPlaying)) {
           scheduleNext();
           return;
         }

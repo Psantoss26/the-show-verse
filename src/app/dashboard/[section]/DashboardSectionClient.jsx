@@ -1454,7 +1454,7 @@ export default function DashboardSectionClient({
           </div>
         ) : error ? (
           <div className="rounded-3xl border border-dashed border-amber-500/20 bg-zinc-900/20 p-8 text-center text-amber-100">
-            {error}
+            {t(error)}
           </div>
         ) : sorted.length === 0 ? (
           <div className="py-24 text-center border border-dashed border-zinc-800 rounded-3xl bg-zinc-900/20">

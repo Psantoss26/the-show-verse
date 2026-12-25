@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { profileSectionStatCards } from "./sectionStatCards.js";
+import { setActiveLanguage } from "../language/activeLanguage.js";
+import { SPANISH } from "../language/spanish.js";
+import { formatStars, profileSectionStatCards } from "./sectionStatCards.js";
 
 const data = {
   sections: { activity: 40, watched: 30, reviews: 4, favorites: 12, watchlist: 9, ratings: 21 },
@@ -29,4 +31,11 @@ test("las demás pestañas conservan Películas y Series", () => {
 test("sin el dato (servidor anterior o sin notas) se pinta un guion", () => {
   assert.deepEqual(pairs("ratings", { sections: {} }), [["Puntuaciones", 0], ["Nota media", "—"]]);
   assert.deepEqual(pairs("reviews", {}), [["Reseñas", 0], ["Me gusta", "—"]]);
+});
+
+test("las medias estrellas llevan coma en español y punto en inglés", () => {
+  assert.deepEqual([2.5, 4].map(formatStars), ["2,5", "4"]);
+  setActiveLanguage({ ...SPANISH, lang: "en", tmdb: "en-US" });
+  assert.deepEqual([2.5, 4].map(formatStars), ["2.5", "4"]);
+  setActiveLanguage(SPANISH);
 });

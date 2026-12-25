@@ -168,7 +168,7 @@ export default function FavoriteWatchlistButtons({ type, mediaId }) {
         </button>
       </div>
 
-      {error && <p className="text-xs text-red-400">{error}</p>}
+      {error && <p className="text-xs text-red-400">{t(error)}</p>}
     </div>
   );
 }

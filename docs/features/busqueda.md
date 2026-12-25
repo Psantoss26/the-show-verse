@@ -13,6 +13,9 @@ propia: no existe la ruta `/search`.
   debajo.
 - «Más resultados» carga la siguiente tanda; los resultados llegan de 8 en 8.
 - Historial de búsquedas recientes (hasta 25), guardado en el navegador.
+- La barra y los resultados salen en el idioma elegido en [[ajustes-y-cuenta]]. Un título
+  se encuentra por su nombre en español o en inglés («el padrino» da «The Godfather» con
+  la web en inglés).
 - Al elegir un resultado se abre su ficha (ver [[ficha]]).
 
 ### Animación en el móvil
@@ -25,7 +28,9 @@ terminar la entrada y se suelta al empezar la salida. Los valores viven en
 
 ## Cómo ordena
 
-1. TMDb devuelve la primera página de `/search/movie`, `/search/tv` y `/search/person`.
+1. TMDb devuelve la primera página de `/search/movie`, `/search/tv` y `/search/person`,
+   en español y en inglés. De un resultado repetido queda el del idioma elegido, que se
+   pide el primero (`searchLanguages`).
 2. Cada resultado se puntúa por cómo coincide con el texto (exacto, empieza por,
    contiene, con tolerancia a errores) más lo conocido que es: votos y popularidad en
    escala logarítmica. Así un título conocido que empieza por la consulta gana a uno

@@ -143,7 +143,7 @@ export default function ExtensionConnectModal({
         <div className="space-y-5">
           <div className="flex items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/5 p-3" role="alert">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" aria-hidden="true" />
-            <p className="text-xs leading-relaxed text-red-300">{error}</p>
+            <p className="text-xs leading-relaxed text-red-300">{t(error)}</p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <button type="button" onClick={onClose} className={SECONDARY_BUTTON}>

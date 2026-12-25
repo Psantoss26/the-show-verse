@@ -466,8 +466,8 @@ export function TopShowSlide({ recap, theme }) {
         <Reveal delay={2.6} className="mt-[3cqh] grid grid-cols-3 gap-3">
           {[
             [formatNumber(show.episodes), show.episodes === 1 ? t("episodio") : t("episodios")],
-            [formatHours(show.minutes), "horas"],
-            [show.seasons.length ? formatNumber(show.seasons.length) : "—", show.seasons.length === 1 ? "temporada" : "temporadas"],
+            [formatHours(show.minutes), t("horas")],
+            [show.seasons.length ? formatNumber(show.seasons.length) : "—", show.seasons.length === 1 ? t("temporada") : t("temporadas")],
           ].map(([value, label]) => (
             <div key={label}>
               <p className={`${DISPLAY} text-[11cqw]`} style={{ ...ANTON, color: theme.accent }}>{value}</p>
@@ -896,7 +896,7 @@ export function RatingsSlide({ recap, theme }) {
             </Reveal>
           ) : ratings.perfectScores ? (
             <Reveal delay={1.5} className={`${BODY}`}>
-              {t("Repartiste")} <strong>{ratings.perfectScores}</strong> {ratings.perfectScores === 1 ? "diez" : "dieces"}.
+              {t("Repartiste")} <strong>{ratings.perfectScores}</strong> {ratings.perfectScores === 1 ? t("diez") : t("dieces")}.
             </Reveal>
           ) : null}
         </div>

@@ -15,17 +15,17 @@ import {
   fetchRecentDiscards,
 } from "@/lib/api/detectionsClient";
 import { useLanguage } from "@/lib/language/LanguageProvider";
-
-const RELATIVE = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
+import { activeLocale } from "@/lib/language/activeLanguage";
 
 function relativeTime(value) {
   const diffMs = new Date(value).getTime() - Date.now();
   if (!Number.isFinite(diffMs)) return "";
   const minutes = Math.round(diffMs / 60_000);
-  if (Math.abs(minutes) < 60) return RELATIVE.format(minutes, "minute");
+  const relative = new Intl.RelativeTimeFormat(activeLocale(), { numeric: "auto" });
+  if (Math.abs(minutes) < 60) return relative.format(minutes, "minute");
   const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return RELATIVE.format(hours, "hour");
-  return RELATIVE.format(Math.round(hours / 24), "day");
+  if (Math.abs(hours) < 24) return relative.format(hours, "hour");
+  return relative.format(Math.round(hours / 24), "day");
 }
 
 const percent = (rate) => (rate == null ? "—" : `${Math.round(rate * 100)} %`);
@@ -66,7 +66,7 @@ function DiscardRow({ discard }) {
       <p className="mt-0.5 line-clamp-2 text-xs text-zinc-400">
         {detectionPlatformLabel(discard)} · {discard.kind === "detail" ? t("Ficha") : t("Reproducción")} ·{" "}
         {DISCARD_REASON_LABELS[discard.reason] || discard.reason}
-        {discard.attempts > 1 ? ` · ${discard.attempts} intentos` : ""}
+        {discard.attempts > 1 ? ` · ${t("{n} intentos", { n: discard.attempts })}` : ""}
       </p>
       <p className="text-xs text-zinc-500">
         <time dateTime={discard.lastSeenAt}>{relativeTime(discard.lastSeenAt)}</time>

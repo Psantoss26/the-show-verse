@@ -1951,7 +1951,7 @@ function AddProgressModal({ existingKeys, onAdded, onClose }) {
               className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs font-medium text-red-400"
             >
               <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {error}
+              {t(error)}
             </div>
           )}
 
@@ -2375,7 +2375,7 @@ function AddProgressConfig({
           className="flex items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-sm font-medium text-red-300"
         >
           <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
+          {t(error)}
         </div>
       )}
 

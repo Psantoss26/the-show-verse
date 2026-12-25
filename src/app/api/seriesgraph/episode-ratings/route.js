@@ -131,9 +131,7 @@ async function fetchSeriesGraphSeasonRatings(tmdbId) {
   });
 
   if (!res.ok) {
-    const error = new Error(
-      `SeriesGraph devolvió ${res.status} al obtener episodios.`,
-    );
+    const error = new Error("SeriesGraph no está disponible ahora mismo.");
     error.status = res.status;
     throw error;
   }

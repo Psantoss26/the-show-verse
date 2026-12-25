@@ -1561,7 +1561,7 @@ export default function PhoneDetailsSections({
                 ) : soundtrack.tracks.length === 0 ? (
                   <div className="relative isolate overflow-hidden rounded-2xl bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg p-5 text-sm text-zinc-400">
                     <div className="relative z-10">
-                      {soundtrack.error ||
+                      {t(soundtrack.error) ||
                         t("No se encontraron canciones de Spotify para este título.")}
                       {soundtrack.spotifyUrl && (
                         <a

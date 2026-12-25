@@ -1259,7 +1259,7 @@ function ProfileUnifiedCard({
               ) : (
                 count !== undefined && (
                   <p className="mt-0.5 text-[10px] font-bold text-zinc-300 sm:text-xs">
-                    {count} {role === "actor" ? "pelis" : t("obras")}
+                    {count} {role === "actor" ? t("pelis") : t("obras")}
                   </p>
                 )
               )}
@@ -1852,7 +1852,7 @@ export default function StatsClient({ connectNext = "/profile" }) {
         {!stats && error ? (
           <div className="flex h-64 flex-col items-center justify-center gap-3 text-zinc-500">
             <BarChart3 className="w-10 h-10 text-zinc-700" />
-            <p>{error || t("No se pudieron cargar las estadísticas.")}</p>
+            <p>{t(error) || t("No se pudieron cargar las estadísticas.")}</p>
           </div>
         ) : !stats ? (
           <div className="min-h-[55vh]" aria-busy="true" />

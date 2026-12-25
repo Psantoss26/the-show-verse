@@ -4,6 +4,8 @@ import { isIP } from "node:net";
 
 import { ImageResponse } from "next/og";
 
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
+import { createTranslator } from "@/lib/language/translate";
 import {
   AVATAR_DATA_URL_MAX_CHARS,
   avatarDataUrl,
@@ -53,10 +55,12 @@ export async function POST(request) {
 
   const card = sanitizeProfileShareCard(body);
   if (!card.username) return new Response("Missing username", { status: 400 });
+  const requested = await readRequestLanguage();
+  const language = { ...requested, t: createTranslator(await loadMessages(requested.lang)) };
   // Opaca: JPEG y guardada por el cuerpo validado (ver `shareImageResponse`).
   const response = await shareImageResponse(
-    `profile-card|${JSON.stringify({ ...card, avatarUrl: cacheId(card.avatarUrl) })}`,
-    () => renderProfileCard(card),
+    `profile-card|${JSON.stringify({ ...card, avatarUrl: cacheId(card.avatarUrl) })}|${language.lang}`,
+    () => renderProfileCard(card, language),
     { jpeg: true },
   );
   return response || new Response("Render failed", { status: 500 });
@@ -68,7 +72,7 @@ function cacheId(avatarUrl) {
   return `sha1:${createHash("sha1").update(avatarUrl).digest("hex")}`;
 }
 
-async function renderProfileCard(card) {
+async function renderProfileCard(card, language) {
   const ambientPath = card.movies[0]?.posterPath || card.series[0]?.posterPath || null;
   const [fonts, assets, avatar, movies, series, [ambient, ambientBase]] = await Promise.all([
     loadShareFonts(),
@@ -90,6 +94,7 @@ async function renderProfileCard(card) {
         ambientBase={ambientBase}
         assets={assets}
         fonts={Boolean(fonts)}
+        language={language}
       />
     ),
     {

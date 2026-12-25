@@ -121,7 +121,7 @@ function InviteSearch({ listId, onInvited }) {
                     className="h-11 w-full rounded-xl bg-white/10 pl-9 pr-3 text-sm text-white placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-yellow-500/50"
                 />
             </div>
-            {error ? <p role="alert" className="text-sm text-red-300">{error}</p> : null}
+            {error ? <p role="alert" className="text-sm text-red-300">{t(error)}</p> : null}
             {candidates === null ? (
                 <Loader2 className="mx-auto h-5 w-5 animate-spin text-zinc-400" aria-label={t("Cargando seguidores")} />
             ) : candidates.length ? (
@@ -241,7 +241,7 @@ export function ListCollaboratorsModal({ open, onClose, list, items, listId, acc
             footer={footer}
         >
             <div className="space-y-6">
-                {error ? <p role="alert" className="text-sm text-red-300">{error}</p> : null}
+                {error ? <p role="alert" className="text-sm text-red-300">{t(error)}</p> : null}
                 {confirmLeave ? (
                     <p className="text-sm leading-6 text-zinc-300">{t("Dejarás de poder añadir títulos. Los que ya añadiste se quedan en la lista.")}</p>
                 ) : isInvited ? (

@@ -12,6 +12,8 @@ import {
   GOOGLE_SESSION_PARAM,
   normalizeBackendGoogleError,
 } from "@/lib/auth/googleSignIn";
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
+import { createTranslator } from "@/lib/language/translate";
 import {
   buildAndroidHandoffPage,
   buildAndroidOauthHandoffUrl,
@@ -79,7 +81,9 @@ export async function GET(request) {
         state,
         error,
       }).toString();
-      return new NextResponse(buildAndroidHandoffPage(clasico), {
+      const { lang } = await readRequestLanguage();
+      const t = createTranslator(await loadMessages(lang));
+      return new NextResponse(buildAndroidHandoffPage(clasico, { lang, textoBoton: t("Abrir The Show Verse") }), {
         status: 200,
         headers: cabecerasHtml,
       });

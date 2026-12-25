@@ -1306,7 +1306,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
         ) : null}
 
         {!esHoy && error ? (
-          <p className="mb-4 text-sm text-pink-300">{error}</p>
+          <p className="mb-4 text-sm text-pink-300">{t(error)}</p>
         ) : null}
 
         {esHoy ? null : loading && items.length === 0 ? null : visibles.length === 0 ? (

@@ -211,7 +211,7 @@ function SelectedCard({ node, graph, onClose, onFocusNode }) {
           <span className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ background: node.color }} aria-hidden="true" />
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/45">
-              {HUB_KIND_LABEL[node.kind] || "Grupo"}
+              {HUB_KIND_LABEL[node.kind] || t("Grupo")}
             </p>
             <h3 className="truncate text-lg font-black">{node.label}</h3>
             <p className="text-xs text-white/60">
@@ -219,7 +219,7 @@ function SelectedCard({ node, graph, onClose, onFocusNode }) {
                   presupuesto) no dice "0 series". */}
               {[
                 titles.length - series ? `${titles.length - series} ${titles.length - series === 1 ? t("película") : t("películas")}` : null,
-                series ? `${series} ${series === 1 ? t("serie") : "series"}` : null,
+                series ? `${series} ${series === 1 ? t("serie") : t("series")}` : null,
               ].filter(Boolean).join(" · ") || t("0 títulos")}
             </p>
           </div>
@@ -1789,8 +1789,8 @@ export default function NeuralGraphView({ username, headerCollapsed = false, hea
                   ? t("{titles} títulos · {movies} películas · {series} series", { titles: graph.stats.titles, movies: graph.stats.movies, series: graph.stats.series })
                   : t("{visibleTitles} de {titles} títulos", { visibleTitles, titles: graph.stats.titles })}
                 {summary.map((part) => ` · ${part}`).join("")}
-                {!settled ? " · organizando…" : ""}
-                {payload?.missing ? ` · clasificando ${payload.missing}…` : ""}
+                {!settled ? ` · ${t("organizando…")}` : ""}
+                {payload?.missing ? ` · ${t("clasificando {n}…", { n: payload.missing })}` : ""}
               </p>
             </div>
           </>

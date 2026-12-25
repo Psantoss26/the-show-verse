@@ -405,7 +405,7 @@ export default function TraktListDetailsClient({ username, listId }) {
             <UnifiedListDetailsLayout title={t("Lista")} sourceLabel={t("Comunidad")} backHref="/lists">
                 <div className="rounded-2xl bg-black/[0.08] bg-gradient-to-br from-white/10 via-transparent to-black/15 p-6 text-zinc-300 shadow-none backdrop-blur-[28px]">
                     <p className="font-bold text-red-300">{t("Error")}</p>
-                    <p className="mt-2 text-sm text-zinc-400">{state.error}</p>
+                    <p className="mt-2 text-sm text-zinc-400">{t(state.error)}</p>
                 </div>
             </UnifiedListDetailsLayout>
         )

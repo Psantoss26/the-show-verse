@@ -221,7 +221,7 @@ function ClearDataModal({ open, onClose, username }) {
         />
 
         {state.error ? (
-          <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-xs text-red-200 sm:text-sm">{state.error}</p>
+          <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-xs text-red-200 sm:text-sm">{t(state.error)}</p>
         ) : null}
 
         <button type="submit" disabled={!canSubmit} className={CONFIRM_BUTTON}>
@@ -320,7 +320,7 @@ function DeleteAccountModal({ open, onClose, username, onDeleted }) {
         />
 
         {state.error ? (
-          <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-xs text-red-200 sm:text-sm">{state.error}</p>
+          <p role="alert" className="rounded-xl bg-red-500/10 p-3 text-xs text-red-200 sm:text-sm">{t(state.error)}</p>
         ) : null}
 
         <button type="submit" disabled={!canSubmit} className={CONFIRM_BUTTON}>

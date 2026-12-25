@@ -90,14 +90,14 @@ function escaparHtml(valor) {
  * gesto del usuario, y con gesto el navegador siempre abre la app.
  */
 export function buildAndroidHandoffPage(deepLink, opciones = {}) {
-  const { claim = "", mensaje = "", textoBoton = "Abrir The Show Verse" } = opciones;
+  const { claim = "", mensaje = "", textoBoton = "Abrir The Show Verse", lang = "es" } = opciones;
   const seguro = escaparHtml(deepLink);
   const enApp = claim
     ? `/login?google_claim=${encodeURIComponent(claim)}`
     : "";
 
   return `<!doctype html>
-<html lang="es">
+<html lang="${lang === "en" ? "en" : "es"}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

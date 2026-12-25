@@ -109,7 +109,7 @@ export default function LogoutConfirmModal({ open, onClose, onBeforeLogout }) {
               className="mt-4 rounded-2xl bg-red-500/10 px-4 py-3 text-xs font-semibold text-red-200"
               role="alert"
             >
-              {error}
+              {t(error)}
             </p>
           ) : null}
 
@@ -131,7 +131,7 @@ export default function LogoutConfirmModal({ open, onClose, onBeforeLogout }) {
               className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-red-500/85 bg-gradient-to-b from-red-400/90 to-red-600/90 py-3 text-xs font-bold uppercase tracking-wide text-white shadow-[0_0_18px_rgba(239,68,68,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] transition hover:from-red-400 hover:to-red-500 active:scale-[0.98] disabled:opacity-70 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300"
             >
               {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-              {busy ? "Cerrando…" : t("Cerrar sesión")}
+              {busy ? t("Cerrando…") : t("Cerrar sesión")}
             </button>
           </div>
         </div>

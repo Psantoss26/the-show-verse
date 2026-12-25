@@ -61,7 +61,7 @@ export default function LevelBadge({
           viewBox="0 0 56 72"
           className="h-full w-full"
           role="img"
-          aria-label={t("Nivel {shownLevel}, {name}", { shownLevel, name: visual.name })}
+          aria-label={t("Nivel {shownLevel}, {name}", { shownLevel, name: t(visual.name) })}
         >
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -118,7 +118,7 @@ export default function LevelBadge({
           <span className={`block font-bold uppercase tracking-[0.14em] text-zinc-400 ${dims.label}`}>{t("Nivel {shownLevel}", { shownLevel })}
           </span>
           <span className={`block truncate font-black tracking-tight ${dims.name} ${visual.accent}`}>
-            {visual.name}
+            {t(visual.name)}
           </span>
         </span>
       )}

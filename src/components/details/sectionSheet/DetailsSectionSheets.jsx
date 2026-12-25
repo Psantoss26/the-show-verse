@@ -680,7 +680,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
         }
       >
         {data.images?.notice ? (
-          <p className="mb-3 rounded-xl bg-yellow-500/10 p-3 text-xs font-medium text-yellow-200">{data.images.notice}</p>
+          <p className="mb-3 rounded-xl bg-yellow-500/10 p-3 text-xs font-medium text-yellow-200">{t(data.images.notice)}</p>
         ) : null}
         {/* Mientras llegan las imágenes, nada: sin indicador ni «no hay». */}
         {data.images?.loading ? null : gridImages.length ? (

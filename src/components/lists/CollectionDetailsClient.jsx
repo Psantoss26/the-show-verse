@@ -344,7 +344,7 @@ export default function CollectionDetailsClient({ collectionId }) {
             <UnifiedListDetailsLayout title={t("Colección")} sourceLabel={t("Colección TMDb")} backHref="/lists">
                 <div className="rounded-2xl border border-red-500/20 bg-red-950/20 p-6 text-zinc-300">
                     <p className="font-bold text-red-300 text-lg">{t("Error al cargar la colección")}</p>
-                    <p className="mt-1 text-sm text-zinc-400">{state.error}</p>
+                    <p className="mt-1 text-sm text-zinc-400">{t(state.error)}</p>
                 </div>
             </UnifiedListDetailsLayout>
         )

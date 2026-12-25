@@ -390,7 +390,7 @@ export function AdvancedFilterGroups({
 
       {yearBounds && yearBounds[0] < yearBounds[1] ? (
         <LateEnter panelMounted={panelMounted}>
-          <SheetOptionGroup label="Año" icon={CalendarRange} layout="stack">
+          <SheetOptionGroup label={t("Año")} icon={CalendarRange} layout="stack">
             <RangeBar
               label={t("Estreno")}
               min={yearBounds[0]}

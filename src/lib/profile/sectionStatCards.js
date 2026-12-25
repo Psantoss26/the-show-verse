@@ -1,4 +1,4 @@
-import { activeLocale, tr } from "../language/activeLanguage.js";
+import { activeLocale, activeNumberFormat, tr } from "../language/activeLanguage.js";
 
 // Tarjetas de la cabecera del Perfil en sus secciones: ocupan el sitio de
 // «Películas» y «Series» con el número de elementos de la sección y otro dato
@@ -8,6 +8,11 @@ const average = (value) =>
   value == null
     ? null
     : Number(value).toLocaleString(activeLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+const starFormat = activeNumberFormat({ maximumFractionDigits: 1 });
+
+/** Medias estrellas del gráfico de notas: «2,5» o «2.5». */
+export const formatStars = (value) => starFormat.format(value);
 
 const CARDS = {
   activity: ({ sections, highlights }) => [

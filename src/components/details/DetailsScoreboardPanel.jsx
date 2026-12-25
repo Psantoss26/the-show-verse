@@ -522,7 +522,7 @@ export function DetailsStatsRow({
             label={t("SEGUIDORES")}
             phone={phone}
                 large={spread}
-            tooltip={t("Seguidores")}
+            tooltip={t("Seguidores del título")}
           />
 
           {/* Plays - Número de reproducciones totales */}

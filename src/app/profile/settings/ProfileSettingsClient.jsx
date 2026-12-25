@@ -426,7 +426,7 @@ function ProfileNamesModal({
               role="alert"
               className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-300"
             >
-              {error}
+              {tr(error)}
             </div>
           )}
           <div>
@@ -679,8 +679,8 @@ function AccountSecurityModal({
                 />
               </>
             )}
-            {emailState.error ? <p role="alert" className="mt-3 text-xs text-red-300">{emailState.error}</p> : null}
-            {emailState.message ? <p role="status" className="mt-3 text-xs text-emerald-300">{emailState.message}</p> : null}
+            {emailState.error ? <p role="alert" className="mt-3 text-xs text-red-300">{tr(emailState.error)}</p> : null}
+            {emailState.message ? <p role="status" className="mt-3 text-xs text-emerald-300">{tr(emailState.message)}</p> : null}
             <button type="submit" disabled={emailState.loading} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-500/10 px-4 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60">
               {emailState.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
               {tr("Enviar verificación")}
@@ -705,7 +705,7 @@ function AccountSecurityModal({
             <input id="account-new-password" name="newPassword" type="password" autoComplete="new-password" minLength={8} value={newPassword} onChange={(event) => { setNewPassword(event.target.value); setPasswordState((state) => ({ ...state, error: "" })); }} required disabled={passwordState.loading} className="h-11 w-full rounded-xl border border-white/10 bg-black/40 px-3.5 text-base font-medium text-white outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 disabled:opacity-60" />
             <label htmlFor="account-confirm-password" className="mb-2 mt-3 block text-xs font-bold uppercase tracking-wider text-zinc-400">{tr("Repite la nueva contraseña")}</label>
             <input id="account-confirm-password" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} value={confirmPassword} onChange={(event) => { setConfirmPassword(event.target.value); setPasswordState((state) => ({ ...state, error: "" })); }} required disabled={passwordState.loading} className="h-11 w-full rounded-xl border border-white/10 bg-black/40 px-3.5 text-base font-medium text-white outline-none transition focus:border-emerald-400/60 focus:ring-2 focus:ring-emerald-400/20 disabled:opacity-60" />
-            {passwordState.error ? <p role="alert" className="mt-3 text-xs text-red-300">{passwordState.error}</p> : null}
+            {passwordState.error ? <p role="alert" className="mt-3 text-xs text-red-300">{tr(passwordState.error)}</p> : null}
             <button type="submit" disabled={passwordState.loading} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-500 px-4 text-xs font-black text-black transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-60">
               {passwordState.loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
               {hasPassword ? tr("Cambiar contraseña") : tr("Crear contraseña")}
@@ -944,7 +944,7 @@ function AvatarModal({ isOpen, onClose, currentAvatarUrl, userName, onSave, load
         <OnlineOnlyForm onSubmit={handleSubmit} className="space-y-4">
           {error && (
             <div className="rounded-xl border border-red-500/20 bg-red-500/10 p-3 text-xs text-red-300">
-              {error}
+              {tr(error)}
             </div>
           )}
 
@@ -1566,7 +1566,7 @@ function ImportPanel({
             animate={{ opacity: 1, y: 0 }}
             className={`mt-4 text-xs font-bold ${accent === "sky" ? "text-sky-300" : "text-emerald-300"}`}
           >
-            {notice}
+            {t(notice)}
           </motion.p>
         )}
         {error && (
@@ -1576,7 +1576,7 @@ function ImportPanel({
             className="mt-4 text-xs font-bold text-red-400"
             role="alert"
           >
-            {error}
+            {t(error)}
           </motion.p>
         )}
       </div>
@@ -2447,7 +2447,7 @@ function ProfileSettingsClient() {
                 >
                   {error && (
                     <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-xs sm:text-sm text-red-200" role="alert">
-                      {error}
+                      {t(error)}
                     </div>
                   )}
 
@@ -2982,7 +2982,7 @@ function ProfileSettingsClient() {
                         )}
                         {plexSync.result && (
                           <p className={`mt-2 text-xs sm:text-sm leading-relaxed ${plexSync.result.error ? "text-red-400" : "text-emerald-400"}`}>
-                            {plexSync.result.message}
+                            {t(plexSync.result.message)}
                           </p>
                         )}
                       </div>

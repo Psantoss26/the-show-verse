@@ -1939,7 +1939,7 @@ export default function BibliotecaClient() {
           <h2 className="text-2xl font-bold text-white mb-2">
             {tr("No se pudo cargar Plex")}
           </h2>
-          <p className="text-zinc-500 mb-6 max-w-md">{error}</p>
+          <p className="text-zinc-500 mb-6 max-w-md">{t(error)}</p>
           <button
             type="button"
             onClick={() =>

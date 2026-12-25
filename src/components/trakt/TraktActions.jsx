@@ -187,7 +187,7 @@ export default function TraktActions({ mediaType, tmdbId }) {
         </div>
       </div>
 
-      {error && <div className="text-[11px] text-red-300">{error}</div>}
+      {error && <div className="text-[11px] text-red-300">{t(error)}</div>}
     </div>
   );
 }

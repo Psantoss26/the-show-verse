@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
 
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
+import { createTranslator } from "@/lib/language/translate";
 import { loadGoogleFonts } from "@/lib/og/googleFonts";
 
 export const runtime = "nodejs";
@@ -56,8 +58,6 @@ function sanitize(body) {
     backgroundPath: imagePath(body?.backgroundPath),
   };
 }
-
-const nf = new Intl.NumberFormat("es-ES");
 
 // Tipografías de la experiencia (Anton para los titulares, PT Sans para el
 // texto). Ver `loadGoogleFonts`: si fallan, la imagen sale con la fuente por
@@ -117,8 +117,9 @@ function Column({ label, items }) {
   );
 }
 
-function Card(data) {
+function Card({ t, locale, ...data }) {
   // `data.fonts`: hay tipografías propias cargadas.
+  const nf = new Intl.NumberFormat(locale);
   const hours = Math.round(data.minutes / 60);
   return (
     <div style={{ width: W, height: H, display: "flex", flexDirection: "column", background: INK, color: "#fff", fontFamily: data.fonts ? BODY_FONT : "sans-serif" }}>
@@ -149,7 +150,7 @@ function Card(data) {
           The Show Verse
         </div>
         <div style={{ display: "flex", fontSize: 250, fontWeight: 900, lineHeight: 0.9, letterSpacing: data.fonts ? 0 : -6, marginTop: 12, fontFamily: data.fonts ? DISPLAY_FONT : undefined }}>
-          {`MI ${data.year}`}
+          {t("MI {year}", { year: data.year })}
         </div>
         <div style={{ display: "flex", alignItems: "center", marginTop: 26 }}>
           {data.username ? (
@@ -167,15 +168,15 @@ function Card(data) {
       <div style={{ display: "flex", flex: 1, margin: "0 48px", padding: "52px 44px 20px", background: LIME, color: INK, borderRadius: 44 }}>
         <div style={{ display: "flex", flexDirection: "column", width: "100%" }}>
           <div style={{ display: "flex", gap: 40 }}>
-            <Column label="Top series" items={data.shows} />
-            <Column label="Top películas" items={data.movies} />
+            <Column label={t("Top series")} items={data.shows} />
+            <Column label={t("Top películas")} items={data.movies} />
           </div>
           <div style={{ display: "flex", marginTop: "auto", paddingTop: 28, borderTop: "3px solid rgba(0,0,0,0.18)" }}>
             {[
-              [nf.format(data.minutes), "minutos"],
-              [nf.format(hours), "horas"],
-              [nf.format(data.titles), "títulos"],
-              [data.genre || "—", "género top"],
+              [nf.format(data.minutes), t("minutos")],
+              [nf.format(hours), t("horas")],
+              [nf.format(data.titles), t("títulos")],
+              [data.genre || "—", t("género top")],
             ].map(([value, label]) => (
               <div key={label} style={{ display: "flex", flexDirection: "column", flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", fontSize: data.fonts ? 64 : 50, fontWeight: 900, lineHeight: 1, overflow: "hidden", whiteSpace: "nowrap", fontFamily: data.fonts ? DISPLAY_FONT : undefined }}>{value}</div>
@@ -187,7 +188,7 @@ function Card(data) {
       </div>
 
       <div style={{ display: "flex", justifyContent: "center", padding: "40px 0 56px", fontSize: 28, fontWeight: 700, color: "rgba(255,255,255,0.7)" }}>
-        Tu año en series y películas · The Show Verse
+        {`${t("Tu año en series y películas")} · The Show Verse`}
       </div>
     </div>
   );
@@ -202,9 +203,11 @@ export async function POST(request) {
   } catch {
     return new Response("Invalid JSON", { status: 400 });
   }
+  const language = await readRequestLanguage();
+  const t = createTranslator(await loadMessages(language.lang));
   const fonts = await loadFonts();
   const data = { ...sanitize(body), fonts: Boolean(fonts) };
-  return new ImageResponse(<Card {...data} />, {
+  return new ImageResponse(<Card {...data} t={t} locale={language.tmdb} />, {
     width: W,
     height: H,
     ...(fonts ? { fonts } : {}),

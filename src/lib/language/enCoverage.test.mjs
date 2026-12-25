@@ -105,10 +105,64 @@ test("lo que el servidor pinta en inglés tiene su traducción en en.js", () => 
   // Las que llaman a <LanguageProvider messages>: en su HTML no hay más diccionario que ese.
   const pages = sourceFiles(join(SRC, "app")).filter((file) => /messages=\{/.test(readFileSync(file, "utf8")));
   assert.ok(pages.length >= 7);
-  const missing = [...reachable(pages)].flatMap(([file, code]) =>
+  // Imágenes para compartir y páginas sueltas de la API: tampoco tienen otro diccionario.
+  const routes = sourceFiles(join(SRC, "app/api")).filter((file) => /\bloadMessages\(/.test(readFileSync(file, "utf8")));
+  assert.ok(routes.length >= 5);
+  const missing = [...reachable([...pages, ...routes])].flatMap(([file, code]) =>
     translatedTexts(code)
       .filter((text) => !Object.hasOwn(en, text) && Object.hasOwn(ALL, text))
       .map((text) => `${file.slice(SRC.length)}: ${text}`),
   );
   assert.deepEqual([...new Set(missing)], []);
+});
+
+const SPANISH_TEXT = /[áéíóúñ¿¡]|\b(no|se|la|el|los|las|una?|faltan?|sin|ya|sesión|usuario|lista|correo|cuenta|para|con|del?)\b/i;
+
+/** Recorre el árbol de un archivo y pasa cada nodo, con su padre, a `visit`. */
+function visitNodes(code, visit) {
+  const walk = (node, parent) => {
+    if (!node || typeof node !== "object") return;
+    if (Array.isArray(node)) return node.forEach((child) => walk(child, parent));
+    if (node.type) visit(node, parent);
+    for (const key in node) if (!/^(loc|tokens|.*[cC]omments|extra)$/.test(key)) walk(node[key], node.type ? node : parent);
+  };
+  walk(parse(code, { sourceType: "module", plugins: ["jsx"] }).program, null);
+}
+
+test("los errores que responde el servidor tienen su traducción al inglés", () => {
+  const backend = new URL("../../../backend/src/", import.meta.url).pathname;
+  const files = [join(SRC, "app/api"), join(backend, "routes"), join(backend, "lib")].flatMap(sourceFiles);
+  assert.ok(files.length > 100);
+  const missing = files.flatMap((file) => {
+    const found = [];
+    visitNodes(readFileSync(file, "utf8"), (node) => {
+      if (node.type === "ObjectProperty" && /^(error|message)$/.test(node.key.name || node.key.value)) found.push(...literals(node.value));
+      if (node.type === "NewExpression" && /Error$/.test(node.callee.name)) node.arguments.forEach((arg) => found.push(...literals(arg)));
+      if (node.type === "CallExpression" && /Error$/.test(node.callee.name)) node.arguments.forEach((arg) => found.push(...literals(arg)));
+      if (node.type === "ReturnStatement") found.push(...literals(node.argument));
+    });
+    return found
+      .filter((text) => / /.test(text) && SPANISH_TEXT.test(text) && !/\b(the|is|has|must|require|with|yet|valid)\b/i.test(text) && !Object.hasOwn(ALL, text))
+      .map((text) => `${file.replace(/^.*the-show-verse\//, "")}: ${text}`);
+  });
+  assert.deepEqual([...new Set(missing)], []);
+});
+
+test("ningún componente pinta un error sin pasarlo por t()", () => {
+  // Solo para el dueño de la web: página de diagnóstico, sin traducir.
+  const raw = sourceFiles(SRC).filter((file) => file.endsWith(".jsx") && !/trakt-diagnostic|\/api\//.test(file)).flatMap((file) => {
+    const found = [];
+    const painted = (node) => {
+      if (!node) return;
+      if (node.type === "LogicalExpression") return painted(node.right), node.operator === "&&" ? undefined : painted(node.left);
+      if (node.type === "ConditionalExpression") return painted(node.consequent), painted(node.alternate);
+      const name = node.type === "Identifier" ? node.name : /MemberExpression$/.test(node.type) ? node.property?.name : null;
+      if (/(error|message|notice)$/i.test(name || "")) found.push(`${file.slice(SRC.length)}:${node.loc.start.line} ${name}`);
+    };
+    visitNodes(readFileSync(file, "utf8"), (node, parent) => {
+      if (node.type === "JSXExpressionContainer" && /^JSX(Element|Fragment)$/.test(parent?.type)) painted(node.expression);
+    });
+    return found;
+  });
+  assert.deepEqual(raw, []);
 });

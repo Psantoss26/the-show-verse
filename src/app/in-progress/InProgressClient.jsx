@@ -665,7 +665,7 @@ function GroupDivider({
 
               <div className="mt-0.5 sm:mt-1 text-[10px] sm:text-sm text-zinc-500 font-medium flex items-center gap-x-1.5 sm:gap-x-2">
                 <span className="text-zinc-300 font-bold">{count}</span>
-                <span>series</span>
+                <span>{t("series")}</span>
                 <span className="w-0.5 h-0.5 sm:w-1 sm:h-1 rounded-full bg-zinc-700" />
                 <span className="opacity-90">{pct}%</span>
               </div>

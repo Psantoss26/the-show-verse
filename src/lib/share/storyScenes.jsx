@@ -26,7 +26,6 @@ import {
   px,
   rgba,
 } from "@/lib/share/ogKit";
-import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Zona de contenido de las secciones: bajo la cabecera y con aire abajo.
 const HEADER_TITLE_TOP = BRAND.top + BRAND.height + 44;
@@ -365,7 +364,6 @@ function ResumeBlock({ resume, style, t }) {
  * lleva visto si el título está en «Continuar viendo».
  */
 export function PlaysScene({ plays, fonts, language = SPANISH }) {
-  useLanguage();
   const { t } = language;
   const resume = plays.resume || null;
 
@@ -454,7 +452,7 @@ export function PlaysScene({ plays, fonts, language = SPANISH }) {
                     backgroundColor: rgba(COLORS.green.rgb, 0.18),
                   }}
                 >
-                  Última
+                  {t("Última")}
                 </div>
               ) : null}
             </div>
@@ -560,7 +558,6 @@ export function EpisodesScene({ episodes, assets, fonts, language = SPANISH }) {
 
 /** Reseña del usuario (solo si la ha incluido y no tiene spoilers). */
 export function ReviewScene({ card, review, fonts, language = SPANISH }) {
-  useLanguage();
   const { t } = language;
   const rating = card.actions.rating;
   return (

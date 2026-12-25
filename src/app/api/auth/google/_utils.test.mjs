@@ -64,6 +64,12 @@ test("the return page carries the deep link and cannot break out of the markup",
   assert.match(html, /location\.replace\("theshowverse:/);
 });
 
+test("the return page is written in the language it receives", () => {
+  assert.match(buildAndroidHandoffPage("theshowverse://open"), /<html lang="es">[\s\S]*>Abrir The Show Verse<\/a>/);
+  const english = buildAndroidHandoffPage("theshowverse://open", { lang: "en", textoBoton: "Open The Show Verse" });
+  assert.match(english, /<html lang="en">[\s\S]*>Open The Show Verse<\/a>/);
+});
+
 test("the popup code is exchanged with redirect_uri=postmessage and the client secret", async () => {
   const previous = {
     id: process.env.GOOGLE_CLIENT_ID,

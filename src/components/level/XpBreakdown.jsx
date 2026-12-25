@@ -39,7 +39,7 @@ export default function XpBreakdown({ breakdown, tier, total }) {
             style={{ "--sv-level-delay": `${rowDelay(index)}ms` }}
           >
             <div className="flex items-baseline justify-between gap-3">
-              <span className="truncate text-sm font-bold text-zinc-200">{row.label}</span>
+              <span className="truncate text-sm font-bold text-zinc-200">{t(row.label)}</span>
               <span className="shrink-0 text-xs font-bold tabular-nums text-zinc-500">
                 <span className="text-zinc-400">{formatXp(row.count)}</span>
                 <span className="mx-1 text-zinc-600">×</span>

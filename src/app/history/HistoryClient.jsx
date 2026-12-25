@@ -4734,7 +4734,7 @@ export default function HistoryClient() {
                         ? tr("Día")
                         : groupBy === "month"
                           ? tr("Mes")
-                          : "Año"
+                          : tr("Año")
                     }
                     icon={Calendar}
                   >
@@ -4765,7 +4765,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Año
+                          {tr("Año")}
                         </DropdownItem>
                       </>
                     )}
@@ -4896,7 +4896,7 @@ export default function HistoryClient() {
                         ? tr("Día")
                         : groupBy === "month"
                           ? tr("Mes")
-                          : "Año"
+                          : tr("Año")
                     }
                     icon={Layers}
                     compact
@@ -4928,7 +4928,7 @@ export default function HistoryClient() {
                             close();
                           }}
                         >
-                          Año
+                          {tr("Año")}
                         </DropdownItem>
                       </>
                     )}
@@ -5130,7 +5130,7 @@ export default function HistoryClient() {
               >
                 <LayoutList className="w-16 h-16 text-zinc-800 mx-auto mb-4" />
                 <p className="text-zinc-500 font-medium">
-                  {historyError || tr("No se encontraron resultados.")}
+                  {t(historyError) || tr("No se encontraron resultados.")}
                 </p>
                 {historyError && (
                   <button
@@ -5281,7 +5281,7 @@ export default function HistoryClient() {
 
                 {historyError && (
                   <div className="flex flex-col items-center justify-center gap-3 py-8">
-                    <p className="text-sm text-red-300">{historyError}</p>
+                    <p className="text-sm text-red-300">{t(historyError)}</p>
                     {hasMoreHistory && (
                       <button
                         type="button"

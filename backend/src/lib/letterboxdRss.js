@@ -164,7 +164,7 @@ export async function fetchLetterboxdFeed(username, { fetchImpl = fetch } = {}) 
     throw new LetterboxdFeedError('not_found', 'No existe ese usuario de Letterboxd o su perfil es privado.');
   }
   if (!res.ok) {
-    throw new LetterboxdFeedError('unavailable', `Letterboxd respondió ${res.status}.`);
+    throw new LetterboxdFeedError('unavailable', 'Letterboxd no está disponible ahora mismo.');
   }
   const xml = await res.text();
   if (!/<rss\b/i.test(xml)) {

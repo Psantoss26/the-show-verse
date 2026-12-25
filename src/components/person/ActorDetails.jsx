@@ -3565,7 +3565,7 @@ export default function ActorDetails({
                     icon={TvIcon}
                     credits={seriesCredits}
                     totalCount={seriesCreditsAll.length}
-                    countLabel="series"
+                    countLabel={t("series")}
                     person={actorDetails}
                     onOpen={sectionSheetOpener("series")}
                     renderCard={renderCreditCard}

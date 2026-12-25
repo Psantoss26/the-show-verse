@@ -1060,7 +1060,7 @@ function InlinePreviewCard({ movie, heightClass }) {
 
             {error && (
               <p className="mt-1 text-[11px] text-red-400 line-clamp-1">
-                {error}
+                {t(error)}
               </p>
             )}
           </div>

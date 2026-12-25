@@ -187,7 +187,7 @@ function ProgressEntry({ progress, busy, disabled, error, onComplete, onRemove }
       </div>
       {error && (
         <p role="alert" className="mt-2 text-xs text-red-300">
-          {error}
+          {t(error)}
         </p>
       )}
     </div>

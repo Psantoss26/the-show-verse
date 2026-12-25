@@ -79,7 +79,7 @@ function getAwardInitials(name) {
 
 function formatAwardGroupName(name) {
   const raw = String(name || "").trim();
-  if (!raw) return "Premio";
+  if (!raw) return tr("Premio");
 
   const n = raw.toLowerCase();
 

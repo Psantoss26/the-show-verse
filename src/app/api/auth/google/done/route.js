@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { buildAndroidHandoffPage, buildAndroidOauthHandoffUrl, getRequestOrigin } from "../_utils";
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
+import { createTranslator } from "@/lib/language/translate";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,12 +18,15 @@ export const dynamic = "force-dynamic";
 // Android la intercepta y ni siquiera llega a pintarse. Y si el WebView acaba
 // cargándola, su propio script se encarga de saltar a /login?google_claim=… para
 // recoger la sesión.
-export function GET(request) {
+export async function GET(request) {
   const claim = request.nextUrl.searchParams.get("claim")?.trim() || "";
   const origen = getRequestOrigin(request);
   const enlace = buildAndroidOauthHandoffUrl(origen, { claim }).toString();
 
-  return new NextResponse(buildAndroidHandoffPage(enlace, { claim }), {
+  const { lang } = await readRequestLanguage();
+  const t = createTranslator(await loadMessages(lang));
+
+  return new NextResponse(buildAndroidHandoffPage(enlace, { claim, lang, textoBoton: t("Abrir The Show Verse") }), {
     status: 200,
     headers: {
       "content-type": "text/html; charset=utf-8",

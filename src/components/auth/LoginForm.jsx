@@ -298,7 +298,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
             style={{ transform: `translateX(${isRegister ? 100 : 0}%)` }}
           />
           {[
-            ["login", "Entrar"],
+            ["login", t("Entrar")],
             ["register", t("Crear")],
           ].map(([value, label]) => {
             const active = mode === value;
@@ -449,7 +449,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
               className="mt-5 flex items-start gap-2.5 rounded-2xl bg-red-500/10 px-4 py-3 text-left text-xs text-red-200 animate-in fade-in duration-200"
             >
               <AlertCircle className="mt-0.5 h-4.5 w-4.5 shrink-0 text-red-400" />
-              <span className="leading-relaxed">{visibleError}</span>
+              <span className="leading-relaxed">{t(visibleError)}</span>
             </motion.div>
           )}
         </AnimatePresence>
@@ -473,7 +473,7 @@ export default function LoginForm({ next: nextProp, googleClientId = "" }) {
                 : t("Entrando...")
               : isRegister
                 ? t("Crear")
-                : "Entrar"}
+                : t("Entrar")}
           </span>
         </button>
       </div>

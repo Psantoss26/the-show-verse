@@ -2161,7 +2161,7 @@ export default function DiscoverClient() {
           {error && items.length === 0 && (
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 backdrop-blur-md text-red-200 text-sm">
-                {error}
+                {t(error)}
               </div>
             </div>
           )}

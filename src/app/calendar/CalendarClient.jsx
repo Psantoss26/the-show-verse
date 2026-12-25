@@ -1957,7 +1957,7 @@ export default function CalendarClient({
             {error && settled && !hasAnyItems ? (
               <div className="rounded-[2rem] flex flex-col items-center justify-center py-32 text-center bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg mx-2">
                 <ImageOff className="w-16 h-16 text-red-500/50 mb-4" />
-                <h3 className="text-xl font-bold text-red-200">{error}</h3>
+                <h3 className="text-xl font-bold text-red-200">{t(error)}</h3>
                 <p className="text-red-400/60 mt-2 text-sm">
                   {t("Inténtalo de nuevo más tarde.")}
                 </p>
@@ -2013,7 +2013,7 @@ export default function CalendarClient({
                     vez de dejar la lista corta sin explicación. */}
                 {episodeError && (
                   <div className="mb-6 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg px-4 py-3 text-center text-sm text-red-200 mx-2 sm:mx-0">
-                    {episodeError}
+                    {t(episodeError)}
                   </div>
                 )}
 

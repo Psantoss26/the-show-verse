@@ -391,6 +391,12 @@
   will-change: transform, opacity;
 }
 
+/* Oculta (al bajar por la página) seguía animándose y obligaba a componer la
+   pantalla entera en cada fotograma. */
+[aria-hidden="true"] .hero-scroll-cue {
+  animation-play-state: paused;
+}
+
 @keyframes heroScrollCue {
   0%,
   100% {

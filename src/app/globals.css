@@ -445,8 +445,12 @@ body {
    de estilo en 8 s con CPU ×4).
    Ahora la franja se desplaza con `transform` (la mueve el compositor, sin JS)
    y se PAUSA mientras hay un modal abierto: el dashboard está tapado y no hay
-   nada que animar. */
+   nada que animar.
+   `content-visibility: auto`: los esqueletos lejos de la pantalla (los `lazy`
+   de más abajo y los que quedan fuera de cada fila) no se animan ni se pintan.
+   Eran 60-75 a la vez en el inicio, la mitad del gasto gráfico al desplazarlo. */
 .sv-skeleton-shimmer {
+  content-visibility: auto;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -3460,11 +3464,42 @@ html[data-android-app] [data-details-transition-part="content"] :is(
    lento (hasta 20 niveles de gris de error por píxel desplazado). Cada
    pasada de 1.118px se queda por debajo de 4 hasta DPR 3.5, así que no
    reduce nada: medido en el móvil, error 0 y el mismo aspecto (diferencia
-   máxima de 3 niveles). */
+   máxima de 3 niveles).
+
+   Cada pasada cuesta, y esta capa llegó a ser casi la mitad del gasto gráfico
+   al desplazar las páginas de usuario. Dos recortes que no cambian lo que se ve:
+     - Con menos densidad hacen falta menos pasadas para no pasar de 4
+       (`--sv-soft-blur`, abajo): siempre equivalen a 2.5px.
+     - La capa ocupa solo su franja visible y no toda la barra: lo que la
+       máscara deja transparente también se desenfocaba. Se dejan 8px de
+       margen por encima (el alcance del desenfoque, 3 × 2.5px). */
+:root {
+  --sv-soft-blur: blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px);
+}
+@media (max-resolution: 3.2dppx) {
+  :root {
+    --sv-soft-blur: blur(1.25px) blur(1.25px) blur(1.25px) blur(1.25px);
+  }
+}
+@media (max-resolution: 2.76dppx) {
+  :root {
+    --sv-soft-blur: blur(1.443px) blur(1.443px) blur(1.443px);
+  }
+}
+@media (max-resolution: 2.25dppx) {
+  :root {
+    --sv-soft-blur: blur(1.768px) blur(1.768px);
+  }
+}
+@media (max-resolution: 1.6dppx) {
+  :root {
+    --sv-soft-blur: blur(2.5px);
+  }
+}
 .sv-topbar-glass-soft {
-  inset: 0 0 -34px 0;
-  -webkit-backdrop-filter: blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) saturate(130%);
-  backdrop-filter: blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) saturate(130%);
+  inset: auto 0 -34px 0;
+  height: 66px;
+  backdrop-filter: var(--sv-soft-blur) saturate(130%);
   -webkit-mask-image: linear-gradient(
     to bottom,
     transparent 0,
@@ -3494,7 +3529,7 @@ html[data-android-app] [data-details-transition-part="content"] :is(
 }
 
 [data-sv-upage-bg] .sv-topbar-glass-soft {
-  backdrop-filter: blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px) blur(1.118px);
+  backdrop-filter: var(--sv-soft-blur);
 }
 
 /* Móvil y tablet: las barras de menú fijas (páginas de usuario, menú de
@@ -3524,7 +3559,8 @@ html[data-android-app] [data-details-transition-part="content"] :is(
   }
 
   .sv-topbar-glass-soft {
-    inset: 0 0 -6px 0;
+    inset: auto 0 -6px 0;
+    height: 38px;
     -webkit-mask-image: linear-gradient(
       to bottom,
       transparent 0,

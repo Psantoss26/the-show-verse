@@ -24,6 +24,7 @@ import {
   buildPosterCollageTargets,
 } from "./posterCollage.js";
 import { tr } from "../language/activeLanguage.js";
+import { msg } from "../language/translate.js";
 
 // Pósters de la vista previa de la imagen (el último se convierte en «+N» si
 // la lista tiene más).
@@ -61,9 +62,9 @@ const FACT_ICONS = new Set([
 
 // Sustantivo del recuento: «8 películas», «1 serie», «12 títulos».
 const NOUNS = {
-  get movie() { return [tr("película"), tr("películas")]; },
-  tv: ["serie", "series"],
-  get title() { return [tr("título"), tr("títulos")]; },
+  movie: [msg("película"), msg("películas")],
+  tv: [msg("serie"), msg("series")],
+  title: [msg("título"), msg("títulos")],
 };
 
 function text(value, max) {
@@ -90,9 +91,10 @@ function year(value) {
   return number != null ? Math.round(number) : null;
 }
 
-export function countLabel(count, noun = "title") {
+// `t`: el servidor pasa el de la petición; el navegador usa el idioma activo.
+export function countLabel(count, noun = "title", t = tr) {
   const [one, many] = NOUNS[noun] || NOUNS.title;
-  return `${count} ${count === 1 ? one : many}`;
+  return `${count} ${t(count === 1 ? one : many)}`;
 }
 
 // ------------------------------------------------------------------ cliente

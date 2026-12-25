@@ -1950,7 +1950,7 @@ function EpisodesWatchedSession({
           </div>
 
           {!!showError && (
-            <div className="text-xs text-red-300 font-medium">{showError}</div>
+            <div className="text-xs text-red-300 font-medium">{t(showError)}</div>
           )}
 
         </div>
@@ -2553,7 +2553,7 @@ function EpisodesWatchedSession({
 
                   {!!addPlayError && (
                     <div className="text-xs text-red-300 font-medium">
-                      {addPlayError}
+                      {t(addPlayError)}
                     </div>
                   )}
 
@@ -2805,7 +2805,7 @@ function EpisodesWatchedSession({
 
               {markError && (
                 <p role="alert" className="mt-3 text-xs font-semibold text-red-300">
-                  {markError}
+                  {t(markError)}
                 </p>
               )}
 

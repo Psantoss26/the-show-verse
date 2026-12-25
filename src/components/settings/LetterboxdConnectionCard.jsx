@@ -252,7 +252,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
         setExtSync(null);
       }
     },
-    [askConfirm, connection.username, refreshConnection, t],
+    [askConfirm, connection?.username, refreshConnection, t],
   );
 
   // Recién conectada y con la extensión en este navegador: se trae todo el
@@ -601,12 +601,12 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
 
       {message && (
         <p className="text-xs font-bold text-emerald-300" aria-live="polite">
-          {message}
+          {t(message)}
         </p>
       )}
       {error && (
         <p className="text-xs font-bold text-red-400" role="alert">
-          {error}
+          {t(error)}
         </p>
       )}
 

@@ -30,7 +30,7 @@ import {
   rgba,
 } from "@/lib/share/ogKit";
 import { Eyebrow, FactGrid, Glass, PANEL_W, SceneBody, clip } from "@/lib/share/storyScenes";
-import { useLanguage } from "@/lib/language/LanguageProvider";
+import { SPANISH } from "@/lib/language/spanish";
 
 const WHITE = (alpha) => `rgba(255, 255, 255, ${alpha})`;
 // `text-yellow-300` de la etiqueta de origen de la página de la lista.
@@ -179,7 +179,7 @@ function PosterTile({ image, width, height, radius = 20, children }) {
 
 // Último hueco de la vista previa cuando la lista tiene más títulos: el póster
 // siguiente, apagado, con «+N».
-function MoreTile({ image, more, width = PREVIEW_W, height = PREVIEW_H }) {
+function MoreTile({ image, more, t, width = PREVIEW_W, height = PREVIEW_H }) {
   const scale = width / PREVIEW_W;
   return (
     <div
@@ -221,7 +221,7 @@ function MoreTile({ image, more, width = PREVIEW_W, height = PREVIEW_H }) {
         {`+${more}`}
       </div>
       <div style={{ display: "flex", marginTop: Math.round(10 * scale), fontSize: Math.round(26 * scale), fontWeight: 700, letterSpacing: 4, textTransform: "uppercase", color: WHITE(0.7) }}>
-        más
+        {t("más")}
       </div>
     </div>
   );
@@ -308,7 +308,7 @@ export function posterLayout({ ratio = 1.5, tiles = LIST_PREVIEW_MAX, scores = t
 // así que no hay corte; el nítido se funde con una versión borrosa de SÍ MISMO.
 // Sin `filter: blur` a propósito: en Satori el desenfoque se recorta al borde
 // de cada imagen y lo oscurece, justo en la costura.
-export function PosterCard({ card, cover, coverBlur, previews, assets, fonts }) {
+export function PosterCard({ card, cover, coverBlur, previews, assets, fonts, language = SPANISH }) {
   const hasScores = !!(card.scores.tmdb || card.scores.imdb);
   const { posters, hasMore, more, tileCount } = previewSlots(card);
   const size = cover.size?.width && cover.size?.height ? cover.size : { width: 2, height: 3 };
@@ -349,7 +349,7 @@ export function PosterCard({ card, cover, coverBlur, previews, assets, fonts }) 
             <PosterTile key={index} image={previews[index]} width={POSTER_TILE_W} height={POSTER_TILE_H} radius={16} />
           ))}
           {hasMore ? (
-            <MoreTile image={previews[LIST_PREVIEW_MAX - 1]} more={more} width={POSTER_TILE_W} height={POSTER_TILE_H} />
+            <MoreTile image={previews[LIST_PREVIEW_MAX - 1]} more={more} t={language.t} width={POSTER_TILE_W} height={POSTER_TILE_H} />
           ) : null}
         </div>
       ) : null}
@@ -372,8 +372,8 @@ export function PosterCard({ card, cover, coverBlur, previews, assets, fonts }) 
 }
 
 /** Imagen de portada de una lista o colección (/api/share/list-card). */
-export function ListCard({ card, cover, collage, previews, ambient, ambientBase, assets, fonts }) {
-  useLanguage();
+export function ListCard({ card, cover, collage, previews, ambient, ambientBase, assets, fonts, language = SPANISH }) {
+  const { t } = language;
   const scores = ["tmdb", "imdb"].filter((key) => card.scores[key]);
   const shift = scores.length ? 0 : NO_SCORES_SHIFT;
 
@@ -382,7 +382,7 @@ export function ListCard({ card, cover, collage, previews, ambient, ambientBase,
 
   const previewTop = PREVIEW_TOP + shift;
   const titleBottom = tileCount ? previewTop - TITLE_GAP : PANEL_TOP + shift - TITLE_GAP;
-  const meta = [countLabel(card.count, card.noun), ...card.meta].join("  ·  ");
+  const meta = [countLabel(card.count, card.noun, t), ...card.meta].join("  ·  ");
   const titleSize = card.title.length > 40 ? 68 : card.title.length > 22 ? 80 : 96;
 
   return (
@@ -479,7 +479,7 @@ export function ListCard({ card, cover, collage, previews, ambient, ambientBase,
           {posters.map((item, index) => (
             <PosterTile key={index} image={previews[index]} width={PREVIEW_W} height={PREVIEW_H} />
           ))}
-          {hasMore ? <MoreTile image={previews[LIST_PREVIEW_MAX - 1]} more={more} /> : null}
+          {hasMore ? <MoreTile image={previews[LIST_PREVIEW_MAX - 1]} more={more} t={t} /> : null}
         </div>
       ) : null}
 
@@ -503,8 +503,8 @@ const GRID_GAP = 26;
 const GRID_W = 212;
 const GRID_H = Math.round(GRID_W * 1.5);
 
-export function TitlesScene({ story, posters, fonts }) {
-  useLanguage();
+export function TitlesScene({ story, posters, fonts, language = SPANISH }) {
+  const { t } = language;
   const withYears = story.items.some((item) => item.year);
   const rows = [];
   for (let index = 0; index < story.items.length; index += GRID_COLS) {
@@ -514,7 +514,7 @@ export function TitlesScene({ story, posters, fonts }) {
 
   return (
     <SceneBody fonts={fonts}>
-      <Eyebrow icon="layers" label={countLabel(story.count, story.noun)} />
+      <Eyebrow icon="layers" label={countLabel(story.count, story.noun, t)} />
       <div style={{ display: "flex", flexDirection: "column", width: rowWidth }}>
         {rows.map((row, rowIndex) => (
           <div key={rowIndex} style={{ display: "flex", justifyContent: "center", marginTop: rowIndex ? 24 : 0 }}>
@@ -533,7 +533,7 @@ export function TitlesScene({ story, posters, fonts }) {
       </div>
       {story.more > 0 ? (
         <div style={{ display: "flex", marginTop: 36, fontSize: 36, fontWeight: 700, color: WHITE(0.66) }}>
-          {`+ ${countLabel(story.more, story.noun)} más`}
+          {t("+ {n} más", { n: countLabel(story.more, story.noun, t) })}
         </div>
       ) : null}
     </SceneBody>
@@ -542,7 +542,8 @@ export function TitlesScene({ story, posters, fonts }) {
 
 // «Mejor valoradas»: misma tabla que «Episodios vistos» de la ficha, con el
 // póster de cada título y las notas de IMDb y TMDb en columnas.
-export function TopScene({ story, posters, assets, fonts }) {
+export function TopScene({ story, posters, assets, fonts, language = SPANISH }) {
+  const { t } = language;
   const hasImdb = story.top.some((item) => item.imdb != null);
   const hasTmdb = story.top.some((item) => item.tmdb != null);
   const scoreText = (value) => (value == null ? "–" : value.toFixed(1));
@@ -561,7 +562,7 @@ export function TopScene({ story, posters, assets, fonts }) {
     <SceneBody fonts={fonts}>
       <Glass style={{ width: PANEL_W, padding: "40px 44px 26px" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: 20 }}>
-          <div style={{ display: "flex", fontSize: 50, fontWeight: 700, letterSpacing: -0.5 }}>Mejor valoradas</div>
+          <div style={{ display: "flex", fontSize: 50, fontWeight: 700, letterSpacing: -0.5 }}>{t("Mejor valoradas")}</div>
           <div style={{ display: "flex", alignItems: "center" }}>
             {hasImdb ? column("imdb", assets?.imdb, { width: 74, height: 37 }) : null}
             {hasTmdb ? column("tmdb", assets?.tmdb, { width: 64, height: 46 }) : null}
@@ -592,7 +593,7 @@ export function TopScene({ story, posters, assets, fonts }) {
                 {item.title}
               </div>
               <div style={{ display: "flex", marginTop: 8, fontSize: 30, fontWeight: 700, color: WHITE(0.5) }}>
-                {[item.year, item.mediaType === "tv" ? "Serie" : "Película"].filter(Boolean).join("  ·  ")}
+                {[item.year, t(item.mediaType === "tv" ? "Serie" : "Película")].filter(Boolean).join("  ·  ")}
               </div>
             </div>
             {hasImdb ? (
@@ -627,12 +628,12 @@ function initials(name) {
 const FACE = 220;
 const CAST_COL = 300;
 
-export function CastScene({ story, profiles, fonts }) {
-  useLanguage();
+export function CastScene({ story, profiles, fonts, language = SPANISH }) {
+  const { t } = language;
   const rows = [story.cast.slice(0, 3), story.cast.slice(3, 6)].filter((row) => row.length);
   return (
     <SceneBody fonts={fonts}>
-      <Eyebrow icon="users" label="Reparto destacado" />
+      <Eyebrow icon="users" label={t("Reparto destacado")} />
       {rows.map((row, rowIndex) => (
         <div key={rowIndex} style={{ display: "flex", justifyContent: "center", marginTop: rowIndex ? 54 : 0 }}>
           {row.map((member, index) => {
@@ -672,7 +673,7 @@ export function CastScene({ story, profiles, fonts }) {
                 </div>
                 {member.count ? (
                   <div style={{ display: "flex", marginTop: 8, fontSize: 30, fontWeight: 700, color: WHITE(0.55) }}>
-                    {countLabel(member.count, "movie")}
+                    {countLabel(member.count, "movie", t)}
                   </div>
                 ) : null}
               </div>
@@ -685,10 +686,10 @@ export function CastScene({ story, profiles, fonts }) {
 }
 
 /** «En cifras»: la fila de stats de la página de la lista, en celdas. */
-export function StatsScene({ story, fonts }) {
+export function StatsScene({ story, fonts, language = SPANISH }) {
   return (
     <SceneBody fonts={fonts}>
-      <Eyebrow icon="trending" label="En cifras" />
+      <Eyebrow icon="trending" label={language.t("En cifras")} />
       <Glass style={{ width: PANEL_W, padding: "56px 60px" }}>
         <FactGrid facts={story.facts} />
       </Glass>
@@ -697,11 +698,11 @@ export function StatsScene({ story, fonts }) {
 }
 
 /** «Descripción» de la lista o la colección. */
-export function AboutScene({ story, fonts }) {
+export function AboutScene({ story, fonts, language = SPANISH }) {
   const description = clip(story.description, 420);
   return (
     <SceneBody fonts={fonts}>
-      <Eyebrow icon="info" label="Descripción" />
+      <Eyebrow icon="info" label={language.t("Descripción")} />
       <Glass style={{ width: PANEL_W, padding: "64px 68px 60px" }}>
         <Icon name="quote" size={76} color={WHITE(0.5)} filled />
         <div style={{ display: "flex", marginTop: 30, fontSize: description.length > 300 ? 42 : 48, lineHeight: 1.4, color: WHITE(0.92) }}>

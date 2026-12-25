@@ -126,7 +126,7 @@ export default function DetectionsClient() {
     body = (
       <p role="alert" className="flex items-start gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-300">
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        {error}
+        {t(error)}
       </p>
     );
   } else if (!detections) {
