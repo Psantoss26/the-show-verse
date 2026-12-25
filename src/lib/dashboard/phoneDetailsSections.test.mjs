@@ -72,8 +72,8 @@ test("la galería escribe la selección donde la lee la ficha completa", async (
   // Misma clave local, misma instantánea de AuthContext y misma cola de
   // guardado: una portada elegida en el panel tiene que verse en la ficha, y al
   // revés. Sin esto cada superficie recordaría su propia selección.
-  assert.match(phone, /showverse:\$\{overrideType\}:\$\{id\}:mobilePoster/);
-  assert.match(phone, /showverse:\$\{overrideType\}:\$\{id\}:logo/);
+  assert.match(phone, /localArtworkKey\(overrideType, id, "mobilePoster"\)/);
+  assert.match(phone, /localArtworkKey\(overrideType, id, "logo"\)/);
   assert.match(phone, /cacheArtworkOverrides\?\.\(/);
   assert.match(phone, /saveArtworkOverride\(/);
 });

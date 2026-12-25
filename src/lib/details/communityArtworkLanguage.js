@@ -6,8 +6,10 @@ const LIST_BY_KIND = { poster: "posters", cardBackdrop: "backdrops", backdrop: "
 
 /**
  * Imágenes más votadas que se pueden usar por defecto con el idioma de portadas
- * elegido: el voto no guarda idioma, así que se busca en las listas de TMDb. Sin
- * idioma elegido (`null`) devuelve los votos tal cual.
+ * elegido. Los votos ya vienen contados por idioma, pero se puede votar una
+ * imagen de otro (y los antiguos cuentan como español sin saber cuál era), así
+ * que se comprueba en las listas de TMDb. Sin idioma elegido (`null`) devuelve
+ * los votos tal cual.
  */
 export function communityArtworkInLanguage(votes, images, artLanguage) {
   if (!votes || !artLanguage) return votes;

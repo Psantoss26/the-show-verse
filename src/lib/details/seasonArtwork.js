@@ -1,4 +1,5 @@
 import { tr } from "../language/activeLanguage.js";
+import { artworkEntryForLanguage } from "../language/artworkLanguage.js";
 
 // Portada elegida por el usuario para una TEMPORADA («Editar portada»).
 //
@@ -18,7 +19,7 @@ export const seasonArtworkKey = (id) => `${SEASON_ARTWORK_TYPE}:${Number(id)}`;
 export function readSeasonCustomPoster(preferences, seasonId) {
   if (seasonId == null) return null;
   const entry = preferences?.uiSettings?.artworkOverrides?.[seasonArtworkKey(seasonId)];
-  const poster = entry && typeof entry === 'object' ? entry.poster : null;
+  const { poster } = artworkEntryForLanguage(SEASON_ARTWORK_TYPE, entry);
   return typeof poster === 'string' && TMDB_PATH.test(poster) ? poster : null;
 }
 

@@ -267,6 +267,13 @@
       "when": 1797956399708,
       "tag": "0037_list_collaborators",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798156800000,
+      "tag": "0038_artwork_votes_language",
+      "breakpoints": true
     }
   ]
 }

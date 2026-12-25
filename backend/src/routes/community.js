@@ -1,4 +1,5 @@
 // backend/src/routes/community.js
+import { artworkQueryLanguage } from '../lib/artworkLanguage.js';
 import { z } from 'zod';
 import { ensureSeeded } from '../community/seed.js';
 import {
@@ -246,18 +247,21 @@ export default async function communityRoutes(fastify) {
       getListsForTitle({ tmdbId: t.tmdbId, mediaType: t.type, limit: 12, viewerId }),
       // Imágenes más votadas: van aquí para que la ficha las tenga en el SSR
       // sin otra ida y vuelta. Un fallo no tumba el resto del resumen.
-      getCommunityArtwork({ mediaType: t.type, tmdbId: t.tmdbId }).catch(() => ({})),
+      getCommunityArtwork({ mediaType: t.type, tmdbId: t.tmdbId, language: artworkQueryLanguage(req.query) }).catch(() => ({})),
     ]);
     setCommunityCache(reply, viewerId, 'public, s-maxage=60, stale-while-revalidate=600');
     return { sentiment, comments, lists: { items: lists }, artwork, state: seed.status };
   });
+
+  // Las rutas de imágenes más votadas aceptan `&lang=…&art=…` (idioma de
+  // portadas); va en la URL porque la caché pública es por URL.
 
   // GET /seasons/artwork?ids=1,2,3 — póster más votado de cada TEMPORADA (id
   // de TMDb de la temporada): { posters: { [id]: '/x.jpg' } }, solo las que
   // tienen votos. En lote: todas las tarjetas de «Temporadas» de una serie.
   fastify.get('/seasons/artwork', async (req, reply) => {
     const ids = parseArtworkIds(req.query?.ids);
-    const posters = await getCommunitySeasonPosters(ids);
+    const posters = await getCommunitySeasonPosters(ids, artworkQueryLanguage(req.query));
     reply.header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
     return { posters };
   });
@@ -271,7 +275,7 @@ export default async function communityRoutes(fastify) {
     if (!ARTWORK_TYPES.has(type)) return reply.status(400).send({ error: 'Invalid type' });
     const tmdbIds = parseArtworkIds(req.query?.ids);
     const kinds = String(req.query?.kinds || '').split(',').map((kind) => kind.trim()).filter(Boolean);
-    const artwork = await getCommunityArtworkForTitles({ mediaType: type, tmdbIds, kinds });
+    const artwork = await getCommunityArtworkForTitles({ mediaType: type, tmdbIds, kinds, language: artworkQueryLanguage(req.query) });
     reply.header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
     return { artwork };
   });
@@ -285,7 +289,7 @@ export default async function communityRoutes(fastify) {
     if (!ARTWORK_VOTE_TYPES.has(type) || !Number.isInteger(tmdbId) || tmdbId <= 0) {
       return reply.status(400).send({ error: 'Invalid type or tmdbId' });
     }
-    const votes = await getArtworkVoteCounts({ mediaType: type, tmdbId });
+    const votes = await getArtworkVoteCounts({ mediaType: type, tmdbId, language: artworkQueryLanguage(req.query) });
     reply.header('Cache-Control', 'no-store');
     return { votes };
   });
@@ -301,7 +305,7 @@ export default async function communityRoutes(fastify) {
       return reply.status(400).send({ error: 'Invalid type or tmdbId' });
     }
     const t = { type, tmdbId };
-    const artwork = await getCommunityArtwork({ mediaType: t.type, tmdbId: t.tmdbId });
+    const artwork = await getCommunityArtwork({ mediaType: t.type, tmdbId: t.tmdbId, language: artworkQueryLanguage(req.query) });
     reply.header('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=600');
     return { artwork };
   });

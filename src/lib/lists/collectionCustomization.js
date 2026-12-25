@@ -1,4 +1,5 @@
 import { tr } from "../language/activeLanguage.js";
+import { artworkEntryForLanguage } from "../language/artworkLanguage.js";
 
 // Personalización por usuario de una colección de TMDb: SOLO sus imágenes.
 // El nombre y la descripción son siempre los de TMDb (antes se podían editar y
@@ -39,7 +40,7 @@ export const collectionArtworkKey = (id) => `${COLLECTION_ARTWORK_TYPE}:${Number
 
 export function readCollectionArtworkOverride(preferences, id) {
   const entry = preferences?.uiSettings?.artworkOverrides?.[collectionArtworkKey(id)];
-  return entry && typeof entry === 'object' ? entry : {};
+  return artworkEntryForLanguage(COLLECTION_ARTWORK_TYPE, entry);
 }
 
 /** La colección con las imágenes que haya elegido el usuario (las válidas). */

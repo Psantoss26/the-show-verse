@@ -1,3 +1,5 @@
+import { localArtworkKey } from "../language/artworkLanguage.js";
+
 // Imágenes elegidas por el usuario en «Portadas y fondos» de la ficha: una por
 // tipo, guardadas en este dispositivo y en su cuenta. Cálculos puros que usa
 // `useArtworkSelection`.
@@ -8,8 +10,9 @@
 // `background`, el fondo de la ficha.
 export const ARTWORK_KINDS = ["poster", "mobilePoster", "backdrop", "cardBackdrop", "background", "logo"];
 
-// Clave de la copia local, única por tipo de contenido, título e imagen.
-export const artworkStorageKey = (endpointType, id, kind) => `showverse:${endpointType}:${id}:${kind}`;
+// Clave de la copia local, única por tipo de contenido, título e imagen (y por
+// idioma de portadas si la imagen lleva texto).
+export const artworkStorageKey = (endpointType, id, kind) => localArtworkKey(endpointType, id, kind);
 
 export const artworkStorageKeys = (endpointType, id) =>
   Object.fromEntries(ARTWORK_KINDS.map((kind) => [kind, artworkStorageKey(endpointType, id, kind)]));

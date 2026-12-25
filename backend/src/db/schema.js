@@ -306,7 +306,7 @@ export const userPreferences = pgTable('user_preferences', {
 
 // ─────────────────────────────────────────────
 // ARTWORK VOTES (selecciones de «Portadas y fondos» contadas entre usuarios)
-// Una fila = la selección ACTUAL de un usuario para un título y tipo de imagen,
+// Una fila = la selección ACTUAL de un usuario para un título, tipo e idioma,
 // así que cada usuario vale un voto: cambiar de imagen mueve el voto y
 // restablecer lo retira. Se mantiene en la misma transacción que
 // `user_preferences.ui_settings.artworkOverrides`, que sigue siendo la fuente
@@ -318,10 +318,11 @@ export const artworkVotes = pgTable('artwork_votes', {
   mediaType: text('media_type').notNull(),                 // 'movie' | 'tv' | 'collection' | 'season'
   tmdbId: integer('tmdb_id').notNull(),
   kind: text('kind').notNull(),                            // 'poster' | 'mobilePoster' | 'backdrop' | 'background' | 'logo' | 'cardBackdrop'
+  language: text('language').default('any').notNull(),      // 'es' | 'en'; 'any' = imagen común (ver lib/artworkLanguage.js)
   filePath: text('file_path').notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 }, (t) => ({
-  pk: primaryKey({ columns: [t.userId, t.mediaType, t.tmdbId, t.kind] }),
+  pk: primaryKey({ columns: [t.userId, t.mediaType, t.tmdbId, t.kind, t.language] }),
   titleIdx: index('idx_artwork_votes_title').on(t.mediaType, t.tmdbId, t.kind, t.filePath),
 }));
 

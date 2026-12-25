@@ -5,6 +5,7 @@ import { getStreamingProviders } from "@/lib/api/justwatch";
 import { playableRankedVideos } from "@/lib/details/videos";
 import { headers } from "next/headers";
 import { clientIpFromHeaders } from "@/lib/backend/server";
+import { withArtworkLanguage } from "@/lib/language/artworkLanguage";
 import { LanguageProvider } from "@/lib/language/LanguageProvider";
 import { createTranslator } from "@/lib/language/translate";
 import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
@@ -23,14 +24,14 @@ const COMMUNITY_SERVER_TIMEOUT_MS = 1200;
 // imágenes votadas de la ficha (lib/community/server.js): guardado en la
 // página, al recargar salía la ganadora anterior y el cliente la cambiaba
 // delante del usuario. Esto hace la página dinámica (TMDb sigue en caché).
-async function fetchCommunitySeasonPoster(seasonId) {
+async function fetchCommunitySeasonPoster(seasonId, artLanguage) {
   if (!BACKEND_BASE || !seasonId) return undefined;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), COMMUNITY_SERVER_TIMEOUT_MS);
   try {
     const ip = clientIpFromHeaders(await headers().catch(() => null));
     const res = await fetch(
-      `${BACKEND_BASE}/v1/community/seasons/artwork?ids=${Number(seasonId)}`,
+      withArtworkLanguage(`${BACKEND_BASE}/v1/community/seasons/artwork?ids=${Number(seasonId)}`, artLanguage),
       {
         cache: "no-store",
         signal: controller.signal,
@@ -160,7 +161,7 @@ export default async function SeasonPage({ params }) {
 
   // En cuanto se sabe el id de la temporada, en paralelo con lo demás.
   const communityPosterPromise = seasonPromise
-    .then((seasonJson) => fetchCommunitySeasonPoster(seasonJson?.id))
+    .then((seasonJson) => fetchCommunitySeasonPoster(seasonJson?.id, language.art))
     .catch(() => undefined);
 
   const [show, seasonData, ladderPosterPath, initialShowProviders, initialCommunityPoster] =

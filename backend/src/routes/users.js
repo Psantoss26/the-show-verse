@@ -40,6 +40,7 @@ import { getUserNeuralGraph } from '../lib/neuralGraph.js';
 import { getTodayActivity, invalidateTodayFollowing } from '../lib/todayActivity.js';
 import { loadUserExport } from '../lib/userExport.js';
 import { parseExportSections } from '../lib/userExportCore.js';
+import { ARTWORK_LANGUAGES, artworkChangeLanguage, COMMON_ARTWORK_LANGUAGE, DEFAULT_ARTWORK_LANGUAGE } from '../lib/artworkLanguage.js';
 import { applyArtworkVoteChanges } from '../lib/artworkVotes.js';
 import { viewerArtLanguage } from '../lib/viewerLanguage.js';
 import { localizeTitlesHook, wantsEnglish } from '../lib/localizeTitles.js';
@@ -57,6 +58,8 @@ export const artworkChangeSchema = z.object({
   kind: z.enum(ARTWORK_KINDS),
   // Solo se guardan file_path relativos de TMDb; nunca URLs o data URI arbitrarias.
   filePath: z.string().max(512).regex(/^\/[A-Za-z0-9._/-]+$/).nullable(),
+  // Idioma de portadas en el que se elige (sin él, español).
+  language: z.enum(ARTWORK_LANGUAGES).optional(),
 });
 
 const preferencesSchema = z.object({
@@ -84,6 +87,8 @@ export function artworkKey(type, id) {
 
 // Mantiene el artwork dentro de uiSettings, pero lo aísla por usuario porque la
 // fila user_preferences pertenece exclusivamente al usuario autenticado.
+// Lo común y lo elegido en español va directo en la entrada; lo de otro idioma,
+// en `langs`: { poster: '/es.jpg', langs: { en: { poster: '/en.jpg' } } }.
 export function applyArtworkChanges(uiSettings, changes) {
   const current = asRecord(uiSettings);
   const overrides = { ...asRecord(current.artworkOverrides) };
@@ -92,8 +97,20 @@ export function applyArtworkChanges(uiSettings, changes) {
     const key = artworkKey(change.type, change.id);
     const entry = { ...asRecord(overrides[key]) };
 
-    if (change.filePath) entry[change.kind] = change.filePath;
-    else delete entry[change.kind];
+    const language = artworkChangeLanguage(change);
+    const isRoot = language === COMMON_ARTWORK_LANGUAGE || language === DEFAULT_ARTWORK_LANGUAGE;
+    const langs = { ...asRecord(entry.langs) };
+    const target = isRoot ? entry : { ...asRecord(langs[language]) };
+
+    if (change.filePath) target[change.kind] = change.filePath;
+    else delete target[change.kind];
+
+    if (!isRoot) {
+      if (Object.keys(target).length > 0) langs[language] = target;
+      else delete langs[language];
+      if (Object.keys(langs).length > 0) entry.langs = langs;
+      else delete entry.langs;
+    }
 
     if (Object.keys(entry).length > 0) overrides[key] = entry;
     else delete overrides[key];

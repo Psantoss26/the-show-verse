@@ -15,6 +15,7 @@ import {
   readPersistedArtworkOverride,
 } from "@/lib/artworkApi";
 import { tr } from "@/lib/language/activeLanguage";
+import { localArtworkKey } from "@/lib/language/artworkLanguage";
 import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 
 /* ---------- helpers de formato ---------- */
@@ -241,7 +242,7 @@ export function getArtworkPreference(movieId, mediaType = "movie") {
   return Object.fromEntries(
     ARTWORK_KINDS.map((kind) => [
       kind,
-      readArtworkPreference(`showverse:${type}:${movieId}:${kind}`) || null,
+      readArtworkPreference(localArtworkKey(type, movieId, kind)) || null,
     ]),
   );
 }

@@ -1,5 +1,13 @@
 // /src/lib/artworkApi.js
 
+import {
+    artworkChangeLanguage,
+    artworkEntryForLanguage,
+    artworkLanguage,
+    artworkLanguageQuery,
+    localArtworkKey,
+    onArtworkLanguageChange
+} from './language/artworkLanguage.js'
 import { isExternalNetworkAccess } from './network/accessScope.js'
 
 const sessionArtworkPreferences = new Map()
@@ -49,9 +57,11 @@ export function resolveCachedArtworkOverride({
 
     // Una instantánea completa también confirma los casos negativos. `{}` no
     // significa «cargando», sino «este título no tiene overrides».
-    return entry && typeof entry === 'object' ? entry : {}
+    return artworkEntryForLanguage(normalizedType, entry)
 }
 
+// Mismo formato que guarda el servidor (applyArtworkChanges): lo común y lo
+// español, en la raíz de la entrada; lo elegido en otro idioma, en `langs`.
 export function applyArtworkOverrideChanges(preferences, { type, id, changes }) {
     const normalizedType = type === 'show' ? 'tv' : type || 'movie'
     const artworkKey = `${normalizedType}:${Number(id)}`
@@ -70,8 +80,21 @@ export function applyArtworkOverrideChanges(preferences, { type, id, changes }) 
 
     for (const change of changes || []) {
         if (!change?.kind) continue
-        if (change.filePath) nextEntry[change.kind] = change.filePath
-        else delete nextEntry[change.kind]
+        const language = artworkChangeLanguage({
+            type: normalizedType,
+            kind: change.kind,
+            language: change.language || artworkLanguage()
+        })
+        const isRoot = language === 'any' || language === 'es'
+        const target = isRoot ? nextEntry : { ...nextEntry.langs?.[language] }
+        if (change.filePath) target[change.kind] = change.filePath
+        else delete target[change.kind]
+        if (isRoot) continue
+
+        const langs = { ...nextEntry.langs, [language]: target }
+        if (!Object.keys(target).length) delete langs[language]
+        if (Object.keys(langs).length) nextEntry.langs = langs
+        else delete nextEntry.langs
     }
 
     const nextOverrides = { ...currentOverrides }
@@ -121,6 +144,9 @@ export const ARTWORK_PREFERENCES_CACHE_KEY = 'showverse:auth:preferences:v1'
 // `null` significa «no hay instantánea utilizable»: quien llame debe seguir
 // esperando a la red. `{}` es una respuesta afirmativa —hay instantánea y no
 // contiene overrides—, con la misma certeza que daría el servidor.
+//
+// Las entradas van EN BRUTO, con todos los idiomas (`langs`): quien use una
+// tiene que pasarla por `artworkEntryForLanguage`.
 export function readPersistedArtworkOverrides(storage) {
     const store = storage || browserStorage()
     if (!store) return null
@@ -148,7 +174,7 @@ export function readPersistedArtworkOverride({ type, id, storage }) {
 
     const normalizedType = type === 'show' ? 'tv' : type || 'movie'
     const entry = overrides[`${normalizedType}:${Number(id)}`]
-    return entry && typeof entry === 'object' ? entry : {}
+    return artworkEntryForLanguage(normalizedType, entry)
 }
 
 // ---------------------------------------------------------------------------
@@ -204,11 +230,12 @@ export function getOwnArtwork(type, id, kind) {
     const normalizedType = type === 'show' ? 'tv' : type === 'tv' ? 'tv' : 'movie'
     const overrides = readCardPosterOverrides()
     if (overrides != null) {
-        return overrides[`${normalizedType}:${Number(id)}`]?.[kind] || null
+        const entry = overrides[`${normalizedType}:${Number(id)}`]
+        return entry ? artworkEntryForLanguage(normalizedType, entry)[kind] || null : null
     }
     // Sin instantánea de la cuenta (sin sesión o primera visita del
     // dispositivo): la copia local que escribe la ficha, como el dashboard.
-    return readArtworkPreference(`showverse:${normalizedType}:${id}:${kind}`) || null
+    return readArtworkPreference(localArtworkKey(normalizedType, id, kind)) || null
 }
 
 // Imagen de una TARJETA: la elección propia y, sin ella, la más votada por
@@ -292,6 +319,7 @@ function takePrefetchedArtworkPreferences() {
     return prefetched.promise
 }
 
+// Entradas en bruto, como `readPersistedArtworkOverrides`.
 async function fetchRemoteArtworkPreferences({ prefetch = false } = {}) {
     if (!prefetch) {
         const prefetched = takePrefetchedArtworkPreferences()
@@ -329,11 +357,13 @@ async function fetchRemoteArtworkPreferences({ prefetch = false } = {}) {
 // que los cambios hechos desde distintos dispositivos no se pisen entre sí.
 export function saveArtworkOverrides({ type, id, changes }) {
     prefetchedArtworkPreferences = null
+    const language = artworkLanguage()
     const normalizedChanges = (changes || []).map((change) => ({
         type: type === 'show' ? 'tv' : type || 'movie',
         id: Number(id),
         kind: change.kind,
-        filePath: change.filePath || null
+        filePath: change.filePath || null,
+        language
     }))
 
     const save = async () => {
@@ -394,7 +424,7 @@ export async function fetchArtworkOverride({ type, id, prefetch = false }) {
     const overrides = await fetchRemoteArtworkPreferences({ prefetch })
     if (overrides == null) return null
     const normalizedType = type === 'show' ? 'tv' : type || 'movie'
-    return overrides[`${normalizedType}:${Number(id)}`] || {}
+    return artworkEntryForLanguage(normalizedType, overrides[`${normalizedType}:${Number(id)}`])
 }
 
 // Leer overrides para varios ids de un tipo y kind concreto
@@ -408,8 +438,8 @@ export async function fetchArtworkOverrides({ type, kind, ids }) {
     const normalizedType = type === 'show' ? 'tv' : type || 'movie'
     return Object.fromEntries(
         ids.map((id) => {
-            const entry = overrides[`${normalizedType}:${Number(id)}`]
-            return [String(id), kind ? entry?.[kind] || null : entry || {}]
+            const entry = artworkEntryForLanguage(normalizedType, overrides[`${normalizedType}:${Number(id)}`])
+            return [String(id), kind ? entry[kind] || null : entry]
         })
     )
 }
@@ -424,6 +454,12 @@ const COMMUNITY_ARTWORK_TTL_MS = 60000
 const COMMUNITY_ARTWORK_TYPES = new Set(['movie', 'tv', 'collection'])
 
 const communityArtworkListeners = new Map()
+
+// Los votos van por idioma de portadas: `?art=en` (nada en español).
+function languageSuffix(separator) {
+    const query = artworkLanguageQuery()
+    return query ? `${separator}${query}` : ''
+}
 
 function communityArtworkKey({ type, id }) {
     const normalizedType = type === 'show' ? 'tv' : type || 'movie'
@@ -504,7 +540,8 @@ export function fetchCommunityArtwork({ type, id }) {
     const cached = communityArtworkRequests.get(key)
     if (cached && Date.now() - cached.at < COMMUNITY_ARTWORK_TTL_MS) return cached.promise
 
-    const promise = fetch(`/api/community/${normalizedType}/${Number(id)}/artwork`, {
+    const language = artworkLanguage()
+    const promise = fetch(`/api/community/${normalizedType}/${Number(id)}/artwork${languageSuffix('?')}`, {
         cache: 'no-store'
     })
         .then((response) => (response.ok ? response.json() : null))
@@ -514,6 +551,7 @@ export function fetchCommunityArtwork({ type, id }) {
         .catch(() => null)
     communityArtworkRequests.set(key, { at: Date.now(), promise })
     promise.then((artwork) => {
+        if (language !== artworkLanguage()) return
         if (!artwork) communityArtworkRequests.delete(key)
         else rememberCommunityCardArtwork({ type: normalizedType, id }, artwork)
     })
@@ -526,7 +564,7 @@ export function fetchCommunityArtwork({ type, id }) {
 export function fetchArtworkVoteCounts({ type, id }) {
     const normalizedType = type === 'show' ? 'tv' : type || 'movie'
     if (id == null || id === '') return Promise.resolve(null)
-    return fetch(`/api/community/${normalizedType}/${Number(id)}/artwork/votes`, { cache: 'no-store' })
+    return fetch(`/api/community/${normalizedType}/${Number(id)}/artwork/votes${languageSuffix('?')}`, { cache: 'no-store' })
         .then((response) => (response.ok ? response.json() : null))
         .then((json) => (json?.votes && typeof json.votes === 'object' ? json.votes : null))
         .catch(() => null)
@@ -579,7 +617,9 @@ export function withCommunityArtwork(overrides, community, localPreference = nul
 // cambiar delante del usuario. Pasados `FRESH` ms se sigue usando mientras se
 // vuelve a preguntar. Las tarjetas lo leen con `getCardArtwork` y se enteran
 // de lo que llega por la misma suscripción que la elección propia.
-const COMMUNITY_CARD_STORAGE_KEY = 'showverse:community-card-artwork:v1'
+// Una copia por idioma de portadas; la española conserva su clave.
+const communityCardStorageKey = () =>
+    `showverse:community-card-artwork:v1${artworkLanguage() === 'es' ? '' : `:${artworkLanguage()}`}`
 // Un minuto, como la consulta de un título y la caché del backend: los votos
 // de otros usuarios llegan a las tarjetas casi a la vez que a la ficha.
 const COMMUNITY_CARD_FRESH_MS = 60 * 1000
@@ -597,11 +637,23 @@ const communityCardFailedAt = new Map()
 let communityCardTimer = 0
 let communityCardPersistTimer = 0
 
+// Otro idioma de portadas (al entrar o salir de una cuenta no se recarga): lo
+// votado en el anterior no vale, y las tarjetas montadas vuelven a preguntar.
+onArtworkLanguageChange(() => {
+    clearTimeout(communityCardPersistTimer)
+    communityCardPersistTimer = 0
+    communityArtworkRequests.clear()
+    communityCardEntries = null
+    communityCardInFlight.clear()
+    communityCardFailedAt.clear()
+    queueCardArtworkNotify()
+})
+
 function loadCommunityCardEntries() {
     if (communityCardEntries) return communityCardEntries
     communityCardEntries = new Map()
     try {
-        const raw = JSON.parse(window.localStorage.getItem(COMMUNITY_CARD_STORAGE_KEY) || '{}')
+        const raw = JSON.parse(window.localStorage.getItem(communityCardStorageKey()) || '{}')
         const oldest = Date.now() - COMMUNITY_CARD_MAX_AGE_MS
         for (const [key, entry] of Object.entries(raw || {})) {
             if (entry && typeof entry.a === 'object' && Number(entry.t) > oldest) {
@@ -623,7 +675,7 @@ function persistCommunityCardEntries() {
             .slice(0, COMMUNITY_CARD_MAX_ENTRIES)
         try {
             window.localStorage.setItem(
-                COMMUNITY_CARD_STORAGE_KEY,
+                communityCardStorageKey(),
                 JSON.stringify(Object.fromEntries(entries.map(([key, entry]) => [key, { a: entry.artwork, t: entry.at }])))
             )
         } catch {
@@ -640,13 +692,15 @@ function sendCommunityCardBatch(type, ids) {
 }
 
 async function requestCommunityCardBatch(type, ids, keys) {
+    const language = artworkLanguage()
     try {
-        const response = await fetch(`/api/community/artwork?type=${type}&ids=${ids.join(',')}`, {
+        const response = await fetch(`/api/community/artwork?type=${type}&ids=${ids.join(',')}${languageSuffix('&')}`, {
             cache: 'no-store'
         })
         const json = response.ok ? await response.json() : null
         const artwork = json?.artwork && typeof json.artwork === 'object' ? json.artwork : null
         if (!artwork) throw new Error(`HTTP ${response.status}`)
+        if (language !== artworkLanguage()) return
         const entries = loadCommunityCardEntries()
         const at = Date.now()
         ids.forEach((id, index) => {
@@ -657,11 +711,13 @@ async function requestCommunityCardBatch(type, ids, keys) {
         persistCommunityCardEntries()
         queueCardArtworkNotify()
     } catch {
+        if (language !== artworkLanguage()) return
         // Se reintenta pasado un rato; mientras, la tarjeta usa lo que tenga.
         const at = Date.now()
         keys.forEach((key) => communityCardFailedAt.set(key, at))
     } finally {
-        keys.forEach((key) => communityCardInFlight.delete(key))
+        // Tras un cambio de idioma, lo que haya en camino es ya de otro lote.
+        if (language === artworkLanguage()) keys.forEach((key) => communityCardInFlight.delete(key))
     }
 }
 

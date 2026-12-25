@@ -14,6 +14,14 @@ function readCookie(name) {
 
 const languageCookieText = () => `${readCookie(LANGUAGE_COOKIE)}|${readCookie(ART_LANGUAGE_COOKIE)}`;
 
+const changeListeners = new Set();
+
+/** Avisa cuando cambian las cookies: al entrar en una cuenta no se recarga la página. */
+export function onLanguageCookiesChange(listener) {
+  changeListeners.add(listener);
+  return () => changeListeners.delete(listener);
+}
+
 /**
  * Deja las cookies de idioma como dicen las preferencias; sin ellas, las borra.
  * Devuelve si han cambiado de verdad: se releen, porque un navegador que no
@@ -25,7 +33,9 @@ export function syncLanguageCookies(preferences) {
   const { lang, art } = languageCookies(preferences);
   writeCookie(LANGUAGE_COOKIE, lang);
   writeCookie(ART_LANGUAGE_COOKIE, art);
-  return languageCookieText() !== before;
+  const changed = languageCookieText() !== before;
+  if (changed) for (const listener of changeListeners) listener();
+  return changed;
 }
 
 /** Idioma activo según las cookies del navegador (en el servidor, sin elegir). */

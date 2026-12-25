@@ -17,6 +17,7 @@ import { buildImg, preloadImage } from '@/lib/dashboard/media'
 import { fetchTmdbImages } from '@/lib/tmdb/imageRequests'
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { tr } from "@/lib/language/activeLanguage";
+import { localArtworkKey } from "@/lib/language/artworkLanguage";
 
 const META = { get title() { return tr("Editar imágenes"); }, icon: Pencil }
 const KINDS = ['backdrop', 'logo']
@@ -30,7 +31,7 @@ function readOwn(type, id) {
   return Object.fromEntries(
     KINDS.map((kind) => [
       kind,
-      snapshot ? snapshot[kind] || null : readArtworkPreference(`showverse:${type}:${id}:${kind}`) || null,
+      snapshot ? snapshot[kind] || null : readArtworkPreference(localArtworkKey(type, id, kind)) || null,
     ]),
   )
 }
@@ -79,7 +80,7 @@ export default function DetailModalArtworkEditor({ type, id, active, defaults, o
 
   function persist(changes) {
     for (const { kind, filePath } of changes) {
-      writeArtworkPreference(`showverse:${type}:${id}:${kind}`, filePath)
+      writeArtworkPreference(localArtworkKey(type, id, kind), filePath)
     }
     cacheArtworkOverrides?.({ type, id, changes })
   }

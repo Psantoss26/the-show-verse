@@ -94,7 +94,7 @@ export default async function DetailsPage({ params, searchParams, embedded = fal
       throwOnUnavailable: true,
     }),
     // Tolerant: a null/slow community summary must never break the page render.
-    fetchCommunitySummary({ type, id }).catch(() => null),
+    fetchCommunitySummary({ type, id, artLanguage: language.art }).catch(() => null),
   ]);
 
   if (!data) {

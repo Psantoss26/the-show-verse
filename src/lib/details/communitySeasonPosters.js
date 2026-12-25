@@ -12,6 +12,7 @@
 // un valor (el del SSR) lo conserve.
 
 import { useEffect, useState } from "react";
+import { artworkLanguage, onArtworkLanguageChange, withArtworkLanguage } from "../language/artworkLanguage.js";
 import { useSeededCommunityPoster } from "./seasonPosterSeeds.js";
 
 const BATCH_WINDOW_MS = 16;
@@ -25,6 +26,8 @@ const resolved = new Map(); // seasonId -> { poster, at }
 const waiting = new Map(); // seasonId -> [resolve, …]
 let timer = 0;
 
+onArtworkLanguageChange(() => resolved.clear());
+
 const normalizeId = (id) => {
   const value = Number(id);
   return Number.isInteger(value) && value > 0 ? value : null;
@@ -37,16 +40,19 @@ function settle(id, poster, remember) {
 }
 
 async function send(ids) {
+  const language = artworkLanguage();
   const controller = new AbortController();
   const abortTimer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const res = await fetch(`/api/community/seasons/artwork?ids=${ids.join(",")}`, {
+    const res = await fetch(withArtworkLanguage(`/api/community/seasons/artwork?ids=${ids.join(",")}`, language), {
       cache: "no-store",
       signal: controller.signal,
     });
     const json = res.ok ? await res.json() : null;
     const posters = json?.posters && typeof json.posters === "object" ? json.posters : null;
-    for (const id of ids) settle(id, posters ? posters[id] || null : undefined, Boolean(posters));
+    // Si el idioma cambió por el camino, se entrega pero no se recuerda.
+    const remember = Boolean(posters) && language === artworkLanguage();
+    for (const id of ids) settle(id, posters ? posters[id] || null : undefined, remember);
   } catch {
     for (const id of ids) settle(id, undefined, false);
   } finally {

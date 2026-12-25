@@ -106,6 +106,7 @@ import {
 } from "@/lib/details/videos";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { localArtworkKey } from "@/lib/language/artworkLanguage";
 import { clientLanguageQuery } from "@/lib/language/languageCookiesClient";
 import {
   forgetCommunityArtwork,
@@ -333,13 +334,13 @@ export default function PhoneDetailsSections({
   // Selección del usuario. Se siembra igual que la ficha completa: instantánea
   // persistida si la hay y, si no, la copia local por título.
   const overrideType = type;
-  const mobilePosterKey = `showverse:${overrideType}:${id}:mobilePoster`;
-  const logoKey = `showverse:${overrideType}:${id}:logo`;
+  const mobilePosterKey = localArtworkKey(overrideType, id, "mobilePoster");
+  const logoKey = localArtworkKey(overrideType, id, "logo");
   // Portada de las TARJETAS (pestaña «Tarjetas» de la vista lateral): la de
   // escritorio (`poster`), no la del hero.
-  const cardPosterKey = `showverse:${overrideType}:${id}:poster`;
+  const cardPosterKey = localArtworkKey(overrideType, id, "poster");
   // Backdrop CON idioma de las tarjetas backdrop (pestaña «Backdrop»).
-  const cardBackdropKey = `showverse:${overrideType}:${id}:cardBackdrop`;
+  const cardBackdropKey = localArtworkKey(overrideType, id, "cardBackdrop");
   const [selectedMobilePoster, setSelectedMobilePoster] = useState(null);
   const [selectedLogo, setSelectedLogo] = useState(null);
   const [selectedCardPoster, setSelectedCardPoster] = useState(null);
@@ -437,7 +438,7 @@ export default function PhoneDetailsSections({
       { kind: "logo", filePath: null },
     ];
     for (const { kind } of changes) {
-      writeArtworkPreference(`showverse:${overrideType}:${id}:${kind}`, null);
+      writeArtworkPreference(localArtworkKey(overrideType, id, kind), null);
     }
     cacheArtworkOverrides?.({ type: overrideType, id, changes });
     // Sin voto propio cambia la más votada: las fichas montadas del título

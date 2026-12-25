@@ -151,4 +151,36 @@ test('votos de artwork', { skip: !process.env.LISTS_TEST_DATABASE_URL }, async (
   await selectTitle(ana, TITLE_B, 'cardBackdrop', null);
   await selectTitle(ana, TITLE_B, 'logo', null);
   assert.deepEqual(await titlesArtwork(), {});
+
+  // Portadas y logos: un voto por idioma. El fondo es común a todos.
+  const BY_LANGUAGE = 2_000_000_501;
+  const vote = (user, kind, filePath, language) => app.inject({
+    method: 'PATCH',
+    url: '/users/preferences',
+    headers: { 'x-test-user': user },
+    payload: { artworkChanges: [{ type: 'movie', id: BY_LANGUAGE, kind, filePath, language }] },
+  });
+  const get = async (url) => (await app.inject({ method: 'GET', url })).json();
+  await vote(ana, 'poster', '/es.jpg');
+  await vote(ana, 'poster', '/en.jpg', 'en');
+  await vote(ana, 'background', '/fondo.jpg', 'en');
+  const base = `/community/movie/${BY_LANGUAGE}/artwork`;
+  const spanish = { poster: '/es.jpg', background: '/fondo.jpg' };
+  const english = { poster: '/en.jpg', background: '/fondo.jpg' };
+  assert.deepEqual((await get(base)).artwork, spanish);
+  assert.deepEqual((await get(`${base}?lang=en`)).artwork, english);
+  assert.deepEqual((await get(`${base}?lang=en&art=es`)).artwork, spanish);
+  assert.deepEqual((await get(`${base}/votes?lang=en`)).votes, { poster: { '/en.jpg': 1 }, background: { '/fondo.jpg': 1 } });
+  assert.deepEqual((await get(`/community/artwork?type=movie&ids=${BY_LANGUAGE}&lang=en`)).artwork, { [BY_LANGUAGE]: english });
+  await vote(ana, 'poster', null, 'en');
+  assert.deepEqual((await get(`${base}?lang=en`)).artwork, { background: '/fondo.jpg' });
+  assert.deepEqual((await get(base)).artwork, spanish);
+
+  const SEASON_EN = 2_000_000_502;
+  await app.inject({
+    method: 'PATCH', url: '/users/preferences', headers: { 'x-test-user': ana },
+    payload: { artworkChanges: [{ type: 'season', id: SEASON_EN, kind: 'poster', filePath: '/s-en.jpg', language: 'en' }] },
+  });
+  assert.deepEqual((await get(`/community/seasons/artwork?ids=${SEASON_EN}&art=en`)).posters, { [SEASON_EN]: '/s-en.jpg' });
+  assert.deepEqual((await get(`/community/seasons/artwork?ids=${SEASON_EN}`)).posters, {});
 });

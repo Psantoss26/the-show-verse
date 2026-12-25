@@ -1,3 +1,4 @@
+import { setArtworkLanguageForTests } from '../language/artworkLanguage.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
@@ -28,4 +29,15 @@ test('cada elección se guarda tal cual, Restaurar la borra y sin cambios no hac
   assert.deepEqual(buildSeasonCoverChanges('/otro.jpg', '/otro.jpg'), []);
   assert.deepEqual(buildSeasonCoverChanges(null, null), []);
   assert.throws(() => buildSeasonCoverChanges(null, 'javascript:alert(1)'));
+});
+
+test('la portada de la temporada vale solo en el idioma en que se eligió', (t) => {
+  t.after(() => setArtworkLanguageForTests(null));
+  const read = (entry) =>
+    readSeasonCustomPoster({ uiSettings: { artworkOverrides: { 'season:3572': entry } } }, 3572);
+  setArtworkLanguageForTests('en');
+  assert.equal(read({ poster: '/es.jpg' }), null);
+  assert.equal(read({ poster: '/es.jpg', langs: { en: { poster: '/en.jpg' } } }), '/en.jpg');
+  setArtworkLanguageForTests('es');
+  assert.equal(read({ poster: '/es.jpg', langs: { en: { poster: '/en.jpg' } } }), '/es.jpg');
 });

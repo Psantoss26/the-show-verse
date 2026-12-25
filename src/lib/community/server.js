@@ -4,11 +4,12 @@
 
 import { headers } from "next/headers";
 import { clientIpFromHeaders } from "@/lib/backend/server";
+import { withArtworkLanguage } from "@/lib/language/artworkLanguage";
 
 const BASE =
   process.env.BACKEND_API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL;
 
-export async function fetchCommunitySummary({ type, id }) {
+export async function fetchCommunitySummary({ type, id, artLanguage }) {
   if (!BASE) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 1200); // short SSR budget
@@ -16,7 +17,7 @@ export async function fetchCommunitySummary({ type, id }) {
     // IP del visitante (ver clientIpFromHeaders): el render del servidor
     // cuenta en SU límite de peticiones, no en uno común para todos.
     const ip = clientIpFromHeaders(await headers().catch(() => null));
-    const res = await fetch(`${BASE}/v1/community/${type}/${id}/summary`, {
+    const res = await fetch(withArtworkLanguage(`${BASE}/v1/community/${type}/${id}/summary`, artLanguage), {
       cache: "no-store",
       signal: controller.signal,
       headers: ip ? { "X-Forwarded-For": ip } : {},
@@ -32,13 +33,13 @@ export async function fetchCommunitySummary({ type, id }) {
 
 // Solo las imágenes más votadas (para las rutas de ficha que no piden el
 // resumen completo). `null` = no se sabe; `{}` = ningún voto todavía.
-export async function fetchCommunityArtwork({ type, id }) {
+export async function fetchCommunityArtwork({ type, id, artLanguage }) {
   if (!BASE) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 1200);
   try {
     const ip = clientIpFromHeaders(await headers().catch(() => null));
-    const res = await fetch(`${BASE}/v1/community/${type}/${id}/artwork`, {
+    const res = await fetch(withArtworkLanguage(`${BASE}/v1/community/${type}/${id}/artwork`, artLanguage), {
       cache: "no-store",
       signal: controller.signal,
       headers: ip ? { "X-Forwarded-For": ip } : {},

@@ -58,7 +58,7 @@ export default async function TvDetailsPage({ params }) {
       include_video_language: "en,es,null",
       throwOnUnavailable: true,
     }),
-    fetchCommunityArtwork({ type: "tv", id }).catch(() => null),
+    fetchCommunityArtwork({ type: "tv", id, artLanguage: language.art }).catch(() => null),
   ]);
 
   if (!data) {

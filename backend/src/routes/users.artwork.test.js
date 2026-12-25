@@ -84,3 +84,42 @@ test('cardBackdrop (backdrop con idioma de portada y tarjetas) es un tipo de ima
     '550': { cardBackdrop: '/card-backdrop.jpg' },
   });
 });
+
+test('la portada elegida en inglés no toca la elegida en español', () => {
+  const settings = applyArtworkChanges({}, [
+    { type: 'movie', id: 550, kind: 'poster', filePath: '/es.jpg' },
+    { type: 'movie', id: 550, kind: 'poster', filePath: '/en.jpg', language: 'en' },
+  ]);
+  assert.deepEqual(settings.artworkOverrides, {
+    'movie:550': { poster: '/es.jpg', langs: { en: { poster: '/en.jpg' } } },
+  });
+});
+
+test('restaurar en un idioma conserva la elección del otro y no deja huecos vacíos', () => {
+  const both = applyArtworkChanges({}, [
+    { type: 'season', id: 7, kind: 'poster', filePath: '/es.jpg', language: 'es' },
+    { type: 'season', id: 7, kind: 'poster', filePath: '/en.jpg', language: 'en' },
+  ]);
+  const onlySpanish = applyArtworkChanges(both, [{ type: 'season', id: 7, kind: 'poster', filePath: null, language: 'en' }]);
+  assert.deepEqual(onlySpanish.artworkOverrides, { 'season:7': { poster: '/es.jpg' } });
+  const none = applyArtworkChanges(onlySpanish, [{ type: 'season', id: 7, kind: 'poster', filePath: null }]);
+  assert.deepEqual(none.artworkOverrides, {});
+});
+
+test('el fondo de la ficha y la portada móvil son comunes a todos los idiomas', () => {
+  const settings = applyArtworkChanges({}, [
+    { type: 'movie', id: 550, kind: 'background', filePath: '/fondo.jpg', language: 'en' },
+    { type: 'movie', id: 550, kind: 'mobilePoster', filePath: '/movil.jpg', language: 'en' },
+    { type: 'collection', id: 9, kind: 'background', filePath: '/portada-en.jpg', language: 'en' },
+  ]);
+  assert.deepEqual(settings.artworkOverrides, {
+    'movie:550': { background: '/fondo.jpg', mobilePoster: '/movil.jpg' },
+    'collection:9': { langs: { en: { background: '/portada-en.jpg' } } },
+  });
+});
+
+test('solo se aceptan los idiomas de portadas que existen', () => {
+  const change = { type: 'movie', id: 1, kind: 'poster', filePath: '/x.jpg' };
+  assert.equal(artworkChangeSchema.safeParse({ ...change, language: 'en' }).success, true);
+  assert.equal(artworkChangeSchema.safeParse({ ...change, language: 'fr' }).success, false);
+});

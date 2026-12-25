@@ -2,6 +2,7 @@ import "server-only";
 
 import { headers } from "next/headers";
 import { clientIpFromHeaders } from "@/lib/backend/server";
+import { withArtworkLanguage } from "@/lib/language/artworkLanguage";
 import { seasonArtworkKey } from "@/lib/tmdb/artworkPicks";
 import { hasTmdbKey, resolveArtworkPicks } from "@/lib/tmdb/artworkPicks.server";
 
@@ -22,11 +23,11 @@ export const SEASON_SEED_BUDGET_MS = 350;
 const withBudget = (promise, ms) =>
   Promise.race([promise, new Promise((resolve) => setTimeout(resolve, ms))]);
 
-async function fetchCommunitySeasonPosters(ids, budgetMs) {
+async function fetchCommunitySeasonPosters(ids, budgetMs, artLanguage) {
   if (!BASE || !ids.length) return {};
   try {
     const ip = clientIpFromHeaders(await headers().catch(() => null));
-    const res = await fetch(`${BASE}/v1/community/seasons/artwork?ids=${ids.join(",")}`, {
+    const res = await fetch(withArtworkLanguage(`${BASE}/v1/community/seasons/artwork?ids=${ids.join(",")}`, artLanguage), {
       cache: "no-store",
       signal: AbortSignal.timeout(budgetMs),
       headers: ip ? { "X-Forwarded-For": ip } : {},
@@ -64,7 +65,7 @@ export async function fetchSeasonPosterSeeds(type, data, { budgetMs = SEASON_SEE
 
   const ids = seasons.map((season) => Number(season?.id)).filter((id) => Number.isInteger(id) && id > 0);
   const [community] = await Promise.all([
-    fetchCommunitySeasonPosters(ids, budgetMs),
+    fetchCommunitySeasonPosters(ids, budgetMs, language?.art),
     withBudget(ladderDone, budgetMs),
   ]);
 

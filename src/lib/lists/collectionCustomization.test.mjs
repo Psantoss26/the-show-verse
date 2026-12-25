@@ -1,3 +1,4 @@
+import { setArtworkLanguageForTests } from '../language/artworkLanguage.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -93,4 +94,17 @@ test('own artwork as votes per kind, to retract them from the community copy', (
     { poster: '/p.jpg', background: '/c.jpg' },
   );
   assert.deepEqual(collectionArtworkVotes(null), {});
+});
+
+test('la portada de la colección vale solo en el idioma en que se eligió', (t) => {
+  setArtworkLanguageForTests('en');
+  t.after(() => setArtworkLanguageForTests(null));
+  const preferences = {
+    uiSettings: {
+      artworkOverrides: {
+        'collection:119': { poster: '/es.jpg', backdrop: '/fondo.jpg', langs: { en: { background: '/en.jpg' } } },
+      },
+    },
+  };
+  assert.deepEqual(readCollectionArtworkOverride(preferences, 119), { backdrop: '/fondo.jpg', background: '/en.jpg' });
 });

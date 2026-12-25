@@ -238,7 +238,7 @@ test('a transient failure saving artwork is retried until the account keeps it',
   assert.equal(await saved, true)
   assert.equal(calls.length, 3)
   assert.deepEqual(calls[2].artworkChanges, [
-    { type: 'tv', id: 7, kind: 'background', filePath: '/b.jpg' }
+    { type: 'tv', id: 7, kind: 'background', filePath: '/b.jpg', language: 'es' }
   ])
 })
 

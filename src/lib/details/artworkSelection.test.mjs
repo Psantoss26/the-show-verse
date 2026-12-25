@@ -1,3 +1,4 @@
+import { setArtworkLanguageForTests } from "../language/artworkLanguage.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -44,4 +45,15 @@ test("votos propios de la visita y base al restablecer", () => {
   assert.equal(notOwnArtwork(votes, "poster", "/c.jpg"), "/c.jpg");
   assert.equal(notOwnArtwork(votes, "background", "/c.jpg"), "/c.jpg");
   assert.equal(notOwnArtwork(votes, "poster", null), null);
+});
+
+test("en inglés, la copia local de las imágenes con texto va aparte y la de las comunes no", (t) => {
+  setArtworkLanguageForTests("en");
+  t.after(() => setArtworkLanguageForTests(null));
+  const keys = artworkStorageKeys("movie", 5);
+  assert.equal(keys.poster, "showverse:movie:5:poster:en");
+  assert.equal(keys.cardBackdrop, "showverse:movie:5:cardBackdrop:en");
+  assert.equal(keys.logo, "showverse:movie:5:logo:en");
+  assert.equal(keys.background, "showverse:movie:5:background");
+  assert.equal(keys.mobilePoster, "showverse:movie:5:mobilePoster");
 });

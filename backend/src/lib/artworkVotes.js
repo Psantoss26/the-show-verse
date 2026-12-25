@@ -2,7 +2,8 @@
 // como un voto por su imagen, y la más votada pasa a ser la imagen por defecto
 // del título para todo el mundo (con o sin sesión).
 //
-// Un usuario = un voto por título y tipo de imagen: la fila guarda su selección
+// Un usuario = un voto por título, tipo de imagen e idioma de portadas (solo
+// las que llevan texto; ver artworkLanguage.js): la fila guarda su selección
 // ACTUAL, así que cambiar de imagen mueve el voto y restablecer lo retira. La
 // selección propia sigue mandando sobre la de la comunidad en el cliente.
 //
@@ -13,6 +14,7 @@
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '../db/client.js';
 import { artworkVotes, users } from '../db/schema.js';
+import { artworkChangeLanguage, COMMON_ARTWORK_LANGUAGE, DEFAULT_ARTWORK_LANGUAGE } from './artworkLanguage.js';
 
 export const ARTWORK_VOTE_KINDS = ['poster', 'mobilePoster', 'backdrop', 'background', 'logo', 'cardBackdrop'];
 
@@ -45,6 +47,7 @@ export async function applyArtworkVoteChanges(executor, userId, changes) {
       mediaType: change.type,
       tmdbId: Number(change.id),
       kind: change.kind,
+      language: artworkChangeLanguage(change),
     };
 
     if (change.filePath) {
@@ -52,7 +55,7 @@ export async function applyArtworkVoteChanges(executor, userId, changes) {
         .insert(artworkVotes)
         .values({ ...key, filePath: change.filePath, updatedAt: new Date() })
         .onConflictDoUpdate({
-          target: [artworkVotes.userId, artworkVotes.mediaType, artworkVotes.tmdbId, artworkVotes.kind],
+          target: [artworkVotes.userId, artworkVotes.mediaType, artworkVotes.tmdbId, artworkVotes.kind, artworkVotes.language],
           set: { filePath: change.filePath, updatedAt: new Date() },
         });
     } else {
@@ -64,11 +67,15 @@ export async function applyArtworkVoteChanges(executor, userId, changes) {
             eq(artworkVotes.mediaType, key.mediaType),
             eq(artworkVotes.tmdbId, key.tmdbId),
             eq(artworkVotes.kind, key.kind),
+            eq(artworkVotes.language, key.language),
           ),
         );
     }
   }
 }
+
+// Votos que cuentan en un idioma: los suyos y los de las imágenes comunes.
+const votedIn = (language) => inArray(artworkVotes.language, [language, COMMON_ARTWORK_LANGUAGE]);
 
 // Filas ya agrupadas (kind, filePath, votes, lastVotedAt, curated) → la ganadora
 // de cada tipo. La elegida por una cuenta curadora gana siempre, tenga los votos
@@ -96,7 +103,7 @@ export function pickTopVotedArtwork(rows) {
 // { poster: '/x.jpg', mobilePoster: … } con la imagen ganadora de cada tipo
 // (la curada o la más votada);
 // los tipos sin ningún voto no aparecen (el cliente usa su criterio automático).
-export async function getCommunityArtwork({ mediaType, tmdbId }, executor = db) {
+export async function getCommunityArtwork({ mediaType, tmdbId, language = DEFAULT_ARTWORK_LANGUAGE }, executor = db) {
   const rows = await executor
     .select({
       kind: artworkVotes.kind,
@@ -106,7 +113,7 @@ export async function getCommunityArtwork({ mediaType, tmdbId }, executor = db) 
       curated: curatedVote,
     })
     .from(artworkVotes)
-    .where(and(eq(artworkVotes.mediaType, mediaType), eq(artworkVotes.tmdbId, Number(tmdbId))))
+    .where(and(eq(artworkVotes.mediaType, mediaType), eq(artworkVotes.tmdbId, Number(tmdbId)), votedIn(language)))
     .groupBy(artworkVotes.kind, artworkVotes.filePath)
     .orderBy(desc(sql`COUNT(*)`));
   return pickTopVotedArtwork(rows);
@@ -116,7 +123,7 @@ export async function getCommunityArtwork({ mediaType, tmdbId }, executor = db) 
 // { poster: { '/x.jpg': 3 }, logo: { … } }. Solo imágenes con algún voto. Lo
 // enseñan las tarjetas de «Portadas y fondos». `mediaType` también `season`
 // (id de TMDb de la temporada).
-export async function getArtworkVoteCounts({ mediaType, tmdbId }, executor = db) {
+export async function getArtworkVoteCounts({ mediaType, tmdbId, language = DEFAULT_ARTWORK_LANGUAGE }, executor = db) {
   const rows = await executor
     .select({
       kind: artworkVotes.kind,
@@ -124,7 +131,7 @@ export async function getArtworkVoteCounts({ mediaType, tmdbId }, executor = db)
       votes: sql`COUNT(*)`.mapWith(Number),
     })
     .from(artworkVotes)
-    .where(and(eq(artworkVotes.mediaType, mediaType), eq(artworkVotes.tmdbId, Number(tmdbId))))
+    .where(and(eq(artworkVotes.mediaType, mediaType), eq(artworkVotes.tmdbId, Number(tmdbId)), votedIn(language)))
     .groupBy(artworkVotes.kind, artworkVotes.filePath);
   return voteCountsByKind(rows);
 }
@@ -160,7 +167,7 @@ export function pickTopVotedArtworkByTitle(rows) {
 // Pósters más votados de varias TEMPORADAS (id de TMDb de la temporada, el de
 // `artworkOverrides["season:<id>"]`): { [seasonId]: '/x.jpg' }. Una consulta
 // para todas las tarjetas de «Temporadas» de una serie.
-export async function getCommunitySeasonPosters(seasonIds, executor = db) {
+export async function getCommunitySeasonPosters(seasonIds, language = DEFAULT_ARTWORK_LANGUAGE, executor = db) {
   const ids = [...new Set((seasonIds || []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
   if (!ids.length) return {};
   const rows = await executor
@@ -177,6 +184,7 @@ export async function getCommunitySeasonPosters(seasonIds, executor = db) {
       eq(artworkVotes.mediaType, 'season'),
       eq(artworkVotes.kind, 'poster'),
       inArray(artworkVotes.tmdbId, ids),
+      votedIn(language),
     ))
     .groupBy(artworkVotes.tmdbId, artworkVotes.kind, artworkVotes.filePath);
   return Object.fromEntries(
@@ -188,7 +196,7 @@ export async function getCommunitySeasonPosters(seasonIds, executor = db) {
 // vez: { [tmdbId]: { poster, cardBackdrop, … } }, solo los títulos y tipos de
 // imagen con algún voto. Las tarjetas de las páginas montan por decenas y van
 // en una sola consulta. `kinds` limita los tipos de imagen (todos sin él).
-export async function getCommunityArtworkForTitles({ mediaType, tmdbIds, kinds }, executor = db) {
+export async function getCommunityArtworkForTitles({ mediaType, tmdbIds, kinds, language = DEFAULT_ARTWORK_LANGUAGE }, executor = db) {
   const ids = [...new Set((tmdbIds || []).map(Number).filter((id) => Number.isInteger(id) && id > 0))];
   if (!ids.length) return {};
   const kindList = (kinds || []).filter((kind) => ARTWORK_VOTE_KINDS.includes(kind));
@@ -205,6 +213,7 @@ export async function getCommunityArtworkForTitles({ mediaType, tmdbIds, kinds }
     .where(and(
       eq(artworkVotes.mediaType, mediaType),
       inArray(artworkVotes.tmdbId, ids),
+      votedIn(language),
       ...(kindList.length ? [inArray(artworkVotes.kind, kindList)] : []),
     ))
     .groupBy(artworkVotes.tmdbId, artworkVotes.kind, artworkVotes.filePath);
