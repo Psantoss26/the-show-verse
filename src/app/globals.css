@@ -3231,6 +3231,53 @@ html[data-android-app] [data-sv-glass-shared="chip"] {
   backdrop-filter: none;
 }
 
+/* CRISTAL LIGERO: en la app y con una GPU modesta (src/lib/android/lightGlass.js),
+   lo que se desplaza en la ficha se queda solo con su tinte, sin desenfoque.
+   Va en las piezas y no solo en la capa compartida: al animarse salen de ella
+   y recuperarían su filtro a la vista. Las barras fijas conservan el suyo. */
+html[data-sv-glass-light] [data-details-root] .sv-shared-glass-layer {
+  display: none;
+}
+
+html[data-sv-glass-light] [data-details-root] :is(
+  [class*="backdrop-blur-[7px]"],
+  [class*="backdrop-blur-[6px]"]
+):not(.sticky, .sticky *, .fixed, .fixed *) {
+  backdrop-filter: none;
+}
+
+/* Sin desenfoque ni brillo, el tinte negro del cristal apagaba las piezas: aquí
+   llevan un velo blanco suave, que las separa del fondo y lo deja ver. Sin
+   `!important`, para que los botones activos sigan blancos (`!bg-white`); el
+   panel del marcador con placa queda fuera porque el tinte lo lleva la placa
+   (`.sv-score-plate`). */
+html[data-sv-glass-light] [data-details-root] :is(
+  [class*="backdrop-blur-[7px]"],
+  [class*="backdrop-blur-[6px]"]
+)[class*="bg-black/"]:not(.sticky, .sticky *, .fixed, .fixed *, .sv-stats-unfold .sv-score-panel) {
+  background-color: rgb(255 255 255 / 0.08);
+  --sv-score-plate-foot: rgb(255 255 255 / 0);
+}
+
+/* El degradado del cristal (`to-black/…`) termina aquí transparente. Los
+   botones activos conservan el suyo. */
+html[data-sv-glass-light] [data-details-root] :is(
+  [class*="backdrop-blur-[7px]"],
+  [class*="backdrop-blur-[6px]"]
+)[class*="bg-black/"]:not(.sticky, .sticky *, .fixed, .fixed *, [class*="!bg-white"]) {
+  --tw-gradient-to: rgb(255 255 255 / 0);
+}
+
+/* Los paneles grandes suman además el blanco de su cabecera y un degradado que
+   se estira por todo su alto: con el velo entero salían grises. */
+html[data-sv-glass-light] [data-details-root] :is(
+  [class*="backdrop-blur-[7px]"],
+  [class*="backdrop-blur-[6px]"]
+)[class*="bg-black/"].rounded-card:not(.sticky, .sticky *, .fixed, .fixed *, .sv-stats-unfold .sv-score-panel) {
+  background-color: rgb(255 255 255 / 0.04);
+  --tw-gradient-from: rgb(255 255 255 / 0.05);
+}
+
 /* CANTO DEL CRISTAL EN LA APP DE ANDROID: sin su segundo desenfoque.
    `.sv-glass-rim` (LiquidGlassOpticalLayers y la barra inferior del Navbar) es
    un `backdrop-filter` con máscara DENTRO de otro: como el cristal padre es su
@@ -4141,7 +4188,7 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
       to bottom,
       rgb(255 255 255 / 0.14) 0,
       rgb(255 255 255 / 0.03) calc(var(--sv-score-face-h, 100%) / 2),
-      rgb(0 0 0 / 0.15) var(--sv-score-face-h, 100%)
+      var(--sv-score-plate-foot, rgb(0 0 0 / 0.15)) var(--sv-score-face-h, 100%)
     );
   }
 

@@ -5,6 +5,7 @@ import PinnedBarsShield from "@/components/navigation/PinnedBarsShield";
 import { AuthProvider } from "@/context/AuthContext";
 import TodayStoryHost from "@/components/today/TodayStoryHost";
 import { EARLY_NAV_TAP_SCRIPT } from "@/lib/navigation/earlyNavTap";
+import { LIGHT_GLASS_BOOT_SCRIPT } from "@/lib/android/lightGlass";
 import { ServerStatusProvider } from "@/context/ServerStatusContext";
 import { SITE_TITLE_SHORT } from "@/lib/pageTitle";
 import PwaManager from "@/components/pwa/PwaManager";
@@ -124,6 +125,12 @@ export default function RootLayout({ children, overlay }) {
         <script
           id="android-app-boot"
           dangerouslySetInnerHTML={{ __html: ANDROID_APP_BOOT_SCRIPT }}
+        />
+        {/* Cristal ligero de la ficha si la GPU del móvil es modesta
+            (`data-sv-glass-light`, solo en la app; ver lightGlass.js). */}
+        <script
+          id="android-light-glass"
+          dangerouslySetInnerHTML={{ __html: LIGHT_GLASS_BOOT_SCRIPT }}
         />
         {/* Toques en la barra superior antes de hidratar: se apuntan aquí y
             Navbar los repite al estar lista (ver earlyNavTap.js). */}

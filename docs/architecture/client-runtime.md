@@ -76,6 +76,12 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
   compartido, el botón y gesto de atrás (la web avisa al puente de qué modal está
   abierto con `setModalOpen`; ver `src/lib/navigation/modalBackEntry.js`) y el login con
   Google por una vía propia para la app.
+- **Lo que sobresale de la pantalla se recorta con `clip-path`:** la prolongación de la
+  portada bajo la barra de estado (`StatusStripExtension`, en
+  `src/components/details/MobileDetailsHero.jsx`) es 24 px más ancha por lado que la
+  portada para que el desenfoque no oscurezca los bordes. Sin recorte ensanchaba la capa del
+  póster más allá de la pantalla y, en un Galaxy Note 10+ (densidad 3,5), la WebView dejaba
+  en negro la zona bajo la portada al entrar en la ficha. `overflow: hidden` no lo arregla.
 - **Dónde, en Android:** `android-companion/app/src/full/java/com/theshowverse/sync/`
   (`WebAppActivity.kt` configura la WebView y el atrás, `WebAppBridge.kt` expone el
   puente). Más en [[Companion-Apps]].
@@ -107,6 +113,35 @@ piezas están recortadas para no gastar en lo que no se ve:
   se volvía a medir, así que cada tarjeta seguía con su propio desenfoque.
 - **Iconos de la barra inferior**: sin `transform-gpu`; con la sombra, cada uno era una capa
   más que componer.
+
+### Cristal ligero de la ficha en GPU modestas
+
+Solo en la app de Android y solo si la GPU del móvil es modesta: en la ficha, lo que se
+desplaza (botones, píldoras, tarjetas) pierde el desenfoque y cambia el tinte
+negro por un velo blanco suave (`rgb(255 255 255 / 0.08)`; en los paneles `rounded-card`,
+que suman más blancos encima, `0.04`). Las barras fijas conservan su
+cristal.
+
+- **Cómo se decide:** un script del `<head>` (`src/lib/android/lightGlass.js`) lee el nombre
+  de la GPU por WebGL antes de pintar y marca `<html data-sv-glass-light>`. Preguntarlo
+  cuesta unos 28 ms en un Note 10+, así que el nombre se guarda en `localStorage`
+  (`sv-android-gpu`) y solo se pregunta una vez.
+- **Qué GPU:** las Mali y Adreno de la lista `MODEST_GPU`. Solo está medida la Mali-G76; las
+  demás se incluyen por generación o gama. Una GPU desconocida conserva el cristal completo.
+- **Qué se pierde:** algo de color, y se distingue un poco la textura del fondo tras las
+  piezas. El velo es claro a propósito: con un tinte oscuro las tarjetas se volvían grises o
+  negras. Va sin `!important`, porque los botones activos son blancos por `!bg-white`.
+- **Medido** desplazando una ficha en un Galaxy Note 10+ (build de producción en local, tres
+  rondas alternas):
+
+| Cristal | Fotogramas por segundo | Fotogramas de más de 20 ms |
+| --- | --- | --- |
+| Completo | 52,7 / 53,3 / 53,0 | 15-16 % |
+| Ligero | 58,6 / 58,0 / 59,5 | 5-7 % |
+
+  Con el velo definitivo, en otra tanda de diez pasadas de orden equilibrado, los dos salieron más
+  bajos pero con una diferencia parecida: completo 45-51 (media 48), ligero 52-55 (media 53).
+  Vale la diferencia, unos 5 fps, no el valor absoluto.
 
 ### En reposo, nada en bucle
 
@@ -145,8 +180,9 @@ son capas a pantalla completa y cristal, y quitarlas cambiaría el aspecto.
 
 ## Retirado
 
-- **Modo ligero (`data-sv-lite`):** se retiró en noviembre de 2026 (ver CHANGELOG). El
-  cristal ya no depende de ningún modo de rendimiento; no reintroducir referencias.
+- **Modo ligero (`data-sv-lite`):** se retiró en noviembre de 2026 (ver CHANGELOG). No
+  reintroducir referencias. El cristal ligero de la ficha (`data-sv-glass-light`, arriba) es
+  otra cosa: solo en la app, solo con GPU modestas y solo el desenfoque de lo que se desplaza.
 
 ## Relacionado
 - [[overview]]

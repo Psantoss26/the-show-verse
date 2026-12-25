@@ -1253,6 +1253,11 @@ function StatusStripImages({ src, node, imgHeight, objectPosition, above, scaleX
 // capas finas y la copia nítida van alineadas con la portada (`inset-x-6`
 // dentro de ese margen) para que el reflejo case con ella. Solo existe en ese
 // modo.
+// Lo que sobresale se RECORTA (`clipPath`): solo sirve para que el desenfoque
+// ancho no oscurezca los bordes. Sin recorte ensanchaba la capa del póster más
+// allá de la pantalla y en móviles de mucha densidad (Note 10+, 3,5×) la
+// WebView dejaba en negro una zona bajo la portada al entrar en la ficha.
+// `overflow: hidden` aquí NO lo arregla (medido).
 function StatusStripExtension({ src, node, imgHeight, objectPosition }) {
     const strip = 'var(--sv-cover-strip, 0px)'
     const above = `calc(${strip} + ${MOBILE_STATUS_STRIP_PAD_PX}px)`
@@ -1264,6 +1269,7 @@ function StatusStripExtension({ src, node, imgHeight, objectPosition }) {
             style={{
                 top: `calc(-1 * ${above})`,
                 height: `calc(${strip} + ${MOBILE_STATUS_STRIP_PAD_PX + MOBILE_STATUS_STRIP_LAYER_PX}px)`,
+                clipPath: 'inset(0 24px)',
             }}
         >
             {/* Base nítida: solo el reflejo sobre la portada (debajo ya está
