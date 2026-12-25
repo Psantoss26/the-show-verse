@@ -14,6 +14,7 @@ import {
   readPersistedArtworkOverride,
 } from "@/lib/artworkApi";
 import { tr } from "@/lib/language/activeLanguage";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 
 /* ---------- helpers de formato ---------- */
 export const yearOf = (m) =>
@@ -324,6 +325,7 @@ export async function fetchBestBackdrop(itemId, mediaType = "movie", opts = {}) 
 
   const best = pickBestBackdropByLangResVotes(backdrops, {
     minWidth: 1200,
+    artLanguage: readClientLanguage().art,
     ...opts,
   });
 
@@ -381,7 +383,10 @@ export async function fetchBestPoster(itemId, mediaType = "movie", opts = {}) {
   const { posters } = await getMovieImages(itemId, mediaType);
   if (!Array.isArray(posters) || posters.length === 0) return null;
 
-  const best = pickLadderPoster(posters, { originalLanguage: opts.originalLanguage });
+  const best = pickLadderPoster(posters, {
+    originalLanguage: opts.originalLanguage,
+    artLanguage: readClientLanguage().art,
+  });
 
   return best?.file_path || null;
 }
@@ -394,9 +399,13 @@ const watchingBackdropInFlight = new Map();
 
 // Escalera de idioma de toda la app (lib/tmdb/imageLanguageLadder).
 const pickBestWatchingPoster = (posters, originalLanguage) =>
-  pickLadderPoster(posters, { originalLanguage });
+  pickLadderPoster(posters, { originalLanguage, artLanguage: readClientLanguage().art });
 const pickBestWatchingBackdrop = (backdrops, originalLanguage) =>
-  pickBestBackdropByLangResVotes(backdrops, { minWidth: 1200, originalLanguage });
+  pickBestBackdropByLangResVotes(backdrops, {
+    minWidth: 1200,
+    originalLanguage,
+    artLanguage: readClientLanguage().art,
+  });
 
 async function fetchWatchingImages(itemId, mediaType = "movie", originalLanguage) {
   const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;

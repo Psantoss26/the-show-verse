@@ -25,6 +25,15 @@ test("backdrop con idioma: inglés, luego español, luego sin texto, luego el de
   assert.deepEqual(pickShareBackdrop([img("/xx.jpg", null), img("/ko.jpg", "ko")], "/d.jpg", "ko"), { path: "/ko.jpg", lang: "ko" });
 });
 
+test("con las portadas en español, la tarjeta de la ficha lleva el backdrop español", () => {
+  const backdrops = [img("/en.jpg", "en"), img("/es.jpg", "es")];
+  assert.equal(pickShareBackdrop(backdrops, null, null, "es").path, "/es.jpg");
+  const data = buildShareData({ kind: "movie", item: { id: 1, title: "X", images: { backdrops } }, artLanguage: "es" });
+  assert.match(data.image.url, /\/es\.jpg$/);
+  const season = buildShareData({ kind: "season", item: {}, show: { id: 1, images: { backdrops } }, seasonNumber: 1, artLanguage: "es" });
+  assert.match(season.image.url, /\/es\.jpg$/);
+});
+
 test("dentro de un idioma manda la resolución", () => {
   const out = pickShareBackdrop([img("/small.jpg", "en", 800, 50), img("/big.jpg", "en", 3840, 1)]);
   assert.equal(out.path, "/big.jpg");

@@ -2,19 +2,25 @@
 // mismo que alterna DetailsClient entre póster y backdrop.
 //
 //   - Colecciones: UNA imagen backdrop CON IDIOMA de su galería (inglés y, si
-//     no hay, español). Sin ninguna, el modo no se ofrece: un backdrop sin
+//     no hay, español; al revés con las portadas en español). Sin ninguna, el modo no se ofrece: un backdrop sin
 //     texto no identifica la colección como lo hace su póster.
 //   - Listas: no tienen imagen propia, así que la caja horizontal se rellena
 //     con una «estantería» de los pósters de sus títulos (posterShelfLayout).
 
 import { pickBestBackdropForPreview } from "../details/tmdbImages.js";
 
-/** Backdrop con idioma de una colección (inglés → español) o null. */
-export function pickCollectionCoverBackdrop(backdrops) {
+/**
+ * Backdrop con idioma de una colección o null: inglés → español, o español →
+ * inglés si las portadas se han elegido en español (`artLanguage`).
+ */
+export function pickCollectionCoverBackdrop(backdrops, { artLanguage = null } = {}) {
   const list = Array.isArray(backdrops) ? backdrops.filter((image) => image?.file_path) : [];
+  const english = ["en", "en-US"];
+  const spanish = ["es", "es-ES"];
+  const [first, second] = artLanguage === "es" ? [spanish, english] : [english, spanish];
   return (
-    pickBestBackdropForPreview(list, { preferLangs: ["en", "en-US"] }) ||
-    pickBestBackdropForPreview(list, { preferLangs: ["es", "es-ES"] }) ||
+    pickBestBackdropForPreview(list, { preferLangs: first }) ||
+    pickBestBackdropForPreview(list, { preferLangs: second }) ||
     null
   );
 }

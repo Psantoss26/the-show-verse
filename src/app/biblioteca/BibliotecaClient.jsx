@@ -46,8 +46,9 @@ import {
   normalizeSearchText,
   titleMatchesQuery,
 } from "@/lib/search/titleMatching";
-import { TMDB_IMAGE_LANGS_PARAM } from "@/lib/tmdb/imageLanguages";
+import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
@@ -196,9 +197,10 @@ const tmdbImageInFlight = new Map();
 // Escalera de idioma de toda la app (inglés → español → original → sin
 // idioma): lib/tmdb/imageLanguageLadder. Las tarjetas de Biblioteca no
 // superponen logo, así que aquí SÍ queremos idioma.
-const pickBestPosterPath = (posters) => pickLadderPoster(posters)?.file_path || null;
+const pickBestPosterPath = (posters) =>
+  pickLadderPoster(posters, { artLanguage: readClientLanguage().art })?.file_path || null;
 const pickBestBackdropPath = (backdrops) =>
-  pickLadderBackdrop(backdrops, { minWidth: 1200 })?.file_path || null;
+  pickLadderBackdrop(backdrops, { artLanguage: readClientLanguage().art, minWidth: 1200 })?.file_path || null;
 
 // Llamada directa a TMDB desde el navegador (mismo patrón que SmartPoster en Favoritos)
 // Obtiene poster y backdrop en una sola petición y los cachea juntos
@@ -209,12 +211,8 @@ async function loadTmdbImages(type, id) {
 
   const p = (async () => {
     try {
-      const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
-      if (!apiKey) return { poster: null, backdrop: null };
-      const url = `https://api.themoviedb.org/3/${type}/${id}/images?api_key=${apiKey}&${TMDB_IMAGE_LANGS_PARAM}`;
-      const r = await fetch(url, { cache: "force-cache" });
-      if (!r.ok) return { poster: null, backdrop: null };
-      const j = await r.json();
+      const j = await fetchTmdbImages(type, id);
+      if (!j) return { poster: null, backdrop: null };
       const result = {
         poster: pickBestPosterPath(j?.posters || []),
         backdrop: pickBestBackdropPath(j?.backdrops || []),

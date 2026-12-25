@@ -23,8 +23,8 @@ export async function generateMetadata({ params }) {
   if (!id) return { title: tr("Detalles") };
 
   // Título + vista previa al compartir (Open Graph). Ver lib/share/shareMeta.js.
-  const { tmdb: language } = await readRequestLanguage();
-  const share = await getShareData({ kind: "tv", id, language }).catch(() => null);
+  const { tmdb: language, art: artLanguage } = await readRequestLanguage();
+  const share = await getShareData({ kind: "tv", id, language, artLanguage }).catch(() => null);
   return shareMetadata(share, tr("Detalles"));
 }
 

@@ -45,7 +45,8 @@ import {
   normalizeSearchText,
   titleMatchesQuery,
 } from "@/lib/search/titleMatching";
-import { tmdbImageLangsParam } from "@/lib/tmdb/imageLanguages";
+import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { pickByLanguageLadder } from "@/lib/tmdb/imageLanguageLadder";
 import { pickLadderPoster } from "@/lib/details/tmdbImages";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
@@ -277,20 +278,16 @@ function pickDashboardBackdrop(backdrops = [], originalLanguage) {
   const area = (img) => (img?.width || 0) * (img?.height || 0);
   const pickLargest = (list) =>
     list.reduce((best, img) => (area(img) > area(best) ? img : best), list[0]);
-  return pickByLanguageLadder(backdrops, pickLargest, { originalLanguage })?.file_path || null;
+  return pickByLanguageLadder(backdrops, pickLargest, { originalLanguage, artLanguage: readClientLanguage().art })?.file_path || null;
 }
 
 async function fetchDashboardArtwork(type, id, originalLanguage) {
   if (!TMDB_API_KEY || !type || !id) return { poster: null, backdrop: null };
   try {
-    const url =
-      `https://api.themoviedb.org/3/${type}/${id}/images` +
-      `?api_key=${TMDB_API_KEY}&${tmdbImageLangsParam(originalLanguage)}`;
-    const response = await fetch(url, { cache: "force-cache" });
-    if (!response.ok) return { poster: null, backdrop: null };
-    const json = await response.json();
+    const json = await fetchTmdbImages(type, id, { originalLanguage });
+    if (!json) return { poster: null, backdrop: null };
     return {
-      poster: pickLadderPoster(json?.posters || [], { originalLanguage })?.file_path || null,
+      poster: pickLadderPoster(json?.posters || [], { originalLanguage, artLanguage: readClientLanguage().art })?.file_path || null,
       backdrop: pickDashboardBackdrop(json?.backdrops || [], originalLanguage),
     };
   } catch {

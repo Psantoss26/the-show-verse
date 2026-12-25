@@ -30,10 +30,10 @@ const norm = (value) => (value ? String(value).toLowerCase().split("-")[0] : nul
  * Backdrop para la tarjeta. Se prefiere uno CON IDIOMA (lleva el título impreso,
  * así la imagen se reconoce sola en un chat), con la misma escalera que el resto
  * del arte de la app: inglés → español → idioma original → sin texto →
- * backdrop por defecto.
+ * backdrop por defecto. Con `artLanguage`, ese idioma va primero.
  */
-export function pickShareBackdrop(backdrops, fallbackPath = null, originalLanguage = null) {
-  for (const tier of imageLanguageTiers(backdrops, { originalLanguage })) {
+export function pickShareBackdrop(backdrops, fallbackPath = null, originalLanguage = null, artLanguage = null) {
+  for (const tier of imageLanguageTiers(backdrops, { originalLanguage, artLanguage })) {
     if (!tier.length) continue;
     const lang = norm(tier[0].iso_639_1);
     const best = pickBestBackdropByLangResVotes(tier, {
@@ -92,8 +92,8 @@ export function composeDescription(facts, overview) {
   return `${(lastSpace > DESCRIPTION_MAX * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s.,;:·-]+$/, "")}…`;
 }
 
-function imageFor(backdrops, fallbackBackdrop, fallbackPoster, originalLanguage) {
-  const picked = pickShareBackdrop(backdrops, fallbackBackdrop, originalLanguage);
+function imageFor(backdrops, fallbackBackdrop, fallbackPoster, originalLanguage, artLanguage) {
+  const picked = pickShareBackdrop(backdrops, fallbackBackdrop, originalLanguage, artLanguage);
   if (picked) {
     return {
       url: `https://image.tmdb.org/t/p/${SHARE_IMAGE_SIZE}${picked.path}`,
@@ -116,7 +116,7 @@ export function buildShareData({ language = "es-ES", t = createTranslator(null),
   return { ...shareCard({ ...query, language, t }), locale: language === "en-US" ? "en_US" : "es_ES" };
 }
 
-function shareCard({ kind, item, show = null, seasonNumber, episodeNumber, language, t }) {
+function shareCard({ kind, item, show = null, seasonNumber, episodeNumber, language, artLanguage, t }) {
   if (kind === "movie") {
     const title = item?.title || item?.original_title || t("Película");
     const y = year(item?.release_date);
@@ -129,7 +129,7 @@ function shareCard({ kind, item, show = null, seasonNumber, episodeNumber, langu
         [rating(item?.vote_average, language), formatRuntime(item?.runtime), genres(item?.genres)],
         item?.overview || t("Ver detalles de {title}.", { title }),
       ),
-      image: imageFor(item?.images?.backdrops, item?.backdrop_path, item?.poster_path, item?.original_language),
+      image: imageFor(item?.images?.backdrops, item?.backdrop_path, item?.poster_path, item?.original_language, artLanguage),
     };
   }
 
@@ -150,7 +150,7 @@ function shareCard({ kind, item, show = null, seasonNumber, episodeNumber, langu
         ],
         item?.overview || t("Ver detalles de {title}.", { title: name }),
       ),
-      image: imageFor(item?.images?.backdrops, item?.backdrop_path, item?.poster_path, item?.original_language),
+      image: imageFor(item?.images?.backdrops, item?.backdrop_path, item?.poster_path, item?.original_language, artLanguage),
     };
   }
 
@@ -175,7 +175,7 @@ function shareCard({ kind, item, show = null, seasonNumber, episodeNumber, langu
       ),
       // La serie se reconoce por su arte con título; el póster de la temporada
       // queda como último recurso.
-      image: imageFor(showBackdrops, show?.backdrop_path, item?.poster_path || show?.poster_path, show?.original_language),
+      image: imageFor(showBackdrops, show?.backdrop_path, item?.poster_path || show?.poster_path, show?.original_language, artLanguage),
     };
   }
 
@@ -183,7 +183,7 @@ function shareCard({ kind, item, show = null, seasonNumber, episodeNumber, langu
   const episodeName = item?.name || t("Episodio {episodeNumber}", { episodeNumber });
   const code = t("T{season}·E{episode}", { season: seasonNumber, episode: pad(episodeNumber) });
   const image =
-    imageFor(showBackdrops, show?.backdrop_path, null, show?.original_language) ||
+    imageFor(showBackdrops, show?.backdrop_path, null, show?.original_language, artLanguage) ||
     (item?.still_path
       ? { url: `https://image.tmdb.org/t/p/${SHARE_IMAGE_SIZE}${item.still_path}`, width: SHARE_IMAGE_WIDTH, height: SHARE_IMAGE_HEIGHT, alt: "" }
       : imageFor(null, null, show?.poster_path));
@@ -235,16 +235,17 @@ async function addOriginalLanguageBackdrops(path, data, key) {
 
 /**
  * Descarga lo necesario de TMDb y devuelve la tarjeta, o null si no existe.
- * `language` es el del usuario; los rastreadores (/s/*) no lo pasan: español.
+ * `language` y `artLanguage` son los del usuario; los rastreadores (/s/*) no los
+ * pasan: textos en español y portadas en el orden de siempre.
  */
-export async function getShareData({ kind, id, season, episode, language = "es-ES" }) {
+export async function getShareData({ kind, id, season, episode, language = "es-ES", artLanguage = null }) {
   const t = createTranslator(language === "en-US" ? (await import("../language/en.js")).default : null);
   const tmdbId = Number(id);
   if (!Number.isInteger(tmdbId) || tmdbId <= 0) return null;
 
   if (kind === "movie" || kind === "tv") {
     const item = await tmdb(`/${kind}/${tmdbId}`, { withImages: true, language });
-    return item ? buildShareData({ kind, item, language, t }) : null;
+    return item ? buildShareData({ kind, item, language, artLanguage, t }) : null;
   }
 
   const seasonNumber = Number(season);
@@ -255,7 +256,7 @@ export async function getShareData({ kind, id, season, episode, language = "es-E
       tmdb(`/tv/${tmdbId}`, { withImages: true, language }),
       tmdb(`/tv/${tmdbId}/season/${seasonNumber}`, { language }),
     ]);
-    return show ? buildShareData({ kind, item, show, seasonNumber, language, t }) : null;
+    return show ? buildShareData({ kind, item, show, seasonNumber, language, artLanguage, t }) : null;
   }
 
   const episodeNumber = Number(episode);
@@ -264,7 +265,7 @@ export async function getShareData({ kind, id, season, episode, language = "es-E
     tmdb(`/tv/${tmdbId}`, { withImages: true, language }),
     tmdb(`/tv/${tmdbId}/season/${seasonNumber}/episode/${episodeNumber}`, { language }),
   ]);
-  return show ? buildShareData({ kind: "episode", item, show, seasonNumber, episodeNumber, language, t }) : null;
+  return show ? buildShareData({ kind: "episode", item, show, seasonNumber, episodeNumber, language, artLanguage, t }) : null;
 }
 
 /** Objeto `metadata` de Next (openGraph + twitter) para la página de la ficha. */

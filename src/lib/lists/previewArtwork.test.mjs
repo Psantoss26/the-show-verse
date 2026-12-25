@@ -102,6 +102,24 @@ test("sin backdrop inglés se usa el español antes que el neutro", async () => 
   assert.equal(item._listPreviewBackdrop, "/backdrop-es.jpg");
 });
 
+test("con las portadas en español, las vistas de listas eligen el arte español", async (t) => {
+  clearListPreviewArtworkCache();
+  globalThis.document = { cookie: "showverse_lang=en; showverse_art_lang=es" };
+  t.after(() => {
+    delete globalThis.document;
+    clearListPreviewArtworkCache();
+  });
+  const both = (name) => ["en", "es"].map((language) => ({
+    file_path: `/${name}-${language}.jpg`, iso_639_1: language, width: 1920, height: 1080,
+  }));
+  const [item] = await enrichListPreviewArtwork(
+    [{ id: 12, media_type: "movie" }],
+    { resolveImages: async () => ({ posters: both("poster"), backdrops: both("backdrop") }) },
+  );
+  assert.equal(item._listPreviewPoster, "/poster-es.jpg");
+  assert.equal(item._listPreviewBackdrop, "/backdrop-es.jpg");
+});
+
 test("solo se resuelve el artwork de los cinco primeros títulos", async () => {
   clearListPreviewArtworkCache();
   let calls = 0;

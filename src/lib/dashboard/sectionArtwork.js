@@ -22,7 +22,7 @@ async function fetchTmdbJson(url) {
   return res.ok ? res.json() : undefined;
 }
 
-async function fetchSectionArtwork(type, id) {
+async function fetchSectionArtwork(type, id, artLanguage) {
   const base = `https://api.themoviedb.org/3/${type}/${id}`;
   const [details, images] = await Promise.all([
     fetchTmdbJson(`${base}?api_key=${TMDB_KEY}`),
@@ -31,6 +31,7 @@ async function fetchSectionArtwork(type, id) {
   if (!images) return undefined;
   const picks = pickListArtwork(images, {
     originalLanguage: details?.original_language,
+    artLanguage,
   });
   return {
     poster: picks?.poster || null,
@@ -43,7 +44,7 @@ async function fetchSectionArtwork(type, id) {
  * ruta, o null si no hay). Lo que no llegue en `budgetMs` se queda fuera (lo
  * pide el cliente).
  */
-export async function loadSectionArtwork(items, { count = 24, budgetMs = 1200 } = {}) {
+export async function loadSectionArtwork(items, { artLanguage = null, count = 24, budgetMs = 1200 } = {}) {
   if (!TMDB_KEY || !Array.isArray(items)) return {};
   const out = {};
   const work = items.slice(0, count).map(async (item) => {
@@ -51,7 +52,7 @@ export async function loadSectionArtwork(items, { count = 24, budgetMs = 1200 } 
     const id = Number(item?.id);
     if (!Number.isInteger(id) || id <= 0) return;
     try {
-      const picks = await fetchSectionArtwork(type, id);
+      const picks = await fetchSectionArtwork(type, id, artLanguage);
       if (picks !== undefined) out[`${type}:${id}`] = picks;
     } catch {
       // Sin respuesta: la pedirá el cliente.

@@ -2,6 +2,7 @@
 "use client";
 import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import DropdownPresence from "@/components/ui/DropdownPresence";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 
@@ -857,7 +858,7 @@ async function fetchBestBackdrop(type, id, originalLanguage) {
   try {
     const j = await fetchTmdbImages(type, id, { originalLanguage });
     if (!j) return null;
-    return pickLadderBackdrop(j?.backdrops, { originalLanguage, minWidth: 1200 })?.file_path || null;
+    return pickLadderBackdrop(j?.backdrops, { originalLanguage, artLanguage: readClientLanguage().art, minWidth: 1200 })?.file_path || null;
   } catch {
     return null;
   }
@@ -884,7 +885,7 @@ async function fetchBestPoster(type, id, originalLanguage) {
   try {
     const j = await fetchTmdbImages(type, id, { originalLanguage });
     if (!j) return null;
-    return pickLadderPoster(j?.posters, { originalLanguage })?.file_path || null;
+    return pickLadderPoster(j?.posters, { originalLanguage, artLanguage: readClientLanguage().art })?.file_path || null;
   } catch {
     return null;
   }

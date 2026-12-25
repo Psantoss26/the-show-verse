@@ -14,6 +14,7 @@ import { peekListArtwork, requestListArtwork } from "@/lib/tmdb/artworkBatch";
 import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 import { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 
 // Tamaños de TMDb para la miniatura 16:9 de la vista «Lista con backdrop»
 // (≈136-224 px de ancho según la pantalla, a 2-3× de densidad).
@@ -169,7 +170,7 @@ function CollectionBackdrop({ item, alt, sizes }) {
   if (customPath) return <BackdropImage path={customPath} alt={alt} sizes={sizes} />;
   const images = gallery.id === collectionId ? gallery.images : collectionGalleryCache.get(collectionId);
   if (images === undefined && collectionId) return <Pending />;
-  const path = pickCollectionCoverBackdrop(images?.backdrops);
+  const path = pickCollectionCoverBackdrop(images?.backdrops, { artLanguage: readClientLanguage().art });
   if (path) return <BackdropImage path={path} alt={alt} sizes={sizes} />;
   return <PosterFallback item={item} alt={alt} />;
 }

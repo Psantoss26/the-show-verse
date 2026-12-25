@@ -1,4 +1,5 @@
 import { pickLadderBackdrop, pickLadderPoster } from "../details/tmdbImages.js";
+import { readClientLanguage } from "../language/languageCookiesClient.js";
 
 const previewArtworkCache = new Map();
 
@@ -50,8 +51,9 @@ async function resolveArtwork(item, resolveImages, resolvePicks) {
         return null;
       }
 
-      const backdrop = pickLadderBackdrop(images?.backdrops, { originalLanguage, minWidth: 780 });
-      const poster = pickLadderPoster(images?.posters, { originalLanguage });
+      const artLanguage = readClientLanguage().art;
+      const backdrop = pickLadderBackdrop(images?.backdrops, { originalLanguage, artLanguage, minWidth: 780 });
+      const poster = pickLadderPoster(images?.posters, { originalLanguage, artLanguage });
 
       const resolved = {
         backdropPath: backdrop?.file_path || item?.backdrop_path || null,

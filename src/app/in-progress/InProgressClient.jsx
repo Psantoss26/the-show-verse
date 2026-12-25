@@ -53,8 +53,9 @@ import {
   titleMatchesQuery,
 } from "@/lib/search/titleMatching";
 import { useTitleNameSearch } from "@/lib/search/useTitleNameSearch";
-import { tmdbImageLangsParam } from "@/lib/tmdb/imageLanguages";
+import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import { ControlledOptionsSheet, OptionsSheetTrigger, SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
@@ -291,11 +292,9 @@ function preloadImage(src) {
 async function fetchBestBackdrop(type, id, originalLanguage) {
   if (!process.env.NEXT_PUBLIC_TMDB_API_KEY || !type || !id) return null;
   try {
-    const url = `https://api.themoviedb.org/3/${type}/${id}/images?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&${tmdbImageLangsParam(originalLanguage)}`;
-    const r = await fetch(url, { cache: "force-cache" });
-    if (!r.ok) return null;
-    const j = await r.json();
-    return pickLadderBackdrop(j?.backdrops, { originalLanguage, minWidth: 1200 })?.file_path || null;
+    const j = await fetchTmdbImages(type, id, { originalLanguage });
+    if (!j) return null;
+    return pickLadderBackdrop(j?.backdrops, { originalLanguage, artLanguage: readClientLanguage().art, minWidth: 1200 })?.file_path || null;
   } catch {
     return null;
   }
@@ -320,11 +319,9 @@ async function getBestBackdropCached(type, id, originalLanguage) {
 async function fetchBestPoster(type, id, originalLanguage) {
   if (!process.env.NEXT_PUBLIC_TMDB_API_KEY || !type || !id) return null;
   try {
-    const url = `https://api.themoviedb.org/3/${type}/${id}/images?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&${tmdbImageLangsParam(originalLanguage)}`;
-    const r = await fetch(url, { cache: "force-cache" });
-    if (!r.ok) return null;
-    const j = await r.json();
-    return pickLadderPoster(j?.posters, { originalLanguage })?.file_path || null;
+    const j = await fetchTmdbImages(type, id, { originalLanguage });
+    if (!j) return null;
+    return pickLadderPoster(j?.posters, { originalLanguage, artLanguage: readClientLanguage().art })?.file_path || null;
   } catch {
     return null;
   }

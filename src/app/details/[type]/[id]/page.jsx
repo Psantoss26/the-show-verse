@@ -41,8 +41,8 @@ export async function generateMetadata({ params }) {
 
   // Título + vista previa al compartir (Open Graph): backdrop con idioma y datos
   // básicos. Ver lib/share/shareMeta.js.
-  const { tmdb: language } = await readRequestLanguage();
-  const share = await getShareData({ kind: type, id, language }).catch(() => null);
+  const { tmdb: language, art: artLanguage } = await readRequestLanguage();
+  const share = await getShareData({ kind: type, id, language, artLanguage }).catch(() => null);
   return shareMetadata(share, tr("Detalles"));
 }
 

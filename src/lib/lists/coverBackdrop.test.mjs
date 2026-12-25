@@ -16,6 +16,13 @@ test("backdrop de colección: solo con idioma, inglés antes que español", () =
   assert.equal(pickCollectionCoverBackdrop(undefined), null);
 });
 
+test("backdrop de colección: con las portadas en español, español antes que inglés", () => {
+  const both = [backdrop("/null.jpg", null), backdrop("/en.jpg", "en"), backdrop("/es.jpg", "es")];
+  assert.equal(pickCollectionCoverBackdrop(both, { artLanguage: "es" }), "/es.jpg");
+  assert.equal(pickCollectionCoverBackdrop(both, { artLanguage: "en" }), "/en.jpg");
+  assert.equal(pickCollectionCoverBackdrop([backdrop("/en.jpg", "en")], { artLanguage: "es" }), "/en.jpg");
+});
+
 function inside(tile) {
   return tile.left >= 0 && tile.top >= 0 && tile.left + tile.width <= 100.0001 && tile.top + tile.height <= 100.0001;
 }

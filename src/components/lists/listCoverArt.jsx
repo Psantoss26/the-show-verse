@@ -13,6 +13,7 @@ import { posterShelfLayout } from '@/lib/lists/coverBackdrop'
 import { fetchTmdbImages } from '@/lib/tmdb/imageRequests'
 import { requestListArtwork } from '@/lib/tmdb/artworkBatch'
 import { pickListArtwork } from '@/lib/tmdb/artworkPicks'
+import { readClientLanguage } from '@/lib/language/languageCookiesClient'
 
 // Arte de cada título para la portada de la lista (`coverPoster`): id → ruta,
 // null (sin arte) o la promesa en vuelo.
@@ -64,7 +65,9 @@ export async function resolveCoverArt(target, priority) {
     const request = requestListArtwork(target.mediaType, target.tmdbId)
         .then(async (picks) => {
             const art = picks
-                || pickListArtwork(await fetchTmdbImages(target.mediaType, target.tmdbId, { priority }))
+                || pickListArtwork(await fetchTmdbImages(target.mediaType, target.tmdbId, { priority }), {
+                    artLanguage: readClientLanguage().art,
+                })
             coverBackdropCache.set(target.key, art?.coverBackdrop || null)
             return art?.coverPoster || null
         })

@@ -12,6 +12,7 @@ import {
   SECTION_VIEW_COOKIE,
 } from "@/lib/dashboard/sectionViewPrefs";
 import { tr } from "@/lib/language/activeLanguage";
+import { readRequestLanguage } from "@/lib/language/language.server";
 
 // Lo que puede esperar el servidor a la lista antes de responder. Sin
 // loading.jsx, la navegación espera al RSC con la página anterior a la vista;
@@ -82,7 +83,9 @@ export default async function DashboardSectionPage({ params }) {
   // Favoritos, y backdrop) viene elegido: esas tarjetas no nacen con el
   // póster en español del motor ni vacías.
   const initialArtwork = initialData
-    ? await loadSectionArtwork(initialData.items)
+    ? await loadSectionArtwork(initialData.items, {
+        artLanguage: (await readRequestLanguage()).art,
+      })
     : null;
   const config = SECTION_CONFIG[section];
   // Ficha rápida (DetailModal) como drawer desde la derecha al pulsar una

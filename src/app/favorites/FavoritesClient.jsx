@@ -4,6 +4,7 @@ import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 import DropdownPresence from "@/components/ui/DropdownPresence";
 import LogoutConfirmModal from "@/components/auth/LogoutConfirmModal";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
+import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { windowFavoriteGroups, favoriteGroupRenderEnd } from "./renderWindow.mjs";
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
@@ -692,7 +693,7 @@ async function fetchBestBackdrop(type, id, originalLanguage) {
     // 429 en ~13% de las tarjetas, que acababan en el backdrop crudo.
     const j = await fetchTmdbImages(type, id, { originalLanguage });
     if (!j) return null;
-    return pickLadderBackdrop(j?.backdrops, { originalLanguage, minWidth: 1200 })?.file_path || null;
+    return pickLadderBackdrop(j?.backdrops, { originalLanguage, artLanguage: readClientLanguage().art, minWidth: 1200 })?.file_path || null;
   } catch {
     return null;
   }
@@ -721,7 +722,7 @@ async function fetchBestPoster(type, id, originalLanguage) {
     // Pasa por la cola compartida: limita concurrencia y reintenta los 429.
     const j = await fetchTmdbImages(type, id, { originalLanguage });
     if (!j) return null;
-    return pickLadderPoster(j?.posters, { originalLanguage })?.file_path || null;
+    return pickLadderPoster(j?.posters, { originalLanguage, artLanguage: readClientLanguage().art })?.file_path || null;
   } catch {
     return null;
   }

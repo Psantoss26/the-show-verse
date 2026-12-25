@@ -350,13 +350,13 @@ export default function CollectionDetailsClient({ collectionId }) {
         )
     }
 
-    // Portada: la elegida en «Editar colección» o, por defecto, la mejor EN
-    // INGLÉS de la galería (TMDb sirve la principal en español, «VENGADORES
-    // COLECCIÓN»); sin ninguna en inglés, la principal. Hasta tener la galería
+    // Portada: la elegida en «Editar colección» o, por defecto, la mejor de
+    // la galería en el idioma de portadas (inglés si no se ha elegido; TMDb sirve la principal en español, «VENGADORES
+    // COLECCIÓN»); sin ninguna, la principal. Hasta tener la galería
     // la portada espera en vez de enseñar la española y cambiarla.
     const customPoster = artworkOverride.poster ? collection?.poster_path || null : null
     const autoPoster = gallery.done
-        ? pickLadderPoster(gallery.images?.posters)?.file_path || state.collection?.poster_path || null
+        ? pickLadderPoster(gallery.images?.posters, { artLanguage: readClientLanguage().art })?.file_path || state.collection?.poster_path || null
         : null
     const posterPending = !customPoster && (communityPending || (!community.poster_path && !gallery.done))
     // Mientras espera, ninguna: la galería suele llegar antes que los votos y
@@ -387,7 +387,9 @@ export default function CollectionDetailsClient({ collectionId }) {
     // no, una CON IDIOMA (inglés → español) de la galería; sin ninguna, el modo
     // no se ofrece. Con una elegida no hace falta esperar a la galería.
     const customCoverBackdrop = artworkOverride.background ? collection?.cover_backdrop_path : null
-    const autoCoverBackdrop = gallery.done ? pickCollectionCoverBackdrop(gallery.images?.backdrops) : null
+    const autoCoverBackdrop = gallery.done 
+        ? pickCollectionCoverBackdrop(gallery.images?.backdrops, { artLanguage: readClientLanguage().art })
+        : null
     const coverBackdropPath = communityPending && !customCoverBackdrop
         ? null
         : customCoverBackdrop || community.cover_backdrop_path || autoCoverBackdrop

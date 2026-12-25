@@ -47,6 +47,7 @@ export async function generateMetadata({ params }) {
     season: seasonNumber,
     episode: episodeNumber,
     language: language.tmdb,
+    artLanguage: language.art,
   }).catch(() => null);
   return shareMetadata(share, t("Episodio {episodeNumber}", { episodeNumber }));
 }

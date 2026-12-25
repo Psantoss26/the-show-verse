@@ -80,7 +80,7 @@ export async function generateMetadata({ params }) {
   }
 
   // Título + vista previa al compartir (Open Graph). Ver lib/share/shareMeta.js.
-  const share = await getShareData({ kind: "season", id: showId, season: seasonNumber, language: language.tmdb }).catch(() => null);
+  const share = await getShareData({ kind: "season", id: showId, season: seasonNumber, language: language.tmdb, artLanguage: language.art }).catch(() => null);
   return shareMetadata(share, t("Temporada {seasonNumber}", { seasonNumber }));
 }
 
@@ -129,6 +129,7 @@ export default async function SeasonPage({ params }) {
     ([showJson, images]) =>
       pickByLanguageLadder(images?.posters, (tier) => tier[0], {
         originalLanguage: showJson?.original_language,
+        artLanguage: language.art,
       })?.file_path || null,
   );
 
