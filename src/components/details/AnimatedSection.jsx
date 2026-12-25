@@ -71,6 +71,8 @@ export function AnimatedSection({
   return (
     <motion.div
       ref={ref}
+      // Con cristal ligero (globals.css) la sección se ve desde el principio.
+      data-sv-section-entry=""
       initial={renderImmediately ? false : hidden}
       animate={
         renderImmediately

@@ -3234,7 +3234,7 @@ html[data-android-app] [data-sv-glass-shared="chip"] {
 /* CRISTAL LIGERO: en la app y con una GPU modesta (src/lib/android/lightGlass.js),
    lo que se desplaza en la ficha se queda solo con su tinte, sin desenfoque.
    Va en las piezas y no solo en la capa compartida: al animarse salen de ella
-   y recuperarían su filtro a la vista. Las barras fijas conservan el suyo. */
+   y recuperarían su filtro a la vista. Las barras fijas van aparte, más abajo. */
 html[data-sv-glass-light] [data-details-root] .sv-shared-glass-layer {
   display: none;
 }
@@ -3276,6 +3276,44 @@ html[data-sv-glass-light] [data-details-root] :is(
 )[class*="bg-black/"].rounded-card:not(.sticky, .sticky *, .fixed, .fixed *, .sv-stats-unfold .sv-score-panel) {
   background-color: rgb(255 255 255 / 0.04);
   --tw-gradient-from: rgb(255 255 255 / 0.05);
+}
+
+/* Barras fijas con cristal ligero, en toda la app: el contenido pasa por debajo
+   en cada fotograma, así que su desenfoque era lo más caro del desplazamiento
+   (Galaxy Note 10+, ficha: 33-41 → 46-50 fps). Sin él, el texto que pasa por
+   detrás se leería nítido con el 15 % de tinte del cristal: llevan un 86 % de un
+   negro con algo del color de la página. */
+html[data-sv-glass-light] {
+  --sv-light-bar: color-mix(in srgb, color-mix(in srgb, rgb(var(--upage-tint, 120 120 130)) 16%, rgb(10 10 12)) 86%, transparent);
+}
+
+html[data-sv-glass-light] :is(
+  .sv-topbar-glass,
+  .sv-navbar-bottom-shift,
+  .sv-activity-pill,
+  [data-sv-pinned-bar] .rounded-2xl[class*="backdrop-blur-[7px]"],
+  [data-menu-pinned="true"] .backdrop-blur-lg:not([data-sv-glass-shared]),
+  [data-menu-pinned="true"] .sv-toolbar-glass-layer
+) {
+  background-color: var(--sv-light-bar);
+  backdrop-filter: none;
+}
+
+/* Los filtros en reposo y la cápsula activa solo pierden el desenfoque.
+   `!important`: la capa de los filtros lleva el suyo en línea
+   (useStickyToolbarGlassBlur). */
+html[data-sv-glass-light] :is(.sv-toolbar-glass-layer, .sv-nav-lens) {
+  backdrop-filter: none !important;
+}
+
+/* Secciones de la ficha sin fundido de entrada en esos móviles: no empieza hasta
+   que la sección ha entrado 100 px, y a golpes rápidos cruzaba la pantalla entera
+   sin llegar a verse (Galaxy Note 10+). Parecía que las tarjetas no cargaban, con
+   sus imágenes ya listas. `!important` gana al estilo en línea y a la animación
+   de framer. */
+html[data-sv-glass-light] [data-sv-section-entry] {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 /* CANTO DEL CRISTAL EN LA APP DE ANDROID: sin su segundo desenfoque.

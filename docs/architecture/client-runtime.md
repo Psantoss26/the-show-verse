@@ -119,8 +119,19 @@ piezas están recortadas para no gastar en lo que no se ve:
 Solo en la app de Android y solo si la GPU del móvil es modesta: en la ficha, lo que se
 desplaza (botones, píldoras, tarjetas) pierde el desenfoque y cambia el tinte
 negro por un velo blanco suave (`rgb(255 255 255 / 0.08)`; en los paneles `rounded-card`,
-que suman más blancos encima, `0.04`). Las barras fijas conservan su
-cristal.
+que suman más blancos encima, `0.04`).
+
+Las barras fijas también lo pierden, en toda la app: barra superior e inferior, píldora de
+Actividad, barra de secciones de la ficha y filtros fijados. El contenido pasa por debajo en
+cada fotograma, así que era lo más caro del desplazamiento. Como sin desenfoque el texto de
+detrás se leería nítido, llevan un negro con un 16 % del color de la página, al 86 % de
+opacidad (`--sv-light-bar`). Los filtros en reposo solo pierden el desenfoque.
+
+Las secciones de la ficha tampoco hacen el fundido de entrada (`data-sv-section-entry`, en
+`AnimatedSection`). Empieza cuando la sección ya ha entrado 100 px y dura 0,46 s: a golpes
+rápidos, en un Note 10+, la mayoría cruzaba la pantalla sin llegar a verse (7 de 10 en una
+película, 6 de 8 en una serie) y las demás tardaban de 0,3 a 0,7 s. Parecía que las tarjetas
+no cargaban, pero sus imágenes ya estaban listas. Sin el fundido se ven al entrar.
 
 - **Cómo se decide:** un script del `<head>` (`src/lib/android/lightGlass.js`) lee el nombre
   de la GPU por WebGL antes de pintar y marca `<html data-sv-glass-light>`. Preguntarlo
@@ -142,6 +153,15 @@ cristal.
   Con el velo definitivo, en otra tanda de diez pasadas de orden equilibrado, los dos salieron más
   bajos pero con una diferencia parecida: completo 45-51 (media 48), ligero 52-55 (media 53).
   Vale la diferencia, unos 5 fps, no el valor absoluto.
+
+  Quitar además el desenfoque de las barras fijas, a golpes rápidos y en orden alterno (las
+  tablas no son comparables entre sí, el gesto es otro):
+
+| Página | Barras con desenfoque | Sin él |
+| --- | --- | --- |
+| Ficha | 50,2 / 50,8 / 40,3 | 59,1 / 53,1 / 58,4 |
+| Historial | 39,6 / 37,0 | 52,1 / 51,7 |
+| Favoritos (una pasada) | 50,8 | 56,2 |
 
 ### En reposo, nada en bucle
 
@@ -182,7 +202,8 @@ son capas a pantalla completa y cristal, y quitarlas cambiaría el aspecto.
 
 - **Modo ligero (`data-sv-lite`):** se retiró en noviembre de 2026 (ver CHANGELOG). No
   reintroducir referencias. El cristal ligero de la ficha (`data-sv-glass-light`, arriba) es
-  otra cosa: solo en la app, solo con GPU modestas y solo el desenfoque de lo que se desplaza.
+  otra cosa: solo en la app, solo con GPU modestas y solo el desenfoque de la ficha y de las
+  barras fijas.
 
 ## Relacionado
 - [[overview]]

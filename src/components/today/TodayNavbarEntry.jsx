@@ -203,7 +203,7 @@ function TodayPill({ entry, variant, onOpen }) {
   // debajo de la barra (`.sv-topbar-glass-soft`) pasaba a desenfocar la parte
   // de arriba de la barra fijada de Social. Ahora se ilumina con una capa
   // propia (`HoverSheen`) que solo cambia su color de fondo.
-  const pillSurface = `group ${LIQUID_GLASS_BAR}`;
+  const pillSurface = `sv-activity-pill group ${LIQUID_GLASS_BAR}`;
 
   if (variant === "mobile") {
     return (

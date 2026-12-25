@@ -1,10 +1,10 @@
-// Cristal ligero de la ficha en la app de Android: con una GPU modesta, lo que
-// se desplaza pierde el desenfoque y se queda con su tinte
-// (`html[data-sv-glass-light]` en globals.css).
+// Cristal ligero en la app de Android: con una GPU modesta, lo que se desplaza en
+// la ficha y las barras fijas de toda la app pierden el desenfoque y se quedan
+// con un tinte (`html[data-sv-glass-light]` en globals.css).
 //
-// Medido en un Galaxy Note 10+ (Mali-G76): unos 53 fps con el cristal completo y
-// 59 sin él. Las demás GPU de la lista son de su generación o anteriores, o
-// de gama baja (inferido, sin medir). Una desconocida conserva el cristal.
+// Medido en un Galaxy Note 10+ (Mali-G76). Las demás GPU de la lista son de su
+// generación o anteriores, o de gama baja (inferido, sin medir). Una desconocida
+// conserva el cristal.
 
 export const ANDROID_GPU_STORAGE_KEY = "sv-android-gpu";
 
