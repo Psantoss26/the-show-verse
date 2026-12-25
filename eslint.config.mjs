@@ -9,6 +9,12 @@ const eslintConfig = [
     ignores: [".obsidian/**", ".claude/worktrees/**"],
   },
   {
+    // Un nombre sin importar no rompe el build: solo falla al abrir la página.
+    // En TypeScript ya lo comprueba el compilador.
+    files: ["src/**/*.{js,jsx,mjs}"],
+    rules: { "no-undef": "error" },
+  },
+  {
     rules: {
       "react-hooks/purity": "off",
       "react-hooks/set-state-in-effect": "off",

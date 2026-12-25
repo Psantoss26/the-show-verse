@@ -13,6 +13,7 @@ import {
     collectionOwnArtwork,
     readCollectionArtworkOverride,
 } from '@/lib/lists/collectionCustomization'
+import { readClientLanguage } from '@/lib/language/languageCookiesClient'
 import { fetchCommunityArtwork, subscribeCommunityArtwork, withoutArtworkVotes } from '@/lib/artworkApi'
 import ListPosterCard from '@/components/lists/ListPosterCard'
 import FilterableListItems from '@/components/lists/ListDetailsTools'
