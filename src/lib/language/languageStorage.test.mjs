@@ -28,7 +28,7 @@ test("borra lo que lleva títulos o portadas y conserva sesión, ajustes y pendi
     "showverse:movie:1:artwork",
     "showverse:dashboard:home",
     "showverse:favorites:items:v3",
-    "showverse:favorites:image-choices:v7",
+    "showverse:favorites:image-choices:v8",
     "showverse:showverse:in-progress:v6",
     "showverse:titleNames:v1",
     "showverse:profile:snapshot:v3:u1",

@@ -4,6 +4,7 @@ import {
   imageLanguageTiers,
   pickByLanguageLadder,
   pickPreferredResolutionBackdrop,
+  preferSpainImages,
   pickFirstImage,
   tmdbImageLanguages,
 } from "./imageLanguageLadder.js";
@@ -78,4 +79,29 @@ test("con idioma de portadas elegido cambia el orden, igual en el backend", () =
     assert.deepEqual(order(ladder, "en"), ["/en", "/ko", "/none", "/es"]);
     assert.deepEqual(order(ladder, null), ["/en", "/es", "/ko", "/none"]);
   }
+});
+
+test("en español van primero las de España, luego las de sin país y luego las de otros países", () => {
+  const mx = img("/mx", "es", { iso_3166_1: "MX" });
+  const none = img("/sin-pais", "es");
+  const spain = img("/spain", "es", { iso_3166_1: "ES" });
+  for (const pick of [pickByLanguageLadder, backendLadder.pickByLanguageLadder]) {
+    const first = (list) => pick(list, firstPath, { artLanguage: "es" }).file_path;
+    assert.equal(first([img("/en", "en"), mx, none, spain]), "/spain");
+    assert.equal(first([img("/en", "en"), mx, none]), "/sin-pais");
+    assert.equal(first([img("/en", "en"), mx]), "/mx");
+  }
+});
+
+test("una imagen de España gana aunque otra latinoamericana tenga mejor resolución", () => {
+  const list = [
+    img("/mx-1080", "es", { iso_3166_1: "MX", width: 1920, height: 1080 }),
+    img("/spain-small", "es", { iso_3166_1: "ES", width: 1000, height: 562 }),
+  ];
+  assert.equal(pickByLanguageLadder(list, (tier) => pickPreferredResolutionBackdrop(tier), { artLanguage: "es" }).file_path, "/spain-small");
+});
+
+test("el país solo ordena el español: el inglés conserva el orden de TMDb", () => {
+  const list = [img("/gb", "en", { iso_3166_1: "GB" }), img("/us", "en", { iso_3166_1: "US" })];
+  assert.deepEqual(preferSpainImages(list), list);
 });

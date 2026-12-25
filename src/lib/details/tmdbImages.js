@@ -3,6 +3,7 @@ import {
     pickByLanguageLadder,
     pickPreferredResolutionBackdrop,
     pickFirstImage,
+    preferSpainImages,
 } from '../tmdb/imageLanguageLadder.js'
 import { tr } from "../language/activeLanguage.js";
 
@@ -431,7 +432,7 @@ export const pickBestBackdropForPreview = (list, opts = {}) => {
     // cayendo al `backdrop_path` localizado. La resolución solo decide ENTRE
     // candidatos ingleses; si ninguno llega al mínimo, se conserva el mejor
     // inglés disponible en vez de abandonar la preferencia de idioma.
-    const preferred = list.filter(isPreferredLang)
+    const preferred = preferSpainImages(list.filter(isPreferredLang))
     if (!preferred.length) return null
 
     const sizedPreferred = minWidth > 0

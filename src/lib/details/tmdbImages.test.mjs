@@ -68,3 +68,9 @@ test('el idioma de portadas elegido manda en póster y backdrop', () => {
         assert.equal(pick(list).file_path, '/en.jpg')
     }
 })
+
+test('pickBestBackdropForPreview en español prefiere el de España', () => {
+  const mx = { file_path: '/mx.jpg', iso_639_1: 'es', iso_3166_1: 'MX', width: 1920, height: 1080 }
+  const spain = { file_path: '/spain.jpg', iso_639_1: 'es', iso_3166_1: 'ES', width: 1000, height: 562 }
+  assert.equal(pickBestBackdropForPreview([mx, spain], { preferLangs: ['es'] }), '/spain.jpg')
+})

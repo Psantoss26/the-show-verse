@@ -9,6 +9,9 @@
 // en «solo inglés» o «inglés → sin idioma»: un título con arte SOLO en español
 // («Señor, dame paciencia») salía sin póster en el Perfil y las notificaciones.
 //
+// En español, primero el arte de España, luego el que no indica país y al final
+// el de otros países (preferSpainImages).
+//
 // Dentro de un idioma, los pósters toman el PRIMERO de TMDb (pickFirstImage);
 // los backdrops conservan su criterio de resolución. Este módulo decide el
 // ORDEN de los idiomas.
@@ -49,10 +52,33 @@ export function imageLanguageTiers(list, { originalLanguage, artLanguage } = {})
   );
 }
 
+// País de una imagen en español: 0 España, 1 sin país, 2 otro país. TMDb guarda
+// el idioma ("es") y el país ("ES", "MX") por separado. El resto de idiomas
+// siempre da 0: su orden no depende del país.
+export function spainImageRank(image) {
+  if (normalizeImageLanguage(image?.iso_639_1) !== "es") return 0;
+  const country = String(
+    image.iso_3166_1 || String(image.iso_639_1).split("-")[1] || "",
+  ).toUpperCase();
+  if (country === "ES") return 0;
+  return country ? 2 : 1;
+}
+
+// De las imágenes en español deja solo las del mejor país disponible (España →
+// sin país → otros); las de otros idiomas quedan igual.
+export function preferSpainImages(list) {
+  const images = Array.isArray(list) ? list : [];
+  const spanish = images.filter((image) => normalizeImageLanguage(image?.iso_639_1) === "es");
+  const best = Math.min(...spanish.map(spainImageRank));
+  return images.filter((image) => !spanish.includes(image) || spainImageRank(image) === best);
+}
+
 // Primer escalón con candidatos en el que `pickFromTier` elige una imagen.
 export function pickByLanguageLadder(list, pickFromTier, options) {
   for (const tier of imageLanguageTiers(list, options)) {
-    const picked = tier.length ? pickFromTier(tier) : null;
+    if (!tier.length) continue;
+    // Si el selector descarta todas las de España, valen las demás del idioma.
+    const picked = pickFromTier(preferSpainImages(tier)) || pickFromTier(tier);
     if (picked) return picked;
   }
   return null;

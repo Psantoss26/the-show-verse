@@ -17,3 +17,13 @@ test("el logo sigue el idioma de portadas elegido", () => {
 test("sin idioma elegido el orden del logo no cambia", () => {
   assert.deepEqual(heroLogoLanguages(null, DEFAULT), DEFAULT);
 });
+
+test("en español gana el logo de España aunque otro tenga más votos", () => {
+  const spanish = [
+    { file_path: "/en.png", iso_639_1: "en", vote_count: 90 },
+    { file_path: "/mx.png", iso_639_1: "es", iso_3166_1: "MX", vote_count: 50 },
+    { file_path: "/spain.png", iso_639_1: "es", iso_3166_1: "ES", vote_count: 0 },
+  ];
+  assert.equal(pickDefaultHeroLogo(spanish, heroLogoLanguages("es", DEFAULT)), "/spain.png");
+  assert.equal(pickDefaultHeroLogo(spanish.slice(0, 2), heroLogoLanguages("es", DEFAULT)), "/mx.png");
+});

@@ -61,8 +61,9 @@ const POSTER_LANGUAGE_MAX_WAIT_MS = 1500;
 // para los títulos sin arte inglés ni sin idioma). v4: dentro de cada idioma,
 // el primer póster de TMDb en vez del más votado. v5: galería `/images`
 // completa (con `append_to_response=images` TMDb devolvía a veces solo el
-// inglés y los títulos sin póster inglés se quedaban sin escalera).
-const PROFILE_ENGLISH_POSTER_POLICY_VERSION = 'v5';
+// inglés y los títulos sin póster inglés se quedaban sin escalera). v6: en
+// español, el arte de España antes que el de otros países.
+const PROFILE_ENGLISH_POSTER_POLICY_VERSION = 'v6';
 const profileEnglishPosterMemory = new Map();
 
 // Normaliza limit/offset de una sección paginada (cotas defensivas).

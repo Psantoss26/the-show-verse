@@ -114,3 +114,9 @@ test("los datos de la página se piden en el idioma indicado y sin él en españ
   await getShareData({ kind: "movie", id: 1, language: "en-US" });
   assert.deepEqual(languages, ["es-ES", "en-US"]);
 });
+
+test("en español comparte el backdrop de España aunque otro sea más grande", () => {
+  const mx = { ...img("/mx.jpg", "es", 3840, 9), iso_3166_1: "MX" };
+  const spain = { ...img("/spain.jpg", "es"), iso_3166_1: "ES" };
+  assert.equal(pickShareBackdrop([mx, spain], null, null, "es").path, "/spain.jpg");
+});

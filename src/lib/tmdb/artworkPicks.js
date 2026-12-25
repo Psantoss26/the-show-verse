@@ -31,6 +31,7 @@ import {
   imageLanguageTiers,
   normalizeImageLanguage,
   pickPreferredResolutionBackdrop,
+  preferSpainImages,
 } from "./imageLanguageLadder.js";
 
 // Resoluciones preferidas de los backdrops del dashboard, en orden.
@@ -55,12 +56,16 @@ export function pickBestBackdropByLangResVotes(list, opts = {}) {
   for (const tier of imageLanguageTiers(list, { originalLanguage, artLanguage })) {
     // Cada escalón tiene un solo idioma: basta con mirar su primera imagen.
     if (!includeNoLanguage && !normalizeImageLanguage(tier[0]?.iso_639_1)) continue;
-    const picked = pickPreferredResolutionBackdrop(tier, {
-      minWidth,
-      offset,
-      sizes: DASHBOARD_BACKDROP_SIZES,
-    });
-    if (picked) return picked;
+    const pick = (images, at) =>
+      pickPreferredResolutionBackdrop(images, { minWidth, offset: at, sizes: DASHBOARD_BACKDROP_SIZES });
+    const preferred = preferSpainImages(tier);
+    const main = pick(preferred, 0);
+    if (!main) continue;
+    if (offset <= 0) return main;
+    const next = pick(preferred, offset);
+    if (next !== main) return next;
+    // Solo hay una de España: la siguiente sale del resto del idioma.
+    return pick(tier.filter((image) => image !== main), offset - 1) || main;
   }
   return null;
 }

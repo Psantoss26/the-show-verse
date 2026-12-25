@@ -158,3 +158,11 @@ test("portadas en inglés sin el escalón sin idioma: queda el español, no el t
     "/es.jpg",
   );
 });
+
+test("backdrops del dashboard en español: primero el de España, y el segundo no se repite", () => {
+  const backdrop = (file_path, iso_3166_1) => ({ file_path, iso_639_1: "es", iso_3166_1, width: 1920, height: 1080 });
+  const backdrops = [backdrop("/mx.jpg", "MX"), backdrop("/spain.jpg", "ES")];
+  const pick = (offset) => pickBestBackdropByLangResVotes(backdrops, { artLanguage: "es", offset }).file_path;
+  assert.equal(pick(0), "/spain.jpg");
+  assert.equal(pick(1), "/mx.jpg");
+});

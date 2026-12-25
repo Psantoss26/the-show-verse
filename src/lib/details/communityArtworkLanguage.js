@@ -1,4 +1,4 @@
-import { normalizeImageLanguage } from "../tmdb/imageLanguageLadder.js";
+import { normalizeImageLanguage, preferSpainImages } from "../tmdb/imageLanguageLadder.js";
 
 // Imágenes que llevan texto y la lista de TMDb donde se mira su idioma. El
 // fondo y la portada móvil van sin texto: su voto vale en cualquier idioma.
@@ -16,7 +16,8 @@ export function communityArtworkInLanguage(votes, images, artLanguage) {
       const list = LIST_BY_KIND[kind];
       if (!list) return true;
       // `some`: la imagen principal también está en la galería, sin su idioma.
-      return (images?.[list] || []).some(
+      // En español, una de otro país no vale si el título tiene arte de España.
+      return preferSpainImages(images?.[list]).some(
         (item) => item?.file_path === path && normalizeImageLanguage(item.iso_639_1) === artLanguage,
       );
     }),

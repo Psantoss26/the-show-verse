@@ -35,3 +35,11 @@ test("la imagen principal sin idioma no tapa a su copia con idioma", () => {
   const images = { posters: [{ file_path: "/p.jpg", from: "main" }, { file_path: "/p.jpg", iso_639_1: "es" }] };
   assert.deepEqual(communityArtworkInLanguage({ poster: "/p.jpg" }, images, "es"), { poster: "/p.jpg" });
 });
+
+test("en español, la más votada de otro país cede si hay una de España", () => {
+  const mx = { file_path: "/mx.jpg", iso_639_1: "es", iso_3166_1: "MX" };
+  const spain = { file_path: "/spain.jpg", iso_639_1: "es", iso_3166_1: "ES" };
+  assert.deepEqual(communityArtworkInLanguage({ poster: "/mx.jpg" }, { posters: [mx, spain] }, "es"), {});
+  assert.deepEqual(communityArtworkInLanguage({ poster: "/spain.jpg" }, { posters: [mx, spain] }, "es"), { poster: "/spain.jpg" });
+  assert.deepEqual(communityArtworkInLanguage({ poster: "/mx.jpg" }, { posters: [mx] }, "es"), { poster: "/mx.jpg" });
+});

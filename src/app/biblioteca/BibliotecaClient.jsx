@@ -121,11 +121,12 @@ const useIsoLayoutEffect =
 // disponibles de inmediato y no se vean "tarjetas vacías" mientras se re-resuelven.
 // v2: escalera de idioma nueva (las elecciones de v1 preferían el arte sin
 // idioma al español). v3: póster = el PRIMERO de TMDb en su idioma (antes, el
-// más votado). Las claves anteriores se borran para no dejarlas huérfanas.
-const ARTWORK_CACHE_KEY = "showverse:plex-library:artwork:v3";
+// más votado). v4: en español, España antes que otros países. Las claves anteriores se borran para no dejarlas huérfanas.
+const ARTWORK_CACHE_KEY = "showverse:plex-library:artwork:v4";
 const LEGACY_ARTWORK_CACHE_KEYS = [
   "showverse:plex-library:artwork:v1",
   "showverse:plex-library:artwork:v2",
+  "showverse:plex-library:artwork:v3",
 ];
 const ARTWORK_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 días (las portadas cambian poco)
 

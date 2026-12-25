@@ -10,7 +10,7 @@
 
 import { pickBestBackdropByLangResVotes } from "../details/tmdbImages.js";
 import { TMDB_IMAGE_LANGS_PARAM } from "../tmdb/imageLanguages.js";
-import { imageLanguageTiers, normalizeImageLanguage } from "../tmdb/imageLanguageLadder.js";
+import { imageLanguageTiers, normalizeImageLanguage, preferSpainImages } from "../tmdb/imageLanguageLadder.js";
 import { createTranslator } from "../language/translate.js";
 
 export const SHARE_SITE_NAME = "The Show Verse";
@@ -36,7 +36,7 @@ export function pickShareBackdrop(backdrops, fallbackPath = null, originalLangua
   for (const tier of imageLanguageTiers(backdrops, { originalLanguage, artLanguage })) {
     if (!tier.length) continue;
     const lang = norm(tier[0].iso_639_1);
-    const best = pickBestBackdropByLangResVotes(tier, {
+    const best = pickBestBackdropByLangResVotes(preferSpainImages(tier), {
       preferLangs: lang ? [lang] : [],
       minWidth: SHARE_IMAGE_WIDTH,
     });
