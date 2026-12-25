@@ -100,6 +100,8 @@ const REVEAL_ATTRIBUTES = [
   "data-mobile-actions-reveal",
 ];
 
+const SETTLED_EVENTS = ["animationend", "animationcancel", "transitionend", "transitioncancel"];
+
 function isShown(el) {
   if (typeof el.checkVisibility === "function") {
     return el.checkVisibility({ visibilityProperty: true, opacityProperty: true });
@@ -263,16 +265,28 @@ export function attachSharedGlassBlur(
     schedule();
   };
 
+  // Lo que revela a la raíz ENTERA está por encima de ella (el bloque de
+  // pestañas de la ficha móvil, raíz de su propia capa): medida oculta, sin
+  // vigilar a los antepasados no se volvía a medir y cada tarjeta seguía con
+  // su propio desenfoque durante todo el scroll.
+  const onAncestorSettled = ({ target }) => {
+    if (target instanceof Element && target !== root && target.contains(root)) schedule();
+  };
+
   const resize = new ResizeObserver(schedule);
   resize.observe(root);
   const mutations = new MutationObserver(schedule);
   mutations.observe(root, { childList: true, subtree: true });
   const reveals = new MutationObserver(schedule);
   reveals.observe(root, { subtree: true, attributeFilter: REVEAL_ATTRIBUTES });
+  for (let p = root.parentElement; p; p = p.parentElement) {
+    reveals.observe(p, { attributeFilter: REVEAL_ATTRIBUTES });
+  }
   root.addEventListener("animationstart", onMotionStart, true);
   root.addEventListener("transitionrun", onMotionStart, true);
-  for (const type of ["animationend", "animationcancel", "transitionend", "transitioncancel"]) {
+  for (const type of SETTLED_EVENTS) {
     root.addEventListener(type, schedule, true);
+    document.addEventListener(type, onAncestorSettled, true);
   }
   // Las entradas hechas con WAAPI no emiten eventos: un repaso al final.
   const settle = window.setTimeout(schedule, 1500);
@@ -290,8 +304,9 @@ export function attachSharedGlassBlur(
     reveals.disconnect();
     root.removeEventListener("animationstart", onMotionStart, true);
     root.removeEventListener("transitionrun", onMotionStart, true);
-    for (const type of ["animationend", "animationcancel", "transitionend", "transitioncancel"]) {
+    for (const type of SETTLED_EVENTS) {
       root.removeEventListener(type, schedule, true);
+      document.removeEventListener(type, onAncestorSettled, true);
     }
     for (const el of root.querySelectorAll(sharedSelector)) {
       el.removeAttribute(SHARED_GLASS_ATTR);

@@ -2323,7 +2323,9 @@ function NavbarContent() {
 
   const mobileBottomIconClass =
     // Iconos mayores en tablet, en proporción con la píldora (ver más abajo).
-    "h-6 w-6 md:h-7 md:w-7 shrink-0 transform-gpu transition-all duration-300 ease-out drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]";
+    // Sin `transform-gpu`: con la sombra (`filter`), cada icono era una capa más
+    // que la GPU componía en cada fotograma de scroll.
+    "h-6 w-6 md:h-7 md:w-7 shrink-0 transition-all duration-300 ease-out drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)]";
   const MOBILE_BOTTOM_ICON_STROKE = 2.2;
 
   // Lente de la sección activa: un CÍRCULO de cristal con la receta de los
@@ -3418,7 +3420,7 @@ function NavbarContent() {
                 style={{ "--sv-side-nav-index": index }}
               >
                 <Icon
-                  className={`h-[22px] w-[22px] shrink-0 transform-gpu transition-all duration-300 ease-out drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] ${active ? MOBILE_BOTTOM_NAV_ACTIVE_ICON_CLASSES[item.key] || "" : ""}`}
+                  className={`h-[22px] w-[22px] shrink-0 transition-all duration-300 ease-out drop-shadow-[0_1px_2px_rgba(0,0,0,0.6)] ${active ? MOBILE_BOTTOM_NAV_ACTIVE_ICON_CLASSES[item.key] || "" : ""}`}
                   strokeWidth={MOBILE_BOTTOM_ICON_STROKE}
                   style={{ shapeRendering: "geometricPrecision" }}
                 />

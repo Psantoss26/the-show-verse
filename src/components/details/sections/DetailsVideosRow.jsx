@@ -4,6 +4,7 @@
 // Fila «Tráiler y vídeos» de la ficha: tráileres, teasers y clips de TMDb
 // (useTitleVideos). Al pulsar una tarjeta se abre el reproductor.
 
+import { useEffect, useRef } from "react";
 import { SwiperSlide } from "swiper/react";
 import { MonitorPlay, Play } from "lucide-react";
 import OptimizedImage from "@/components/ui/OptimizedImage";
@@ -16,6 +17,21 @@ import {
 } from "@/lib/details/videos";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { tr } from "@/lib/language/activeLanguage";
+import { observeNearViewport } from "@/lib/ui/nearViewport";
+
+// Punto de «OFICIAL»: late solo cerca de la pantalla. Con todos los vídeos
+// latiendo a la vez (hasta 20), la ficha entera se recomponía sin parar aunque
+// la fila ni se viera.
+function OfficialDot() {
+  const ref = useRef(null);
+  useEffect(() => observeNearViewport(ref.current), []);
+  return (
+    <span
+      ref={ref}
+      className="w-1.5 h-1.5 rounded-full bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.8)] data-[sv-near]:animate-pulse"
+    />
+  );
+}
 
 export default function DetailsVideosRow({
   videos,
@@ -142,7 +158,7 @@ export default function DetailsVideosRow({
                           {/* Label de Oficial */}
                           {v.official && (
                             <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-yellow-400">
-                              <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shadow-[0_0_6px_rgba(250,204,21,0.8)] animate-pulse" />
+                              <OfficialDot />
                               {tr("OFFICIAL")}
                             </span>
                           )}

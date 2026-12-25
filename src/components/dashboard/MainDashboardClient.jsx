@@ -9,7 +9,7 @@ import RowNavGlass, { ROW_NAV_FADE } from "@/components/dashboard/RowNavGlass";
 import usePreviewAutoTrailer from "@/hooks/usePreviewAutoTrailer";
 import { Swiper, SwiperSlide } from "swiper/react";
 import RowEdgeFade from "@/components/ui/RowEdgeFade";
-import { Navigation, Autoplay, FreeMode } from "swiper/modules";
+import { Navigation, FreeMode } from "swiper/modules";
 import {
   AnimatePresence,
   motion,
@@ -135,6 +135,7 @@ import {
   rowSwiperScrollProps,
   useTouchRowScroll,
 } from "@/lib/ui/rowSwiperTouch";
+import { attachRowAutoplay } from "@/lib/ui/rowAutoplay";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { seasonsEpisodesLabel } from "@/lib/dashboard/seasonsEpisodesLabel";
 
@@ -2713,7 +2714,6 @@ const RecommendedSection = memo(function RecommendedSection({
 function TopRatedHero({
   items: mixedItems,
   isMobile,
-  hydrated,
   backdropOverrides,
 }) {
   const { t } = useLanguage();
@@ -2834,6 +2834,8 @@ function TopRatedHero({
   const handleSwiper = (swiper) => {
     swiperRef.current = swiper;
     updateNav(swiper);
+    // Se suelta solo cuando Swiper se destruye.
+    attachRowAutoplay(swiper);
   };
 
   const handlePrevClick = (e) => {
@@ -2901,7 +2903,6 @@ function TopRatedHero({
               key={heroKey}
               slidesPerView={isMobile ? 1 : 3}
               spaceBetween={isMobile ? 12 : 16}
-              autoplay={hydrated ? { delay: 5000 } : false}
               onSwiper={handleSwiper}
               onSlideChange={updateNav}
               onResize={updateNav}
@@ -2924,7 +2925,7 @@ function TopRatedHero({
                     : { enabled: true, momentum: true, momentumRatio: 0.5 }
                   : false
               }
-              modules={[Navigation, Autoplay, FreeMode]}
+              modules={[Navigation, FreeMode]}
               className="group relative"
               breakpoints={{
                 0: { slidesPerView: 1, spaceBetween: 12 },
@@ -3393,7 +3394,6 @@ export default function MainDashboardClient({ initialData, initialEngineRows = E
               <TopRatedHero
                 items={topRatedItems}
                 isMobile={isMobile}
-                hydrated={hydrated}
                 backdropOverrides={backdropOverrides}
               />
 

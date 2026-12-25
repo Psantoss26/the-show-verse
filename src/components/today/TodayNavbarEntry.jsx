@@ -18,7 +18,7 @@
 // también los usa. Al arrancar sale con la última respuesta guardada en el
 // dispositivo (lastTodayFeed) mientras llega la nueva.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname } from "@/lib/navigation/usePathname";
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
@@ -26,6 +26,7 @@ import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import Avatar from "@/components/ui/Avatar";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { LIQUID_GLASS_BAR } from "@/lib/ui/liquidGlass";
+import { startPeriodicShine } from "@/lib/ui/periodicShine";
 import { readLastToday, writeLastToday } from "@/lib/today/lastTodayFeed";
 import { SEEN_STORIES_EVENT, hasUnseenFrames, readSeenStories } from "@/lib/today/seenStories";
 import { prepareActions, toStoryGroups, toTitleStories } from "@/lib/today/stories";
@@ -107,8 +108,11 @@ function useTodayGroups(accountId) {
 // Brillo del borde: un degradado cónico recortado al anillo de 1px de la
 // píldora. Solo mientras queda algo sin ver; sin animación con reduced-motion.
 function Shine() {
+  const ref = useRef(null);
+  useEffect(() => startPeriodicShine(ref.current), []);
   return (
     <span
+      ref={ref}
       aria-hidden="true"
       className="sv-today-shine pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] p-px"
     />

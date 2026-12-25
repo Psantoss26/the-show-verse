@@ -397,6 +397,15 @@
   animation-play-state: paused;
 }
 
+/* App de Android: con el dashboard quieto, la flecha en bucle obligaba al móvil
+   a recomponer la pantalla (cristal incluido) en cada refresco. Se mueve unas
+   veces al entrar y se queda en su posición de reposo, la misma del 0/100 %. */
+html[data-android-app] .hero-scroll-cue {
+  animation-iteration-count: 5;
+  opacity: 0.52;
+  transform: translate3d(0, -4px, 0);
+}
+
 @keyframes heroScrollCue {
   0%,
   100% {

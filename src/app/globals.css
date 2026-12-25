@@ -3578,6 +3578,36 @@ html[data-android-app] [data-details-transition-part="content"] :is(
   }
 }
 
+/* App de Android: un solo desenfoque en la barra. Cada `backdrop-filter` obliga
+   a la GPU a leer y desenfocar lo de detrás en cada fotograma, y las dos capas
+   juntas eran la parte más cara del scroll en móviles modestos. La capa leve se
+   retira y el cristal alarga su difuminado hasta donde llegaba ella. */
+html[data-android-app] .sv-topbar-glass-soft {
+  display: none;
+}
+
+html[data-android-app] .sv-topbar-glass {
+  inset: 0 0 -6px 0;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 26px),
+    rgba(0, 0, 0, 0.9) calc(100% - 19px),
+    rgba(0, 0, 0, 0.6) calc(100% - 11px),
+    rgba(0, 0, 0, 0.2) calc(100% - 4px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0,
+    #000 calc(100% - 26px),
+    rgba(0, 0, 0, 0.9) calc(100% - 19px),
+    rgba(0, 0, 0, 0.6) calc(100% - 11px),
+    rgba(0, 0, 0, 0.2) calc(100% - 4px),
+    transparent 100%
+  );
+}
+
 /* BARRA SUPERIOR: en móvil y tablet es transparente en la entrada y muestra
    el cristal al desplazarse. En escritorio, las páginas estándar (Favoritos,
    Pendientes, /lists...) comparten siempre el mismo acabado de cristal.
@@ -5319,20 +5349,20 @@ html[data-details-sequence-transition] .sv-topbar {
   );
   opacity: 0;
   transform: translate(-50%, -50%) rotate(-40deg);
-  animation: sv-today-shine 60s linear 3s infinite;
+}
+/* Una sola pasada, lanzada por periodicShine.js: el bucle de 60 s seguía vivo
+   (y componiendo la pantalla) los 57 s en que no se veía nada. */
+.sv-today-shine[data-shine]::before {
+  animation: sv-today-shine 2.76s linear;
 }
 @keyframes sv-today-shine {
   0% {
     opacity: 0;
     transform: translate(-50%, -50%) rotate(-40deg);
   }
-  0.6%,
-  4% {
+  13%,
+  87% {
     opacity: 1;
-  }
-  4.6% {
-    opacity: 0;
-    transform: translate(-50%, -50%) rotate(320deg);
   }
   100% {
     opacity: 0;
@@ -5340,7 +5370,7 @@ html[data-details-sequence-transition] .sv-topbar {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .sv-today-shine::before {
+  .sv-today-shine[data-shine]::before {
     animation: none;
   }
 }

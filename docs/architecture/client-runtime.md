@@ -82,10 +82,15 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
 
 ## Coste gráfico al desplazar
 
-Lo que más pesa en un móvil modesto es lo que la GPU repinta en cada fotograma. Tres
+Lo que más pesa en un móvil modesto es lo que la GPU repinta en cada fotograma. Estas
 piezas están recortadas para no gastar en lo que no se ve:
 
-- **Borde suave de la barra superior** (`.sv-topbar-glass-soft` en `src/app/globals.css`):
+- **Barra superior en la app de Android** (`html[data-android-app] .sv-topbar-glass` en
+  `src/app/globals.css`): un solo desenfoque. Cada `backdrop-filter` obliga a la GPU a leer
+  y desenfocar lo de detrás, y las dos capas de la barra eran lo más caro del scroll. La
+  capa del borde suave no se pinta y la máscara del cristal se alarga hasta donde llegaba.
+
+- **Borde suave de la barra superior** (`.sv-topbar-glass-soft`, solo en la web):
   ocupa solo su franja visible más 8 px de margen, no toda la barra. El desenfoque va en
   varias pasadas pequeñas para que el texto no tiemble, y su número depende de la densidad
   de la pantalla (`--sv-soft-blur`): las pasadas suman siempre 2,5 px (en raíz de suma de
@@ -95,7 +100,48 @@ piezas están recortadas para no gastar en lo que no se ve:
   que están lejos de la pantalla no se animan ni se pintan.
 - **Destacado de Inicio** (`src/components/dashboard/FeaturedHero.jsx` y `.css`): no pasa
   al siguiente título mientras está entero fuera de la pantalla, salvo si suena su música,
-  y la flecha que invita a bajar se pausa cuando está oculta.
+  y la flecha que invita a bajar se pausa cuando está oculta. En la app se mueve cinco
+  veces y se queda quieta.
+- **Cristal compartido** (`src/lib/hooks/useSharedGlassBlur.js`): también vigila a los
+  antepasados de su raíz. En la ficha móvil, el bloque de pestañas se medía aún oculto y no
+  se volvía a medir, así que cada tarjeta seguía con su propio desenfoque.
+- **Iconos de la barra inferior**: sin `transform-gpu`; con la sombra, cada uno era una capa
+  más que componer.
+
+### En reposo, nada en bucle
+
+Una animación infinita obliga a recomponer la pantalla, cristal incluido, en cada refresco,
+aunque no se vea o casi no se mueva. Por eso:
+
+- El destello de la píldora «Hoy» es una pasada que `src/lib/ui/periodicShine.js` lanza una
+  vez por minuto, no un bucle de 60 s.
+- «Mejor valoradas» avanza con `src/lib/ui/rowAutoplay.js`: un temporizador por espera, solo
+  con la fila a la vista. El módulo Autoplay de Swiper pide un fotograma en cada refresco; no
+  reintroducirlo.
+- El punto de «OFICIAL» de los vídeos de la ficha late solo cerca de la pantalla
+  (`observeNearViewport`).
+
+`src/lib/ui/idleMotion.test.mjs` protege estas reglas.
+
+### Medidas de referencia
+
+Galaxy Note 10+ (Mali-G76, 60 Hz), diciembre de 2026. Millones de ciclos de GPU por
+fotograma al desplazar; para llegar a 60 fps el presupuesto es de unos 12,5.
+
+| Pantalla | Antes | Ahora |
+|---|---|---|
+| Inicio | 13,0 | 7,7 |
+| Favoritos (solo con el CSS nuevo sobre producción) | 20,6 | 14,4 |
+| Ficha | 27,5 | 15,5 |
+
+Con Inicio en reposo, la CPU de la app pasa del 118 % al 2 %.
+
+**Los fps apenas cambiaron** al comparar antes y ahora en la misma tanda: Inicio 53,5 → 56,1,
+ficha 49,3 → 49,0 y Favoritos 31,1 → 30,5. La ocupación de la GPU tampoco bajó (70-80 %), lo
+que encaja con que el sistema le baje la frecuencia cuando hay menos trabajo (hipótesis, sin
+comprobar). Entre tandas los fps varían mucho con la temperatura, así que solo valen las
+comparaciones alternadas. La ficha sigue por encima del presupuesto (38-49 fps): lo que queda
+son capas a pantalla completa y cristal, y quitarlas cambiaría el aspecto.
 
 ## Retirado
 

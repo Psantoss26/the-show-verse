@@ -134,3 +134,15 @@ test("the scoreboard glass is one plate that grows with the stats row", async ()
   assert.match(hook, /getPropertyValue\("--sv-glass-share"\)\.trim\(\) === "none"/);
   assert.doesNotMatch(hook, /growAnimation|buildGrowClipPaths/);
 });
+
+test("a panel revealed by an outer ancestor is measured again", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const hook = await readFile(new URL("../hooks/useSharedGlassBlur.js", import.meta.url), "utf8");
+  // El panel de pestañas es raíz de su capa, pero lo revela un bloque EXTERIOR:
+  // vigilando solo la raíz se medía oculto, no se volvía a medir y cada
+  // tarjeta seguía con su propio desenfoque durante todo el scroll.
+  assert.match(hook, /for \(let p = root\.parentElement; p; p = p\.parentElement\) \{\s*reveals\.observe\(p, \{ attributeFilter: REVEAL_ATTRIBUTES \}\);/);
+  assert.match(hook, /target !== root && target\.contains\(root\)/);
+  assert.match(hook, /document\.addEventListener\(type, onAncestorSettled, true\)/);
+  assert.match(hook, /document\.removeEventListener\(type, onAncestorSettled, true\)/);
+});
