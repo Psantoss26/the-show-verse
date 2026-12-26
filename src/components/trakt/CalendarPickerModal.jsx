@@ -248,8 +248,8 @@ export default function CalendarPickerModal({
         {/* Rejilla */}
         <div className="relative z-10 mx-5 mb-5 rounded-3xl bg-black/[0.12] bg-gradient-to-b from-white/[0.07] via-white/[0.025] to-black/[0.10] p-3.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.05),0_12px_30px_-18px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:mx-6 sm:p-4">
           <div className="mb-3 grid grid-cols-7">
-            {dow.map((d, i) => (
-              <div key={i} className="text-center text-[10px] font-bold uppercase tracking-wide text-zinc-500">
+            {dow.map((d) => (
+              <div key={d} className="text-center text-[10px] font-bold uppercase tracking-wide text-zinc-500">
                 {d}
               </div>
             ))}

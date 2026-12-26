@@ -157,19 +157,6 @@
   }
 }
 
-/* SIN RATÓN, SIN ESCALA DE REPOSO. En táctil nunca hay acercamiento, y una
-   imagen escalada dentro de una tarjeta de esquinas redondeadas obliga a la GPU
-   a pintarla aparte: Historial hacía 21 pasadas por fotograma al desplazar y sin
-   la escala hace de 1 a 3 (18,6 → 12,6 ms por fotograma, Galaxy Note 10+). El
-   encuadre es el mismo: la imagen ocupa justo la tarjeta. */
-@media not ((hover: hover) and (pointer: fine)) {
-  .zoom {
-    inset: 0;
-    scale: none;
-    transition: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .zoom {
     transition: none;

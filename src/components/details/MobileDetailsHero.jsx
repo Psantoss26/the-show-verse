@@ -238,11 +238,11 @@ const MOBILE_SCOREBOARD_MIN_GAP_PX = 16
 // Entrada del marcador visible al cargar: la misma animación, justo después
 // de los botones.
 export const MOBILE_SCOREBOARD_ENTRY_ANIMATION =
-    'sv-mobile-reveal-children max-sm:motion-safe:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-delay:140ms]'
+    'max-sm:motion-safe:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-delay:140ms]'
 // Marcador en modo 'hidden' (con `revealProps`): entra al revelarse. Copia de
 // la de DetailsClient.
 export const MOBILE_SCOREBOARD_REVEAL_ANIMATION =
-    'sv-mobile-reveal-children max-sm:motion-safe:data-[mobile-reveal=shown]:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-duration:280ms]'
+    'max-sm:motion-safe:data-[mobile-reveal=shown]:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-duration:280ms]'
 // Cascada de entrada de la fila de acciones (globals.css).
 export const MOBILE_ACTIONS_ENTRY_ANIMATION = 'sv-mobile-actions-reveal sv-mobile-actions-rise'
 const HERO_SCROLL_TIMELINE_QUERY = '(animation-timeline: scroll()) and (animation-range: 0% 100%)'

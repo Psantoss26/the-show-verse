@@ -3231,15 +3231,15 @@ html[data-android-app] [data-sv-glass-shared="chip"] {
   backdrop-filter: none;
 }
 
-/* CRISTAL LIGERO: en la app de Android, en todos los móviles y tablets (un solo
-   diseño), lo que se desplaza en la ficha se queda solo con su tinte, sin desenfoque.
+/* CRISTAL LIGERO: en la app y con una GPU modesta (src/lib/android/lightGlass.js),
+   lo que se desplaza en la ficha se queda solo con su tinte, sin desenfoque.
    Va en las piezas y no solo en la capa compartida: al animarse salen de ella
    y recuperarían su filtro a la vista. Las barras fijas van aparte, más abajo. */
-html[data-android-app] [data-details-root] .sv-shared-glass-layer {
+html[data-sv-glass-light] [data-details-root] .sv-shared-glass-layer {
   display: none;
 }
 
-html[data-android-app] [data-details-root] :is(
+html[data-sv-glass-light] [data-details-root] :is(
   [class*="backdrop-blur-[7px]"],
   [class*="backdrop-blur-[6px]"]
 ):not(.sticky, .sticky *, .fixed, .fixed *) {
@@ -3251,7 +3251,7 @@ html[data-android-app] [data-details-root] :is(
    `!important`, para que los botones activos sigan blancos (`!bg-white`); el
    panel del marcador con placa queda fuera porque el tinte lo lleva la placa
    (`.sv-score-plate`). */
-html[data-android-app] [data-details-root] :is(
+html[data-sv-glass-light] [data-details-root] :is(
   [class*="backdrop-blur-[7px]"],
   [class*="backdrop-blur-[6px]"]
 )[class*="bg-black/"]:not(.sticky, .sticky *, .fixed, .fixed *, .sv-stats-unfold .sv-score-panel) {
@@ -3261,7 +3261,7 @@ html[data-android-app] [data-details-root] :is(
 
 /* El degradado del cristal (`to-black/…`) termina aquí transparente. Los
    botones activos conservan el suyo. */
-html[data-android-app] [data-details-root] :is(
+html[data-sv-glass-light] [data-details-root] :is(
   [class*="backdrop-blur-[7px]"],
   [class*="backdrop-blur-[6px]"]
 )[class*="bg-black/"]:not(.sticky, .sticky *, .fixed, .fixed *, [class*="!bg-white"]) {
@@ -3270,7 +3270,7 @@ html[data-android-app] [data-details-root] :is(
 
 /* Los paneles grandes suman además el blanco de su cabecera y un degradado que
    se estira por todo su alto: con el velo entero salían grises. */
-html[data-android-app] [data-details-root] :is(
+html[data-sv-glass-light] [data-details-root] :is(
   [class*="backdrop-blur-[7px]"],
   [class*="backdrop-blur-[6px]"]
 )[class*="bg-black/"].rounded-card:not(.sticky, .sticky *, .fixed, .fixed *, .sv-stats-unfold .sv-score-panel) {
@@ -3283,11 +3283,11 @@ html[data-android-app] [data-details-root] :is(
    (Galaxy Note 10+, ficha: 33-41 → 46-50 fps). Sin él, el texto que pasa por
    detrás se leería nítido con el 15 % de tinte del cristal: llevan un 86 % de un
    negro con algo del color de la página. */
-html[data-android-app] {
+html[data-sv-glass-light] {
   --sv-light-bar: color-mix(in srgb, color-mix(in srgb, rgb(var(--upage-tint, 120 120 130)) 16%, rgb(10 10 12)) 86%, transparent);
 }
 
-html[data-android-app] :is(
+html[data-sv-glass-light] :is(
   .sv-topbar-glass,
   .sv-navbar-bottom-shift,
   .sv-activity-pill,
@@ -3302,29 +3302,18 @@ html[data-android-app] :is(
 /* Los filtros en reposo y la cápsula activa solo pierden el desenfoque.
    `!important`: la capa de los filtros lleva el suyo en línea
    (useStickyToolbarGlassBlur). */
-html[data-android-app] :is(.sv-toolbar-glass-layer, .sv-nav-lens) {
+html[data-sv-glass-light] :is(.sv-toolbar-glass-layer, .sv-nav-lens) {
   backdrop-filter: none !important;
 }
 
-/* Secciones de la ficha sin fundido de entrada en la app: no empieza hasta
+/* Secciones de la ficha sin fundido de entrada en esos móviles: no empieza hasta
    que la sección ha entrado 100 px, y a golpes rápidos cruzaba la pantalla entera
    sin llegar a verse (Galaxy Note 10+). Parecía que las tarjetas no cargaban, con
    sus imágenes ya listas. `!important` gana al estilo en línea y a la animación
    de framer. */
-html[data-android-app] [data-sv-section-entry] {
+html[data-sv-glass-light] [data-sv-section-entry] {
   opacity: 1 !important;
   transform: none !important;
-}
-
-/* UNA CAPA POR TARJETA NO, en las fichas de la app: `transform-gpu` es un
-   `translateZ(0)`, y cada tarjeta, portada y botón que lo lleva era una capa
-   de GPU con sus propias texturas, más las que se le solapan encima. En la
-   ficha de una serie con muchas portadas había 689 capas, y crear sus
-   texturas al desplazar es trabajo de más para la GPU. `translate(0)` conserva el contexto de apilado y
-   el recorte, así que se ve igual (689 → 103 capas). Lo que se anima recupera su
-   capa mientras dura. `:where` para no ganar a ningún otro `transform`. */
-:where(html[data-android-app] :is([data-details-root], [data-subroute-root])) .transform-gpu:where(:not([data-mobile-reveal], [data-mobile-reveal-stats], [data-mobile-actions-reveal])) {
-  transform: translate(0);
 }
 
 /* CANTO DEL CRISTAL EN LA APP DE ANDROID: sin su segundo desenfoque.
@@ -5166,10 +5155,7 @@ html[data-details-sequence-transition] .sv-topbar {
    poner su nombre la ARRANCARÍA en ese momento. Con duración y retardo 0
    terminan al montar, y restaurar la duración después no la repite.
    Las infinitas (pulsos, giros) y las ligadas al scroll (`sv-hero-scroll-*`)
-   no se tocan.
-   `.sv-mobile-reveal-children` y no `[class*="…"] > *`: un selector de atributo
-   sobre `class` con `*` detrás hace que CUALQUIER cambio de clase, en toda la
-   web, recalcule el subárbol entero del elemento (7200 nodos y 250 ms). */
+   no se tocan. */
 :root[data-history-restore] *,
 :root[data-history-restore] *::before,
 :root[data-history-restore] *::after {
@@ -5212,7 +5198,8 @@ html[data-details-sequence-transition] .sv-topbar {
   .sv-mobile-actions-rise,
   .sv-mobile-pill-cascade > * > *,
   [data-mobile-reveal-piece],
-  .sv-mobile-reveal-children > *
+  [class*="animate-sv-mobile-scoreboard-reveal"] > *,
+  [class*="animate-sv-mobile-secondary-reveal"] > *
 ) {
   animation-duration: 0s !important;
   animation-delay: 0s !important;
@@ -6273,19 +6260,6 @@ html[data-details-sequence-transition] .sv-topbar {
 @media (hover: hover) and (pointer: fine) {
   .sv-crisp-zoom {
     will-change: transform;
-  }
-}
-
-/* Sin ratón no hay acercamiento: la imagen mide lo mismo que su caja. Con la
-   escala de reposo, cada imagen recortada en redondo era una pasada de GPU más
-   por fotograma al desplazar (ver `.zoom` en HoverExpandCard.module.css). */
-@media not ((hover: hover) and (pointer: fine)) {
-  .sv-crisp-zoom {
-    left: 0;
-    top: 0;
-    width: 100% !important;
-    height: 100% !important;
-    scale: none;
   }
 }
 

@@ -114,9 +114,9 @@ piezas están recortadas para no gastar en lo que no se ve:
 - **Iconos de la barra inferior**: sin `transform-gpu`; con la sombra, cada uno era una capa
   más que componer.
 
-### Cristal ligero de la app de Android
+### Cristal ligero de la ficha en GPU modestas
 
-En la app de Android, en todos los móviles y tablets (un solo diseño): en la ficha, lo que se
+Solo en la app de Android y solo si la GPU del móvil es modesta: en la ficha, lo que se
 desplaza (botones, píldoras, tarjetas) pierde el desenfoque y cambia el tinte
 negro por un velo blanco suave (`rgb(255 255 255 / 0.08)`; en los paneles `rounded-card`,
 que suman más blancos encima, `0.04`).
@@ -133,9 +133,12 @@ rápidos, en un Note 10+, la mayoría cruzaba la pantalla sin llegar a verse (7 
 película, 6 de 8 en una serie) y las demás tardaban de 0,3 a 0,7 s. Parecía que las tarjetas
 no cargaban, pero sus imágenes ya estaban listas. Sin el fundido se ven al entrar.
 
-- **Dónde se aplica:** en `src/app/globals.css`, bajo `html[data-android-app]`. Antes dependía
-  del modelo de GPU, así que la misma página se veía distinta según el móvil; no volver a
-  separarlo. Lo protege `src/lib/ui/androidLightGlass.test.mjs`.
+- **Cómo se decide:** un script del `<head>` (`src/lib/android/lightGlass.js`) lee el nombre
+  de la GPU por WebGL antes de pintar y marca `<html data-sv-glass-light>`. Preguntarlo
+  cuesta unos 28 ms en un Note 10+, así que el nombre se guarda en `localStorage`
+  (`sv-android-gpu`) y solo se pregunta una vez.
+- **Qué GPU:** las Mali y Adreno de la lista `MODEST_GPU`. Solo está medida la Mali-G76; las
+  demás se incluyen por generación o gama. Una GPU desconocida conserva el cristal completo.
 - **Qué se pierde:** algo de color, y se distingue un poco la textura del fondo tras las
   piezas. El velo es claro a propósito: con un tinte oscuro las tarjetas se volvían grises o
   negras. Va sin `!important`, porque los botones activos son blancos por `!bg-white`.
@@ -159,69 +162,6 @@ no cargaban, pero sus imágenes ya estaban listas. Sin el fundido se ven al entr
 | Ficha | 50,2 / 50,8 / 40,3 | 59,1 / 53,1 / 58,4 |
 | Historial | 39,6 / 37,0 | 52,1 / 51,7 |
 | Favoritos (una pasada) | 50,8 | 56,2 |
-
-### Imágenes de las tarjetas sin escala en táctil
-
-Las tarjetas con acercamiento al pasar el ratón guardan la imagen a mayor tamaño y la reducen
-con `scale`. En táctil no hay acercamiento, pero una imagen escalada dentro de una tarjeta de
-esquinas redondeadas obliga a la GPU a pintarla aparte. Por eso, sin ratón
-(`@media not ((hover: hover) and (pointer: fine))`), `.zoom` de `HoverExpandCard.module.css` y
-`.sv-crisp-zoom` miden lo mismo que su caja, sin escala; el encuadre es el mismo. Vale también
-para la web en móvil.
-
-Por la misma razón, el icono de las tarjetas de Historial entra con `animation-fill-mode:
-backwards`: con `both` se quedaba para siempre en su propia capa.
-
-En un Galaxy Note 10+, Historial pasa de 21 pasadas de GPU por fotograma a entre 1 y 3. Con el
-CSS nuevo sobre producción (una sola pasada por página, así que es orientativo): Historial
-29 → 47 fps y Favoritos 41 → 49.
-
-### Una capa por tarjeta no, en las fichas de la app
-
-`transform-gpu` es un `translateZ(0)`: cada tarjeta, portada o botón que lo lleva es una capa de
-GPU con sus propias texturas, y arrastra a otra capa lo que se le solapa encima. En las fichas de
-la app (título, temporada y episodio) pasa a `translate(0)`, que conserva el contexto de apilado y
-el recorte, así que se ve igual. Lo que se anima recupera su capa mientras dura. La cabecera, que
-se mueve con el desplazamiento, conserva la suya.
-
-Medido en Chrome de escritorio emulando la app, tras cuatro desplazamientos:
-
-| Ficha | Capas antes | Capas después |
-| --- | --- | --- |
-| Serie con muchas portadas | 689 | 103 |
-| Película | 188 | 82 |
-
-La regla está en `src/app/globals.css` y la protege `src/lib/ui/androidLightGlass.test.mjs`.
-
-### Selectores que recalculan la página entera
-
-Un selector de atributo sobre `class` seguido de `*` (`[class*="…"] > *`) hace que cualquier
-cambio de clase, en cualquier elemento, recalcule todo lo que cuelga de él: Chrome no sabe a qué
-descendientes afecta. `globals.css` tenía uno para congelar entradas al volver atrás, y cada
-cambio de clase al desplazar costaba hasta 7200 nodos y 250 ms. Ahora esas animaciones llevan la
-clase `sv-mobile-reveal-children` y la regla es `.sv-mobile-reveal-children > *`. Lo protege
-`src/lib/ui/classInvalidationCss.test.mjs`.
-
-`PinnedBarsShield`, sin ratón, mide las barras solo al parar el desplazamiento, no en cada
-fotograma.
-
-En un Galaxy Note 10+, el tiempo de estilos al desplazar baja de 749 a 203 ms en una serie y de
-343 a 157 ms en una película (una pasada). Quitando solo la regla en producción, en pasadas
-alternas:
-
-| Página | Con la regla (fps) | Sin ella (fps) |
-| --- | --- | --- |
-| Historial | 41 / 47 | 54 / 52 |
-| Favoritos | 54 / 55 | 56 / 56 |
-| Pendientes (una pasada) | 55 | 57 |
-| Perfil (una pasada) | 52 | 53 |
-
-**Lo que quedaba tras este cambio:** no llegaba a 60 fps fijos. En la ficha la mejora en fps era
-pequeña o dudosa (producción frente al build, este sin sesión iniciada: película 49/46 → 51/48,
-serie 38/39 → 47/35), con 2 a 8 huecos de más de 50 ms por pasada, casi siempre a la espera de
-que la GPU pintara secciones nuevas. Quitar sombras, filtros, máscaras o degradados no lo arregla
-de forma clara (dos rondas), así que no compensa cambiar el aspecto por eso. A esos huecos apunta
-la reducción de capas del apartado anterior, cuyo efecto en fps aún no está medido en un teléfono.
 
 ### En reposo, nada en bucle
 
@@ -261,9 +201,9 @@ son capas a pantalla completa y cristal, y quitarlas cambiaría el aspecto.
 ## Retirado
 
 - **Modo ligero (`data-sv-lite`):** se retiró en noviembre de 2026 (ver CHANGELOG). No
-  reintroducir referencias. El cristal ligero de la app (arriba) es
-  otra cosa: el único diseño de la app, y solo quita el desenfoque de la ficha y de las barras
-  fijas.
+  reintroducir referencias. El cristal ligero de la ficha (`data-sv-glass-light`, arriba) es
+  otra cosa: solo en la app, solo con GPU modestas y solo el desenfoque de la ficha y de las
+  barras fijas.
 
 ## Relacionado
 - [[overview]]

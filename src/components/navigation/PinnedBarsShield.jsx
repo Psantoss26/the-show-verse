@@ -67,27 +67,8 @@ export default function PinnedBarsShield() {
       timer = window.setTimeout(schedule, SETTLE_MS);
     };
 
-    const options = { capture: true, passive: true };
-
-    // Sin ratón no hay hover que tapar: el escudo solo cuenta para el próximo
-    // toque, así que se mide con la página quieta. En cada fotograma del
-    // desplazamiento obligaba a recalcular estilos y maquetación a mitad.
-    if (!window.matchMedia("(any-hover: hover) and (any-pointer: fine)").matches) {
-      const settle = () => {
-        window.clearTimeout(timer);
-        timer = window.setTimeout(schedule, SETTLE_MS);
-      };
-      const events = ["scroll", "resize", "click"];
-      for (const name of events) window.addEventListener(name, settle, options);
-      settle();
-      return () => {
-        for (const name of events) window.removeEventListener(name, settle, options);
-        window.cancelAnimationFrame(frame);
-        window.clearTimeout(timer);
-      };
-    }
-
     // `pointermove` cubre los cambios sin scroll (otra agrupación, filtros).
+    const options = { capture: true, passive: true };
     window.addEventListener("scroll", scheduleAndSettle, options);
     window.addEventListener("resize", scheduleAndSettle, options);
     window.addEventListener("pointermove", schedule, options);
