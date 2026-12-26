@@ -36,6 +36,7 @@
 // constantes locales que sus tests leen del propio fichero); si cambian allí,
 // hay que cambiarlas aquí.
 
+import { createHeroScrollRange } from '@/lib/ui/heroScrollRange'
 import { createContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 
@@ -238,11 +239,11 @@ const MOBILE_SCOREBOARD_MIN_GAP_PX = 16
 // Entrada del marcador visible al cargar: la misma animación, justo después
 // de los botones.
 export const MOBILE_SCOREBOARD_ENTRY_ANIMATION =
-    'max-sm:motion-safe:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-delay:140ms]'
+    'sv-mobile-reveal-children max-sm:motion-safe:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-delay:140ms]'
 // Marcador en modo 'hidden' (con `revealProps`): entra al revelarse. Copia de
 // la de DetailsClient.
 export const MOBILE_SCOREBOARD_REVEAL_ANIMATION =
-    'max-sm:motion-safe:data-[mobile-reveal=shown]:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-duration:280ms]'
+    'sv-mobile-reveal-children max-sm:motion-safe:data-[mobile-reveal=shown]:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-duration:280ms]'
 // Cascada de entrada de la fila de acciones (globals.css).
 export const MOBILE_ACTIONS_ENTRY_ANIMATION = 'sv-mobile-actions-reveal sv-mobile-actions-rise'
 const HERO_SCROLL_TIMELINE_QUERY = '(animation-timeline: scroll()) and (animation-range: 0% 100%)'
@@ -426,19 +427,30 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
         const scoreboard = scoreboardRef.current
         if (!enabled || !isPhone || !row) return undefined
         let lastWidth = window.innerWidth
+        // PRIMERO SE MIDE TODO Y LUEGO SE ESCRIBE. Estas variables se heredan:
+        // cada escritura recalcula el estilo de la ficha entera en la lectura
+        // siguiente, y alternarlas costaba cuatro pasadas en vez de una.
         const update = () => {
+            const vars = {}
+            measure(vars)
+            Object.entries(vars).forEach(([name, value]) => writeHeroVar(name, value))
+        }
+        const measure = (vars) => {
             // El ancho no mueve nada en vertical: se mide siempre, también
             // con la portada ya visible (p. ej. si cambia el número de botones).
             const nav = document.querySelector(MOBILE_BOTTOM_NAV_SELECTOR)
             const span = Math.round(Math.max(readActionsSpan(row), nav?.offsetWidth || 0))
-            if (span) writeHeroVar('--mobile-actions-w', `${span}px`)
+            // La excepción: el marcador estrecho de listas y colecciones toma de
+            // aquí su ancho, y con él puede cambiar el alto que se mide abajo.
+            if (span && fitCover) vars['--mobile-actions-w'] = `${span}px`
+            else if (span) writeHeroVar('--mobile-actions-w', `${span}px`)
             const widthChanged = window.innerWidth !== lastWidth
             lastWidth = window.innerWidth
             // Posición del hueco en el documento (no en pantalla), así no
             // depende del scroll.
             const spacer = coverSpacerRef.current
             const top = spacer ? Math.max(0, Math.round(spacer.getBoundingClientRect().top + window.scrollY)) : 0
-            writeHeroVar('--mobile-cover-top', `${top}px`)
+            vars['--mobile-cover-top'] = `${top}px`
             if (!scoreboard) return
             const rowRect = readUntransformedRect(row)
             const scoreboardRect = readUntransformedRect(scoreboard)
@@ -477,8 +489,8 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
                 rowBottom = spacerRect.top + window.scrollY + window.innerWidth * 1.5 + rowRect.bottom - spacerRect.bottom
                 fitNow = navTopRef.current - rowBottom < compactHeight + fitGap * 2
                 if (!fitNow) {
-                    writeHeroVar('--mobile-cover-flow-h', '150vw')
-                    writeHeroVar('--mobile-cover-h', '150vw')
+                    vars['--mobile-cover-flow-h'] = '150vw'
+                    vars['--mobile-cover-h'] = '150vw'
                 }
             }
             if (fitNow && spacer) {
@@ -509,16 +521,13 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
                     : withBoard
                 // Hacia abajo: con `round` el último hueco salía 1px corto.
                 const height = Math.floor(Math.max(window.innerWidth * fitCoverMinRatio, available))
-                writeHeroVar('--mobile-cover-flow-h', `${height}px`)
-                writeHeroVar(
-                    '--mobile-cover-h',
-                    fitCoverOverlap
-                        ? `${Math.max(height, Math.ceil(posterHeight))}px`
-                        : `${height}px`,
-                )
+                vars['--mobile-cover-flow-h'] = `${height}px`
+                vars['--mobile-cover-h'] = fitCoverOverlap
+                    ? `${Math.max(height, Math.ceil(posterHeight))}px`
+                    : `${height}px`
                 setScoreboardMode((current) => (current === mode ? current : mode))
                 const fitShift = Math.round((fitGap - baseGap) * 2) / 2
-                writeHeroVar('--mobile-scoreboard-shift', `${fitShift}px`)
+                vars['--mobile-scoreboard-shift'] = `${fitShift}px`
                 return
             }
             const space = navTopRef.current - rowBottom
@@ -529,7 +538,7 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
             const visibleHeight = mode === 'full' ? fullHeight : compactHeight
             const gap = Math.max(MOBILE_SCOREBOARD_MIN_GAP_PX, (space - visibleHeight) / 2)
             const shift = Math.round((gap - baseGap) * 2) / 2
-            writeHeroVar('--mobile-scoreboard-shift', `${shift}px`)
+            vars['--mobile-scoreboard-shift'] = `${shift}px`
         }
         update()
         window.addEventListener('resize', update, { passive: true })
@@ -589,12 +598,14 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
     // títulos): entonces el 85% de lo que se puede desplazar, para que el
     // relevo termine ANTES de llegar al tope. Se publica en
     // `--sv-hero-scroll-end` (lo leen las animaciones ligadas al scroll de
-    // globals.css, también el cristal del navbar) solo cuando cambia el alto
+    // globals.css, también el cristal del navbar; ver lib/ui/heroScrollRange:
+    // en <html> recalculaba el documento entero) solo cuando cambia el alto
     // de la página o de la ventana.
     useEffect(() => {
         const root = document.documentElement
         if (!enabled || !isPhone) return undefined
-        let applied = ''
+        const range = createHeroScrollRange()
+        let applied = 0
         let viewportWidth = window.innerWidth
         let viewportHeight = window.innerHeight
         const update = () => {
@@ -608,15 +619,13 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
             const maxScroll = Math.max(0, root.scrollHeight - window.innerHeight)
             const end = Math.max(1, Math.round(Math.min(viewportHeight * 0.55, maxScroll * 0.85)))
             heroScrollEndRef.current = end
-            const value = `${end}px`
-            if (value === applied) return
-            applied = value
-            root.style.setProperty('--sv-hero-scroll-end', value)
+            if (end === applied) return
+            applied = end
+            range.set(end)
         }
         // Los cambios de tamaño se recogen al ASENTARSE, no en cada evento:
         // leer el alto de la página justo después de que el ajuste de la
-        // portada la cambie fuerza otra maquetación, y escribir la variable en
-        // <html> recalcula el estilo de todo el documento. Al arrastrar el
+        // portada la cambie fuerza otra maquetación. Al arrastrar el
         // tirador del panel lateral (la ficha en un iframe) eran dos pasadas
         // extra por fotograma. El recorrido solo importa al desplazar.
         let timer = 0
@@ -633,7 +642,7 @@ export function useMobileDetailsHero(enabled, { lock = false, fitCover = false, 
             window.removeEventListener('resize', schedule)
             observer?.disconnect()
             heroScrollEndRef.current = 0
-            root.style.removeProperty('--sv-hero-scroll-end')
+            range.remove()
         }
     }, [enabled, isPhone])
 

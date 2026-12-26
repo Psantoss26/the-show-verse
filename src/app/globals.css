@@ -347,6 +347,14 @@ body {
 
 }
 
+/* Swiper escribe estos dos valores en el carril al montarse. Partiendo ya de
+   `0px`, escribir lo mismo no cambia nada; sin esto, cada carrusel recalculaba
+   el estilo de todas sus tarjetas (las variables se heredan). */
+.swiper-wrapper {
+  --swiper-slides-offset-before: 0px;
+  --swiper-slides-offset-after: 0px;
+}
+
 /* Filas (dashboards, ficha, persona) en pantallas táctiles: desplazamiento NATIVO
    (cssMode de Swiper, ver src/lib/ui/rowSwiperTouch.js).
    - Swiper pone `touch-action: pan-y` en los carruseles horizontales para
@@ -3231,7 +3239,7 @@ html[data-android-app] [data-sv-glass-shared="chip"] {
   backdrop-filter: none;
 }
 
-/* CRISTAL LIGERO: en la app y con una GPU modesta (src/lib/android/lightGlass.js),
+/* CRISTAL LIGERO: en la app, salvo con una GPU de gama alta (src/lib/android/lightGlass.js),
    lo que se desplaza en la ficha se queda solo con su tinte, sin desenfoque.
    Va en las piezas y no solo en la capa compartida: al animarse salen de ella
    y recuperarían su filtro a la vista. Las barras fijas van aparte, más abajo. */
@@ -4428,7 +4436,8 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
    colecciones lo acortan con `--sv-hero-scroll-end` cuando la página es tan
    corta que no se puede desplazar 55vh: si no, el relevo se quedaba a medias
    al llegar abajo. La variable se escribe UNA vez por cambio de tamaño, no por
-   fotograma. */
+   fotograma, y solo en estas capas (lib/ui/heroScrollRange.js: si otra la lee,
+   añádela allí). */
 @keyframes sv-hero-scroll-out {
   from { opacity: 1; }
   to { opacity: 0; }
@@ -5155,7 +5164,10 @@ html[data-details-sequence-transition] .sv-topbar {
    poner su nombre la ARRANCARÍA en ese momento. Con duración y retardo 0
    terminan al montar, y restaurar la duración después no la repite.
    Las infinitas (pulsos, giros) y las ligadas al scroll (`sv-hero-scroll-*`)
-   no se tocan. */
+   no se tocan.
+   `.sv-mobile-reveal-children` y no `[class*="…"] > *`: un selector de atributo
+   sobre `class` con `*` detrás hace que CUALQUIER cambio de clase, en toda la
+   web, recalcule el subárbol entero del elemento (7200 nodos y 250 ms). */
 :root[data-history-restore] *,
 :root[data-history-restore] *::before,
 :root[data-history-restore] *::after {
@@ -5198,8 +5210,7 @@ html[data-details-sequence-transition] .sv-topbar {
   .sv-mobile-actions-rise,
   .sv-mobile-pill-cascade > * > *,
   [data-mobile-reveal-piece],
-  [class*="animate-sv-mobile-scoreboard-reveal"] > *,
-  [class*="animate-sv-mobile-secondary-reveal"] > *
+  .sv-mobile-reveal-children > *
 ) {
   animation-duration: 0s !important;
   animation-delay: 0s !important;

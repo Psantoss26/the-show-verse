@@ -12,7 +12,8 @@
         <package android:name="com.theshowverse.sync" />
     </queries>
 
-    <application>
+    <!-- TheShowVerseApp: vertical fijo en móviles, giro libre en tablets. -->
+    <application android:name=".TheShowVerseApp">
 
         <!-- LA APP: The Show Verse completo dentro de una carcasa nativa.
              `singleTask` para que los enlaces (App Links, notificaciones) reusen

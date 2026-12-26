@@ -321,7 +321,7 @@ const MOBILE_REVEAL_BASE =
 // botones y tarjetas. Sin retardo ni transform residual al acabar, y sin
 // animar el propio contenedor que utiliza el cálculo del revelado.
 const MOBILE_SECONDARY_REVEAL_ANIMATION =
-  "max-sm:motion-safe:data-[mobile-reveal=shown]:*:animate-sv-mobile-secondary-reveal";
+  "sv-mobile-reveal-children max-sm:motion-safe:data-[mobile-reveal=shown]:*:animate-sv-mobile-secondary-reveal";
 
 // FILA DE ACCIONES CON BARRA DE PROGRESO («Viendo»). Espera al primer scroll,
 // pero con SU PROPIA señal: se revela en cuanto ELLA asoma por encima del
@@ -336,7 +336,7 @@ const MOBILE_ACTIONS_REVEAL_BASE =
 // Aparición animada del marcador al revelarse. Se reproduce cada vez
 // que el atributo pasa a "shown", como las secciones de los dashboards.
 const MOBILE_SCOREBOARD_REVEAL_ANIMATION =
-  "max-sm:motion-safe:data-[mobile-reveal=shown]:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-duration:280ms]";
+  "sv-mobile-reveal-children max-sm:motion-safe:data-[mobile-reveal=shown]:*:animate-sv-mobile-scoreboard-reveal max-sm:*:[animation-duration:280ms]";
 
 // Umbral mínimo que evita revelar el bloque antes de que el usuario haya
 // abandonado el inicio de la ficha. El cruce visual preciso lo calcula el

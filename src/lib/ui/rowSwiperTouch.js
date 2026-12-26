@@ -95,3 +95,7 @@ export function useTouchRowScrollImmediate() {
 }
 
 export const rowSwiperKeySuffix = (nativeTouch) => (nativeTouch ? "-t" : "");
+
+/** Clases que pone Swiper con `cssMode` y `freeMode` en una fila horizontal. */
+export const ROW_SWIPER_NATIVE_CLASSES =
+  "swiper-css-mode swiper-horizontal swiper-free-mode";

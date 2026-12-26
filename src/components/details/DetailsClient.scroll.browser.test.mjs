@@ -259,7 +259,7 @@ test('mobile scroll avoids document-wide style invalidation and keeps the fade s
           return cover?.complete && cover.naturalWidth > 0;
         });
         await page.waitForTimeout(1500);
-        const range = await page.evaluate(() => document.documentElement.style.getPropertyValue('--sv-hero-scroll-end'));
+        const range = await page.evaluate(() => getComputedStyle(document.querySelector('.sv-hero-scroll-out')).getPropertyValue('--sv-hero-scroll-end'));
         assert.ok(parseFloat(range) > 0);
         const result = await page.evaluate(async () => {
           let rootWrites = 0;
@@ -281,7 +281,7 @@ test('mobile scroll avoids document-wide style invalidation and keeps the fade s
         assert.ok(result.backgroundOpacity > 0.99, 'background fades in');
         await page.setViewportSize({ width: 390, height: 920 });
         await page.waitForTimeout(200);
-        assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--sv-hero-scroll-end')), range,
+        assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.sv-hero-scroll-out')).getPropertyValue('--sv-hero-scroll-end')), range,
           'address bar height changes must not retime the fade during a gesture');
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
         await page.waitForTimeout(550);
@@ -291,11 +291,11 @@ test('mobile scroll avoids document-wide style invalidation and keeps the fade s
         // en la ficha de película la página sigue creciendo un rato tras el
         // cambio de ancho, así que se espera al valor en vez de un tiempo fijo.
         await page.waitForFunction(
-          (previous) => document.documentElement.style.getPropertyValue('--sv-hero-scroll-end') !== previous,
+          (previous) => getComputedStyle(document.querySelector('.sv-hero-scroll-out')).getPropertyValue('--sv-hero-scroll-end') !== previous,
           range,
           { timeout: 5000 },
         ).catch(() => {});
-        assert.notEqual(await page.evaluate(() => document.documentElement.style.getPropertyValue('--sv-hero-scroll-end')), range,
+        assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('.sv-hero-scroll-out')).getPropertyValue('--sv-hero-scroll-end')), range,
           'width changes must recompute the fade range');
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.waitForTimeout(200);

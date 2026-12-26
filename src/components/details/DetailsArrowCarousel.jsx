@@ -19,10 +19,12 @@ import "swiper/swiper-bundle.css";
 import { onDrawerResize } from "@/lib/ui/drawerResizeEvents";
 import { syncRowEdgeFade } from "@/lib/ui/rowEdgeFade";
 import {
+  ROW_SWIPER_NATIVE_CLASSES,
   rowSwiperKeySuffix,
   rowSwiperScrollProps,
   useTouchRowScrollImmediate,
 } from "@/lib/ui/rowSwiperTouch";
+import { SwiperBatchWidths } from "@/lib/ui/swiperBatchWidths";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export { SwiperSlide };
@@ -205,8 +207,12 @@ export default function DetailsArrowCarousel({
           }
           modules={
             swiperProps.modules
-              ? [FreeMode, ...swiperProps.modules.filter((module) => module !== FreeMode)]
-              : [FreeMode]
+              ? [
+                  FreeMode,
+                  SwiperBatchWidths,
+                  ...swiperProps.modules.filter((module) => module !== FreeMode),
+                ]
+              : [FreeMode, SwiperBatchWidths]
           }
           onSwiper={(swiper) => {
             handleSwiper(swiper);
@@ -238,7 +244,11 @@ export default function DetailsArrowCarousel({
             syncRowEdgeFade(fadeRef.current, swiper);
             swiperProps.onSetTranslate?.(swiper, translate);
           }}
-          className={className}
+          // Las clases de `cssMode` ya en el primer render: añadidas por Swiper
+          // tras montar, recalculan el estilo de todas las tarjetas.
+          className={
+            touchScrollProps ? `${className || ""} ${ROW_SWIPER_NATIVE_CLASSES}` : className
+          }
         >
           {children}
         </Swiper>

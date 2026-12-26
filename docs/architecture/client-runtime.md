@@ -114,10 +114,51 @@ piezas están recortadas para no gastar en lo que no se ve:
 - **Iconos de la barra inferior**: sin `transform-gpu`; con la sombra, cada uno era una capa
   más que componer.
 
+### Recálculos de estilo
+
+En un móvil modesto, abrir una ficha bloquea el hilo principal sobre todo por recalcular
+estilos. Leer una medida (`getComputedStyle`, `getBoundingClientRect`) después de escribir
+un estilo obliga a recalcular en ese momento; en un bucle, una vez por elemento.
+
+- **Carruseles de la ficha** (`src/lib/ui/swiperBatchWidths.js`, módulo de Swiper que carga
+  `DetailsArrowCarousel`): Swiper lee y escribe tarjeta a tarjeta. El módulo escribe antes
+  todos los anchos, con el mismo valor que calculará Swiper. En una película con 6
+  carruseles, medirlos pasa de 77 recálculos a 7 en móvil y de 129 a 6 en escritorio, con
+  anchos idénticos. En un Galaxy Note 10+, probado como parche sobre producción, esa tarea
+  baja de 337-479 ms a 231-259 ms. No actúa con `slidesPerView: "auto"`, en vertical, con
+  varias filas ni con tarjetas virtuales.
+- **`PinnedBarsShield`:** sin ratón, mide las barras fijadas cuando la página se para, no en
+  cada fotograma del desplazamiento.
+- **Selectores `[class*="…"] > *`:** no usarlos. Hacen que cualquier cambio de clase
+  recalcule el subárbol entero del elemento. Para los hijos que se revelan en la ficha está
+  la clase `sv-mobile-reveal-children`; `src/lib/ui/classInvalidationCss.test.mjs` lo protege.
+  Quitar el que había no acortó por sí solo la apertura de la ficha en el Note 10+.
+
+- **Variables CSS:** se heredan, así que escribirlas en `<html>` o en la raíz de la ficha
+  recalcula todo lo que hay debajo. `--sv-hero-scroll-end` va en una regla propia que solo
+  alcanza a las capas que la leen (`src/lib/ui/heroScrollRange.js`; si otra capa la lee, hay
+  que añadirla allí). `MobileDetailsHero` mide primero y escribe después sus `--mobile-*`,
+  salvo el ancho de los botones, que puede cambiar lo que se mide.
+- **Clases y valores que Swiper pone al montar:** ya están en el primer render
+  (`ROW_SWIPER_NATIVE_CLASSES`, y los `--swiper-slides-offset-*` a `0px` en `globals.css`),
+  para que escribirlos no cambie nada.
+
+Medido con estos dos últimos puntos, en un Galaxy Note 10+ con la build de producción en
+local, abriendo la misma película desde `/movies` cinco veces antes y cinco después (dos
+tandas seguidas, no alternadas):
+
+| | Antes | Después |
+| --- | --- | --- |
+| Tarea más larga | 244-269 ms (mediana 263) | 174-209 ms (mediana 179) |
+| Bloqueo total | 430-542 ms | 345-427 ms |
+
+**Lo que queda:** al abrir la ficha sigue habiendo dos tareas de unos 120-210 ms, la mitad
+de estilos y el resto de React y maquetación.
+
 ### Cristal ligero de la ficha en GPU modestas
 
-Solo en la app de Android y solo si la GPU del móvil es modesta: en la ficha, lo que se
-desplaza (botones, píldoras, tarjetas) pierde el desenfoque y cambia el tinte
+Solo en la app de Android, en todos los móviles salvo los que tienen una GPU de gama alta
+conocida: en la ficha, lo que se desplaza (botones, píldoras, tarjetas) pierde el desenfoque y cambia el tinte
 negro por un velo blanco suave (`rgb(255 255 255 / 0.08)`; en los paneles `rounded-card`,
 que suman más blancos encima, `0.04`).
 
@@ -137,8 +178,10 @@ no cargaban, pero sus imágenes ya estaban listas. Sin el fundido se ven al entr
   de la GPU por WebGL antes de pintar y marca `<html data-sv-glass-light>`. Preguntarlo
   cuesta unos 28 ms en un Note 10+, así que el nombre se guarda en `localStorage`
   (`sv-android-gpu`) y solo se pregunta una vez.
-- **Qué GPU:** las Mali y Adreno de la lista `MODEST_GPU`. Solo está medida la Mali-G76; las
-  demás se incluyen por generación o gama. Una GPU desconocida conserva el cristal completo.
+- **Qué GPU:** conservan el cristal completo solo las de la lista `POWERFUL_GPU`, elegidas por
+  generación y gama, sin medir. Las demás, las desconocidas y los móviles sin WebGL llevan el
+  ligero. Antes era al revés, con una lista de modestas, y cada móvil lento que faltara en
+  ella iba a tirones. La única GPU medida es la Mali-G76.
 - **Qué se pierde:** algo de color, y se distingue un poco la textura del fondo tras las
   piezas. El velo es claro a propósito: con un tinte oscuro las tarjetas se volvían grises o
   negras. Va sin `!important`, porque los botones activos son blancos por `!bg-white`.
@@ -202,7 +245,7 @@ son capas a pantalla completa y cristal, y quitarlas cambiaría el aspecto.
 
 - **Modo ligero (`data-sv-lite`):** se retiró en noviembre de 2026 (ver CHANGELOG). No
   reintroducir referencias. El cristal ligero de la ficha (`data-sv-glass-light`, arriba) es
-  otra cosa: solo en la app, solo con GPU modestas y solo el desenfoque de la ficha y de las
+  otra cosa: solo en la app, salvo con GPU de gama alta, y solo el desenfoque de la ficha y de las
   barras fijas.
 
 ## Relacionado

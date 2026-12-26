@@ -47,38 +47,45 @@ function boot({ gpu = null, stored = null, userAgent = APP_UA, brokenStorage = f
   return { light: attributes.has("data-sv-glass-light"), contexts, released, storage };
 }
 
-test("modest GPUs get the light glass", () => {
+test("only known powerful GPUs keep the full glass", () => {
   for (const gpu of [
-    "Mali-G76",
-    "ANGLE (ARM, Mali-G76 MC4, OpenGL ES 3.2)",
-    "Mali-G72",
-    "Mali-G52 MC2",
-    "Mali-G57 MC2",
-    "Mali-T880",
-    "Mali-450 MP",
-    "Adreno (TM) 640",
-    "Adreno (TM) 618",
-    "Adreno (TM) 540",
+    "Adreno (TM) 730",
+    "Adreno (TM) 740",
+    "Adreno (TM) 829",
+    "Adreno (TM) 840",
+    "ANGLE (Qualcomm, Adreno (TM) 750, OpenGL ES 3.2)",
+    "Mali-G710 MC10",
+    "Mali-G715-Immortalis MC11",
+    "Mali-G720-Immortalis MC12",
+    "Xclipse 920",
+    "Xclipse 940",
   ]) {
-    assert.equal(boot({ gpu }).light, true, gpu);
+    assert.equal(boot({ gpu }).light, false, gpu);
   }
 });
 
-test("newer and unknown GPUs keep the full glass", () => {
+test("modest, mid-range and unknown GPUs get the light glass", () => {
   for (const gpu of [
+    "Mali-G76",
+    "ANGLE (ARM, Mali-G76 MC4, OpenGL ES 3.2)",
+    "Mali-G52 MC2",
+    "Mali-G57 MC2",
+    "Mali-G68 MC4",
     "Mali-G77",
-    "Mali-G78",
     "Mali-G610 MC6",
     "Mali-G710",
-    "Mali-G720-Immortalis MC12",
-    "Adreno (TM) 650",
-    "Adreno (TM) 740",
-    "Adreno (TM) 840",
-    "Xclipse 920",
+    "Mali-G715 MC7",
+    "Mali-T880",
+    "Adreno (TM) 640",
+    "Adreno (TM) 660",
+    "Adreno (TM) 710",
+    "Adreno (TM) 720",
+    "Adreno (TM) 810",
+    "Xclipse 530",
     "PowerVR B-Series BXM-8-256",
     "",
   ]) {
-    assert.equal(boot({ gpu }).light, false, gpu);
+    assert.equal(boot({ gpu }).light, true, gpu);
   }
 });
 
@@ -92,9 +99,9 @@ test("the GPU is asked once per device, and its context released", () => {
   assert.equal(next.light, true);
 });
 
-test("without WebGL nothing is stored and the glass stays full", () => {
+test("without WebGL nothing is stored and the glass is light", () => {
   const { light, storage } = boot({ gpu: null });
-  assert.equal(light, false);
+  assert.equal(light, true);
   assert.equal(storage.size, 0);
 });
 
