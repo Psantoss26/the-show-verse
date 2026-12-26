@@ -158,9 +158,10 @@ de estilos y el resto de React y maquetación.
 ### Cristal ligero de la ficha en GPU modestas
 
 Solo en la app de Android, en todos los móviles salvo los que tienen una GPU de gama alta
-conocida: en la ficha, lo que se desplaza (botones, píldoras, tarjetas) pierde el desenfoque y cambia el tinte
-negro por un velo blanco suave (`rgb(255 255 255 / 0.08)`; en los paneles `rounded-card`,
-que suman más blancos encima, `0.04`).
+conocida: en la ficha, lo que se desplaza (botones, píldoras, tarjetas) pierde el desenfoque y lleva el mismo
+tinte que las barras fijas (`--sv-light-bar`, abajo), para que tarjetas, menú de secciones y
+barra inferior parezcan el mismo material. En los paneles `rounded-card`, que suman más
+blancos encima, el brillo de arriba baja a `0.05`.
 
 Las barras fijas también lo pierden, en toda la app: barra superior e inferior, píldora de
 Actividad, barra de secciones de la ficha y filtros fijados. El contenido pasa por debajo en

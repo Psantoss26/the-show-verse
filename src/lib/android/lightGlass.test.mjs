@@ -135,10 +135,10 @@ test("light glass drops the blur of the details pieces, leaving bars to their ow
   assert.match(rule, /backdrop-filter: none;/);
 });
 
-test("light glass pieces get a light veil instead of the dark tint, without repainting active buttons or the score panel", async () => {
+test("light glass pieces share the tint of the fixed bars, without repainting active buttons or the score panel", async () => {
   const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
   const rule = css.match(
-    /html\[data-sv-glass-light\] \[data-details-root\] :is\([^{]*\)\[class\*="bg-black\/"\][^{]*\{[^}]*\}/,
+    /html\[data-sv-glass-light\] \[data-details-root\] :is\([^{]*\)\[class\*="bg-black\/"\]:not\([^{]*\{[^}]*\}/,
   )?.[0];
   assert.ok(rule);
   assert.match(rule, /backdrop-blur-\[7px\]/);
@@ -148,30 +148,19 @@ test("light glass pieces get a light veil instead of the dark tint, without repa
     rule,
     /:not\(\.sticky, \.sticky \*, \.fixed, \.fixed \*, \.sv-stats-unfold \.sv-score-panel\)/,
   );
-  assert.match(rule, /background-color: rgb\(255 255 255 \/ 0\.08\);/);
-  // Ni el degradado de las piezas ni el de la placa terminan en negro.
-  assert.match(rule, /--sv-score-plate-foot: rgb\(255 255 255 \/ 0\);/);
-  assert.match(css, /var\(--sv-score-plate-foot, rgb\(0 0 0 \/ 0\.15\)\) var\(--sv-score-face-h, 100%\)/);
-  assert.match(
-    css,
-    /html\[data-sv-glass-light\][^{]*\[class\*="bg-black\/"\]:not\([^{]*\[class\*="!bg-white"\]\) \{\s*--tw-gradient-to: rgb\(255 255 255 \/ 0\);/,
-  );
+  // El mismo color que la barra inferior y el menú de secciones, no una copia.
+  assert.match(rule, /background-color: var\(--sv-light-bar\);/);
   // Los botones activos son blancos con `!bg-white`: un !important aquí los taparía.
   assert.doesNotMatch(rule, /!important/);
 });
 
-test("large light glass panels get a softer veil, so their stacked whites never read as gray", async () => {
+test("large light glass panels soften the white of their gradient, keeping the shared tint", async () => {
   const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
-  const general = css.indexOf("background-color: rgb(255 255 255 / 0.08);\n  --sv-score-plate-foot");
   const panel = css.match(
-    /html\[data-sv-glass-light\] \[data-details-root\] :is\([^{]*\)\[class\*="bg-black\/"\]\.rounded-card:not\(([^{]*)\) \{([^}]*)\}/,
+    /html\[data-sv-glass-light\] \[data-details-root\] :is\([^{]*\)\[class\*="bg-black\/"\]\.rounded-card:not\([^{]*\) \{([^}]*)\}/,
   );
   assert.ok(panel);
-  // Misma especificidad como mínimo que la regla general, y después de ella.
-  assert.equal(panel[1], ".sticky, .sticky *, .fixed, .fixed *, .sv-stats-unfold .sv-score-panel");
-  assert.ok(general > -1 && panel.index > general);
-  assert.match(panel[2], /background-color: rgb\(255 255 255 \/ 0\.04\);/);
-  assert.match(panel[2], /--tw-gradient-from: rgb\(255 255 255 \/ 0\.05\);/);
+  assert.equal(panel[1].trim(), "--tw-gradient-from: rgb(255 255 255 / 0.05);");
 });
 
 test("fixed bars trade their blur for a page-colored tint, never opaque", async () => {
