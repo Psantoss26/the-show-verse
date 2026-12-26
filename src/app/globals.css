@@ -375,8 +375,7 @@ body {
 
   .sv-deferred-row,
   .sv-deferred-section,
-  .sv-deferred-grid,
-  .sv-details-sections>section {
+  .sv-deferred-grid {
     content-visibility: auto;
   }
 
@@ -392,18 +391,13 @@ body {
     contain-intrinsic-size: auto none auto 900px;
   }
 
-  .sv-details-sections>section {
-    contain-intrinsic-size: auto none auto 620px;
-  }
-
 }
 
 @supports not (content-visibility: auto) {
 
   .sv-deferred-row,
   .sv-deferred-section,
-  .sv-deferred-grid,
-  .sv-details-sections>section {
+  .sv-deferred-grid {
     contain: layout style paint;
   }
 }
@@ -417,10 +411,6 @@ body {
     .sv-deferred-section,
     .sv-deferred-grid {
       contain-intrinsic-size: auto none auto 680px;
-    }
-
-    .sv-details-sections>section {
-      contain-intrinsic-size: auto none auto 540px;
     }
   }
 }
@@ -2299,6 +2289,36 @@ body {
    maquetación completa, pero ocurre una vez por pulsación, no por fotograma. */
 .sv-phone-sections--measuring .sv-phone-section {
   content-visibility: visible;
+}
+
+/* SECCIONES DE LAS FICHAS EN TÁCTIL (título, persona, temporada, episodio).
+   Al desplazar rápido, un móvil no llega a rasterizar todas las filas y deja
+   huecos vacíos. Las que están fuera de la pantalla no se pintan.
+
+   - Va en la sección INTERIOR (la que lleva el margen): en la exterior, la
+     contención rompería el colapso de márgenes y la página crecería.
+   - `overflow-clip-margin`: las filas se salen de su caja (sombras, 16 px a
+     los lados y 48 px por abajo) y la contención de pintado las cortaría. Donde
+     no existe, no se contiene.
+   - `[data-section-overflow]`: secciones con un desplegable que se sale.
+   - `--settled` la pone `observeDetailsSections` (lib/details/touchSections)
+     cuando la sección ya se ha pintado una vez y su alto real es conocido. */
+@media (hover: none) and (pointer: coarse) {
+  @supports (overflow-clip-margin: 48px) {
+    .sv-details-sections .group\/section:not([data-section-overflow]) {
+      contain: layout paint style;
+      overflow-clip-margin: 48px;
+      contain-intrinsic-size: auto none auto 340px;
+    }
+
+    .sv-details-sections .sv-details-section--settled:not([data-section-overflow]) {
+      content-visibility: auto;
+    }
+
+    .sv-details-sections--measuring .sv-details-section--settled:not([data-section-overflow]) {
+      content-visibility: visible;
+    }
+  }
 }
 
 /* MIENTRAS SE ARRASTRA el tirador, TODO el panel renuncia a su cristal y a sus

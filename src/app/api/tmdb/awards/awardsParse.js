@@ -35,10 +35,12 @@ function absolutizeTmdbWebUrl(value) {
   return null;
 }
 
-function getOriginalTmdbImageSize(value) {
+function awardTmdbImageUrl(value) {
   const url = absolutizeTmdbWebUrl(value);
   if (!url) return null;
-  return url.replace(/\/t\/p\/[^/]+\//, "/t/p/original/");
+  // Se pintan a menos de 200 px de ancho: con `original` el móvil decodificaba
+  // logos de miles de píxeles al llegar a Premios.
+  return url.replace(/\/t\/p\/[^/]+\//, "/t/p/w500/");
 }
 
 function extractImageUrl(html) {
@@ -59,7 +61,7 @@ function extractImageUrl(html) {
     );
   });
 
-  return getOriginalTmdbImageSize(preferred?.[1] || matches[0]?.[1]);
+  return awardTmdbImageUrl(preferred?.[1] || matches[0]?.[1]);
 }
 
 function normalizeResult(result) {

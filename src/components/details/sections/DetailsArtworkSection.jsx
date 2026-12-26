@@ -74,7 +74,7 @@ export default function DetailsArtworkSection({
   } = controls;
 
   return (
-    <section className="mb-16 group/section" ref={artworkControlsWrapRef}>
+    <section className="mb-16 group/section" data-section-overflow ref={artworkControlsWrapRef}>
       {/* Cabecera: título y controles (pestañas y filtros) */}
       <div className="flex items-start justify-between gap-3 w-full">
         <SectionTitle

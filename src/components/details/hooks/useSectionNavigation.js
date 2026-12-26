@@ -21,6 +21,7 @@ import {
   useSafeTopPx,
 } from "@/hooks/useDetailsStickyTop";
 import { restoredValue } from "@/lib/details/detailsBackSnapshot";
+import { measureWithSectionsRevealed } from "@/lib/details/touchSections";
 import { createValueStore } from "@/lib/details/valueStore";
 import { hasSectionSheet, openSectionSheet } from "@/lib/details/sectionSheetIds";
 import {
@@ -102,7 +103,12 @@ export function useSectionNavigation({
       if (!el) return;
 
       const offset = sectionScrollOffset(STICKY_TOP, menuH);
-      const y = window.scrollY + el.getBoundingClientRect().top - offset;
+      // Las secciones fuera de la pantalla pueden no estar maquetadas en táctil
+      // y medir un alto antiguo: se revelan mientras se mide.
+      const y = measureWithSectionsRevealed(
+        el,
+        () => window.scrollY + el.getBoundingClientRect().top - offset,
+      );
 
       clearPendingScroll();
       pendingSectionRef.current = sid;

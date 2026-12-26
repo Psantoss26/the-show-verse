@@ -36,6 +36,7 @@ import {
   SEASON_MOBILE_COVER_PROPS,
   useMobileDetailsHero,
 } from "@/components/details/MobileDetailsHero";
+import { observeDetailsSections } from "@/lib/details/touchSections";
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { pickBestNeutralPosterByResVotes } from "@/lib/details/tmdbImages";
@@ -1621,7 +1622,7 @@ export default function SeasonDetailsClient({
       </div>
 
       {/* Content */}
-      <div className="sv-trim-end relative z-10 px-4 py-8 lg:py-12 max-w-7xl mx-auto">
+      <div ref={observeDetailsSections} className="sv-details-sections sv-trim-end relative z-10 px-4 py-8 lg:py-12 max-w-7xl mx-auto">
         {/* Hero */}
         <motion.div
           // El hero contiene el marcador y el menú de secciones liquid glass.

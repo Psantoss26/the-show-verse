@@ -114,6 +114,29 @@ piezas están recortadas para no gastar en lo que no se ve:
 - **Iconos de la barra inferior**: sin `transform-gpu`; con la sombra, cada uno era una capa
   más que componer.
 
+### Secciones de las fichas en táctil
+
+Al desplazar rápido una ficha, el móvil no llegaba a rasterizar todas las filas y dejaba
+huecos vacíos. En pantallas táctiles, las secciones que están fuera de la pantalla no se
+maquetan ni se pintan (`content-visibility: auto`). Vale para título, persona, temporada y
+episodio: `src/lib/details/touchSections.js` y `.sv-details-sections` en `src/app/globals.css`.
+
+- **Primero se pinta entera y luego se contiene.** `observeDetailsSections` marca cada
+  sección con `sv-details-section--settled` cuando lleva 1,2 s montada: así el navegador ya
+  recuerda su alto real. Con un alto estimado, atrás y el menú caerían en otro punto.
+- **Si le llega contenido** (premios, vídeos…), se desmarca y se vuelve a asentar.
+- **Medir saltos:** `measureWithSectionsRevealed` muestra todas las secciones mientras el
+  menú calcula el destino. Cualquier medida nueva de posición debe pasar por ahí.
+- **Va en la sección interior**, la que lleva el margen, y `overflow-clip-margin: 48px`
+  evita cortar las sombras. Donde el navegador no lo admite, no se contiene nada.
+- **`data-section-overflow`** excluye una sección con un desplegable que se sale de su caja.
+- **Imágenes a su tamaño:** los logos de premios se piden a TMDb en `w500` y no en
+  `original`, y los de `public/` van reducidos: descodificarlos frenaba el scroll.
+
+En un Galaxy Note 10+, ficha de película, con la web de producción en local (mediana de 3
+pasadas): los fotogramas de scroll con huecos bajan del 43 % al 28 %. Las pasadas varían
+bastante (27-36 % con la contención, 31-45 % sin ella), y los huecos no desaparecen.
+
 ### Recálculos de estilo
 
 En un móvil modesto, abrir una ficha bloquea el hilo principal sobre todo por recalcular

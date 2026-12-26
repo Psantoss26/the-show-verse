@@ -47,6 +47,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal, preload } from "react-dom";
+import { observeDetailsSections } from "@/lib/details/touchSections";
 
 
 // -- Navegacion de Next.js --
@@ -6082,7 +6083,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
              ================================================================= */}
           {/* Todas las secciones se muestran en orden sin ocultarse */}
           {/* Cada sección se registra para el sistema de detección de scroll */}
-          <div className="sv-trim-end mt-14 space-y-14">
+          <div ref={observeDetailsSections} className="sv-details-sections sv-trim-end mt-14 space-y-14">
             {belowHeroReady && (
             <>
             {/* =================================================================

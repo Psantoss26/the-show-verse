@@ -107,7 +107,9 @@ export default function DetailsSoundtrackRow({
                   className="relative isolate w-full h-full text-left flex flex-col rounded-card overflow-hidden bg-black/20 bg-gradient-to-br from-white/10 via-transparent to-black/40 backdrop-blur-lg shadow-lg transform-gpu transition-all group"
                 >
                   <div className="relative z-10 aspect-square overflow-hidden bg-black/40">
-                    {/* Fondo desenfocado para rellenar los bordes de la portada cuadrada */}
+                    {/* Fondo desenfocado para rellenar los bordes de la portada
+                        cuadrada. En táctil no va: las carátulas son cuadradas
+                        y lo tapan, y era un desenfoque por tarjeta. */}
                     <OptimizedImage
                       src={
                         track.artworkUrl ||
@@ -117,7 +119,7 @@ export default function DetailsSoundtrackRow({
                       loading="lazy"
                       decoding="async"
                       fetchPriority="low"
-                      className="absolute inset-0 w-full h-full object-cover opacity-30 blur-xl transform-gpu scale-110"
+                      className="absolute inset-0 w-full h-full object-cover opacity-30 blur-xl transform-gpu scale-110 pointer-coarse:hidden"
                       aria-hidden="true"
                     />
                     {/* Portada completa sin recortes */}

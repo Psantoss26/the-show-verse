@@ -98,6 +98,7 @@ import {
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import useCardPoster from "@/lib/hooks/useCardPoster";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
+import { measureWithSectionsRevealed, observeDetailsSections } from "@/lib/details/touchSections";
 import useActorLike from "@/hooks/useActorLike";
 import ListLikeButton from "@/components/community/ListLikeButton";
 import {
@@ -1006,7 +1007,11 @@ function CreditsMediaSection({
   );
 
   return (
-    <section className="mb-16 group/section">
+    // Sin hoja móvil, los desplegables de filtros se salen de la sección.
+    <section
+      className="mb-16 group/section"
+      data-section-overflow={sheetMode ? undefined : ""}
+    >
       {/* Título SIN margen inferior: el hueco va encima de las tarjetas. Con
           el margen en el título, el panel lo compensaba dentro de lo que
           anima y, ya plegado, medía 32px menos que desmontado: al terminar de
@@ -2989,7 +2994,10 @@ export default function ActorDetails({
       if (!el) return;
 
       const offset = STICKY_TOP + (menuH || 0) + 10;
-      const y = window.scrollY + el.getBoundingClientRect().top - offset;
+      const y = measureWithSectionsRevealed(
+        el,
+        () => window.scrollY + el.getBoundingClientRect().top - offset,
+      );
       window.scrollTo({
         top: Math.max(0, y),
         behavior: prefersReducedMotion ? "auto" : "smooth",
@@ -3482,7 +3490,7 @@ export default function ActorDetails({
               página topa con la última fila unos 35px sobre el navbar inferior. */}
           {/* `mt-14`: el mismo hueco que DetailsClient entre el menú de
               secciones y la primera sección. */}
-          <div data-phone-scaled className="mt-14 space-y-14 max-sm:[&>section:last-child_section]:mb-0">
+          <div ref={observeDetailsSections} data-phone-scaled className="sv-details-sections mt-14 space-y-14 max-sm:[&>section:last-child_section]:mb-0">
             {popularItems.length > 0 && (
               <section id="section-popular" ref={registerSection("popular")}>
                 <AnimatedSection delay={0.04}>

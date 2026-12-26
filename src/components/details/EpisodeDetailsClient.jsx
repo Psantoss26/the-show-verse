@@ -44,6 +44,7 @@ import {
   MobileHeroCover,
   useMobileDetailsHero,
 } from "@/components/details/MobileDetailsHero";
+import { observeDetailsSections } from "@/lib/details/touchSections";
 import useFitTextLines from "@/lib/hooks/useFitTextLines";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import StreamingHoverOverlay from "@/components/details/StreamingHoverOverlay";
@@ -1751,7 +1752,7 @@ export default function EpisodeDetailsClient({
       </div>
 
       {/* Content */}
-      <div className="sv-trim-end relative z-10 px-4 py-8 lg:py-12 max-w-7xl mx-auto">
+      <div ref={observeDetailsSections} className="sv-details-sections sv-trim-end relative z-10 px-4 py-8 lg:py-12 max-w-7xl mx-auto">
         {/* Hero */}
         <motion.div
           // El marcador y el menú de secciones comparten el cristal de

@@ -38,7 +38,7 @@ test("parses the current TMDb header markup (without leading-9)", () => {
   assert.equal(result.hasAwards, true);
   assert.equal(result.groups.length, 1);
   assert.equal(result.groups[0].name, "Academy Awards");
-  assert.equal(result.groups[0].imageUrl?.includes("/t/p/original/"), true);
+  assert.equal(result.groups[0].imageUrl?.includes("/t/p/w500/"), true);
   assert.deepEqual(
     result.groups[0].items.map((item) => [item.category, item.result, item.year]),
     [
