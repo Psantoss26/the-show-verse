@@ -3380,6 +3380,32 @@ html[data-sv-glass-light] [data-sv-section-entry] {
   transform: none !important;
 }
 
+/* Menos superficie que rasterizar en la ficha con cristal ligero: a golpes
+   rápidos, la GPU no llegaba a dibujar a tiempo lo que entraba y dejaba media
+   pantalla vacía (Galaxy Note 10+). Lo que más pesaba:
+   - la máscara del fundido lateral de los carruseles (cada fila, en una textura
+     aparte);
+   - el `blur()` del fondo fijo: lo sustituye una portada de 92 px que, ampliada,
+     ya se ve difuminada. Tampoco lleva `brightness(0.9)`: su fundido acaba en
+     opacidad 0,9 sobre el negro de detrás, que oscurece casi igual. Un `filter`,
+     o un velo encima de la imagen, obliga a la misma textura aparte;
+   - una capa propia por cada `transform-gpu`. */
+html[data-sv-glass-light] [data-details-root] .sv-row-edge-fade {
+  mask-image: none;
+}
+
+html[data-sv-glass-light] [data-details-root] .transform-gpu {
+  transform: none;
+}
+
+@media (max-width: 639px) {
+  html[data-sv-glass-light] [data-details-root] .hero-bg-base {
+    background-image: var(--sv-hero-bg-mobile-light, none);
+    filter: none;
+    animation-name: sv-hero-scroll-in-light;
+  }
+}
+
 /* CANTO DEL CRISTAL EN LA APP DE ANDROID: sin su segundo desenfoque.
    `.sv-glass-rim` (LiquidGlassOpticalLayers y la barra inferior del Navbar) es
    un `backdrop-filter` con máscara DENTRO de otro: como el cristal padre es su
@@ -4476,6 +4502,11 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
 @keyframes sv-hero-scroll-in {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+
+@keyframes sv-hero-scroll-in-light {
+  from { opacity: 0; }
+  to { opacity: 0.9; }
 }
 
 @keyframes sv-hero-scroll-shade {

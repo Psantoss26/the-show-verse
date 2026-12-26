@@ -219,3 +219,23 @@ test("details sections are already visible when they scroll in, without the entr
   assert.match(rule[1], /opacity: 1 !important;/);
   assert.match(rule[1], /transform: none !important;/);
 });
+
+test("details page drops the costly raster work: row masks, hero blur and extra layers", async () => {
+  const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
+  const root = String.raw`html\[data-sv-glass-light\] \[data-details-root\] `;
+  assert.match(css, new RegExp(root + String.raw`\.sv-row-edge-fade \{\s*mask-image: none;`));
+  assert.match(css, new RegExp(root + String.raw`\.transform-gpu \{\s*transform: none;`));
+  const hero = css.match(new RegExp(root + String.raw`\.hero-bg-base \{([^}]*)\}`))?.[1];
+  assert.ok(hero);
+  assert.match(hero, /background-image: var\(--sv-hero-bg-mobile-light, none\);/);
+  // La opacidad 0,9 sobre el negro de detrás hace de `brightness(0.9)` sin pagar
+  // un `filter`. Sin animación, el fondo se quedaría en opacidad 0.
+  assert.match(hero, /filter: none;/);
+  assert.match(hero, /animation-name: sv-hero-scroll-in-light;/);
+  assert.match(css, /@keyframes sv-hero-scroll-in-light \{\s*from \{ opacity: 0; \}\s*to \{ opacity: 0\.9; \}/);
+  const client = await readFile(
+    new URL("../../components/details/DetailsClient.jsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(client, /"--sv-hero-bg-mobile-light": `url\(https:\/\/image\.tmdb\.org\/t\/p\/w92\$\{heroBackgroundPath\}\)`/);
+});

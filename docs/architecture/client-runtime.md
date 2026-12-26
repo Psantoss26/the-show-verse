@@ -199,6 +199,19 @@ rápidos, en un Note 10+, la mayoría cruzaba la pantalla sin llegar a verse (7 
 película, 6 de 8 en una serie) y las demás tardaban de 0,3 a 0,7 s. Parecía que las tarjetas
 no cargaban, pero sus imágenes ya estaban listas. Sin el fundido se ven al entrar.
 
+A golpes rápidos, la GPU tampoco llegaba a dibujar a tiempo lo que entraba y quedaba media
+pantalla vacía. Con el cristal ligero, la ficha evita tres cosas que obligan a pintar en una
+textura aparte:
+
+- **La máscara del fundido lateral** de los carruseles (`.sv-row-edge-fade`): las filas acaban
+  en un corte recto.
+- **El `filter` del fondo fijo** en móvil (`.hero-bg-base`): en vez de desenfocar la portada
+  grande, amplía la de 92 px (`--sv-hero-bg-mobile-light`), que ya se ve difuminada. Tampoco
+  lleva `brightness(0.9)`: su fundido acaba en opacidad 0,9 sobre el negro de detrás
+  (`sv-hero-scroll-in-light`). Un velo encima de la imagen no sirve: medido, deja los mismos
+  huecos que el `filter`.
+- **Las capas de `transform-gpu`** dentro de la ficha.
+
 - **Cómo se decide:** un script del `<head>` (`src/lib/android/lightGlass.js`) lee el nombre
   de la GPU por WebGL antes de pintar y marca `<html data-sv-glass-light>`. Preguntarlo
   cuesta unos 28 ms en un Note 10+, así que el nombre se guarda en `localStorage`
@@ -230,6 +243,14 @@ no cargaban, pero sus imágenes ya estaban listas. Sin el fundido se ven al entr
 | Ficha | 50,2 / 50,8 / 40,3 | 59,1 / 53,1 / 58,4 |
 | Historial | 39,6 / 37,0 | 52,1 / 51,7 |
 | Favoritos (una pasada) | 50,8 | 56,2 |
+
+  Fotogramas con huecos sin dibujar, a golpes rápidos y alternando las dos versiones en la misma
+  carga (CSS inyectado en la app de producción; baila bastante entre pasadas):
+
+| Ficha | Antes | Sin máscara, `filter` ni `transform-gpu` |
+| --- | --- | --- |
+| Película (`/details/movie/155`) | 44 / 52 / 35 / 41 / 45 % | 23 / 39 / 24 / 20 % |
+| Serie (`/details/tv/1396`) | 62 / 50 / 48 / 41 % | 37 / 23 / 14 / 36 % |
 
 ### Cristal ligero de los modales
 

@@ -4697,7 +4697,12 @@ export default function DetailsClient({
                 // y entonces es el póster de la cabecera.
                 "--sv-hero-bg": `url(https://image.tmdb.org/t/p/${heroBackgroundSize}${heroBackgroundPath})`,
                 ...(isMobileViewport
-                  ? { "--sv-hero-bg-mobile": `url(https://image.tmdb.org/t/p/${heroBackgroundSize}${heroBackgroundPath})` }
+                  ? {
+                      "--sv-hero-bg-mobile": `url(https://image.tmdb.org/t/p/${heroBackgroundSize}${heroBackgroundPath})`,
+                      // Cristal ligero de la app (`data-sv-glass-light`): copia
+                      // mínima que, ampliada, ya se ve difuminada sin `blur()`.
+                      "--sv-hero-bg-mobile-light": `url(https://image.tmdb.org/t/p/w92${heroBackgroundPath})`,
+                    }
                   : null),
                 // MÓVIL: desenfoque + un punto de escala.
                 //
