@@ -906,9 +906,9 @@ function CalendarSidePanel({
       </div>
 
       <div className="grid grid-cols-7 gap-3 mb-4">
-        {dow.map((d) => (
+        {dow.map((d, i) => (
           <div
-            key={d}
+            key={i}
             className="text-center text-xs font-bold text-zinc-400 uppercase tracking-wider"
           >
             {d}
