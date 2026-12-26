@@ -600,7 +600,8 @@ class WebAppActivity : AppCompatActivity() {
     /**
      * Huecos de las barras y de la cámara. La app dibuja EDGE-TO-EDGE (ver
      * `configurarVentana`) con la barra de navegación visible y transparente y
-     * la BARRA DE ESTADO OCULTA.
+     * la barra de estado según su modo (`Prefs.statusBarVisible`): VISIBLE por
+     * defecto u OCULTA. Lo que sigue describe el modo oculto.
      *
      * La web no se rellena ni arriba ni abajo: arriba, su barra superior ocupa
      * la franja de la barra de estado, centrada en la cámara y sin logo (que
@@ -662,9 +663,9 @@ class WebAppActivity : AppCompatActivity() {
      * píxeles CSS, para la web. Los lee el script de arranque del <head> por
      * el puente antes del primer pintado, y si cambian con la página ya
      * cargada (girar la pantalla, cambiar el modo de la barra de estado) se
-     * le escriben directamente. Con la barra de estado OCULTA (modo por
-     * defecto) su alto, para la web, es 0 y la web va en modo inmersivo
-     * (`data-android-immersive`); VISIBLE, la web pasa por detrás de ella,
+     * le escriben directamente. Con la barra de estado OCULTA su
+     * alto, para la web, es 0 y la web va en modo inmersivo
+     * (`data-android-immersive`); VISIBLE (por defecto), la web pasa por detrás,
      * baja su barra superior su alto (`--sv-android-top`) y las portadas
      * empiezan justo debajo (`data-android-statusbar`).
      */

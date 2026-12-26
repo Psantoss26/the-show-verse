@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- App de Android: la barra de notificaciones (hora, batería, avisos) se ve de serie, transparente sobre el fondo de cada página. Quien prefiera ocultarla puede hacerlo en Ajustes › Preferencias, y quien ya hubiera cambiado ese ajuste conserva su elección. Hay que actualizar la app. → [Apps de Android](android-companion/README.md#por-qué-webview-y-no-una-twa)
 - App de Android: el cristal ligero (botones, tarjetas y barras sin desenfoque) pasa a ser lo normal en todos los móviles, no solo en los de gráficos modestos conocidos, para que las fichas y el desplazamiento vayan más fluidos en más modelos. Los de gama alta conservan el cristal completo. En la web no cambia nada. → [Piezas de cliente](docs/architecture/client-runtime.md#cristal-ligero-de-la-ficha-en-gpu-modestas)
 - Actividad (perfil de cualquier usuario) y Social: los episodios seguidos de una misma serie se agrupan en una sola fila, como en Historial y en Diario, con cuántos son y de cuál a cuál («3 episodios · T4 · E3–E5»). Al pulsarla se abre la lista de episodios. Los que llevan nota, reseña, favorito o pendiente conservan su propia fila. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Visionados y rewatch: en el calendario para elegir la fecha se puede ir directamente a cualquier mes y año. Al pulsar el mes de la cabecera salen los 12 meses, y al pulsar el año, los años; ya no hace falta pasar mes a mes. → [Componentes](docs/frontend/componentes-carpetas.md#trakt)

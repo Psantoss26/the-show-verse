@@ -222,8 +222,8 @@ export function useAppPullToRefreshLock(active) {
 }
 
 // BARRA DE NOTIFICACIONES (barra de estado) de la app. Dos modos, guardados en
-// el nativo: OCULTA (por defecto; la barra superior de la web ocupa su franja,
-// `data-android-immersive`) o VISIBLE y transparente sobre el fondo de cada
+// el nativo: OCULTA (la barra superior de la web ocupa su franja,
+// `data-android-immersive`) o VISIBLE (por defecto) y transparente sobre el fondo de cada
 // página (`data-android-statusbar`; las portadas empiezan justo debajo y la
 // franja muestra la portada difuminada). El nativo cambia la ventana y los
 // atributos de <html> al momento; ver WebAppActivity en android-companion.

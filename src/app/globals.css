@@ -3080,10 +3080,10 @@ html[data-fit-viewport] [data-scroll-restoration-root] {
    son transparentes, y sus altos los da la propia app (`--sv-android-top`,
    `--sv-android-bottom`, ver WebAppActivity en android-companion): esas
    franjas muestran el cristal de las barras de la app o la portada, no negro.
-   Si la app aún no los ha pasado, los del sistema. Las versiones actuales de
-   la app OCULTAN la barra de estado por defecto (`data-android-immersive`):
-   arriba vale 0 y la barra superior ocupa esa franja (ver más abajo). Si en
-   Ajustes se elige mostrarla (`data-android-statusbar`), arriba vale su alto. */
+   Si la app aún no los ha pasado, los del sistema. La barra de
+   estado se ve por defecto (`data-android-statusbar`): arriba vale su alto.
+   Si en Ajustes se elige ocultarla (`data-android-immersive`), arriba vale 0
+   y la barra superior ocupa esa franja (ver más abajo). */
 :root {
   --sv-safe-top: env(safe-area-inset-top, 0px);
   --sv-safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -3180,7 +3180,7 @@ html[data-android-app] .sv-web-only {
   max-height: var(--sv-modal-max-h);
 }
 
-/* App de Android con la barra de estado VISIBLE (modo elegido en Ajustes,
+/* App de Android con la barra de estado VISIBLE (modo por defecto,
    `data-android-statusbar`): la barra es transparente y deja ver el fondo de
    cada página, pero la portada de las fichas empieza justo debajo de ella; en
    su franja, el borde del póster reflejado y difuminado. */

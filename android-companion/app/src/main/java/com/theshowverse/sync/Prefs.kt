@@ -144,11 +144,11 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean(KEY_PERF_NO_BLUR, false)
         set(value) = prefs.edit().putBoolean(KEY_PERF_NO_BLUR, value).apply()
 
-    // Barra de notificaciones de la app (WebAppActivity): false = OCULTA, la
-    // barra superior de la web ocupa su franja (por defecto); true = VISIBLE y
-    // transparente, con la web por detrás. Se elige en Ajustes de la web.
+    // Barra de notificaciones de la app (WebAppActivity): true = VISIBLE y
+    // transparente, con la web por detrás (por defecto); false = OCULTA, la
+    // barra superior de la web ocupa su franja. Se elige en Ajustes de la web.
     var statusBarVisible: Boolean
-        get() = prefs.getBoolean(KEY_STATUS_BAR_VISIBLE, false)
+        get() = prefs.getBoolean(KEY_STATUS_BAR_VISIBLE, true)
         set(value) = prefs.edit().putBoolean(KEY_STATUS_BAR_VISIBLE, value).apply()
 
     fun isPaired(): Boolean = !token.isNullOrBlank() && !origin.isNullOrBlank()

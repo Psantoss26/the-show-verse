@@ -75,10 +75,10 @@ export const viewport = {
 const LEGACY_PERF_CLEANUP_SCRIPT =
   'try{localStorage.removeItem("sv-perf-mode");localStorage.removeItem("sv-perf-probe-v1")}catch(e){}';
 
-// Con `cameraCenterY` en el puente, la app oculta la barra de estado por
-// defecto (`data-android-immersive`): la barra superior ocupa su franja,
-// centrada en la cámara y apartada de las esquinas redondeadas. Si en Ajustes
-// se elige mostrarla (`statusBarVisible()`), queda transparente sobre la web
+// Con `cameraCenterY` en el puente, la app puede ocultar la barra de estado
+// (`data-android-immersive`): la barra superior ocupa su franja, centrada en
+// la cámara y apartada de las esquinas redondeadas. Si se muestra
+// (`statusBarVisible()`, por defecto; se cambia en Ajustes), queda transparente sobre la web
 // (`data-android-statusbar`): la barra superior baja lo que mide y las
 // portadas empiezan justo debajo, con su difuminado en la franja. Las
 // versiones anteriores de la app la mostraban siempre (sin ninguno de los dos

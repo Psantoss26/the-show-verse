@@ -83,7 +83,7 @@ test("status bar mode: reads and writes the native preference", async () => {
   };
   try {
     assert.equal(canChooseStatusBarMode(), true);
-    assert.equal(readStatusBarVisible(), false, "mode 1 (hidden) is the default");
+    assert.equal(readStatusBarVisible(), false, "reads the mode stored by the app");
     assert.equal(setStatusBarVisible(true), true);
     assert.equal(visible, true);
     assert.equal(readStatusBarVisible(), true);
