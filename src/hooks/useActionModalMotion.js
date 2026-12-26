@@ -18,6 +18,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { BACK_PANEL_ATTR, takeBackGesture } from "@/lib/navigation/modalBackGesture";
 import { isAndroidApp } from "@/lib/android/appBridge";
+import { knownBlurredCover } from "@/lib/details/coverContrast";
 import { isScreenReveal } from "@/lib/navigation/screenReveal";
 import { ORIGIN_MAX_AGE_MS, buildModalMotion } from "@/lib/ui/actionModalMotion";
 
@@ -68,6 +69,22 @@ function rectOf(el) {
   return { left: r.left, top: r.top, width: r.width, height: r.height };
 }
 
+// Cristal ligero (app de Android): el velo no desenfoca la página, lleva la portada
+// a la vista ya difuminada. Sin portada (páginas de usuario), un tinte. Va en `body`,
+// fuera de la ficha, y puede haber fichas ocultas aún montadas.
+const COVER_GLASS_ATTR = "data-sv-cover-glass";
+
+function applyCoverGlass(panel, backdrop) {
+  if (!panel || !backdrop || !document.documentElement.hasAttribute("data-sv-glass-light")) return;
+  const cover = [...document.querySelectorAll("[data-sv-cover-src]")]
+    .filter((el) => el.getClientRects().length)
+    .pop();
+  const image = cover ? knownBlurredCover(cover.dataset.svCoverSrc) : null;
+  for (const el of [panel, backdrop]) el.toggleAttribute(COVER_GLASS_ATTR, !!image);
+  if (image) backdrop.style.setProperty("--sv-cover-blur", `url("${image}")`);
+  else backdrop.style.removeProperty("--sv-cover-blur");
+}
+
 function prefersReducedMotion() {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
@@ -112,7 +129,10 @@ export default function useActionModalMotion(open, { anchor = "center", buildMot
 
     // Panel que mueve el gesto de atrás de la app de Android (modalBackGesture).
     // Si la salida viene de ese gesto, la recoge: parte de donde lo dejó el dedo.
-    if (open) panel?.setAttribute(BACK_PANEL_ATTR, "");
+    if (open) {
+      panel?.setAttribute(BACK_PANEL_ATTR, "");
+      applyCoverGlass(panel, backdrop);
+    }
     const gestureTransform = open ? null : takeBackGesture(panel);
 
     // Donde esté AHORA el panel (p. ej. a mitad de una salida que se

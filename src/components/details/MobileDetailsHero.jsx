@@ -1534,6 +1534,8 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
             {hasImage && adaptiveContrast ? (
                 <div
                     className="pointer-events-none absolute inset-x-0 top-0 transition-opacity duration-500 motion-reduce:transition-none"
+                    // Para el velo de los modales con cristal ligero (useActionModalMotion).
+                    data-sv-cover-src={firstSrc}
                     style={{
                         height: 'calc(var(--mobile-cover-h) + 100lvh)',
                         backgroundImage: MOBILE_COVER_CONTRAST_SCRIM,

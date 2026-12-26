@@ -207,6 +207,27 @@ no cargaban, pero sus imágenes ya estaban listas. Sin el fundido se ven al entr
 | Historial | 39,6 / 37,0 | 52,1 / 51,7 |
 | Favoritos (una pasada) | 50,8 | 56,2 |
 
+### Cristal ligero de los modales
+
+Los modales de los botones de acción entran escalando desde el botón, y con ellos se rehacía en
+cada fotograma el desenfoque del velo (a pantalla completa), el cristal del panel y los de
+dentro, su `saturate()` y su sombra. Con `data-sv-glass-light` no queda ninguno de los cuatro;
+quitar solo los desenfoques dejaba un parón de unos 110 ms al empezar. Es fijo, no solo
+mientras se mueve: encenderlos al terminar parpadea.
+
+- **Con una portada a la vista** (la ficha móvil), el velo la lleva ya difuminada y opaca, y el
+  panel translúcido la deja ver: parece el mismo cristal. La copia difuminada sale de la
+  portada diminuta que ya se mide para el contraste (`src/lib/details/coverContrast.js`,
+  `knownBlurredCover`), sin otra descarga. La portada se anuncia con `data-sv-cover-src`
+  (`MobileHeroCover`) y `useActionModalMotion` la pone al abrir (`data-sv-cover-glass` y
+  `--sv-cover-blur`).
+- **Sin portada**, o si aún no se ha medido, tintes casi opacos con el color de la página.
+- **Episodios vistos** lleva su cristal en una capa hermana, no en el panel: se marca con
+  `sv-modal-glass-panel` y `sv-modal-panel-glass`. Sus menús y submodales conservan el
+  desenfoque, porque sin él se leería lo de debajo.
+- **Medido** en un Galaxy Note 10+ con la regla inyectada en la app (8 aperturas): de 25 a 50
+  fotogramas por segundo, y el parón más largo de 131 a 70 ms.
+
 ### En reposo, nada en bucle
 
 Una animación infinita obliga a recomponer la pantalla, cristal incluido, en cada refresco,
@@ -246,8 +267,8 @@ son capas a pantalla completa y cristal, y quitarlas cambiaría el aspecto.
 
 - **Modo ligero (`data-sv-lite`):** se retiró en noviembre de 2026 (ver CHANGELOG). No
   reintroducir referencias. El cristal ligero de la ficha (`data-sv-glass-light`, arriba) es
-  otra cosa: solo en la app, salvo con GPU de gama alta, y solo el desenfoque de la ficha y de las
-  barras fijas.
+  otra cosa: solo en la app, salvo con GPU de gama alta, y solo el cristal de la ficha, de las
+  barras fijas y de los modales.
 
 ## Relacionado
 - [[overview]]

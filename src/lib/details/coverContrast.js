@@ -28,6 +28,7 @@ const UNDERLAY_LINEAR = 0.46;
 
 const pending = new Map(); // clave w92 -> Promise<scrim>
 const known = new Map(); // clave w92 -> scrim ya medido
+const knownBlurs = new Map(); // clave w92 -> data URL de la portada difuminada
 
 const cacheKey = (src) => src.replace(/\/t\/p\/[^/]+\//, "/t/p/w92/");
 
@@ -71,6 +72,45 @@ export function scrimForCoverLuminance(luminance) {
   return Math.round(scrim * 100) / 100;
 }
 
+// La portada ya difuminada, para el velo de los modales con cristal ligero (app de
+// Android, globals.css): la imagen sustituye al desenfoque en vivo, que rehacía la
+// GPU en cada fotograma de la entrada. Reproduce lo que hay detrás del modal: la
+// portada arriba y su reflejo oscurecido hasta el pie de la pantalla.
+const BLUR_WIDTH = 48;
+const BLUR_HEIGHT = 104;
+const BLUR_PX = 3.5;
+const BLUR_BLEED = 8;
+
+function drawBlurredCover(image) {
+  const coverHeight = Math.round((BLUR_WIDTH * image.naturalHeight) / image.naturalWidth);
+  const sharp = document.createElement("canvas");
+  sharp.width = BLUR_WIDTH;
+  sharp.height = BLUR_HEIGHT;
+  const context = sharp.getContext("2d");
+  context.drawImage(image, 0, 0, BLUR_WIDTH, coverHeight);
+  context.save();
+  context.translate(0, coverHeight * 2);
+  context.scale(1, -1);
+  context.drawImage(image, 0, 0, BLUR_WIDTH, coverHeight);
+  context.restore();
+  const shade = context.createLinearGradient(0, coverHeight * 0.7, 0, coverHeight * 1.15);
+  shade.addColorStop(0, "rgba(10, 10, 10, 0)");
+  shade.addColorStop(1, "rgba(10, 10, 10, 0.85)");
+  context.fillStyle = shade;
+  context.fillRect(0, 0, BLUR_WIDTH, BLUR_HEIGHT);
+
+  const blurred = document.createElement("canvas");
+  blurred.width = BLUR_WIDTH;
+  blurred.height = BLUR_HEIGHT;
+  const output = blurred.getContext("2d");
+  output.filter = `blur(${BLUR_PX}px)`;
+  // Más grande que el lienzo: el desenfoque aclararía los bordes.
+  output.drawImage(
+    sharp, -BLUR_BLEED, -BLUR_BLEED, BLUR_WIDTH + BLUR_BLEED * 2, BLUR_HEIGHT + BLUR_BLEED * 2,
+  );
+  return blurred.toDataURL("image/png");
+}
+
 function measure(key) {
   return new Promise((resolve) => {
     const image = new Image();
@@ -86,6 +126,9 @@ function measure(key) {
         const context = canvas.getContext("2d", { willReadFrequently: true });
         context.drawImage(image, 0, 0);
         const { data } = context.getImageData(0, 0, width, height);
+        if (document.documentElement.hasAttribute("data-sv-glass-light")) {
+          knownBlurs.set(key, drawBlurredCover(image));
+        }
         resolve({
           logo: regionLuminance(data, width, height, 0.7, 1),
           edge: regionLuminance(data, width, height, 0.92, 1),
@@ -117,4 +160,9 @@ export function readCoverContrastScrim(src) {
 export function knownCoverContrastScrim(src) {
   const value = known.get(cacheKey(src));
   return value === undefined ? null : value;
+}
+
+// La portada difuminada (data URL), o null: solo se hace con cristal ligero.
+export function knownBlurredCover(src) {
+  return knownBlurs.get(cacheKey(src)) ?? null;
 }

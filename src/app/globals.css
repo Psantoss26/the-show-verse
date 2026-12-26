@@ -3303,6 +3303,50 @@ html[data-sv-glass-light] :is(.sv-toolbar-glass-layer, .sv-nav-lens) {
   backdrop-filter: none !important;
 }
 
+/* MODALES con cristal ligero. El panel entra escalando desde el botón y todo lo
+   que obliga a la GPU a pintarlo aparte se rehace en cada fotograma: el velo de
+   pantalla completa desenfocado, el cristal del panel y los de dentro, su
+   `saturate()` y su sombra. Hacen falta los cuatro: quitando solo los desenfoques
+   quedaba un parón de unos 110 ms al empezar. Es fijo y no solo mientras se mueve:
+   encenderlos al terminar parpadea.
+   Con una portada a la vista (`data-sv-cover-glass`, useActionModalMotion) el velo la
+   lleva ya difuminada y opaca, y el panel translúcido la deja ver: parece el mismo
+   cristal. Sin portada, tintes casi opacos con el color de la página. */
+html[data-sv-glass-light] .absolute.inset-0.backdrop-blur-lg:is([class*="bg-black/60"], [class*="bg-black/70"]) {
+  background-color: color-mix(in srgb, color-mix(in srgb, rgb(var(--upage-tint, 120 120 130)) 8%, rgb(4 4 6)) 72%, transparent);
+  backdrop-filter: none;
+}
+
+html[data-sv-glass-light] [data-sv-back-panel]:is([class*="backdrop-blur-[16px]"], .sv-modal-glass-panel) {
+  background-color: color-mix(in srgb, color-mix(in srgb, rgb(var(--upage-tint, 120 120 130)) 16%, rgb(10 10 12)) 94%, transparent);
+  box-shadow: none;
+  filter: none;
+}
+
+html[data-sv-glass-light] .absolute.inset-0.backdrop-blur-lg:is([class*="bg-black/60"], [class*="bg-black/70"])[data-sv-cover-glass] {
+  background: linear-gradient(rgb(0 0 0 / 0.6), rgb(0 0 0 / 0.6)), var(--sv-cover-blur) center / 100% 100% no-repeat rgb(10 10 10);
+}
+
+html[data-sv-glass-light] [data-sv-back-panel]:is([class*="backdrop-blur-[16px]"], .sv-modal-glass-panel)[data-sv-cover-glass] {
+  background-color: rgb(0 0 0 / 0.2);
+}
+
+html[data-sv-glass-light] [data-sv-back-panel][class*="backdrop-blur-[16px]"],
+html[data-sv-glass-light] [data-sv-back-panel][class*="backdrop-blur-[16px]"] *,
+html[data-sv-glass-light] [data-sv-back-panel][class*="backdrop-blur-[16px]"] ::before,
+html[data-sv-glass-light] [data-sv-back-panel][class*="backdrop-blur-[16px]"] ::after {
+  backdrop-filter: none;
+}
+
+/* Episodios vistos lleva su cristal en una capa hermana del contenido
+   (`PanelGlass`), y encima abre menús y submodales que sí necesitan desenfocar lo
+   de debajo para leerse: aquí solo se apagan esa capa, la cabecera y los controles
+   (el contenido ya lo hace `.sv-modal-flat-glass`). */
+html[data-sv-glass-light] .sv-modal-glass-panel > :is(.sv-modal-panel-glass, .backdrop-blur-xl),
+html[data-sv-glass-light] .sv-modal-glass-panel .backdrop-blur-lg {
+  backdrop-filter: none;
+}
+
 /* Secciones de la ficha sin fundido de entrada en esos móviles: no empieza hasta
    que la sección ha entrado 100 px, y a golpes rápidos cruzaba la pantalla entera
    sin llegar a verse (Galaxy Note 10+). Parecía que las tarjetas no cargaban, con
