@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Actividad (perfil de cualquier usuario) y Social: los episodios seguidos de una misma serie se agrupan en una sola fila, como en Historial y en Diario, con cuántos son y de cuál a cuál («3 episodios · T4 · E3–E5»). Al pulsarla se abre la lista de episodios. Los que llevan nota, reseña, favorito o pendiente conservan su propia fila. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Visionados y rewatch: en el calendario para elegir la fecha se puede ir directamente a cualquier mes y año. Al pulsar el mes de la cabecera salen los 12 meses, y al pulsar el año, los años; ya no hace falta pasar mes a mes. → [Componentes](docs/frontend/componentes-carpetas.md#trakt)
 - Listas: los detalles de una colección vuelven a abrirse. Desde el cambio del idioma de portadas, la página daba error al entrar. → [Listas](docs/features/listas.md)
 - App de Android: en móviles con gráficos modestos, las secciones de la ficha (temporadas, reparto, recomendaciones, premios…) ya se ven al entrar en pantalla. Antes aparecían con un fundido que, al desplazar rápido, no llegaba a tiempo y dejaba huecos vacíos. En los demás móviles y en la web no cambia nada. → [Piezas de cliente](docs/architecture/client-runtime.md#cristal-ligero-de-la-ficha-en-gpu-modestas)

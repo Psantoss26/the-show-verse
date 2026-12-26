@@ -27,7 +27,7 @@ import {
 } from "react";
 import Link from "next/link";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowUpDown,
   CalendarDays,
@@ -93,7 +93,9 @@ import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import ReviewQuote from "@/components/social/ReviewQuote";
 import ActivityDate from "@/components/social/ActivityDate";
 import { formatScore } from "@/lib/details/followingActivity";
-import { mergeContiguousTitleEvents, TITLE_MERGE_WINDOW_MS, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
+import GroupedEpisodesModal from "@/components/social/GroupedEpisodesModal";
+import { episodeGroupLabel } from "@/lib/profile/episodeGroups";
+import { groupEpisodeEntries, mergeContiguousTitleEvents, TITLE_MERGE_WINDOW_MS, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 import ActivityBackdropImage from "@/components/social/ActivityBackdropImage";
 import { activityBackdropTarget, hasActivityBackdropArtwork, isPortraitActivity, isUserActivity } from "@/lib/profile/activityBackdrops";
@@ -221,9 +223,24 @@ function hrefDeEvento(evento) {
 
 // Título enlazado a su ficha, con el mismo peso que en el perfil y el hover en
 // el rosa de la sección.
-function TituloEvento({ evento, className = "" }) {
+function TituloEvento({ evento, className = "", onAbrirGrupo }) {
   const { t } = useLanguage();
   const titulo = hasTargetActivity(evento) ? likeTargetName(evento) || t("Sin título") : evento.title || evento.name || t("Sin título");
+  // Varios episodios en una fila: abre la lista, como en el Diario.
+  if (evento.episodeGroup) {
+    return (
+      <button
+        type="button"
+        onClick={() => onAbrirGrupo?.(evento)}
+        className={`max-w-full truncate text-left align-top font-bold text-white transition-colors hover:text-pink-300 group-hover/row:text-pink-300 ${className}`}
+        aria-haspopup="dialog"
+        aria-label={t("Ver {n} episodios agrupados de {title}", { n: evento.episodeGroup.length, title: titulo })}
+        {...ROW_PRIMARY_PROPS}
+      >
+        {titulo}
+      </button>
+    );
+  }
   const href = hrefDeEvento(evento);
   if (!href) return <span className={`font-bold text-white ${className}`}>{titulo}</span>;
   return (
@@ -264,7 +281,7 @@ function verboDe(evento, mostrarAutor) {
 
 // Cartel enlazado, como `ActivityPoster` del perfil. Con `backdrop`, el
 // backdrop del título (vista «Lista con backdrop»).
-function CartelEvento({ evento, className = "", backdrop = false, size = "w185" }) {
+function CartelEvento({ evento, className = "", backdrop = false, size = "w185", onAbrirGrupo }) {
   const { t } = useLanguage();
   const href = hrefDeEvento(evento);
   // Portada elegida en la ficha o, sin ella, la más votada (como en el
@@ -292,6 +309,20 @@ function CartelEvento({ evento, className = "", backdrop = false, size = "w185" 
       <ImageOff className="h-4 w-4" aria-hidden="true" />
     </span>
   );
+  if (evento.episodeGroup) {
+    // El título ya es el botón accesible de la fila; este solo amplía la zona.
+    return (
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={() => onAbrirGrupo?.(evento)}
+        className={`${className} shrink-0 overflow-hidden ${fondo} transition-transform hover:scale-[1.03]`}
+      >
+        {imagen}
+      </button>
+    );
+  }
   if (!href) {
     return (
       <span aria-hidden="true" className={`${className} flex shrink-0 items-center justify-center overflow-hidden ${fondo}`}>
@@ -411,14 +442,14 @@ function EventoFila({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
 // Los me gusta y los títulos añadidos a una lista usan la misma fila
 // (`targetActivitySummary`): arriba lo que se tocó y debajo el icono, la lista
 // o el autor y, en las reseñas, la cita.
-function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
+function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop, onAbrirGrupo }) {
   useLanguage();
   const deObjetivo = evento.titleActivity ? null : targetActivitySummary(evento);
   const resumen = evento.titleActivity;
   const marcas = deObjetivo ? deObjetivo.marks : titleActivityMarks(resumen, formatScore);
   const objetivo = deObjetivo
     ? deObjetivo.detail ? <DetalleObjetivo resumen={deObjetivo} /> : null
-    : titleActivityTargetLabel(evento);
+    : episodeGroupLabel(evento.episodeGroup) || titleActivityTargetLabel(evento);
   const resena = deObjetivo ? deObjetivo.quote : resumen.review;
   const autor = mostrarAutor ? evento.author : null;
   const conResena = Boolean(resena?.body);
@@ -428,7 +459,7 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
   const cartelClase = conResena ? "self-start" : "";
   const titulo = (
     <p className="min-w-0 truncate text-sm leading-5 sm:text-[15px]">
-      <TituloEvento evento={evento} />
+      <TituloEvento evento={evento} onAbrirGrupo={onAbrirGrupo} />
     </p>
   );
   const marcasLinea = (
@@ -456,9 +487,9 @@ function FilaTitulo({ evento, actor, mostrarAutor, conPoster, conBackdrop }) {
     <article className={`px-3 py-3 sm:px-4 ${FONDO_FILA} ${ROW_PRIMARY_CLASS}`} onClick={openRowPrimary}>
       <div className="flex min-w-0 items-center gap-3">
         {conBackdrop ? (
-          <CartelEvento evento={evento} backdrop className={`${BACKDROP_FILA} ${cartelClase}`} />
+          <CartelEvento evento={evento} onAbrirGrupo={onAbrirGrupo} backdrop className={`${BACKDROP_FILA} ${cartelClase}`} />
         ) : conPoster ? (
-          <CartelEvento evento={evento} className={`${POSTER_FILA} ${cartelClase}`} />
+          <CartelEvento evento={evento} onAbrirGrupo={onAbrirGrupo} className={`${POSTER_FILA} ${cartelClase}`} />
         ) : null}
         {conResena ? (
           /* Con reseña: arriba, el avatar centrado con el título y las marcas
@@ -603,8 +634,14 @@ function ListaEventos({ eventos, vista, mostrarAutor, yo, inicio = 0, total = ev
   // Se unen los eventos del mismo título y autor contiguos, y también con
   // registros de otros en medio si caen dentro de la ventana (TITLE_MERGE_WINDOW_MS)
   // o el mismo día (las vistas importadas llevan una hora inventada).
-  const entradas = useMemo(() => mergeContiguousTitleEvents(eventos, { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS, sameDay: true }), [eventos]);
+  // Después, los episodios seguidos de una serie y autor van en una sola fila.
+  const entradas = useMemo(() => {
+    const opciones = { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS, sameDay: true };
+    return groupEpisodeEntries(mergeContiguousTitleEvents(eventos, opciones), opciones);
+  }, [eventos]);
+  const [grupoAbierto, setGrupoAbierto] = useState(null);
   return (
+    <>
     <ol role="list" className="space-y-3">
       {entradas.map((evento, indice) => {
         const actor = mostrarAutor && evento.author ? evento.author : yo;
@@ -619,7 +656,7 @@ function ListaEventos({ eventos, vista, mostrarAutor, yo, inicio = 0, total = ev
             animateWithin={animarHasta}
           >
             {evento.titleActivity || targetActivitySummary(evento) ? (
-              <FilaTitulo {...props} />
+              <FilaTitulo {...props} onAbrirGrupo={setGrupoAbierto} />
             ) : evento.type === "review" ? (
               <EventoResena {...props} />
             ) : (
@@ -629,6 +666,10 @@ function ListaEventos({ eventos, vista, mostrarAutor, yo, inicio = 0, total = ev
         );
       })}
     </ol>
+    <AnimatePresence>
+      {grupoAbierto ? <GroupedEpisodesModal entry={grupoAbierto} onClose={() => setGrupoAbierto(null)} /> : null}
+    </AnimatePresence>
+    </>
   );
 }
 

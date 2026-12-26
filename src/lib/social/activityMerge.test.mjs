@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   activityTitleKey,
+  groupEpisodeEntries,
   mergeContiguousTitleEvents,
   TITLE_MERGE_WINDOW_MS,
   titleActivityMarks,
@@ -172,4 +173,69 @@ test("con sameDay, otro día fuera de la ventana sigue aparte", () => {
     { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS, sameDay: true },
   );
   assert.deepEqual(out.map((e) => e.id), [3, 9, 2]);
+});
+
+const epi = (id, episode, extra = {}) =>
+  ev(id, "watched", { mediaType: "tv", season: 4, episode, createdAt: `2026-12-20T${String(id).padStart(2, "0")}:00:00Z`, ...extra });
+const agrupar = (events, options) => groupEpisodeEntries(mergeContiguousTitleEvents(events, options), options);
+const episodios = (entry) => entry.episodeGroup?.map((e) => e.episode);
+
+test("agrupa los episodios vistos seguidos de la misma serie", () => {
+  const out = agrupar([epi(5, 5), epi(4, 4), epi(3, 3, { completedShow: true })]);
+  assert.equal(out.length, 1);
+  assert.equal(out[0].id, "episodes:5");
+  assert.equal(out[0].createdAt, "2026-12-20T05:00:00Z");
+  assert.deepEqual(episodios(out[0]), [5, 4, 3]);
+  // Es una vista por episodio, no «Vista 3 veces».
+  assert.equal(out[0].titleActivity.watchedCount, 1);
+  assert.equal(out[0].titleActivity.completed, true);
+});
+
+test("un episodio suelto no lleva grupo", () => {
+  const entries = mergeContiguousTitleEvents([epi(5, 5)]);
+  assert.deepEqual(groupEpisodeEntries(entries), entries);
+  assert.equal(groupEpisodeEntries(entries)[0].episodeGroup, undefined);
+});
+
+test("otra serie, una película o un me gusta en medio cortan el grupo", () => {
+  const like = { id: 9, type: "like_list", createdAt: "2026-12-20T09:00:00Z" };
+  for (const medio of [epi(6, 1, { tmdbId: 11 }), ev(6, "watched"), like]) {
+    const out = agrupar([epi(7, 5), medio, epi(5, 4)]);
+    assert.equal(out.length, 3);
+    assert.ok(out.every((entry) => !entry.episodeGroup));
+  }
+});
+
+test("un episodio con nota, favorito o reseña conserva su fila y corta el grupo", () => {
+  const out = agrupar([epi(9, 6), epi(8, 5), epi(7, 4), epi(6, 4, { type: "rating", rating: 9 }), epi(5, 3), epi(4, 2)]);
+  assert.deepEqual(out.map(episodios), [[6, 5], undefined, [3, 2]]);
+  assert.equal(out[1].titleActivity.rating, 9);
+});
+
+test("en Social no se mezclan los episodios de personas distintas", () => {
+  const a = { author: { id: "a" } };
+  const b = { author: { id: "b" } };
+  const out = agrupar([epi(5, 5, a), epi(4, 4, b)], { byAuthor: true });
+  assert.equal(out.length, 2);
+});
+
+test("en Social se agrupan aunque dos personas vean la serie a la vez", () => {
+  const a = { author: { id: "a" } };
+  const b = { author: { id: "b" } };
+  const options = { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS };
+  const out = agrupar([epi(8, 4, a), epi(7, 4, b), epi(6, 3, a), epi(5, 3, b)], options);
+  assert.deepEqual(out.map((e) => [e.author.id, episodios(e)]), [["a", [4, 3]], ["b", [4, 3]]]);
+});
+
+test("con registros de otros en medio, fuera de la ventana no se agrupa", () => {
+  const a = { author: { id: "a" } };
+  const b = { author: { id: "b" } };
+  const out = agrupar([epi(20, 4, a), epi(12, 1, b), epi(5, 3, a)], { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS });
+  assert.equal(out.length, 3);
+});
+
+test("otro registro del mismo autor corta su grupo también con ventana", () => {
+  const a = { author: { id: "a" } };
+  const out = agrupar([epi(8, 4, a), ev(7, "watched", { ...a, createdAt: "2026-12-20T07:00:00Z" }), epi(6, 3, a)], { byAuthor: true, windowMs: TITLE_MERGE_WINDOW_MS });
+  assert.equal(out.length, 3);
 });

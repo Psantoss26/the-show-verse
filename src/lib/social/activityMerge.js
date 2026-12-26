@@ -154,6 +154,68 @@ export function mergeContiguousTitleEvents(events, { byAuthor = false, windowMs 
   return out;
 }
 
+/** Objetivo de una entrada que solo dice «visto este episodio», o `null`. */
+function watchedEpisodeTarget(entry) {
+  const summary = entry?.titleActivity;
+  if (!summary || !summary.watchedCount) return null;
+  // Con nota, reseña, favorito o pendiente conserva su fila: en el grupo no se verían.
+  if (summary.rating != null || summary.review || summary.favorite || summary.watchlist) return null;
+  const target = ratingTarget(entry);
+  return target.kind === "episode" && target.season != null && target.episode != null ? target : null;
+}
+
+/**
+ * Segunda pasada sobre `mergeContiguousTitleEvents`: junta en una entrada los
+ * episodios vistos seguidos de la misma serie, como en Historial y en el
+ * Diario. La entrada lleva los datos del más reciente y `episodeGroup` con
+ * las entradas de cada episodio, en el orden del muro.
+ *
+ * Seguidos quiere decir sin otro registro en medio; con `byAuthor`, sin otro
+ * de esa misma persona. Si los hay de otras personas, solo se une dentro de
+ * `windowMs` o el mismo día (`sameDay`), con las mismas reglas de arriba.
+ */
+export function groupEpisodeEntries(entries, { byAuthor = false, windowMs = 0, sameDay = false } = {}) {
+  if (!Array.isArray(entries)) return [];
+  const out = [];
+  const open = new Map(); // autor → su último bloque, si aún admite episodios
+
+  entries.forEach((entry, position) => {
+    const author = byAuthor ? authorKey(entry) : "";
+    const show = watchedEpisodeTarget(entry) ? Number(entry.tmdbId) : null;
+    const block = open.get(author);
+    const last = block?.entries.at(-1);
+    const joins =
+      show != null &&
+      block?.show === show &&
+      (block.position === position - 1 ||
+        (windowMs > 0 && Math.abs(time(last) - time(entry)) <= windowMs) ||
+        (sameDay && dayKey(last) != null && dayKey(last) === dayKey(entry)));
+    if (joins) {
+      block.entries.push(entry);
+      block.position = position;
+      return;
+    }
+    const next = { show, entries: [entry], position };
+    out.push(next);
+    open.set(author, next);
+  });
+
+  return out.map(({ entries: group }) => {
+    if (group.length === 1) return group[0];
+    const base = newest(group) || group[0];
+    return {
+      ...base,
+      id: `episodes:${group[0].id}`,
+      episodeGroup: group,
+      titleActivity: {
+        ...base.titleActivity,
+        watchedCount: 1,
+        completed: group.some((entry) => entry.titleActivity.completed),
+      },
+    };
+  });
+}
+
 /**
  * Marcas para `ActivityMarksLine` (mismo orden que el modal Actividad de la
  * ficha): nota, visto/terminada, pendiente, favorito y reseña.

@@ -1,9 +1,8 @@
 "use client";
 
 import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { useDrawerWidth } from "@/lib/ui/drawerWidthVar";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import DropdownPresence from "@/components/ui/DropdownPresence";
 import OptimizedImage from "@/components/ui/OptimizedImage";
@@ -12,7 +11,6 @@ import {
   BookmarkPlus,
   Check,
   ChevronDown,
-  ChevronRight,
   Eye,
   Filter,
   Grid2X2,
@@ -50,7 +48,9 @@ import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import ReviewQuote from "@/components/social/ReviewQuote";
 import ActivityDate from "@/components/social/ActivityDate";
 import { formatScore } from "@/lib/details/followingActivity";
-import { mergeContiguousTitleEvents, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
+import GroupedEpisodesModal from "@/components/social/GroupedEpisodesModal";
+import { episodeGroupLabel, formatDiaryEpisode, getDiaryEpisode, getEpisodePreview } from "@/lib/profile/episodeGroups";
+import { groupEpisodeEntries, mergeContiguousTitleEvents, titleActivityMarks, titleActivityTargetLabel } from "@/lib/social/activityMerge";
 import { titleStateKey, useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import {
@@ -62,14 +62,12 @@ import {
 } from "@/lib/profile/sectionRenderWindow";
 import { useAuth } from "@/context/AuthContext";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
-import useModalGuard from "@/hooks/useModalGuard";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import useCardEntrance from "@/hooks/useCardEntrance";
 import useLayoutThrottledValue from "@/hooks/useLayoutThrottledValue";
 import FlipReorder from "@/components/ui/FlipReorder";
 import { profileFlipOrderKey, settledFlipOrderKey, uniqueCardKeys } from "@/lib/profile/profileCardOrder";
 import usePixelSnappedTop from "@/hooks/usePixelSnappedTop";
-import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { profileSectionCacheKey } from "@/lib/profile/sectionCache";
 import { isServerReachable } from "@/lib/offline/client";
 import {
@@ -192,8 +190,6 @@ function saveProfileImageMode(mode) {
 // Caché de stills de episodios por serie/temporada. El modal puede abrirse más
 // de una vez y la ruta de temporada ya está revalidada; conservarla aquí evita
 // volver a pedir las mismas imágenes panorámicas durante la sesión.
-const diarySeasonStillsCache = new Map();
-
 function getItemTitle(item) {
   if (hasTargetActivity(item)) return likeTargetName(item);
   return String(item?.title || item?.name || item?.movie?.title || item?.show?.title || item?.listName || "");
@@ -287,123 +283,6 @@ const ACTIVITY_ROW_GAP = "gap-3";
 const activityRowPad = (compact) =>
   compact ? "px-3 py-2 @[640px]/detail-page:px-4" : "px-3 py-3 @[640px]/detail-page:px-4";
 const ACTIVITY_REVIEW_POSTER_CLASS = `${PROFILE_REVIEW_POSTER_CLASS} mr-1 rounded-card-poster`;
-
-// Los eventos de Perfil pueden representar un episodio sin cambiar el tipo
-// público de la serie (`tv`). Conservamos la serie como ficha padre, pero la
-// preview debe recibir su temporada y episodio concretos.
-function getEpisodePreview(item) {
-  const mediaType = item?.mediaType || item?.media_type || item?.type;
-  if (mediaType !== "tv" && mediaType !== "show" && mediaType !== "episode") return undefined;
-
-  const rawSeason = item?.seasonNumber ?? item?.season_number ?? item?.season;
-  const rawEpisode = item?.episodeNumber ?? item?.episode_number ?? item?.episode;
-  if (rawSeason == null || rawSeason === "" || rawEpisode == null || rawEpisode === "") return undefined;
-
-  const seasonNumber = Number(rawSeason);
-  const episodeNumber = Number(rawEpisode);
-  const showId = item?.showId ?? item?.show_id ?? item?.tmdbId ?? item?.tmdb_id ?? item?.id;
-
-  if (!Number.isInteger(seasonNumber) || seasonNumber < 0 || !Number.isInteger(episodeNumber) || episodeNumber < 0 || showId == null) {
-    return undefined;
-  }
-
-  return {
-    showId,
-    seasonNumber,
-    episodeNumber,
-    name: item?.episodeTitle ?? item?.episode_title ?? item?.episodeName ?? item?.episode_name ?? null,
-    still_path: item?.stillPath ?? item?.still_path ?? null,
-    showName: item?.showName ?? item?.show_name ?? item?.showTitle ?? item?.show_title ?? item?.seriesName ?? item?.series_name ?? item?.title ?? null,
-  };
-}
-
-function getDiaryEpisode(item) {
-  const season = Number(item?.season ?? item?.seasonNumber ?? item?.season_number);
-  const episode = Number(item?.episode ?? item?.episodeNumber ?? item?.episode_number);
-  if (!Number.isInteger(season) || season < 0 || !Number.isInteger(episode) || episode < 0) return null;
-  return { season, episode };
-}
-
-function formatDiaryEpisode(episode) {
-  return episode ? tr("T{season} · E{episode}", { season: episode.season, episode: episode.episode }) : null;
-}
-
-function formatDiaryEpisodeRange(items) {
-  const episodes = items.map(getDiaryEpisode).filter(Boolean);
-  if (episodes.length < 2) return null;
-  const seasons = [...new Set(episodes.map((entry) => entry.season))];
-  if (seasons.length === 1) {
-    const numbers = episodes.map((entry) => entry.episode).sort((a, b) => a - b);
-    return `${tr("T{season}", { season: seasons[0] })} · E${numbers[0]}–E${numbers[numbers.length - 1]}`;
-  }
-  const first = episodes[0];
-  const last = episodes[episodes.length - 1];
-  return `${tr("T{season}", { season: first.season })} E${first.episode} – ${tr("T{season}", { season: last.season })} E${last.episode}`;
-}
-
-function diaryEpisodeStillKey(season, episode) {
-  return `${season}:${episode}`;
-}
-
-function loadDiarySeasonStills(showId, season) {
-  const cacheKey = `${showId}:${season}`;
-  const cached = diarySeasonStillsCache.get(cacheKey);
-  if (cached) return cached instanceof Promise ? cached : Promise.resolve(cached);
-
-  const request = fetch(`/api/tmdb/tv/${encodeURIComponent(showId)}/season/${encodeURIComponent(season)}`)
-    .then((response) => (response.ok ? response.json() : null))
-    .then((payload) => {
-      const stills = new Map(
-        (Array.isArray(payload?.episodes) ? payload.episodes : [])
-          .filter((episode) => episode?.still_path)
-          .map((episode) => [
-            diaryEpisodeStillKey(Number(episode.season_number), Number(episode.episode_number)),
-            episode.still_path,
-          ]),
-      );
-      diarySeasonStillsCache.set(cacheKey, stills);
-      return stills;
-    })
-    .catch(() => {
-      const stills = new Map();
-      diarySeasonStillsCache.set(cacheKey, stills);
-      return stills;
-    });
-
-  diarySeasonStillsCache.set(cacheKey, request);
-  return request;
-}
-
-function useDiaryEpisodeStills(showId, episodes) {
-  const seasonSignature = useMemo(
-    () => [...new Set((episodes || []).map(getDiaryEpisode).filter(Boolean).map((episode) => episode.season))].sort((a, b) => a - b).join(","),
-    [episodes],
-  );
-  const [stills, setStills] = useState(() => new Map());
-
-  useEffect(() => {
-    const seasons = seasonSignature ? seasonSignature.split(",").map(Number).filter(Number.isInteger) : [];
-    if (!showId || !seasons.length) {
-      setStills(new Map());
-      return undefined;
-    }
-
-    let cancelled = false;
-    Promise.all(seasons.map((season) => loadDiarySeasonStills(showId, season))).then((results) => {
-      if (cancelled) return;
-      const next = new Map();
-      for (const result of results) {
-        for (const [key, path] of result) next.set(key, path);
-      }
-      setStills(next);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [seasonSignature, showId]);
-
-  return stills;
-}
 
 // Mismo criterio que Historial: sólo se colapsan episodios consecutivos de la
 // misma serie; las películas y cada episodio siguen siendo registros reales.
@@ -1107,12 +986,27 @@ function ActivityAvatar({ actor }) {
   );
 }
 
-function ActivityTitle({ item, className = "" }) {
+function ActivityTitle({ item, className = "", onOpenGroup }) {
   const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   if (!item.tmdbId || !item.mediaType) return null;
   const type = ["tv", "show", "season", "episode"].includes(item.mediaType) ? "tv" : "movie";
   const href = getActivityDetailsHref(item);
+  // Varios episodios en una fila: abre la lista, como en el Diario.
+  if (item.episodeGroup) {
+    return (
+      <button
+        type="button"
+        onClick={() => onOpenGroup?.(item)}
+        className={`max-w-full truncate text-left align-top font-bold text-white transition-colors hover:text-emerald-300 group-hover/row:text-emerald-300 ${className}`}
+        aria-haspopup="dialog"
+        aria-label={t("Ver {n} episodios agrupados de {title}", { n: item.episodeGroup.length, title: item.title || t("Serie") })}
+        {...ROW_PRIMARY_PROPS}
+      >
+        {item.title || t("Serie")}
+      </button>
+    );
+  }
   return (
     <Link
       href={href || `/details/${type}/${item.tmdbId}`}
@@ -1125,7 +1019,7 @@ function ActivityTitle({ item, className = "" }) {
   );
 }
 
-function ActivityPoster({ item, className = "", backdrop = false, size = "w185" }) {
+function ActivityPoster({ item, className = "", backdrop = false, size = "w185", onOpenGroup }) {
   const { t } = useLanguage();
   const previewClick = usePreviewOpen();
   const type = ["tv", "show", "season", "episode"].includes(item?.mediaType) ? "tv" : "movie";
@@ -1149,6 +1043,21 @@ function ActivityPoster({ item, className = "", backdrop = false, size = "w185" 
       <ImageOff className="h-4 w-4" aria-hidden="true" />
     </span>
   );
+
+  if (item?.episodeGroup) {
+    // El título ya es el botón accesible de la fila; este solo amplía la zona.
+    return (
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-hidden="true"
+        onClick={() => onOpenGroup?.(item)}
+        className={`${className} shrink-0 overflow-hidden transition-transform hover:scale-[1.03]`}
+      >
+        {poster}
+      </button>
+    );
+  }
 
   const likeHref = likeTargetHref(item);
   if (likeHref) {
@@ -1330,14 +1239,14 @@ function ActivityRow({ item, actor, isSelf = false, compact = false, posterList 
 // Los me gusta (reseña, lista, colección, persona) y los títulos añadidos a una
 // lista usan la misma fila (`targetActivitySummary`): arriba lo que se tocó y
 // debajo el icono de la acción, la lista o el autor y, en las reseñas, la cita.
-function TitleActivityRow({ item, actor, compact = false, posterList = false, backdropList = false }) {
+function TitleActivityRow({ item, actor, compact = false, posterList = false, backdropList = false, onOpenGroup }) {
   useLanguage();
   const targetSummary = item.titleActivity ? null : targetActivitySummary(item);
   const summary = item.titleActivity;
   const marks = targetSummary ? targetSummary.marks : titleActivityMarks(summary, formatScore);
   const target = targetSummary
     ? targetSummary.detail ? <TargetActivityDetail summary={targetSummary} /> : null
-    : titleActivityTargetLabel(item);
+    : episodeGroupLabel(item.episodeGroup) || titleActivityTargetLabel(item);
   const review = targetSummary ? targetSummary.quote : summary.review;
   const hasReview = Boolean(review?.body);
   const likeHref = targetSummary ? likeTargetHref(item) : null;
@@ -1351,7 +1260,7 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
       {likeHref ? (
         <Link href={likeHref} className="font-bold text-white transition-colors hover:text-emerald-300 group-hover/row:text-emerald-300" {...ROW_PRIMARY_PROPS}>{likeTargetName(item)}</Link>
       ) : (
-        <ActivityTitle item={item} />
+        <ActivityTitle item={item} onOpenGroup={onOpenGroup} />
       )}
     </p>
   );
@@ -1372,9 +1281,9 @@ function TitleActivityRow({ item, actor, compact = false, posterList = false, ba
     <article className={`${LIST_ROW_SURFACE} ${ROW_PRIMARY_CLASS} ${activityRowPad(compact)}`} onClick={openRowPrimary}>
       <div className={`flex min-w-0 items-center ${ACTIVITY_ROW_GAP}`}>
         {backdropList ? (
-          <ActivityPoster item={item} backdrop className={`${ACTIVITY_BACKDROP_CLASS} ${posterAlign}`} />
+          <ActivityPoster item={item} onOpenGroup={onOpenGroup} backdrop className={`${ACTIVITY_BACKDROP_CLASS} ${posterAlign}`} />
         ) : posterList ? (
-          <ActivityPoster item={item} className={`${ACTIVITY_POSTER_CLASS} ${posterAlign}`} />
+          <ActivityPoster item={item} onOpenGroup={onOpenGroup} className={`${ACTIVITY_POSTER_CLASS} ${posterAlign}`} />
         ) : null}
         {hasReview ? (
           /* Con reseña: arriba, (el avatar centrado con) el título y las
@@ -1425,15 +1334,18 @@ function TargetActivityDetail({ summary }) {
 
 function ActivityFeed({ items, actor, isSelf = false, compact = false, posterList = false, backdropList = false, animateWithin }) {
   useLanguage();
-  // Solo se unen eventos contiguos: el orden del feed no cambia.
-  const entries = useMemo(() => mergeContiguousTitleEvents(items), [items]);
+  const [selectedGroup, setSelectedGroup] = useState(null);
+  // Solo se unen eventos contiguos: el orden del feed no cambia. Después, los
+  // episodios seguidos de una serie van en una fila, como en el Diario.
+  const entries = useMemo(() => groupEpisodeEntries(mergeContiguousTitleEvents(items)), [items]);
   return (
+    <>
     <ol className={compact ? "space-y-2" : "space-y-3"} role="list">
       {entries.map((item, index) => (
         <li key={item.id}>
           <ProfileEntrance flipKey={item.id} index={index} total={entries.length} animateWithin={animateWithin}>
             {item.titleActivity || targetActivitySummary(item) ? (
-              <TitleActivityRow item={item} actor={actor} compact={compact} posterList={posterList} backdropList={backdropList} />
+              <TitleActivityRow item={item} actor={actor} compact={compact} posterList={posterList} backdropList={backdropList} onOpenGroup={setSelectedGroup} />
             ) : item.type === "review" ? (
               <ActivityReview item={item} actor={actor} isSelf={isSelf} compact={compact} posterList={posterList} backdropList={backdropList} />
             ) : (
@@ -1443,6 +1355,10 @@ function ActivityFeed({ items, actor, isSelf = false, compact = false, posterLis
         </li>
       ))}
     </ol>
+    <AnimatePresence>
+      {selectedGroup ? <GroupedEpisodesModal entry={selectedGroup} onClose={() => setSelectedGroup(null)} /> : null}
+    </AnimatePresence>
+    </>
   );
 }
 const EMPTY_SOCIAL_RELATION = Object.freeze({ users: [], hasMore: false, offset: 0 });
@@ -1689,7 +1605,7 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
     ...((grouped ? episodeGroup.some((ep) => ep?.rewatch) : item?.rewatch) ? [{ id: "rewatch", label: t("Volver a ver") }] : []),
   ];
   const episodeText = grouped
-    ? [tr("{n} episodios", { n: episodeGroup.length }), formatDiaryEpisodeRange(episodeGroup)].filter(Boolean).join(" · ")
+    ? episodeGroupLabel(episodeGroup)
     : episode
       ? formatDiaryEpisode(episode)
       : null;
@@ -1745,124 +1661,6 @@ function DiaryListItem({ item, viewerState, onOpenGroup }) {
   );
 }
 
-function DiaryGroupedEpisodeRow({ item, stillPath }) {
-  const { t } = useLanguage();
-  const previewClick = usePreviewOpen();
-  const episode = getDiaryEpisode(item);
-  const title = getItemTitle(item) || t("Episodio");
-  // Una miniatura panorámica no debe reutilizar un póster vertical: se recorta
-  // y da una falsa sensación de backdrop. Sólo se muestra el still real del
-  // episodio (o un estado neutro si TMDb no dispone de él).
-  const imagePath = stillPath || item?.stillPath || item?.still_path || item?.backdropPath || item?.backdrop_path;
-  const href = episode
-    ? `/details/tv/${item.tmdbId}/season/${episode.season}/episode/${episode.episode}`
-    : `/details/tv/${item.tmdbId}`;
-
-  return (
-    <div className="group/subitem relative overflow-hidden rounded-card border border-white/5 bg-white/[0.02] transition-all duration-300 hover:border-white/10 hover:bg-white/[0.06]">
-      <Link
-        href={href}
-        onClick={previewClick(item, { mediaType: "tv", episode: getEpisodePreview(item) })}
-        className="flex items-center gap-3 p-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70"
-      >
-        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-card-video shadow-md sm:w-28">
-          {imagePath ? (
-            <OptimizedImage src={`https://image.tmdb.org/t/p/w780${imagePath}`} alt="" className="h-full w-full object-cover" loading="lazy" />
-          ) : (
-            <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-5 w-5" /></span>
-          )}
-        </div>
-        <div className="min-w-0 flex-1 pr-12 sm:pr-14">
-          <p className="text-sm font-bold text-emerald-300 sm:text-[15px]">{formatDiaryEpisode(episode) || "—"}</p>
-          <p className="mt-0.5 line-clamp-1 text-xs text-zinc-300 sm:text-sm">{title}</p>
-        </div>
-        <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500 transition-colors group-hover/subitem:text-emerald-400" aria-hidden="true" />
-      </Link>
-    </div>
-  );
-}
-
-function DiaryGroupedEpisodesModal({ entry, onClose }) {
-  const { t } = useLanguage();
-  const drawerWidth = useDrawerWidth();
-  const [mounted, setMounted] = useState(false);
-  const previewClick = usePreviewOpen();
-  const episodes = Array.isArray(entry?.episodeGroup) ? entry.episodeGroup : [];
-  const title = getItemTitle(entry) || t("Serie");
-  const posterPath = useItemCardPosterPath(entry, entry?.posterPath || entry?.poster_path);
-  const href = `/details/tv/${entry?.tmdbId || entry?.id}`;
-  const episodeStills = useDiaryEpisodeStills(entry?.tmdbId, episodes);
-
-  useEffect(() => setMounted(true), []);
-  useModalGuard({ open: mounted, onClose });
-
-  if (!mounted || !episodes.length) return null;
-
-  return createPortal(
-    <motion.div
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 transition-[right] duration-300 ease-out sm:p-6"
-      style={{ right: `${drawerWidth}px` }}
-      data-detail-modal-layer=""
-      onClick={(event) => event.stopPropagation()}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}
-    >
-      <div
-        className="absolute inset-0 bg-black/60 backdrop-blur-lg"
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          onClose();
-        }}
-        aria-hidden="true"
-      />
-      <motion.section
-        className={`relative isolate flex sv-modal-max-h w-full max-w-xl flex-col overflow-hidden rounded-[2rem] ${LIQUID_GLASS_PANEL}`}
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="diary-grouped-episodes-title"
-        aria-describedby="diary-grouped-episodes-description"
-        initial={{ opacity: 0, scale: 0.95, y: 10 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.95, y: 10 }}
-        transition={{ duration: 0.3, ease: "easeOut" }}
-      >
-        <div className="pointer-events-none absolute inset-0 -z-10 rounded-[inherit] bg-[radial-gradient(circle_at_12%_0%,rgba(16,185,129,0.12),transparent_34%),linear-gradient(135deg,rgba(255,255,255,0.05),transparent_42%)]" aria-hidden="true" />
-        <header className="flex w-full shrink-0 items-center justify-between gap-4 bg-white/[0.025] px-5 py-4 sm:px-8 sm:pb-6 sm:pt-8">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-card-poster shadow-inner sm:w-12">
-              {posterPath ? <OptimizedImage src={`https://image.tmdb.org/t/p/w185${posterPath}`} alt="" className="h-full w-full object-cover" /> : <span className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700"><ImageOff className="h-4 w-4" /></span>}
-            </div>
-            <div className="min-w-0">
-              <p className="mb-0.5 text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">{t("Serie")}</p>
-              <h2 id="diary-grouped-episodes-title" className="truncate text-lg font-black tracking-tight text-white sm:text-xl">
-                <Link href={href} onClick={previewClick(entry, { mediaType: "tv" })} className="transition-colors hover:text-emerald-300">{title}</Link>
-              </h2>
-              <p id="diary-grouped-episodes-description" className="mt-0.5 text-xs font-medium text-zinc-400 sm:text-sm">{t("{n} episodios agrupados", { n: episodes.length })}</p>
-            </div>
-          </div>
-          <button type="button" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/5 text-white/70 shadow-sm transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300" title={t("Cerrar (Esc)")} aria-label={t("Cerrar episodios agrupados")}>
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
-        </header>
-        <div className="sv-modal-scroll-fade min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-5 sm:px-8 sm:py-6">
-          {episodes.map((episode, index) => {
-            const episodeMeta = getDiaryEpisode(episode);
-            const stillPath = episodeMeta
-              ? episodeStills.get(diaryEpisodeStillKey(episodeMeta.season, episodeMeta.episode))
-              : null;
-            return <DiaryGroupedEpisodeRow key={`${episode.id || episode.tmdbId || "episode"}-${index}`} item={episode} stillPath={stillPath} />;
-          })}
-        </div>
-      </motion.section>
-    </motion.div>,
-    document.body,
-  );
-}
-
 const PROFILE_POSTER_GRID_CLASS = Object.freeze({
   grid: "grid gap-3 grid-cols-3 @[640px]/detail-page:grid-cols-4 @[768px]/detail-page:grid-cols-5 @[1024px]/detail-page:grid-cols-6 @[1280px]/detail-page:grid-cols-6",
   compact: "grid gap-2 grid-cols-4 @[640px]/detail-page:grid-cols-5 @[768px]/detail-page:grid-cols-6 @[1024px]/detail-page:grid-cols-7 @[1280px]/detail-page:grid-cols-8",
@@ -1912,7 +1710,7 @@ function DiaryPosterItems({ items, view, viewerTitleStates, isSelfProfile = fals
           })}
         </div>
         <AnimatePresence>
-          {selectedGroup ? <DiaryGroupedEpisodesModal entry={selectedGroup} onClose={() => setSelectedGroup(null)} /> : null}
+          {selectedGroup ? <GroupedEpisodesModal entry={selectedGroup} onClose={() => setSelectedGroup(null)} /> : null}
         </AnimatePresence>
       </>
     );
@@ -1958,7 +1756,7 @@ function DiaryPosterItems({ items, view, viewerTitleStates, isSelfProfile = fals
         );
       })}
       <AnimatePresence>
-        {selectedGroup ? <DiaryGroupedEpisodesModal entry={selectedGroup} onClose={() => setSelectedGroup(null)} /> : null}
+        {selectedGroup ? <GroupedEpisodesModal entry={selectedGroup} onClose={() => setSelectedGroup(null)} /> : null}
       </AnimatePresence>
     </div>
   );
