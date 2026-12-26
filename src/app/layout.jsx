@@ -5,7 +5,6 @@ import PinnedBarsShield from "@/components/navigation/PinnedBarsShield";
 import { AuthProvider } from "@/context/AuthContext";
 import TodayStoryHost from "@/components/today/TodayStoryHost";
 import { EARLY_NAV_TAP_SCRIPT } from "@/lib/navigation/earlyNavTap";
-import { LIGHT_GLASS_BOOT_SCRIPT } from "@/lib/android/lightGlass";
 import { ServerStatusProvider } from "@/context/ServerStatusContext";
 import { SITE_TITLE_SHORT } from "@/lib/pageTitle";
 import PwaManager from "@/components/pwa/PwaManager";
@@ -71,9 +70,10 @@ export const viewport = {
 };
 
 // El antiguo modo ligero (`sv-perf-mode`, `sv-perf-probe-v1`) ya no existe:
-// todos los dispositivos van con la calidad completa.
+// todos los dispositivos van con la calidad completa. `sv-android-gpu` guardaba la
+// GPU cuando el cristal ligero de la app dependía de ella.
 const LEGACY_PERF_CLEANUP_SCRIPT =
-  'try{localStorage.removeItem("sv-perf-mode");localStorage.removeItem("sv-perf-probe-v1")}catch(e){}';
+  'try{localStorage.removeItem("sv-perf-mode");localStorage.removeItem("sv-perf-probe-v1");localStorage.removeItem("sv-android-gpu")}catch(e){}';
 
 // Con `cameraCenterY` en el puente, la app oculta la barra de estado por
 // defecto (`data-android-immersive`): la barra superior ocupa su franja,
@@ -125,12 +125,6 @@ export default function RootLayout({ children, overlay }) {
         <script
           id="android-app-boot"
           dangerouslySetInnerHTML={{ __html: ANDROID_APP_BOOT_SCRIPT }}
-        />
-        {/* Cristal ligero de la ficha si la GPU del móvil es modesta
-            (`data-sv-glass-light`, solo en la app; ver lightGlass.js). */}
-        <script
-          id="android-light-glass"
-          dangerouslySetInnerHTML={{ __html: LIGHT_GLASS_BOOT_SCRIPT }}
         />
         {/* Toques en la barra superior antes de hidratar: se apuntan aquí y
             Navbar los repite al estar lista (ver earlyNavTap.js). */}

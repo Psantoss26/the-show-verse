@@ -1506,9 +1506,9 @@ function CalendarPanel({
       </div>
 
       <div className="grid grid-cols-7 gap-3 mb-4">
-        {dow.map((d) => (
+        {dow.map((d, i) => (
           <div
-            key={d}
+            key={i}
             className="text-center text-xs font-bold text-zinc-400 uppercase tracking-wider"
           >
             {d}
@@ -1663,7 +1663,9 @@ function Poster({ entry, className = "" }) {
 // no parpadear mientras se resuelve la ruta del póster.
 const HISTORY_ART_FADE =
   "transition-opacity duration-[450ms] ease-out motion-reduce:transition-none";
-const HISTORY_ART_ICON_DELAYED = { animation: "sv-fade-in 300ms ease-out 700ms both" };
+// `backwards` y no `both`: con `both` la animación no termina nunca de aplicarse
+// y cada icono se queda en su propia capa de GPU.
+const HISTORY_ART_ICON_DELAYED = { animation: "sv-fade-in 300ms ease-out 700ms backwards" };
 
 function HistoryArtImage({ src, alt }) {
   const imgRef = useRef(null);
