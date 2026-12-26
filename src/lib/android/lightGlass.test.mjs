@@ -148,8 +148,8 @@ test("light glass pieces share the tint of the fixed bars, without repainting ac
     rule,
     /:not\(\.sticky, \.sticky \*, \.fixed, \.fixed \*, \.sv-stats-unfold \.sv-score-panel\)/,
   );
-  // El mismo color que la barra inferior y el menú de secciones, no una copia.
-  assert.match(rule, /background-color: var\(--sv-light-bar\);/);
+  // El mismo color que la barra inferior y el menú de secciones (`--sv-light-tint`), más translúcido.
+  assert.match(rule, /background-color: var\(--sv-light-card\);/);
   // Los botones activos son blancos con `!bg-white`: un !important aquí los taparía.
   assert.doesNotMatch(rule, /!important/);
 });
@@ -168,7 +168,7 @@ test("fixed bars trade their blur for a page-colored tint, never opaque", async 
   // El tinte sale del color de la página y deja pasar algo de fondo.
   assert.match(
     css,
-    /html\[data-sv-glass-light\] \{\s*--sv-light-bar: color-mix\(in srgb, color-mix\(in srgb, rgb\(var\(--upage-tint, [\d ]+\)\) 16%, rgb\(10 10 12\)\) 86%, transparent\);/,
+    /html\[data-sv-glass-light\] \{\s*--sv-light-tint: color-mix\(in srgb, rgb\(var\(--upage-tint, [\d ]+\)\) 24%, rgb\(16 16 19\)\);\s*--sv-light-card: color-mix\(in srgb, var\(--sv-light-tint\) 72%, transparent\);\s*--sv-light-bar: color-mix\(in srgb, var\(--sv-light-tint\) 86%, transparent\);/,
   );
   const rule = css.match(/html\[data-sv-glass-light\] :is\(\s*\.sv-topbar-glass,[^{]*\{[^}]*\}/)?.[0];
   assert.ok(rule);

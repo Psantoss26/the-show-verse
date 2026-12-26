@@ -159,15 +159,16 @@ de estilos y el resto de React y maquetación.
 
 Solo en la app de Android, en todos los móviles salvo los que tienen una GPU de gama alta
 conocida: en la ficha, lo que se desplaza (botones, píldoras, tarjetas) pierde el desenfoque y lleva el mismo
-tinte que las barras fijas (`--sv-light-bar`, abajo), para que tarjetas, menú de secciones y
-barra inferior parezcan el mismo material. En los paneles `rounded-card`, que suman más
+color que las barras fijas (`--sv-light-tint`, abajo), para que tarjetas, menú de secciones y
+barra inferior parezcan el mismo material. Va al 72 % de opacidad (`--sv-light-card`), menos
+que las barras, porque detrás solo tiene el fondo ya difuminado y no texto. En los paneles `rounded-card`, que suman más
 blancos encima, el brillo de arriba baja a `0.05`.
 
 Las barras fijas también lo pierden, en toda la app: barra superior e inferior, píldora de
 Actividad, barra de secciones de la ficha y filtros fijados. El contenido pasa por debajo en
 cada fotograma, así que era lo más caro del desplazamiento. Como sin desenfoque el texto de
-detrás se leería nítido, llevan un negro con un 16 % del color de la página, al 86 % de
-opacidad (`--sv-light-bar`). Los filtros en reposo solo pierden el desenfoque.
+detrás se leería nítido, llevan un gris muy oscuro con un 24 % del color de la página
+(`--sv-light-tint`), al 86 % de opacidad (`--sv-light-bar`). Los filtros en reposo solo pierden el desenfoque.
 
 Las secciones de la ficha tampoco hacen el fundido de entrada (`data-sv-section-entry`, en
 `AnimatedSection`). Empieza cuando la sección ya ha entrado 100 px y dura 0,46 s: a golpes
@@ -184,8 +185,8 @@ no cargaban, pero sus imágenes ya estaban listas. Sin el fundido se ven al entr
   ligero. Antes era al revés, con una lista de modestas, y cada móvil lento que faltara en
   ella iba a tirones. La única GPU medida es la Mali-G76.
 - **Qué se pierde:** algo de color, y se distingue un poco la textura del fondo tras las
-  piezas. El velo es claro a propósito: con un tinte oscuro las tarjetas se volvían grises o
-  negras. Va sin `!important`, porque los botones activos son blancos por `!bg-white`.
+  piezas. Con más opacidad (86 %) las tarjetas quedaban demasiado oscuras; con menos (62 %)
+  los rótulos grises se perdían sobre fondos claros. El tinte va sin `!important`, porque los botones activos son blancos por `!bg-white`.
 - **Medido** desplazando una ficha en un Galaxy Note 10+ (build de producción en local, tres
   rondas alternas):
 

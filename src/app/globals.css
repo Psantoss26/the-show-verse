@@ -3254,8 +3254,9 @@ html[data-sv-glass-light] [data-details-root] :is(
   backdrop-filter: none;
 }
 
-/* El mismo tinte que la barra inferior y el menú de secciones (`--sv-light-bar`,
-   más abajo): con un velo blanco, las tarjetas parecían de otro material al lado
+/* El mismo color que la barra inferior y el menú de secciones (`--sv-light-tint`,
+   más abajo), con menos opacidad porque por detrás solo pasa el fondo difuminado
+   y no texto: con un velo blanco, las tarjetas parecían de otro material al lado
    de ellas. Sin `!important`, para que los botones activos sigan blancos
    (`!bg-white`); el panel del marcador con placa queda fuera porque el tinte lo
    lleva la placa (`.sv-score-plate`). */
@@ -3263,7 +3264,7 @@ html[data-sv-glass-light] [data-details-root] :is(
   [class*="backdrop-blur-[7px]"],
   [class*="backdrop-blur-[6px]"]
 )[class*="bg-black/"]:not(.sticky, .sticky *, .fixed, .fixed *, .sv-stats-unfold .sv-score-panel) {
-  background-color: var(--sv-light-bar);
+  background-color: var(--sv-light-card);
 }
 
 /* Los paneles grandes suman además el blanco de su cabecera y un degradado que
@@ -3281,7 +3282,9 @@ html[data-sv-glass-light] [data-details-root] :is(
    detrás se leería nítido con el 15 % de tinte del cristal: llevan un 86 % de un
    negro con algo del color de la página. */
 html[data-sv-glass-light] {
-  --sv-light-bar: color-mix(in srgb, color-mix(in srgb, rgb(var(--upage-tint, 120 120 130)) 16%, rgb(10 10 12)) 86%, transparent);
+  --sv-light-tint: color-mix(in srgb, rgb(var(--upage-tint, 120 120 130)) 24%, rgb(16 16 19));
+  --sv-light-card: color-mix(in srgb, var(--sv-light-tint) 72%, transparent);
+  --sv-light-bar: color-mix(in srgb, var(--sv-light-tint) 86%, transparent);
 }
 
 html[data-sv-glass-light] :is(
@@ -3318,7 +3321,7 @@ html[data-sv-glass-light] .absolute.inset-0.backdrop-blur-lg:is([class*="bg-blac
 }
 
 html[data-sv-glass-light] [data-sv-back-panel]:is([class*="backdrop-blur-[16px]"], .sv-modal-glass-panel) {
-  background-color: color-mix(in srgb, color-mix(in srgb, rgb(var(--upage-tint, 120 120 130)) 16%, rgb(10 10 12)) 94%, transparent);
+  background-color: color-mix(in srgb, var(--sv-light-tint) 94%, transparent);
   box-shadow: none;
   filter: none;
 }
