@@ -11,12 +11,15 @@
 //   - `withTime`: `value` y `onSelect` en "YYYY-MM-DDTHH:mm" (el formato de un
 //     `datetime-local`); el día y la hora se eligen y se confirman con Aplicar.
 //
+// El título de la cabecera cambia de vista (días → meses → años) para saltar a
+// otro mes sin pasar uno a uno; elegir mes o año no toca la fecha seleccionada.
+//
 // Se pinta en un portal sobre <body>: los paneles de cristal llevan
 // `backdrop-filter`, que convierte a sus hijos `fixed` en relativos al panel.
 // Los eventos de React sí suben por el árbol del portal, así que los clics se
 // paran aquí para no cerrar el modal o el submodal que lo abrió.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, X } from "lucide-react";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
@@ -25,6 +28,7 @@ import useModalGuard from "@/hooks/useModalGuard";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { SPANISH } from "@/lib/language/spanish";
 import { tr } from "@/lib/language/activeLanguage";
+import { monthNames, nextPickerView, shiftPickerDate, yearPage } from "@/lib/trakt/calendarPickerViews";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 
@@ -141,6 +145,33 @@ function TimeUnit({ label, value, max, onChange }) {
   );
 }
 
+// Meses o años: 12 casillas (3 × 4) sobre el hueco que ocupan los días.
+function OptionGrid({ label, options, onPick }) {
+  return (
+    <div role="group" aria-label={label} className="absolute inset-0 grid grid-cols-3 grid-rows-4 gap-2">
+      {options.map(({ value, text, name, selected, current }) => (
+        <button
+          key={value}
+          type="button"
+          onClick={() => onPick(value)}
+          aria-label={name}
+          aria-pressed={selected}
+          className={`relative flex items-center justify-center rounded-2xl text-sm font-bold capitalize tabular-nums transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300 ${
+            selected
+              ? "bg-emerald-400 font-extrabold text-black shadow-[0_0_18px_rgba(52,211,153,0.38)]"
+              : current
+                ? "bg-white/[0.08] text-white shadow-sm hover:bg-white/[0.12]"
+                : "text-white/70 hover:bg-white/[0.10] hover:text-white"
+          }`}
+        >
+          {text}
+          {current && !selected && <span className="absolute bottom-2 h-1 w-1 rounded-full bg-emerald-400" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export default function CalendarPickerModal({
   open,
   value,
@@ -153,6 +184,8 @@ export default function CalendarPickerModal({
   const { t, lang, tmdb } = language;
   const [monthDate, setMonthDate] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [draft, setDraft] = useState(() => parseValue(value) || nowParts());
+  const [view, setView] = useState("days");
+  const titleRef = useRef(null);
 
   // Bloqueo de scroll de fondo + cierre con Escape (solo este, si está apilado).
   useModalGuard({ open, onClose });
@@ -167,6 +200,7 @@ export default function CalendarPickerModal({
     setDraft(next);
     const base = ymdToDate(next.ymd) || new Date();
     setMonthDate(new Date(base.getFullYear(), base.getMonth(), 1));
+    setView("days");
   }, [open, value]);
 
   if (!open || typeof document === "undefined") return null;
@@ -178,6 +212,25 @@ export default function CalendarPickerModal({
   const selected = withTime ? draft.ymd : parseValue(value)?.ymd || null;
   const today = todayYmd();
   const dow = lang === "en" ? ["M", "T", "W", "T", "F", "S", "S"] : ["L", "M", "X", "J", "V", "S", "D"];
+
+  const selectedDate = ymdToDate(selected);
+  const now = new Date();
+  const years = yearPage(year);
+  const titleText =
+    view === "days" ? monthLabel : view === "months" ? String(year) : `${years[0]} – ${years[years.length - 1]}`;
+  const titleAction =
+    view === "days" ? t("Elegir mes") : view === "months" ? t("Elegir año") : t("Volver a los días");
+  const previousLabel =
+    view === "days" ? t("Mes anterior") : view === "months" ? t("Año anterior") : t("Años anteriores");
+  const nextLabel =
+    view === "days" ? t("Mes siguiente") : view === "months" ? t("Año siguiente") : t("Años siguientes");
+
+  // La casilla pulsada desaparece con su vista: el foco pasa al título.
+  const goTo = (date, nextView) => {
+    setMonthDate(date);
+    setView(nextView);
+    titleRef.current?.focus({ preventScroll: true });
+  };
 
   const emit = (parts) => {
     onSelect?.(withTime ? `${parts.ymd}T${pad2(parts.hour)}:${pad2(parts.minute)}` : parts.ymd);
@@ -222,24 +275,34 @@ export default function CalendarPickerModal({
           </button>
         </div>
 
-        {/* Navegación de mes */}
+        {/* Navegación: mes, año o página de años, según la vista */}
         <div className="relative z-10 flex items-center justify-between px-5 pb-4 pt-5 sm:px-6">
           <button
             type="button"
-            onClick={() => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))}
+            onClick={() => setMonthDate((d) => shiftPickerDate(d, view, -1))}
             className={`${ROUND_BUTTON} h-10 w-10`}
-            aria-label={t("Mes anterior")}
+            aria-label={previousLabel}
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <span className="rounded-2xl bg-white/[0.04] px-4 py-2 text-sm font-bold capitalize text-white shadow-sm backdrop-blur-md">
-            {monthLabel}
-          </span>
+          <button
+            ref={titleRef}
+            type="button"
+            onClick={() => setView(nextPickerView)}
+            aria-label={`${titleText}. ${titleAction}`}
+            className="flex h-10 items-center gap-1.5 rounded-2xl bg-white/[0.04] pl-4 pr-3 text-sm font-bold capitalize tabular-nums text-white shadow-sm backdrop-blur-md transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+          >
+            {titleText}
+            <ChevronDown
+              className={`h-4 w-4 text-white/60 transition-transform duration-200 ${view === "years" ? "rotate-180" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
           <button
             type="button"
-            onClick={() => setMonthDate((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))}
+            onClick={() => setMonthDate((d) => shiftPickerDate(d, view, 1))}
             className={`${ROUND_BUTTON} h-10 w-10`}
-            aria-label={t("Mes siguiente")}
+            aria-label={nextLabel}
           >
             <ChevronRight className="h-5 w-5" />
           </button>
@@ -247,39 +310,72 @@ export default function CalendarPickerModal({
 
         {/* Rejilla */}
         <div className="relative z-10 mx-5 mb-5 rounded-3xl bg-black/[0.12] bg-gradient-to-b from-white/[0.07] via-white/[0.025] to-black/[0.10] p-3.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.05),0_12px_30px_-18px_rgba(0,0,0,0.9)] backdrop-blur-xl sm:mx-6 sm:p-4">
-          <div className="mb-3 grid grid-cols-7">
-            {dow.map((d, i) => (
-              <div key={i} className="text-center text-[10px] font-bold uppercase tracking-wide text-zinc-500">
-                {d}
+          {/* Los días siguen ocupando su sitio, ocultos: la ventana no cambia de alto.
+              Sus botones no llevan `transition-all`: animaría también `visibility` y
+              se verían 200 ms bajo los meses. */}
+          <div className="relative">
+            <div className={view === "days" ? "" : "invisible"}>
+              <div className="mb-3 grid grid-cols-7">
+                {dow.map((d, i) => (
+                  <div key={i} className="text-center text-[10px] font-bold uppercase tracking-wide text-zinc-500">
+                    {d}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7 gap-1.5">
-            {days.map((d) => {
-              const inMonth = d.getMonth() === month;
-              const key = dateToYmdLocal(d);
-              const isSel = key === selected;
-              const isToday = key === today;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => pickDay(key)}
-                  aria-pressed={isSel}
-                  aria-label={d.toLocaleDateString(tmdb, { day: "numeric", month: "long", year: "numeric" })}
-                  className={`
-                    relative z-0 flex aspect-square items-center justify-center rounded-xl text-sm font-medium transition-all duration-200
-                    ${!inMonth ? "text-white/20 opacity-50" : "text-white/70 hover:bg-white/[0.10] hover:text-white"}
-                    ${isSel ? "z-10 !bg-emerald-400 !text-black font-extrabold shadow-[0_0_18px_rgba(52,211,153,0.38)] scale-105" : ""}
-                    ${isToday && !isSel ? "bg-white/[0.08] text-white shadow-sm" : ""}
-                    focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300
-                  `}
-                >
-                  {d.getDate()}
-                  {isToday && !isSel && <div className="absolute bottom-1 h-1 w-1 rounded-full bg-emerald-400" />}
-                </button>
-              );
-            })}
+              <div className="grid grid-cols-7 gap-1.5">
+                {days.map((d) => {
+                  const inMonth = d.getMonth() === month;
+                  const key = dateToYmdLocal(d);
+                  const isSel = key === selected;
+                  const isToday = key === today;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => pickDay(key)}
+                      aria-pressed={isSel}
+                      aria-label={d.toLocaleDateString(tmdb, { day: "numeric", month: "long", year: "numeric" })}
+                      className={`
+                        relative z-0 flex aspect-square items-center justify-center rounded-xl text-sm font-medium transition duration-200
+                        ${!inMonth ? "text-white/20 opacity-50" : "text-white/70 hover:bg-white/[0.10] hover:text-white"}
+                        ${isSel ? "z-10 !bg-emerald-400 !text-black font-extrabold shadow-[0_0_18px_rgba(52,211,153,0.38)] scale-105" : ""}
+                        ${isToday && !isSel ? "bg-white/[0.08] text-white shadow-sm" : ""}
+                        focus-visible:z-20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300
+                      `}
+                    >
+                      {d.getDate()}
+                      {isToday && !isSel && <div className="absolute bottom-1 h-1 w-1 rounded-full bg-emerald-400" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            {view === "months" && (
+              <OptionGrid
+                label={t("Elegir mes")}
+                options={monthNames(tmdb).map(({ long, short }, i) => ({
+                  value: i,
+                  text: short,
+                  name: `${long} ${year}`,
+                  selected: selectedDate?.getFullYear() === year && selectedDate.getMonth() === i,
+                  current: now.getFullYear() === year && now.getMonth() === i,
+                }))}
+                onPick={(m) => goTo(new Date(year, m, 1), "days")}
+              />
+            )}
+            {view === "years" && (
+              <OptionGrid
+                label={t("Elegir año")}
+                options={years.map((y) => ({
+                  value: y,
+                  text: y,
+                  name: String(y),
+                  selected: selectedDate?.getFullYear() === y,
+                  current: now.getFullYear() === y,
+                }))}
+                onPick={(y) => goTo(new Date(y, month, 1), "months")}
+              />
+            )}
           </div>
 
           {withTime && (

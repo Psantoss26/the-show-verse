@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Visionados y rewatch: en el calendario para elegir la fecha se puede ir directamente a cualquier mes y año. Al pulsar el mes de la cabecera salen los 12 meses, y al pulsar el año, los años; ya no hace falta pasar mes a mes. → [Componentes](docs/frontend/componentes-carpetas.md#trakt)
 - Listas: los detalles de una colección vuelven a abrirse. Desde el cambio del idioma de portadas, la página daba error al entrar. → [Listas](docs/features/listas.md)
 - App de Android: en móviles con gráficos modestos, las secciones de la ficha (temporadas, reparto, recomendaciones, premios…) ya se ven al entrar en pantalla. Antes aparecían con un fundido que, al desplazar rápido, no llegaba a tiempo y dejaba huecos vacíos. En los demás móviles y en la web no cambia nada. → [Piezas de cliente](docs/architecture/client-runtime.md#cristal-ligero-de-la-ficha-en-gpu-modestas)
 - App de Android: en móviles con gráficos modestos, las barras fijas (superior, inferior, secciones de la ficha y filtros fijados) dejan de desenfocar lo que pasa por debajo y llevan un tono oscuro con algo del color de la página, casi opaco. Desplazar cualquier página va más fluido: en un Galaxy Note 10+, unos 10 fotogramas por segundo más en las fichas y unos 13 en el Historial. En los demás móviles y en la web no cambia nada. → [Piezas de cliente](docs/architecture/client-runtime.md#cristal-ligero-de-la-ficha-en-gpu-modestas)
