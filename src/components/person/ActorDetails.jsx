@@ -70,6 +70,7 @@ import useDetailsStickyTop from "@/hooks/useDetailsStickyTop";
 import { careerRange, formatCareerRange } from "@/lib/actor/careerRange";
 import MobileFiltersPanel from "@/components/ui/MobileFiltersPanel";
 import MobileOptionsSheet, { SheetAction, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
+import { useHydrationReady } from "@/lib/hooks/useHydrationReady";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { PosterViewerIndicator } from "@/components/social/PosterTile";
 import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
@@ -982,8 +983,10 @@ function CreditsMediaSection({
   );
 
   // Por debajo de 1024px los filtros van en la hoja inferior; en escritorio,
-  // desplegados bajo el título.
-  const sheetMode = useMediaQuery("(max-width: 1023.98px)");
+  // desplegados bajo el título. Hasta hidratar, lo mismo que pintó el servidor:
+  // React no corrige `data-section-overflow` si el primer render no coincide.
+  const hydrationReady = useHydrationReady();
+  const sheetMode = useMediaQuery("(max-width: 1023.98px)") && hydrationReady;
   const searchField = (className) => (
     <div className={className}>
       <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400 z-10 pointer-events-none" />

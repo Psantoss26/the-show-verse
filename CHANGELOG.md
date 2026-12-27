@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha de persona en el móvil: Películas y Series ya no se quedan con los ajustes de escritorio al cargar (error de hidratación) y se benefician de la mejora que evita huecos vacíos al desplazar rápido. → [Runtime de cliente](docs/architecture/client-runtime.md)
 - Con la web en inglés, la fecha de publicación del modal de tráiler y la de «Visto el» del modal de vistos salen en inglés aunque el navegador esté en español. → [Ficha](docs/features/ficha.md)
 - Historial, calendario del mes: los días con visionados tiñen su casilla de verde suave en vez de llevar un punto, y hoy se distingue por su número en verde. El número queda siempre centrado y ya no se mueve al pasar el ratón ni al elegir el día: solo cambia el color. → [Páginas del App Router](docs/frontend/app-router-pages.md)
 - Historial, calendario del mes: las semanas de principio y fin de mes se completan con los días del mes vecino, atenuados, en vez de dejar huecos vacíos. Se tiñen igual si hay algo visto y se pueden pulsar. → [Páginas del App Router](docs/frontend/app-router-pages.md)

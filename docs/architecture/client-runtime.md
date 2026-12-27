@@ -129,7 +129,7 @@ episodio: `src/lib/details/touchSections.js` y `.sv-details-sections` en `src/ap
   menú calcula el destino. Cualquier medida nueva de posición debe pasar por ahí.
 - **Va en la sección interior**, la que lleva el margen, y `overflow-clip-margin: 48px`
   evita cortar las sombras. Donde el navegador no lo admite, no se contiene nada.
-- **`data-section-overflow`** excluye una sección con un desplegable que se sale de su caja.
+- **`data-section-overflow`** excluye una sección con un desplegable que se sale de su caja. En Películas y Series de una persona solo se pone en escritorio (en móvil los filtros van en una hoja) y se decide tras hidratar, con `useHydrationReady`: React no corrige atributos que no coinciden con el HTML del servidor.
 - **Imágenes a su tamaño:** los logos de premios se piden a TMDb en `w500` y no en
   `original`, y los de `public/` van reducidos: descodificarlos frenaba el scroll.
 

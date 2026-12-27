@@ -106,3 +106,12 @@ test("todas las fichas usan la contención y miden revelando", async () => {
     assert.match(await read(`../../components/${file}`), /measureWithSectionsRevealed\(\s*el,/, file);
   }
 });
+
+test("persona: los filtros en hoja esperan a la hidratación", async () => {
+  // El servidor pinta la versión de escritorio. Leer el ancho en el primer
+  // render dejaba `data-section-overflow` puesto en móvil: React no corrige
+  // atributos al hidratar y la sección se quedaba sin contención.
+  const actor = await read("../../components/person/ActorDetails.jsx");
+  assert.match(actor, /const sheetMode = useMediaQuery\([^)]*\)"\) && hydrationReady;/);
+  assert.match(actor, /const hydrationReady = useHydrationReady\(\);/);
+});
