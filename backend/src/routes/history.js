@@ -7,6 +7,7 @@ import { watchHistory } from '../db/schema.js';
 import { cancelLetterboxdPush, enqueueLetterboxdWatch } from '../lib/letterboxdPush.js';
 import { eq, and, desc, gte, lte, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getMediaMetadataMap, hydrateMediaRow } from '../utils/mediaMetadata.js';
+import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
 const addHistorySchema = z.object({
   tmdbId: z.number().int().positive(),
@@ -38,6 +39,7 @@ function buildWatchedBySeason(rows) {
 }
 
 export default async function historyRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
   fastify.addHook('preHandler', fastify.requireAuth);
 
   // ──────────────────────────────────────────────

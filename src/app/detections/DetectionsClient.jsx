@@ -14,30 +14,30 @@ import DetectionSummary from "./DetectionSummary";
 import { useAuth } from "@/context/AuthContext";
 import { detectionPlatformLabel, fetchRecentDetections } from "@/lib/api/detectionsClient";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
-import { tr } from "@/lib/language/activeLanguage";
+import { activeLocale, tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const FOCUS_RING =
   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400";
-const RELATIVE = new Intl.RelativeTimeFormat("es", { numeric: "auto" });
 
 function relativeTime(value) {
   const diffMs = new Date(value).getTime() - Date.now();
   if (!Number.isFinite(diffMs)) return "";
   const minutes = Math.round(diffMs / 60_000);
-  if (Math.abs(minutes) < 60) return RELATIVE.format(minutes, "minute");
+  const relative = new Intl.RelativeTimeFormat(activeLocale(), { numeric: "auto" });
+  if (Math.abs(minutes) < 60) return relative.format(minutes, "minute");
   const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 24) return RELATIVE.format(hours, "hour");
-  return RELATIVE.format(Math.round(hours / 24), "day");
+  if (Math.abs(hours) < 24) return relative.format(hours, "hour");
+  return relative.format(Math.round(hours / 24), "day");
 }
 
 function StatusBadge({ detection }) {
   const { t } = useLanguage();
   if (detection.status !== "corrected") return null;
   const label = detection.correction?.verdict === "not_a_title"
-    ? "Descartada"
+    ? t("Descartada")
     : detection.correction?.tmdbId
-      ? `Corregida: ${detection.correction.title || t("otro título")}`
+      ? t("Corregida: {title}", { title: detection.correction.title || t("otro título") })
       : t("Título descartado");
   return (
     <span className="mt-1 inline-flex max-w-full items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-300">

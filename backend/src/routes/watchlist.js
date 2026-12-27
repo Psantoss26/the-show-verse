@@ -18,6 +18,7 @@ import {
   resolveEnglishPosterPaths,
   titleKey,
 } from '../lib/userProfile.js';
+import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
 const itemSchema = z.object({
   tmdbId: z.number().int().positive(),
@@ -34,6 +35,7 @@ function clampPageLimit(value, { fallback = 100, max = 1000 } = {}) {
 }
 
 export default async function watchlistRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
   fastify.addHook('preHandler', fastify.requireAuth);
 
   // GET /watchlist

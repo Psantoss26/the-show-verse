@@ -1,13 +1,13 @@
 import { AUTH_USER_CACHE_KEY } from "../auth/authUserCache.js";
 import { LANGUAGE_COOKIE } from "../language/contentLanguage.js";
 
-/** Idioma de las filas: de momento solo Inicio está traducido. */
-export function engineRowsLanguage(surface, lang) {
-  return surface === "home" && lang === "en" ? "en" : "es";
+/** Idioma en que se piden las filas de Inicio, Películas y Series. */
+export function engineRowsLanguage(lang) {
+  return lang === "en" ? "en" : "es";
 }
 
 export function engineRowsPath(surface, lang) {
-  const query = engineRowsLanguage(surface, lang) === "en" ? "?language=en" : "";
+  const query = engineRowsLanguage(lang) === "en" ? "?language=en" : "";
   return `/api/dashboard/${surface}${query}`;
 }
 

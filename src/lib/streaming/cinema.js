@@ -7,8 +7,7 @@
 // fecha de estreno en cines en España de TMDb (`release_dates`, tipo 3 o, si
 // falta, tipo 2 limitado) y la fecha de hoy en Madrid.
 
-import { SPANISH } from "../language/spanish.js";
-import { tr } from "../language/activeLanguage.js";
+import { activeLanguage, tr } from "../language/activeLanguage.js";
 
 // Entradas.com: agregador de entradas de casi todos los cines. Su página de la
 // película lista todas las salas, así que es el mejor enlace único.
@@ -102,7 +101,7 @@ export function resolveCinemaStatus(cinema, today = todayInMadrid()) {
 }
 
 // "2026-12-18" -> "18 dic" (sin pasar por Date en UTC, que restaría un día).
-export function formatCinemaDate(isoDate, { tmdb } = SPANISH) {
+export function formatCinemaDate(isoDate, { tmdb } = activeLanguage()) {
   const [y, m, d] = String(isoDate || "").split("-").map(Number);
   if (!y || !m || !d) return null;
   return new Intl.DateTimeFormat(tmdb, { day: "numeric", month: "short" })
@@ -111,7 +110,7 @@ export function formatCinemaDate(isoDate, { tmdb } = SPANISH) {
 }
 
 // Textos compartidos por la baldosa de escritorio y el modal móvil.
-export function describeCinemaStatus(status, language = SPANISH) {
+export function describeCinemaStatus(status, language = activeLanguage()) {
   const { t } = language;
   if (!status) return null;
   const cinemaNames = status.chains
@@ -131,7 +130,7 @@ export function describeCinemaStatus(status, language = SPANISH) {
 }
 
 // Una fila por cadena para el modal «Plataformas disponibles».
-export function createCinemaPlatformItems(status, language = SPANISH) {
+export function createCinemaPlatformItems(status, language = activeLanguage()) {
   const text = describeCinemaStatus(status, language);
   if (!text) return [];
   return status.chains.map((chain) => ({

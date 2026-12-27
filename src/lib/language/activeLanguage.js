@@ -27,6 +27,9 @@ export function paintInLanguage(language) {
   }
 }
 
+/** El idioma activo entero, para ayudantes que reciben el idioma como opción. */
+export const activeLanguage = () => active;
+
 /** t() fuera de un componente. */
 export const tr = (text, values) => active.t(text, values);
 

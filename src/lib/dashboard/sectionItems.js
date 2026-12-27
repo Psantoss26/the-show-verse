@@ -150,11 +150,17 @@ async function loadTmdbPopular() {
   ].filter(Boolean);
 }
 
+// Fila de inicio del motor, con los títulos en el idioma de quien mira.
+async function homePath() {
+  const { lang } = await readRequestLanguage();
+  return `/v1/dashboard/home${lang === "en" ? "?language=en" : ""}`;
+}
+
 async function loadBackendAnticipated() {
   const baseUrl = getBackendBaseUrl();
   if (!baseUrl) return [];
 
-  const response = await fetch(`${baseUrl}/v1/dashboard/home`, {
+  const response = await fetch(`${baseUrl}${await homePath()}`, {
     cache: "no-store",
     headers: { Accept: "application/json" },
   }).catch(() => null);
@@ -203,7 +209,7 @@ function mapEngineCards(items, section) {
 async function loadBackendRecommended(request, onBackendResult) {
   // 1) Personalizado (reenvía la sesión del usuario al motor).
   const personal = request
-    ? await backendFetchJson(request, "/v1/dashboard/home", {
+    ? await backendFetchJson(request, await homePath(), {
         method: "GET",
       }).catch(() => null)
     : null;
@@ -219,7 +225,7 @@ async function loadBackendRecommended(request, onBackendResult) {
   // 2) Fallback anónimo: pools genéricos del motor.
   const baseUrl = getBackendBaseUrl();
   if (!baseUrl) return [];
-  const response = await fetch(`${baseUrl}/v1/dashboard/home`, {
+  const response = await fetch(`${baseUrl}${await homePath()}`, {
     cache: "no-store",
     headers: { Accept: "application/json" },
   }).catch(() => null);

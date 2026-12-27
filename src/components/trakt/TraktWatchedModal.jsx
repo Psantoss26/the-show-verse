@@ -33,8 +33,7 @@ import {
 } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import { useLanguage } from "@/lib/language/LanguageProvider";
-import { SPANISH } from "@/lib/language/spanish";
-import { tr } from "@/lib/language/activeLanguage";
+import { activeLanguage, tr } from "@/lib/language/activeLanguage";
 
 // --- Helpers de Fecha (Mismos que tenías) ---
 const todayYmd = () => new Date().toISOString().slice(0, 10);
@@ -54,7 +53,7 @@ const ymdToDate = (ymd) => {
   return Number.isNaN(dt.getTime()) ? null : dt;
 };
 
-const formatYmdHuman = (ymd, { tmdb } = SPANISH) => {
+const formatYmdHuman = (ymd, { tmdb } = activeLanguage()) => {
   const d = ymdToDate(ymd);
   if (!d) return "—";
   try {
@@ -69,7 +68,7 @@ const formatYmdHuman = (ymd, { tmdb } = SPANISH) => {
   }
 };
 
-const formatFullWatched = (iso, { tmdb } = SPANISH) => {
+const formatFullWatched = (iso, { tmdb } = activeLanguage()) => {
   if (!iso) return "—";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
@@ -87,7 +86,7 @@ const formatFullWatched = (iso, { tmdb } = SPANISH) => {
   return { date, time, full: `${date} · ${time}` };
 };
 
-const relativeTime = (iso, { tmdb } = SPANISH) => {
+const relativeTime = (iso, { tmdb } = activeLanguage()) => {
   const diffMs = new Date(iso).getTime() - Date.now();
   if (!Number.isFinite(diffMs)) return "";
   const relative = new Intl.RelativeTimeFormat(tmdb, { numeric: "auto" });
@@ -98,7 +97,7 @@ const relativeTime = (iso, { tmdb } = SPANISH) => {
   return relative.format(Math.round(hours / 24), "day");
 };
 
-const remainingLabel = (runtimeSeconds, positionSeconds, { t } = SPANISH) => {
+const remainingLabel = (runtimeSeconds, positionSeconds, { t } = activeLanguage()) => {
   const left = Math.round((Number(runtimeSeconds) - Number(positionSeconds)) / 60);
   if (!Number.isFinite(left) || left <= 0 || !(Number(runtimeSeconds) > 0)) return "";
   if (left < 60) return t("Quedan {left} min", { left });

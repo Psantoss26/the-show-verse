@@ -1,7 +1,7 @@
 // backend/src/community/translate.js
 // Traducción EN→ES gratuita (endpoint público de Google Translate, sin clave) para
 // los temas de sentimiento oficiales de Trakt (que vienen en inglés). Usado solo en
-// el sembrado (una vez por título). Caché en memoria + degradación elegante: si la
+// el sembrado y al completar el inglés de títulos antiguos. Caché en memoria + degradación elegante: si la
 // traducción falla, se devuelve el texto original (mejor eso que perder el contenido).
 
 const cache = new Map(); // texto original -> traducción

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildHeuristicSentiment, parseSentimentResponse, sentimentRowToApi, buildSentimentPrompt, generateSentiment,
+  buildHeuristicSentiment, parseSentimentResponse, sentimentRowToApi, needsEnglishSentiment, pairSentimentTexts, savedSpanishTexts, buildSentimentPrompt, generateSentiment,
 } from './sentiment.js';
 
 test('heuristic finds a positive and a negative theme', () => {
@@ -39,6 +39,40 @@ test('sentimentRowToApi maps to UI contract', () => {
   assert.equal(api.comment_count, 42);
 });
 
+test('sentimentRowToApi añade el inglés guardado y el de las frases del heurístico', () => {
+  const heuristic = buildHeuristicSentiment([
+    { body: 'A masterpiece. I love it, amazing. Great acting, great soundtrack, beautiful cinematography and visuals' },
+    { body: 'Slow and boring, confusing, makes no sense, too long, weak, overrated' },
+  ]);
+  assert.equal(heuristic.good.length, 5);
+  assert.equal(heuristic.bad.length, 5);
+  const api = sentimentRowToApi(heuristic);
+  for (const item of [...api.good, ...api.bad]) {
+    assert.ok(item.sentiment_en, item.sentiment_es);
+    assert.notEqual(item.sentiment_en, item.sentiment_es);
+  }
+  assert.deepEqual(
+    sentimentRowToApi({ good: [{ text_es: 'Gran reparto', text_en: 'Great cast' }], bad: [] }).good,
+    [{ sentiment_es: 'Gran reparto', sentiment_en: 'Great cast' }],
+  );
+});
+
+test('pairSentimentTexts no descoloca las parejas si falta una traducción', () => {
+  assert.deepEqual(pairSentimentTexts(['One', 'Two', 'Three'], ['Uno', '', ' Tres ']), [
+    { text_es: 'Uno', text_en: 'One' },
+    { text_es: 'Tres', text_en: 'Three' },
+  ]);
+  assert.equal(pairSentimentTexts(Array(12).fill('a'), Array(12).fill('b')).length, 8);
+});
+
+test('needsEnglishSentiment: solo filas de Trakt sin el original', () => {
+  const old = { good: [{ text_es: 'Gran reparto' }], bad: [] };
+  assert.equal(needsEnglishSentiment({ provider: 'trakt', ...old }), true);
+  assert.equal(needsEnglishSentiment({ provider: 'heuristic', ...old }), false);
+  assert.equal(needsEnglishSentiment({ provider: 'trakt', good: [{ text_es: 'a', text_en: 'b' }], bad: [] }), false);
+  assert.equal(needsEnglishSentiment(undefined), false);
+});
+
 test('buildSentimentPrompt includes the title and comments', () => {
   const { system, user } = buildSentimentPrompt({ comments: [{ body: 'Great film' }], title: 'Heat' });
   assert.match(system, /positiv/i);
@@ -74,4 +108,16 @@ test('generateSentiment: si NVIDIA falla devuelve null', async () => {
   const fetchImpl = async () => ({ ok: false, status: 401, text: async () => '' });
   const r = await generateSentiment({ comments: [{ body: 'x' }] }, { env: { NVIDIA_API_KEY: 'k' }, fetchImpl });
   assert.equal(r, null);
+});
+
+test('savedSpanishTexts reutiliza el español guardado solo si cuadra con los originales', () => {
+  const saved = [{ text_es: 'Trama floja' }, { text_es: 'Ritmo lento' }];
+  assert.deepEqual(savedSpanishTexts(saved, ['Weak plot', 'Slow pacing']), ['Trama floja', 'Ritmo lento']);
+  assert.equal(savedSpanishTexts(saved, ['Weak plot']), null);
+  assert.equal(savedSpanishTexts([{ text_es: '' }, { text_es: 'Ritmo lento' }], ['Weak plot', 'Slow pacing']), null);
+  assert.equal(savedSpanishTexts(null, ['Weak plot']), null);
+  assert.deepEqual(savedSpanishTexts([], []), []);
+  // Solo se guardan ocho por lado: los que sobran del original no cuentan.
+  const eight = Array.from({ length: 8 }, (_, i) => ({ text_es: `Tema ${i}` }));
+  assert.equal(savedSpanishTexts(eight, Array.from({ length: 10 }, (_, i) => `Topic ${i}`)).length, 8);
 });

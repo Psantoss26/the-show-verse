@@ -10,6 +10,7 @@ import { watchHistory, watchProgress } from '../db/schema.js';
 import { eq, and, desc } from 'drizzle-orm';
 import { enqueueLetterboxdWatch } from '../lib/letterboxdPush.js';
 import { getRuntimeSeconds } from '../lib/tmdbRuntime.js';
+import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
 // Plataformas que se pueden elegir al añadir a mano: los mismos ids cortos que
 // guardan la extensión y la app Android en el progreso automático.
@@ -65,6 +66,7 @@ export function withoutShowLevelDuplicates(rows) {
 }
 
 export default async function progressRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
   fastify.addHook('preHandler', fastify.requireAuth);
 
   // ──────────────────────────────────────────────

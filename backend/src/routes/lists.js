@@ -28,6 +28,7 @@ import {
   publicUserFields,
   removeCollaborator,
 } from '../lib/listCollaboration.js';
+import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
 const userListItemFields = {
   id: userListItems.id,
@@ -105,6 +106,7 @@ const membershipQuerySchema = z.object({
 });
 
 export default async function listsRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
   fastify.addHook('preHandler', fastify.requireAuth);
 
   // GET /lists — Listas del usuario (con item_count para las tarjetas). Aparte,

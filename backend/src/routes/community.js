@@ -1,7 +1,7 @@
 // backend/src/routes/community.js
 import { artworkQueryLanguage } from '../lib/artworkLanguage.js';
 import { z } from 'zod';
-import { ensureSeeded } from '../community/seed.js';
+import { ensureEnglishSentiment, ensureSeeded } from '../community/seed.js';
 import {
   getCommentsPage, getViewerComments, getSentiment, getListsForTitle, discoverListsPage, getCommunityListWithItems,
   insertNativeComment, updateNativeComment, deleteNativeComment,
@@ -20,8 +20,12 @@ import { cancelLetterboxdPush, enqueueLetterboxdPush } from '../lib/letterboxdPu
 import { invalidateLevelState } from '../level/store.js';
 import { getFollowingTitleActivity } from '../lib/followingTitleActivity.js';
 import { getArtworkVoteCounts, getCommunityArtwork, getCommunityArtworkForTitles, getCommunitySeasonPosters } from '../lib/artworkVotes.js';
+import { localizeTitlesHook, varyByLanguage, wantsEnglish } from '../lib/localizeTitles.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Espera máxima a que Trakt y el traductor completen el inglés de un título.
+const ENGLISH_SENTIMENT_TIMEOUT_MS = 5000;
 
 const TYPES = new Set(['movie', 'tv']);
 const ARTWORK_TYPES = new Set(['movie', 'tv', 'collection']);
@@ -51,11 +55,15 @@ export function parseArtworkIds(value) {
     .slice(0, 100);
 }
 
-function setCommunityCache(reply, viewerId, publicValue) {
-  reply.header('Cache-Control', viewerId ? 'private, no-store' : publicValue);
+// La caché compartida va por URL, así que solo guarda la versión española.
+function setCommunityCache(req, reply, viewerId, publicValue) {
+  varyByLanguage(reply);
+  if (viewerId) reply.header('Cache-Control', 'private, no-store');
+  else reply.header('Cache-Control', wantsEnglish(req) ? 'private, no-cache' : publicValue);
 }
 
 export default async function communityRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
   // GET comments — public; triggers seed if needed.
   fastify.get('/:type/:tmdbId/comments', async (req, reply) => {
     const t = parseTarget(req, reply); if (!t) return;
@@ -70,16 +78,18 @@ export default async function communityRoutes(fastify) {
     }
     const seed = await ensureSeeded({ tmdbId: t.tmdbId, mediaType: t.type, waitForCommentsCache: true });
     const data = await getCommentsPage({ tmdbId: t.tmdbId, mediaType: t.type, tab, sort, page, limit, viewerId });
-    setCommunityCache(reply, viewerId, 'public, s-maxage=60, stale-while-revalidate=600');
+    setCommunityCache(req, reply, viewerId, 'public, s-maxage=60, stale-while-revalidate=600');
     return { ...data, state: seed.status };
   });
 
-  // GET sentiment — public; triggers seed.
+  // GET sentiment — public; triggers seed. Con ?language=en espera un poco a que
+  // se complete el inglés de los títulos guardados solo en español.
   fastify.get('/:type/:tmdbId/sentiment', async (req, reply) => {
     const t = parseTarget(req, reply); if (!t) return;
     const seed = await ensureSeeded({ tmdbId: t.tmdbId, mediaType: t.type });
+    if (wantsEnglish(req) || req.query?.language === 'en') await ensureEnglishSentiment({ tmdbId: t.tmdbId, mediaType: t.type }, ENGLISH_SENTIMENT_TIMEOUT_MS);
     const data = await getSentiment({ tmdbId: t.tmdbId, mediaType: t.type });
-    reply.header('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=86400');
+    setCommunityCache(req, reply, null, 'public, s-maxage=300, stale-while-revalidate=86400');
     return { ...data, state: seed.status };
   });
 
@@ -190,7 +200,7 @@ export default async function communityRoutes(fastify) {
     const ids = parseCollectionIds(req.query?.ids);
     const viewerId = req.user?.id || null;
     const likes = await getCollectionLikes({ ids, viewerId });
-    setCommunityCache(reply, viewerId, 'public, s-maxage=60, stale-while-revalidate=600');
+    setCommunityCache(req, reply, viewerId, 'public, s-maxage=60, stale-while-revalidate=600');
     return { likes };
   });
 
@@ -211,7 +221,7 @@ export default async function communityRoutes(fastify) {
     const ids = parsePersonIds(req.query?.ids);
     const viewerId = req.user?.id || null;
     const likes = await getActorLikes({ ids, viewerId });
-    setCommunityCache(reply, viewerId, 'public, s-maxage=60, stale-while-revalidate=600');
+    setCommunityCache(req, reply, viewerId, 'public, s-maxage=60, stale-while-revalidate=600');
     return { likes };
   });
 
@@ -249,7 +259,7 @@ export default async function communityRoutes(fastify) {
       // sin otra ida y vuelta. Un fallo no tumba el resto del resumen.
       getCommunityArtwork({ mediaType: t.type, tmdbId: t.tmdbId, language: artworkQueryLanguage(req.query) }).catch(() => ({})),
     ]);
-    setCommunityCache(reply, viewerId, 'public, s-maxage=60, stale-while-revalidate=600');
+    setCommunityCache(req, reply, viewerId, 'public, s-maxage=60, stale-while-revalidate=600');
     return { sentiment, comments, lists: { items: lists }, artwork, state: seed.status };
   });
 
@@ -316,7 +326,7 @@ export default async function communityRoutes(fastify) {
     const viewerId = req.user?.id || null;
     const seed = await ensureSeeded({ tmdbId: t.tmdbId, mediaType: t.type });
     const items = await getListsForTitle({ tmdbId: t.tmdbId, mediaType: t.type, limit: req.query?.limit || 12, viewerId });
-    setCommunityCache(reply, viewerId, 'public, s-maxage=300, stale-while-revalidate=86400');
+    setCommunityCache(req, reply, viewerId, 'public, s-maxage=300, stale-while-revalidate=86400');
     return { items, state: seed.status };
   });
 
@@ -331,7 +341,7 @@ export default async function communityRoutes(fastify) {
     const { results, hasMore, total, totals } = await discoverListsPage({
       sort, page, limit, query: q, viewerId, previewItems: preview,
     });
-    setCommunityCache(reply, viewerId, 'public, s-maxage=300, stale-while-revalidate=86400');
+    setCommunityCache(req, reply, viewerId, 'public, s-maxage=300, stale-while-revalidate=86400');
     return { results, hasMore, total, totals };
   });
 
@@ -342,7 +352,7 @@ export default async function communityRoutes(fastify) {
     const viewerId = req.user?.id || null;
     const data = await getCommunityListWithItems({ id: req.params.id, page, limit, viewerId });
     if (!data) return reply.status(404).send({ error: 'List not found' });
-    setCommunityCache(reply, viewerId, 'public, s-maxage=300');
+    setCommunityCache(req, reply, viewerId, 'public, s-maxage=300');
     return data;
   });
 }

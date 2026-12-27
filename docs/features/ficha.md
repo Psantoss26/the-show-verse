@@ -44,7 +44,7 @@ Con el inglés elegido en [[ajustes-y-cuenta]], la ficha sale en inglés: textos
 - **Textos (toda la web):** `useLanguage()` da `t`, y la clave es el propio texto en español: `t("Añadir a favoritos")`. Fuera de un componente (ayudantes, avisos, textos de módulo) se usa `tr()` de `activeLanguage.js`; el componente que lo pinte tiene que llamar a `useLanguage()`. El inglés está en `en.js`, `enApp.js` y `enSettings.js` (`src/lib/language/`); si falta una entrada se ve el español.
 - **Tests que lo vigilan:** `enCoverage` (texto sin inglés), `memoLanguage` (`useMemo` con textos que no depende del idioma), `translatorDeclared` (`t` sin declarar) y `episodeCodes` (códigos «T1 · E3» escritos a mano, que en inglés son «S1 · E3»).
 - **Cachés:** las claves con contenido traducido llevan el idioma (`languageCacheKey`); sin idioma elegido no cambian.
-- **Sigue en español o en su idioma original:** los correos, el resumen de opiniones (`text_es` y `title_sentiment` solo guardan español; hace falta una migración), las reseñas y comentarios, los títulos de los tráileres, y la vista previa que otras apps muestran de un enlace compartido (`/s/*`).
+- **Sigue en español o en su idioma original:** los correos, las reseñas y comentarios, los títulos de los tráileres, y la vista previa que otras apps muestran de un enlace compartido (`/s/*`).
 
 ## Temporada y episodio
 

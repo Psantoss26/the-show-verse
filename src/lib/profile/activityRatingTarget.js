@@ -1,4 +1,4 @@
-import { SPANISH } from "../language/spanish.js";
+import { activeLanguage } from "../language/activeLanguage.js";
 
 function wholeNumber(value, { min = 0 } = {}) {
   const number = Number(value);
@@ -30,7 +30,7 @@ function episodeCode(season, episode, t) {
   });
 }
 
-export function formatActivityRatingTarget(item, { t } = SPANISH) {
+export function formatActivityRatingTarget(item, { t } = activeLanguage()) {
   const target = ratingTarget(item);
   if (target.kind === "episode") {
     return episodeCode(target.season, target.episode, t);

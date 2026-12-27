@@ -11,6 +11,8 @@ import {
   relativeTime,
   upcomingRelease,
 } from "./alerts.js";
+import { setActiveLanguage } from "../language/activeLanguage.js";
+import { SPANISH } from "../language/spanish.js";
 
 const alerts = normalizeAlerts({
   reminders: [
@@ -204,4 +206,18 @@ test("la frase de la campana en español no cambia", async () => {
   assert.equal(alertPhrase({ kind: "event", item: { type: "cw_added", platform: "netflix", season: 1, episode: 2 } }), "S01E02 de {title} se ha añadido a Continuar viendo · Netflix");
   assert.equal(alertPhrase({ kind: "action", item: { type: "rating", mediaType: "movie" } }), "Has puntuado la película {title}");
   assert.equal(alertPhrase({ kind: "event", item: { type: "collection_next" } }), "Siguiente de la saga: sigue con {title}");
+});
+
+test("relativeTime sin idioma explícito usa el activo", async () => {
+  const { default: en } = await import("../language/en.js");
+  const { createTranslator } = await import("../language/translate.js");
+  const now = Date.parse("2026-09-24T12:00:00Z");
+  setActiveLanguage({ tmdb: "en-US", t: createTranslator(en) });
+  try {
+    assert.equal(relativeTime("2026-09-24T02:00:00Z", now), "10 h ago");
+    assert.equal(relativeTime("2026-09-01T12:00:00Z", now), "Sep 1");
+  } finally {
+    setActiveLanguage(SPANISH);
+  }
+  assert.equal(relativeTime("2026-09-24T02:00:00Z", now), "hace 10 h");
 });

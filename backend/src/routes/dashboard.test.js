@@ -282,3 +282,21 @@ test('?language=en: títulos en inglés, y lo que no llega a tiempo queda en esp
   // Los pools son compartidos: traducir no puede tocarlos.
   assert.deepEqual((await get('/dashboard/home')).rows.map((r) => r.title), spanish.rows.map((r) => r.title));
 });
+
+test('section en inglés: títulos traducidos sobre copias, y sin la cabecera siguen en español', async (t) => {
+  const app = Fastify();
+  t.after(() => app.close());
+  const pools = { movie: [card(1, 'movie')], tv: [card(2, 'tv')] };
+  await app.register(dashboardRoutes, { prefix: '/dashboard', titleNamesTimeoutMs: 20, sources: {
+    getPool: async (_, mediaType) => pools[mediaType],
+    resolveTitleNames: async (keys, resolved) => {
+      for (const key of keys) resolved.set(key, { en: `EN ${key}`, es: 'x', original: 'x' });
+    },
+  } });
+  const get = (headers = {}) => app.inject({ url: '/dashboard/sections/trending', headers });
+
+  const english = await get({ 'x-showverse-language': 'en' });
+  assert.deepEqual(english.json().items.map((c) => c.title), ['EN movie:1', 'EN tv:2']);
+  assert.match(english.headers.vary, /x-showverse-language/);
+  assert.deepEqual((await get()).json().items.map((c) => c.title), ['Title 1', 'Title 2']);
+});

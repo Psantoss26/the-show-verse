@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { formatTraktSentimentList } from "./traktSentiment.js";
+import { setContentLocale } from "../language/activeLanguage.js";
 import { getSeasonNumber, toRatingNumber } from "./seasonNumbers.js";
 import { pickDefaultHeroLogo } from "./heroLogo.js";
 import { artworkCardImage } from "./artworkCardImage.js";
@@ -22,6 +23,17 @@ test("sentimientos sin repetidos (ignorando tildes y mayúsculas) y con tope", (
   assert.deepEqual(formatTraktSentimentList(items), ["Gran actuación", "Ritmo lento", "Final"]);
   assert.deepEqual(formatTraktSentimentList(items, 1), ["Gran actuación"]);
   assert.deepEqual(formatTraktSentimentList(null), []);
+});
+
+test("formatTraktSentimentList: en inglés usa el original y, si falta, el español", () => {
+  const items = [{ sentiment_es: "Gran reparto", sentiment_en: "Great cast" }, { sentiment_es: "Ritmo lento" }];
+  setContentLocale("en-US");
+  try {
+    assert.deepEqual(formatTraktSentimentList(items), ["Great cast", "Ritmo lento"]);
+  } finally {
+    setContentLocale(null);
+  }
+  assert.deepEqual(formatTraktSentimentList(items), ["Gran reparto", "Ritmo lento"]);
 });
 
 test("número de temporada de Trakt o TMDb y nota válida", () => {

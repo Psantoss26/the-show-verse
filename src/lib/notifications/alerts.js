@@ -5,8 +5,7 @@
 // servidor (/api/users/notifications) y se recalculan en cada petición.
 
 import { formatActivityRatingTarget } from "../profile/activityRatingTarget.js";
-import { SPANISH } from "../language/spanish.js";
-import { tr } from "../language/activeLanguage.js";
+import { activeLanguage, tr } from "../language/activeLanguage.js";
 
 const PREFIX = "showverse:alerts";
 
@@ -81,7 +80,7 @@ export function addDismissed(list, id) {
 }
 
 /** Nombre del seguidor de una alerta `new_follower`. */
-export function followerName(item, { t } = SPANISH) {
+export function followerName(item, { t } = activeLanguage()) {
   return item?.follower?.displayName || item?.follower?.username || t("Alguien");
 }
 
@@ -91,7 +90,7 @@ export function isListAlert(item) {
 }
 
 /** Persona que causa la alerta (seguidor o colaborador), o null si es de un título. */
-export function alertPerson(item, language = SPANISH) {
+export function alertPerson(item, language = activeLanguage()) {
   if (item?.type === "new_follower") return { name: followerName(item, language), avatarUrl: item.follower?.avatarUrl || null };
   if (isListAlert(item)) {
     return { name: item.actor?.displayName || item.actor?.username || language.t("Alguien"), avatarUrl: item.actor?.avatarUrl || null };
@@ -129,7 +128,7 @@ export function episodeCode(item) {
 
 // Mismo formato que la Actividad del perfil: relativo la primera semana y fecha
 // a partir de ahí.
-export function relativeTime(value, now = Date.now(), { t, tmdb } = SPANISH) {
+export function relativeTime(value, now = Date.now(), { t, tmdb } = activeLanguage()) {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   const minutes = Math.floor(Math.max(0, now - date.getTime()) / 60_000);
@@ -190,7 +189,7 @@ export function platformIcon(platform) {
 }
 
 /** Fecha de estreno futura ("12 dic 2027") o null si ya se estrenó. */
-export function upcomingRelease(date, now = Date.now(), { tmdb } = SPANISH) {
+export function upcomingRelease(date, now = Date.now(), { tmdb } = activeLanguage()) {
   const time = Date.parse(date || "");
   if (!Number.isFinite(time) || time <= now) return null;
   return new Intl.DateTimeFormat(tmdb, { day: "numeric", month: "short", year: "numeric" }).format(time);
@@ -278,7 +277,7 @@ function alertSentence({ kind, item }, { t }) {
  * huecos `{title}`, `{person}` y `{list}`: la campana los pinta en negrita, y
  * cada idioma los pone donde le toca.
  */
-export function alertPhrase({ kind, item }, language = SPANISH) {
+export function alertPhrase({ kind, item }, language = activeLanguage()) {
   const { t } = language;
   const code = shortCode(item);
   if (kind === "reminder") {
@@ -321,25 +320,25 @@ export function alertPhrase({ kind, item }, language = SPANISH) {
 
 // Icono y rótulo del aviso según la alerta principal del grupo.
 const ALERT_LOOK = {
-  cw_added: { icon: "progress", get label() { return tr("Continuar viendo"); } },
-  auto_watched: { icon: "autoWatched", get label() { return tr("Visto"); } },
-  season_completed: { icon: "completed", get label() { return tr("Temporada completada"); } },
-  show_completed: { icon: "completed", get label() { return tr("Serie completada"); } },
-  collection_next: { icon: "saga", get label() { return tr("Saga"); } },
-  new_follower: { icon: "follow", get label() { return tr("Nuevo seguidor"); } },
-  list_invite: { icon: "listShared", get label() { return tr("Invitación a una lista"); } },
-  list_accepted: { icon: "listShared", get label() { return tr("Lista colaborativa"); } },
-  watched: { icon: "watched", get label() { return tr("Visto"); } },
-  rating: { icon: "rate", get label() { return tr("Nota"); } },
-  watchlist: { icon: "watchlist", get label() { return tr("Pendientes"); } },
-  favorite: { icon: "favorite", get label() { return tr("Favoritas"); } },
-  reminder: { icon: "reminder", get label() { return tr("Recordatorio"); } },
-  reminderReview: { icon: "reminderReview", get label() { return tr("Recordatorio"); } },
+  cw_added: { icon: "progress", label: "Continuar viendo" },
+  auto_watched: { icon: "autoWatched", label: "Visto" },
+  season_completed: { icon: "completed", label: "Temporada completada" },
+  show_completed: { icon: "completed", label: "Serie completada" },
+  collection_next: { icon: "saga", label: "Saga" },
+  new_follower: { icon: "follow", label: "Nuevo seguidor" },
+  list_invite: { icon: "listShared", label: "Invitación a una lista" },
+  list_accepted: { icon: "listShared", label: "Lista colaborativa" },
+  watched: { icon: "watched", label: "Visto" },
+  rating: { icon: "rate", label: "Nota" },
+  watchlist: { icon: "watchlist", label: "Pendientes" },
+  favorite: { icon: "favorite", label: "Favoritas" },
+  reminder: { icon: "reminder", label: "Recordatorio" },
+  reminderReview: { icon: "reminderReview", label: "Recordatorio" },
 };
 
 /** Icono y rótulo para un tipo de alerta (también el `type` de un push). */
-export function alertLook(type, { t } = SPANISH) {
-  const { icon, label } = ALERT_LOOK[type] || { icon: "bell", label: tr("Aviso") };
+export function alertLook(type, { t } = activeLanguage()) {
+  const { icon, label } = ALERT_LOOK[type] || { icon: "bell", label: "Aviso" };
   return { icon, label: t(label) };
 }
 
@@ -349,7 +348,7 @@ export function alertLook(type, { t } = SPANISH) {
  * nota, que el aviso pinta en lugar del icono; `target`: la alerta a la
  * que lleva tocarlo; el recordatorio si lo hay, para puntuar directamente).
  */
-export function describeAlertGroup(rows, language = SPANISH) {
+export function describeAlertGroup(rows, language = activeLanguage()) {
   const list = Array.isArray(rows) ? rows : [];
   const primary = list[0];
   if (!primary) return null;
@@ -364,7 +363,7 @@ export function describeAlertGroup(rows, language = SPANISH) {
     text: list.map((row) => alertSentence(row, language)).filter(Boolean).join(". "),
     posterPath: list.find((row) => row.item.posterPath)?.item.posterPath || null,
     // Alerta de una persona: su avatar en lugar del cartel.
-    image: alertPerson(primary.item)?.avatarUrl || null,
+    image: alertPerson(primary.item, language)?.avatarUrl || null,
     // Una puntuación sola: el aviso enseña el título con la nota como icono
     // y, si es de un episodio o una temporada, cuál (`ratingTarget`).
     ...(list.length === 1 && primary.kind !== "reminder" && primary.item.type === "rating" && typeof primary.item.rating === "number"

@@ -10,6 +10,7 @@ import {
   resolveEnglishPosterPaths,
   titleKey,
 } from '../lib/userProfile.js';
+import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
 const ratingSchema = z.object({
   tmdbId: z.number().int().positive(),
@@ -61,6 +62,7 @@ function clampPageLimit(value, { fallback = 250, max = 2000 } = {}) {
 }
 
 export default async function ratingsRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
   fastify.addHook('preHandler', fastify.requireAuth);
 
   // GET /ratings — Todos los ratings del usuario

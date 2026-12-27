@@ -4,8 +4,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { translateGenre } from "@/lib/details/formatters";
 import { useLanguage } from "@/lib/language/LanguageProvider";
-import { SPANISH } from "@/lib/language/spanish";
-import { tr } from "@/lib/language/activeLanguage";
+import { activeLanguage, tr } from "@/lib/language/activeLanguage";
 
 const STATUS_LABELS = {
   get Released() { return tr("Estrenada"); },
@@ -19,7 +18,7 @@ const STATUS_LABELS = {
   get Pilot() { return tr("Piloto"); },
 };
 
-export function getStatusLabel(status, { t } = SPANISH) {
+export function getStatusLabel(status, { t } = activeLanguage()) {
   return Object.hasOwn(STATUS_LABELS, status) ? t(STATUS_LABELS[status]) : status;
 }
 

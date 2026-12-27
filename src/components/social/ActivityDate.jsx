@@ -8,7 +8,7 @@
 // mide el contenedor `detail-page` y Social la pantalla (`sm`).
 
 import { useLanguage } from "@/lib/language/LanguageProvider";
-import { SPANISH } from "@/lib/language/spanish";
+import { activeLanguage } from "@/lib/language/activeLanguage";
 
 const DAY_MONTH = { day: "numeric", month: "short" };
 const dayMonthFormatters = new Map();
@@ -19,7 +19,7 @@ function dayMonthFormatter(locale) {
 }
 
 /** «30 nov», o "" si la fecha no vale. */
-export function formatDayMonth(value, { tmdb } = SPANISH) {
+export function formatDayMonth(value, { tmdb } = activeLanguage()) {
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? "" : dayMonthFormatter(tmdb).format(date);
 }

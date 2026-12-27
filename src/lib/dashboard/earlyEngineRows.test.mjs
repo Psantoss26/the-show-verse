@@ -52,10 +52,11 @@ test("en inglés pide las filas en inglés, y no se entregan a quien las quiere 
   assert.ok(takeEarlyEngineResponse("home", "user:u1", "en"));
 });
 
-test("solo Inicio cambia de idioma: películas y series siguen en español", () => {
-  assert.equal(engineRowsLanguage("home", "en"), "en");
-  assert.equal(engineRowsLanguage("movies", "en"), "es");
-  assert.equal(engineRowsPath("home", "en"), "/api/dashboard/home?language=en");
-  assert.equal(engineRowsPath("home", "es"), "/api/dashboard/home");
-  assert.equal(engineRowsPath("series", "en"), "/api/dashboard/series");
+test("Inicio, Películas y Series piden las filas en el idioma elegido", () => {
+  assert.equal(engineRowsLanguage("en"), "en");
+  assert.equal(engineRowsLanguage(undefined), "es");
+  for (const surface of ["home", "movies", "series"]) {
+    assert.equal(engineRowsPath(surface, "en"), `/api/dashboard/${surface}?language=en`);
+    assert.equal(engineRowsPath(surface, "es"), `/api/dashboard/${surface}`);
+  }
 });

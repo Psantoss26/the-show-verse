@@ -3,7 +3,7 @@
 // puntuación de la ficha). El backend devuelve 10 barras (1–10; las medias
 // notas van a su entero inferior) y la media exacta.
 
-import { SPANISH } from "../language/spanish.js";
+import { activeLanguage } from "../language/activeLanguage.js";
 
 export const COMMUNITY_RATING_SCORES = Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
 
@@ -54,7 +54,7 @@ export function formatCommunityAverage(value) {
   return String(Math.round(value * 10) / 10);
 }
 
-export function formatVoteCount(n, { t, tmdb } = SPANISH) {
+export function formatVoteCount(n, { t, tmdb } = activeLanguage()) {
   const count = toCount(n);
   const text = count >= 10000
     ? new Intl.NumberFormat(tmdb, { notation: "compact", maximumFractionDigits: 1 }).format(count)
@@ -62,7 +62,7 @@ export function formatVoteCount(n, { t, tmdb } = SPANISH) {
   return count === 1 ? t("{n} voto", { n: text }) : t("{n} votos", { n: text });
 }
 
-export function formatShare(share, { t } = SPANISH) {
+export function formatShare(share, { t } = activeLanguage()) {
   const pct = (Number(share) || 0) * 100;
   if (pct > 0 && pct < 1) return t("<1 %");
   return t("{n} %", { n: Math.round(pct) });

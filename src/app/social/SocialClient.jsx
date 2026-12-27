@@ -594,6 +594,7 @@ function FechaMovil({ value, separador = false, className = "" }) {
 }
 
 function FechaAncha({ value }) {
+  useLanguage();
   return (
     <ActivityDate
       value={value}

@@ -26,8 +26,7 @@ import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import useModalGuard from "@/hooks/useModalGuard";
 import { useLanguage } from "@/lib/language/LanguageProvider";
-import { SPANISH } from "@/lib/language/spanish";
-import { tr } from "@/lib/language/activeLanguage";
+import { activeLanguage, tr } from "@/lib/language/activeLanguage";
 import { monthNames, nextPickerView, shiftPickerDate, yearPage } from "@/lib/trakt/calendarPickerViews";
 
 const pad2 = (n) => String(n).padStart(2, "0");
@@ -87,7 +86,7 @@ function formatHuman(ymd, hour, minute, withTime, { t, tmdb }) {
 }
 
 // Etiqueta corta para el botón que abre el selector.
-export function formatPickerValue(value, { withTime = false } = {}, { tmdb } = SPANISH) {
+export function formatPickerValue(value, { withTime = false } = {}, { tmdb } = activeLanguage()) {
   const parsed = parseValue(value);
   if (!parsed) return "";
   const d = ymdToDate(parsed.ymd);

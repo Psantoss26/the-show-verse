@@ -23,15 +23,16 @@ function positiveMinutes(value) {
 }
 
 /**
- * { genres: [≤2 nombres en español], runtime: minutos | null, year: "1999" | "",
+ * { genres: [≤2 nombres en `language`], runtime: minutos | null, year: "1999" | "",
  *   genreIds: [ids de TMDb], voteAverage, voteCount, originalLanguage, status }
- * de la ficha. En series, la duración es la de un episodio. El año sirve a las
+ * de la ficha. `language`: el de la petición; en la ruta el activo es siempre el
+ * español. En series, la duración es la de un episodio. El año sirve a las
  * listas cuyos elementos guardados no traen fecha (Mis listas, Comunidad);
  * el resto, a los filtros avanzados de las páginas de usuario.
  */
-export function pickTitleMeta(details, mediaType) {
+export function pickTitleMeta(details, mediaType, language) {
   const genres = (Array.isArray(details?.genres) ? details.genres : [])
-    .map((genre) => translateGenre(genre?.name))
+    .map((genre) => translateGenre(genre?.name, language))
     .filter((name) => typeof name === "string" && name.trim())
     .slice(0, MAX_GENRES);
   const runtime =

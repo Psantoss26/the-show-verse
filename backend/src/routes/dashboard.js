@@ -11,7 +11,7 @@ import { rankRowItems, MIXED_GENRES, cardKey, stableHash } from '../dashboard/ra
 import { assembleRows } from '../dashboard/assemble.js';
 import { dayNumber, pickRotating } from '../dashboard/rotation.js';
 import { MOVIE_GENRES, TV_GENRES } from '../dashboard/tmdb.js';
-import { titleNamesWithin } from '../lib/localizeTitles.js';
+import { localizeTitles, titleNamesWithin, varyByLanguage, wantsEnglish } from '../lib/localizeTitles.js';
 
 // ─── interleave ──────────────────────────────────────────────────────────────
 // Alternate one card from `a` and one from `b` until both are exhausted.
@@ -194,7 +194,9 @@ export default async function dashboardRoutes(fastify, options = {}) {
     const { items, personalized } = await buildSectionList(key, { lib, userId, pool, recommend });
 
     reply.header('Cache-Control', 'private, max-age=300');
-    return { key, personalized, generatedAt: new Date().toISOString(), items };
+    varyByLanguage(reply);
+    const body = { key, personalized, generatedAt: new Date().toISOString(), items };
+    return wantsEnglish(req) ? localizeTitles(body, resolveNames, titleNamesTimeoutMs) : body;
   });
 
   // POST /title-order — ordena para el usuario una lista que ya tiene la ficha.

@@ -7,7 +7,8 @@ const BASE = process.env.BACKEND_API_BASE_URL || process.env.NEXT_PUBLIC_API_BAS
 
 export async function GET(request, { params }) {
   const p = await params;
-  const res = await fetch(`${BASE}/v1/community/${p.type}/${p.tmdbId}/sentiment`, { cache: "no-store", headers: clientIpHeaders(request) });
+  const query = request.nextUrl.searchParams.get("language") === "en" ? "?language=en" : "";
+  const res = await fetch(`${BASE}/v1/community/${p.type}/${p.tmdbId}/sentiment${query}`, { cache: "no-store", headers: clientIpHeaders(request) });
   const json = await res.json().catch(() => ({ good: [], bad: [], comment_count: 0 }));
   return NextResponse.json(json, { status: res.ok ? 200 : res.status });
 }

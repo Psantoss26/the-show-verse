@@ -7,10 +7,15 @@
 // películas, series y episodios) y la vista previa de temporada (SeasonPeek).
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { motion, usePresence, useReducedMotion } from "framer-motion";
+import { usePresence, useReducedMotion } from "framer-motion";
 
 import { LIQUID_GLASS_DETAIL_SURFACE } from "@/lib/ui/liquidGlass";
 import { SHEET_ENTER, SHEET_EXIT } from "@/lib/ui/sectionSheetMotion";
+import {
+  PEEK_BACKDROP_SHOWN,
+  enterPeekBackdrop,
+  exitPeekBackdrop,
+} from "@/lib/ui/peekBackdropMotion";
 import {
   MOBILE_POSTER_OVERSCAN,
   MobileHeroCover,
@@ -98,15 +103,6 @@ function peekOriginTransform(origin, geometry) {
 // la tarjeta, para que no parezca esfumarse a mitad de camino.
 const PEEK_OPACITY_IN_MS = 140;
 const PEEK_EXIT_FADE_DELAY_MS = 110;
-// Fondo de la vista previa: desenfoque y velo (ver el `motion.div` del fondo).
-const PEEK_BACKDROP_HIDDEN = {
-  backdropFilter: "blur(0px)",
-  backgroundColor: "rgba(0, 0, 0, 0)",
-};
-const PEEK_BACKDROP_SHOWN = {
-  backdropFilter: "blur(24px)",
-  backgroundColor: "rgba(0, 0, 0, 0.35)",
-};
 
 const peekTransformCss = ({ x, y, scale }) =>
   `translate(${x}px, ${y}px) scale(${scale})`;
@@ -210,6 +206,15 @@ export default function DetailPeekLayout({
     });
   }, [cardRef, shown, fromCss, reduceMotion]);
 
+  // El fondo entra al montarse, sin esperar a la portada.
+  const backdropRef = useRef(null);
+  const backdropEnteredRef = useRef(false);
+  useLayoutEffect(() => {
+    if (backdropEnteredRef.current) return;
+    backdropEnteredRef.current = true;
+    enterPeekBackdrop(backdropRef.current, reduceMotion);
+  }, [reduceMotion]);
+
   const [isPresent, safeToRemove] = usePresence();
   // `safeToRemove` cambia de identidad mientras sale (AnimatePresence vuelve a
   // renderizar al quitarla) y el efecto se repetía: la segunda pasada
@@ -229,9 +234,16 @@ export default function DetailPeekLayout({
     }
     if (exitStartedRef.current) return undefined;
     exitStartedRef.current = true;
+    // Se desmonta cuando han acabado el fondo y la tarjeta: si se cierra antes
+    // de que la tarjeta llegue a crecer, el fondo aún tiene que fundirse.
+    const running = [exitPeekBackdrop(backdropRef.current, reduceMotion)];
+    const removeWhenDone = () => {
+      const remove = () => safeToRemoveRef.current?.();
+      Promise.all(running.map((animation) => animation?.finished)).then(remove, remove);
+    };
     const card = cardRef.current;
     if (!card || !openedRef.current || typeof card.animate !== "function") {
-      safeToRemoveRef.current?.();
+      removeWhenDone();
       return undefined;
     }
     card.style.pointerEvents = "none";
@@ -257,7 +269,7 @@ export default function DetailPeekLayout({
       [{ transform: startTransform }, { transform: fromCss }],
       { duration: exitMs, easing: reduceMotion ? "ease-out" : SHEET_EXIT.easing, fill: "both" },
     );
-    const exit = card.animate(
+    running.push(card.animate(
       [{ opacity: current.opacity }, { opacity: 0 }],
       {
         duration: exitMs - fadeDelay,
@@ -265,14 +277,8 @@ export default function DetailPeekLayout({
         easing: "cubic-bezier(0.4, 0, 0.6, 1)",
         fill: "both",
       },
-    );
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      safeToRemoveRef.current?.();
-    };
-    exit.finished.then(finish, finish);
+    ));
+    removeWhenDone();
     return undefined;
   }, [cardRef, isPresent, fromCss, reduceMotion]);
 
@@ -310,16 +316,12 @@ export default function DetailPeekLayout({
       aria-label={title ? t("Vista previa de {title}", { title }) : t("Vista previa")}
     >
       {/* Fondo: la página se queda a la vista, difuminada y algo apagada.
-          Se anima el desenfoque y el velo, NUNCA la opacidad: la WebView de
-          la app no aplica el `backdrop-filter` de un elemento cuya opacidad
-          se está animando (la página se veía nítida durante la entrada y el
-          desenfoque aparecía de golpe al acabar: parpadeo). */}
-      <motion.div
+          Entra y sale con lib/ui/peekBackdropMotion (radio fijo, sin tocar
+          la opacidad del elemento): ahí están los porqués. */}
+      <div
+        ref={backdropRef}
         className="fixed inset-0"
-        initial={PEEK_BACKDROP_HIDDEN}
-        animate={PEEK_BACKDROP_SHOWN}
-        exit={PEEK_BACKDROP_HIDDEN}
-        transition={{ duration: reduceMotion ? 0.12 : 0.24, ease: "easeOut" }}
+        style={PEEK_BACKDROP_SHOWN}
         onPointerDown={onBackdropPointerDown}
         onPointerCancel={onBackdropPointerCancel}
         onClick={onBackdropClick}

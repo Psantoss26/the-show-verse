@@ -258,7 +258,7 @@ export function useEngineRows(
   useEffect(() => {
     if (!surface || !scope) return;
     let cancel = false;
-    const language = engineRowsLanguage(surface, readClientLanguage().lang);
+    const language = engineRowsLanguage(readClientLanguage().lang);
     const key = cacheKey(surface, scope, language);
     const cached = readMemoryCache(key) || readPersistentCache(key);
 

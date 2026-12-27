@@ -434,7 +434,7 @@ export const titleComments = pgTable('title_comments', {
 export const titleSentiment = pgTable('title_sentiment', {
   tmdbId: integer('tmdb_id').notNull(),
   mediaType: text('media_type').notNull(),
-  good: jsonb('good').default([]).notNull(),          // [{ text_es }]
+  good: jsonb('good').default([]).notNull(),          // [{ text_es, text_en? }]
   bad: jsonb('bad').default([]).notNull(),
   provider: text('provider'),
   model: text('model'),

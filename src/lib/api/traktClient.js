@@ -9,7 +9,7 @@ import {
 import { normalizeHistoryEntryIds } from "@/lib/trakt/historyEntryIds";
 import { unwrapCommentResponse } from "@/lib/community/commentResponse";
 import { commentFiltersQuery } from "@/lib/details/commentFilters";
-import { tr } from "@/lib/language/activeLanguage";
+import { contentLocale, tr } from "@/lib/language/activeLanguage";
 
 async function safeJson(res) {
   try {
@@ -604,7 +604,7 @@ export async function traktGetMyComments({ type, tmdbId }) {
 
 export async function traktGetSentiments({ type, tmdbId }) {
   const t = type === "show" ? "tv" : type;
-  const res = await fetch(`/api/community/${t}/${tmdbId}/sentiment`, { cache: "no-store" });
+  const res = await fetch(`/api/community/${t}/${tmdbId}/sentiment${contentLocale() === "en-US" ? "?language=en" : ""}`, { cache: "no-store" });
   const json = await res.json().catch(() => ({ good: [], bad: [], comment_count: 0 }));
   if (!res.ok) throw new Error(json?.error || tr("Error cargando sentimientos"));
   return json;

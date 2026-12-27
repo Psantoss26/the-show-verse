@@ -1,6 +1,5 @@
 // src/lib/details/formatters.js
-import { SPANISH } from "../language/spanish.js";
-import { tr } from "../language/activeLanguage.js";
+import { activeLanguage, tr } from "../language/activeLanguage.js";
 
 export const formatShortNumber = (num) => {
     if (!num) return null
@@ -21,7 +20,7 @@ export const slugifyForSeriesGraph = (name) => {
         .replace(/(^-|-$)+/g, '')
 }
 
-export const formatDateEs = (iso, { tmdb } = SPANISH) => {
+export const formatDateEs = (iso, { tmdb } = activeLanguage()) => {
     if (!iso) return null
     try {
         return new Date(iso).toLocaleDateString(tmdb, {
@@ -34,7 +33,7 @@ export const formatDateEs = (iso, { tmdb } = SPANISH) => {
     }
 }
 
-export const formatVoteCount = (v, { tmdb } = SPANISH) => {
+export const formatVoteCount = (v, { tmdb } = activeLanguage()) => {
     const n =
         typeof v === 'number'
             ? v
@@ -48,7 +47,7 @@ export const formatVoteCount = (v, { tmdb } = SPANISH) => {
     }).format(n)
 }
 
-export function formatCountShort(input, { lang } = SPANISH) {
+export function formatCountShort(input, { lang } = activeLanguage()) {
     if (input == null) return null
 
     let n = input
@@ -75,7 +74,7 @@ export function formatCountShort(input, { lang } = SPANISH) {
 
 export const stripHtml = (s) => String(s || '').replace(/<[^>]*>?/gm, '').trim()
 
-export const formatDateTimeEs = (iso, { tmdb } = SPANISH) => {
+export const formatDateTimeEs = (iso, { tmdb } = activeLanguage()) => {
     if (!iso) return ''
     try {
         return new Date(iso).toLocaleString(tmdb, { dateStyle: 'medium', timeStyle: 'short' })
@@ -164,7 +163,7 @@ const GENRE_TRANSLATIONS = {
   get "belica y politica"() { return tr("Bélica y política"); }
 };
 
-export function translateGenre(name, { lang } = SPANISH) {
+export function translateGenre(name, { lang } = activeLanguage()) {
   // En inglés TMDb ya da el nombre en inglés.
   if (lang === 'en') return name;
   if (!name || typeof name !== 'string') return name;

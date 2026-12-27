@@ -48,3 +48,17 @@ test("enlaza el historial de actividad de temporadas y episodios a su ficha conc
     "/details/tv/100/season/1/episode/4",
   );
 });
+
+test("sin idioma explícito usa el activo", async () => {
+  const { default: en } = await import("../language/en.js");
+  const { createTranslator } = await import("../language/translate.js");
+  const { setActiveLanguage } = await import("../language/activeLanguage.js");
+  const { SPANISH } = await import("../language/spanish.js");
+  setActiveLanguage({ tmdb: "en-US", t: createTranslator(en) });
+  try {
+    assert.equal(formatActivityRatingTarget({ mediaType: "tv", season: 2 }), "season 2 of");
+  } finally {
+    setActiveLanguage(SPANISH);
+  }
+  assert.equal(formatActivityRatingTarget({ mediaType: "tv", season: 2 }), "la temporada 2 de");
+});

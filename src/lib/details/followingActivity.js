@@ -2,8 +2,7 @@
 // un título). Puro, sin React, para poder probarlo con node:test. Los datos
 // vienen de backend/src/lib/followingTitleActivity.js.
 
-import { SPANISH } from "../language/spanish.js";
-import { tr } from "../language/activeLanguage.js";
+import { activeLanguage, tr } from "../language/activeLanguage.js";
 
 // Decimales con punto (7.5), como el resto de notas de la app.
 const numberFormatter = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1, useGrouping: false });
@@ -13,7 +12,7 @@ export function formatScore(value) {
 }
 
 /** Subtítulo del modal: cuántos usuarios tienen actividad, sin sus nombres. */
-export function summarySentence(data, { t } = SPANISH) {
+export function summarySentence(data, { t } = activeLanguage()) {
   const count = data?.items?.length || 0;
   if (!count) return "";
   return count === 1 ? t("{n} usuario con actividad", { n: count }) : t("{n} usuarios con actividad", { n: count });
@@ -57,7 +56,7 @@ export function statusLabel(item, mediaType = "movie") {
 }
 
 /** "T2 · E5" */
-export function episodeLabel(episode, { t } = SPANISH) {
+export function episodeLabel(episode, { t } = activeLanguage()) {
   if (!episode?.season || !episode?.episode) return null;
   return t("T{season} · E{episode}", { season: episode.season, episode: episode.episode });
 }
@@ -72,7 +71,7 @@ const UNITS = [
 ];
 
 /** "hace 3 días", "ayer"… o null si no hay fecha fiable. */
-export function relativeTime(iso, now = Date.now(), { t, tmdb } = SPANISH) {
+export function relativeTime(iso, now = Date.now(), { t, tmdb } = activeLanguage()) {
   if (!iso) return null;
   const then = new Date(iso).getTime();
   if (!Number.isFinite(then)) return null;
@@ -90,7 +89,7 @@ export function relativeTime(iso, now = Date.now(), { t, tmdb } = SPANISH) {
  * la nota, `value`. Ids: rating · completed · watching · watched · watchlist ·
  * favorite · review · list.
  */
-export function activityMarks(item, mediaType = "movie", { t } = SPANISH) {
+export function activityMarks(item, mediaType = "movie", { t } = activeLanguage()) {
   if (!item) return [];
   const marks = [];
   if (item.rating != null) marks.push({ id: "rating", value: formatScore(item.rating), label: t("Su nota: {n}", { n: formatScore(item.rating) }) });
@@ -112,7 +111,7 @@ export function activityMarks(item, mediaType = "movie", { t } = SPANISH) {
  * serie que está viendo, "viéndola"; si no, pendiente; y si no, lo primero que
  * tenga (visto, terminada, favorito, lista).
  */
-export function primaryMark(item, mediaType = "movie", language = SPANISH) {
+export function primaryMark(item, mediaType = "movie", language = activeLanguage()) {
   const marks = activityMarks(item, mediaType, language);
   const find = (id) => marks.find((mark) => mark.id === id);
   return (

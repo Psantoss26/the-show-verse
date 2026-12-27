@@ -55,6 +55,7 @@ import {
 } from '../lib/detectionRules.js';
 import { summarizeStreaming } from '../lib/streamingStats.js';
 import { contentTarget, decideContent, learnsFromDetection, mapContentId } from '../lib/contentIdMap.js';
+import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
 const DETECTION_RETENTION_DAYS = 30;
 // La misma detección repetida en poco tiempo (recargar la ficha, reanudar tras
@@ -686,6 +687,7 @@ async function handleCorrection(userId, req, reply) {
 const titlesQuerySchema = z.object({ q: z.string().trim().min(2).max(100) });
 
 export default async function streamingDetectionsRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
   // ── Token de sincronización ──────────────────────────────────────────────
 
   fastify.post('/detections/lookup', async (req, reply) => {

@@ -7,7 +7,8 @@ import { resolveTraktId, getComments, getListsContaining, getUserListItems, getS
 import { posterUrl } from './normalize.js';
 import { selectTraktListsToImport, TRAKT_LIST_CANDIDATES } from './listQuality.js';
 import { collectTitleComments } from './commentsFetch.js';
-import { buildHeuristicSentiment } from './sentiment.js';
+import { createEnglishSentiment } from './englishSentiment.js';
+import { buildHeuristicSentiment, needsEnglishSentiment, pairSentimentTexts, savedSpanishTexts } from './sentiment.js';
 import { translateManyToEs } from './translate.js';
 import { upsertSentiment, upsertCommunityList, insertListMemberships, syncCommunityListItemCounts } from './store.js';
 import { tmdbDetails } from '../dashboard/tmdb.js';
@@ -81,6 +82,50 @@ async function claimSeedLock({ tmdbId, mediaType }) {
   return (claimed?.rows?.length || claimed?.length || 0) > 0;
 }
 
+// Temas oficiales de Trakt, con el original en inglés y su traducción. Devuelve
+// si se han guardado. `saved` es la fila que ya hay en español: se aprovecha, y un
+// fallo del traductor (devuelve el original) no puede pisarla.
+async function saveTraktSentiment({ tmdbId, mediaType, traktId, commentCount = 0, saved = null }) {
+  const ts = await getSentiments({ type: mediaType, traktId }).catch(() => null);
+  if (!ts) return false;
+  let untranslated = false;
+  const [good, bad] = await Promise.all(['good', 'bad'].map(async (side) => {
+    const texts = ts[side].map((x) => String(x?.sentiment || '').trim()).filter(Boolean);
+    const kept = saved && savedSpanishTexts(saved[side], texts);
+    if (kept) return pairSentimentTexts(texts, kept);
+    const pairs = pairSentimentTexts(texts, await translateManyToEs(texts));
+    if (pairs.some((x) => x.text_es === x.text_en)) untranslated = true;
+    return pairs;
+  }));
+  if (!good.length && !bad.length) return false;
+  if (saved && untranslated) return false;
+  await upsertSentiment({
+    tmdbId, mediaType, good, bad,
+    provider: 'trakt', model: null,
+    sourceCommentCount: ts.commentCount || commentCount, isProvisional: false,
+  });
+  return true;
+}
+
+async function getSentimentRow({ tmdbId, mediaType }) {
+  const [row] = await db.select().from(titleSentiment)
+    .where(and(eq(titleSentiment.tmdbId, Number(tmdbId)), eq(titleSentiment.mediaType, mediaType)))
+    .limit(1);
+  return row || null;
+}
+
+export const ensureEnglishSentiment = createEnglishSentiment({
+  needsEnglish: async (target) => needsEnglishSentiment(await getSentimentRow(target)),
+  async refresh({ tmdbId, mediaType }) {
+    const [state, saved] = await Promise.all([getState({ tmdbId, mediaType }), getSentimentRow({ tmdbId, mediaType })]);
+    if (!state?.traktId || !saved) return false;
+    return saveTraktSentiment({
+      tmdbId: Number(tmdbId), mediaType, traktId: state.traktId,
+      commentCount: state.commentCount || 0, saved,
+    });
+  },
+});
+
 export async function runSeed({ tmdbId, mediaType }) {
   const numId = Number(tmdbId);
   try {
@@ -102,29 +147,12 @@ export async function runSeed({ tmdbId, mediaType }) {
     await saveTraktComments(rows);
 
     // Sentiment: copia el sentimiento OFICIAL de Trakt (calidad "como Trakt": temas que
-    // Trakt precomputa a partir de los comentarios), traducido a español. Es rápido (1-2
+    // Trakt precomputa a partir de los comentarios), en inglés y traducido a español. Es rápido (1-2
     // llamadas HTTP) y va ANTES de las listas (más lentas) para que aparezca cuanto antes.
     // Fallback al heurístico sobre los comentarios copiados si Trakt no tiene sentimiento.
-    let sentimentDone = false;
-    if (resolved.traktId) {
-      const ts = await getSentiments({ type: mediaType, traktId: resolved.traktId }).catch(() => null);
-      if (ts && (ts.good.length || ts.bad.length)) {
-        const [goodEs, badEs] = await Promise.all([
-          translateManyToEs(ts.good.map((x) => x.sentiment).filter(Boolean)),
-          translateManyToEs(ts.bad.map((x) => x.sentiment).filter(Boolean)),
-        ]);
-        const good = goodEs.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 8).map((text_es) => ({ text_es }));
-        const bad = badEs.map((t) => String(t || '').trim()).filter(Boolean).slice(0, 8).map((text_es) => ({ text_es }));
-        if (good.length || bad.length) {
-          await upsertSentiment({
-            tmdbId: numId, mediaType, good, bad,
-            provider: 'trakt', model: null,
-            sourceCommentCount: ts.commentCount || rows.length, isProvisional: false,
-          });
-          sentimentDone = true;
-        }
-      }
-    }
+    const sentimentDone = await saveTraktSentiment({
+      tmdbId: numId, mediaType, traktId: resolved.traktId, commentCount: rows.length,
+    });
     if (!sentimentDone && rows.length) {
       const heur = buildHeuristicSentiment(rows.map((r) => ({ body: r.body })));
       await upsertSentiment({

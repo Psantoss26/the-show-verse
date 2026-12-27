@@ -20,6 +20,13 @@ export function wantsEnglish(req) {
   return req?.headers?.[LANGUAGE_HEADER] === 'en';
 }
 
+/** La respuesta cambia con el idioma. Se suma al `Vary: Origin` de CORS, no lo pisa. */
+export function varyByLanguage(reply) {
+  const current = [reply.getHeader('Vary') || []].flat().join(', ');
+  if (current.toLowerCase().split(/\s*,\s*/).includes(LANGUAGE_HEADER)) return;
+  reply.header('Vary', current ? `${current}, ${LANGUAGE_HEADER}` : LANGUAGE_HEADER);
+}
+
 /** Map clave → nombres con lo que dé tiempo a resolver. */
 export async function titleNamesWithin(keys, resolveNames = defaultResolve, timeoutMs = TITLE_NAMES_TIMEOUT_MS) {
   const names = new Map();
@@ -89,7 +96,8 @@ export async function localizeTitles(payload, resolveNames, timeoutMs) {
 
 /** preSerialization de las rutas que devuelven títulos guardados. */
 export function localizeTitlesHook(resolveNames) {
-  return async (req, _reply, payload) => (
-    req.method === 'GET' && wantsEnglish(req) ? localizeTitles(payload, resolveNames) : payload
-  );
+  // Con nombre: routes/localizedTitles.test.js comprueba así quién lo registra.
+  return async function localizeTitlesOnSend(req, _reply, payload) {
+    return req.method === 'GET' && wantsEnglish(req) ? localizeTitles(payload, resolveNames) : payload;
+  };
 }

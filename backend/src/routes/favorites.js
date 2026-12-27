@@ -18,6 +18,7 @@ import {
   resolveEnglishPosterPaths,
   titleKey,
 } from '../lib/userProfile.js';
+import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
 const itemSchema = z.object({
   tmdbId: z.number().int().positive(),
@@ -33,6 +34,7 @@ function clampPageLimit(value, { fallback = 100, max = 1000 } = {}) {
 }
 
 export default async function favoritesRoutes(fastify) {
+  fastify.addHook('preSerialization', localizeTitlesHook());
   // Todas las rutas requieren autenticación
   fastify.addHook('preHandler', fastify.requireAuth);
 

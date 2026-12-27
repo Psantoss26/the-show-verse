@@ -168,7 +168,7 @@ function AlertRow({ kind, item, isNew, onNavigate, onDismiss }) {
   const language = useLanguage();
   const href = alertHref(item, getActivityDetailsHref);
   const { Icon, tone, filled } = alertIcon(kind, item);
-  const person = kind === "event" ? alertPerson(item) : null;
+  const person = kind === "event" ? alertPerson(item, language) : null;
   const src = item.posterPath ? `https://image.tmdb.org/t/p/w185${item.posterPath}` : null;
   // Con plataforma conocida, su logotipo SUSTITUYE al icono de la alerta en el
   // hueco de la izquierda (no se enseñan los dos, ni el logotipo aparte).

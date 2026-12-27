@@ -1,7 +1,6 @@
 // src/lib/details/videos.js
 
-import { SPANISH } from "../language/spanish.js";
-import { tr } from "../language/activeLanguage.js";
+import { activeLanguage, tr } from "../language/activeLanguage.js";
 export const uniqBy = (arr, keyFn) => {
     const seen = new Set()
     const out = []
@@ -91,12 +90,12 @@ export const VIDEO_TYPE_LABELS = {
     get Recap() { return tr("Resumen"); }
 }
 
-export const videoTypeLabel = (type, { t } = SPANISH) => t(VIDEO_TYPE_LABELS[type] || type || 'Vídeo')
+export const videoTypeLabel = (type, { t } = activeLanguage()) => t(VIDEO_TYPE_LABELS[type] || type || 'Vídeo')
 
 // Tipos presentes en una lista de vídeos, en el orden en que aparecen (la
 // lista ya llega ordenada por relevancia, así que Tráiler va primero), con
 // cuántos vídeos hay de cada uno.
-export const videoTypeOptions = (videos, language = SPANISH) => {
+export const videoTypeOptions = (videos, language = activeLanguage()) => {
     const counts = new Map()
     for (const v of videos || []) {
         const type = v?.type || 'Other'
@@ -117,7 +116,7 @@ export const videoCardImage = (v, fallbackPath) => {
 export const isTrailerVideo = (v) => String(v?.type || '').toLowerCase() === 'trailer'
 
 // Fecha de publicación en formato español; vacía si falta o no es válida.
-export const videoPublishedDate = (v, { tmdb } = SPANISH) => {
+export const videoPublishedDate = (v, { tmdb } = activeLanguage()) => {
     if (!v?.published_at) return ''
     const date = new Date(v.published_at)
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(tmdb)

@@ -253,7 +253,7 @@ export function TodayHero({ story, tz, onPlay, onOpenPerson }) {
           >
             <UserAvatar user={lead.user} className="h-7 w-7" />
             <span className="truncate">{displayName(lead.user)}</span>
-            {story.users.length > 1 ? <span className="text-zinc-400">y {story.users.length - 1} {t("más")}</span> : null}
+            {story.users.length > 1 ? <span className="text-zinc-400">{t("y {count} más", { count: story.users.length - 1 })}</span> : null}
           </button>
           <span className="shrink-0 rounded-full bg-pink-500/90 px-2.5 py-1 text-xs font-bold leading-none text-white">
             {chip}

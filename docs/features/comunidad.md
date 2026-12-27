@@ -16,7 +16,9 @@ Comentarios y reseñas en las fichas, resumen de sentimiento, listas de la comun
 
 ## Sentimiento
 
-`GET /v1/community/{type}/{tmdbId}/sentiment` devuelve temas a favor y en contra. Se calcula en el sembrado: si Trakt tiene temas oficiales para el título, se traducen al español (`translate.js`); si no, se usa una heurística sobre los comentarios guardados (`buildHeuristicSentiment` en `sentiment.js`). En `sentiment.js` hay también un generador con la API de modelos de NVIDIA (`generateSentiment`, `provider: 'nvidia'`; necesita `NVIDIA_API_KEY` en el backend), pero hoy no se llama desde ningún sitio.
+`GET /v1/community/{type}/{tmdbId}/sentiment` devuelve temas a favor y en contra. Se calcula en el sembrado: si Trakt tiene temas oficiales para el título, se guardan en inglés y traducidos al español (`text_en` y `text_es`; `translate.js`); si no, se usa una heurística sobre los comentarios guardados (`buildHeuristicSentiment` en `sentiment.js`). En `sentiment.js` hay también un generador con la API de modelos de NVIDIA (`generateSentiment`, `provider: 'nvidia'`; necesita `NVIDIA_API_KEY` en el backend), pero hoy no se llama desde ningún sitio.
+
+Cada tema lleva `sentiment_es` y, si se tiene, `sentiment_en`; `formatTraktSentimentList` elige según el idioma de la web y enseña el español cuando falta el inglés. Las frases de la heurística son fijas y su inglés sale de `sentiment.js`, sin guardarse. A los títulos sembrados antes de conservar el original se les completa en su primera visita en inglés (`?language=en`, `englishSentiment.js`): se conserva el español guardado y se le añade el original de Trakt; solo se vuelve a traducir si no hay el mismo número de temas. La respuesta espera 5 s como mucho y el resto sigue en segundo plano. Si Trakt o el traductor fallan, se queda lo guardado y no se reintenta hasta pasados 10 minutos.
 
 ## Puntuaciones de los usuarios
 

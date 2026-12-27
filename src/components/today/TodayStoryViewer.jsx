@@ -167,7 +167,7 @@ function FrameBody({ frame, media, onProfileClick }) {
     const { headline, details } = storySummaryLines(story);
     const extra = [
       ...details,
-      story.averageRating != null ? `Media ${ratingTen(story.averageRating)}/10` : null,
+      story.averageRating != null ? t("Media {rating}/10", { rating: ratingTen(story.averageRating) }) : null,
     ].filter(Boolean);
     return (
       <div className={`flex items-center gap-3 ${FRAME_BOX}`}>

@@ -9,7 +9,7 @@ import { normalizeTitleMetaKey, pickTitleMeta } from "@/lib/tmdb/titleMeta";
 // Las filas de la vista de lista (detalles de listas y colecciones, vistas
 // laterales de recomendaciones y de la ficha de persona) muestran dos géneros
 // y la duración, que las listas de TMDb no traen: hace falta la ficha de cada
-// título. Se piden aquí, en español, con concurrencia limitada y reintentos, y
+// título. Se piden aquí, en el idioma de quien mira, con concurrencia limitada y reintentos, y
 // quedan cacheadas UN DÍA para todos los usuarios (como /api/tmdb/artwork).
 
 const TMDB_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -69,7 +69,7 @@ function remember(key, meta) {
 
 // `null` = no se pudo consultar (distinto de «consultado, sin datos»).
 function resolveMeta(key, language) {
-  const memoryKey = `${key}:${language}`;
+  const memoryKey = `${key}:${language.tmdb}`;
   const known = readRemembered(memoryKey);
   if (known !== undefined) return Promise.resolve(known);
   const pending = inFlight.get(memoryKey);
@@ -79,9 +79,9 @@ function resolveMeta(key, language) {
     try {
       const [mediaType, id] = key.split(":");
       const details = await fetchTmdbJson(
-        `https://api.themoviedb.org/3/${mediaType}/${id}?api_key=${TMDB_KEY}&language=${language}`,
+        `https://api.themoviedb.org/3/${mediaType}/${id}?api_key=${TMDB_KEY}&language=${language.tmdb}`,
       );
-      const meta = details ? pickTitleMeta(details, mediaType) : null;
+      const meta = details ? pickTitleMeta(details, mediaType, language) : null;
       if (meta) remember(memoryKey, meta);
       return meta;
     } catch {
@@ -105,7 +105,7 @@ export async function POST(request) {
     ),
   ].slice(0, MAX_ITEMS);
 
-  const language = (await readRequestLanguage()).tmdb;
+  const language = await readRequestLanguage();
   const entries = await Promise.all(
     keys.map(async (key) => [key, await resolveMeta(key, language)]),
   );
