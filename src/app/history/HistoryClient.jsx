@@ -1592,6 +1592,30 @@ function CalendarPanel({
   );
 }
 
+// Cabecera de grupo: la del listado y la de los meses de la vista calendario.
+function HistoryGroupHeader({ title, count }) {
+  const { t } = useLanguage();
+  return (
+    <div className="flex items-center gap-3 py-1.5 sm:py-4 mb-2">
+      <div className="h-px flex-1 bg-gradient-to-r from-transparent via-emerald-500/40 to-emerald-500/15" />
+      <div className="relative overflow-hidden inline-flex max-w-[80%] items-center gap-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg sv-history-scroll-glass shadow-lg px-4 py-1.5 text-xs sm:text-sm">
+        <span className="relative z-10 truncate font-black uppercase tracking-wide text-emerald-100 drop-shadow-sm">
+          {title}
+        </span>
+        <span className="relative z-10 shrink-0 text-[10px] font-bold text-emerald-300/80">
+          {count}{" "}
+          {count === 1 ? t("visto") : t("vistos")}
+        </span>
+      </div>
+      <div className="h-px flex-1 bg-gradient-to-l from-transparent via-emerald-500/40 to-emerald-500/15" />
+    </div>
+  );
+}
+
+const renderWeekMonthHeader = (month) => (
+  <HistoryGroupHeader title={month.title} count={month.count} />
+);
+
 // ----------------------------
 // History Item Component
 // ----------------------------
@@ -4516,7 +4540,7 @@ export default function HistoryClient() {
           // Las dos columnas las pone `.sv-history-layout--calendar` en
           // globals.css, con el MISMO umbral que muestra el calendario lateral
           // y oculta su botón en la barra: nunca se ven los dos a la vez.
-          className={`sv-history-layout grid grid-cols-1 ${auth.connected && !showCalendarView ? "sv-history-layout--calendar" : ""} gap-8 items-start`}
+          className={`sv-history-layout grid grid-cols-1 ${auth.connected ? "sv-history-layout--calendar" : ""} gap-8 items-start`}
         >
           {/* Izquierda */}
           <motion.div
@@ -5049,14 +5073,13 @@ export default function HistoryClient() {
                   )}
 
                   {/* Con el calendario lateral retirado por falta de sitio, su
-                      acceso pasa a la barra. En las semanas no hay lateral a
-                      ningún ancho: el botón está siempre, y con su nombre. */}
+                      acceso pasa a la barra. En las semanas lleva su nombre. */}
                   {auth.connected && (
                   <button
                     type="button"
                     onClick={() => setMobileCalendarOpen(true)}
                     aria-label={tr("Abrir calendario")}
-                    className={`${showCalendarView ? "inline-flex gap-2 px-4 text-sm font-bold" : "sv-history-calendar-trigger w-11"} h-11 shrink-0 items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30`}
+                    className={`${showCalendarView ? "gap-2 px-4 text-sm font-bold" : "w-11"} sv-history-calendar-trigger h-11 shrink-0 items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30`}
                   >
                     <CalendarDays className={`w-4 h-4${showCalendarView ? " text-emerald-400" : ""}`} />
                     {showCalendarView && tr("Calendario")}
@@ -5173,6 +5196,7 @@ export default function HistoryClient() {
                     selectedDay={selectedDay}
                     scrollTarget={weekScrollTarget}
                     onVisibleWeekChange={handleVisibleWeek}
+                    renderMonthHeader={isMobile ? null : renderWeekMonthHeader}
                     renderCard={renderWeekCard}
                   />
                 )}
@@ -5191,19 +5215,10 @@ export default function HistoryClient() {
                     // El grupo (cabecera de día + rejilla) NO se anima como bloque:
                     // sus tarjetas entran una a una (cascada global), como Favoritos.
                     <div key={g.key}>
-                      <div className="flex items-center gap-3 py-1.5 sm:py-4 mb-2">
-                        <div className="h-px flex-1 bg-gradient-to-r from-transparent via-emerald-500/40 to-emerald-500/15" />
-                        <div className="relative overflow-hidden inline-flex max-w-[80%] items-center gap-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg sv-history-scroll-glass shadow-lg px-4 py-1.5 text-xs sm:text-sm">
-                          <span className="relative z-10 truncate font-black uppercase tracking-wide text-emerald-100 drop-shadow-sm">
-                            {formatDateHeader(g.date, groupBy)}
-                          </span>
-                          <span className="relative z-10 shrink-0 text-[10px] font-bold text-emerald-300/80">
-                            {g.items.length}{" "}
-                            {g.items.length === 1 ? tr("visto") : tr("vistos")}
-                          </span>
-                        </div>
-                        <div className="h-px flex-1 bg-gradient-to-l from-transparent via-emerald-500/40 to-emerald-500/15" />
-                      </div>
+                      <HistoryGroupHeader
+                        title={formatDateHeader(g.date, groupBy)}
+                        count={g.items.length}
+                      />
 
                       {viewMode === "grid" ? (
                         // `key` con el modo de imagen: al cambiar póster ↔
@@ -5296,8 +5311,8 @@ export default function HistoryClient() {
             )}
           </motion.div>
 
-          {/* Derecha: el calendario del mes. La vista de semanas ocupa todo el ancho. */}
-          {auth.connected && !showCalendarView && (
+          {/* Derecha: el calendario del mes, en el listado y en las semanas. */}
+          {auth.connected && (
             <motion.div
               // Visible solo si la zona mide al menos 64rem (ver globals.css).
               className="sv-history-calendar space-y-6 sticky top-20"
@@ -5323,7 +5338,8 @@ export default function HistoryClient() {
                 }
                 countsByDay={countsByDay}
                 selectedYmd={selectedDay}
-                onSelectYmd={setSelectedDay}
+                visibleWeek={visibleWeek}
+                onSelectYmd={showCalendarView ? goToDay : setSelectedDay}
                 onToggleCalendarView={toggleCalendarView}
               />
             </motion.div>

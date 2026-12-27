@@ -3426,7 +3426,13 @@ export default function DetailModal({
   // cuadrados: `data-tile-count` en globals.css); ancha = uno al lado del otro.
   // Reparto marcador / bloques por el ancho natural del marcador (ver hook).
   const scoreRowFitRef = useScoreRowFit();
-  const renderScoreboardPanel = (className, { separateTiles = false } = {}) => {
+  // `scoresOnly`: vista previa móvil de películas y series. Solo las
+  // puntuaciones, sin la fila de estadísticas ni su hueco (como SeasonPeek y
+  // el marcador de la ficha móvil al entrar).
+  const renderScoreboardPanel = (
+    className,
+    { separateTiles = false, scoresOnly = false } = {},
+  ) => {
     const panel = (
     <DetailsScoreboardPanel
       loading={loading}
@@ -3436,7 +3442,7 @@ export default function DetailModal({
       // final. `scoreboardResolved` se marca en TODAS las salidas
       // de esa consulta —incluida "este título no está en
       // Trakt"—, así que el hueco siempre acaba liberándose.
-      statsPending={!data.scoreboardResolved}
+      statsPending={!scoresOnly && !data.scoreboardResolved}
       tmdb={scoreboardTmdb}
       trakt={scoreboardTrakt}
       traktPublic={null}
@@ -3460,9 +3466,9 @@ export default function DetailModal({
       showExternalLinksLabel
       narrowStatLabels={separateTiles}
       share={separateTiles ? null : shareTitleProps}
-      stats={scoreStats}
+      stats={scoresOnly ? null : scoreStats}
       statsTrailing={
-        showFollowingActivity && !separateTiles ? (
+        showFollowingActivity && !separateTiles && !scoresOnly ? (
           <FollowingActivityAvatars
             data={followingActivity}
             mediaType={mediaType}
@@ -3826,7 +3832,8 @@ export default function DetailModal({
         }
         logo={isEpisode ? peekEpisodeCaption : peekLogo}
         actions={actionsNode}
-        scoreboard={renderScoreboardPanel("")}
+        compactScoreboard={!isEpisode}
+        scoreboard={renderScoreboardPanel("", { scoresOnly: !isEpisode })}
         onBackdropPointerDown={handleBackdropPointerDown}
         onBackdropPointerCancel={handleBackdropPointerCancel}
         onBackdropClick={handleBackdropClick}

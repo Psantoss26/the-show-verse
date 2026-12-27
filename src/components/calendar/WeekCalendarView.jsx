@@ -41,6 +41,10 @@ const ACCENTS = {
 const SCROLL_MARGIN =
   "scroll-mt-[calc(var(--sv-page-sticky-top)+108px)] sm:scroll-mt-[calc(5rem+var(--sv-safe-top,0px)+116px)]";
 
+// Sin cabecera acoplada encima, el salto queda bajo la barra de filtros.
+const FLAT_SCROLL_MARGIN =
+  "scroll-mt-[calc(var(--sv-page-sticky-top)+60px)] sm:scroll-mt-[calc(5rem+var(--sv-safe-top,0px)+60px)]";
+
 const scrollToElement = (element) => {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   element?.scrollIntoView({
@@ -137,6 +141,7 @@ function DayColumn({
   expanded,
   onToggle,
   baseIndex,
+  scrollMargin,
   renderCard,
 }) {
   const { t } = useLanguage();
@@ -149,7 +154,7 @@ function DayColumn({
       : "text-zinc-400";
 
   return (
-    <div data-week-day={day.key} className={`min-w-0 ${SCROLL_MARGIN}`}>
+    <div data-week-day={day.key} className={`min-w-0 ${scrollMargin}`}>
       <div
         aria-current={isToday ? "date" : undefined}
         className={`mb-2 flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 @2xl:mb-3 @2xl:gap-1 @2xl:rounded-2xl @2xl:py-2.5 ${tone}`}
@@ -229,10 +234,13 @@ export default function WeekCalendarView({
   // Más allá de la primera y la última semana cargadas (-1 / 1). Sin ella, las
   // flechas se apagan en los extremos.
   onEdge = null,
+  // (month) => cabecera propia de la página en lugar de la fija con flechas.
+  renderMonthHeader = null,
   renderCard,
 }) {
   const { t } = useLanguage();
   const colors = ACCENTS[accent] || ACCENTS.yellow;
+  const scrollMargin = renderMonthHeader ? FLAT_SCROLL_MARGIN : SCROLL_MARGIN;
   const rootRef = useRef(null);
   const handledTargetRef = useRef(null);
   const [expandedDays, setExpandedDays] = useState(() => new Set());
@@ -312,13 +320,17 @@ export default function WeekCalendarView({
     <div ref={rootRef} className="@container space-y-10">
       {months.map((month, monthIndex) => (
         <div key={month.key} data-week-month={month.key}>
-          <MonthHeader
-            month={month}
-            colors={colors}
-            isStart={!onEdge && monthIndex === 0}
-            isEnd={!onEdge && monthIndex === months.length - 1}
-            onStep={(direction) => stepWeek(month, direction)}
-          />
+          {renderMonthHeader ? (
+            renderMonthHeader(month)
+          ) : (
+            <MonthHeader
+              month={month}
+              colors={colors}
+              isStart={!onEdge && monthIndex === 0}
+              isEnd={!onEdge && monthIndex === months.length - 1}
+              onStep={(direction) => stepWeek(month, direction)}
+            />
+          )}
 
           {month.weeks.map((week, weekIndex) => (
             <Fragment key={week.key}>
@@ -332,7 +344,7 @@ export default function WeekCalendarView({
               <section
                 data-week={week.key}
                 aria-label={t("Semana del {value}", { value: formatWeekRange(week.start) })}
-                className={`grid grid-cols-7 gap-1 @2xl:gap-3 ${SCROLL_MARGIN}`}
+                className={`grid grid-cols-7 gap-1 @2xl:gap-3 ${scrollMargin}`}
               >
                 {week.days.map((day, index) => (
                   <DayColumn
@@ -346,6 +358,7 @@ export default function WeekCalendarView({
                     expanded={expandedDays.has(day.key)}
                     onToggle={toggleDay}
                     baseIndex={offsets.get(day.key) || 0}
+                    scrollMargin={scrollMargin}
                     renderCard={renderCard}
                   />
                 ))}

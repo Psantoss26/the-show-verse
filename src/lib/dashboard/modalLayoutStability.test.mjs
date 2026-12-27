@@ -122,7 +122,8 @@ test("el marcador nace con su alto final, sin esperar a las stats de Trakt", asy
   );
   assert.match(panel, /pending=\{statsPending\}/);
 
-  assert.match(modal, /statsPending=\{!data\.scoreboardResolved\}/);
+  // Salvo en la vista previa de películas y series, que no lleva esa fila.
+  assert.match(modal, /statsPending=\{!scoresOnly && !data\.scoreboardResolved\}/);
 });
 
 test("cargando no es lo mismo que no haber dato", async () => {

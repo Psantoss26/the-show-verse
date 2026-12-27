@@ -32,6 +32,19 @@ test("DetailModal (hoja de abajo y drawer derecho) entra y sale como las vistas 
   assert.equal(backdropVariants.exit.transition.duration, SHEET_EXIT_FRAMER.duration);
 });
 
+test("la vista previa de películas y series enseña solo las puntuaciones, como la de temporadas", () => {
+  const modal = read("components/dashboard/DetailModal.jsx");
+  const peek = modal.match(/<DetailPeekLayout[\s\S]*?<\/DetailPeekLayout>/)[0];
+  assert.match(peek, /compactScoreboard=\{!isEpisode\}/);
+  assert.match(peek, /renderScoreboardPanel\("", \{ scoresOnly: !isEpisode \}\)/);
+  // La tarjeta solo se estrecha en temporadas: aquí hay ocho botones.
+  assert.match(read("components/preview/DetailPeekLayout.jsx"), /compactScoreboard && phoneCover,/);
+  // Ni la fila, ni su hueco mientras carga, ni los avatares que van en ella.
+  assert.match(modal, /statsPending=\{!scoresOnly && /);
+  assert.match(modal, /stats=\{scoresOnly \? null : scoreStats\}/);
+  assert.match(modal, /showFollowingActivity && !separateTiles && !scoresOnly/);
+});
+
 test("la vista previa móvil crece y vuelve con las mismas curvas, sin valores propios", () => {
   const peek = read("components/preview/DetailPeekLayout.jsx");
   assert.match(peek, /SHEET_ENTER/);

@@ -210,8 +210,8 @@ const flyingParts = new WeakSet();
 const partMeasureNode = (node, name) =>
   name === "logo" ? node.firstElementChild || node : node;
 
-// El marcador de la ficha es más bajo (compacto, sin la barra de stats): se
-// alinea por arriba; lo demás, por el centro.
+// El marcador de la ficha puede ser más alto (con la barra de stats; el de la
+// vista previa lleva solo las puntuaciones): se alinea por arriba; lo demás, por el centro.
 const partAlign = (name) => (name === "scoreboard" ? "top" : "center");
 
 // Caja de `node` en pantalla con la tarjeta y él sin transformar, sacada del

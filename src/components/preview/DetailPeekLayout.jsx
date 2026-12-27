@@ -42,7 +42,7 @@ const PEEK_CHROME_HEIGHT = 300;
 // Con el marcador compacto (solo puntuaciones, sin la fila de estadísticas;
 // ver `compactScoreboard`): botones (~70px con su aire), marcador compacto
 // (~75px), separaciones y el margen de la tarjeta a la pantalla. Con 300 la
-// portada de una temporada se quedaba por debajo de 2:3 en un 390×844 y
+// portada se quedaba por debajo de 2:3 en un 390×844 y
 // perdía el borde superior.
 const PEEK_COMPACT_CHROME_HEIGHT = 220;
 // La tarjeta no crece hasta tener la portada cargada (ver DetailPeekLayout);
@@ -123,8 +123,9 @@ export default function DetailPeekLayout({
   // oscurecido adaptativo, en vez del fundido a la tarjeta.
   phoneCover = false,
   // El marcador que se pasa es el compacto (sin fila de estadísticas): se
-  // reserva menos alto y la portada queda siempre en 2:3, sin recortes (en
-  // pantallas bajas, estrechando la tarjeta; ver `peekGeometry`).
+  // reserva menos alto para él y la portada cabe en 2:3 en más pantallas. En
+  // las bajas, con `phoneCover` se estrecha la tarjeta (ver `peekGeometry`) y
+  // sin él se recorta la portada.
   compactScoreboard = false,
   logo,
   actions,
@@ -145,7 +146,9 @@ export default function DetailPeekLayout({
   const [geometry] = useState(() =>
     peekGeometry(
       compactScoreboard ? PEEK_COMPACT_CHROME_HEIGHT : PEEK_CHROME_HEIGHT,
-      compactScoreboard,
+      // Solo temporadas: los ocho botones de una película o serie no caben en
+      // la tarjeta estrecha; ahí, en pantallas bajas, se recorta la portada.
+      compactScoreboard && phoneCover,
     ),
   );
   useEffect(() => {
