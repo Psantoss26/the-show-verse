@@ -6,11 +6,20 @@
 // Esa ficha equivocada también puede estar ahí porque el usuario la añadió. Se
 // distingue por la fecha: la importación guarda la de Letterboxd (el día a las
 // 12:00 UTC exactas), así que solo se mueve la fila cuya fecha es la misma.
+//
+// Hay fichas equivocadas que la búsqueda de TMDb de hoy ya no devuelve y que
+// nadie puede señalar en `replaces`: findLetterboxdMismatches las encuentra en
+// lo que el usuario tiene guardado.
 
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { favorites, titleComments, userRatings, watchHistory, watchlist } from '../db/schema.js';
+import { defaultFetchJson } from './letterboxdTmdb.js';
 
 const MAX_REPLACES = 10;
+// Una ficha con menos votos que estos está casi vacía: con la misma fecha y el
+// mismo título que la buena, no es una película que alguien haya visto aparte.
+const FEW_VOTES = 25;
+const DETAILS_CONCURRENCY = 8;
 
 const typeOf = (item) => (item?.mediaType === 'tv' ? 'tv' : 'movie');
 const titleKey = (item) => `${typeOf(item)}:${item.tmdbId}`;
@@ -30,6 +39,129 @@ export function letterboxdRepairs(items, dateField) {
     if (wrongIds.length) repairs.push({ item: { ...item, tmdbId, mediaType: typeOf(item) }, wrongIds, date });
   }
   return repairs;
+}
+
+/** Palabras del título, como en las claves `título|año` del front (normalizeText). */
+const normalizeTitle = (value) =>
+  String(value || '')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .replace(/[×✕⨯╳]/g, 'x')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+/** "paprika|2006" → { key, title: 'paprika', year: 2006 }. */
+function parseFilm(key) {
+  const [title = '', year = ''] = String(key || '').split('|');
+  return { key: String(key || ''), title, year: Number(year) || null };
+}
+
+const containsTitle = (title, part) => ` ${title} `.includes(` ${part} `);
+
+/** Ficha de una película en TMDb: null si ya no existe, undefined si no se pudo saber. */
+function tmdbMovie(tmdbId) {
+  const apiKey = process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
+  if (!apiKey) return undefined;
+  return defaultFetchJson(`https://api.themoviedb.org/3/movie/${tmdbId}?${new URLSearchParams({ api_key: apiKey })}`);
+}
+
+/** ¿Lo guardado en esa ficha (`saved`) es en realidad `film`? */
+function isMismatch(film, title, saved, rivals) {
+  const titles = [title, normalizeTitle(saved?.title), normalizeTitle(saved?.original_title)].filter(Boolean);
+  if (!titles.some((name) => containsTitle(name, film.title))) return false;
+  const year = Number(String(saved?.release_date || '').slice(0, 4)) || null;
+  if (saved) {
+    if (Number(saved.vote_count || 0) >= FEW_VOTES) return false;
+    if (!year || !film.year || Math.abs(year - film.year) > 1) return false;
+  }
+  // Otra película de su cuenta de Letterboxd que puede ser esta misma ficha.
+  return !rivals.some((rival) =>
+    rival.key !== film.key && titles.includes(rival.title) &&
+    (!year || !rival.year || Math.abs(year - rival.year) <= 1));
+}
+
+/**
+ * Añade a `replaces` las fichas casi vacías (o ya borradas de TMDb) en las que
+ * una importación antigua guardó una película de la tanda: misma fecha, título
+ * que contiene el suyo y año igual o contiguo.
+ * @param rivals   claves `título|año` de las demás películas de la cuenta de
+ *                 Letterboxd con título parecido: lo suyo no se toca.
+ * @param details  (tmdbId) → ficha, null (no existe) o undefined (sin respuesta).
+ * @returns {Promise<{ parts, unconfirmed: string[] }>} `unconfirmed`: películas
+ *          que no se pudieron comprobar, para volver a enviarlas.
+ */
+export async function findLetterboxdMismatches(db, userId, parts, { rivals = [], details = tmdbMovie } = {}) {
+  const all = Object.values(parts).flat();
+  const wanted = new Set(all.filter((item) => typeOf(item) === 'movie').map((item) => Number(item?.tmdbId)));
+  const others = [...new Set([...rivals, ...all.map((item) => item?.film).filter(Boolean)])].map(parseFilm);
+
+  const candidates = [];
+  for (const { table, dateColumn, items, dateField, extra = [] } of [
+    {
+      table: watchHistory, dateColumn: watchHistory.watchedAt, items: parts.history, dateField: 'watchedAt',
+      extra: [isNull(watchHistory.source), isNull(watchHistory.detectionId)],
+    },
+    { table: userRatings, dateColumn: userRatings.ratedAt, items: parts.ratings, dateField: 'ratedAt' },
+    { table: favorites, dateColumn: favorites.addedAt, items: parts.likes, dateField: 'addedAt' },
+    { table: watchlist, dateColumn: watchlist.addedAt, items: parts.queue, dateField: 'addedAt' },
+  ]) {
+    const byDate = new Map();
+    for (const item of items || []) {
+      const film = parseFilm(item?.film);
+      const time = item?.[dateField] ? new Date(item[dateField]).getTime() : NaN;
+      if (!film.title || Number.isNaN(time)) continue;
+      if (!byDate.has(time)) byDate.set(time, new Map());
+      byDate.get(time).set(film.key, film);
+    }
+    if (!byDate.size) continue;
+    const rows = await db
+      .select({ tmdbId: table.tmdbId, title: table.title, date: dateColumn })
+      .from(table)
+      .where(and(
+        eq(table.userId, userId),
+        eq(table.mediaType, 'movie'),
+        inArray(dateColumn, [...byDate.keys()].map((time) => new Date(time))),
+        ...extra,
+      ));
+    for (const row of rows) {
+      if (wanted.has(row.tmdbId)) continue;
+      const title = normalizeTitle(row.title);
+      for (const film of byDate.get(new Date(row.date).getTime())?.values() || []) {
+        if (!title || containsTitle(title, film.title)) candidates.push({ film, title, tmdbId: row.tmdbId });
+      }
+    }
+  }
+
+  const pages = new Map();
+  const queue = [...new Set(candidates.map((candidate) => candidate.tmdbId))];
+  await Promise.all(Array.from({ length: Math.min(DETAILS_CONCURRENCY, queue.length) }, async () => {
+    while (queue.length) {
+      const tmdbId = queue.shift();
+      pages.set(tmdbId, await details(tmdbId));
+    }
+  }));
+
+  const found = new Map();
+  const unconfirmed = new Set();
+  for (const { film, title, tmdbId } of candidates) {
+    const saved = pages.get(tmdbId);
+    if (saved === undefined) unconfirmed.add(film.key);
+    else if (isMismatch(film, title, saved, others)) {
+      if (!found.has(film.key)) found.set(film.key, new Set());
+      found.get(film.key).add(tmdbId);
+    }
+  }
+  if (!found.size) return { parts, unconfirmed: [...unconfirmed] };
+  // En todas las listas: las reseñas, por ejemplo, no guardan el título.
+  const mark = (item) => {
+    const wrong = found.get(item?.film);
+    return wrong ? { ...item, replaces: [...wrong, ...(Array.isArray(item.replaces) ? item.replaces : [])] } : item;
+  };
+  return {
+    parts: Object.fromEntries(Object.entries(parts).map(([name, items]) => [name, (items || []).map(mark)])),
+    unconfirmed: [...unconfirmed],
+  };
 }
 
 async function repairTable(tx, { table, dateColumn, items, dateField, userId, extra = [], withArtwork = true, single = true }) {

@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Letterboxd: también se corrigen las películas que una importación antigua guardó en una ficha casi vacía de TMDb con un título parecido (por ejemplo, «Forgotten» de 2017 o «Paprika» de 2006), que seguían saliendo sin portada en favoritos y pendientes. La siguiente sincronización reenvía todo una vez para moverlas a su película. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Títulos repetidos: dos sincronizaciones de Letterboxd a la vez (la periódica y la de la extensión, o dos pestañas) ya no guardan dos veces el mismo visionado o la misma reseña, y marcar algo como visto dos veces seguidas cuenta una sola vez. En el perfil, el historial y las listas de seguidores, «cargar más» ya no repite elementos con la misma fecha. Volver a ver algo otro día se sigue guardando. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Barra superior, botón «Actividad»: el borde brillante tiene el mismo grosor en todo el contorno. Antes se afinaba en las esquinas redondeadas y parecía cortado o con puntas. → [Actividad](docs/features/hoy.md)
 - Perfil, sección Estadísticas: los recuadros de las gráficas y de los hábitos (racha, nota media, género top…) tienen el mismo fondo que los registros de las demás secciones; antes eran casi transparentes. → [Social y perfiles](docs/features/social-y-perfiles.md)

@@ -103,4 +103,24 @@ test('la importación de Letterboxd corrige lo guardado en una homónima', { ski
   // Repetirla no cambia nada más.
   const again = (await send()).json().chunk;
   assert.deepEqual([again.repaired, again.history.imported, again.favorites.imported, again.reviews.imported], [0, 0, 0, 0]);
+
+  // Una ficha casi vacía que nadie señala: la reconoce por la fecha y el título.
+  const realFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = realFetch; });
+  process.env.TMDB_API_KEY ||= 'test';
+  let online = false;
+  globalThis.fetch = async () => (online
+    ? new Response(JSON.stringify({ title: 'Forgotten', release_date: '2016-01-01', vote_count: 0 }))
+    : new Response('{}', { status: 401 }));
+  await db.delete(favorites).where(eq(favorites.userId, ana));
+  await db.insert(favorites).values(row(BAD, { title: 'Forgotten', addedAt: D }));
+  const forgotten = { film: 'forgotten|2017', tmdbId: GOOD, mediaType: 'movie', title: 'Forgotten', posterPath: '/f.jpg', addedAt: D };
+  const only = (extra) => send({ history: [], ratings: [], watchlist: [], reviews: [], favorites: [forgotten], ...extra });
+  assert.deepEqual((await only()).json().chunk.unconfirmed, ['forgotten|2017']);
+  online = true;
+  await db.delete(favorites).where(eq(favorites.tmdbId, GOOD));
+  assert.equal((await only({ rivals: ['forgotten|2016'] })).json().chunk.repaired, 0);
+  const fixed = (await only()).json().chunk;
+  assert.deepEqual([fixed.repaired, fixed.unconfirmed], [1, []]);
+  assert.deepEqual(await ids(favorites), [GOOD]);
 });

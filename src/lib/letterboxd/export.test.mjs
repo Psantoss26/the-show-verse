@@ -389,3 +389,18 @@ test("sincronización: lo que no se pudo comprobar en su ficha se vuelve a envia
   const sent = new Set(letterboxdChunkKeys(data, unconfirmed));
   assert.deepEqual(pendingLetterboxdImport(data, sent).watchlist.map((item) => item.film), ["blocked|1999"]);
 });
+
+test("tandas: cada una lleva las demás películas de título parecido, aunque ya se enviaran", async () => {
+  const { chunkLetterboxdImport, pendingLetterboxdImport, letterboxdFavoriteKey } = await import("./export.js");
+  const { mapLetterboxdChunk } = await import("./resolve.js");
+  const films = [["Paprika", 2006], ["Paprika: The Dream CG World", 2007], ["Paprikash", 2006]].map(([name, year]) => ({
+    key: `${name.toLowerCase().replace(":", "")}|${year}`, name, year,
+  }));
+  const favorites = films.map((film) => ({ film: film.key, addedAt: "2024-02-02T12:00:00.000Z" }));
+  const synced = new Set(favorites.slice(1).map(letterboxdFavoriteKey));
+  const [chunk] = chunkLetterboxdImport(pendingLetterboxdImport({ films, favorites }, synced));
+  assert.deepEqual(chunk.films.map((film) => film.key), ["paprika|2006"]);
+  assert.deepEqual(chunk.rivals, ["paprika the dream cg world|2007"]);
+  const resolved = new Map([["paprika|2006", { tmdbId: 4977, mediaType: "movie", title: "Paprika" }]]);
+  assert.equal(mapLetterboxdChunk(chunk, resolved).favorites[0].film, "paprika|2006");
+});

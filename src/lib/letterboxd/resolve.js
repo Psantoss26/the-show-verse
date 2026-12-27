@@ -299,7 +299,8 @@ export async function resolveLetterboxdFilms(films = [], options = {}) {
 export function mapLetterboxdChunk({ history = [], ratings = [], favorites = [], watchlist = [], reviews = [] }, resolved) {
   const withMovie = (item) => {
     const movie = resolved.get(item?.film);
-    return movie ? { ...movie, mediaType: movie.mediaType === "tv" ? "tv" : "movie" } : null;
+    // `film`: con su título y su año el backend reconoce lo que se guardó en otra ficha.
+    return movie ? { ...movie, film: item.film, mediaType: movie.mediaType === "tv" ? "tv" : "movie" } : null;
   };
   // Favoritas (likes) y pendientes (watchlist).
   const collection = (items) =>

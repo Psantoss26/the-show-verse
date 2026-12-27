@@ -30,7 +30,8 @@ const EXPORT_TIMEOUT_MS = 150000;
 const PING_TIMEOUT_MS = 1500;
 // v3: cada película se identifica por su ficha de Letterboxd; se reenvía todo
 // una vez para que el backend corrija lo guardado mal (letterboxdRepair).
-const SYNCED_KEY_PREFIX = "showverse:letterboxd:synced:v3:";
+// v4: el backend reconoce también las fichas equivocadas que nadie le señala.
+const SYNCED_KEY_PREFIX = "showverse:letterboxd:synced:v4:";
 const AUTO_KEY = "showverse:letterboxd:lastAutoSync";
 export const LETTERBOXD_AUTO_SYNC_MS = 24 * 60 * 60 * 1000;
 
@@ -333,7 +334,9 @@ export async function runLetterboxdImport(data, { onChunk, onChunkDone, isCancel
       headers: { "Content-Type": "application/json" },
       // Con la tanda ya resuelta en la simulación, no se vuelve a consultar TMDb.
       body: JSON.stringify(
-        payloads?.[index] ? { payload: payloads[index], reset: index === 0 } : { ...chunk, reset: index === 0 },
+        payloads?.[index]
+          ? { payload: payloads[index], rivals: chunk.rivals, reset: index === 0 }
+          : { ...chunk, reset: index === 0 },
       ),
     });
     const json = await res.json().catch(() => ({}));

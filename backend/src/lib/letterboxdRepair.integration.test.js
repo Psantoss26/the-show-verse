@@ -10,9 +10,9 @@ test('corrección de títulos de Letterboxd', { skip: !process.env.LISTS_TEST_DA
   process.env.DATABASE_URL = process.env.LISTS_TEST_DATABASE_URL;
   process.env.DATABASE_URL_UNPOOLED = process.env.LISTS_TEST_DATABASE_URL;
   const { db, closeDb } = await import('../db/client.js');
-  const { favorites, userRatings, users, watchHistory, watchlist } = await import('../db/schema.js');
+  const { favorites, titleComments, userRatings, users, watchHistory, watchlist } = await import('../db/schema.js');
   const { eq } = await import('drizzle-orm');
-  const { repairLetterboxdMatches } = await import('./letterboxdRepair.js');
+  const { findLetterboxdMismatches, repairLetterboxdMatches } = await import('./letterboxdRepair.js');
 
   const ana = randomUUID();
   await db.insert(users).values({ id: ana, username: `test-${ana}`, displayName: 'Ana', email: `${ana}@example.test` });
@@ -79,5 +79,58 @@ test('corrección de títulos de Letterboxd', { skip: !process.env.LISTS_TEST_DA
     assert.equal(await repair({ likes: [{ ...good, addedAt: DAY }], ratings: [{ ...good, rating: 8, ratedAt: DAY }] }), 1);
     assert.deepEqual(await rowsOf(favorites), [{ ...good, title: 'A mano' }]);
     assert.equal((await rowsOf(userRatings))[0].posterPath, '/mano.jpg');
+  });
+
+  // Fichas casi vacías que una importación antigua eligió y que la búsqueda de
+  // hoy ya no devuelve: nadie las nombra en `replaces`.
+  const movie = (title, year, votes) => ({ title, original_title: title, release_date: `${year}-05-01`, vote_count: votes });
+  const find = async ({ saved, title = 'Paprika: The Dream CG World', film = 'paprika|2006', savedAt = DAY, rivals = [], others = [] }) => {
+    for (const table of [favorites, watchlist, userRatings, watchHistory]) await clear(table);
+    await db.insert(favorites).values(row(WRONG, { title, addedAt: new Date(savedAt) }));
+    const parts = {
+      history: [], ratings: [], queue: [],
+      likes: [{ ...good, film, addedAt: DAY }, ...others],
+      reviews: [{ ...good, film, body: 'Bien', reviewedAt: OTHER_DAY }],
+    };
+    return findLetterboxdMismatches(db, ana, parts, { rivals, details: async () => saved });
+  };
+
+  await t.test('encuentra la ficha equivocada que nadie señala y la mueve', async () => {
+    for (const saved of [movie('Paprika: The Dream CG World', 2007, 0), null]) {
+      const { parts, unconfirmed } = await find({ saved });
+      assert.deepEqual(unconfirmed, []);
+      assert.deepEqual(parts.likes[0].replaces, [WRONG]);
+      // También en las reseñas, que no guardan el título.
+      assert.deepEqual(parts.reviews[0].replaces, [WRONG]);
+      await db.delete(titleComments).where(eq(titleComments.userId, ana));
+      await db.insert(titleComments).values({ userId: ana, tmdbId: WRONG, mediaType: 'movie', source: 'native', body: 'Bien', createdAt: new Date(OTHER_DAY) });
+      await repair(parts);
+      assert.deepEqual(await rowsOf(favorites), [good]);
+      assert.deepEqual((await db.select().from(titleComments).where(eq(titleComments.userId, ana))).map((r) => r.tmdbId), [RIGHT]);
+    }
+  });
+
+  await t.test('no señala lo que puede ser legítimo', async () => {
+    const low = movie('Paprika: The Dream CG World', 2007, 0);
+    const cases = {
+      'una película conocida': { saved: movie('Paprika', 2006, 900) },
+      'de otra época': { saved: movie('Paprika', 1959, 3) },
+      'con otra fecha': { saved: low, savedAt: OTHER_DAY },
+      'con otro título': { saved: low, title: 'Paprikash' },
+      'también está en Letterboxd': { saved: low, rivals: ['paprika the dream cg world|2007'] },
+      'homónima en Letterboxd, ya borrada de TMDb': { saved: null, title: 'Paprika', rivals: ['paprika|2007'] },
+      'otra de la misma tanda': { saved: low, others: [{ ...good, tmdbId: WRONG, film: 'otra|2007', addedAt: DAY }] },
+    };
+    for (const [name, options] of Object.entries(cases)) {
+      const { parts, unconfirmed } = await find(options);
+      assert.equal(parts.likes[0].replaces, undefined, name);
+      assert.deepEqual(unconfirmed, [], name);
+    }
+  });
+
+  await t.test('si TMDb no responde no toca nada y pide repetirla', async () => {
+    const { parts, unconfirmed } = await find({ saved: undefined });
+    assert.equal(parts.likes[0].replaces, undefined);
+    assert.deepEqual(unconfirmed, ['paprika|2006']);
   });
 });

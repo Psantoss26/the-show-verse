@@ -22,7 +22,7 @@ import {
   letterboxdPreviewTitles,
   selectLetterboxdReviews,
 } from '../lib/letterboxdImport.js';
-import { repairLetterboxdMatches } from '../lib/letterboxdRepair.js';
+import { findLetterboxdMismatches, repairLetterboxdMatches } from '../lib/letterboxdRepair.js';
 import {
   imdbListName,
   mapImdbCollectionItem,
@@ -982,9 +982,11 @@ export default async function importRoutes(fastify) {
 
   // POST /import/letterboxd/data/chunk - una tanda de la exportación de
   // Letterboxd ya resuelta a TMDb: { history, ratings, favorites, watchlist,
-  // reviews, reset }. `reset` marca la primera tanda; los totales se acumulan
+  // reviews, rivals, reset }. `reset` marca la primera tanda; los totales se acumulan
   // en el progreso. Un elemento con `replaces` corrige antes lo que otra
-  // importación guardó en una homónima (lib/letterboxdRepair).
+  // importación guardó en una homónima (lib/letterboxdRepair). `rivals`: claves
+  // `título|año` de otras películas de la cuenta con título parecido. En
+  // `chunk.unconfirmed`, las películas que hay que volver a enviar.
   fastify.post('/letterboxd/data/chunk', async (req, reply) => {
     const {
       history = [],
@@ -992,11 +994,12 @@ export default async function importRoutes(fastify) {
       favorites: likes = [],
       watchlist: queue = [],
       reviews = [],
+      rivals = [],
       reset = false,
       dryRun = false,
     } = req.body || {};
-    if (![history, ratings, likes, queue, reviews].every(Array.isArray)) {
-      return reply.status(400).send({ error: 'history, ratings, favorites, watchlist and reviews must be arrays' });
+    if (![history, ratings, likes, queue, reviews, rivals].every(Array.isArray)) {
+      return reply.status(400).send({ error: 'history, ratings, favorites, watchlist, reviews and rivals must be arrays' });
     }
     if ([history, ratings, likes, queue, reviews].some((list) => list.length > 1000)) {
       return reply.status(413).send({ error: 'Import chunk is too large' });
@@ -1032,10 +1035,14 @@ export default async function importRoutes(fastify) {
     importProgress.set(key, progress);
 
     try {
+      // Consulta TMDb: antes de tomar el turno, para no retenerlo.
+      const { parts, unconfirmed } = await findLetterboxdMismatches(
+        db, userId, { history, ratings, likes, queue, reviews }, { rivals },
+      );
       // Con el turno del usuario: dos tandas a la vez (o una y la pasada del
       // RSS) no pueden leer las dos «no está» y guardarlo dos veces.
       const { repaired, historyResult, ratingsResult, favoritesResult, watchlistResult, reviewsResult } = await withUserLock(userId, async (tx) => {
-        const repaired = await repairLetterboxdMatches(tx, userId, { history, ratings, likes, queue, reviews });
+        const repaired = await repairLetterboxdMatches(tx, userId, parts);
         const existing = await tx.select().from(watchHistory).where(eq(watchHistory.userId, userId));
         const values = selectLetterboxdHistory(history, existing, userId);
         const imported = values.length ? await insertInChunks(watchHistory, values, tx) : 0;
@@ -1110,6 +1117,7 @@ export default async function importRoutes(fastify) {
           watchlist: watchlistResult,
           reviews: reviewsResult,
           repaired,
+          unconfirmed,
         },
       });
     } catch (err) {

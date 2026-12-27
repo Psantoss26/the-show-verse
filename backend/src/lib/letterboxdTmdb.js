@@ -115,7 +115,7 @@ export function createLetterboxdTmdbResolver({ apiKey, fetchJson } = {}) {
   return resolve;
 }
 
-async function defaultFetchJson(url) {
+export async function defaultFetchJson(url) {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });

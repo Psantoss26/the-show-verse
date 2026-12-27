@@ -360,7 +360,30 @@ export function buildLetterboxdImport(texts = {}) {
 /** El título de una clave de letterboxdFilmKey, sin el año. */
 const filmTitleKey = (key) => String(key).split("|")[0];
 
-/** Reparte la importación en tandas de películas, cada una con sus visionados y puntuaciones. */
+/**
+ * Películas de la cuenta por cada grupo de palabras seguidas de su título:
+ * «paprika» lleva a «Paprika» y a «Paprika: The Dream CG World».
+ */
+function filmsByPhrase(films) {
+  const index = new Map();
+  for (const { key } of films) {
+    const words = filmTitleKey(key).split(" ");
+    for (let from = 0; from < words.length; from += 1) {
+      for (let to = from + 1; to <= words.length; to += 1) {
+        const phrase = words.slice(from, to).join(" ");
+        if (!index.has(phrase)) index.set(phrase, new Set());
+        index.get(phrase).add(key);
+      }
+    }
+  }
+  return index;
+}
+
+/**
+ * Reparte la importación en tandas de películas, cada una con sus visionados y
+ * puntuaciones. `rivals`: las demás películas de la cuenta cuyo título contiene
+ * el de una de la tanda; sus filas son legítimas (backend/src/lib/letterboxdRepair).
+ */
 export function chunkLetterboxdImport(data, size = LETTERBOXD_CHUNK_FILMS) {
   // Las homónimas, seguidas: van en la misma tanda (ver pendingLetterboxdImport).
   const groups = [...Map.groupBy(Array.isArray(data?.films) ? data.films : [], (film) => filmTitleKey(film.key)).values()];
@@ -369,6 +392,7 @@ export function chunkLetterboxdImport(data, size = LETTERBOXD_CHUNK_FILMS) {
   const favoritesByFilm = Map.groupBy(data?.favorites || [], (item) => item.film);
   const watchlistByFilm = Map.groupBy(data?.watchlist || [], (item) => item.film);
   const reviewsByFilm = Map.groupBy(data?.reviews || [], (item) => item.film);
+  const similar = filmsByPhrase(data?.library || data?.films || []);
   const chunks = [];
   const batches = [];
   for (const group of groups) {
@@ -377,8 +401,13 @@ export function chunkLetterboxdImport(data, size = LETTERBOXD_CHUNK_FILMS) {
     else batches.push([...group]);
   }
   for (const chunkFilms of batches) {
+    const rivals = new Set();
+    for (const { key } of chunkFilms) {
+      for (const other of similar.get(filmTitleKey(key)) || []) if (other !== key) rivals.add(other);
+    }
     chunks.push({
       films: chunkFilms,
+      rivals: [...rivals],
       history: chunkFilms.flatMap((film) => historyByFilm.get(film.key) || []),
       ratings: chunkFilms.flatMap((film) => ratingsByFilm.get(film.key) || []),
       favorites: chunkFilms.flatMap((film) => favoritesByFilm.get(film.key) || []),
@@ -427,7 +456,10 @@ export function pendingLetterboxdImport(data, syncedKeys = new Set()) {
   // Con sus homónimas, aunque ya se enviaran: así el servidor sabe que también
   // están en la cuenta y no toma sus filas por un emparejamiento equivocado.
   const titles = new Set([...used].map(filmTitleKey));
-  return { films: (data?.films || []).filter((film) => titles.has(filmTitleKey(film.key))), history, ratings, favorites, watchlist, reviews };
+  const library = data?.films || [];
+  const films = library.filter((film) => titles.has(filmTitleKey(film.key)));
+  // `library`: toda la cuenta, para saber qué otras películas se parecen a las de una tanda.
+  return { films, library, history, ratings, favorites, watchlist, reviews };
 }
 
 /**

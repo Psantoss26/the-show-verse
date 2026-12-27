@@ -16,7 +16,8 @@ const PAYLOAD_KEYS = ["history", "ratings", "favorites", "watchlist", "reviews"]
 // POST /api/letterboxd/import
 // Una tanda de la exportación de Letterboxd (la lee el navegador, ver
 // lib/letterboxd/export): { films, history, ratings, favorites, watchlist,
-// reviews, reset }. Resuelve las películas con TMDb y pasa todo al backend.
+// reviews, rivals, reset }. Resuelve las películas con TMDb y pasa todo al
+// backend. `rivals`: otras películas de la cuenta de título parecido.
 export async function POST(request) {
   try {
     const body = await request.json().catch(() => null);
@@ -26,6 +27,7 @@ export async function POST(request) {
     const favorites = Array.isArray(body?.favorites) ? body.favorites : [];
     const watchlist = Array.isArray(body?.watchlist) ? body.watchlist : [];
     const reviews = Array.isArray(body?.reviews) ? body.reviews : [];
+    const rivals = Array.isArray(body?.rivals) ? body.rivals : [];
     // Tanda ya resuelta en una simulación previa (el usuario confirmó lo que
     // iba a entrar): se importa tal cual, sin volver a consultar TMDb.
     const resolvedPayload = body?.payload && typeof body.payload === "object" ? body.payload : null;
@@ -60,7 +62,7 @@ export async function POST(request) {
 
     const backend = await backendFetchJson(request, "/v1/import/letterboxd/data/chunk", {
       method: "POST",
-      body: JSON.stringify({ ...payload, reset: Boolean(body?.reset), dryRun }),
+      body: JSON.stringify({ ...payload, rivals, reset: Boolean(body?.reset), dryRun }),
     });
 
     // El refresco ha podido ROTAR el refresh token: se guarda también en los errores.
@@ -82,7 +84,8 @@ export async function POST(request) {
         films: films?.length || 0,
         resolved: resolvedCount,
         missing: missing.map((film) => ({ name: film.name, year: film.year ?? null })),
-        unconfirmed,
+        // Más las que el backend no pudo comprobar: también se repiten.
+        unconfirmed: [...new Set([...unconfirmed, ...(backend.json?.chunk?.unconfirmed || [])])],
         ...(dryRun ? { preview: backend.json?.preview || null, payload } : { import: backend.json }),
       }),
     );
