@@ -1112,7 +1112,11 @@ export default function PhoneDetailsSections({
         </div>
       </div>
 
-      <div className="mt-10 space-y-10">
+      {/* Las secciones llevan la misma escala que el menú y el marcador: sin
+          ella, en una pantalla 2K las tarjetas crecían con el panel y los
+          títulos y textos se quedaban con el tamaño de FullHD. Los paneles y
+          el reproductor van fuera: tienen su propio tamaño. */}
+      <div className="mt-10 space-y-10" style={{ zoom: "var(--sv-phone-scale, 1)" }}>
         {/* === TEMPORADAS: mismo orden y selector que DetailsClient === */}
         {type === "tv" && (
           <section className="sv-phone-section" id="phone-section-seasons" ref={registerSection("seasons")}>

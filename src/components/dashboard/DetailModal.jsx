@@ -172,6 +172,7 @@ import { loadTitleVideos } from "@/lib/details/titleVideos";
 import TraktCommentModal from "@/components/details/TraktCommentModal";
 import EpisodeRatingsModal from "@/components/details/EpisodeRatingsModal";
 import DetailModalArtworkEditor from "@/components/dashboard/DetailModalArtworkEditor";
+import { SectionSheetMaxWidth } from "@/components/details/sectionSheet/SectionSheet";
 import TraktWatchedModal from "@/components/trakt/TraktWatchedModal";
 import TraktEpisodesWatchedModal from "@/components/trakt/TraktEpisodesWatchedModal";
 import DetailsMetaGenresRow from "@/components/details/DetailsMetaGenresRow";
@@ -5111,42 +5112,44 @@ export default function DetailModal({
                 TELÉFONO: menú de secciones y secciones, igual que la vista
                 móvil de DetailsClient. */}
             {mobileDetails && phoneSectionsReady && (
-              <PhoneDetailsSections
-                item={item}
-                data={data}
-                mediaType={mediaType}
-                title={title}
-                scrollContainerRef={scrollContainerRef}
-                requestedSection={requestedPhoneSection}
-                onSectionRequestHandled={setRequestedPhoneSection}
-                onOpenTitle={(rec) => openDetailModal?.(rec)}
-                onOpenPerson={(person) =>
-                  openDetailModal?.({ media_type: "person", id: person.id, name: person.name }, { drill: true })
-                }
-                onOpenSeason={(seasonNumber) =>
-                  openDetailModal?.({ media_type: "season", id: item?.id, showId: item?.id, seasonNumber }, { drill: true })
-                }
-                episodesWatched={episodesWatched}
-                imdbId={data.imdbId}
-                canLikeComments={ratingActionConnected}
-                onArtworkSelection={applyArtworkSelection}
-                soundtrack={{
-                  query: soundtrackSearchQuery,
-                  tracks: soundtrackTracks,
-                  loading: soundtrackLoading,
-                  error: soundtrackError,
-                  spotifyUrl: soundtrackSpotifyUrl,
-                  // La sección pide las pistas la primera vez que se pinta: sin
-                  // esto solo se cargarían al abrir el modal de soundtrack, y
-                  // aquí se ven en la propia ficha.
-                  onEnsureLoaded: loadSoundtrack,
-                  onOpen: (trackId) => {
-                    setSoundtrackInitialTrackId(trackId || null);
-                    setSoundtrackOpen(true);
-                    void loadSoundtrack();
-                  },
-                }}
-              />
+              <SectionSheetMaxWidth.Provider value={panelWidth}>
+                <PhoneDetailsSections
+                  item={item}
+                  data={data}
+                  mediaType={mediaType}
+                  title={title}
+                  scrollContainerRef={scrollContainerRef}
+                  requestedSection={requestedPhoneSection}
+                  onSectionRequestHandled={setRequestedPhoneSection}
+                  onOpenTitle={(rec) => openDetailModal?.(rec)}
+                  onOpenPerson={(person) =>
+                    openDetailModal?.({ media_type: "person", id: person.id, name: person.name }, { drill: true })
+                  }
+                  onOpenSeason={(seasonNumber) =>
+                    openDetailModal?.({ media_type: "season", id: item?.id, showId: item?.id, seasonNumber }, { drill: true })
+                  }
+                  episodesWatched={episodesWatched}
+                  imdbId={data.imdbId}
+                  canLikeComments={ratingActionConnected}
+                  onArtworkSelection={applyArtworkSelection}
+                  soundtrack={{
+                    query: soundtrackSearchQuery,
+                    tracks: soundtrackTracks,
+                    loading: soundtrackLoading,
+                    error: soundtrackError,
+                    spotifyUrl: soundtrackSpotifyUrl,
+                    // La sección pide las pistas la primera vez que se pinta: sin
+                    // esto solo se cargarían al abrir el modal de soundtrack, y
+                    // aquí se ven en la propia ficha.
+                    onEnsureLoaded: loadSoundtrack,
+                    onOpen: (trackId) => {
+                      setSoundtrackInitialTrackId(trackId || null);
+                      setSoundtrackOpen(true);
+                      void loadSoundtrack();
+                    },
+                  }}
+                />
+              </SectionSheetMaxWidth.Provider>
             )}
           </div>
           </div>

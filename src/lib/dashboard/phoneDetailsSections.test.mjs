@@ -576,3 +576,34 @@ test("los títulos relacionados conservan la navegación dentro del drawer", asy
   assert.match(rows, /onOpenTitle\(\{ \.\.\.item, media_type: type \}\)/);
   assert.match(rows, /!event\.metaKey &&\s*!event\.ctrlKey/);
 });
+
+test("en vista móvil las vistas laterales no pasan del ancho de la ficha", async () => {
+  const sheet = await read("../../components/details/sectionSheet/SectionSheet.jsx");
+  const modal = await read("../../components/dashboard/DetailModal.jsx");
+  const subroute = await read("../../components/dashboard/SubrouteDetailsPanel.jsx");
+  assert.match(sheet, /SectionSheetMaxWidth = createContext\(null\)/);
+  assert.match(sheet, /style=\{maxWidth \? \{ \.\.\.panelProps\?\.style, maxWidth \}/);
+  assert.match(modal, /<SectionSheetMaxWidth\.Provider value=\{panelWidth\}>\s*<PhoneDetailsSections/);
+  assert.match(subroute, /<SectionSheetMaxWidth\.Provider value=\{phone \? panelWidth : null\}>[\s\S]*?<ActorSectionSheets/);
+});
+
+test("las secciones de la vista teléfono escalan con el ancho del panel", async () => {
+  const source = await read("../../components/dashboard/PhoneDetailsSections.jsx");
+  const start = source.indexOf('<div className="mt-10 space-y-10" style={{ zoom: "var(--sv-phone-scale, 1)" }}>');
+  assert.ok(start > 0, "el contenedor de las secciones lleva la escala del panel");
+  assert.ok(start < source.indexOf('id="phone-section-seasons"'));
+  // Los paneles que se abren encima no se escalan.
+  assert.ok(source.indexOf("<DetailsSectionSheets") > source.indexOf('id="phone-section-lists"'));
+});
+
+test("el tope de los botones de acción crece con la escala del panel de teléfono", async () => {
+  const source = await read("../../components/details/DetailActionsRow.jsx");
+  assert.doesNotMatch(source, /max-w-\[56px\]/);
+  assert.match(source, /--detail-action-mobile-size,calc\(56px\*var\(--sv-phone-scale,1\)\)/);
+  assert.equal(source.match(/max-w-\[calc\(56px\*var\(--sv-phone-scale,1\)\)\]/g)?.length, 3);
+});
+
+test("la flecha desactivada de temporada y episodio escala su icono como la activa", async () => {
+  const source = await read("../../components/details/SubrouteDetailsActionRow.jsx");
+  assert.match(source, /aria-disabled="true"[\s\S]{0,300}?data-liquid-button="true"\s+className=/);
+});

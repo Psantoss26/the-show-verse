@@ -8,6 +8,8 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Panel lateral en vista móvil: los textos, las tarjetas y los botones crecen con la pantalla. En 1440p los títulos y textos de las secciones de un título y los botones de acción de cualquier ficha se quedaban con el tamaño de 1080p. También el icono de la flecha «anterior» o «siguiente» desactivada de una temporada o episodio. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)
+- Panel lateral en vista móvil: las vistas laterales de las secciones de un título o de una persona nunca son más anchas que la ficha. Antes sobresalían por la izquierda del panel. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)
 - Ficha de persona: se quita la sección «Apariciones en medios» («En medios» en el menú), con su vista lateral; la ficha deja de pedir esas imágenes a TMDb. → [Componentes raíz](docs/frontend/componentes-raiz.md)
 - Panel lateral de una persona en vista móvil: las vistas laterales de sus secciones (Conocido por, Películas, Series, Fotos…) se abren al mismo ancho y con las mismas tarjetas que las de un título. Antes se quedaban encajadas en el panel, con las tarjetas más grandes. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)
 - Panel lateral de una persona, temporada o episodio: al abrir una sección u otro modal dentro de la ficha, los botones del panel (cerrar, acoplar, vista móvil, ampliar) se esconden hasta que se cierra. Antes se quedaban encima y tapaban su título. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)

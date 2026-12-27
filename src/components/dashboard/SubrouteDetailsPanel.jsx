@@ -13,7 +13,7 @@ import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { emitDrawerResize, isDrawerResizeActive } from "@/lib/ui/drawerResizeEvents";
 import { useDrawerWidthVar } from "@/lib/ui/drawerWidthVar";
 import dynamic from "next/dynamic";
-import { SectionSheetLayer } from "@/components/details/sectionSheet/SectionSheet";
+import { SectionSheetLayer, SectionSheetMaxWidth } from "@/components/details/sectionSheet/SectionSheet";
 import { buildEmbeddedDetailsHref, canonicalDetailsHref, EMBEDDED_DETAILS_MESSAGE, readEmbeddedSheets } from "@/lib/navigation/embeddedDetails";
 import { detailPreviewFromHref, panelDetailsHref } from "@/lib/navigation/detailPreview";
 import { clampDrawerWidth, clampMobileDetailsWidth, phoneContentScale, MOBILE_DETAILS_ASPECT_RATIO } from "@/lib/ui/detailModalSizing";
@@ -139,7 +139,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
   const [frameModalOpen, setFrameModalOpen] = useState(false);
   const hiddenControl = frameModalOpen ? "invisible opacity-0" : "";
   // Vistas laterales cedidas por la ficha de la persona: se pintan aquí, en la
-  // ventana principal, con el mismo ancho que las de un título.
+  // ventana principal, sin pasar del ancho del panel en vista móvil.
   const [frameSheets, setFrameSheets] = useState(null);
   const [openedAt] = useState(() => Date.now());
   const resizingRef = useRef(false);
@@ -468,9 +468,11 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
   // Fuera del portal del panel: cada vista ya se monta en `document.body`.
   const sheets = frameSheets ? (
     <SectionSheetLayer.Provider value={overModal ? "z-[10001]" : "z-[10000]"}>
-      <div className="contents" onClickCapture={onSheetLinkClick}>
-        <ActorSectionSheets store={frameSheets.store} data={frameSheets.data} />
-      </div>
+      <SectionSheetMaxWidth.Provider value={phone ? panelWidth : null}>
+        <div className="contents" onClickCapture={onSheetLinkClick}>
+          <ActorSectionSheets store={frameSheets.store} data={frameSheets.data} />
+        </div>
+      </SectionSheetMaxWidth.Provider>
     </SectionSheetLayer.Provider>
   ) : null;
 

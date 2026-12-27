@@ -82,6 +82,9 @@ function NavigationAction({ href, label, primary = false, children }) {
       <span
         aria-disabled="true"
         title={label}
+        // Mismo contrato de tamaño que la flecha activa: sin él, el icono se
+        // quedaba en 24px mientras los demás crecen con el botón.
+        data-liquid-button="true"
         className={`relative isolate flex !h-auto !w-full aspect-square items-center justify-center overflow-hidden rounded-full text-zinc-500 opacity-45 ${LIQUID_GLASS_SURFACE_CARD}`}
       >
         <span className="relative z-10">{children}</span>

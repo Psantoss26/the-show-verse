@@ -37,6 +37,11 @@ export const SectionSheetPresence = createContext(null);
 // página (SubrouteDetailsPanel con `overModal`, z-[10001]).
 export const SectionSheetLayer = createContext("z-[10000]");
 
+// Ancho máximo (px) de los paneles. Lo pone la ficha en vista móvil del panel
+// lateral: el panel se monta en `document.body` y sus `sm:`/`lg:` miran la
+// ventana, no la ficha, así que sin tope salía más ancho que ella.
+export const SectionSheetMaxWidth = createContext(null);
+
 /**
  * Presencia de los paneles de un almacén «qué sección está abierta»: sigue
  * dando el último `id` mientras su panel sale y marca `instant` al pasar de
@@ -161,6 +166,7 @@ export default function SectionSheet({
   };
   const presence = useContext(SectionSheetPresence);
   const layerClassName = useContext(SectionSheetLayer);
+  const maxWidth = useContext(SectionSheetMaxWidth);
   const isOpen = Boolean(open) && !presence?.closing;
   // Sigue montado mientras sale; se desmonta al acabar la animación.
   const [present, setPresent] = useState(isOpen);
@@ -263,6 +269,7 @@ export default function SectionSheet({
         ref={panelRef}
         data-sv-sheet-panel=""
         data-sv-back-panel=""
+        style={maxWidth ? { ...panelProps?.style, maxWidth } : panelProps?.style}
         className={`relative flex h-full w-full flex-col overflow-hidden outline-none will-change-transform sm:w-[30rem] sm:rounded-l-[2rem] lg:w-[34rem] ${LIQUID_GLASS_PANEL}`}
       >
         <header className={`shrink-0 ${LIQUID_GLASS_MODAL_HEADER} px-5 pb-4 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6 sm:pt-6`}>
