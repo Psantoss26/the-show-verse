@@ -50,6 +50,15 @@ test("nunca se anima la propiedad opacity (la WebView apaga el desenfoque)", () 
   }
 });
 
+// `background-color` no lo mueve el compositor: con el hilo principal ocupado
+// pintando la tarjeta, el velo avanzaba a saltos y el fondo parpadeaba.
+test("el oscurecido va dentro del filtro: solo se anima backdrop-filter", () => {
+  for (const state of [PEEK_BACKDROP_HIDDEN, PEEK_BACKDROP_SHOWN]) {
+    assert.deepEqual(Object.keys(state), ["backdropFilter"]);
+    assert.match(state.backdropFilter, /^blur\(24px\) brightness\(0\.65\) opacity\([01]\)$/);
+  }
+});
+
 test("al entrar va de oculto a visible y aplica el inicio desde el primer fotograma", () => {
   const el = fakeElement(PEEK_BACKDROP_SHOWN);
   enterPeekBackdrop(el);
@@ -61,8 +70,7 @@ test("al entrar va de oculto a visible y aplica el inicio desde el primer fotogr
 
 test("al salir parte de donde estaba, aunque la entrada no hubiera acabado", () => {
   const halfway = {
-    backdropFilter: "blur(24px) opacity(0.4)",
-    backgroundColor: "rgba(0, 0, 0, 0.14)",
+    backdropFilter: "blur(24px) brightness(0.65) opacity(0.4)",
   };
   const el = fakeElement(halfway);
   const animation = exitPeekBackdrop(el, false, () => el.computed);

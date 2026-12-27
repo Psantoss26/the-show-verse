@@ -1,7 +1,7 @@
 // Fondo de la vista previa de pulsación larga (DetailPeekLayout): la página se
 // difumina y se apaga al abrir, y vuelve al cerrar.
 //
-// Tres reglas, cada una por un parpadeo visto:
+// Cuatro reglas, cada una por un parpadeo visto:
 // - El RADIO del desenfoque es fijo y lo que se anima es cuánto se ve, con
 //   `opacity()` DENTRO del filtro. Al animar el radio (0→24px) el navegador
 //   cambia varias veces de escala de trabajo y en cada cambio la imagen
@@ -9,17 +9,19 @@
 //   claro o con imagen se ve como un parpadeo.
 // - Nunca la propiedad `opacity`: la WebView de Android no aplica el
 //   `backdrop-filter` de un elemento mientras se anima su opacidad.
+// - El oscurecido va también dentro del filtro (`brightness`) y no como
+//   `background-color`: ese color lo anima el hilo principal, ocupado en ese
+//   momento pintando la tarjeta, y el velo avanzaba a saltos (hasta 50 niveles
+//   de golpe sobre un fondo claro) mientras el desenfoque iba suave.
 // - API de animaciones y no framer, que calcula `backdropFilter` en el hilo
 //   principal: el fondo iba a tirones mientras React pinta la tarjeta. Así lo
 //   mueve el compositor.
 
 export const PEEK_BACKDROP_HIDDEN = {
-  backdropFilter: "blur(24px) opacity(0)",
-  backgroundColor: "rgba(0, 0, 0, 0)",
+  backdropFilter: "blur(24px) brightness(0.65) opacity(0)",
 };
 export const PEEK_BACKDROP_SHOWN = {
-  backdropFilter: "blur(24px) opacity(1)",
-  backgroundColor: "rgba(0, 0, 0, 0.35)",
+  backdropFilter: "blur(24px) brightness(0.65) opacity(1)",
 };
 
 const timing = (reduceMotion) => ({
@@ -45,10 +47,10 @@ export function exitPeekBackdrop(
   readStyle = (el) => window.getComputedStyle(el),
 ) {
   if (typeof node?.animate !== "function") return null;
-  const { backdropFilter, backgroundColor } = readStyle(node);
+  const { backdropFilter } = readStyle(node);
   node.getAnimations().forEach((animation) => animation.cancel());
   return node.animate(
-    [{ backdropFilter, backgroundColor }, PEEK_BACKDROP_HIDDEN],
+    [{ backdropFilter }, PEEK_BACKDROP_HIDDEN],
     { ...timing(reduceMotion), fill: "both" },
   );
 }
