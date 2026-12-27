@@ -6,6 +6,7 @@
 // Solo servidor: lee los logos de `public/` y descarga las imágenes de TMDb.
 
 import { actionButtonFill, actionButtonSurface } from "./actionButtonGlass.js";
+import { actionLabelScale, actionLabelStyles } from "./actionButtonLabel.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -677,7 +678,8 @@ export function loadLocalAssets() {
 export const actionButtonWidth = (button, size = BUTTON) =>
   button?.wide ? size * 2 + BUTTON_GAP : size;
 
-export function ActionButton({ button, size = BUTTON }) {
+// `labelScale`: tamaño del número, común a toda la fila (actionLabelScale).
+export function ActionButton({ button, size = BUTTON, labelScale = actionLabelScale([button]) }) {
   const color = COLORS[button.color];
   const isSolid = button.variant === "solid";
   const isActive = button.variant === "active" && color;
@@ -699,6 +701,7 @@ export function ActionButton({ button, size = BUTTON }) {
   const iconSize = Math.round(size * 0.46);
   const width = actionButtonWidth(button, size);
   const iconColor = button.iconColor === "emerald" ? EMERALD_300 : foreground;
+  const labelStyles = button.label ? actionLabelStyles(button.label, size, labelScale) : null;
 
   return (
     <div
@@ -754,17 +757,9 @@ export function ActionButton({ button, size = BUTTON }) {
         </div>
       ) : button.label ? (
         <div style={{ display: "flex", alignItems: "baseline", color: foreground, lineHeight: 1 }}>
-          <span
-            style={{
-              fontSize: Math.round(size * (button.label.length > 1 ? 0.4 : 0.46)),
-              fontWeight: 700,
-              letterSpacing: button.label.length > 1 ? -2 : 0,
-            }}
-          >
-            {button.label}
-          </span>
+          <span style={{ ...labelStyles.number, fontWeight: 700 }}>{button.label}</span>
           {button.labelSuffix ? (
-            <span style={{ fontSize: Math.round(size * 0.2), fontWeight: 700, color: "#ffffff", marginLeft: 1 }}>
+            <span style={{ ...labelStyles.suffix, fontWeight: 700, color: "#ffffff", marginLeft: px(1) }}>
               {button.labelSuffix}
             </span>
           ) : null}

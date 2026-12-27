@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Imagen de compartir de un título: los números de los botones de visionado y de puntuación tienen el mismo tamaño entre sí, tomado de los botones de la ficha. Antes, una sola cifra («1») salía mayor que varias («8.5»). El «%» del progreso crece en proporción y queda alineado con su número. → [API](docs/frontend/app-router-api.md)
 - App de Android, modal de compartir (fichas, listas y perfil): nueva opción «Guardar imagen», que deja la imagen en Descargas, sin texto ni enlace. Necesita la próxima versión de la app y Android 10 o posterior; en las anteriores no aparece. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Modal de compartir (fichas y listas): la primera vez que se abre ya no da un pequeño salto al terminar de aparecer. El selector Imagen/Vídeo está desde el principio; antes salía medio segundo después y empujaba la vista previa. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Historial, vista calendario en ordenador: el calendario del mes sigue a la vista a la derecha, igual que en el listado. Marca la semana que se está viendo y pulsar un día salta a él. Los meses se separan con la misma cabecera que los grupos del listado, con el número de vistos. → [Páginas del App Router](docs/frontend/app-router-pages.md)

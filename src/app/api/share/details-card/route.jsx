@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 
 import { sanitizeShareCard, shareCardActionButtons } from "@/lib/details/shareCard";
+import { actionLabelScale } from "@/lib/share/actionButtonLabel";
 import {
   ActionButton,
   AmbientBackground,
@@ -129,6 +130,7 @@ function StillStack({ stills }) {
 
 function Card({ card, poster, stills, ambient, ambientBase, coverBlur, edgeLayers, logo, assets, fonts }) {
   const buttons = shareCardActionButtons(card);
+  const labelScale = actionLabelScale(buttons);
   const scores = ["tmdb", "trakt", "imdb"].filter((key) => card.scores[key]);
   const rowWidth =
     buttons.reduce((total, button) => total + actionButtonWidth(button), 0) +
@@ -239,7 +241,7 @@ function Card({ card, poster, stills, ambient, ambientBase, coverBlur, edgeLayer
           }}
         >
           {buttons.map((button) => (
-            <ActionButton key={button.key} button={button} size={BUTTON} />
+            <ActionButton key={button.key} button={button} size={BUTTON} labelScale={labelScale} />
           ))}
         </div>
       ) : null}
