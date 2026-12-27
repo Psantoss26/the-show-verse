@@ -6,6 +6,8 @@ aliases: [Niveles, Logros, XP]
 
 Cada miembro tiene un **nivel** (1 a 40), un **rango**, **rachas** de días con actividad y un catálogo de **logros**. Se ven en la pestaña *Nivel* del perfil (`/u/[username]/level` y `/profile/level`) y son públicos, como el resto del perfil.
 
+El recuadro principal de la pestaña (`LevelPanel.jsx`) usa `LIST_ROW_SURFACE` (`src/lib/ui/listRowSurface.js`), como los de Estadísticas.
+
 ## Cómo se calcula
 
 El XP **se deriva del estado actual** de la biblioteca, no de un registro de eventos. Por eso:

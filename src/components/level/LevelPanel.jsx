@@ -14,11 +14,12 @@ import XpBreakdown from "./XpBreakdown";
 import AchievementGrid from "./AchievementGrid";
 import { formatXp, LEVEL_TIER_VISUALS, tierVisual } from "@/lib/level/tiers.mjs";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { LIST_ROW_SURFACE } from "@/lib/ui/listRowSurface";
 
 function StatCell({ value, label, delay = 0 }) {
   return (
     <div
-      className="sv-level-rise rounded-2xl bg-gradient-to-br from-white/[0.08] to-white/[0.03] px-4 py-3 text-center"
+      className="sv-level-rise rounded-card bg-gradient-to-br from-white/[0.08] to-white/[0.03] px-4 py-3 text-center"
       style={{ "--sv-level-delay": `${delay}ms` }}
     >
       <span className="block text-xl font-black tracking-tight text-white sm:text-2xl">{value}</span>
@@ -81,7 +82,7 @@ export default function LevelPanel({ username, initialSummary = null }) {
 
   if (!shown) {
     return (
-      <section className="mt-8 flex min-h-72 flex-col items-center justify-center rounded-[2rem] border border-dashed border-white/[0.08] bg-white/[0.02] px-6 text-center">
+      <section className="mt-8 flex min-h-72 flex-col items-center justify-center rounded-card border border-dashed border-white/[0.08] bg-white/[0.02] px-6 text-center">
         <h2 className="text-lg font-black text-white">{t("No se pudo cargar el nivel")}</h2>
         <p className="mt-1 max-w-sm text-sm text-zinc-500">
           {t("Vuelve a intentarlo en unos segundos.")}
@@ -107,7 +108,7 @@ export default function LevelPanel({ username, initialSummary = null }) {
           barra y las cifras se escalonan detrás. Los retardos son relativos a
           este bloque, que se pinta en el primer frame con el resumen que ya
           traía el perfil. */}
-      <section className="sv-level-rise overflow-visible rounded-[2rem] bg-gradient-to-br from-white/[0.09] to-white/[0.03] p-5 sm:p-7">
+      <section className={`sv-level-rise overflow-visible ${LIST_ROW_SURFACE} p-5 sm:p-7`}>
         {/* items-stretch: la insignia `fill` toma el alto de esta fila, que lo
             marca la columna de información de su derecha. */}
         <div className="flex flex-wrap items-stretch gap-5">
