@@ -11,7 +11,7 @@ test('idioma de portadas de quien mira', async () => {
   assert.equal(await read({ language: 'es-ES', uiSettings: { artLanguage: 'en' } }), 'en');
   assert.equal(await read({ language: 'en-US', uiSettings: { artLanguage: 'auto' } }), 'en');
   assert.equal(await read({ language: 'en-US', uiSettings: null }), 'en');
-  assert.equal(await read(null), 'es');
+  assert.equal(await read(null), 'en');
   queries = 0;
   assert.equal(await read({ language: 'en-US' }, null), null);
   assert.equal(queries, 0, 'sin sesión no se consulta nada');

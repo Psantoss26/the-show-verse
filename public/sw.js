@@ -61,10 +61,10 @@ const jsonResponse = (body, status = 503) => new Response(JSON.stringify(body), 
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
 // Idioma de la web (cookie `showverse_lang`). Un navegador sin `cookieStore` en
-// los workers se queda en español. Las copias NO llevan idioma en la clave: al
+// los workers se queda en inglés, el idioma por defecto. Las copias NO llevan idioma en la clave: al
 // cambiarlo la página las borra enteras (OFFLINE_CLEAR) y recarga.
 async function inEnglish() {
-  try { return (await self.cookieStore?.get("showverse_lang"))?.value === "en"; } catch { return false; }
+  try { return (await self.cookieStore?.get("showverse_lang"))?.value !== "es"; } catch { return true; }
 }
 const missing = async () => jsonResponse({ offline: true, error: await inEnglish()
   ? "There is no saved copy of this data on this device."

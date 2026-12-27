@@ -15,12 +15,12 @@
     ],
     "background_color": "#000000",
     "theme_color": "#000000",
-    "description": "Tu plataforma de películas y series",
+    "description": "Your movie and TV show platform",
     "categories": [
         "entertainment",
         "lifestyle"
     ],
-    "lang": "es",
+    "lang": "en",
     "icons": [
         {
             "src": "/pwa-icon-192.png",
@@ -49,20 +49,20 @@
     ],
     "shortcuts": [
         {
-            "name": "Calendario",
-            "short_name": "Calendario",
+            "name": "Calendar",
+            "short_name": "Calendar",
             "url": "/calendar",
             "icons": [{ "src": "/pwa-icon-512.png", "sizes": "512x512", "type": "image/png" }]
         },
         {
-            "name": "Pendientes",
-            "short_name": "Pendientes",
+            "name": "Watchlist",
+            "short_name": "Watchlist",
             "url": "/watchlist",
             "icons": [{ "src": "/pwa-icon-512.png", "sizes": "512x512", "type": "image/png" }]
         },
         {
-            "name": "Favoritas",
-            "short_name": "Favoritas",
+            "name": "Favorites",
+            "short_name": "Favorites",
             "url": "/favorites",
             "icons": [{ "src": "/pwa-icon-512.png", "sizes": "512x512", "type": "image/png" }]
         }

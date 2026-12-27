@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Idioma: el inglés es ahora el idioma por defecto de la web y de la app, para quien entra sin cuenta y para las cuentas nuevas, también en el nombre y los atajos de la app instalada. Las cuentas que ya existían siguen en el idioma que tenían, y se cambia en Ajustes. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Continuar viendo, entrada: la cabecera aparece al momento en vez de una pantalla negra, y las portadas ya vistas salen con las tarjetas. Al llegar desde Historial, la página se prepara de antemano y el primer toque en el selector responde antes. → [Continuar viendo](docs/features/paginas-de-usuario-seguimiento.md)
 - Páginas de usuario, barra de búsqueda y filtros y cabeceras de agrupación: al fijarse arriba y al soltarse, el cristal cambia con un fundido continuo en el ordenador, el móvil y la app de Android. Antes parpadeaba o cambiaba de golpe. → [Cabecera de las páginas de usuario](docs/features/paginas-de-usuario-cabecera.md)
 - Episodios agrupados del Historial y del Perfil: al abrir o cerrar un episodio en el panel lateral, el fondo oscuro del modal se mueve pegado al panel. Antes esperaba a que el panel terminara de salir y dejaba un hueco vacío. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)

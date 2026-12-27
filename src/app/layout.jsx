@@ -86,10 +86,10 @@ const LEGACY_PERF_CLEANUP_SCRIPT =
 const ANDROID_APP_BOOT_SCRIPT =
   'if(navigator.userAgent.indexOf("TheShowVerseApp/")!==-1){var d=document.documentElement,s=d.style;d.setAttribute("data-android-app","");try{var b=window.TSVAndroidBridge,n=b&&b.navigationBarHeight&&b.navigationBarHeight();if(n>0)s.setProperty("--sv-android-bottom",n+"px");if(b&&b.cameraCenterY&&!(b.statusBarVisible&&b.statusBarVisible())){d.setAttribute("data-android-immersive","");s.setProperty("--sv-android-top","0px");var c=b.cameraCenterY(),r=b.screenCornerRadius();if(c>0)s.setProperty("--sv-android-camera-y",c+"px");if(r>0)s.setProperty("--sv-android-corner",r+"px")}else{if(b&&b.cameraCenterY)d.setAttribute("data-android-statusbar","");var h=b&&b.statusBarHeight&&b.statusBarHeight();if(h>0)s.setProperty("--sv-android-top",h+"px")}}catch(e){}}';
 
-// Con el inglés elegido, los textos (el HTML llega en español) no se ven hasta
+// En inglés (también sin idioma elegido), los textos (el HTML llega en español) no se ven hasta
 // tener su traducción: ver `.sv-lang-pending` en globals.css.
 const LANGUAGE_BOOT_SCRIPT =
-  'if(/(?:^|; )showverse_lang=en(?:;|$)/.test(document.cookie)){document.documentElement.setAttribute("data-sv-lang","en");document.documentElement.lang="en"}';
+  'if(!/(?:^|; )showverse_lang=es(?:;|$)/.test(document.cookie)){document.documentElement.setAttribute("data-sv-lang","en");document.documentElement.lang="en"}';
 
 export default function RootLayout({ children, overlay }) {
   return (

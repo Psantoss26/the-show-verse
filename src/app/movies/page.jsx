@@ -13,5 +13,5 @@ export const metadata = {
 
 // Siempre en español: con el inglés elegido, el proxy sirve /i18n/en/movies.
 export default async function MoviesPage() {
-  return <MoviesPageClient {...await loadMoviesData(resolveContentLanguage())} />;
+  return <MoviesPageClient {...await loadMoviesData(resolveContentLanguage({ lang: "es" }))} />;
 }

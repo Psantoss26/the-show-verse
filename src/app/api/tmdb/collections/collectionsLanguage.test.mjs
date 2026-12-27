@@ -44,12 +44,14 @@ async function firstFeatured(query = "") {
 }
 
 test("las colecciones destacadas siguen el idioma de la URL, sin mezclarse", async () => {
-  const [plain, english, mixed] = await Promise.all([
+  const [plain, spanish, english, mixed] = await Promise.all([
     firstFeatured(),
+    firstFeatured("&lang=es&art=en"),
     firstFeatured("&lang=en&art=en"),
     firstFeatured("&lang=en&art=es"),
   ]);
-  assert.deepEqual(plain, { name: "Saga es-ES", title: "Título es-ES", poster: "/en.jpg" });
+  assert.deepEqual(plain, { name: "Saga en-US", title: "Título en-US", poster: "/en.jpg" });
+  assert.deepEqual(spanish, { name: "Saga es-ES", title: "Título es-ES", poster: "/en.jpg" });
   assert.deepEqual(english, { name: "Saga en-US", title: "Título en-US", poster: "/en.jpg" });
   assert.deepEqual(mixed, { name: "Saga en-US", title: "Título en-US", poster: "/es.jpg" });
 });
@@ -57,14 +59,16 @@ test("las colecciones destacadas siguen el idioma de la URL, sin mezclarse", asy
 test("el buscador de colecciones sigue el idioma de la URL", async () => {
   const name = async (query) =>
     (await (await search.GET(new Request(`http://x/api/tmdb/collections/search?query=saga${query}`))).json()).collections[0].name;
-  assert.equal(await name(""), "Saga es-ES");
+  assert.equal(await name(""), "Saga en-US");
+  assert.equal(await name("&lang=es"), "Saga es-ES");
   assert.equal(await name("&lang=en"), "Saga en-US");
 });
 
 test("la ficha de una colección sigue el idioma de la URL", async () => {
   const load = async (query) =>
     (await collectionRoute.GET(new Request(`http://x/api/tmdb/collection?id=10&lite=1${query}`))).json();
-  assert.equal((await load("")).items[0].title, "Título es-ES");
+  assert.equal((await load("&lang=es")).items[0].title, "Título es-ES");
+  assert.equal((await load("")).items[0].title, "Título en-US");
   const english = await load("&lang=en");
   assert.equal(english.items[0].title, "Título en-US");
   assert.equal(english.collection.name, "Saga en-US");

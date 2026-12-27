@@ -13,6 +13,7 @@ import { artworkLanguage } from './language/artworkLanguage.js'
 import { syncLanguageCookies } from './language/languageCookiesClient.js'
 
 const ENGLISH = { language: 'en-US', uiSettings: {} }
+const SPANISH = { language: 'es-ES', uiSettings: {} }
 const originalFetch = globalThis.fetch
 let requests = []
 let hold = null // promesa que retiene las respuestas
@@ -61,14 +62,15 @@ afterEach(() => {
 })
 
 test('el idioma de portadas sigue a la cuenta al entrar y al salir', () => {
-  assert.equal(artworkLanguage(), 'es')
-  syncLanguageCookies(ENGLISH)
   assert.equal(artworkLanguage(), 'en')
-  syncLanguageCookies(null)
+  syncLanguageCookies(SPANISH)
   assert.equal(artworkLanguage(), 'es')
+  syncLanguageCookies(null)
+  assert.equal(artworkLanguage(), 'en')
 })
 
 test('tras entrar en una cuenta en inglés, elegir portada no pisa la española', async () => {
+  syncLanguageCookies(SPANISH)
   artworkLanguage()
   syncLanguageCookies(ENGLISH)
   await saveArtworkOverrides({ type: 'movie', id: 3, changes: [{ kind: 'poster', filePath: '/x.jpg' }] })
@@ -76,6 +78,7 @@ test('tras entrar en una cuenta en inglés, elegir portada no pisa la española'
 })
 
 test('lo votado en el idioma anterior no se reutiliza', async () => {
+  syncLanguageCookies(SPANISH)
   const refs = [{ id: 11, mediaType: 'movie' }]
   assert.equal((await fetchCommunityArtwork({ type: 'movie', id: 10 })).poster, '/es.jpg')
   assert.equal((await resolveCardArtwork(refs, 'poster')).get('movie:11'), '/es.jpg')
@@ -88,6 +91,7 @@ test('lo votado en el idioma anterior no se reutiliza', async () => {
 })
 
 test('una respuesta pedida antes del cambio no se guarda como del idioma nuevo', async () => {
+  syncLanguageCookies(SPANISH)
   let release
   hold = new Promise((resolve) => { release = resolve })
   const pending = [

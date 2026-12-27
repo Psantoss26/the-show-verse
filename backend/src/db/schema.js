@@ -297,7 +297,7 @@ export const userPreferences = pgTable('user_preferences', {
   userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
   // Sin elección: la cuadrícula compacta (la que más títulos pone por fila).
   defaultView: text('default_view').default('compact'),   // 'grid' | 'list' | 'compact'
-  language: text('language').default('es-ES'),
+  language: text('language').default('en-US'),
   adultContent: boolean('adult_content').default(false),
   notificationSettings: jsonb('notification_settings').default({}),
   uiSettings: jsonb('ui_settings').default({}),

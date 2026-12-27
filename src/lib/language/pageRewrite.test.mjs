@@ -6,7 +6,7 @@ import { languageRewritePath, visiblePathname } from "./pageRewrite.js";
 test("Inicio en inglés se sirve desde su versión estática", () => {
   assert.equal(languageRewritePath("/", "en"), "/i18n/en");
   assert.equal(languageRewritePath("/", "es"), null);
-  assert.equal(languageRewritePath("/", undefined), null);
+  assert.equal(languageRewritePath("/", undefined), "/i18n/en");
   assert.equal(languageRewritePath("/movies", "en"), "/i18n/en/movies");
   assert.equal(languageRewritePath("/series", "en"), "/i18n/en/series");
   assert.equal(languageRewritePath("/history", "en"), null);

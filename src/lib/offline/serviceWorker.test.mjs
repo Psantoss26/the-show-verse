@@ -422,6 +422,8 @@ test('offline messages follow the chosen language', async () => {
   const sw = harness(); sw.network(() => { throw new Error('offline'); });
   await sw.context.connectivity(false);
   const read = async () => (await (await sw.read('/api/favorites')).json()).error;
+  assert.match(await read(), /^There is no saved copy/, 'sin cookie, en inglés');
+  sw.language('es');
   const write = async () => (await (await sw.fetch('/api/trakt/ratings', { method: 'POST', body: '{}' })).json()).error;
   assert.match(await read(), /^No hay una copia/); assert.match(await write(), /^Modo sin conexión/);
   sw.language('en');

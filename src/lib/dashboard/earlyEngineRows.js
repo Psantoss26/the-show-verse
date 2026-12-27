@@ -26,7 +26,7 @@ var k=${JSON.stringify(AUTH_USER_CACHE_KEY)};
 var raw=window.localStorage.getItem(k)||window.sessionStorage.getItem(k);
 var u=raw&&(JSON.parse(raw)||{}).user;
 if(!u||!u.id)return;
-var en=/(?:^|; )${LANGUAGE_COOKIE}=en(?:;|$)/.test(document.cookie);
+var en=!/(?:^|; )${LANGUAGE_COOKIE}=es(?:;|$)/.test(document.cookie);
 var r=fetch(en?${JSON.stringify(engineRowsPath("home", "en"))}:${JSON.stringify(engineRowsPath("home", "es"))},{cache:"no-store",credentials:"include",priority:"high"});
 r.catch(function(){});
 window.__svEarlyEngineRows={surface:"home",scope:"user:"+u.id,language:en?"en":"es",at:Date.now(),response:r};

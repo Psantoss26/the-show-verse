@@ -588,10 +588,9 @@ const recommendationsCache = new Map(); // "movie:603" -> { promise, expiresAt }
 async function fetchRecommendationsRoute(type, id) {
   // En español la URL no cambia: sigue valiendo lo ya cacheado.
   const { lang } = readClientLanguage();
-  const language = lang === "es" ? "" : `&lang=${lang}`;
   try {
     const res = await fetch(
-      `/api/tmdb/recommendations?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}${language}`,
+      `/api/tmdb/recommendations?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}&lang=${lang}`,
     );
     const data = res.ok ? await res.json() : null;
     if (Array.isArray(data?.results)) return data;

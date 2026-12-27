@@ -40,8 +40,8 @@ test("si el navegador no guarda cookies no pide recargar (evita un bucle)", () =
   assert.equal(syncLanguageCookies(english), false);
 });
 
-test("el idioma viaja en la URL solo si se ha elegido", () => {
-  assert.equal(clientLanguageQuery(), "");
+test("el idioma viaja siempre en la URL; el de las portadas, si se ha elegido", () => {
+  assert.equal(clientLanguageQuery(), "&lang=en");
   syncLanguageCookies({ ...english, uiSettings: { artLanguage: "es" } });
   assert.equal(clientLanguageQuery(), "&lang=en&art=es");
 });

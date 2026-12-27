@@ -38,19 +38,19 @@ export function syncLanguageCookies(preferences) {
   return changed;
 }
 
-/** Idioma activo según las cookies del navegador (en el servidor, sin elegir). */
+/** Idioma activo según las cookies del navegador (en el servidor, el idioma por defecto). */
 export function readClientLanguage() {
   if (typeof document === "undefined") return resolveContentLanguage();
   return resolveContentLanguage({ lang: readCookie(LANGUAGE_COOKIE), art: readCookie(ART_LANGUAGE_COOKIE) });
 }
 
 /**
- * Idioma elegido, listo para añadir a la URL de una API pública cacheada por
- * URL («&lang=en&art=es»). Vacío si no se ha elegido: la URL de siempre.
+ * Idioma activo, listo para añadir a la URL de una API pública cacheada por
+ * URL («&lang=en&art=es»). El de las portadas, solo si se ha elegido.
  */
 export function clientLanguageQuery() {
   if (typeof document === "undefined") return "";
-  const lang = readCookie(LANGUAGE_COOKIE);
+  const { lang } = readClientLanguage();
   const art = readCookie(ART_LANGUAGE_COOKIE);
-  return `${lang ? `&lang=${encodeURIComponent(lang)}` : ""}${art ? `&art=${encodeURIComponent(art)}` : ""}`;
+  return `&lang=${lang}${art ? `&art=${encodeURIComponent(art)}` : ""}`;
 }

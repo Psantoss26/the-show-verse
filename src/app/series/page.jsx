@@ -13,5 +13,5 @@ export const metadata = {
 
 // Siempre en español: con el inglés elegido, el proxy sirve /i18n/en/series.
 export default async function SeriesPage() {
-  return <SeriesPageClient {...await loadSeriesData(resolveContentLanguage())} />;
+  return <SeriesPageClient {...await loadSeriesData(resolveContentLanguage({ lang: "es" }))} />;
 }

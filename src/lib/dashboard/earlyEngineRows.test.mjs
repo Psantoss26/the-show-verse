@@ -20,22 +20,22 @@ function boot({ pathname = "/", user, cookie = "" } = {}) {
 }
 
 test("solo pide en Inicio y con sesión guardada", () => {
-  assert.deepEqual(boot({ user: { id: "u1" } }).calls, ["/api/dashboard/home"]);
+  assert.deepEqual(boot({ user: { id: "u1" }, cookie: "showverse_lang=es" }).calls, ["/api/dashboard/home"]);
   assert.deepEqual(boot().calls, []);
-  assert.deepEqual(boot({ pathname: "/movies", user: { id: "u1" } }).calls, []);
+  assert.deepEqual(boot({ pathname: "/movies", user: { id: "u1" }, cookie: "showverse_lang=es" }).calls, []);
 });
 
 test("la respuesta se entrega una vez, y nunca a otro usuario", (t) => {
   t.after(() => delete globalThis.window);
-  globalThis.window = boot({ user: { id: "u1" } }).window;
+  globalThis.window = boot({ user: { id: "u1" }, cookie: "showverse_lang=es" }).window;
   assert.equal(takeEarlyEngineResponse("movies", "user:u1"), null);
   assert.ok(takeEarlyEngineResponse("home", "user:u1"));
   assert.equal(takeEarlyEngineResponse("home", "user:u1"), null);
 
-  globalThis.window = boot({ user: { id: "u1" } }).window;
+  globalThis.window = boot({ user: { id: "u1" }, cookie: "showverse_lang=es" }).window;
   assert.equal(takeEarlyEngineResponse("home", "user:u2"), null);
 
-  globalThis.window = boot({ user: { id: "u1" } }).window;
+  globalThis.window = boot({ user: { id: "u1" }, cookie: "showverse_lang=es" }).window;
   assert.equal(takeEarlyEngineResponse("home", "user:u1", "es", Date.now() + 61_000), null);
 });
 
@@ -44,6 +44,7 @@ test("en inglés pide las filas en inglés, y no se entregan a quien las quiere 
   const user = { id: "u1" };
   const cookie = "a=1; showverse_lang=en; b=2";
   assert.deepEqual(boot({ user, cookie }).calls, ["/api/dashboard/home?language=en"]);
+  assert.deepEqual(boot({ user, cookie: "" }).calls, ["/api/dashboard/home?language=en"]);
   assert.deepEqual(boot({ user, cookie: "showverse_lang=es" }).calls, ["/api/dashboard/home"]);
 
   globalThis.window = boot({ user, cookie }).window;

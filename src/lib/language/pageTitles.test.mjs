@@ -74,7 +74,11 @@ test("el título puesto por una pantalla sigue mandando", () => {
   assert.equal(page.first(), "Heat • TSV");
 });
 
+test("sin cookie, el título sale en inglés", () => {
+  assert.equal(run({ cookie: "", path: "/", titles: [["Inicio • TSV"]] }).first(), "Home • TSV");
+});
+
 test("en español no hace nada", () => {
-  const page = run({ cookie: "", path: "/", titles: [["Inicio • TSV"]] });
+  const page = run({ cookie: "a=1; showverse_lang=es", path: "/", titles: [["Inicio • TSV"]] });
   assert.equal(page.head.nodes.length, 1);
 });

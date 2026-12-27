@@ -157,7 +157,7 @@ function profileFavoritesByType(items) {
 function normalizePreferences(row) {
   return {
     defaultView: row?.defaultView || 'compact',
-    language: row?.language || 'es-ES',
+    language: row?.language || 'en-US',
     adultContent: Boolean(row?.adultContent),
     notificationSettings: row?.notificationSettings || {},
     uiSettings: row?.uiSettings || {},
@@ -183,7 +183,7 @@ async function ensurePreferences(userId) {
   return created || {
     userId,
     defaultView: 'compact',
-    language: 'es-ES',
+    language: 'en-US',
     adultContent: false,
     notificationSettings: {},
     uiSettings: {},
@@ -310,7 +310,7 @@ export default async function usersRoutes(fastify) {
     const values = {
       userId: req.user.id,
       defaultView: next.defaultView ?? current.defaultView ?? 'compact',
-      language: next.language ?? current.language ?? 'es-ES',
+      language: next.language ?? current.language ?? 'en-US',
       adultContent: next.adultContent ?? Boolean(current.adultContent),
       notificationSettings: next.notificationSettings ?? current.notificationSettings ?? {},
       uiSettings: {

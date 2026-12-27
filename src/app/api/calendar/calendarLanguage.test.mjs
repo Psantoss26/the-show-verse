@@ -33,8 +33,8 @@ async function ask(GET, name, cookie) {
 }
 
 for (const [name, GET] of Object.entries(ROUTES)) {
-  test(`${name}: el visitante en inglés lo pide en inglés y sin caché pública`, async () => {
-    const { calls, body, cache } = await ask(GET, name, "showverse_lang=en");
+  test(`${name}: el visitante sin idioma elegido lo pide en inglés y sin caché pública`, async () => {
+    const { calls, body, cache } = await ask(GET, name, "");
     assert.deepEqual(body.items, [{ id: 1 }]);
     assert.equal(calls.at(-1).headers.get("x-showverse-language"), "en");
     assert.equal(calls.at(-1).headers.get("x-forwarded-for"), "203.0.113.7");
@@ -42,7 +42,7 @@ for (const [name, GET] of Object.entries(ROUTES)) {
   });
 
   test(`${name}: en español sigue en caché pública`, async () => {
-    const { body, cache } = await ask(GET, name, "");
+    const { body, cache } = await ask(GET, name, "showverse_lang=es");
     assert.deepEqual(body.items, [{ id: 1 }]);
     assert.equal(cache, "public, max-age=300");
   });

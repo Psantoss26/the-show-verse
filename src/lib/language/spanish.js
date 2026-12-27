@@ -1,5 +1,8 @@
 import { resolveContentLanguage } from "./contentLanguage.js";
 import { createTranslator } from "./translate.js";
 
-/** Idioma por defecto de los ayudantes que también usan páginas sin traducir. */
-export const SPANISH = { ...resolveContentLanguage(), t: createTranslator() };
+/**
+ * Español, el idioma en que se escriben los textos y se genera el HTML; no es el
+ * idioma por defecto de la web (DEFAULT_LANGUAGE). `art` null: portadas sin preferencia.
+ */
+export const SPANISH = { ...resolveContentLanguage({ lang: "es" }), art: null, t: createTranslator() };

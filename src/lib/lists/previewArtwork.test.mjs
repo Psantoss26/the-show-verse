@@ -74,7 +74,7 @@ test("las vistas de listas resuelven backdrop y poster en inglés", async () => 
   assert.equal(items[0].backdrop_path, "/backdrop-es-base.jpg");
 });
 
-test("sin backdrop inglés se usa el español antes que el neutro", async () => {
+test("sin backdrop inglés se usa el neutro antes que el español", async () => {
   clearListPreviewArtworkCache();
   const [item] = await enrichListPreviewArtwork(
     [{ id: 20, media_type: "tv", backdrop_path: "/backdrop-base.jpg" }],
@@ -99,7 +99,7 @@ test("sin backdrop inglés se usa el español antes que el neutro", async () => 
     },
   );
 
-  assert.equal(item._listPreviewBackdrop, "/backdrop-es.jpg");
+  assert.equal(item._listPreviewBackdrop, "/backdrop-neutral.jpg");
 });
 
 test("con las portadas en español, las vistas de listas eligen el arte español", async (t) => {

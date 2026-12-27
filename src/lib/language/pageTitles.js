@@ -57,7 +57,7 @@ export function englishPageTitle(full, path, titles) {
   return suffix && path.startsWith("/dashboard/") ? "TSV" : null;
 }
 
-export const PAGE_TITLE_SCRIPT = `(function(){if(!/(?:^|; )showverse_lang=en(?:;|$)/.test(document.cookie))return;
+export const PAGE_TITLE_SCRIPT = `(function(){if(/(?:^|; )showverse_lang=es(?:;|$)/.test(document.cookie))return;
 var T=${JSON.stringify(PAGE_TITLES)},E=${englishPageTitle.toString()},own=null;
 function run(){var all=document.head.querySelectorAll("title"),next=null;
 for(var i=0;i<all.length;i++)if(all[i]!==own&&!all[i].hasAttribute("data-sv-page-title")){next=all[i];break}

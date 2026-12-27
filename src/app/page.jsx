@@ -13,5 +13,5 @@ export const metadata = {
 
 // Siempre en español: con el inglés elegido, el proxy sirve /i18n/en.
 export default async function HomePage() {
-  return <MainDashboardClient {...await loadHomeData(resolveContentLanguage())} />;
+  return <MainDashboardClient {...await loadHomeData(resolveContentLanguage({ lang: "es" }))} />;
 }
