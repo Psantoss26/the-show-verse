@@ -82,10 +82,10 @@ class MediaListenerService : NotificationListenerService() {
         try {
             manager.addOnActiveSessionsChangedListener(sessionsListener, component)
             Log.i(TAG, "Listener connected")
-            prefs.addLog("Servicio conectado (acceso a notificaciones OK)")
+            prefs.addLog(Idioma.t("Servicio conectado (acceso a notificaciones OK)", "Service connected (notification access OK)"))
             startPolling()
         } catch (e: SecurityException) {
-            prefs.addLog("ERROR: sin acceso a notificaciones")
+            prefs.addLog(Idioma.t("ERROR: sin acceso a notificaciones", "ERROR: no notification access"))
             Log.w(TAG, "Sin acceso a notificaciones: ${e.message}")
         }
     }
@@ -159,7 +159,7 @@ class MediaListenerService : NotificationListenerService() {
         val sessions = try {
             manager.getActiveSessions(component)
         } catch (e: SecurityException) {
-            prefs.addLog("ERROR: getActiveSessions sin permiso")
+            prefs.addLog(Idioma.t("ERROR: getActiveSessions sin permiso", "ERROR: getActiveSessions without permission"))
             return
         }
 
@@ -183,7 +183,7 @@ class MediaListenerService : NotificationListenerService() {
                 continue
             }
             playingNow.add(pkg)
-            noteOnce("detected:$pkg", "Detectado reproduciendo: ${Platforms.nameFor(pkg)}")
+            noteOnce("detected:$pkg", Idioma.t("Detectado reproduciendo: ${Platforms.nameFor(pkg)}", "Detected playing: ${Platforms.nameFor(pkg)}"))
             evaluate(controller, pkg)
         }
 
@@ -196,7 +196,10 @@ class MediaListenerService : NotificationListenerService() {
             playingNow.add(pkg)
             noteOnce(
                 "screen:$pkg",
-                "Reproduciendo en ${Platforms.nameFor(pkg)} (visto en pantalla; la app no publica sesión multimedia)",
+                Idioma.t(
+                    "Reproduciendo en ${Platforms.nameFor(pkg)} (visto en pantalla; la app no publica sesión multimedia)",
+                    "Playing on ${Platforms.nameFor(pkg)} (seen on screen; the app doesn’t publish a media session)",
+                ),
             )
             evaluate(null, pkg)
         }
@@ -229,12 +232,12 @@ class MediaListenerService : NotificationListenerService() {
 
     private fun evaluate(controller: MediaController?, pkg: String) {
         if (!prefs.isPaired()) {
-            noteOnce("unpaired:$pkg", "No vinculado: abre la web y pulsa Vincular app Android")
+            noteOnce("unpaired:$pkg", Idioma.t("No vinculado: abre la web y pulsa Vincular app Android", "Not linked: open the website and tap Link Android app"))
             return
         }
         if (prefs.paused) return
         if (!prefs.isEnabled(pkg)) {
-            noteOnce("disabled:$pkg", "Ignorada (app desactivada): ${Platforms.nameFor(pkg)}")
+            noteOnce("disabled:$pkg", Idioma.t("Ignorada (app desactivada): ${Platforms.nameFor(pkg)}", "Ignored (app turned off): ${Platforms.nameFor(pkg)}"))
             return
         }
 
@@ -290,20 +293,31 @@ class MediaListenerService : NotificationListenerService() {
         if (realPosMs == null && pantallaPosMs != null) {
             noteOnce(
                 "screenpos:$pkg",
-                "${Platforms.nameFor(pkg)} no publica la posición: se toma la del reproductor en pantalla",
+                Idioma.t(
+                    "${Platforms.nameFor(pkg)} no publica la posición: se toma la del reproductor en pantalla",
+                    "${Platforms.nameFor(pkg)} doesn’t publish its position: using the on-screen player’s",
+                ),
             )
         } else if (realPosMs != null && elegidaMs == pantallaPosMs && elegidaMs != realPosMs) {
             noteOnce(
                 "badpos:$pkg",
-                "${Platforms.nameFor(pkg)} publica una posición que no casa con su reproductor " +
-                    "(${realPosMs / 1000}s frente a ${pantallaPosMs!! / 1000}s): se toma la de la pantalla",
+                Idioma.t(
+                    "${Platforms.nameFor(pkg)} publica una posición que no casa con su reproductor " +
+                        "(${realPosMs / 1000}s frente a ${pantallaPosMs!! / 1000}s): se toma la de la pantalla",
+                    "${Platforms.nameFor(pkg)} publishes a position that doesn’t match its player " +
+                        "(${realPosMs / 1000}s vs ${pantallaPosMs / 1000}s): using the one on screen",
+                ),
             )
         }
         if (posicionEstimada) {
             noteOnce(
                 "nopos:$pkg",
-                "${Platforms.nameFor(pkg)} no publica la posición: se estima para " +
-                    "Continuar viendo, pero no se marcará como visto",
+                Idioma.t(
+                    "${Platforms.nameFor(pkg)} no publica la posición: se estima para " +
+                        "Continuar viendo, pero no se marcará como visto",
+                    "${Platforms.nameFor(pkg)} doesn’t publish its position: it’s estimated for " +
+                        "Continue watching, but it won’t be marked as watched",
+                ),
             )
         }
         // OJO: el punto de este paquete NO se escribe aquí. Hasta que se vuelque el
@@ -334,14 +348,15 @@ class MediaListenerService : NotificationListenerService() {
             "nSub" to raw.notifSubText,
         ).filter { !it.second.isNullOrBlank() }
             .joinToString(" ") { "${it.first}=«${it.second}»" }
-        noteOnce("meta:$pkg:${raw.title}", "Metadatos ${Platforms.nameFor(pkg)} → $metaDump")
+        noteOnce("meta:$pkg:${raw.title}", Idioma.t("Metadatos ${Platforms.nameFor(pkg)} → $metaDump", "Metadata ${Platforms.nameFor(pkg)} → $metaDump"))
 
         // Diagnóstico de reproducción: posición/duración/estado. Sirve para saber por
         // qué un título no entra en "Continuar viendo" (p. ej. la app no da duración).
         noteOnce(
             "play:$pkg:${raw.title}",
-            "Reproducción ${Platforms.nameFor(pkg)}: pos=${raw.positionMs / 1000}s " +
-                "dur=${raw.durationMs / 1000}s estado=${controller?.playbackState?.state ?: "en pantalla"}",
+            Idioma.t("Reproducción", "Playback") + " ${Platforms.nameFor(pkg)}: pos=${raw.positionMs / 1000}s " +
+                "dur=${raw.durationMs / 1000}s " + Idioma.t("estado", "state") +
+                "=${controller?.playbackState?.state ?: Idioma.t("en pantalla", "on screen")}",
         )
 
         // Pista de la serie desde la última ficha abierta (misma app, reciente):
@@ -379,8 +394,8 @@ class MediaListenerService : NotificationListenerService() {
         if (built !== conPista && built.showName != conPista.showName) {
             noteOnce(
                 "screenid:$pkg:${built.showName}:${built.season}:${built.episode}",
-                "${Platforms.nameFor(pkg)}: serie tomada del reproductor en pantalla → " +
-                    "«${built.showName}» T${built.season ?: "?"}:E${built.episode ?: "?"}",
+                "${Platforms.nameFor(pkg)}: " + Idioma.t("serie tomada del reproductor en pantalla", "show taken from the on-screen player") +
+                    " → «${built.showName}» ${Idioma.episodio(built.season, built.episode)}",
             )
         }
         // Episodio sin serie conocida: se adjuntan los textos que la accesibilidad
@@ -396,7 +411,7 @@ class MediaListenerService : NotificationListenerService() {
             built
         }
         if (signal.mainTitle.isNullOrBlank()) {
-            noteOnce("notitle:$pkg", "Reproduciendo en ${Platforms.nameFor(pkg)} pero sin título legible")
+            noteOnce("notitle:$pkg", Idioma.t("Reproduciendo en ${Platforms.nameFor(pkg)} pero sin título legible", "Playing on ${Platforms.nameFor(pkg)} but no readable title"))
             // Una vez por sesión, al servidor (se guarda como descarte «empty_title»
             // con los textos de la pantalla): sin el Registro del móvil es la única
             // forma de ver qué muestra el reproductor de cada app.
@@ -459,14 +474,14 @@ class MediaListenerService : NotificationListenerService() {
                     .put("estimated", posicionEstimada)
                 ProgressOutbox.enqueue(this, prefs.origin ?: return, prefs.token ?: return, observation)
             } catch (_: Exception) {
-                prefs.addLog("No se pudo guardar la observación pendiente")
+                prefs.addLog(Idioma.t("No se pudo guardar la observación pendiente", "Couldn’t save the pending observation"))
             }
         }
         val ticket = resolutions.begin(pkg, key, now) ?: return
 
         val token = prefs.token ?: return
         val origin = prefs.origin ?: return
-        prefs.addLog("Enviando: ${signal.mainTitle}${signal.episodeName?.let { " — $it" } ?: ""}")
+        prefs.addLog("${Idioma.t("Enviando", "Sending")}: ${signal.mainTitle}${signal.episodeName?.let { " — $it" } ?: ""}")
         // resolveOnly: solo RESOLVEMOS el título (para "Continuar viendo" y el
         // indicador). El "visto" ya no se marca al detectar, sino al 90% vía pings.
         SyncClient.send(origin, token, signal, resolveOnly = true, detectionKind = "playback") { ok, err, synced, status ->
@@ -485,7 +500,7 @@ class MediaListenerService : NotificationListenerService() {
                     )
                 ) return@post
                 if (ok && synced != null) {
-                    prefs.addLog("✓ Detectado: ${signal.mainTitle}")
+                    prefs.addLog(Idioma.t("✓ Detectado: ${signal.mainTitle}", "✓ Detected: ${signal.mainTitle}"))
                     // Serie confirmada por el servidor para ESTE episodio: si se
                     // reanuda tras una pausa larga, se reconoce sin depender de la
                     // ficha abierta antes.
@@ -504,8 +519,12 @@ class MediaListenerService : NotificationListenerService() {
                     // OTRO título. No se registra nada en vez de guardar una serie ajena.
                     noteOnce(
                         "hintmismatch:$pkg:${signal.showName}",
-                        "${Platforms.nameFor(pkg)}: lo que suena no es de «${signal.showName}» " +
-                            "(ficha abierta antes o texto del reproductor). No se registra.",
+                        Idioma.t(
+                            "${Platforms.nameFor(pkg)}: lo que suena no es de «${signal.showName}» " +
+                                "(ficha abierta antes o texto del reproductor). No se registra.",
+                            "${Platforms.nameFor(pkg)}: what’s playing isn’t from “${signal.showName}” " +
+                                "(details page opened earlier or player text). Not recorded.",
+                        ),
                     )
                 } else if (unresolvable && signal.episode != null && signal.showName == null) {
                     // CAUSA CONCRETA, no un error genérico. Aquí se sabe que es un
@@ -516,13 +535,19 @@ class MediaListenerService : NotificationListenerService() {
                     // de saber que lo que falta es la serie ni cómo aportarla.
                     noteOnce(
                         "noshow:$pkg",
-                        "${Platforms.nameFor(pkg)} no dice de qué SERIE es este episodio " +
-                            "(solo su nombre y T${signal.season ?: "?"}:E${signal.episode}). " +
-                            "Activa la detección por accesibilidad en Ajustes y abre la ficha " +
-                            "de la serie antes de reproducir.",
+                        Idioma.t(
+                            "${Platforms.nameFor(pkg)} no dice de qué SERIE es este episodio " +
+                                "(solo su nombre y ${Idioma.episodio(signal.season, signal.episode)}). " +
+                                "Activa la detección por accesibilidad en Ajustes y abre la ficha " +
+                                "de la serie antes de reproducir.",
+                            "${Platforms.nameFor(pkg)} doesn’t say which SHOW this episode belongs to " +
+                                "(only its name and ${Idioma.episodio(signal.season, signal.episode)}). " +
+                                "Turn on accessibility detection in Settings and open the show’s " +
+                                "details page before playing.",
+                        ),
                     )
                 } else {
-                    prefs.addLog("Reintentaremos la identificación: ${err ?: "sin coincidencia"}")
+                    prefs.addLog(Idioma.t("Reintentaremos la identificación: ${err ?: "sin coincidencia"}", "We’ll try to identify it again: ${err ?: "no match"}"))
                 }
             }
         }
@@ -621,18 +646,18 @@ class MediaListenerService : NotificationListenerService() {
                 if (prefs.paused || prefs.token != token || syncedByPackage[pkg] !== synced) return@post
                 when {
                     ok && completed -> {
-                        prefs.addLog("✓ Visto al completar: ${synced.title ?: "#${synced.tmdbId}"}")
+                        prefs.addLog("✓ ${Idioma.t("Visto al completar", "Watched on completion")}: ${synced.title ?: "#${synced.tmdbId}"}")
                         // Notificación de "añadido al historial".
                         QuickAccessNotifier.show(this, prefs, synced, R.string.notif_watched)
                         syncedByPackage.remove(pkg)
                     }
                     ok -> noteOnce(
                         "cw:$pkg:${synced.tmdbId}:${synced.season}:${synced.episode}",
-                        "Progreso guardado para sincronizar: ${synced.title ?: "#${synced.tmdbId}"}",
+                        "${Idioma.t("Progreso guardado para sincronizar", "Progress saved to sync")}: ${synced.title ?: "#${synced.tmdbId}"}",
                     )
                     else -> noteOnce(
                         "cwfail:$pkg:${synced.tmdbId}",
-                        "✗ Progreso no sincronizado (${Platforms.nameFor(pkg)})",
+                        Idioma.t("✗ Progreso no sincronizado (${Platforms.nameFor(pkg)})", "✗ Progress not synced (${Platforms.nameFor(pkg)})"),
                     )
                 }
             }
@@ -689,7 +714,7 @@ class MediaListenerService : NotificationListenerService() {
                 val payload = SyncClient.signalJson(signal.copy(positionSec = posSec, durationSec = durSec))
                     .put("recordProgress", true).put("estimated", estimado)
                 ProgressOutbox.enqueue(this, prefs.origin ?: return, prefs.token ?: return, payload)
-            } catch (_: Exception) { prefs.addLog("No se pudo guardar el último punto de reproducción") }
+            } catch (_: Exception) { prefs.addLog(Idioma.t("No se pudo guardar el último punto de reproducción", "Couldn’t save the last playback position")) }
             return
         }
 
@@ -701,7 +726,7 @@ class MediaListenerService : NotificationListenerService() {
         ) { ok, completed ->
             handler.post {
                 if (ok && completed) {
-                    prefs.addLog("✓ Visto al completar: ${synced.title ?: "#${synced.tmdbId}"}")
+                    prefs.addLog("✓ ${Idioma.t("Visto al completar", "Watched on completion")}: ${synced.title ?: "#${synced.tmdbId}"}")
                     QuickAccessNotifier.show(this, prefs, synced, R.string.notif_watched)
                 }
             }

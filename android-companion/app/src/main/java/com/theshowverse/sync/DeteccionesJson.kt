@@ -139,9 +139,9 @@ object DeteccionesJson {
         if (d.status != "corrected") return null
         val c = d.correccion
         return when {
-            c?.verdict == "not_a_title" -> "Descartada"
-            c?.tmdbId != null -> "Corregida: ${c.title ?: "otro título"}"
-            else -> "Título descartado"
+            c?.verdict == "not_a_title" -> Idioma.t("Descartada", "Dismissed")
+            c?.tmdbId != null -> Idioma.t("Corregida: ${c.title ?: "otro título"}", "Corrected: ${c.title ?: "another title"}")
+            else -> Idioma.t("Título descartado", "Title dismissed")
         }
     }
 

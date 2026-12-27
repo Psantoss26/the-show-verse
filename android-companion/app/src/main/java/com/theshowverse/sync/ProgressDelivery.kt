@@ -75,12 +75,15 @@ internal object ProgressDelivery {
                     val nombre = payload.optString("title", payload.optString("mainTitle"))
                     // Confirmado por el servidor, que no es lo mismo que «guardado
                     // para sincronizar» (eso solo dice que entró en la cola local).
-                    log(if (response.completed) "✓ Visionado confirmado: $nombre" else "✓ Progreso sincronizado: $nombre")
+                    log(
+                        if (response.completed) Idioma.t("✓ Visionado confirmado: $nombre", "✓ Watch confirmed: $nombre")
+                        else Idioma.t("✓ Progreso sincronizado: $nombre", "✓ Progress synced: $nombre"),
+                    )
                 }
                 status == 401 -> return Outcome.REVOKED
                 // Un 403 (proxy, WAF) no desvincula la app.
                 status == 403 -> {
-                    log("El servidor rechazó la sincronización (HTTP 403).")
+                    log(Idioma.t("El servidor rechazó la sincronización (HTTP 403).", "The server rejected the sync (HTTP 403)."))
                     return Outcome.DONE
                 }
                 status == 429 -> return Outcome.RETRY
@@ -122,7 +125,8 @@ internal object ProgressDelivery {
     private fun idOf(entry: JSONObject): String = entry.getJSONObject("payload").getString("eventId")
 
     private fun discard(queue: Queue, eventId: String, status: Int, log: (String) -> Unit) {
-        log(if (status > 0) "No se pudo sincronizar un evento (HTTP $status)." else "No se pudo sincronizar un evento.")
+        val codigo = if (status > 0) " (HTTP $status)" else ""
+        log(Idioma.t("No se pudo sincronizar un evento$codigo.", "Couldn’t sync an event$codigo."))
         queue.remove(eventId)
     }
 }

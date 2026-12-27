@@ -10,7 +10,6 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 
 /**
  * Ajustes de servidor: a qué origen apunta la app y, si ese servidor tiene el
@@ -25,7 +24,7 @@ import androidx.appcompat.app.AppCompatActivity
  * La interfaz se construye en código a propósito: son cuatro campos y así no
  * arrastra un layout más que mantener.
  */
-class ServerActivity : AppCompatActivity() {
+class ServerActivity : IdiomaActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var origenInput: EditText

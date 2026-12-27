@@ -132,9 +132,9 @@ class WebAppActivity : AppCompatActivity() {
     private val authTabLauncher =
         AuthTabIntent.registerActivityResultLauncher(this) { resultado ->
             if (resultado.resultCode == AuthTabIntent.RESULT_OK) {
-                prefs.addLog("Google: ✓ vuelta de la pestaña de Google")
+                prefs.addLog(Idioma.t("Google: ✓ vuelta de la pestaña de Google", "Google: ✓ back from the Google tab"))
             } else {
-                prefs.addLog("Google: pestaña de Google cerrada sin terminar (${resultado.resultCode})")
+                prefs.addLog(Idioma.t("Google: pestaña de Google cerrada sin terminar (${resultado.resultCode})", "Google: Google tab closed before finishing (${resultado.resultCode})"))
             }
         }
 
@@ -352,6 +352,7 @@ class WebAppActivity : AppCompatActivity() {
             binding.refresh.isRefreshing = false
             listoParaPintar = true
             aplicarSinDesenfoques()
+            guardarIdioma()
             // Guardar la última ruta permite volver donde estabas si el sistema
             // mata la app en segundo plano.
             if (WebOrigin.isInternal(url, origin)) prefs.lastUrl = url
@@ -364,6 +365,7 @@ class WebAppActivity : AppCompatActivity() {
             currentUrl = url.orEmpty()
             atras.historialCambiado()
             atras.actualizar()
+            guardarIdioma()
             if (WebOrigin.isInternal(url, origin)) prefs.lastUrl = url
         }
 
@@ -383,8 +385,8 @@ class WebAppActivity : AppCompatActivity() {
             }
             listoParaPintar = true
             mostrarError(
-                getString(R.string.web_error_title),
-                getString(R.string.web_error_body, origin),
+                texto(R.string.web_error_title),
+                texto(R.string.web_error_body, origin),
             )
         }
 
@@ -400,8 +402,8 @@ class WebAppActivity : AppCompatActivity() {
             if (errorResponse.statusCode == 404) {
                 listoParaPintar = true
                 mostrarError(
-                    getString(R.string.web_private_title),
-                    getString(R.string.web_private_body),
+                    texto(R.string.web_private_title),
+                    texto(R.string.web_private_body),
                 )
             }
         }
@@ -481,7 +483,7 @@ class WebAppActivity : AppCompatActivity() {
                 )
             }
             (getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager).enqueue(request)
-            Toast.makeText(this, R.string.download_started, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, texto(R.string.download_started), Toast.LENGTH_SHORT).show()
         } catch (e: Exception) {
             abrirEnNavegador(url)
         }
@@ -850,11 +852,18 @@ class WebAppActivity : AppCompatActivity() {
         }
     }
 
+    /** El idioma de la web es el de las pantallas nativas, los avisos y el registro. */
+    private fun guardarIdioma() =
+        Idioma.guardar(applicationContext, Idioma.deCookies(CookieManager.getInstance().getCookie(origin)))
+
+    /** Esta pantalla no se rehace al cambiar de idioma (perdería la web): sus textos se piden al momento. */
+    private fun texto(id: Int, vararg datos: Any): String = Idioma.envolver(this).getString(id, *datos)
+
     private fun abrirConElSistema(url: String) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, texto(R.string.no_app_for_link), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1051,6 +1060,7 @@ class WebAppActivity : AppCompatActivity() {
         binding.webView.onPause()
         // Volcado a disco: sin esto se pierde la sesión si el sistema mata la app.
         CookieManager.getInstance().flush()
+        guardarIdioma()
         super.onPause()
     }
 

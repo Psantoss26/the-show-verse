@@ -108,7 +108,7 @@ class ProgressWorker(context: Context, params: WorkerParameters) : Worker(contex
             ProgressDelivery.Outcome.RETRY ->
                 if (inputData.getBoolean(ProgressOutbox.PERIODIC_INPUT, false)) Result.success() else Result.retry()
             ProgressDelivery.Outcome.REVOKED -> {
-                prefs.addLog("Vinculación caducada o revocada: vuelve a vincular la app.")
+                prefs.addLog(Idioma.t("Vinculación caducada o revocada: vuelve a vincular la app.", "Link expired or revoked: link the app again."))
                 prefs.dropRevokedToken(token)
                 Result.success()
             }

@@ -3,8 +3,11 @@ package com.theshowverse.sync
 import android.content.Context
 import android.content.Intent
 import android.graphics.Typeface
+import android.icu.text.RelativeDateTimeFormatter
+import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
+import android.icu.text.RelativeDateTimeFormatter.Direction
+import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
 import android.os.Bundle
-import android.text.format.DateUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -14,8 +17,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import java.time.Duration
 import java.time.Instant
 
 /**
@@ -28,7 +31,7 @@ import java.time.Instant
  *
  * Interfaz en código, como ServerActivity: una lista corta de filas.
  */
-class DeteccionesActivity : AppCompatActivity() {
+class DeteccionesActivity : IdiomaActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var api: DeteccionesApi
@@ -212,17 +215,21 @@ object DeteccionesTexto {
             if (d.kind == "detail") R.string.detections_kind_detail else R.string.detections_kind_playback,
         )
         val partes = mutableListOf(tipo, DeteccionesJson.plataforma(d.platform))
-        if (d.season != null && d.episode != null) partes += "T${d.season} · E${d.episode}"
+        if (d.season != null && d.episode != null) partes += "${Idioma.t("T", "S")}${d.season} · E${d.episode}"
         return partes.joinToString(" · ")
     }
 
-    /** «hace 5 minutos», en el idioma del sistema. */
+    /** «hace 5 minutos», en el idioma elegido en la web. */
     fun hace(createdAt: String): String = try {
-        DateUtils.getRelativeTimeSpanString(
-            Instant.parse(createdAt).toEpochMilli(),
-            System.currentTimeMillis(),
-            DateUtils.MINUTE_IN_MILLIS,
-        ).toString()
+        val formato = RelativeDateTimeFormatter.getInstance(Idioma.locale)
+        val hace = Duration.between(Instant.parse(createdAt), Instant.now())
+        fun pasado(cuanto: Long, unidad: RelativeUnit) = formato.format(cuanto.toDouble(), Direction.LAST, unidad)
+        when {
+            hace.toMinutes() < 1 -> formato.format(Direction.PLAIN, AbsoluteUnit.NOW)
+            hace.toHours() < 1 -> pasado(hace.toMinutes(), RelativeUnit.MINUTES)
+            hace.toDays() < 1 -> pasado(hace.toHours(), RelativeUnit.HOURS)
+            else -> pasado(hace.toDays(), RelativeUnit.DAYS)
+        }
     } catch (e: Exception) {
         ""
     }

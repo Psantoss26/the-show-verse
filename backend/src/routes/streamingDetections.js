@@ -56,6 +56,7 @@ import {
 import { summarizeStreaming } from '../lib/streamingStats.js';
 import { contentTarget, decideContent, learnsFromDetection, mapContentId } from '../lib/contentIdMap.js';
 import { localizeTitlesHook } from '../lib/localizeTitles.js';
+import { viewerLanguage } from '../lib/viewerLanguage.js';
 
 const DETECTION_RETENTION_DAYS = 30;
 // La misma detección repetida en poco tiempo (recargar la ficha, reanudar tras
@@ -864,6 +865,9 @@ export default async function streamingDetectionsRoutes(fastify) {
     }
     return {
       platforms: Object.fromEntries(Object.entries(byPlatform).map(([k, v]) => [k, [...v]])),
+      // The Show Verse Sync no tiene sesión web: por aquí sabe el idioma elegido
+      // en la cuenta. Si no se puede leer, null y la app conserva el que tenía.
+      language: await viewerLanguage(db, userId).catch(() => null),
     };
   });
 

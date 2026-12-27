@@ -15,6 +15,7 @@ class Prefs(context: Context) {
     private val prefs: SharedPreferences
 
     init {
+        Idioma.cargar(context)
         val masterKey = MasterKey.Builder(context)
             .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
             .build()
@@ -265,6 +266,8 @@ class Prefs(context: Context) {
     }
 
     fun logs(): String = prefs.getString(KEY_LOGS, "") ?: ""
+
+    fun guardarIdioma(codigo: String?) = Idioma.guardar(appContext, codigo)
 
     fun clearLogs() = prefs.edit().remove(KEY_LOGS).apply()
 

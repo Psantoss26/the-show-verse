@@ -128,13 +128,14 @@ object PushNotifications {
     private fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val mgr = ctx.getSystemService(NotificationManager::class.java) ?: return
-        if (mgr.getNotificationChannel(CHANNEL_ID) != null) return
+        // Aunque ya exista: así su nombre sigue al idioma elegido (lo demás no cambia).
+        val textos = Idioma.envolver(ctx)
         val channel = NotificationChannel(
             CHANNEL_ID,
-            ctx.getString(R.string.push_channel_name),
+            textos.getString(R.string.push_channel_name),
             NotificationManager.IMPORTANCE_HIGH,
         )
-        channel.description = ctx.getString(R.string.push_channel_desc)
+        channel.description = textos.getString(R.string.push_channel_desc)
         mgr.createNotificationChannel(channel)
     }
 }

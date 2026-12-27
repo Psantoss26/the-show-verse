@@ -23,7 +23,6 @@ import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -38,7 +37,7 @@ import com.theshowverse.sync.databinding.ActivityMainBinding
  * instalada solo explica que la sincronización es de ella (ver [Delegacion]).
  * El nombre de la clase se mantiene para no romper referencias antiguas.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : IdiomaActivity() {
 
     companion object {
         const val EXTRA_PWA_UNAVAILABLE = "com.theshowverse.sync.PWA_UNAVAILABLE"
@@ -57,6 +56,8 @@ class MainActivity : AppCompatActivity() {
         BarrasDelSistema.ajustar(this)
         prefs = Prefs(this)
         if (prefs.isPaired()) ProgressOutbox.schedule(this)
+        // Trae también el idioma elegido en la web (en Sync no hay otra vía).
+        NotATitleList.refreshIfStale(prefs, force = true)
         requestNotifPermissionIfNeeded()
 
         binding.grantButton.setOnClickListener {
@@ -141,21 +142,24 @@ class MainActivity : AppCompatActivity() {
         val token = prefs.token
         val origin = prefs.origin
         if (token.isNullOrBlank() || origin.isNullOrBlank()) {
-            prefs.addLog("Prueba: no vinculado (falta token/origen)")
+            prefs.addLog(Idioma.t("Prueba: no vinculado (falta token/origen)", "Test: not linked (token/origin missing)"))
             render()
             return
         }
         val test = PlaybackSignal(
             host = "test",
             platformId = "test",
-            platformName = "Prueba",
+            platformName = Idioma.t("Prueba", "Test"),
             movieTitle = "Interstellar",
             tabTitle = "Interstellar",
         )
-        prefs.addLog("Prueba enviada a $origin")
+        prefs.addLog(Idioma.t("Prueba enviada a $origin", "Test sent to $origin"))
         SyncClient.send(origin, token, test) { ok, err, _, _ ->
             runOnUiThread {
-                prefs.addLog(if (ok) "Prueba: ✓ OK (mira el historial)" else "Prueba: ✗ $err")
+                prefs.addLog(
+                    if (ok) Idioma.t("Prueba: ✓ OK (mira el historial)", "Test: ✓ OK (check your history)")
+                    else Idioma.t("Prueba: ✗ $err", "Test: ✗ $err"),
+                )
                 render()
             }
         }
@@ -218,7 +222,7 @@ class MainActivity : AppCompatActivity() {
         }
         val pending = ProgressOutbox.pendingCount(this)
         if (prefs.isPaired() && pending > 0) {
-            binding.statusText.append("\n$pending envíos pendientes de sincronizar")
+            binding.statusText.append("\n" + Idioma.t("Envíos pendientes de sincronizar: $pending", "Waiting to sync: $pending"))
         }
         binding.grantButton.visibility = if (access) View.GONE else View.VISIBLE
         binding.detectionsButton.visibility = if (prefs.isPaired()) View.VISIBLE else View.GONE

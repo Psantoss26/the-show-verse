@@ -31,7 +31,7 @@ class DeteccionesApi(private val prefs: Prefs) {
     fun una(id: String, alTerminar: (Resultado<Deteccion>) -> Unit) =
         pedir(alTerminar) {
             get("/api/streaming/device/detections/${codificar(id)}") {
-                DeteccionesJson.una(it) ?: throw ErrorDeRegistro("No se encontró la detección")
+                DeteccionesJson.una(it) ?: throw ErrorDeRegistro(Idioma.t("No se encontró la detección", "Detection not found"))
             }
         }
 
@@ -40,7 +40,7 @@ class DeteccionesApi(private val prefs: Prefs) {
             post(
                 "/api/streaming/device/detections/${codificar(id)}/correction",
                 DeteccionesJson.cuerpoCorreccion(pedida),
-            ) { DeteccionesJson.una(it) ?: throw ErrorDeRegistro("Respuesta inesperada del servidor") }
+            ) { DeteccionesJson.una(it) ?: throw ErrorDeRegistro(Idioma.t("Respuesta inesperada del servidor", "Unexpected response from the server")) }
         }
 
     fun buscarTitulos(texto: String, alTerminar: (Resultado<List<TituloEncontrado>>) -> Unit) =
@@ -59,7 +59,7 @@ class DeteccionesApi(private val prefs: Prefs) {
             } catch (e: ErrorDeRegistro) {
                 Resultado.Error(e.message ?: "Error", e.sinVincular)
             } catch (e: Exception) {
-                Resultado.Error("Sin conexión con el servidor")
+                Resultado.Error(Idioma.t("Sin conexión con el servidor", "Can’t reach the server"))
             }
             principal.post { alTerminar(resultado) }
         }
@@ -74,7 +74,7 @@ class DeteccionesApi(private val prefs: Prefs) {
         val token = prefs.token
         val origin = prefs.origin
         if (token.isNullOrBlank() || origin.isNullOrBlank()) {
-            throw ErrorDeRegistro("Este dispositivo no está vinculado", sinVincular = true)
+            throw ErrorDeRegistro(Idioma.t("Este dispositivo no está vinculado", "This device isn’t linked"), sinVincular = true)
         }
         return Request.Builder()
             .url(origin.trimEnd('/') + ruta)
@@ -87,19 +87,27 @@ class DeteccionesApi(private val prefs: Prefs) {
             val cuerpo = res.body?.string().orEmpty()
             when {
                 res.code == 401 -> throw ErrorDeRegistro(
-                    "La vinculación ya no es válida: vuelve a vincular este dispositivo",
+                    Idioma.t(
+                        "La vinculación ya no es válida: vuelve a vincular este dispositivo",
+                        "The link is no longer valid: link this device again",
+                    ),
                     sinVincular = true,
                 )
-                res.code == 404 -> throw ErrorDeRegistro("No se encontró la detección")
-                !res.isSuccessful -> throw ErrorDeRegistro(mensajeDeError(cuerpo) ?: "Error del servidor (${res.code})")
+                res.code == 404 -> throw ErrorDeRegistro(Idioma.t("No se encontró la detección", "Detection not found"))
+                !res.isSuccessful -> throw ErrorDeRegistro(mensajeDeError(cuerpo, res.code))
                 else -> leer(cuerpo)
             }
         }
 
-    private fun mensajeDeError(cuerpo: String): String? = try {
-        JSONObject(cuerpo).optString("error").takeIf { it.isNotBlank() }
-    } catch (e: Exception) {
-        null
+    /** El servidor explica sus errores en inglés: en español, un texto propio con el código. */
+    private fun mensajeDeError(cuerpo: String, codigo: Int): String {
+        if (Idioma.espanol) return "Error del servidor ($codigo)"
+        val explicado = try {
+            JSONObject(cuerpo).optString("error").takeIf { it.isNotBlank() }
+        } catch (e: Exception) {
+            null
+        }
+        return explicado ?: "Server error ($codigo)"
     }
 
     private fun codificar(valor: String) = URLEncoder.encode(valor, "UTF-8")

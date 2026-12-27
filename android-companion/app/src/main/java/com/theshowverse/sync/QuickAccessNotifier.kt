@@ -52,7 +52,7 @@ object QuickAccessNotifier {
         if (Delegacion.cedida(ctx)) return
         val url = DetailsUrl.build(prefs.origin, synced) ?: return
         val title = synced?.title ?: return
-        val app = ctx.applicationContext
+        val app = Idioma.envolver(ctx.applicationContext)
         val contentTitle = app.getString(contentTitleRes, title)
         val arte = ArteAviso.de(synced)
         // «No es correcto»: solo si el servidor registró la detección (los
@@ -210,15 +210,15 @@ object QuickAccessNotifier {
             } catch (e: Exception) {
                 /* noop */
             }
-            if (mgr.getNotificationChannel(CHANNEL_ID) == null) {
-                val ch = NotificationChannel(
-                    CHANNEL_ID,
-                    ctx.getString(R.string.notif_channel_name),
-                    NotificationManager.IMPORTANCE_HIGH, // heads-up (primer plano)
-                )
-                ch.description = ctx.getString(R.string.notif_channel_desc)
-                mgr.createNotificationChannel(ch)
-            }
+            // Aunque ya exista: así su nombre sigue al idioma elegido (lo demás no cambia).
+            val textos = Idioma.envolver(ctx)
+            val ch = NotificationChannel(
+                CHANNEL_ID,
+                textos.getString(R.string.notif_channel_name),
+                NotificationManager.IMPORTANCE_HIGH, // heads-up (primer plano)
+            )
+            ch.description = textos.getString(R.string.notif_channel_desc)
+            mgr.createNotificationChannel(ch)
         }
     }
 }

@@ -9,7 +9,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
@@ -24,7 +23,7 @@ import org.json.JSONObject
  * páginas declaran `person = { loggedIn: false }` y, con sesión, más abajo
  * `person.loggedIn = true`; vale la última asignación.
  */
-class LetterboxdLoginActivity : AppCompatActivity() {
+class LetterboxdLoginActivity : IdiomaActivity() {
 
     private lateinit var web: WebView
     private var listo = false

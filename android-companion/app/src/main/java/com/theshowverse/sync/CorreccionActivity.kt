@@ -23,7 +23,6 @@ import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
 /**
@@ -35,7 +34,7 @@ import androidx.core.content.ContextCompat
  * Al guardar, el servidor mueve o borra lo que guardó esa detección y aprende
  * para la próxima vez (ver backend routes/streamingDetections.js).
  */
-class CorreccionActivity : AppCompatActivity() {
+class CorreccionActivity : IdiomaActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var api: DeteccionesApi
@@ -363,7 +362,7 @@ class CorreccionActivity : AppCompatActivity() {
                     // textos que no son títulos ha podido cambiar.
                     RecentDetail.forgetAfterCorrection()
                     NotATitleList.refreshIfStale(prefs, force = true)
-                    prefs.addLog("Detección corregida en la app")
+                    prefs.addLog(Idioma.t("Detección corregida en la app", "Detection corrected in the app"))
                     Toast.makeText(this, R.string.correction_saved, Toast.LENGTH_SHORT).show()
                     finish()
                 }

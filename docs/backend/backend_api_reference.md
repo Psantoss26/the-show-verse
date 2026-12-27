@@ -319,7 +319,7 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | `POST` | `/v1/streaming/detections/lookup` | Token sync | Reglas aprendidas para una huella (`fingerprint`) y título conocido del id de contenido (`contentId` → `content`); basta uno de los dos |
 | `POST` | `/v1/streaming/detections` | Token sync | Registra una deteccion notificada; con `contentId` y confianza alta en reproduccion, ensena el id al mapa |
 | `POST` | `/v1/streaming/discards` | Token sync | Registra una observacion que no se pudo resolver (`reason`: `unresolved`, `not_a_title`, `hint_mismatch`, `empty_title`); repetida en 10 min suma `attempts` |
-| `GET` | `/v1/streaming/rules/not-a-title` | Token sync | Textos que no son titulos, por plataforma |
+| `GET` | `/v1/streaming/rules/not-a-title` | Token sync | Textos que no son titulos, por plataforma, y `language`: idioma de la cuenta (`es`/`en`, o `null` si no se pudo leer) |
 | `GET` | `/v1/streaming/device/detections` | Token movil | Detecciones de la app Android |
 | `GET` | `/v1/streaming/device/detections/{id}` | Token movil | Una deteccion |
 | `POST` | `/v1/streaming/device/detections/{id}/correction` | Token movil | Corrige una deteccion desde la app |

@@ -60,6 +60,13 @@ object NotATitleList {
         }
     }
 
+    /** Idioma de la cuenta que acompaña a la lista, o null si no viene. PURA. */
+    fun idioma(json: String): String? = try {
+        JSONObject(json).optString("language").takeIf { it == "es" || it == "en" }
+    } catch (e: Exception) {
+        null
+    }
+
     /** ¿[text] no es un título en [platformId]? PURA salvo por la lista dada. */
     fun matches(rules: Map<String, Set<String>>, platformId: String, text: String?): Boolean {
         val list = rules[canonicalPlatform(platformId)] ?: return false
@@ -94,7 +101,11 @@ object NotATitleList {
             try {
                 val body = SyncClient.fetchNotATitle(origin, token)
                 // Solo si la vinculación sigue siendo la misma que la pidió.
-                if (body != null && prefs.token == token) prefs.notATitleJson = body
+                if (body != null && prefs.token == token) {
+                    prefs.notATitleJson = body
+                    // La app completa ya lo lee de la cookie de su web.
+                    if (!BuildConfig.CEDE_A_SYNC) prefs.guardarIdioma(idioma(body))
+                }
             } finally {
                 refreshing = false
             }

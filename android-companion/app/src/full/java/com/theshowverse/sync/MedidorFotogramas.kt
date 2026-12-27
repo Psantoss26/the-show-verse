@@ -69,7 +69,7 @@ class MedidorFotogramas(private val activity: Activity, private val salida: Text
         activity.window.addOnFrameMetricsAvailableListener(l, Handler(nuevo.looper))
         hilo = nuevo
         escucha = l
-        salida.text = activity.getString(R.string.perf_meter_waiting)
+        salida.text = Idioma.envolver(activity).getString(R.string.perf_meter_waiting)
     }
 
     fun parar() {
@@ -89,7 +89,7 @@ class MedidorFotogramas(private val activity: Activity, private val salida: Text
         val a11y = (activity.getSystemService(AccessibilityManager::class.java))?.isEnabled == true
         return String.format(
             Locale.ROOT,
-            "%d Hz · 1 s: %d%% · peor %d ms\npágina: %d%% · %d perdidos%s",
+            Idioma.t("%d Hz · 1 s: %d%% · peor %d ms\npágina: %d%% · %d perdidos%s", "%d Hz · 1 s: %d%% · worst %d ms\npage: %d%% · %d dropped%s"),
             hz,
             segundo.fluidez(),
             segundo.peorNs / 1_000_000L,

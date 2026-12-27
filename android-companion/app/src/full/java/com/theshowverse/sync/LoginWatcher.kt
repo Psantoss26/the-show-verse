@@ -66,7 +66,7 @@ object LoginWatcher {
         val prefs = Prefs(activity)
         enMarcha.set(true)
         val hasta = System.currentTimeMillis() + LIMITE_MS
-        prefs.addLog("Google: esperando a que termine en el navegador…")
+        prefs.addLog(Idioma.t("Google: esperando a que termine en el navegador…", "Google: waiting for the browser to finish…"))
 
         val url = "${origen.trimEnd('/')}/api/auth/google/claim/status?app=" +
             java.net.URLEncoder.encode(appId, "UTF-8")
@@ -75,7 +75,7 @@ object LoginWatcher {
             if (!enMarcha.get()) return
             if (System.currentTimeMillis() > hasta) {
                 enMarcha.set(false)
-                prefs.addLog("Google: se agotó la espera del navegador")
+                prefs.addLog(Idioma.t("Google: se agotó la espera del navegador", "Google: timed out waiting for the browser"))
                 return
             }
 
@@ -94,13 +94,13 @@ object LoginWatcher {
                 when (estado) {
                     "lista" -> {
                         enMarcha.set(false)
-                        prefs.addLog("Google: ✓ sesión lista, volviendo a la app")
+                        prefs.addLog(Idioma.t("Google: ✓ sesión lista, volviendo a la app", "Google: ✓ session ready, returning to the app"))
                         principal.post { traerAlFrente(activity) }
                     }
                     // "desconocida" = caducada o ya reclamada: no hay nada que esperar.
                     "desconocida" -> {
                         enMarcha.set(false)
-                        prefs.addLog("Google: la espera terminó sin sesión")
+                        prefs.addLog(Idioma.t("Google: la espera terminó sin sesión", "Google: the wait ended without a session"))
                     }
                     else -> principal.postDelayed({ siguiente() }, INTERVALO_MS)
                 }

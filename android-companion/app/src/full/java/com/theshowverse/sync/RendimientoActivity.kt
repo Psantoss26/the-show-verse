@@ -9,7 +9,6 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 
 /**
@@ -21,7 +20,7 @@ import androidx.appcompat.widget.SwitchCompat
  *
  * La interfaz va en código, como en ServerActivity: son cuatro filas.
  */
-class RendimientoActivity : AppCompatActivity() {
+class RendimientoActivity : IdiomaActivity() {
 
     private lateinit var prefs: Prefs
 

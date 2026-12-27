@@ -258,6 +258,24 @@ Para que la sincronización funcione hacen falta dos cosas:
 La **detección de fichas** (accesibilidad) es opcional: detecta el título que
 abres en una app de streaming sin darle a reproducir, para ofrecerte su ficha.
 
+## Idioma
+
+Las pantallas nativas, los avisos y el registro van en el idioma elegido en la
+web, no en el del sistema; en inglés mientras no se sepa otro (`Idioma.kt`).
+
+- **App completa:** lo lee de la cookie `showverse_lang` de su web, al terminar
+  de cargar, al navegar y al salir de la pantalla.
+- **Sync:** lo recibe en el campo `language` de `/api/netflix/detection-rules`,
+  que pide al abrir el panel y cada 6 horas.
+
+Los textos de las pantallas están en `res/values` (inglés) y `res/values-es`;
+los del registro y los errores, en el código con `Idioma.t(es, en)`. Una pantalla
+nueva hereda de `IdiomaActivity`, que se rehace si el idioma cambia.
+`WebAppActivity` no se rehace (perdería la web): pide sus textos con
+`Idioma.envolver`. Siguen el idioma del sistema el nombre y la descripción del
+servicio de accesibilidad en los Ajustes de Android. Lo ya escrito en el registro
+no se traduce.
+
 ## Límites conocidos
 
 - La app necesita servidor: no hay modo offline propio más allá del service

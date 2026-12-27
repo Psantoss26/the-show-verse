@@ -19,9 +19,9 @@ class PairingActivity : Activity() {
             val prefs = Prefs(this)
             prefs.token = token
             prefs.origin = origin
-            Toast.makeText(this, R.string.paired_ok, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, Idioma.envolver(this).getString(R.string.paired_ok), Toast.LENGTH_LONG).show()
         } else {
-            Toast.makeText(this, R.string.paired_fail, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, Idioma.envolver(this).getString(R.string.paired_fail), Toast.LENGTH_LONG).show()
         }
 
         startActivity(

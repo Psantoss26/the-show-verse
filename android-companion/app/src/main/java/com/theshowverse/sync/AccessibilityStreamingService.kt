@@ -53,7 +53,7 @@ class AccessibilityStreamingService : AccessibilityService() {
 
     override fun onServiceConnected() {
         prefs = Prefs(this)
-        prefs?.addLog("Accesibilidad conectada (detección de ficha)")
+        prefs?.addLog(Idioma.t("Accesibilidad conectada (detección de ficha)", "Accessibility connected (details page detection)"))
         prefs?.let { NotATitleList.refreshIfStale(it) }
         // Para ScreenPlayback: si otra app pasa a primer plano, el reproductor ya
         // no se está viendo.
@@ -221,9 +221,9 @@ class AccessibilityStreamingService : AccessibilityService() {
             // sonar: fuera de los candidatos que viajan con el episodio.
             ScreenTexts.forget(pkg)
             p.addLog(
-                "Pulsado fuera de una ficha en ${Platforms.nameFor(pkg)}: " +
-                    (title?.let { "«$it»" + if (fromBillboard) " (destacado)" else "" } ?: "sin título") +
-                    (browseChoice?.let { " T${it.season ?: "?"}:E${it.episode}" } ?: "") +
+                Idioma.t("Pulsado fuera de una ficha en ${Platforms.nameFor(pkg)}: ", "Tapped outside a details page on ${Platforms.nameFor(pkg)}: ") +
+                    (title?.let { "«$it»" + if (fromBillboard) Idioma.t(" (destacado)", " (featured)") else "" } ?: Idioma.t("sin título", "no title")) +
+                    (browseChoice?.let { " " + Idioma.episodio(it.season, it.episode) } ?: "") +
                     // Sin título, cómo era lo pulsado: para saber qué no se lee.
                     (if (title == null) {
                         " · $shape · " + cardTexts.take(6).joinToString(" | ") { "\"${it.take(40)}\"" }
@@ -234,7 +234,8 @@ class AccessibilityStreamingService : AccessibilityService() {
         val choice = EpisodeChoice.parse(texts, fichaSeason[pkg]) ?: return
         RecentDetail.rememberEpisode(pkg, choice)
         p.addLog(
-            "Episodio elegido en ${Platforms.nameFor(pkg)}: T${choice.season ?: "?"}:E${choice.episode}" +
+            Idioma.t("Episodio elegido en ${Platforms.nameFor(pkg)}: ", "Episode chosen on ${Platforms.nameFor(pkg)}: ") +
+                Idioma.episodio(choice.season, choice.episode) +
                 (choice.name?.let { " «$it»" } ?: ""),
         )
     }
@@ -321,7 +322,7 @@ class AccessibilityStreamingService : AccessibilityService() {
         val set = anchoredApps ?: p.anchoredApps().toMutableSet().also { anchoredApps = it }
         if (a.looksLikeDetail && a.titledById && set.add(pkg)) {
             p.addAnchoredApp(pkg)
-            p.addLog("${Platforms.nameFor(pkg)}: sus fichas se reconocen ya por su título")
+            p.addLog("${Platforms.nameFor(pkg)}: " + Idioma.t("sus fichas se reconocen ya por su título", "its details pages are now recognized by their title"))
         }
         if (ScreenHeuristics.acceptsDetail(a.looksLikeDetail, a.sureTitle, pkg in set)) return a
         return if (a.looksLikeDetail) a.copy(looksLikeDetail = false, unanchored = true) else a
@@ -452,13 +453,13 @@ class AccessibilityStreamingService : AccessibilityService() {
                 val scanTxt = if (winScan.isNotEmpty()) " · win=$winScan" else ""
                 p.addLog(
                     when {
-                        analysis.browse -> "Portada, no es ficha"
-                        analysis.list -> "Lista, no es ficha"
-                        analysis.unanchored -> "Ficha sin título anclado"
-                        else -> "Ficha no reconocida"
+                        analysis.browse -> Idioma.t("Portada, no es ficha", "Home screen, not a details page")
+                        analysis.list -> Idioma.t("Lista, no es ficha", "List, not a details page")
+                        analysis.unanchored -> Idioma.t("Ficha sin título anclado", "Details page without an anchored title")
+                        else -> Idioma.t("Ficha no reconocida", "Details page not recognized")
                     } +
                         " (${Platforms.nameFor(pkg)}): play=${analysis.sawPlay} " +
-                        "señales=${analysis.detailSignals} · $titles$labels$scanTxt",
+                        Idioma.t("señales", "signals") + "=${analysis.detailSignals} · $titles$labels$scanTxt",
                 )
             }
             return
@@ -477,7 +478,12 @@ class AccessibilityStreamingService : AccessibilityService() {
             val top = analysis.candidates.first()
             if (!top.equals(lastDiagText, ignoreCase = true)) {
                 lastDiagText = top
-                p.addLog("Ficha ignorada (${Platforms.nameFor(pkg)}): «$top» no es un título (corregido)")
+                p.addLog(
+                    Idioma.t(
+                        "Ficha ignorada (${Platforms.nameFor(pkg)}): «$top» no es un título (corregido)",
+                        "Details page ignored (${Platforms.nameFor(pkg)}): “$top” isn’t a title (corrected)",
+                    ),
+                )
             }
             return
         }
@@ -559,7 +565,7 @@ class AccessibilityStreamingService : AccessibilityService() {
                 if (p.paused || p.token != token || p.origin != origin || pendingPkg != pkg || lastText != dedupKey) return@post
                 if (!ok || synced == null) {
                     // Sin esto, una ficha que no resolvía no dejaba rastro en el registro.
-                    p.addLog("Ficha sin resolver (${Platforms.nameFor(pkg)}): «$primary»")
+                    p.addLog(Idioma.t("Ficha sin resolver (${Platforms.nameFor(pkg)}): «$primary»", "Details page not resolved (${Platforms.nameFor(pkg)}): “$primary”"))
                     return@post
                 }
 
@@ -577,8 +583,12 @@ class AccessibilityStreamingService : AccessibilityService() {
                 // y TMDb devolver el español («El mentalista»).
                 if (!TitleMatch.corroboratesAny(listOf(synced.title) + synced.alternativeTitles, textosDePantalla)) {
                     p.addLog(
-                        "Ficha descartada (${Platforms.nameFor(pkg)}): TMDb devolvió " +
-                            "«${synced.title}» y en pantalla ponía «$primary»",
+                        Idioma.t(
+                            "Ficha descartada (${Platforms.nameFor(pkg)}): TMDb devolvió " +
+                                "«${synced.title}» y en pantalla ponía «$primary»",
+                            "Details page dismissed (${Platforms.nameFor(pkg)}): TMDb returned " +
+                                "“${synced.title}” and the screen said “$primary”",
+                        ),
                     )
                     // Se olvida el texto para poder reintentar cuando la pantalla
                     // cambie: si no, este título quedaría bloqueado DEDUP_MS.
@@ -591,7 +601,7 @@ class AccessibilityStreamingService : AccessibilityService() {
                 // (Netflix), MediaListenerService la usará como nombre de serie.
                 RecentDetail.remember(pkg, synced)
                 QuickAccessNotifier.show(this, p, synced, R.string.notif_browsing)
-                p.addLog("Ficha detectada: ${synced.title ?: primary}")
+                p.addLog("${Idioma.t("Ficha detectada", "Details page detected")}: ${synced.title ?: primary}")
             }
         }
     }
@@ -791,7 +801,7 @@ class AccessibilityStreamingService : AccessibilityService() {
             if (ad) {
                 if (lastPlayerLog != "ad") {
                     lastPlayerLog = "ad"
-                    p.addLog("Anuncio en ${Platforms.nameFor(pkg)}: se espera al título")
+                    p.addLog(Idioma.t("Anuncio en ${Platforms.nameFor(pkg)}: se espera al título", "Ad on ${Platforms.nameFor(pkg)}: waiting for the title"))
                 }
                 return true
             }
@@ -799,11 +809,11 @@ class AccessibilityStreamingService : AccessibilityService() {
             // Los títulos del reproductor siguen sirviendo de último recurso (ScreenTexts).
             ScreenTexts.record(pkg, texts.filter { ScreenHeuristics.isLikelyTitle(it) }.take(MAX_CANDIDATES))
             if (reading.hasIdentity) {
-                val desc = "«${reading.seriesTitle ?: "?"}» T${reading.season ?: "?"}:E${reading.episode ?: "?"}" +
+                val desc = "«${reading.seriesTitle ?: "?"}» ${Idioma.episodio(reading.season, reading.episode)}" +
                     (reading.episodeName?.let { " «$it»" } ?: "")
                 if (desc != lastPlayerLog) {
                     lastPlayerLog = desc
-                    p.addLog("Reproductor ${Platforms.nameFor(pkg)} en pantalla: $desc")
+                    p.addLog(Idioma.t("Reproductor ${Platforms.nameFor(pkg)} en pantalla: $desc", "${Platforms.nameFor(pkg)} player on screen: $desc"))
                 }
             }
             return true

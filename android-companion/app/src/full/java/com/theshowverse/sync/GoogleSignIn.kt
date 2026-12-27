@@ -77,11 +77,11 @@ object GoogleSignIn {
             alTerminar(resultado)
         }
         if (!configurado()) {
-            prefs.addLog("Google: ✗ sin cliente configurado en la app")
+            prefs.addLog(Idioma.t("Google: ✗ sin cliente configurado en la app", "Google: ✗ no client configured in the app"))
             entregar(Result(ok = false, error = "google_client_not_configured"))
             return
         }
-        prefs.addLog("Google: pidiendo cuenta al sistema…")
+        prefs.addLog(Idioma.t("Google: pidiendo cuenta al sistema…", "Google: asking the system for an account…"))
 
         // `GetSignInWithGoogleOption` es el flujo de BOTÓN: muestra todas las
         // cuentas del dispositivo aunque nunca se haya entrado en la app. La
@@ -109,10 +109,10 @@ object GoogleSignIn {
                     }
                     principal.post {
                         if (token.isNullOrBlank()) {
-                            prefs.addLog("Google: ✗ credencial inesperada (${credencial.type})")
+                            prefs.addLog(Idioma.t("Google: ✗ credencial inesperada (${credencial.type})", "Google: ✗ unexpected credential (${credencial.type})"))
                             entregar(Result(ok = false, error = "unexpected_credential"))
                         } else {
-                            prefs.addLog("Google: ✓ cuenta seleccionada")
+                            prefs.addLog(Idioma.t("Google: ✓ cuenta seleccionada", "Google: ✓ account selected"))
                             entregar(Result(ok = true, idToken = token))
                         }
                     }
@@ -146,9 +146,9 @@ object GoogleSignIn {
                     // Sin cuentas en el teléfono NO es configuración: al añadir
                     // una, el selector debe volver a aparecer.
                     if (resultado.cancelled) {
-                        prefs.addLog("Google: cancelado por el usuario (${e.message ?: "sin detalle"})")
+                        prefs.addLog("Google: ${Idioma.t("cancelado por el usuario", "canceled by the user")} (${e.message ?: Idioma.t("sin detalle", "no details")})")
                     } else {
-                        prefs.addLog("Google: ✗ ${e.type.ifBlank { e.javaClass.simpleName }} — ${e.message ?: "sin detalle"}")
+                        prefs.addLog("Google: ✗ ${e.type.ifBlank { e.javaClass.simpleName }} — ${e.message ?: Idioma.t("sin detalle", "no details")}")
                         if (e !is NoCredentialException) prefs.nativeGoogleUnavailable = true
                     }
                     principal.post { entregar(resultado) }

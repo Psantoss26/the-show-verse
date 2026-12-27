@@ -142,6 +142,8 @@ test('streaming detections: corrections fix stored data and teach the resolver',
     assert.equal((await lookup(u)).json.decision.rule, 'not_a_title');
     const list = await call('GET', '/v1/streaming/rules/not-a-title', { token: u.token });
     assert.deepEqual(list.json.platforms.netflix, ['top 10 en espana']);
+    // Idioma de la cuenta, para The Show Verse Sync.
+    assert.ok(['es', 'en'].includes(list.json.language));
   });
 
   await t.test('one user\'s correction is personal until enough users agree', async () => {

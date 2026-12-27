@@ -285,7 +285,7 @@ class WebAppBridge(
         if (!propio()) return false
         RecentDetail.forgetAfterCorrection()
         NotATitleList.refreshIfStale(prefs, force = true)
-        prefs.addLog("Detección corregida desde la web${detectionId?.let { " ($it)" } ?: ""}")
+        prefs.addLog("${Idioma.t("Detección corregida desde la web", "Detection corrected on the website")}${detectionId?.let { " ($it)" } ?: ""}")
         return true
     }
 
@@ -310,7 +310,7 @@ class WebAppBridge(
         if (limpio.isEmpty() || destino.isBlank()) return false
         prefs.token = limpio
         prefs.origin = destino
-        prefs.addLog("Emparejado desde la app con $destino")
+        prefs.addLog(Idioma.t("Emparejado desde la app con $destino", "Linked from the app with $destino"))
         // Como en Sync, cuyo panel lo pide al abrirse: sin el permiso de
         // notificaciones (Android 13+) el aviso de la ficha no se vería.
         if (prefs.indicatorEnabled) activity.runOnUiThread { pedirPermisoAvisos() }
@@ -520,7 +520,7 @@ class WebAppBridge(
             return false
         }
         activity.runOnUiThread {
-            Toast.makeText(activity, activity.getString(R.string.file_saved, nombre), Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, Idioma.envolver(activity).getString(R.string.file_saved, nombre), Toast.LENGTH_LONG).show()
         }
         return true
     }

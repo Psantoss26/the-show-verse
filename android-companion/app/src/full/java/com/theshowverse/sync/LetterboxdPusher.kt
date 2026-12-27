@@ -88,7 +88,7 @@ object LetterboxdPusher {
     fun run(context: Context, manual: Boolean, done: (JSONObject) -> Unit = {}) {
         val app = context.applicationContext
         if (!running.compareAndSet(false, true)) {
-            main.post { done(LetterboxdPushJson.failure("busy", "Ya se está enviando a Letterboxd")) }
+            main.post { done(LetterboxdPushJson.failure("busy", Idioma.t("Ya se está enviando a Letterboxd", "Already sending to Letterboxd"))) }
             return
         }
         io.execute {
@@ -96,7 +96,7 @@ object LetterboxdPusher {
             val credentials = prefs.letterboxdCredentials()
             val last = prefs.letterboxdLastResult?.let { runCatching { JSONObject(it) }.getOrNull() }
             when {
-                credentials == null -> finish(app, prefs, null, LetterboxdPushJson.failure("unauthorized", "La app no está vinculada a tu cuenta"), done)
+                credentials == null -> finish(app, prefs, null, LetterboxdPushJson.failure("unauthorized", Idioma.t("La app no está vinculada a tu cuenta", "The app isn’t linked to your account")), done)
                 !manual && last?.optBoolean("loggedIn") != true -> finish(app, prefs, null, LetterboxdPushJson.failure("not_logged_in"), done, save = false)
                 else -> main.post { Pass(app, prefs, credentials.first, credentials.second, manual, done).start() }
             }
@@ -130,7 +130,7 @@ object LetterboxdPusher {
             ?.takeIf { it.has("loggedIn") }?.let { result.put("loggedIn", it.optBoolean("loggedIn")) }
         if (save) prefs.letterboxdLastResult = result.toString()
         if (save && (result.optInt("sent") > 0 || result.optInt("failed") > 0 || !result.optBoolean("success"))) {
-            prefs.addLog("Letterboxd: ${result.optInt("sent")} enviados, ${result.optInt("failed")} fallidos${result.optString("code").takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""}")
+            prefs.addLog("Letterboxd: ${result.optInt("sent")} ${Idioma.t("enviados", "sent")}, ${result.optInt("failed")} ${Idioma.t("fallidos", "failed")}${result.optString("code").takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""}")
         }
         running.set(false)
         main.post {
@@ -188,8 +188,8 @@ object LetterboxdPusher {
         }.getOrNull()
 
         fun start() {
-            main.postDelayed({ end(null, LetterboxdPushJson.failure("network", "Letterboxd tardó demasiado")) }, PASS_TIMEOUT_MS)
-            if (script == null) return end(null, LetterboxdPushJson.failure("push", "Falta el script de envío en la app"))
+            main.postDelayed({ end(null, LetterboxdPushJson.failure("network", Idioma.t("Letterboxd tardó demasiado", "Letterboxd took too long"))) }, PASS_TIMEOUT_MS)
+            if (script == null) return end(null, LetterboxdPushJson.failure("push", Idioma.t("Falta el script de envío en la app", "The app is missing its sending script")))
             // Manual: primero la sesión, para no reservar la cola sin poder enviarla.
             if (manual) withSession { outbox() } else outbox()
         }
@@ -202,8 +202,8 @@ object LetterboxdPusher {
                 }
                 main.post {
                     when {
-                        outbox.code == 401 -> end(loggedIn, LetterboxdPushJson.failure("unauthorized", "Token de sincronización no válido"))
-                        outbox.code !in 200..299 -> end(loggedIn, LetterboxdPushJson.failure("network", "The Show Verse respondió HTTP ${outbox.code}"))
+                        outbox.code == 401 -> end(loggedIn, LetterboxdPushJson.failure("unauthorized", Idioma.t("Token de sincronización no válido", "Invalid sync token")))
+                        outbox.code !in 200..299 -> end(loggedIn, LetterboxdPushJson.failure("network", Idioma.t("The Show Verse respondió HTTP ${outbox.code}", "The Show Verse responded HTTP ${outbox.code}")))
                         !outbox.enabled || outbox.items.length() == 0 -> end(
                             loggedIn,
                             JSONObject().put("success", true).put("enabled", outbox.enabled).put("sent", 0).put("failed", 0).put("skipped", 0),
@@ -227,7 +227,7 @@ object LetterboxdPusher {
                     when {
                         state == true -> { loggedIn = true; next() }
                         state == false -> { loggedIn = false; notLoggedIn() }
-                        else -> end(null, LetterboxdPushJson.failure("network", result?.optString("error")?.takeIf { it.isNotBlank() } ?: "Letterboxd no responde"))
+                        else -> end(null, LetterboxdPushJson.failure("network", result?.optString("error")?.takeIf { it.isNotBlank() } ?: Idioma.t("Letterboxd no responde", "Letterboxd isn’t responding")))
                     }
                 }
             }
@@ -237,7 +237,7 @@ object LetterboxdPusher {
 
         private fun notLoggedIn() {
             val items = leased
-            val result = LetterboxdPushJson.failure("not_logged_in", "No has iniciado sesión en letterboxd.com en la app")
+            val result = LetterboxdPushJson.failure("not_logged_in", Idioma.t("No has iniciado sesión en letterboxd.com en la app", "You aren’t signed in to letterboxd.com in the app"))
             if (items == null || items.length() == 0) return end(false, result)
             // Sin sesión no se gasta un intento: la reserva se suelta para el ordenador.
             val ids = JSONArray(LetterboxdPushJson.rowIds(items))
@@ -255,7 +255,7 @@ object LetterboxdPusher {
                     val ids = JSONArray(LetterboxdPushJson.rowIds(items))
                     io.execute {
                         postAck(origin, token, JSONObject().put("results", JSONArray()).put("skipped", ids))
-                        main.post { end(loggedIn, LetterboxdPushJson.failure("push", result?.optString("error") ?: "No se pudo enviar a Letterboxd")) }
+                        main.post { end(loggedIn, LetterboxdPushJson.failure("push", result?.optString("error") ?: Idioma.t("No se pudo enviar a Letterboxd", "Couldn’t send to Letterboxd"))) }
                     }
                     return@ask
                 }

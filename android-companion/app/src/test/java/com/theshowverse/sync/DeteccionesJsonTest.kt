@@ -110,6 +110,6 @@ class DeteccionesJsonTest {
 
         val ds = DeteccionesJson.lista(lista)
         assertNull(DeteccionesJson.estado(ds[0]))
-        assertEquals("Descartada", DeteccionesJson.estado(ds[1]))
+        assertEquals("Dismissed", DeteccionesJson.estado(ds[1]))
     }
 }
