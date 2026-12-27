@@ -77,6 +77,7 @@ const DISPOSABLE_PREFIXES = [
   "showverse:dashboard:",
   "showverse:watch-providers:",
   "showverse:plex-library-index:",
+  "showverse:continue-watching:image-choices:",
 ];
 
 // Margen que se intenta dejar libre al hacer sitio: liberar justo lo que ocupa

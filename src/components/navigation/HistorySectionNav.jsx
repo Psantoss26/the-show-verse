@@ -44,7 +44,9 @@ export default function HistorySectionNav({ className = "", ...rest }) {
             key={href}
             href={href}
             data-section-key={href}
-            prefetch={false}
+            // La hermana se trae de antemano: sin ella, el primer toque
+            // esperaba a la red con la página anterior delante.
+            prefetch={active ? false : undefined}
             aria-current={active ? "page" : undefined}
             aria-label={label}
             title={label}

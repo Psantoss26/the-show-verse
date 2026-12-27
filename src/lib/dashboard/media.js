@@ -435,8 +435,12 @@ export async function fetchBestWatchingPoster(itemId, mediaType = "movie", origi
   if (watchingPosterInFlight.has(key)) return watchingPosterInFlight.get(key);
 
   const promise = (async () => {
-    const { posters } = await fetchWatchingImages(itemId, type, originalLanguage);
-    const chosen = pickBestWatchingPoster(posters, originalLanguage)?.file_path || null;
+    // En lote; `undefined` = no respondió y se cae a /images.
+    let chosen = await requestBatchedPick(itemId, type, "poster");
+    if (chosen === undefined) {
+      const { posters } = await fetchWatchingImages(itemId, type, originalLanguage);
+      chosen = pickBestWatchingPoster(posters, originalLanguage)?.file_path || null;
+    }
     watchingPosterChoiceCache.set(key, chosen);
     watchingPosterInFlight.delete(key);
     return chosen;
@@ -455,8 +459,11 @@ export async function fetchBestWatchingBackdrop(itemId, mediaType = "movie", ori
   if (watchingBackdropInFlight.has(key)) return watchingBackdropInFlight.get(key);
 
   const promise = (async () => {
-    const { backdrops } = await fetchWatchingImages(itemId, type, originalLanguage);
-    const chosen = pickBestWatchingBackdrop(backdrops, originalLanguage)?.file_path || null;
+    let chosen = await requestBatchedPick(itemId, type, "dashboardBackdrop");
+    if (chosen === undefined) {
+      const { backdrops } = await fetchWatchingImages(itemId, type, originalLanguage);
+      chosen = pickBestWatchingBackdrop(backdrops, originalLanguage)?.file_path || null;
+    }
     watchingBackdropChoiceCache.set(key, chosen);
     watchingBackdropInFlight.delete(key);
     return chosen;

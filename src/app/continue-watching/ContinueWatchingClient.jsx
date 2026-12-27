@@ -5,7 +5,7 @@ import CardDeleteButton from "@/components/ui/CardDeleteButton";
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
 import OptimizedImage from "@/components/ui/OptimizedImage";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, memo } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
@@ -79,7 +79,6 @@ import {
   fetchBestWatchingBackdrop,
   fetchBestWatchingPoster,
   getArtworkPreference,
-  preloadImage,
 } from "@/lib/dashboard/media";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
@@ -87,6 +86,9 @@ import { ImageModeSegmented, ImageModeSheetGroup } from "@/components/ui/ImageMo
 import PageStatCard from "@/components/ui/PageStatCard";
 import { HEADER_CONTAINER, HEADER_LAYOUT, HEADER_STATS, HEADER_STAT_CARD } from "@/lib/userPages/historySectionsHeader";
 import { useOwnCardImage } from "@/lib/hooks/useOwnCardPoster";
+import { useHydrationReady } from "@/lib/hooks/useHydrationReady";
+import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
+import { createWatchingImageChoices } from "@/lib/userPages/watchingImageChoices";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER, LIST_ROW_TEXT_GAP } from "@/lib/ui/listRowSurface";
 import { activeLocale, tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
@@ -290,61 +292,78 @@ function cachedImage(type, id, kind, originalLanguage) {
   return p;
 }
 
+const imageChoices = createWatchingImageChoices();
+
+function cardImageUrl(path, kind) {
+  return path ? buildImg(path, kind === "poster" ? POSTER_CARD_SIZE : "w1280") : null;
+}
+
+// La imagen que ya se conoce sin pedir nada, o `null`.
+function knownImagePath({ type, id, kind, ownImage, fallbackPath }) {
+  if (ownImage) return ownImage;
+  const preferred = kind === "poster" ? null : getArtworkPreference(id, type).backdrop;
+  if (preferred) return preferred;
+  const key = `${type}:${id}`;
+  const cache = kind === "poster" ? posterChoiceCache : backdropChoiceCache;
+  // Resuelta en esta sesión sin candidata: la del propio título.
+  if (cache.has(key)) return cache.get(key) || fallbackPath;
+  return imageChoices.get(kind, key);
+}
+
 function SmartImage({ item, kind, alt, imgClassName = "" }) {
   const type = mediaTypeOf(item);
   const id = item.id;
-  const itemPosterPath = item.poster_path || null;
-  const itemBackdropPath = item.backdrop_path || null;
   const originalLanguage = item.original_language;
-  const [src, setSrc] = useState(null);
-  const [ready, setReady] = useState(false);
+  const fallbackPath =
+    (kind === "poster"
+      ? item.poster_path || item.backdrop_path
+      : item.backdrop_path || item.poster_path) || null;
   // Portada (o backdrop, pestaña «Backdrop») elegida en la ficha, suscrita
   // (se actualiza con la página viva).
   const ownImage = useOwnCardImage(type, id, kind);
+  // Con la imagen ya conocida la tarjeta MONTA con ella: en un efecto entraba
+  // vacía y la portada aparecía después, a destiempo de la animación.
+  const [src, setSrc] = useState(() =>
+    cardImageUrl(knownImagePath({ type, id, kind, ownImage, fallbackPath }), kind),
+  );
+  const { imgRef, onLoad, ready, instant } = useImageLoadReady(src);
 
   useEffect(() => {
+    const known = knownImagePath({ type, id, kind, ownImage, fallbackPath });
+    if (known) {
+      setSrc(cardImageUrl(known, kind));
+      return undefined;
+    }
     let abort = false;
     setSrc(null);
-    setReady(false);
     (async () => {
-      const key = `${type}:${id}`;
-      const cache = kind === "poster" ? posterChoiceCache : backdropChoiceCache;
-      const preferredPath =
-        ownImage || (kind === "poster" ? null : getArtworkPreference(id, type).backdrop);
-      const fallbackPath =
-        kind === "poster"
-          ? itemPosterPath || itemBackdropPath || null
-          : itemBackdropPath || itemPosterPath || null;
-      let finalPath;
-      if (preferredPath) finalPath = preferredPath;
-      else if (cache.has(key)) finalPath = cache.get(key) || fallbackPath;
-      else finalPath = (await cachedImage(type, id, kind, originalLanguage)) || fallbackPath;
-      if (!finalPath || abort) return;
-      const url = buildImg(finalPath, kind === "poster" ? POSTER_CARD_SIZE : "w1280");
-      await preloadImage(url);
-      if (!abort) {
-        setSrc(url);
-        setReady(true);
-      }
+      const chosen = await cachedImage(type, id, kind, originalLanguage);
+      imageChoices.set(kind, `${type}:${id}`, chosen);
+      if (!abort) setSrc(cardImageUrl(chosen || fallbackPath, kind));
     })();
     return () => {
       abort = true;
     };
-  }, [type, id, kind, itemPosterPath, itemBackdropPath, originalLanguage, ownImage]);
+  }, [type, id, kind, fallbackPath, originalLanguage, ownImage]);
 
   const Fallback = kind === "poster" ? Film : Tv;
+  // Corto: la portada ya ha esperado a la red; un fundido largo la retrasa más.
+  const fade = instant ? "" : "transition-opacity duration-150";
   return (
     <div className="relative w-full h-full">
-      <div className={`absolute inset-0 flex items-center justify-center bg-neutral-900 transition-opacity duration-300 ${ready && src ? "opacity-0" : "opacity-100"}`}>
-        <Fallback className="w-8 h-8 text-neutral-700" />
+      <div className={`absolute inset-0 flex items-center justify-center bg-neutral-900 ${fade} ${ready ? "opacity-0" : "opacity-100"}`}>
+        {/* Con retraso: si la portada sale de caché, el icono no llega a asomar. */}
+        <Fallback className="w-8 h-8 text-neutral-700 transition-opacity duration-200 delay-200 starting:opacity-0" />
       </div>
       {src && (
         <OptimizedImage
+          ref={imgRef}
           src={src}
           alt={alt}
           loading="lazy"
           decoding="async"
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"} ${imgClassName}`}
+          onLoad={onLoad}
+          className={`absolute inset-0 w-full h-full object-cover ${fade} ${ready ? "opacity-100" : "opacity-0"} ${imgClassName}`}
         />
       )}
     </div>
@@ -1038,6 +1057,23 @@ function writeCache(items) {
 // ----------------------------
 const VIEW_MODES = new Set(["cards", "poster", "compact"]);
 
+// Vista y lista guardadas en este dispositivo.
+function readSavedPage() {
+  const saved = { viewMode: "poster", imageMode: "poster", items: null };
+  try {
+    const viewMode = window.localStorage.getItem("showverse:cw:viewMode");
+    if (VIEW_MODES.has(viewMode)) saved.viewMode = viewMode;
+    if (window.localStorage.getItem("showverse:cw:posterImageMode") === "backdrop") saved.imageMode = "backdrop";
+  } catch {
+    // Sin almacenamiento: la vista por defecto.
+  }
+  // Solo si es RECIENTE: con una vieja se deja la carga hasta que `load()`
+  // pinte la lista completa, sin enseñar contenido obsoleto que luego cambia.
+  const cached = readCache();
+  if (cached?.fresh) saved.items = cached.items;
+  return saved;
+}
+
 // Llegando desde Historial la fila móvil pierde su botón del calendario
 // (w-11 + gap-2): el selector se desplaza eso a la derecha y el buscador crece
 // (useSiblingToolbarShift, todo en el compositor).
@@ -1059,15 +1095,20 @@ export default function ContinueWatchingClient() {
   // Buscador de la barra: con texto si cabe, o solo icono (ver el hook).
   const toolbarSearchFitRef = usePageToolbarSearchFit();
   const { authenticated, hydrated } = useAuth();
-  const [items, setItems] = useState(null); // null = cargando
-  const [loading, setLoading] = useState(true);
+  // Lo guardado entra ANTES del primer pintado: al navegar dentro de la app, en
+  // el primer render; al entrar directamente, tras hidratar (el servidor no ve
+  // localStorage), en el layout effect de abajo.
+  const hydrationReady = useHydrationReady();
+  const [savedAtMount] = useState(() => (hydrationReady ? readSavedPage() : null));
+  const [items, setItems] = useState(savedAtMount?.items ?? null); // null = cargando
+  const [loading, setLoading] = useState(!savedAtMount?.items);
   const [q, setQ] = useState("");
   const [sortBy, setSortBy] = useState("recent");
   const [typeFilter, setTypeFilter] = useState("all");
   // Sin vista guardada: Portadas.
-  const [viewMode, setViewModeState] = useState("poster");
-  const [posterImageMode, setPosterImageMode] = useState("poster");
-  const [imageModeHydrated, setImageModeHydrated] = useState(false);
+  const [viewMode, setViewModeState] = useState(savedAtMount?.viewMode ?? "poster");
+  const [posterImageMode, setPosterImageMode] = useState(savedAtMount?.imageMode ?? "poster");
+  const [imageModeHydrated, setImageModeHydrated] = useState(Boolean(savedAtMount));
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const filtersRef = useRef(null);
   const { isPinned: filtersPinned } = useStickyToolbarState(filtersRef);
@@ -1078,21 +1119,17 @@ export default function ContinueWatchingClient() {
 
   usePageTitle(t("Continuar viendo"));
 
-  useEffect(() => {
-    const v = typeof window !== "undefined" && window.localStorage.getItem("showverse:cw:viewMode");
-    if (v && VIEW_MODES.has(v)) setViewModeState(v);
-    const imageMode = typeof window !== "undefined" && window.localStorage.getItem("showverse:cw:posterImageMode");
-    if (imageMode === "poster" || imageMode === "backdrop") setPosterImageMode(imageMode);
+  useLayoutEffect(() => {
+    if (savedAtMount) return;
+    const saved = readSavedPage();
+    setViewModeState(saved.viewMode);
+    setPosterImageMode(saved.imageMode);
     setImageModeHydrated(true);
-    const cached = readCache();
-    // Solo pintamos al instante si la caché es RECIENTE. Si es vieja, dejamos la
-    // carga (skeleton) hasta que `load()` pinte la lista completa de una vez, sin
-    // el parpadeo del contenido obsoleto que luego cambia.
-    if (cached?.fresh) {
-      setItems(cached.items);
+    if (saved.items) {
+      setItems(saved.items);
       setLoading(false);
     }
-  }, []);
+  }, [savedAtMount]);
 
   // La vista se guarda solo al ELEGIRLA. Antes se escribía en cada visita, así
   // que la vista por defecto quedaba guardada como si se hubiera elegido.
@@ -1301,8 +1338,6 @@ export default function ContinueWatchingClient() {
   };
   const typeLabels = { all: t("Todo"), movie: t("Películas"), tv: t("Series") };
 
-  if (!hydrated) return <div className="min-h-screen bg-black" />;
-
   const showLoginPrompt = hydrated && !authenticated;
 
   if (showLoginPrompt) {
@@ -1341,6 +1376,10 @@ export default function ContinueWatchingClient() {
       <div className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-8 lg:py-12">
         <Header cards={headerStatCards} staticEntry={fromSibling} onRefresh={load} refreshing={loading} />
 
+        {/* Hasta saber si hay sesión, solo fondo y cabecera (antes, pantalla
+            negra): la barra y la lista dependen de ella. */}
+        {hydrated && (
+        <>
         {/* Filtros. Separación con la primera fila de tarjetas: la misma que
             En progreso sin agrupar (`mb-6`, 24 px), en móvil y en ordenador. */}
         <motion.div
@@ -1649,7 +1688,7 @@ export default function ContinueWatchingClient() {
         {filtered.length > 0 && (
           <AnimatePresence mode="popLayout">
             {viewMode === "cards" ? (
-              <motion.div key="cards" layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
+              <motion.div key="cards" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-6">
                 {filtered.map((item, i) => <ProgressCard key={item.progressId || `${mediaTypeOf(item)}:${item.id}`} item={item} index={i} viewMode="cards" editMode={editMode} busy={busyId === item.progressId} onRemove={handleRemove} onComplete={handleComplete} />)}
               </motion.div>
             ) : viewMode === "poster" ? (
@@ -1668,6 +1707,8 @@ export default function ContinueWatchingClient() {
               </div>
             )}
           </AnimatePresence>
+        )}
+        </>
         )}
 
         <AnimatePresence>

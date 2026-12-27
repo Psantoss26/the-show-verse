@@ -37,3 +37,24 @@ test("tarjetas, cabecera, filtros y barras usan las entradas CSS", async () => {
   // Se decide al montar: un refresco en segundo plano no repite la entrada.
   assert.match(src, /const \[entryAnimated\] = useState\(\(\) => !isBackNav && index < ENTRY_ANIMATED_CARDS\)/);
 });
+
+// Mientras se comprobaba la sesión la página devolvía un <div> negro: en la app
+// era lo primero que se veía al entrar directamente.
+test("la cabecera se pinta sin esperar a la sesión", async () => {
+  const src = await readFile(clientPath, "utf8");
+  assert.doesNotMatch(src, /if \(!hydrated\) return </);
+});
+
+// Leída en un efecto normal, la lista guardada llegaba DESPUÉS del primer
+// pintado: un fotograma vacío y la entrada empezada a medias.
+test("la lista y la vista guardadas llegan antes del primer pintado", async () => {
+  const src = await readFile(clientPath, "utf8");
+  assert.match(src, /useState\(\(\) => \(hydrationReady \? readSavedPage\(\) : null\)\)/);
+  assert.match(src, /useLayoutEffect\(\(\) => \{\s*if \(savedAtMount\) return;/);
+});
+
+// `layout` en la rejilla: framer mide y deforma todas las tarjetas a la vez.
+test("la rejilla de tarjetas no usa layout de framer", async () => {
+  const src = await readFile(clientPath, "utf8");
+  assert.doesNotMatch(src, /<motion\.div key="cards" layout/);
+});

@@ -26,6 +26,7 @@ const LANGUAGE_CACHE_PREFIXES = [
   "showverse:showverse:in-progress:",
   "showverse:showverse:completed:",
   "showverse:continue-watching:page:",
+  "showverse:continue-watching:image-choices:",
   "showverse:profile:data:",
   "showverse:profile:stats:",
   "showverse:profile:snapshot:",
