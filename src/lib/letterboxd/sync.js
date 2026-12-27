@@ -28,7 +28,9 @@ import { tr } from "../language/activeLanguage.js";
 const EXTENSION_ID = process.env.NEXT_PUBLIC_NETFLIX_EXTENSION_ID || "";
 const EXPORT_TIMEOUT_MS = 150000;
 const PING_TIMEOUT_MS = 1500;
-const SYNCED_KEY_PREFIX = "showverse:letterboxd:synced:";
+// v2: el emparejador con TMDb cambió; se reenvía todo una vez para que el
+// backend corrija lo guardado en películas homónimas (letterboxdRepair).
+const SYNCED_KEY_PREFIX = "showverse:letterboxd:synced:v2:";
 const AUTO_KEY = "showverse:letterboxd:lastAutoSync";
 export const LETTERBOXD_AUTO_SYNC_MS = 24 * 60 * 60 * 1000;
 

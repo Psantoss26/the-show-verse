@@ -2,26 +2,33 @@
 // Películas de Letterboxd (nombre + año) → películas de TMDb. Solo servidor.
 
 import { normalizeText } from "./export.js";
-import { contentLocale } from "../language/activeLanguage.js";
 
 const TMDB_API = "https://api.themoviedb.org/3";
 const TMDB_KEY = process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
 const CONCURRENCY = 8;
 
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
 async function searchMovies(query, params = {}) {
   if (!TMDB_KEY) throw new Error("TMDB_API_KEY is not configured");
   const url = new URL(`${TMDB_API}/search/movie`);
   url.searchParams.set("api_key", TMDB_KEY);
-  url.searchParams.set("language", params.language || contentLocale());
   url.searchParams.set("include_adult", "false");
   url.searchParams.set("query", query);
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== null && value !== "") url.searchParams.set(key, String(value));
   }
-  const res = await fetch(url, { next: { revalidate: 86400 } });
-  if (!res.ok) return [];
-  const json = await res.json().catch(() => null);
-  return Array.isArray(json?.results) ? json.results : [];
+  // Una búsqueda fallida NO es «sin resultados»: decidir sin ella puede elegir
+  // otra película. Se reintenta y, si no, la película queda sin resolver.
+  for (let attempt = 0; ; attempt += 1) {
+    const res = await fetch(url, { next: { revalidate: 86400 } });
+    if (res.ok) {
+      const json = await res.json();
+      return Array.isArray(json?.results) ? json.results : [];
+    }
+    if (attempt >= 2 || (res.status !== 429 && res.status < 500)) throw new Error(`TMDb ${res.status}`);
+    await wait(500 * (attempt + 1));
+  }
 }
 
 function releaseYear(movie) {
@@ -80,46 +87,136 @@ async function movieInSpanish(id) {
   return res.ok ? res.json().catch(() => null) : null;
 }
 
+// Con el año exacto y estos votos es una ficha real, no un corto homónimo vacío.
+const EXACT_YEAR_MIN_VOTES = 5;
+// Con el año exacto y estos votos no hace falta seguir buscando.
+const CERTAIN_MATCH_MIN_VOTES = 1000;
+
+const votesOf = (movie) => Number(movie?.vote_count) || 0;
+
+function yearDiff(movie, year) {
+  const movieYear = releaseYear(movie);
+  return movieYear ? Math.abs(movieYear - year) : Infinity;
+}
+
 /**
- * Película de TMDb para una de Letterboxd (nombre + año). Primero busca una
- * con el MISMO TÍTULO en todos los intentos (año de estreno, año, sin año) y
- * en español y en inglés, que es como titula Letterboxd: su año puede no ser
- * el primer estreno de TMDb («The Gentlemen» es de 2019 en Letterboxd y de
- * 2020 en TMDb), así que el intento con el año exacto puede no traerla. Solo
- * si ninguna coincide en título se acepta una por el año, y solo si es una
- * ficha conocida (LOOSE_MATCH_MIN_VOTES).
+ * La mejor entre las que se titulan igual. El año exacto vale lo que diez veces
+ * más votos: deshace empates, pero «Split» (2016 en Letterboxd, 2017 en TMDb)
+ * no es la homónima casi desconocida de 2016.
+ */
+function bestTitleMatch(movies, year) {
+  let best = null;
+  let bestScore = -Infinity;
+  for (const movie of movies) {
+    const exact = Boolean(year) && yearDiff(movie, year) === 0;
+    const votes = votesOf(movie);
+    const score = (exact && votes >= EXACT_YEAR_MIN_VOTES ? 1 : 0) + Math.log10(votes + 1);
+    if (score > bestScore) {
+      best = movie;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+const searchAttempts = (year) => (year ? [{ primary_release_year: year }, { year }, {}] : [{}]);
+
+async function chooseLetterboxdMovie(film, search) {
+  const query = String(film.name).trim();
+  const year = Number(film.year) || null;
+  // Candidatas por id. Cada una puede llegar en español y en inglés: basta con
+  // que coincida uno de sus títulos.
+  const candidates = new Map();
+  const titled = new Set();
+  let best = null;
+  for (const params of searchAttempts(year)) {
+    for (const language of ["es-ES", "en-US"]) {
+      for (const movie of await search(query, { ...params, language })) {
+        if (!movie?.id || (year && yearDiff(movie, year) > 1)) continue;
+        if (!candidates.has(movie.id)) candidates.set(movie.id, { movie, spanish: null });
+        if (language === "es-ES") candidates.get(movie.id).spanish = movie;
+        if (isLetterboxdTitleMatch(movie, film)) titled.add(movie.id);
+      }
+    }
+    best = bestTitleMatch([...titled].map((id) => candidates.get(id).movie), year);
+    if (best && year && yearDiff(best, year) === 0 && votesOf(best) >= CERTAIN_MATCH_MIN_VOTES) break;
+  }
+  if (!best && year) {
+    const known = [...candidates.values()].map(({ movie }) => movie).filter((movie) => votesOf(movie) >= LOOSE_MATCH_MIN_VOTES);
+    best = pickLetterboxdMatch(known, film);
+  }
+  return best ? candidates.get(best.id) : null;
+}
+
+/**
+ * Lo que elegían las versiones anteriores para esa película: la primera
+ * coincidencia de cualquier época. Solo sirve para reconocer (y mover) las
+ * filas que se guardaron con la película equivocada.
+ */
+async function previousLetterboxdChoices(film, search) {
+  const query = String(film.name).trim();
+  const attempts = searchAttempts(Number(film.year) || null);
+  const choices = new Set();
+  // La primera versión se quedaba con cualquier candidata del primer intento.
+  for (const params of attempts) {
+    const match = pickLetterboxdMatch(await search(query, { ...params, language: "es-ES" }), film);
+    if (!match) continue;
+    choices.add(Number(match.id));
+    break;
+  }
+  // La segunda exigía el mismo título, pero de cualquier año.
+  let loose = null;
+  for (const language of ["es-ES", "en-US"]) {
+    for (const params of attempts) {
+      const match = pickLetterboxdMatch(await search(query, { ...params, language }), film);
+      if (!match) continue;
+      if (isLetterboxdTitleMatch(match, film)) return choices.add(Number(match.id));
+      if (!loose && language === "es-ES" && votesOf(match) >= LOOSE_MATCH_MIN_VOTES) loose = match;
+    }
+  }
+  return loose ? choices.add(Number(loose.id)) : choices;
+}
+
+/**
+ * Película de TMDb para una de Letterboxd (nombre + año). Reúne las candidatas
+ * en español y en inglés (como titula Letterboxd) y solo acepta las del mismo
+ * año ±1: «The Gentlemen» es de 2019 en Letterboxd y de 2020 en TMDb, pero la
+ * «Paprika» de 1959 no es la de 2006 aunque se llame igual. Entre las que se
+ * titulan igual gana la más votada, con ventaja para la del año exacto; si
+ * ninguna coincide en título, una conocida de ese año (LOOSE_MATCH_MIN_VOTES).
+ * Sin ninguna, null: mejor sin resolver que con la ficha de otra.
+ *
+ * `replaces`: ids equivocados que versiones anteriores guardaron en su lugar.
  *
  * `search(query, params)` y `details(id)` se inyectan en las pruebas.
  */
 export async function resolveLetterboxdFilm(film, { search = searchMovies, details = movieInSpanish } = {}) {
   const query = String(film?.name || "").trim();
   if (!query) return null;
-  const year = Number(film?.year) || null;
-  const attempts = year ? [{ primary_release_year: year }, { year }, {}] : [{}];
-  let loose = null;
-  for (const language of [contentLocale(), "en-US"]) {
-    for (const params of attempts) {
-      const match = pickLetterboxdMatch(await search(query, { ...params, language }), film);
-      if (!match) continue;
-      if (isLetterboxdTitleMatch(match, film)) {
-        // Encontrada en inglés: se guarda con su título en español.
-        const spanish = language === "es-ES" ? match : (await details(match.id).catch(() => null)) || match;
-        return {
-          tmdbId: Number(match.id),
-          title: spanish.title || match.title || query,
-          posterPath: spanish.poster_path || match.poster_path || null,
-        };
-      }
-      if (!loose && language === "es-ES" && Number(match.vote_count) >= LOOSE_MATCH_MIN_VOTES) loose = match;
-    }
-  }
-  return loose
-    ? { tmdbId: Number(loose.id), title: loose.title || query, posterPath: loose.poster_path || null }
-    : null;
+  const memo = new Map();
+  const searchOnce = (text, params) => {
+    const key = JSON.stringify([params.language, params.primary_release_year, params.year]);
+    if (!memo.has(key)) memo.set(key, search(text, params));
+    return memo.get(key);
+  };
+  const chosen = await chooseLetterboxdMovie(film, searchOnce);
+  if (!chosen) return null;
+  const { movie } = chosen;
+  const tmdbId = Number(movie.id);
+  // Se guarda con su título y su portada en español.
+  const spanish = chosen.spanish?.poster_path ? chosen.spanish : (await details(tmdbId).catch(() => null)) || chosen.spanish;
+  const previous = await previousLetterboxdChoices(film, searchOnce).catch(() => new Set());
+  const replaces = [...previous].filter((id) => id !== tmdbId);
+  return {
+    tmdbId,
+    title: spanish?.title || movie.title || query,
+    posterPath: spanish?.poster_path || movie.poster_path || null,
+    ...(replaces.length ? { replaces } : {}),
+  };
 }
 
-/** Map film.key → { tmdbId, title, posterPath }, y las que no se encontraron. */
-export async function resolveLetterboxdFilms(films = []) {
+/** Map film.key → { tmdbId, title, posterPath, replaces? }, y las que no se encontraron. */
+export async function resolveLetterboxdFilms(films = [], options = {}) {
   const list = (Array.isArray(films) ? films : []).filter((film) => film?.key && film?.name);
   const resolved = new Map();
   const missing = [];
@@ -128,12 +225,18 @@ export async function resolveLetterboxdFilms(films = []) {
     while (cursor < list.length) {
       const film = list[cursor];
       cursor += 1;
-      const match = await resolveLetterboxdFilm(film).catch(() => null);
+      const match = await resolveLetterboxdFilm(film, options).catch(() => null);
       if (match) resolved.set(film.key, match);
       else missing.push(film);
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, list.length) }, worker));
+  // Si la tanda trae también la homónima, sus filas son legítimas.
+  const wanted = new Set([...resolved.values()].map((movie) => movie.tmdbId));
+  for (const [key, { replaces, ...movie }] of resolved) {
+    const wrong = (replaces || []).filter((id) => !wanted.has(id));
+    resolved.set(key, wrong.length ? { ...movie, replaces: wrong } : movie);
+  }
   return { resolved, missing };
 }
 

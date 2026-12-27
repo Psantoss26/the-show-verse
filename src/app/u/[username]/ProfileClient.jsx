@@ -17,6 +17,7 @@ import { useAuth } from "@/context/AuthContext";
 import PosterTile from "@/components/social/PosterTile";
 import { titleStateKey, useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import { LIQUID_GLASS_PANEL, LIQUID_GLASS_TOOLTIP } from "@/lib/ui/liquidGlass";
+import { LIST_ROW_SURFACE } from "@/lib/ui/listRowSurface";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import LevelBadge from "@/components/level/LevelBadge";
 import LevelProgress from "@/components/level/LevelProgress";
@@ -1791,7 +1792,7 @@ function formatProfileTime(minutes) {
 function AnalyticsCard({ title, icon: Icon, iconClassName = "text-emerald-400", children, className = "" }) {
   return (
     <section
-      className={`min-w-0 rounded-xl bg-zinc-900/30 p-4 shadow-sm @[640px]/detail-page:p-5 ${className}`}
+      className={`min-w-0 ${LIST_ROW_SURFACE} p-4 @[640px]/detail-page:p-5 ${className}`}
     >
       <div className="mb-3 flex items-center gap-2.5">
         {/* El icono va SUELTO: sin pastilla de fondo ni borde. Antes vivía dentro
@@ -1922,7 +1923,7 @@ function HabitMetric({ icon: Icon, label, value, tone = "emerald" }) {
 
   return (
     <div
-      className="relative flex min-w-0 flex-col items-center justify-center overflow-hidden rounded-xl bg-zinc-900/30 px-2 py-2.5 text-center shadow-sm"
+      className={`relative flex min-w-0 flex-col items-center justify-center overflow-hidden ${LIST_ROW_SURFACE} px-2 py-2.5 text-center`}
       aria-label={`${label}: ${value}`}
     >
       <span className={`relative z-10 mb-1 inline-flex h-6 w-6 items-center justify-center drop-shadow-[0_0_5px_currentColor] ${toneClass}`}>

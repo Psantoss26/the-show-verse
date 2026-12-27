@@ -22,6 +22,7 @@ import {
   letterboxdPreviewTitles,
   selectLetterboxdReviews,
 } from '../lib/letterboxdImport.js';
+import { repairLetterboxdMatches } from '../lib/letterboxdRepair.js';
 import {
   imdbListName,
   mapImdbCollectionItem,
@@ -961,7 +962,8 @@ export default async function importRoutes(fastify) {
   // POST /import/letterboxd/data/chunk - una tanda de la exportación de
   // Letterboxd ya resuelta a TMDb: { history, ratings, favorites, watchlist,
   // reviews, reset }. `reset` marca la primera tanda; los totales se acumulan
-  // en el progreso.
+  // en el progreso. Un elemento con `replaces` corrige antes lo que otra
+  // importación guardó en una homónima (lib/letterboxdRepair).
   fastify.post('/letterboxd/data/chunk', async (req, reply) => {
     const {
       history = [],
@@ -1009,6 +1011,7 @@ export default async function importRoutes(fastify) {
     importProgress.set(key, progress);
 
     try {
+      const repaired = await repairLetterboxdMatches(db, userId, { history, ratings, likes, queue, reviews });
       const existing = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
       const values = selectLetterboxdHistory(history, existing, userId);
       const imported = values.length ? await insertInChunks(watchHistory, values) : 0;
@@ -1081,6 +1084,7 @@ export default async function importRoutes(fastify) {
           favorites: favoritesResult,
           watchlist: watchlistResult,
           reviews: reviewsResult,
+          repaired,
         },
       });
     } catch (err) {

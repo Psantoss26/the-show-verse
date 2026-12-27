@@ -239,7 +239,71 @@ test("resolución: no acepta una ficha casi vacía solo porque coincide el año"
   assert.equal((await resolveLetterboxdFilm({ name: "The Gentlemen", year: 2019 }, { search, details })).tmdbId, 522627);
   assert.equal((await resolveLetterboxdFilm({ name: "300", year: 2006 }, { search, details })).tmdbId, 1271);
   const snow = await resolveLetterboxdFilm({ name: "Snowpiercer", year: 2013 }, { search, details });
-  assert.deepEqual(snow, { tmdbId: 110415, title: "Rompenieves", posterPath: "/es.jpg" });
+  assert.deepEqual(snow, { tmdbId: 110415, title: "Rompenieves", posterPath: "/es.jpg", replaces: [612154] });
   // Sin coincidencia de título pero conocida y del mismo año: se acepta.
   assert.equal((await resolveLetterboxdFilm({ name: "Spirited Away", year: 2001 }, { search: async (q, p) => (p.language === "es-ES" ? catalog["Spirited Away"]() : []), details })).tmdbId, 129);
+});
+
+test("resolución: una homónima de otra época o sin votos no gana a la película buena", async () => {
+  const { resolveLetterboxdFilm } = await import("./resolve.js");
+  const paprika = { id: 4977, original_title: "パプリカ", release_date: "2006-10-01", vote_count: 4000, poster_path: "/p.jpg" };
+  const parasite = { id: 496243, original_title: "기생충", release_date: "2019-05-30", vote_count: 19000, poster_path: "/g.jpg" };
+  const catalog = {
+    // En español el título no coincide; sin año aparece otra «Paprika».
+    Paprika: ({ primary_release_year, year, language }) => [
+      { ...paprika, title: language === "en-US" ? "Paprika" : "Paprika, el reino de los sueños" },
+      ...(primary_release_year || year
+        ? []
+        : [{ id: 315646, title: "Paprika", original_title: "Paprika", release_date: "1959-01-01", vote_count: 1 }]),
+    ],
+    // Un corto del mismo año, sin votos, con el título idéntico.
+    Parasite: ({ language }) => [
+      { id: 1, title: "Parasite", original_title: "Parasite", release_date: "2019-02-02", vote_count: 0 },
+      { ...parasite, title: language === "en-US" ? "Parasite" : "Parásitos" },
+    ],
+    // Estreno en TMDb un año después, y un corto con el año exacto.
+    Crash: () => [
+      { id: 2, title: "Crash", original_title: "Crash", release_date: "2004-03-01", vote_count: 0 },
+      { id: 1640, title: "Crash", original_title: "Crash", release_date: "2005-05-06", vote_count: 3500 },
+    ],
+    // La del año exacto existe, pero es casi desconocida.
+    Split: () => [
+      { id: 358364, title: "Split", original_title: "Split", release_date: "2016-04-07", vote_count: 59 },
+      { id: 381288, title: "Split", original_title: "Split", release_date: "2017-01-19", vote_count: 18000 },
+    ],
+    Lejana: () => [{ id: 3, title: "Lejana", original_title: "Lejana", release_date: "1950-01-01", vote_count: 900 }],
+  };
+  const search = async (query, params) => catalog[query]?.(params) || [];
+  const resolve = (name, year) => resolveLetterboxdFilm({ name, year }, { search, details: async () => null });
+
+  assert.equal((await resolve("Paprika", 2006)).tmdbId, 4977);
+  assert.equal((await resolve("Parasite", 2019)).tmdbId, 496243);
+  assert.equal((await resolve("Crash", 2004)).tmdbId, 1640);
+  assert.equal((await resolve("Split", 2016)).tmdbId, 381288);
+  // Mejor sin resolver que con la portada de otra.
+  assert.equal(await resolve("Lejana", 2010), null);
+});
+
+test("resolución: señala la película equivocada que se guardó antes", async () => {
+  const { mapLetterboxdChunk, resolveLetterboxdFilms } = await import("./resolve.js");
+  const good = { id: 4977, original_title: "パプリカ", release_date: "2006-10-01", vote_count: 4000, poster_path: "/p.jpg" };
+  const old = { id: 315646, title: "Paprika", original_title: "Paprika", release_date: "1959-01-01", vote_count: 30, poster_path: "/o.jpg" };
+  const search = async (query, { primary_release_year: year, year: anyYear, language }) => {
+    const wanted = year || anyYear;
+    return [{ ...good, title: language === "en-US" ? "Paprika" : "Paprika, el reino de los sueños" }, old].filter(
+      (movie) => !wanted || movie.release_date.startsWith(String(wanted)),
+    );
+  };
+  const options = { search, details: async () => null };
+  const film = { key: "paprika|2006", name: "Paprika", year: 2006 };
+
+  const { resolved } = await resolveLetterboxdFilms([film], options);
+  const chunk = mapLetterboxdChunk({ watchlist: [{ film: film.key, addedAt: "2024-02-02T12:00:00.000Z" }] }, resolved);
+  assert.equal(chunk.watchlist[0].tmdbId, 4977);
+  assert.deepEqual(chunk.watchlist[0].replaces, [315646]);
+
+  // Si la exportación trae también la otra, sus filas son buenas.
+  const both = await resolveLetterboxdFilms([film, { key: "paprika|1959", name: "Paprika", year: 1959 }], options);
+  assert.equal(both.resolved.get("paprika|1959").tmdbId, 315646);
+  assert.equal(both.resolved.get(film.key).replaces, undefined);
 });
