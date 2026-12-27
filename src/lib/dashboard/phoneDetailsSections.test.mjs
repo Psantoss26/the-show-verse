@@ -442,14 +442,14 @@ test("las capas que se animan al hacer scroll tienen capa propia", async () => {
   // una imagen deformándose y un desplazamiento a tirones.
   assert.match(
     modal,
-    /y: yParallax,\s*\n\s*scale,[\s\S]*?willChange: "transform"/,
+    /heroScrollStyle\(\{ y: yParallax, scale \}\),[\s\S]*?willChange: "transform"/,
   );
   // El logo cambia de opacidad y de posición a la vez, y su imagen lleva un
   // `drop-shadow`: un filtro dentro de una capa sin promocionar se recalcula
   // en cada fotograma.
   assert.match(
     modal,
-    /opacity: logoOpacity,\s*\n\s*y: logoY,\s*\n\s*willChange: "opacity, transform"/,
+    /heroScrollStyle\(\{ opacity: logoOpacity, y: logoY \}\),\s*\n\s*willChange: "opacity, transform"/,
   );
 });
 

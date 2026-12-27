@@ -6,31 +6,6 @@ import { readFileSync } from 'node:fs';
 // needs to be running at TEST_BASE_URL (default localhost:3000).
 const enabled = Boolean(process.env.PLAYWRIGHT_MODULE);
 
-test('phone drawer keeps its visual surface stable while its own scroller moves', () => {
-  const css = readFileSync(new URL('../../app/globals.css', import.meta.url), 'utf8');
-
-  // The compact phone layout is also used inside a tablet-width side drawer.
-  // It must not inherit the performance fallback that removes glass, disables
-  // transitions and pauses CSS animations for every other drawer on scroll:
-  // those per-gesture visual state changes were the visible flicker.
-  assert.match(
-    css,
-    /\.sv-drawer-panel\[data-drawer-scrolling\]:not\(\.sv-panel-scroll-scope\) \{\s*background-color:/,
-  );
-  assert.match(
-    css,
-    /\.sv-drawer-panel\[data-drawer-scrolling\]:not\(\.sv-panel-scroll-scope\) \* \{\s*-webkit-backdrop-filter: none !important;/,
-  );
-  assert.match(
-    css,
-    /\.sv-drawer-panel\[data-drawer-scrolling\]:not\(\.sv-panel-scroll-scope\) \*:not\(\.sv-menu-indicator\) \{\s*transition: none !important;/,
-  );
-  assert.match(
-    css,
-    /\.sv-drawer-panel\[data-drawer-scrolling\]:not\(\.sv-panel-scroll-scope\) \*:not\(\.sv-panel-relay-in, .sv-panel-relay-shade, .sv-panel-relay-out, .sv-menu-icon\) \{\s*animation-play-state: paused !important;/,
-  );
-});
-
 test('touch drawer surfaces stay identical before, during and after scroll', { skip: !enabled }, async () => {
   const browser = await launch();
   try {
@@ -46,9 +21,8 @@ test('touch drawer surfaces stay identical before, during and after scroll', { s
       await page.addStyleTag({ content: css });
       const states = await page.locator('.sv-drawer-panel').evaluate(async (panel) => {
         const snapshots = [];
-        for (const state of ['', 'data-drawer-scrolling', 'data-drawer-settling', '']) {
+        for (const state of ['', 'data-drawer-scrolling', '']) {
           panel.removeAttribute('data-drawer-scrolling');
-          panel.removeAttribute('data-drawer-settling');
           if (state) panel.setAttribute(state, '');
           await new Promise(requestAnimationFrame);
           snapshots.push({
@@ -171,7 +145,7 @@ test('drawer supports reduced motion and closing during entry', { skip: !enabled
 });
 
 
-test('moving and scrolling drawers suspend backdrop sampling and restore glass at rest', { skip: !enabled }, async () => {
+test('moving drawers suspend backdrop sampling and scrolling ones keep their glass', { skip: !enabled }, async () => {
   const browser = await launch();
   try {
     for (const route of ['/', '/favorites']) {
@@ -200,7 +174,7 @@ test('moving and scrolling drawers suspend backdrop sampling and restore glass a
       // the idle fallback on browsers without scrollend, without network data.
       await panel.evaluate(el => el.querySelector('.overflow-y-auto').dispatchEvent(new Event('scroll')));
       assert.equal(await panel.getAttribute('data-drawer-scrolling'), '');
-      assert.equal(await panel.evaluate(el => [...el.querySelectorAll('*')].some(child => getComputedStyle(child).backdropFilter !== 'none')), false);
+      assert.ok(await panel.evaluate(el => [...el.querySelectorAll('*')].some(child => getComputedStyle(child).backdropFilter.includes('blur'))), 'scrolling keeps the glass: its look must not change');
       await page.waitForFunction(() => !document.querySelector('.sv-drawer-panel')?.hasAttribute('data-drawer-scrolling'));
       await page.keyboard.press('Escape');
       await panel.waitFor({ state: 'detached' });

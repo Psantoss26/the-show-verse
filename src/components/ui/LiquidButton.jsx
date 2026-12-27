@@ -685,7 +685,7 @@ export default function LiquidButton({
         {!liquidGlass && (isHovered || active || proximityGlow > 0.3 || isExploding) &&
           !disabled && (
             <div
-              className="absolute inset-0 rounded-full pointer-events-none"
+              className={`absolute inset-0 rounded-full pointer-events-none ${isExploding ? "" : "sv-liquid-loop"}`}
               style={{
                 background: `linear-gradient(135deg, 
                 ${toRgba(currentColors.secondary, 0.2)} 0%, 
@@ -707,7 +707,7 @@ export default function LiquidButton({
         {!liquidGlass && (isHovered || active || proximityGlow > 0.2 || isExploding) &&
           !disabled && (
             <div
-              className="absolute inset-0 rounded-full pointer-events-none"
+              className="sv-liquid-loop absolute inset-0 rounded-full pointer-events-none"
               style={{
                 border: `2px solid ${primaryColor}`,
                 opacity: 0.3 + proximityGlow * 0.4 + (isExploding ? 0.3 : 0),

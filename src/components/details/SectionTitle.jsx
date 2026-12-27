@@ -64,7 +64,7 @@ export default function SectionTitle({
           <span className="truncate">{title}</span>
           <ChevronRight
             aria-hidden="true"
-            className={`ml-1 h-6 w-6 shrink-0 transition-transform duration-300 group-hover/section-title:translate-x-1 group-focus-visible/section-title:translate-x-1 sm:ml-2 sm:h-7 sm:w-7 ${tone.chevron}`}
+            className={`sv-section-title-fx ml-1 h-6 w-6 shrink-0 transition-transform duration-300 group-hover/section-title:translate-x-1 group-focus-visible/section-title:translate-x-1 sm:ml-2 sm:h-7 sm:w-7 ${tone.chevron}`}
           />
         </button>
       ) : (
@@ -74,8 +74,8 @@ export default function SectionTitle({
   );
   const line = (
     <div className="ml-2 sm:ml-4 flex-1 h-px bg-gradient-to-r from-white/20 via-white/5 to-transparent relative flex items-center">
-      <div className={`absolute left-0 w-2 h-2 rounded-full opacity-40 group-hover/section:opacity-100 group-hover/section:scale-150 transition-all duration-500 ${tone.dot}`} />
-      <div className={`absolute left-0 w-16 sm:w-24 h-[2px] bg-gradient-to-r to-transparent opacity-0 group-hover/section:opacity-100 transition-opacity duration-500 ${tone.line}`} />
+      <div className={`sv-section-title-fx absolute left-0 w-2 h-2 rounded-full opacity-40 group-hover/section:opacity-100 group-hover/section:scale-150 transition-all duration-500 ${tone.dot}`} />
+      <div className={`sv-section-title-fx absolute left-0 w-16 sm:w-24 h-[2px] bg-gradient-to-r to-transparent opacity-0 group-hover/section:opacity-100 transition-opacity duration-500 ${tone.line}`} />
     </div>
   );
 
@@ -84,10 +84,10 @@ export default function SectionTitle({
       className={`flex items-center gap-3 sm:gap-4 mb-8 w-full ${className}`}
     >
       {Icon && (
-        <div className={`relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-[14px] backdrop-blur-2xl shrink-0 overflow-hidden transition-all duration-500 ${tone.box}`}>
+        <div className={`sv-section-title-fx relative flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-[14px] backdrop-blur-2xl shrink-0 overflow-hidden transition-all duration-500 ${tone.box}`}>
           <div className={`absolute inset-0 bg-gradient-to-br via-transparent to-transparent opacity-60 ${tone.boxGlow}`} />
           <div className="absolute inset-0 shadow-[inset_0_1px_2px_rgba(255,255,255,0.15),inset_0_-1px_2px_rgba(0,0,0,0.2)] rounded-[14px] pointer-events-none" />
-          <Icon className={`relative z-10 w-5 h-5 sm:w-6 sm:h-6 group-hover/section:scale-110 transition-all duration-500 ${tone.icon}`} />
+          <Icon className={`sv-section-title-fx relative z-10 w-5 h-5 sm:w-6 sm:h-6 group-hover/section:scale-110 transition-all duration-500 ${tone.icon}`} />
         </div>
       )}
       {subtitle ? (

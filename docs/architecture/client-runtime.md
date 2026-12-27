@@ -178,6 +178,32 @@ tandas seguidas, no alternadas):
 **Lo que queda:** al abrir la ficha sigue habiendo dos tareas de unos 120-210 ms, la mitad
 de estilos y el resto de React y maquetación.
 
+### Scroll del panel lateral de un título
+
+`DetailModal` marca el panel con `data-drawer-scrolling` al empezar a desplazarse y lo
+quita al parar. Con la rueda del ratón eso pasa muchas veces seguidas, así que lo que
+cuelgue de esa marca debe ser barato:
+
+- **Nada de `*`:** una regla `[data-drawer-scrolling] *` recalcula los estilos del panel
+  entero en cada cambio. Solo se apuntan clases concretas: `sv-liquid-loop` (brillos en
+  bucle de `LiquidButton`, en pausa en la vista ancha) y `sv-section-title-fx` (adornos de
+  `SectionTitle`, que al pasar bajo el puntero cambian sin transición mientras se desplaza).
+- **Cabecera de la vista ancha:** la imagen, el velo y el logo siguen al scroll con
+  animaciones CSS ligadas al desplazamiento (`sv-modal-hero-*`). Donde el navegador no las
+  admite, lo hace framer con los mismos valores.
+- **Sin `will-change: scroll-position`** en el contenedor: perdía fotogramas en la vista móvil.
+
+Lo protege `src/lib/ui/detailModalScroll.test.mjs`. Medido en escritorio con la build de
+producción y la misma película, desplazando con la rueda (tres pasadas por caso, panel
+acoplado; superpuesto da lo mismo):
+
+| | Antes | Después |
+| --- | --- | --- |
+| Vista móvil, tiempo en estilos | 746-749 ms | 89-100 ms |
+| Vista ancha, tiempo en estilos | 104-116 ms | 7-8 ms |
+| Vista móvil, CPU ×4 más lenta: fotogramas de más de 20 ms | 95-101 de ~285 | 38-44 de ~475 |
+| Vista ancha, CPU ×4 más lenta: fotogramas de más de 20 ms | 21-23 de ~495 | 4-7 de ~515 |
+
 ### Cristal ligero de la ficha en GPU modestas
 
 Solo en la app de Android, en todos los móviles salvo los que tienen una GPU de gama alta

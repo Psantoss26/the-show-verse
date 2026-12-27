@@ -774,36 +774,17 @@ export default function DetailModal({
     const scroller = scrollContainerRef.current;
     if (!panel || !scroller) return undefined;
     let idleTimer;
-    let settleFrame = 0;
     let scrolling = false;
-    const clearSettling = () => {
-      if (settleFrame) window.cancelAnimationFrame(settleFrame);
-      settleFrame = 0;
-      panel.removeAttribute("data-drawer-settling");
-    };
     const settle = () => {
       window.clearTimeout(idleTimer);
       if (!scrolling) return;
       scrolling = false;
-      // El cristal vuelve SIN transición (ver `data-drawer-settling` en
-      // globals.css): con ella, cada pieza animaba su desenfoque en el hilo
-      // principal tras cada parada del scroll. Dos fotogramas: el primero
-      // aplica el estilo sin `data-drawer-scrolling`, el segundo ya no cambia
-      // nada que pueda transicionar.
-      panel.setAttribute("data-drawer-settling", "");
       panel.removeAttribute("data-drawer-scrolling");
-      settleFrame = window.requestAnimationFrame(() => {
-        settleFrame = window.requestAnimationFrame(() => {
-          settleFrame = 0;
-          panel.removeAttribute("data-drawer-settling");
-        });
-      });
     };
     const onScroll = () => {
       // One local style invalidation per gesture, no React render per frame.
       if (!scrolling) {
         scrolling = true;
-        clearSettling();
         panel.setAttribute("data-drawer-scrolling", "");
       }
       window.clearTimeout(idleTimer);
@@ -813,7 +794,6 @@ export default function DetailModal({
     scroller.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       settle();
-      clearSettling();
       scroller.removeEventListener("scroll", onScroll);
     };
   }, [isRightPlacement]);
@@ -1012,6 +992,9 @@ export default function DetailModal({
     );
   }, []);
   const phoneRelayStyle = (opacity) => (phoneRelayInCss ? undefined : { opacity });
+  // La cabecera ANCHA (imagen, velo y logo) sigue al scroll igual: con soporte,
+  // `.sv-modal-hero-*`; sin él, estos mismos valores desde framer.
+  const heroScrollStyle = (style) => (phoneRelayInCss ? null : style);
 
   const resizeCleanupRef = useRef(null);
 
@@ -4300,7 +4283,7 @@ export default function DetailModal({
               debajo al llegar al tope. */}
           <div
             ref={scrollContainerRef}
-            className={`${mobileDetails ? "sv-panel-scroller relative" : ""} min-h-0 flex-1 overflow-y-auto overscroll-y-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
+            className={`sv-modal-scroller ${mobileDetails ? "sv-panel-scroller relative" : ""} min-h-0 flex-1 overflow-y-auto overscroll-y-none [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden`}
           >
           {/* PRIMER PANTALLAZO DE LA FICHA DE TELÉFONO, el de la ficha móvil.
 
@@ -4374,8 +4357,7 @@ export default function DetailModal({
             <div className="absolute inset-0 sv-hero-fade">
             <motion.div
               style={{
-                y: yParallax,
-                scale,
+                ...heroScrollStyle({ y: yParallax, scale }),
                 // CAPA PROPIA, o la imagen se rasteriza entera en cada
                 // fotograma del scroll.
                 //
@@ -4406,7 +4388,7 @@ export default function DetailModal({
                   ? null
                   : { willChange: "transform", backfaceVisibility: "hidden" }),
               }}
-              className="absolute inset-0 w-full h-full"
+              className={`absolute inset-0 w-full h-full ${pinnedHero ? "" : "sv-modal-hero-art"}`}
             >
               {hasHeroArt && (
                 <>
@@ -4457,8 +4439,13 @@ export default function DetailModal({
                 borde inferior del contenedor y, en cuanto subía su opacidad,
                 ese canto se veía como una línea horizontal sobre el panel. */}
             <motion.div
-              style={{ opacity: darkOverlayOpacity, willChange: "opacity" }}
-              className="sv-hero-fade pointer-events-none absolute inset-0 bg-black/60 z-10"
+              style={{
+                opacity: phoneRelayInCss ? 0 : darkOverlayOpacity,
+                willChange: "opacity",
+              }}
+              className={`sv-hero-fade pointer-events-none absolute inset-0 bg-black/60 z-10 ${
+                prefersReducedMotion ? "" : "sv-modal-hero-shade"
+              }`}
             />
             </>
             )}
@@ -4512,8 +4499,7 @@ export default function DetailModal({
                 mobileDetails
                   ? undefined
                   : {
-                      opacity: logoOpacity,
-                      y: logoY,
+                      ...heroScrollStyle({ opacity: logoOpacity, y: logoY }),
                       willChange: "opacity, transform",
                     }
               }
@@ -4526,7 +4512,13 @@ export default function DetailModal({
                   ? `px-4 pb-2 pt-4 transition-opacity duration-500 motion-reduce:transition-none ${
                       phoneLogoShown ? "opacity-100" : "opacity-0"
                     }`
-                  : "p-5 sm:block sm:p-7 sm:text-left"
+                  : `p-5 sm:block sm:p-7 sm:text-left ${
+                      prefersReducedMotion
+                        ? ""
+                        : pinnedHero
+                          ? "sv-modal-hero-logo-fade"
+                          : "sv-modal-hero-logo"
+                    }`
               }`}
             >
               {data.logoPath ? (

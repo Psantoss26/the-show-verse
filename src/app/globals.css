@@ -2377,28 +2377,23 @@ body {
   transition: none !important;
 }
 
-/* LA VUELTA DEL CRISTAL TAMPOCO SE ANIMA. Al soltar el scroll se quita
-   `data-drawer-scrolling` y, sin esto, cada pieza de cristal con
-   `transition-all` (títulos de sección, tarjetas, botones…) ANIMABA su
-   `backdrop-filter` de `none` al desenfoque durante 300-500 ms: medidas, 13
-   transiciones a la vez en el hilo principal tras cada parada. Con la rueda o
-   el trackpad el gesto se para y arranca cada poco, así que se repetían una y
-   otra vez y el scroll iba a tirones. DetailModal mantiene
-   `data-drawer-settling` dos fotogramas al devolver el cristal: vuelve de
-   golpe, sin transición. */
-.sv-drawer-panel[data-drawer-settling],
-.sv-drawer-panel[data-drawer-settling] * {
-  transition: none !important;
+/* Mientras se desplaza la vista ancha del panel, los brillos en bucle de los
+   botones activos (`liquidShine`/`liquidPulse`, `.sv-liquid-loop` en
+   LiquidButton) se detienen: Chrome los anima en el hilo principal en CADA
+   fotograma del scroll.
+   NO volver a escribir aquí una regla que termine en `*`: DetailModal pone y
+   quita `data-drawer-scrolling` en cada golpe de rueda, y con `*` cada cambio
+   recalculaba los estilos del panel entero (hasta 10 ms, cuatro veces por
+   golpe): eran los tirones al desplazar con el ratón. */
+.sv-drawer-panel[data-drawer-scrolling]:not(.sv-panel-scroll-scope) .sv-liquid-loop {
+  animation-play-state: paused !important;
 }
 
-/* Mientras se desplaza el panel, las animaciones CSS decorativas de dentro
-   (el brillo y el pulso de los botones activos, `liquidShine`/`liquidPulse`)
-   se detienen: Chrome no las compone ("sin cambio visible") y las anima en el
-   hilo principal, recalculando estilos en CADA fotograma del scroll. Se
-   excluyen las ligadas al propio scroll (relevo portada → fondo de la vista de
-   teléfono), que son las que tienen que seguir al dedo. */
-.sv-drawer-panel[data-drawer-scrolling]:not(.sv-panel-scroll-scope) *:not(.sv-panel-relay-in, .sv-panel-relay-shade, .sv-panel-relay-out, .sv-menu-icon) {
-  animation-play-state: paused !important;
+/* Al desplazar con el ratón, cada sección que pasa bajo el puntero arrancaba
+   las transiciones hover de su título y repintaba durante medio segundo. El
+   estado final es el mismo; solo se aplica sin transición mientras se mueve. */
+.sv-drawer-panel[data-drawer-scrolling] .sv-section-title-fx {
+  transition: none !important;
 }
 
 /* Touch scrolling repeatedly alternates between momentum and idle. Keep the
@@ -4582,6 +4577,58 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
 
   .sv-panel-relay-out {
     animation-name: sv-hero-scroll-out;
+  }
+}
+
+/* La cabecera de la vista ANCHA del modal: la imagen baja y se amplía, el velo
+   se oscurece y el logo se desvanece según el scroll del contenedor. También en
+   el compositor; framer solo queda de respaldo, con los mismos recorridos. Qué
+   clase lleva cada pieza (tablet, reducir movimiento) lo decide DetailModal. */
+@keyframes sv-modal-hero-art {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(130px) scale(1.08); }
+}
+
+@keyframes sv-modal-hero-shade {
+  from { opacity: 0; }
+  to { opacity: 0.5; }
+}
+
+@keyframes sv-modal-hero-logo {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-20px); }
+}
+
+@keyframes sv-modal-hero-logo-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@supports ((animation-timeline: --a) and (timeline-scope: --a)) {
+  .sv-modal-scroller:not(.sv-panel-scroller) {
+    scroll-timeline: --sv-modal-scroll block;
+  }
+
+  .sv-modal-hero-art,
+  .sv-modal-hero-shade,
+  .sv-modal-hero-logo,
+  .sv-modal-hero-logo-fade {
+    animation: sv-modal-hero-shade linear both;
+    animation-timeline: --sv-modal-scroll;
+    animation-range: 0px 300px;
+  }
+
+  .sv-modal-hero-art {
+    animation-name: sv-modal-hero-art;
+    animation-range: 0px 400px;
+  }
+
+  .sv-modal-hero-logo {
+    animation-name: sv-modal-hero-logo;
+  }
+
+  .sv-modal-hero-logo-fade {
+    animation-name: sv-modal-hero-logo-fade;
   }
 }
 

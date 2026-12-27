@@ -68,6 +68,8 @@ test("solo queda cristal a mano donde YA coincide con la ficha", async () => {
 
   // SectionTitle compone la cajita con su base y el tono amarillo
   // (`tone.box`): se comparan las clases, sin importar el orden.
+  // `sv-section-title-fx` no es acabado: solo marca lo que se queda quieto
+  // mientras se desplaza el panel lateral.
   const clases = (str) => str.split(/\s+/).filter(Boolean).sort();
   const chip = (src) => {
     const i = src.indexOf("rounded-[14px] bg-yellow-500/5");
@@ -75,7 +77,7 @@ test("solo queda cristal a mano donde YA coincide con la ficha", async () => {
     const j = src.lastIndexOf('className="', i) + 11;
     return clases(src.slice(j, src.indexOf('"', j)));
   };
-  const base = ficha.match(/className=\{`(relative flex items-center justify-center w-11 h-11[^`]*?) \$\{tone\.box\}`\}/)?.[1];
+  const base = ficha.match(/className=\{`(?:sv-section-title-fx )?(relative flex items-center justify-center w-11 h-11[^`]*?) \$\{tone\.box\}`\}/)?.[1];
   assert.ok(base, "no se localiza la cajita de SectionTitle");
   const yellowBox = ficha.match(/yellow: \{\s*box: "([^"]+)"/)?.[1];
   assert.ok(yellowBox, "no se localiza el tono amarillo de SectionTitle");
