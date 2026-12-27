@@ -20,7 +20,6 @@ import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Award,
   CheckCircle2,
-  ExternalLink,
   Eye,
   EyeOff,
   Film,
@@ -36,7 +35,6 @@ import {
   Search,
   SlidersHorizontal,
   Images,
-  Tags,
   Trophy,
   X,
   ChevronDown,
@@ -130,7 +128,7 @@ const TMDB_BASE = "https://api.themoviedb.org/3";
 // del Perfil (PosterTile con `sheen`): radio `rounded-card`, sombra, sin borde
 // ni anillo y el brillo diagonal `.sv-card-sheen` al pasar el ratón.
 const ACTOR_CARD_SURFACE = "overflow-hidden rounded-card shadow-md sv-card-sheen";
-// Tarjetas que no son títulos (Premios, Fotos, En medios): las de DetailsClient
+// Tarjetas que no son títulos (Premios, Fotos): las de DetailsClient
 // (Premios y «Portadas y fondos»): sube 4 px, se aclara y sombra dorada tenue
 // al pasar el ratón; la imagen hace el zoom nítido `sv-crisp-zoom`.
 const ACTOR_EXTRA_CARD_SURFACE =
@@ -1164,20 +1162,8 @@ function ActorRowCarousel({ children, variant = "poster" }) {
   const slides = Children.toArray(children);
   const isWide = variant === "wide";
   const isAward = variant === "award";
-  // Una página por vista (TaggedMediaRow): cada página ya llena el ancho
-  // exacto, así que se avanza de página en página, sin desplazamiento libre
-  // que dejara una tarjeta cortada al borde. Mismos huecos que entre las
-  // tarjetas de cada página (MEDIA_ROW_GAPS).
-  const isPages = variant === "pages";
 
-  const breakpoints = isPages
-    ? {
-        0: { slidesPerView: 1, spaceBetween: 8 },
-        640: { slidesPerView: 1, spaceBetween: 14 },
-        900: { slidesPerView: 1, spaceBetween: 16 },
-        1280: { slidesPerView: 1, spaceBetween: 18 },
-      }
-    : isAward
+  const breakpoints = isAward
     ? {
         0: { slidesPerView: 3, spaceBetween: 8 },
         500: { slidesPerView: 3, spaceBetween: 14 },
@@ -1291,7 +1277,7 @@ function ActorRowCarousel({ children, variant = "poster" }) {
         >
           <Swiper
             key={`actor-row${rowSwiperKeySuffix(nativeTouch)}`}
-            slidesPerView={isPages ? 1 : 3}
+            slidesPerView={3}
             spaceBetween={8}
             onSwiper={handleSwiper}
             onSlideChange={updateNav}
@@ -1308,14 +1294,10 @@ function ActorRowCarousel({ children, variant = "poster" }) {
             simulateTouch
             allowTouchMove
             {...(nativeTouch ? rowSwiperScrollProps(true) : null)}
-            // Las páginas (isPages) van de una en una, con imán; en táctil el
-            // imán es el scroll-snap nativo.
             freeMode={
-              isPages
-                ? false
-                : nativeTouch
-                  ? { enabled: true }
-                  : { enabled: true, momentum: true, momentumRatio: 0.55 }
+              nativeTouch
+                ? { enabled: true }
+                : { enabled: true, momentum: true, momentumRatio: 0.55 }
             }
             modules={[FreeMode]}
             className="!overflow-visible pb-8"
@@ -1622,197 +1604,6 @@ function PhotoCard({ image }) {
   );
 }
 
-// Proporción de cada imagen etiquetada (TMDb da `aspect_ratio`, y si no, su
-// ancho y alto): la tarjeta la respeta para no recortar la imagen.
-function taggedImageAspect(image) {
-  const ratio = Number(image?.aspect_ratio);
-  if (Number.isFinite(ratio) && ratio > 0) return ratio;
-  const width = Number(image?.width);
-  const height = Number(image?.height);
-  return width > 0 && height > 0 ? width / height : 16 / 9;
-}
-
-// Alto objetivo y hueco de las páginas de apariciones en medios según el
-// ancho de la ventana (los mismos cortes que el carrusel).
-const MEDIA_ROW_HEIGHTS = [
-  [1024, 208],
-  [640, 176],
-  [0, 144],
-];
-const MEDIA_ROW_GAPS = [
-  [1280, 18],
-  [900, 16],
-  [640, 14],
-  [0, 8],
-];
-const pickByViewport = (table, viewport) =>
-  table.find(([min]) => viewport >= min)[1];
-
-// Reparto en páginas JUSTIFICADAS (como una galería de fotos): en cada
-// página las tarjetas comparten alto y ese alto se ajusta para que, con su
-// proporción, llenen el ancho exacto de la fila. Ninguna imagen se recorta y
-// ninguna tarjeta queda cortada en el borde. Se añaden tarjetas a la página
-// mientras el alto resultante no baje del objetivo; con la siguiente ya por
-// debajo, se queda la opción (con o sin ella) más cercana al objetivo. La
-// última página, si no llega a llenar, va al alto objetivo y alineada a la
-// izquierda en vez de agrandarse.
-// TELÉFONO (`phone`): una imagen apaisada (backdrop) va como mucho con un
-// póster al lado y nunca con otra apaisada; con dos pósters la fila quedaba
-// demasiado apretada.
-function buildJustifiedMediaPages(images, width, gap, targetHeight, { phone = false } = {}) {
-  const pages = [];
-  let page = [];
-  let aspectSum = 0;
-  const heightFor = (count, sum) => (width - gap * (count - 1)) / sum;
-  const isLandscape = (aspect) => aspect > 1;
-  for (const image of images) {
-    const aspect = taggedImageAspect(image);
-    if (phone && page.length > 0) {
-      const landscapes =
-        page.filter((item) => isLandscape(item.aspect)).length +
-        (isLandscape(aspect) ? 1 : 0);
-      if (landscapes > 1 || (landscapes === 1 && page.length + 1 > 2)) {
-        pages.push({ items: page, height: heightFor(page.length, aspectSum) });
-        page = [];
-        aspectSum = 0;
-      }
-    }
-    if (page.length > 0) {
-      const withNext = heightFor(page.length + 1, aspectSum + aspect);
-      if (withNext < targetHeight) {
-        const without = heightFor(page.length, aspectSum);
-        if (Math.abs(withNext - targetHeight) < Math.abs(without - targetHeight)) {
-          page.push({ image, aspect });
-          pages.push({ items: page, height: withNext });
-          page = [];
-          aspectSum = 0;
-          continue;
-        }
-        pages.push({ items: page, height: without });
-        page = [];
-        aspectSum = 0;
-      }
-    }
-    page.push({ image, aspect });
-    aspectSum += aspect;
-  }
-  if (page.length > 0) {
-    pages.push({
-      items: page,
-      height: Math.min(targetHeight, heightFor(page.length, aspectSum)),
-    });
-  }
-  return pages;
-}
-
-function TaggedMediaRow({ images }) {
-  const ref = useRef(null);
-  const [layout, setLayout] = useState(null);
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return undefined;
-    const measure = () => {
-      const width = Math.floor(el.getBoundingClientRect().width);
-      const viewport = window.innerWidth;
-      const next = {
-        width,
-        gap: pickByViewport(MEDIA_ROW_GAPS, viewport),
-        height: pickByViewport(MEDIA_ROW_HEIGHTS, viewport),
-        phone: viewport < 640,
-      };
-      setLayout((current) =>
-        current &&
-        current.width === next.width &&
-        current.gap === next.gap &&
-        current.height === next.height &&
-        current.phone === next.phone
-          ? current
-          : next,
-      );
-    };
-    measure();
-    if (typeof ResizeObserver === "undefined") {
-      window.addEventListener("resize", measure);
-      return () => window.removeEventListener("resize", measure);
-    }
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const pages = useMemo(
-    () =>
-      layout?.width
-        ? buildJustifiedMediaPages(images, layout.width, layout.gap, layout.height, {
-            phone: layout.phone,
-          })
-        : [],
-    [images, layout],
-  );
-
-  return (
-    // Hasta medir, el hueco del alto objetivo: la sección no salta al llegar.
-    <div ref={ref} className={pages.length ? "" : "h-36 sm:h-44 lg:h-52"}>
-      {pages.length ? (
-        <ActorRowCarousel variant="pages">
-          {pages.map((page) => (
-            <div
-              key={page.items[0].image.file_path}
-              className="flex"
-              style={{ gap: layout.gap }}
-            >
-              {page.items.map(({ image, aspect }) => (
-                <TaggedMediaCard
-                  key={image.file_path}
-                  image={image}
-                  // Ancho redondeado hacia abajo: la suma nunca pasa del de
-                  // la fila por decimales.
-                  width={Math.floor(page.height * aspect * 100) / 100}
-                  height={page.height}
-                />
-              ))}
-            </div>
-          ))}
-        </ActorRowCarousel>
-      ) : null}
-    </div>
-  );
-}
-
-function TaggedMediaCard({ image, width, height }) {
-  const title = image?.media?.title || image?.media?.name || "";
-
-  return (
-    <a
-      href={tmdbImg(image.file_path, "original")}
-      target="_blank"
-      rel="noreferrer"
-      // Tamaño de su página justificada (TaggedMediaRow), con la proporción
-      // de la imagen: sin recortes ni bandas.
-      className={`relative block shrink-0 bg-zinc-900/60 focus:outline-none ${ACTOR_EXTRA_CARD_SURFACE}`}
-      style={{ width, height }}
-    >
-      <OptimizedImage
-        src={tmdbImg(image.file_path, "w780")}
-        alt=""
-        className={`h-full w-full object-cover ${ACTOR_EXTRA_CARD_ZOOM}`}
-        loading="lazy"
-        decoding="async"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-      <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-        <ExternalLink className="h-6 w-6 text-white drop-shadow" />
-      </div>
-      {title && (
-        <div className="absolute bottom-0 left-0 right-0 translate-y-2 p-3 opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
-          <p className="line-clamp-1 text-xs font-bold text-white">{title}</p>
-        </div>
-      )}
-    </a>
-  );
-}
-
 /* --- MAIN COMPONENT --- */
 
 export default function ActorDetails({
@@ -1830,7 +1621,6 @@ export default function ActorDetails({
     actorDetails?.combined_credits ||
     actorDetails?.external_ids ||
     actorDetails?.images ||
-    actorDetails?.tagged_images ||
     actorDetails?.translations,
   );
 
@@ -1849,9 +1639,6 @@ export default function ActorDetails({
     actorDetails?.combined_credits || null,
   );
   const [images, setImages] = useState(actorDetails?.images || null);
-  const [taggedImages, setTaggedImages] = useState(
-    actorDetails?.tagged_images || null,
-  );
   const [translations, setTranslations] = useState(
     actorDetails?.translations || null,
   );
@@ -2126,7 +1913,6 @@ export default function ActorDetails({
       external: `${TMDB_BASE}/person/${personId}/external_ids?${qs}`,
       combined: `${TMDB_BASE}/person/${personId}/combined_credits?${qs}${lang}`,
       images: `${TMDB_BASE}/person/${personId}/images?${qs}`,
-      tagged: `${TMDB_BASE}/person/${personId}/tagged_images?${qs}&page=1`,
       translations: `${TMDB_BASE}/person/${personId}/translations?${qs}`,
       knownFor: `${TMDB_BASE}/person/${personId}/known_for?${qs}${lang}`,
     };
@@ -2135,14 +1921,13 @@ export default function ActorDetails({
       fetchJson(endpoints.external),
       fetchJson(endpoints.combined),
       fetchJson(endpoints.images),
-      fetchJson(endpoints.tagged),
       fetchJson(endpoints.translations),
       endpoints.knownFor
         ? fetchJson(endpoints.knownFor)
         : Promise.resolve(null),
     ]);
 
-    const [ex, cc, im, tg, tr, kf] = settled;
+    const [ex, cc, im, tr, kf] = settled;
     const firstErr = settled.find((r) => r.status === "rejected")?.reason
       ?.message;
     if (firstErr) setExtraErr(firstErr);
@@ -2151,7 +1936,6 @@ export default function ActorDetails({
     if (nextExternal) setExternalIds(nextExternal);
     if (cc.status === "fulfilled") setCombinedCredits(cc.value);
     if (im.status === "fulfilled") setImages(im.value);
-    if (tg.status === "fulfilled") setTaggedImages(tg.value);
     if (tr.status === "fulfilled") setTranslations(tr.value);
     if (kf.status === "fulfilled" && kf.value) {
       const results = Array.isArray(kf.value?.results)
@@ -2177,7 +1961,6 @@ export default function ActorDetails({
     setExternalIds(initialExternalIds);
     setCombinedCredits(actorDetails?.combined_credits || null);
     setImages(actorDetails?.images || null);
-    setTaggedImages(actorDetails?.tagged_images || null);
     setTranslations(actorDetails?.translations || null);
     setWatchedCredits(normalizeWatchedCredits(initialWatchedCredits));
     setTmdbKnownFor(
@@ -2205,7 +1988,6 @@ export default function ActorDetails({
     actorDetails?.known_for_department,
     actorDetails?.combined_credits,
     actorDetails?.images,
-    actorDetails?.tagged_images,
     actorDetails?.translations,
     hasInitialExtra,
     initialExternalIds,
@@ -2597,7 +2379,6 @@ export default function ActorDetails({
     [images],
   );
 
-  const taggedCount = taggedImages?.results?.length || 0;
   const photosCount = photos.length;
 
 
@@ -2881,13 +2662,12 @@ export default function ActorDetails({
         };
       }),
       photos,
-      tagged: taggedImages?.results || [],
       // Todos los créditos (actuación y equipo) para el camino por años, y el
       // nacimiento para no fechar galas antes de él (como la trayectoria).
       filmography: creditsAll,
       birthday: actorDetails?.birthday || null,
     }),
-    [popularItems, watchedCredits, filmographyProgress, movieCreditsAll, seriesCreditsAll, movieCredits, seriesCredits, awards, photos, taggedImages, creditsAll, actorDetails?.birthday],
+    [popularItems, watchedCredits, filmographyProgress, movieCreditsAll, seriesCreditsAll, movieCredits, seriesCredits, awards, photos, creditsAll, actorDetails?.birthday],
   );
 
   const sectionItems = useMemo(() => {
@@ -2928,13 +2708,6 @@ export default function ActorDetails({
         icon: Images,
         count: photosCount,
       });
-    if (taggedCount > 0)
-      items.push({
-        id: "tagged",
-        label: t("En medios"),
-        icon: Tags,
-        count: taggedCount,
-      });
     return items;
   }, [
     popularItems.length,
@@ -2943,7 +2716,7 @@ export default function ActorDetails({
     seriesCreditsAll.length,
     awardStats.total,
     photosCount,
-    taggedCount, t,
+    t,
   ]);
 
   // El navbar superior se hace compacto en móvil: el menú tiene que pegarse a
@@ -3649,23 +3422,6 @@ export default function ActorDetails({
                         <PhotoCard key={p.file_path} image={p} />
                       ))}
                     </ActorRowCarousel>
-                  </section>
-                </AnimatedSection>
-              </section>
-            )}
-
-            {taggedImages?.results?.length > 0 && (
-              <section id="section-tagged" ref={registerSection("tagged")}>
-                <AnimatedSection delay={0.04}>
-                  <section className="mb-16 group/section">
-                    <SectionTitle
-                      accent="emerald"
-                      onOpen={sectionSheetOpener("tagged")}
-                      title={t("Apariciones en medios")}
-                      subtitle={t("Imágenes donde aparece etiquetado/a")}
-                      icon={Tags}
-                    />
-                    <TaggedMediaRow images={taggedImages.results} />
                   </section>
                 </AnimatedSection>
               </section>

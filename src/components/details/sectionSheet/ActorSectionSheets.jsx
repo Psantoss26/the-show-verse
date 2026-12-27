@@ -12,12 +12,10 @@ import { memo, useCallback, useContext, useEffect, useMemo, useState, useSyncExt
 import {
   CheckCircle2,
   Clapperboard,
-  ExternalLink,
   Film,
   SlidersHorizontal,
   Images,
   Star,
-  Tags,
   RotateCcw,
   Trophy,
   Tv as TvIcon,
@@ -48,7 +46,6 @@ const SECTIONS = {
   series: { get title() { return tr("Series"); }, icon: TvIcon },
   awards: { get title() { return tr("Premios"); }, icon: Trophy },
   photos: { get title() { return tr("Fotos"); }, icon: Images },
-  tagged: { get title() { return tr("Apariciones en medios"); }, icon: Tags },
   // No es una sección de la ficha: la abre su botón de acción de filmografía.
   filmography: { get title() { return tr("Filmografía"); }, icon: Clapperboard },
 };
@@ -100,7 +97,6 @@ const SheetContent = memo(function SheetContent({ id, data, onClose }) {
   if (id === "filmography") return <FilmographySheet {...props} />;
   if (id === "awards") return <AwardsSheet {...props} />;
   if (id === "photos") return <PhotosSheet {...props} />;
-  if (id === "tagged") return <TaggedSheet {...props} />;
   if (id === "progress") return <TitleProgressSheet {...props} progress={data.progress} title={meta.title} />;
   if (id === "movies" || id === "series") {
     return <CreditsSheet {...props} items={data[id]} rawItems={data[`${id}Raw`]} />;
@@ -314,7 +310,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
   );
 }
 
-// ─── Fotos y apariciones en medios ────────────────────────────────────────
+// ─── Fotos ───────────────────────────────────────────────────────────────
 
 const IMAGE_LINK =
   "group/img relative block overflow-hidden rounded-xl bg-zinc-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-400";
@@ -371,69 +367,4 @@ function PhotosSheet({ meta, data, onClose }) {
 
 function imageResolution(image) {
   return image?.width && image?.height ? `${image.width}×${image.height}` : null;
-}
-
-// Proporción real de cada imagen: en el panel tampoco se recortan.
-function imageAspect(image) {
-  const ratio = Number(image?.aspect_ratio);
-  if (Number.isFinite(ratio) && ratio > 0) return ratio;
-  const width = Number(image?.width);
-  const height = Number(image?.height);
-  return width > 0 && height > 0 ? width / height : 16 / 9;
-}
-
-function TaggedSheet({ meta, data, onClose }) {
-  const { t } = useLanguage();
-  const images = useMemo(() => (Array.isArray(data.tagged) ? data.tagged : []), [data.tagged]);
-  const shownCount = useStagedCount(images.length);
-  return (
-    <SectionSheet
-      open
-      accent={ACCENT}
-      onClose={onClose}
-      title={meta.title}
-      icon={meta.icon}
-      subtitle={plural(images.length, t("imagen"), t("imágenes"))}
-    >
-      {images.length ? (
-        // Dos columnas tipo mosaico: cada imagen con su proporción, sin recortes.
-        <ul className="columns-2 gap-2.5 sm:gap-3">
-          {images.slice(0, shownCount).map((image) => {
-            const title = image?.media?.title || image?.media?.name || "";
-            return (
-              <li key={image.file_path} className="mb-2.5 break-inside-avoid sm:mb-3">
-                <a
-                  href={`https://image.tmdb.org/t/p/original${image.file_path}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={title ? t("Abrir imagen de {title}", { title }) : t("Abrir imagen original")}
-                  className={IMAGE_LINK}
-                >
-                  <span className="relative block overflow-hidden" style={{ aspectRatio: imageAspect(image) }}>
-                    <OptimizedImage
-                      src={`https://image.tmdb.org/t/p/w500${image.file_path}`}
-                      alt=""
-                      className="h-full w-full object-cover transition-transform duration-500 sv-crisp-zoom [--sv-zoom:1.03] group-hover/img:scale-100"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </span>
-                  {/* Sin `backdrop-blur`, como en «Portadas y fondos»: una capa
-                      con desenfoque por foto hacía parpadear la galería. */}
-                  <span className="absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-white/85">
-                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  </span>
-                </a>
-                {title ? (
-                  <p className="mt-1.5 line-clamp-1 px-0.5 text-xs font-bold text-zinc-300">{title}</p>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <SectionSheetEmpty>{t("No hay imágenes.")}</SectionSheetEmpty>
-      )}
-    </SectionSheet>
-  );
 }

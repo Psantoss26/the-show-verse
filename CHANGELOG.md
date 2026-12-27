@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha de persona: se quita la sección «Apariciones en medios» («En medios» en el menú), con su vista lateral; la ficha deja de pedir esas imágenes a TMDb. → [Componentes raíz](docs/frontend/componentes-raiz.md)
 - Panel lateral de una persona en vista móvil: las vistas laterales de sus secciones (Conocido por, Películas, Series, Fotos…) se abren al mismo ancho y con las mismas tarjetas que las de un título. Antes se quedaban encajadas en el panel, con las tarjetas más grandes. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)
 - Panel lateral de una persona, temporada o episodio: al abrir una sección u otro modal dentro de la ficha, los botones del panel (cerrar, acoplar, vista móvil, ampliar) se esconden hasta que se cierra. Antes se quedaban encima y tapaban su título. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)
 - Ficha de persona en el móvil: Películas y Series ya no se quedan con los ajustes de escritorio al cargar (error de hidratación) y se benefician de la mejora que evita huecos vacíos al desplazar rápido. → [Runtime de cliente](docs/architecture/client-runtime.md)

@@ -691,7 +691,7 @@ export async function getActorDetailsFull(id, { language = contentLocale() } = {
   const data = await tmdb(`/person/${id}`, {
     language,
     append_to_response:
-      "combined_credits,external_ids,images,tagged_images,translations",
+      "combined_credits,external_ids,images,translations",
   });
   return data || null;
 }

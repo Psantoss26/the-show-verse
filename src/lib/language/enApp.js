@@ -115,8 +115,6 @@ export default {
   "Abrir enlace": "Open link",
   "Abrir esta vista rewatch": "Open this rewatch view",
   "Abrir filtros": "Open filters",
-  "Abrir imagen de {title}": "Open image of {title}",
-  "Abrir imagen original": "Open original image",
   "Abrir imagen original{value}": "Open original image{value}",
   "Abrir la ficha": "Open details",
   "Abrir la ficha de {title}": "Open details for {title}",
