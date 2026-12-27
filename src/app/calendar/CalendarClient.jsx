@@ -87,6 +87,7 @@ import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOp
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
 import { activeLocale, tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { LIST_ROW_TEXT_GAP } from "@/lib/ui/listRowSurface";
 
 const TYPE_FILTERS = [
   { id: "all", get label() { return tr("Todo"); } },
@@ -501,7 +502,7 @@ const CalendarListCard = memo(function CalendarListCard({
             </div>
           </div>
 
-          <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
+          <div className={`flex-1 min-w-0 flex flex-col justify-center ${LIST_ROW_TEXT_GAP}`}>
             <h4 className="text-white font-bold text-base leading-tight truncate transition-colors group-hover:text-yellow-300">
               {item.title}
             </h4>

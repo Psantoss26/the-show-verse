@@ -27,6 +27,18 @@ const LARGE_POSTER = "aspect-[2/3] w-16 min-[1920px]:w-20 rounded-card";
 // Backdrop en lugar del póster: más ancho, con el alto de la fila de póster.
 const BACKDROP_MEDIA = "aspect-video w-[132px] sm:w-[180px] min-[1920px]:w-[220px] rounded-card";
 
+// Margen superior de cada línea de texto de `TitleRow`. En las vistas de lista
+// (`surface="card"`) van más sueltas y, con backdrop grande al lado (`media`),
+// del todo desde `sm`, donde sobra alto (mismo hueco que `LIST_ROW_TEXT_GAP`).
+const TEXT_GAPS_SHEET = { meta: "mt-1", genres: "mt-0.5", detail: "mt-1", rating: "mt-2" };
+const TEXT_GAPS_CARD = { meta: "mt-1.5", genres: "mt-1", detail: "mt-1.5", rating: "mt-2" };
+const TEXT_GAPS_CARD_MEDIA = {
+  meta: "mt-1.5 sm:mt-3",
+  genres: "mt-1 sm:mt-3",
+  detail: "mt-1.5 sm:mt-3",
+  rating: "mt-2 sm:mt-3",
+};
+
 function tmdbImage(path, size) {
   return path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
 }
@@ -161,6 +173,9 @@ export function TitleRow({
       : tmdbImage(resolvedPosterPath, "w342")
     : null;
 
+  const textGaps =
+    surface !== "card" ? TEXT_GAPS_SHEET : media ? TEXT_GAPS_CARD_MEDIA : TEXT_GAPS_CARD;
+
   const rowLink = (
     <Link
       href={targetHref}
@@ -202,7 +217,7 @@ export function TitleRow({
         <span className="block line-clamp-2 text-sm font-bold leading-tight text-white min-[1920px]:text-base">
           {title}
         </span>
-        <span className="mt-1 block text-xs font-bold text-zinc-400 min-[1920px]:text-sm">
+        <span className={`${textGaps.meta} block text-xs font-bold text-zinc-400 min-[1920px]:text-sm`}>
           {/* Con géneros y duración ya no se indica si es película o serie. */}
           {[year, runtime, showTitleMeta ? null : type === "tv" ? t("Serie") : t("Película")]
             .filter(Boolean)
@@ -210,15 +225,15 @@ export function TitleRow({
         </span>
         {genres || titleMetaPending ? (
           // Mientras llegan, la línea se reserva vacía para que la fila no salte.
-          <span className="mt-0.5 block truncate text-xs text-zinc-500 min-[1920px]:text-sm">
+          <span className={`${textGaps.genres} block truncate text-xs text-zinc-500 min-[1920px]:text-sm`}>
             {genres || " "}
           </span>
         ) : null}
         {detail ? (
-          <span className="mt-1 block line-clamp-2 text-xs text-zinc-400 min-[1920px]:text-sm">{detail}</span>
+          <span className={`${textGaps.detail} block line-clamp-2 text-xs text-zinc-400 min-[1920px]:text-sm`}>{detail}</span>
         ) : null}
         {rating != null || shouldShowImdb ? (
-          <span className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-bold tabular-nums text-white min-[1920px]:gap-x-4 min-[1920px]:text-sm">
+          <span className={`${textGaps.rating} flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-bold tabular-nums text-white min-[1920px]:gap-x-4 min-[1920px]:text-sm`}>
             {rating != null ? (
               <span className="inline-flex items-center gap-1.5">
                 <OptimizedImage

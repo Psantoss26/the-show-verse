@@ -87,7 +87,7 @@ import { useTitleMetaMap } from "@/lib/tmdb/titleMetaBatch";
 import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
 import { readScoreCache } from "@/lib/userLists/listScoreCache";
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
-import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER, LIST_ROW_TEXT_GAP } from "@/lib/ui/listRowSurface";
 import { activeDateFormat, activeLocale, tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
@@ -965,14 +965,14 @@ const InProgressCard = memo(function InProgressCard({
             {/* Info - right side */}
             {/* En el móvil la columna deja 10 px a la derecha para que la barra
                 y los textos no lleguen pegados al borde de la tarjeta. */}
-            <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5 pr-2.5 sm:pr-0">
+            <div className={`flex-1 min-w-0 flex flex-col justify-center ${LIST_ROW_TEXT_GAP} pr-2.5 sm:pr-0`}>
               <h4 className="text-white font-bold text-base leading-tight truncate group-hover:text-emerald-300 transition-colors">
                 {title}
               </h4>
 
               <div className="flex items-center gap-2 text-xs text-zinc-500 flex-wrap">
                 <span
-                  className={`font-bold px-2 py-0.5 rounded-md text-xs ${colors.bg} ${colors.text}`}
+                  className={`font-bold text-xs ${colors.text}`}
                 >
                   {progressPct}%
                 </span>

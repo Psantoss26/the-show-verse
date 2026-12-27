@@ -1759,7 +1759,7 @@ const ListModeRow = memo(function ListModeRow({
             <h3 className="line-clamp-2 text-base font-bold leading-snug text-white group-hover:text-purple-400 transition-colors sm:truncate sm:text-lg">
               {list.name}
             </h3>
-            <p className="mt-0.5 text-sm text-zinc-400 truncate sm:line-clamp-2 sm:whitespace-normal">
+            <p className="mt-1 text-sm text-zinc-400 truncate sm:mt-2 sm:line-clamp-2 sm:whitespace-normal">
               {list.description || "—"}
             </p>
             <CollaborationLabel list={list} />

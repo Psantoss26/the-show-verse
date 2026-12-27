@@ -85,8 +85,9 @@ import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 import { ImageModeSegmented, ImageModeSheetGroup } from "@/components/ui/ImageModeSelector";
 import PageStatCard from "@/components/ui/PageStatCard";
+import { HEADER_CONTAINER, HEADER_LAYOUT, HEADER_STATS, HEADER_STAT_CARD } from "@/lib/userPages/historySectionsHeader";
 import { useOwnCardImage } from "@/lib/hooks/useOwnCardPoster";
-import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER, LIST_ROW_TEXT_GAP } from "@/lib/ui/listRowSurface";
 import { activeLocale, tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
@@ -394,7 +395,7 @@ function CircularProgress({ pct, colors, size = 40 }) {
 // Tarjeta de la cabecera: la compartida (mini tarjeta en móvil, la grande
 // desde md). Aquí solo se añaden las medidas de escritorio de esta página.
 function StatCard(props) {
-  return <PageStatCard {...props} animateChanges className="md:min-h-[112px] lg:min-h-[120px] lg:w-[132px] lg:flex-none" />;
+  return <PageStatCard {...props} animateChanges fit className={HEADER_STAT_CARD} />;
 }
 
 // ----------------------------
@@ -782,7 +783,7 @@ const ProgressCard = memo(function ProgressCard({
             <div data-meta-thumb="" className="w-[var(--meta-thumb,180px)] sm:w-[280px] aspect-video rounded-card overflow-hidden relative shadow-md bg-zinc-900 shrink-0">
               <SmartImage item={item} kind="backdrop" alt={title} />
             </div>
-            <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5 pr-2.5 sm:pr-0">
+            <div className={`flex-1 min-w-0 flex flex-col justify-center ${LIST_ROW_TEXT_GAP} pr-2.5 sm:pr-0`}>
               <h4 className={`text-white font-bold text-base leading-tight truncate group-hover:text-emerald-300 transition-colors ${confirmDel ? "invisible" : ""}`}>{title}</h4>
               {/* En el móvil la fila va SIEMPRE entera en una línea: nada se
                   recorta ni salta. useMetaRowFit (en la lista) la mide y, si
@@ -791,7 +792,7 @@ const ProgressCard = memo(function ProgressCard({
                   miniaturas de toda la lista. La plataforma va como icono.
                   Desde sm, texto completo y puede saltar de línea. */}
               <div data-meta-row="" className="group/meta flex items-center gap-1.5 data-[fit-gap]:gap-1 [&[data-fit-gap][data-fit-dots]]:gap-1.5 sm:gap-2 text-xs text-zinc-500 flex-nowrap sm:flex-wrap whitespace-nowrap">
-                <span className={`shrink-0 font-bold px-1.5 py-0.5 rounded text-[10px] ${colors.bg} ${colors.text}`}>{pct}%</span>
+                <span className={`shrink-0 font-bold ${colors.text}`}>{pct}%</span>
                 {code && (
                   <>
                     <span className="shrink-0 group-data-[fit-dots]/meta:hidden">•</span>
@@ -2406,9 +2407,9 @@ function Header({ cards, staticEntry = false, onRefresh, refreshing }) {
   const { t } = useLanguage();
   return (
     // Entrada en CSS (`.sv-section-*`, `.sv-progress-pop`), no en framer.
-    <header className={`mb-6 lg:mb-10${staticEntry ? "" : " sv-section-header-in"}`}>
-      <div className="flex flex-col lg:flex-row lg:flex-wrap lg:items-center lg:justify-between gap-6">
-        <div className="shrink-0 min-w-0">
+    <header className={`${HEADER_CONTAINER}${staticEntry ? "" : " sv-section-header-in"}`}>
+      <div className={HEADER_LAYOUT}>
+        <div className="min-w-0">
           <UserPageHeading
             eyebrow={t("SEGUIMIENTO")}
             title={t("Continuar viendo")}
@@ -2426,7 +2427,7 @@ function Header({ cards, staticEntry = false, onRefresh, refreshing }) {
             ) : null}
           />
         </div>
-        <div className={`grid grid-cols-4 gap-2 md:gap-4 w-full lg:w-auto lg:flex lg:justify-end shrink-0${staticEntry ? "" : " sv-section-stats-in"}`}>
+        <div className={`${HEADER_STATS}${staticEntry ? "" : " sv-section-stats-in"}`}>
           {cards.map((card, index) => (
             <StatCard key={index} {...card} swapIndex={index} />
           ))}

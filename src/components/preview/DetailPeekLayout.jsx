@@ -19,6 +19,7 @@ import {
 import {
   MOBILE_POSTER_OVERSCAN,
   MobileHeroCover,
+  useCoverContrastScrim,
 } from "@/components/details/MobileDetailsHero";
 import { morphPeekCard, peekHrefKeepsParts } from "@/lib/navigation/peekHandoff";
 import { useRouter } from "@/lib/offline/useOfflineRouter";
@@ -174,7 +175,13 @@ export default function DetailPeekLayout({
     ? coverReady
     : (posterLowSrc && lowReady === posterLowSrc) ||
       (posterSrc && posterLoaded === posterSrc);
-  const shown = artReady || waitedTooLong;
+  // Con `phoneCover` la portada lleva un velo según lo clara que sea: también
+  // hay que tenerlo medido. Sin esperarlo, la portada salía clara y se
+  // oscurecía (hasta un 82 %) ya a la vista: un parpadeo al abrir.
+  const contrastSrc = phoneCover ? posterLowSrc || posterSrc : null;
+  const contrastScrim = useCoverContrastScrim(contrastSrc, phoneCover);
+  const contrastReady = !contrastSrc || contrastScrim != null;
+  const shown = (artReady && contrastReady) || waitedTooLong;
   const markLoaded = (setter, src) => (event) => {
     const img = event.currentTarget;
     const done = () => setter(src);
@@ -384,6 +391,8 @@ export default function DetailPeekLayout({
                 collage={null}
                 blurredUnderlay
                 adaptiveContrast
+                contrastFade={waitedTooLong}
+                highFade={false}
               />
             </div>
           )}

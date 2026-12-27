@@ -511,8 +511,11 @@ export default function MobileTitlePeek() {
       if (peekOpenRef.current || event.touches.length !== 1) return;
       const resolved = resolvePeekTarget(event.target);
       if (!resolved) return;
-      if (resolved.item.media_type === "season") loadSeasonPeek();
-      else {
+      if (resolved.item.media_type === "season") {
+        loadSeasonPeek()
+          .then((module) => module.prewarmSeasonPeek(resolved.item))
+          .catch(() => {});
+      } else {
         loadDetailModal();
         prewarmPeekPoster(resolved.item);
       }

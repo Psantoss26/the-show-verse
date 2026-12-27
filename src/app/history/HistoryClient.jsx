@@ -92,6 +92,7 @@ import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import { ControlledOptionsSheet, OptionsSheetTrigger, SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
 import { ImageModeSegmented, ImageModeSheetGroup } from "@/components/ui/ImageModeSelector";
 import PageStatCard from "@/components/ui/PageStatCard";
+import { HEADER_CONTAINER, HEADER_LAYOUT, HEADER_STATS, HEADER_STAT_CARD } from "@/lib/userPages/historySectionsHeader";
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
 import {
@@ -126,7 +127,7 @@ import {
   shouldPrefetchHistory,
 } from "@/lib/userLists/historyRenderWindow";
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
-import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
+import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER, LIST_ROW_TEXT_GAP } from "@/lib/ui/listRowSurface";
 import { activeDateFormat, activeLocale, tr, contentLocale, contentLocaleQuery } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
@@ -1062,7 +1063,7 @@ async function apiPost(url, body) {
 // Mismo ancho de escritorio que las de Continuar viendo: al pasar de una página
 // a otra las tarjetas se quedan en su sitio y solo cambia lo de dentro.
 function StatCard(props) {
-  return <PageStatCard {...props} animateChanges className="md:min-h-[112px] lg:min-h-[120px] lg:w-[132px] lg:flex-none" />;
+  return <PageStatCard {...props} animateChanges fit className={HEADER_STAT_CARD} />;
 }
 
 // Dentro de la hoja de filtros móvil (MobileOptionsSheet) el desplegable se
@@ -1980,7 +1981,7 @@ const HistoryItemCard = memo(function HistoryItemCard({
           )}
         </div>
       </div>
-      <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
+      <div className={`flex-1 min-w-0 flex flex-col justify-center ${LIST_ROW_TEXT_GAP}`}>
         <div className="flex items-center gap-2">
           <h4 className="text-white font-bold text-base leading-tight truncate transition-colors group-hover:text-emerald-300">
             {title}
@@ -4417,12 +4418,12 @@ export default function HistoryClient() {
       <div className="relative z-10 max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-8 sm:pt-8 lg:py-12">
         {/* Header */}
         <motion.header
-          className="mb-6 lg:mb-10"
+          className={HEADER_CONTAINER}
           initial={staticChrome ? false : { opacity: 0, transform: "translateY(-20px)" }}
           animate={{ opacity: 1, transform: "translateY(0px)", transitionEnd: { transform: "none" } }}
           transition={{ duration: 0.5, ease: "easeOut" }}
         >
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div className={HEADER_LAYOUT}>
             <UserPageHeading
               eyebrow={tr("REGISTRO")}
               title={tr("Historial")}
@@ -4481,7 +4482,7 @@ export default function HistoryClient() {
             {/* Solo estadísticas a la derecha */}
             {auth.connected && (historyLoaded || fromSibling) && (
               <motion.div
-                className="grid grid-cols-4 gap-2 md:gap-4 w-full lg:w-auto lg:flex lg:justify-end"
+                className={HEADER_STATS}
                 initial={staticChrome ? false : { opacity: 0, transform: "translateY(20px)" }}
                 animate={{ opacity: 1, transform: "translateY(0px)", transitionEnd: { transform: "none" } }}
                 transition={{ duration: 0.5, delay: 0.3 }}

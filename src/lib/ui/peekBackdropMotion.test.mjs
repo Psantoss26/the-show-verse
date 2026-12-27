@@ -116,3 +116,17 @@ test("la tarjeta conserva su capa al acabar la entrada", () => {
   assert.match(style, /backfaceVisibility: "hidden"/);
   assert.doesNotMatch(style, /willChange/);
 });
+
+// La portada de la temporada salía clara y su velo la oscurecía ya a la vista.
+test("la tarjeta espera a la medida del velo y lo pone sin fundido", () => {
+  const read = (path) =>
+    readFileSync(new URL(`../../components/${path}`, import.meta.url), "utf8");
+  const layout = read("preview/DetailPeekLayout.jsx");
+  assert.match(layout, /const shown = \(artReady && contrastReady\) \|\| waitedTooLong;/);
+  assert.match(layout, /contrastFade=\{waitedTooLong\}/);
+  assert.match(
+    read("details/MobileDetailsHero.jsx"),
+    /contrastFade \? 'transition-opacity duration-500/,
+  );
+  assert.match(read("preview/MobileTitlePeek.jsx"), /module\.prewarmSeasonPeek\(/);
+});

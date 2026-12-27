@@ -80,6 +80,7 @@ import {
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
 import { tr, trRows } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { LIST_ROW_TEXT_GAP } from "@/lib/ui/listRowSurface";
 
 const EMPTY_SCORES = new Map();
 
@@ -761,7 +762,7 @@ function SectionCard({
                 eager={index < EAGER_IMAGE_COUNT}
               />
             </div>
-            <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
+            <div className={`flex-1 min-w-0 flex flex-col justify-center ${LIST_ROW_TEXT_GAP}`}>
               <div className="flex items-center gap-2">
                 <h3 className="text-white font-bold text-base leading-tight truncate transition-colors group-hover:text-amber-300">
                   {title}

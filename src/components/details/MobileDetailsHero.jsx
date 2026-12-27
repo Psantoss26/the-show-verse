@@ -1115,7 +1115,7 @@ const MOBILE_STATUS_STRIP_LAYERS = [
 // Cuánto oscurecer bajo el logo y los botones (0…1), o null mientras se mide.
 // Si la portada ya se midió (la capa instantánea al tocar la tarjeta, ver
 // lib/details/coverContrast), sale en el primer render: sin fundido del velo.
-function useCoverContrastScrim(src, enabled) {
+export function useCoverContrastScrim(src, enabled) {
     const [state, setState] = useState(() => ({ src, scrim: enabled && src ? knownCoverContrastScrim(src) : null }))
     useEffect(() => {
         if (!enabled || !src) return undefined
@@ -1171,6 +1171,9 @@ export const SEASON_MOBILE_COVER_PROPS = Object.freeze({
 
 // `contrastScale` (0…1): rebaja el oscurecido medido. La ficha lo usa algo por
 // debajo de 1: con pósters claros el máximo dejaba un pie oscuro muy intenso.
+// `contrastFade`: si el velo medido entra con fundido. La vista previa de
+// temporada espera a la medida para enseñarse y lo pone de golpe, aún oculta:
+// con el fundido, la portada salía clara y se oscurecía ya a la vista.
 // `inPanel`: la portada de la ficha de teléfono del drawer (`usePanelHeroFit`).
 // Llena su contenedor (una capa fija del panel, detrás del contenido con
 // scroll) en vez de colgar de la ventana, y no lleva nada atado al viewport ni
@@ -1309,7 +1312,7 @@ function StatusStripExtension({ src, node, imgHeight, objectPosition }) {
     )
 }
 
-export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError, failed, collage, collageMask = 'var(--sv-poster-fade)', collageUnderlay, blurredUnderlay = false, edgeFill = false, adaptiveContrast = false, contrastScale = 1, edgeBandPx = MOBILE_COVER_BLUR_BAND_PX, shadeLeadPx = MOBILE_COVER_SHADE_LEAD_PX, ready, animate, inPanel = false, detached = false, objectPosition = 'center bottom' }) {
+export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError, failed, collage, collageMask = 'var(--sv-poster-fade)', collageUnderlay, blurredUnderlay = false, edgeFill = false, adaptiveContrast = false, contrastFade = true, highFade = true, contrastScale = 1, edgeBandPx = MOBILE_COVER_BLUR_BAND_PX, shadeLeadPx = MOBILE_COVER_SHADE_LEAD_PX, ready, animate, inPanel = false, detached = false, objectPosition = 'center bottom' }) {
     const highRef = useRef(null)
     const [highSrc, setHighSrc] = useState(null)
     const firstSrc = lowSrc || src
@@ -1446,7 +1449,9 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
                                 onLoad={markHigh}
                                 decoding="async"
                                 style={{ objectPosition }}
-                                className={`absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-500 motion-reduce:transition-none ${
+                                className={`absolute inset-0 h-full w-full object-cover object-bottom ${
+                                    highFade ? 'transition-opacity duration-500 motion-reduce:transition-none' : ''
+                                } ${
                                     highReady ? 'opacity-100' : 'opacity-0'
                                 }`}
                             />
@@ -1533,7 +1538,9 @@ export function MobileHeroCover({ src, lowSrc, topEdge, imgRef, onLoad, onError,
             ) : null}
             {hasImage && adaptiveContrast ? (
                 <div
-                    className="pointer-events-none absolute inset-x-0 top-0 transition-opacity duration-500 motion-reduce:transition-none"
+                    className={`pointer-events-none absolute inset-x-0 top-0 ${
+                        contrastFade ? 'transition-opacity duration-500 motion-reduce:transition-none' : ''
+                    }`}
                     // Para el velo de los modales con cristal ligero (useActionModalMotion).
                     data-sv-cover-src={firstSrc}
                     style={{

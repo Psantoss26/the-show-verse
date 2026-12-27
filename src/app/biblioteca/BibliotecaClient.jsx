@@ -810,7 +810,7 @@ function LibraryMediaCard({
               <h4 className="line-clamp-2 text-sm font-bold leading-tight text-white min-[1920px]:text-base">
                 {title}
               </h4>
-              <div className="mt-1 flex items-center gap-2 text-xs font-bold text-zinc-400 flex-wrap min-[1920px]:text-sm">
+              <div className="mt-2 flex items-center gap-2 text-xs font-bold text-zinc-400 flex-wrap sm:mt-3 min-[1920px]:text-sm">
                 {year && <span>{year}</span>}
                 {duration && (
                   <>

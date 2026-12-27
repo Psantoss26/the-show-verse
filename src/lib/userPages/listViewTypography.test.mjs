@@ -40,7 +40,7 @@ test("las vistas lista comparten la jerarquía tipográfica de En progreso", asy
     );
     assert.match(
       branch,
-      /flex-1 min-w-0 flex flex-col justify-center gap-1\.5/,
+      /flex-1 min-w-0 flex flex-col justify-center \$\{LIST_ROW_TEXT_GAP\}/,
       `${config.name} debe usar el mismo ritmo vertical`,
     );
   }

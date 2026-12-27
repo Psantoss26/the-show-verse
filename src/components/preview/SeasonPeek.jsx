@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import DetailPeekLayout from "@/components/preview/DetailPeekLayout";
+import { readCoverContrastScrim } from "@/lib/details/coverContrast";
 import SubrouteDetailsActionRow from "@/components/details/SubrouteDetailsActionRow";
 import DetailsScoreboardPanel from "@/components/details/DetailsScoreboardPanel";
 import { useSeasonPoster } from "@/components/details/SeasonCard";
@@ -43,6 +44,16 @@ import { useLanguage } from "@/lib/language/LanguageProvider";
 
 const tmdbImg = (path, size) =>
   path ? `https://image.tmdb.org/t/p/${size}${path}` : null;
+
+// Al apoyar el dedo (MobileTitlePeek): la portada y la medida de su velo, para
+// que estén al cumplirse la pulsación. La tarjeta no crece hasta tener las dos.
+export function prewarmSeasonPeek(item) {
+  if (!item?.posterPath) return;
+  readCoverContrastScrim(tmdbImg(item.posterPath, "w342"));
+  for (const size of ["w342", "w780"]) {
+    new window.Image().src = tmdbImg(item.posterPath, size);
+  }
+}
 
 const seasonCache = new Map();
 
