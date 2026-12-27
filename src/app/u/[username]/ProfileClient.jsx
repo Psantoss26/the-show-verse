@@ -12,6 +12,7 @@ import { useReducedMotion } from "framer-motion";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
+import NativeRowEdgeFade from "@/components/ui/NativeRowEdgeFade";
 import { useAuth } from "@/context/AuthContext";
 import PosterTile from "@/components/social/PosterTile";
 import { titleStateKey, useViewerTitleStates } from "@/components/social/useViewerTitleStates";
@@ -285,37 +286,39 @@ function ProfilePosterGrid({
   // frena con la inercia del sistema. Antes `snap-mandatory` la hacía saltar de
   // póster en póster al soltar.
   return (
-    <div
-      data-profile-horizontal-scroll
-      data-user-details-sequence
-      data-profile-swipe-exempt={prioritizeHorizontalScroll || undefined}
-      // El Perfil vive dentro de MobileUserPageSwipeNavigation: sin esta marca,
-      // arrastrar la fila hacia la derecha también saltaba a Pendientes.
-      data-mobile-page-swipe-ignore={prioritizeHorizontalScroll || undefined}
-      role="region"
-      aria-label={label}
-      className={`flex gap-3 overflow-x-auto pb-1 touch-manipulation overscroll-x-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden @[640px]/detail-page:grid @[640px]/detail-page:grid-cols-5 @[640px]/detail-page:overflow-visible @[640px]/detail-page:pb-0`}
-    >
-      {items.map((item, index) => (
-        <div
-          key={`${item.mediaType}:${item.tmdbId}`}
-          className={`w-[calc((100%_-_1.5rem)_/_3)] shrink-0 @[640px]/detail-page:w-auto${
-            entranceStart == null ? "" : " sv-section-card-grow"
-          }`}
-          style={entranceStart == null ? undefined : profileEntranceDelay(entranceStart + index)}
-        >
-          <PosterTile
-            item={item}
-            showStars={showStars}
-            viewerState={viewerTitleStates[titleStateKey(item)]}
-            indicatorSize="profile"
-            sheen
-            fixedIndicator={fixedIndicator}
-            showFixedIndicator={showFixedIndicator}
-          />
-        </div>
-      ))}
-    </div>
+    <NativeRowEdgeFade itemCount={items.length}>
+      <div
+        data-profile-horizontal-scroll
+        data-user-details-sequence
+        data-profile-swipe-exempt={prioritizeHorizontalScroll || undefined}
+        // El Perfil vive dentro de MobileUserPageSwipeNavigation: sin esta marca,
+        // arrastrar la fila hacia la derecha también saltaba a Pendientes.
+        data-mobile-page-swipe-ignore={prioritizeHorizontalScroll || undefined}
+        role="region"
+        aria-label={label}
+        className={`flex gap-3 overflow-x-auto pb-1 touch-manipulation overscroll-x-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden @[640px]/detail-page:grid @[640px]/detail-page:grid-cols-5 @[640px]/detail-page:overflow-visible @[640px]/detail-page:pb-0`}
+      >
+        {items.map((item, index) => (
+          <div
+            key={`${item.mediaType}:${item.tmdbId}`}
+            className={`w-[calc((100%_-_1.5rem)_/_3)] shrink-0 @[640px]/detail-page:w-auto${
+              entranceStart == null ? "" : " sv-section-card-grow"
+            }`}
+            style={entranceStart == null ? undefined : profileEntranceDelay(entranceStart + index)}
+          >
+            <PosterTile
+              item={item}
+              showStars={showStars}
+              viewerState={viewerTitleStates[titleStateKey(item)]}
+              indicatorSize="profile"
+              sheen
+              fixedIndicator={fixedIndicator}
+              showFixedIndicator={showFixedIndicator}
+            />
+          </div>
+        ))}
+      </div>
+    </NativeRowEdgeFade>
   );
 }
 

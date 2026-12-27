@@ -33,6 +33,19 @@ export function rowEdgeCuts(swiper) {
   return { start, end };
 }
 
+// Rejilla de una fila con scroll nativo y tarjetas iguales, con las propiedades
+// de Swiper que lee rowEdgeCuts (ver ui/NativeRowEdgeFade.jsx).
+export function nativeRowGrid({ count, cardWidth, gap, size, scrollable }) {
+  const width = cardWidth || 0;
+  const step = width + (gap || 0);
+  return {
+    slidesGrid: Array.from({ length: count }, (_, i) => i * step),
+    slidesSizesGrid: Array(count).fill(width),
+    size,
+    isLocked: !scrollable || count * step - (gap || 0) <= size + EPSILON,
+  };
+}
+
 // Al deslizar, los huecos entre tarjetas cruzan el borde en unos pocos
 // fotogramas: apagar el difuminado en cada uno lo haría latir. Encenderlo es
 // inmediato; apagarlo espera a que la fila lleve este tiempo quieta con el

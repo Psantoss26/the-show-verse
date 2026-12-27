@@ -6875,6 +6875,17 @@ html[data-details-sequence-transition] .sv-topbar {
   --sv-row-fade-end: var(--sv-row-fade-size);
 }
 
+/* Filas del Perfil (NativeRowEdgeFade): desde 640px son una rejilla que no se
+   desplaza, así que el envoltorio queda como un bloque normal, sin máscara. */
+@container detail-page (min-width: 640px) {
+  .sv-row-edge-fade-narrow {
+    position: static;
+    margin-block: 0;
+    padding-block: 0;
+    mask-image: none;
+  }
+}
+
 /* Inglés elegido y textos aún en español: se ocultan solo las letras (los
    iconos usan currentColor y siguen a la vista) hasta que llega la traducción.
    Ver ClientLanguageProvider y LANGUAGE_BOOT_SCRIPT (layout.jsx). */

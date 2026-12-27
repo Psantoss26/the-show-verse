@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { rowEdgeCuts } from "./rowEdgeFade.js";
+import { nativeRowGrid, rowEdgeCuts } from "./rowEdgeFade.js";
 
 // 5 tarjetas de 100px con hueco de 10px: posiciones 0, 110, 220, 330, 440.
 const row = (translate, size) => ({
@@ -76,4 +76,20 @@ test("con fotogramas lentos no se apaga mientras la fila se mueve", async (t) =>
   assert.ok(attrs.has("data-fade-start"), "sigue encendido mientras se mueve");
   t.mock.timers.tick(FADE_OFF_DELAY_MS + 1);
   assert.ok(!attrs.has("data-fade-start"), "se apaga con la fila quieta");
+});
+
+test("fila con scroll nativo: tres tarjetas justas, a medias y rejilla", () => {
+  // Como el Perfil en móvil: tres a la vista y hueco de 12px.
+  const size = 343;
+  const cardWidth = (size - 24) / 3;
+  const grid = nativeRowGrid({ count: 5, cardWidth, gap: 12, size, scrollable: true });
+  assert.deepEqual(rowEdgeCuts({ ...grid, translate: 0 }), { start: false, end: false });
+  assert.deepEqual(rowEdgeCuts({ ...grid, translate: -50 }), { start: true, end: true });
+  assert.deepEqual(rowEdgeCuts({ ...grid, translate: -2 * (cardWidth + 12) }), { start: false, end: false });
+
+  const locked = [{ count: 3, scrollable: true }, { count: 5, scrollable: false }, { count: 0, scrollable: true }];
+  for (const options of locked) {
+    const row = nativeRowGrid({ cardWidth, gap: 12, size, ...options });
+    assert.deepEqual(rowEdgeCuts({ ...row, translate: -50 }), { start: false, end: false });
+  }
 });
