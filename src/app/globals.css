@@ -5558,11 +5558,17 @@ html[data-details-sequence-transition] .sv-topbar {
    máscara deja ver solo el anillo. Con ratón, la píldora de escritorio
    (`data-loop`) lo lleva girando sin parar; el círculo del móvil y las pantallas
    táctiles, una pasada tenue por minuto. */
+/* El anillo es UN trazo vectorial, del doble de grosor y recortado por su propia
+   silueta (la píldora mide 40px de alto: radio 20). Con dos cajas restadas
+   (`content-box` y `exclude`), Chrome ajustaba el hueco al píxel por su cuenta:
+   2px arriba y a la izquierda, 1px abajo y a la derecha, y las curvas acababan
+   en puntas. Solo porcentajes: con `calc()` dentro del SVG, Chrome 130 no pinta
+   nada. */
 .sv-today-shine {
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3CclipPath id='c'%3E%3Crect width='100%25' height='100%25' rx='20'/%3E%3C/clipPath%3E%3Crect width='100%25' height='100%25' rx='20' fill='none' stroke='%23000' stroke-width='2' clip-path='url(%23c)'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.sv-today-shine[data-loop] {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3CclipPath id='c'%3E%3Crect width='100%25' height='100%25' rx='20'/%3E%3C/clipPath%3E%3Crect width='100%25' height='100%25' rx='20' fill='none' stroke='%23000' stroke-width='3' clip-path='url(%23c)'/%3E%3C/svg%3E");
 }
 .sv-today-shine::before {
   content: "";

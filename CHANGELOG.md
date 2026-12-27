@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Barra superior, botón «Actividad»: el borde brillante tiene el mismo grosor en todo el contorno. Antes se afinaba en las esquinas redondeadas y parecía cortado o con puntas. → [Actividad](docs/features/hoy.md)
 - Perfil, sección Estadísticas: los recuadros de las gráficas y de los hábitos (racha, nota media, género top…) tienen el mismo fondo que los registros de las demás secciones; antes eran casi transparentes. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Letterboxd: los títulos sincronizados desde la exportación (extensión o ZIP) se emparejan con su película y no con otra del mismo nombre, a menudo sin portada; si no hay ninguna de su año, el título se queda sin importar. La siguiente sincronización reenvía todo una vez y mueve a su película lo que quedó mal guardado en favoritos, pendientes, historial, notas y reseñas. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Barra superior, botón «Actividad»: en el ordenador, mientras queden historias sin ver, una luz recorre su borde sin parar; antes era un destello tenue una vez por minuto, que sigue igual en el móvil. El número queda centrado en su círculo con cualquier cifra y en cualquier pantalla. → [Actividad](docs/features/hoy.md)

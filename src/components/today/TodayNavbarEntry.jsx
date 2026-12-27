@@ -118,9 +118,7 @@ function Shine({ loop = false }) {
       ref={ref}
       aria-hidden="true"
       data-loop={loop ? "" : undefined}
-      className={`sv-today-shine pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] ${
-        loop ? "p-[1.5px]" : "p-px"
-      }`}
+      className="sv-today-shine pointer-events-none absolute inset-0 overflow-hidden"
     />
   );
 }
