@@ -190,3 +190,19 @@ test("los plurales de los paneles reciben sus palabras ya traducidas", () => {
   });
   assert.deepEqual(raw, []);
 });
+
+test("las fechas de los componentes salen en el idioma de la web, no en el del navegador", () => {
+  const raw = sourceFiles(SRC).filter((file) => file.endsWith(".jsx")).flatMap((file) => {
+    const found = [];
+    visitNodes(readFileSync(file, "utf8"), (node) => {
+      if (node.type !== "CallExpression") return;
+      const name = node.callee.property?.name;
+      const onDate = node.callee.object?.type === "NewExpression" && node.callee.object.callee.name === "Date";
+      if (!/^toLocale(Date|Time)String$/.test(name || "") && !(name === "toLocaleString" && onDate)) return;
+      const [locale] = node.arguments;
+      if (!locale || (locale.type === "Identifier" && locale.name === "undefined")) found.push(`${file.slice(SRC.length)}:${node.loc.start.line}`);
+    });
+    return found;
+  });
+  assert.deepEqual(raw, []);
+});

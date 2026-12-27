@@ -299,7 +299,7 @@ function EpisodesWatchedSession({
   onToggleShowWatched, // marcar serie completa (global)
   onRefreshPlays, // () => vuelve a leer plays y rewatches (quita los que quedan vacíos)
 }) {
-  const { t } = useLanguage();
+  const { t, tmdb } = useLanguage();
   const serverOnline = useServerOnline();
   const router = useRouter();
   const [activeSeason, setActiveSeason] = useState(null);
@@ -1419,7 +1419,7 @@ function EpisodesWatchedSession({
                     allowClear
                   />
                   {movieWatchedAt && (
-                    <p className="mt-2 text-xs text-emerald-400">{t("Visto el: {n}", { n: new Date(movieWatchedAt).toLocaleString() })}
+                    <p className="mt-2 text-xs text-emerald-400">{t("Visto el: {n}", { n: new Date(movieWatchedAt).toLocaleString(tmdb) })}
                     </p>
                   )}
                 </div>

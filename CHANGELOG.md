@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Con la web en inglés, la fecha de publicación del modal de tráiler y la de «Visto el» del modal de vistos salen en inglés aunque el navegador esté en español. → [Ficha](docs/features/ficha.md)
 - Historial, calendario del mes: los días con visionados tiñen su casilla de verde suave en vez de llevar un punto, y hoy se distingue por su número en verde. El número queda siempre centrado y ya no se mueve al pasar el ratón ni al elegir el día: solo cambia el color. → [Páginas del App Router](docs/frontend/app-router-pages.md)
 - Historial, calendario del mes: las semanas de principio y fin de mes se completan con los días del mes vecino, atenuados, en vez de dejar huecos vacíos. Se tiñen igual si hay algo visto y se pueden pulsar. → [Páginas del App Router](docs/frontend/app-router-pages.md)
 - Historial, vista calendario en el móvil: los meses se separan con la misma cabecera que los grupos del listado, con el número de vistos, como ya hacía en ordenador. → [Páginas del App Router](docs/frontend/app-router-pages.md)

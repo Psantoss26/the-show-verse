@@ -46,6 +46,7 @@ Con el inglés elegido en [[ajustes-y-cuenta]], la ficha sale en inglés: textos
 - **Lo que pinta el servidor va en `en.js`:** la ficha de un título o de una persona sale ya en inglés del servidor, que solo carga ese archivo. Un texto suyo en `enApp.js` se vería primero en español y daría un aviso de hidratación.
 - **Personas:** las rutas y ayudantes devuelven datos (`character`, `job`), nunca el texto montado: `creditRole()` (`src/lib/actor/creditRole.js`) redacta «como X» y traduce el trabajo al pintar. La biografía y los nombres de Wikidata se eligen en `src/lib/actor/personTexts.js`.
 - **Plurales:** `plural(n, t("premio"), t("premios"))` recibe las palabras ya traducidas; `enCoverage` lo comprueba.
+- **Fechas:** `toLocaleDateString(tmdb, …)`, con el `tmdb` de `useLanguage()` (o `activeLocale()` fuera de un componente). Sin idioma o con `undefined` salen en el del navegador; `enCoverage` lo comprueba.
 - **Cachés:** las claves con contenido traducido llevan el idioma (`languageCacheKey`); sin idioma elegido no cambian.
 - **Sigue en español o en su idioma original:** los correos, las reseñas y comentarios, los títulos de los tráileres, y la vista previa que otras apps muestran de un enlace compartido (`/s/*`).
 

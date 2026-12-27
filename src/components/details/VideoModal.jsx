@@ -76,7 +76,7 @@ export default function VideoModal({
   videos = [],
   onVideoChange,
 }) {
-  const { t } = useLanguage();
+  const { t, tmdb } = useLanguage();
   // Quien cierra suele vaciar también el vídeo activo en el mismo clic; el
   // último se conserva mientras el panel vuelve al botón (salida animada).
   const [lastVideo, setLastVideo] = useState(videoProp);
@@ -399,7 +399,7 @@ export default function VideoModal({
               <div className={total > 1 ? "truncate" : ""}>
                 {t("Publicado el")}{" "}
                 <span className="text-white/80">
-                  {new Date(video.published_at).toLocaleDateString(undefined, {
+                  {new Date(video.published_at).toLocaleDateString(tmdb, {
                     year: "numeric",
                     month: "long",
                     day: "numeric",
