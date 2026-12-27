@@ -1528,6 +1528,8 @@ function CalendarPanel({
           }`}
         >
         {week.map((d) => {
+          // Los días del mes anterior y del siguiente completan las semanas:
+          // atenuados, pero se pulsan igual.
           const inMonth = d.getMonth() === month;
           const key = ymdLocal(d);
           const count = key ? countsByDay[key] || 0 : 0;
@@ -1542,21 +1544,22 @@ function CalendarPanel({
                 if (onDayOpen) onDayOpen(key);
                 else onSelectYmd(selected && !visibleWeek ? null : key);
               }}
-              disabled={!inMonth || ((onDayOpen || visibleWeek) && count === 0)}
-              className={`aspect-square rounded-xl flex flex-col items-center justify-center relative transition-all duration-200 text-sm font-bold
-                ${!inMonth ? "opacity-0 pointer-events-none" : ""}
+              disabled={(onDayOpen || visibleWeek) && count === 0}
+              aria-current={isToday ? "date" : undefined}
+              // Con visionados, casilla teñida; hoy, número en verde.
+              className={`aspect-square rounded-xl flex items-center justify-center relative transition-colors duration-200 text-sm font-bold leading-none tabular-nums
+                ${!inMonth && !selected ? "opacity-40" : ""}
                 ${
                   selected
-                    ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20 z-10 scale-110"
-                    : isToday
-                      ? "bg-gradient-to-b from-emerald-500/45 to-emerald-500/25 text-emerald-200"
-                      : "bg-white/5 text-zinc-200 hover:bg-white/10 hover:text-white hover:scale-105"
+                    ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20"
+                    : `${
+                        count > 0
+                          ? "bg-emerald-500/30 enabled:hover:bg-emerald-500/45"
+                          : "bg-white/5 enabled:hover:bg-white/15"
+                      } ${isToday ? "text-emerald-300" : count > 0 ? "text-white" : "text-zinc-200"} enabled:hover:text-white`
                 }`}
             >
               <span>{d.getDate()}</span>
-              {count > 0 && !selected && (
-                <div className="absolute bottom-0.5 w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              )}
             </button>
           );
         })}
@@ -5196,7 +5199,7 @@ export default function HistoryClient() {
                     selectedDay={selectedDay}
                     scrollTarget={weekScrollTarget}
                     onVisibleWeekChange={handleVisibleWeek}
-                    renderMonthHeader={isMobile ? null : renderWeekMonthHeader}
+                    renderMonthHeader={renderWeekMonthHeader}
                     renderCard={renderWeekCard}
                   />
                 )}
