@@ -19,8 +19,14 @@ test("en la app la flecha del hero se detiene tras unas pasadas", () => {
   assert.match(block(hero, "html[data-android-app] .hero-scroll-cue"), /animation-iteration-count:\s*\d+;/);
 });
 
-test("el destello de «Hoy» es una pasada, no un bucle", () => {
-  assert.doesNotMatch(globals, /animation:\s*sv-today-shine[^;]*infinite/);
+test("el destello de «Hoy» es una pasada; en bucle solo con ratón", () => {
+  assert.doesNotMatch(globals, /animation:\s*sv-today-shine\s[^;]*infinite/);
+  const loops = globals.match(/animation:\s*sv-today-shine-loop[^;]*infinite/g);
+  assert.equal(loops?.length, 1);
+  assert.match(
+    globals,
+    /@media \(hover: hover\) and \(pointer: fine\) and \(prefers-reduced-motion: no-preference\) \{\s*\.sv-today-shine\[data-loop\]::before \{[^}]*sv-today-shine-loop/,
+  );
 });
 
 test("en la app la barra superior usa un solo desenfoque", () => {

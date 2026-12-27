@@ -305,7 +305,8 @@ Una animación infinita obliga a recomponer la pantalla, cristal incluido, en ca
 aunque no se vea o casi no se mueva. Por eso:
 
 - El destello de la píldora «Hoy» es una pasada que `src/lib/ui/periodicShine.js` lanza una
-  vez por minuto, no un bucle de 60 s.
+  vez por minuto, no un bucle de 60 s. Excepción: en la píldora de escritorio, y solo con
+  ratón (`hover: hover` y `pointer: fine`), gira sin parar (`sv-today-shine-loop`).
 - «Mejor valoradas» avanza con `src/lib/ui/rowAutoplay.js`: un temporizador por espera, solo
   con la fila a la vista. El módulo Autoplay de Swiper pide un fotograma en cada refresco; no
   reintroducirlo.

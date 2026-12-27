@@ -5554,9 +5554,10 @@ html[data-details-sequence-transition] .sv-topbar {
 }
 
 /* Píldora «Hoy» del navbar (TodayNavbarEntry): mientras quedan historias sin
-   ver, un destello recorre el borde una vez por minuto, como en Trakt. El
-   degradado cónico gira detrás y la máscara deja ver solo el anillo de 1px.
-   Luz blanca tenue, no rosa: no debe leerse como un contorno marcado. */
+   ver, un destello recorre el borde. El degradado cónico gira detrás y la
+   máscara deja ver solo el anillo. Con ratón, la píldora de escritorio
+   (`data-loop`) lo lleva girando sin parar; el círculo del móvil y las pantallas
+   táctiles, una pasada tenue por minuto. */
 .sv-today-shine {
   mask:
     linear-gradient(#000 0 0) content-box,
@@ -5602,6 +5603,31 @@ html[data-details-sequence-transition] .sv-topbar {
 @media (prefers-reduced-motion: reduce) {
   .sv-today-shine[data-shine]::before {
     animation: none;
+  }
+}
+/* En bucle SOLO con ratón: en móviles y en la app una animación infinita
+   recompone la pantalla en cada refresco (idleMotion.test.mjs). El `scaleY`
+   aplasta el giro a la forma de la píldora: sin él, la luz cruzaba los lados
+   largos de golpe y se demoraba en los extremos. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .sv-today-shine[data-loop]::before {
+    background: conic-gradient(
+      transparent 0deg,
+      rgba(236, 72, 153, 0.35) 40deg,
+      rgba(249, 168, 212, 0.8) 85deg,
+      #fff 112deg,
+      transparent 126deg
+    );
+    opacity: 1;
+    animation: sv-today-shine-loop 4.5s linear infinite;
+  }
+}
+@keyframes sv-today-shine-loop {
+  from {
+    transform: translate(-50%, -50%) scaleY(0.32) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) scaleY(0.32) rotate(360deg);
   }
 }
 

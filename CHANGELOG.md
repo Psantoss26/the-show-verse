@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Barra superior, botón «Actividad»: en el ordenador, mientras queden historias sin ver, una luz recorre su borde sin parar; antes era un destello tenue una vez por minuto, que sigue igual en el móvil. El número queda centrado en su círculo con cualquier cifra y en cualquier pantalla. → [Actividad](docs/features/hoy.md)
 - App de Android, modal de compartir (fichas, listas y perfil): nueva opción «Guardar imagen», que deja la imagen en Descargas, sin texto ni enlace. Funciona con la app ya instalada, sin actualizarla. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Panel lateral en vista móvil: en pantallas de 1080p el contenido (textos, tarjetas, menú, marcador y botones) se reduce en la misma proporción que el panel, así que se ve la misma composición que en 1440p, donde el tamaño no cambia. El icono de la flecha «anterior» o «siguiente» desactivada de una temporada o episodio sigue el tamaño de su botón. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)
 - Panel lateral en vista móvil: las vistas laterales de las secciones de un título o de una persona nunca son más anchas que la ficha. Antes sobresalían por la izquierda del panel. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)

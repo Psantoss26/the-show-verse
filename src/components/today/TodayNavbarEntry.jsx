@@ -4,8 +4,9 @@
 //
 // Píldora «Hoy» del navbar, como la de Trakt (trakt-lite, TodayNavbarEntry):
 //   - Escritorio: píldora de cristal líquido (la de la casa) con las caras de
-//     hasta 3 personas con historias, «Hoy» y un contador con las sin ver. Mientras quede alguna, un brillo recorre el
-//     borde de vez en cuando (sv-today-shine en globals.css).
+//     hasta 3 personas con historias, «Hoy» y un contador con las sin ver.
+//     Mientras quede alguna, un brillo recorre el borde sin parar
+//     (sv-today-shine en globals.css; en pantallas táctiles, una vez por minuto).
 //   - Móvil: un círculo con dos carteles inclinados y el contador en la esquina.
 // Abre el reproductor en la primera historia sin ver SOBRE LA PÁGINA ACTUAL,
 // sin navegar: antes era un enlace a /social?story=… y el toque no daba señales
@@ -26,6 +27,7 @@ import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import Avatar from "@/components/ui/Avatar";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { LIQUID_GLASS_BAR } from "@/lib/ui/liquidGlass";
+import { layoutCount } from "@/lib/ui/countGlyphs";
 import { startPeriodicShine } from "@/lib/ui/periodicShine";
 import { readLastToday, writeLastToday } from "@/lib/today/lastTodayFeed";
 import { SEEN_STORIES_EVENT, hasUnseenFrames, readSeenStories } from "@/lib/today/seenStories";
@@ -105,16 +107,20 @@ function useTodayGroups(accountId) {
   }, [enabled, data, seen]);
 }
 
-// Brillo del borde: un degradado cónico recortado al anillo de 1px de la
-// píldora. Solo mientras queda algo sin ver; sin animación con reduced-motion.
-function Shine() {
+// Brillo del borde: un degradado cónico recortado al anillo de la píldora. Solo
+// mientras queda algo sin ver; sin animación con reduced-motion. `loop`: con
+// ratón gira sin parar; en táctil manda periodicShine (una pasada por minuto).
+function Shine({ loop = false }) {
   const ref = useRef(null);
   useEffect(() => startPeriodicShine(ref.current), []);
   return (
     <span
       ref={ref}
       aria-hidden="true"
-      className="sv-today-shine pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] p-px"
+      data-loop={loop ? "" : undefined}
+      className={`sv-today-shine pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] ${
+        loop ? "p-[1.5px]" : "p-px"
+      }`}
     />
   );
 }
@@ -133,18 +139,23 @@ function HoverSheen() {
 // Contador de historias sin ver: el rosa de la sección Social, con un aro fino
 // para que se despegue del cristal sin dibujar un contorno.
 //
-// La cifra baja 0,2 px. Chrome coloca el texto en píxel de dispositivo y, con
-// PT Sans a 12 px, a 3× (móvil, APK) o en la barra móvil encogida al hacer
-// scroll la dejaba ~0,3 px por encima del centro (medido sobre los píxeles
-// pintados). 0,2 px se redondea a 0 a 1× y 2×, donde ya salía centrada, y a un
-// píxel de dispositivo a partir de ~2,5×, donde hacía falta.
-function Badge({ count, className = "" }) {
+// La cifra es un trazado, no texto: Chrome coloca el texto en píxel de
+// dispositivo y nunca quedaba centrado a todas las escalas (ver countGlyphs).
+// El número ya lo dice el `aria-label` del botón.
+function Badge({ count, height = 20, paddingX, className = "" }) {
   if (!count) return null;
+  const { width, scale, y, glyphs } = layoutCount(count, { height, paddingX });
   return (
     <span
-      className={`flex h-5 min-w-5 items-center justify-center rounded-full bg-pink-500 px-1.5 text-xs font-bold leading-none tabular-nums text-white shadow-[0_2px_8px_-2px_rgba(236,72,153,0.7)] ${className}`}
+      aria-hidden="true"
+      style={{ width, height }}
+      className={`block shrink-0 rounded-full bg-pink-500 text-white shadow-[0_2px_8px_-2px_rgba(236,72,153,0.7)] ${className}`}
     >
-      <span className="block translate-y-[0.2px]">{count}</span>
+      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} fill="currentColor" className="block">
+        {glyphs.map((glyph, index) => (
+          <path key={index} d={glyph.d} transform={`translate(${glyph.x} ${y}) scale(${scale})`} />
+        ))}
+      </svg>
     </span>
   );
 }
@@ -232,7 +243,7 @@ function TodayPill({ entry, variant, onOpen }) {
             <OptimizedImage src={tmdbImage(media.posterPath, "w92")} alt="" className="h-full w-full object-cover" />
           </span>
         ))}
-        <Badge count={entry.unseen} className="absolute -right-1.5 -top-1.5 h-[18px] min-w-[18px] px-1" />
+        <Badge count={entry.unseen} height={18} paddingX={4} className="absolute -right-1.5 -top-1.5" />
       </button>
     );
   }
@@ -249,7 +260,7 @@ function TodayPill({ entry, variant, onOpen }) {
     >
       <LiquidGlassOpticalLayers />
       <HoverSheen />
-      {entry.unseen ? <Shine /> : null}
+      {entry.unseen ? <Shine loop /> : null}
       {entry.faces.length ? (
         <span className="relative">
           <Faces users={entry.faces} />
