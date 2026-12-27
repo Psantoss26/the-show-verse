@@ -313,7 +313,18 @@ export function canSaveFileFromApp() {
   return !!api && typeof api.saveFile === "function";
 }
 
-/** Guarda un ZIP, CSV o JSON en Descargas (`base64` sin prefijo `data:`). */
+/**
+ * ¿La app guarda ficheros de este tipo? Las versiones sin `canSaveFile` solo
+ * aceptan las exportaciones y rechazan una imagen: ahí no hay que ofrecerlo.
+ */
+export function canSaveFileTypeFromApp(mimeType) {
+  return canSaveFileFromApp() && call("canSaveFile", false, mimeType || "") === true;
+}
+
+/**
+ * Guarda un fichero en Descargas (`base64` sin prefijo `data:`): ZIP, CSV o
+ * JSON y, si `canSaveFileTypeFromApp` lo confirma, una imagen.
+ */
 export function saveFileFromApp({ base64, mimeType, fileName }) {
   return call("saveFile", false, base64 || "", mimeType || "", fileName || "") === true;
 }

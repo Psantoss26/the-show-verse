@@ -93,3 +93,28 @@ test("status bar mode: reads and writes the native preference", async () => {
     globalThis.window = previousWindow;
   }
 });
+
+test("saving an image: offered only by an app that accepts that type", async () => {
+  const { canSaveFileTypeFromApp } = await import("./appBridge.js");
+  const previousWindow = globalThis.window;
+  try {
+    globalThis.window = undefined;
+    assert.equal(canSaveFileTypeFromApp("image/jpeg"), false, "outside the app");
+
+    // APK anterior: `saveFile` existe, pero rechaza las imágenes.
+    globalThis.window = { TSVAndroidBridge: { isApp: () => true, saveFile: () => false } };
+    assert.equal(canSaveFileTypeFromApp("image/jpeg"), false, "an older app only saves exports");
+
+    globalThis.window = {
+      TSVAndroidBridge: {
+        isApp: () => true,
+        saveFile: () => true,
+        canSaveFile: (type) => type === "image/jpeg",
+      },
+    };
+    assert.equal(canSaveFileTypeFromApp("image/jpeg"), true);
+    assert.equal(canSaveFileTypeFromApp("video/mp4"), false);
+  } finally {
+    globalThis.window = previousWindow;
+  }
+});

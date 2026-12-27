@@ -468,8 +468,22 @@ class WebAppBridge(
     }
 
     /**
+     * ¿Guarda [saveFile] este tipo? La web lo pregunta antes de ofrecer
+     * «Guardar imagen»: las versiones sin este método la rechazaban. En
+     * Android 8 y 9 la imagen dice que no, porque sin permiso de almacenamiento
+     * saldría el selector de compartir, que ya tiene su propio botón.
+     */
+    @JavascriptInterface
+    fun canSaveFile(mimeType: String?): Boolean {
+        if (!propio()) return false
+        val tipo = mimeType?.substringBefore(';')?.trim()?.lowercase() ?: return false
+        if (tipo !in EXTENSIONES_DESCARGABLES) return false
+        return !tipo.startsWith("image/") || Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+    }
+
+    /**
      * Guardar un FICHERO generado por la web —la exportación de favoritos,
-     * pendientes y puntuaciones— en Descargas. El WebView no sabe descargar una
+     * pendientes y puntuaciones, o la imagen de compartir— en Descargas. El WebView no sabe descargar una
      * URL `blob:` (el DownloadManager solo entiende http), así que la web lo
      * manda en base64. En Android 10+ va a Descargas por MediaStore, sin
      * permisos; en 8 y 9 eso exigiría el de almacenamiento y se ofrece el
@@ -702,6 +716,8 @@ class WebAppBridge(
             "application/zip" to "zip",
             "text/csv" to "csv",
             "application/json" to "json",
+            "image/jpeg" to "jpg",
+            "image/png" to "png",
         )
     }
 }

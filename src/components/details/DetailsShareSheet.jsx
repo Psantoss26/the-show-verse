@@ -20,6 +20,7 @@
 import useClientReady from "@/hooks/useClientReady";
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { shouldShowModeSwitch } from "@/lib/share/shareModeSwitch";
 import { fitSharePreviewHeight } from "@/lib/share/sharePreviewFit";
 import {
   AlertCircle,
@@ -39,9 +40,11 @@ import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useModalGuard from "@/hooks/useModalGuard";
 import {
+  canSaveFileTypeFromApp,
   canShareFileFromApp,
   canShareImageFromApp,
   isAndroidApp,
+  saveFileFromApp,
   shareFileFromApp,
   shareFromApp,
   shareImageFromApp,
@@ -519,7 +522,8 @@ export default function DetailsShareSheet({
 
   // ¿Sabe este navegador codificar vídeo? Se pregunta una vez, al abrir, pero
   // con la hoja ya quieta: carga y ejecuta el codificador, y a la vez que la
-  // entrada la cortaba la primera vez.
+  // entrada la cortaba la primera vez. Si ya se ha elegido «Vídeo», enseguida.
+  const wantsVideo = mode === "video";
   useEffect(() => {
     if (!open || !sourceStory || videoFormat !== undefined) return undefined;
     let cancelled = false;
@@ -527,12 +531,12 @@ export default function DetailsShareSheet({
       detectStoryVideoFormat().then((format) => {
         if (!cancelled) setVideoFormat(format);
       });
-    }, VIDEO_CHECK_DELAY_MS);
+    }, wantsVideo ? 0 : VIDEO_CHECK_DELAY_MS);
     return () => {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [open, sourceStory, videoFormat]);
+  }, [open, sourceStory, videoFormat, wantsVideo]);
 
   // Generar (o reutilizar) el vídeo al elegirlo. Parte de la imagen de portada,
   // así que espera a que esté. Cerrar o cambiar de modo cancela la generación.
@@ -605,12 +609,14 @@ export default function DetailsShareSheet({
   const url = useCallback(() => getUrl?.() || "", [getUrl]);
   const shareText = useCallback(() => [text, url()].filter(Boolean).join("\n"), [text, url]);
 
-  const isVideo = mode === "video" && !!videoFormat;
+  // Con el formato aún por comprobar (undefined), «Vídeo» ya enseña su espera;
+  // hasta saberlo se supone MP4, el habitual.
+  const isVideo = mode === "video" && videoFormat !== null;
   const media = isVideo
     ? { ready: videoReady, file: video?.file, objectUrl: video?.objectUrl, noun: t("vídeo") }
     : { ready: imageReady, file: image?.file, objectUrl: image?.objectUrl, noun: t("imagen") };
-  const mediaMime = isVideo ? videoFormat.mimeType : "image/jpeg";
-  const mediaExtension = isVideo ? videoFormat.extension : "jpg";
+  const mediaMime = isVideo ? (videoFormat?.mimeType ?? "video/mp4") : "image/jpeg";
+  const mediaExtension = isVideo ? (videoFormat?.extension ?? "mp4") : "jpg";
 
   const inApp = portalReady && isAndroidApp();
   // En la app: `shareFile` (imagen o vídeo) y, en versiones anteriores, solo
@@ -619,7 +625,10 @@ export default function DetailsShareSheet({
   const webCanShareMedia = portalReady && !inApp && canShareFiles(mediaMime, mediaExtension);
   const showShareMedia = appCanShareMedia || webCanShareMedia;
   const showCopyImage = !isVideo && !inApp && !webCanShareMedia && portalReady && canCopyImage();
-  const showSave = !inApp;
+  // En la app solo la imagen, y si la versión instalada sabe guardarla: el
+  // WebView no descarga URLs `blob:`, la guarda el lado nativo en Descargas.
+  const appCanSave = inApp && !isVideo && canSaveFileTypeFromApp(mediaMime);
+  const showSave = !inApp || appCanSave;
   const showShareLink =
     inApp || (portalReady && typeof navigator !== "undefined" && typeof navigator.share === "function");
 
@@ -650,8 +659,24 @@ export default function DetailsShareSheet({
     }
   };
 
-  const onSave = () => {
+  const onSave = async () => {
     if (!media.ready) return;
+    if (inApp) {
+      setMessage("");
+      setBusy("save");
+      try {
+        // Solo el fichero: sin el texto ni el enlace que acompañan al compartir.
+        const base64 = await blobToBase64(media.file);
+        const ok = saveFileFromApp({ base64, mimeType: media.file.type, fileName: media.file.name });
+        if (ok) flashDone("save", t("Imagen guardada."));
+        else setMessage(t("No se pudo guardar la imagen."));
+      } catch {
+        setMessage(t("No se pudo guardar la imagen."));
+      } finally {
+        setBusy(null);
+      }
+      return;
+    }
     downloadBlob(media.objectUrl, media.file.name);
     flashDone("save", isVideo ? t("Vídeo guardado.") : t("Imagen guardada."));
   };
@@ -704,8 +729,12 @@ export default function DetailsShareSheet({
   // La principal es la primera forma de mandar la imagen o el vídeo que haya.
   const primaryAction = showShareMedia ? "share" : showCopyImage ? "copy" : showSave ? "save" : null;
   // Con `sourceStory` y no con el payload: no aparece de golpe al terminar de
-  // preparar.
-  const showModeSwitch = !!videoFormat && !!sourceStory;
+  // preparar. Tampoco espera a la comprobación del códec (shareModeSwitch.js).
+  const showModeSwitch = shouldShowModeSwitch({
+    hasStory: !!sourceStory,
+    videoFormat,
+    hasEncoder: typeof window.VideoEncoder === "function",
+  });
   const progressPct = Math.round(videoProgress * 100);
 
   // Misma estructura y acabado que los modales de las acciones de la ficha
@@ -899,6 +928,7 @@ export default function DetailsShareSheet({
                 onClick={onSave}
                 primary={primaryAction === "save"}
                 disabled={!media.ready}
+                busy={busy === "save"}
                 done={done === "save"}
               />
             )}
