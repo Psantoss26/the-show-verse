@@ -82,7 +82,9 @@ import {
   clampDrawerWidth,
   clampMobileDetailsWidth,
   MOBILE_DETAILS_ASPECT_RATIO,
-  phoneContentScale,
+  PHONE_SCALE_VARS_OFF,
+  phoneScaleVars,
+  writePhoneScaleVars,
 } from "@/lib/ui/detailModalSizing";
 import { getBackendItemStatus } from "@/lib/api/itemStatus";
 import { markAsFavorite, markInWatchlist } from "@/lib/api/tmdb";
@@ -483,10 +485,10 @@ const MODAL_ARROW_PROPS = {
 
 /* ================================== MODAL ================================== */
 // Bloques de la ficha de teléfono que se escalan con el ancho del panel en
-// escritorio (`--sv-phone-scale`, ver `phoneContentScale`). `zoom` y no
+// escritorio (`--sv-phone-scale`, ver `phoneScaleVars`). `zoom` y no
 // `transform`: cambia también el espacio que ocupan, así que no se solapan con
 // lo de debajo, y sus reglas internas por ancho (container queries) siguen
-// viendo "un teléfono" y se reparten igual que en FullHD, solo que más grandes.
+// viendo "un teléfono" y se reparten igual en cualquier pantalla.
 const PHONE_SCALED_BLOCK_STYLE = { zoom: "var(--sv-phone-scale, 1)" };
 
 export default function DetailModal({
@@ -1154,19 +1156,12 @@ export default function DetailModal({
       if (panelRef.current) {
         panelRef.current.style.width = `${width}px`;
         // La escala del contenido sigue al ancho también durante el gesto,
-        // pero en pasos de 0,01 mientras se arrastra: la variable la leen casi
-        // todos los elementos de la ficha, y cambiarla en cada píxel obligaba a
-        // recalcular el estilo del panel entero en cada fotograma (~4× más
-        // caro que en el modal ancho). Un paso de 0,01 no se aprecia; al soltar
-        // se escribe el valor exacto.
+        // en pasos gruesos; al soltar se escribe el valor exacto.
         if (mobileDetails && !tabletViewport) {
-          const exact = phoneContentScale(width);
-          const scale = isDrawerResizeActive()
-            ? String(Math.round(exact * 100) / 100)
-            : String(exact);
-          if (panelRef.current.style.getPropertyValue("--sv-phone-scale") !== scale) {
-            panelRef.current.style.setProperty("--sv-phone-scale", scale);
-          }
+          writePhoneScaleVars(
+            panelRef.current,
+            phoneScaleVars(width, { coarse: isDrawerResizeActive() }),
+          );
         }
       }
       // También SUPERPUESTO: el margen del contenido solo importa acoplado,
@@ -3941,13 +3936,11 @@ export default function DetailModal({
           // Drawer derecho: ancho controlado (redimensionable). Centrado: Tailwind.
           ...(isRightPlacement ? { width: panelWidthMotion } : null),
           // Escala de puntuaciones, pestañas y tarjetas de la ficha de
-          // teléfono (ver `phoneContentScale`). Solo en ordenador: en tablet el
+          // teléfono (ver `phoneScaleVars`). Solo en ordenador: en tablet el
           // panel ya tiene el tamaño de un teléfono real.
           ...(mobileDetails
             ? {
-                "--sv-phone-scale": tabletViewport
-                  ? 1
-                  : phoneContentScale(panelWidth),
+                ...(tabletViewport ? PHONE_SCALE_VARS_OFF : phoneScaleVars(panelWidth)),
                 // Recorrido del relevo portada → fondo (`.sv-panel-relay-*`).
                 "--sv-panel-relay-end": `${phoneRelayEnd}px`,
               }

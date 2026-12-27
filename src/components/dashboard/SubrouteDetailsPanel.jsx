@@ -16,7 +16,7 @@ import dynamic from "next/dynamic";
 import { SectionSheetLayer, SectionSheetMaxWidth } from "@/components/details/sectionSheet/SectionSheet";
 import { buildEmbeddedDetailsHref, canonicalDetailsHref, EMBEDDED_DETAILS_MESSAGE, readEmbeddedSheets } from "@/lib/navigation/embeddedDetails";
 import { detailPreviewFromHref, panelDetailsHref } from "@/lib/navigation/detailPreview";
-import { clampDrawerWidth, clampMobileDetailsWidth, phoneContentScale, MOBILE_DETAILS_ASPECT_RATIO } from "@/lib/ui/detailModalSizing";
+import { clampDrawerWidth, clampMobileDetailsWidth, phoneScaleVars, writePhoneScaleVars, MOBILE_DETAILS_ASPECT_RATIO, PHONE_SCALE_VARS_OFF } from "@/lib/ui/detailModalSizing";
 import {
   backdropVariants,
   createPanelVariantsRight,
@@ -185,16 +185,13 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
   }, [right, panelWidth, onDrawerWidthChange]);
   useDrawerWidthVar(right, panelWidth);
 
-  // Escala del contenido de teléfono (ver `phoneContentScale`): la lee la
-  // página del iframe en sus bloques `[data-phone-scaled]`.
-  const contentScale = phone && !tabletViewport ? phoneContentScale(panelWidth) : 1;
-  const writeContentScale = useCallback((scale) => {
-    const root = frame.current?.contentDocument?.documentElement;
-    if (root && root.style.getPropertyValue("--sv-phone-scale") !== String(scale)) {
-      root.style.setProperty("--sv-phone-scale", String(scale));
-    }
-  }, []);
-  const syncContentScale = useCallback(() => writeContentScale(contentScale), [contentScale, writeContentScale]);
+  // Escala del contenido de teléfono (ver `phoneScaleVars`): la lee la página
+  // del iframe en sus bloques `[data-phone-scaled]` y en la fila de botones.
+  const scaled = phone && !tabletViewport;
+  const syncContentScale = useCallback(() => writePhoneScaleVars(
+    frame.current?.contentDocument?.documentElement,
+    scaled ? phoneScaleVars(panelWidth) : PHONE_SCALE_VARS_OFF,
+  ), [scaled, panelWidth]);
   useLayoutEffect(syncContentScale, [syncContentScale]);
 
   useEffect(() => {
@@ -301,8 +298,10 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
       panelWidthMotion.set(width);
       if (panelRef.current) panelRef.current.style.width = `${width}px`;
       if (phone && !tabletViewport) {
-        const exact = phoneContentScale(width);
-        writeContentScale(isDrawerResizeActive() ? Math.round(exact * 100) / 100 : exact);
+        writePhoneScaleVars(
+          frame.current?.contentDocument?.documentElement,
+          phoneScaleVars(width, { coarse: isDrawerResizeActive() }),
+        );
       }
       onDrawerWidthChange?.(width);
     };

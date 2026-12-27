@@ -195,23 +195,51 @@ export function clampMobileDetailsWidth(width, viewportWidth, viewportHeight = I
 
 // ESCALA DEL CONTENIDO DE LA FICHA DE TELÉFONO en escritorio.
 //
-// El panel crece con la pantalla (su ancho sale del alto de la ventana), pero
-// puntuaciones, estadísticas, pestañas y tarjetas están en píxeles: en una
-// pantalla 2K el panel mide ~600px y esos bloques se veían tan pequeños como en
-// un panel de ~440px (FullHD). Se escalan con el ancho, con FullHD como
-// referencia (escala 1).
+// El ancho del panel sale del alto de la ventana (~600-639px en 1440p, ~440-498px
+// en 1080p), pero su contenido está en píxeles. La referencia es 1440p: desde
+// `PHONE_CONTENT_FULL_WIDTH` cada bloque tiene su tamaño completo, y por debajo
+// TODO se reduce en la misma proporción que el panel, así que en 1080p se ve la
+// misma composición, más pequeña.
 //
-// NO en proporción directa: con escala = ancho / 440, en 2K salía ×1,37 y se
-// veía demasiado grande. Se aplica solo una parte del crecimiento del panel
-// (`PHONE_CONTENT_GROWTH`), así que en 2K queda en ~×1,22, y con un techo más
-// bajo para pantallas enormes.
+// Dos grupos, porque a tamaño completo no llevan la misma escala:
+//  - `--sv-phone-scale`: menú, marcador y bloques de las fichas embebidas, que
+//    en 1440p van ampliados (~×1,22, con techo).
+//  - `--sv-phone-fit`: secciones de un título y botones de acción, que en 1440p
+//    van a su tamaño natural (1).
+export const PHONE_CONTENT_FULL_WIDTH = 580;
 export const PHONE_CONTENT_REFERENCE_WIDTH = 440;
 export const PHONE_CONTENT_GROWTH = 0.6;
 export const PHONE_CONTENT_MAX_SCALE = 1.3;
 
+const roundScale = (scale) => Math.round(scale * 1000) / 1000;
+
+export function phoneFitScale(panelWidth) {
+  return roundScale(Math.min(1, (Number(panelWidth) || PHONE_CONTENT_FULL_WIDTH) / PHONE_CONTENT_FULL_WIDTH));
+}
+
 export function phoneContentScale(panelWidth) {
-  const width = Number(panelWidth) || 0;
+  const width = Math.max(Number(panelWidth) || 0, PHONE_CONTENT_FULL_WIDTH);
   const growth = width / PHONE_CONTENT_REFERENCE_WIDTH - 1;
-  const scale = 1 + Math.max(0, growth) * PHONE_CONTENT_GROWTH;
-  return Math.round(Math.min(PHONE_CONTENT_MAX_SCALE, scale) * 1000) / 1000;
+  const full = Math.min(PHONE_CONTENT_MAX_SCALE, 1 + growth * PHONE_CONTENT_GROWTH);
+  return roundScale(full * phoneFitScale(panelWidth));
+}
+
+// Variables CSS del panel. `coarse` (durante el arrastre) las redondea a 0,01:
+// las leen casi todos los elementos de la ficha y cambiarlas en cada píxel
+// recalcula el estilo del panel entero en cada fotograma.
+export function phoneScaleVars(panelWidth, { coarse = false } = {}) {
+  const value = (scale) => String(coarse ? Math.round(scale * 100) / 100 : scale);
+  return {
+    "--sv-phone-scale": value(phoneContentScale(panelWidth)),
+    "--sv-phone-fit": value(phoneFitScale(panelWidth)),
+  };
+}
+
+export const PHONE_SCALE_VARS_OFF = { "--sv-phone-scale": "1", "--sv-phone-fit": "1" };
+
+export function writePhoneScaleVars(element, vars) {
+  if (!element) return;
+  for (const [name, value] of Object.entries(vars)) {
+    if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value);
+  }
 }

@@ -206,14 +206,23 @@ test("DetailModal conserva al menos 120px de arrastre en tablets pequeñas y gra
   }
 });
 
-test("la ficha de teléfono escala su contenido con el ancho del panel", async () => {
-  const { phoneContentScale, PHONE_CONTENT_MAX_SCALE } = await import("./detailModalSizing.js");
-  // FullHD (~440px de panel) es la referencia: nada cambia.
-  assert.equal(phoneContentScale(438), 1);
-  // Nunca por debajo de 1: en paneles estrechos se queda como está.
-  assert.equal(phoneContentScale(320), 1);
-  // 2K (~604px): crece, pero menos que el panel (×1,37 era demasiado).
+test("la ficha de teléfono conserva su tamaño en 1440p y se reduce con el panel en 1080p", async () => {
+  const { phoneContentScale, phoneFitScale, PHONE_CONTENT_MAX_SCALE } = await import("./detailModalSizing.js");
+  // 1440p, con la barra del navegador (~604px) o a pantalla completa (639px).
   assert.equal(phoneContentScale(604), 1.224);
-  // Con techo, para pantallas enormes.
+  assert.equal(phoneContentScale(639), 1.271);
+  assert.equal(phoneFitScale(604), 1);
+  assert.equal(phoneFitScale(639), 1);
   assert.equal(phoneContentScale(2000), PHONE_CONTENT_MAX_SCALE);
+  // 1080p: los dos grupos bajan en la misma proporción que el panel.
+  for (const width of [440, 498]) {
+    assert.ok(Math.abs(phoneFitScale(width) - width / 580) < 0.001);
+    assert.ok(Math.abs(phoneContentScale(width) / phoneContentScale(580) - width / 580) < 0.002);
+  }
+});
+
+test("las variables de escala se redondean durante el arrastre", async () => {
+  const { phoneScaleVars } = await import("./detailModalSizing.js");
+  assert.deepEqual(phoneScaleVars(604), { "--sv-phone-scale": "1.224", "--sv-phone-fit": "1" });
+  assert.deepEqual(phoneScaleVars(440, { coarse: true }), { "--sv-phone-scale": "0.9", "--sv-phone-fit": "0.76" });
 });

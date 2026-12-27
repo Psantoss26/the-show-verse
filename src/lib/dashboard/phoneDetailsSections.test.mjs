@@ -589,18 +589,18 @@ test("en vista móvil las vistas laterales no pasan del ancho de la ficha", asyn
 
 test("las secciones de la vista teléfono escalan con el ancho del panel", async () => {
   const source = await read("../../components/dashboard/PhoneDetailsSections.jsx");
-  const start = source.indexOf('<div className="mt-10 space-y-10" style={{ zoom: "var(--sv-phone-scale, 1)" }}>');
+  const start = source.indexOf('<div className="mt-10 space-y-10" style={{ zoom: "var(--sv-phone-fit, 1)" }}>');
   assert.ok(start > 0, "el contenedor de las secciones lleva la escala del panel");
   assert.ok(start < source.indexOf('id="phone-section-seasons"'));
   // Los paneles que se abren encima no se escalan.
   assert.ok(source.indexOf("<DetailsSectionSheets") > source.indexOf('id="phone-section-lists"'));
 });
 
-test("el tope de los botones de acción crece con la escala del panel de teléfono", async () => {
+test("el tope de los botones de acción se reduce con el panel de teléfono", async () => {
   const source = await read("../../components/details/DetailActionsRow.jsx");
   assert.doesNotMatch(source, /max-w-\[56px\]/);
-  assert.match(source, /--detail-action-mobile-size,calc\(56px\*var\(--sv-phone-scale,1\)\)/);
-  assert.equal(source.match(/max-w-\[calc\(56px\*var\(--sv-phone-scale,1\)\)\]/g)?.length, 3);
+  assert.match(source, /--detail-action-mobile-size,calc\(56px\*var\(--sv-phone-fit,1\)\)/);
+  assert.equal(source.match(/max-w-\[calc\(56px\*var\(--sv-phone-fit,1\)\)\]/g)?.length, 3);
 });
 
 test("la flecha desactivada de temporada y episodio escala su icono como la activa", async () => {

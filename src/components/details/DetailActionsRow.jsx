@@ -88,8 +88,8 @@ export const MOBILE_ACTION_BUTTON_CLASS = `${MOBILE_ACTION_BUTTON_BASE} ${DESKTO
 
 // Contrato de tamaño de las acciones circulares de una ficha. Es deliberadamente
 // independiente del número de acciones: ocupan el espacio disponible hasta el
-// tope por defecto (56px en móvil, por la escala del panel lateral en vista
-// teléfono —`--sv-phone-scale`, 1 fuera de él—, y 48px desde `sm`) y, a partir de ahí,
+// tope por defecto (56px en móvil, reducidos con el panel lateral en vista
+// teléfono —`--sv-phone-fit`, 1 fuera de él—, y 48px desde `sm`) y, a partir de ahí,
 // la fila se centra. El `!` protege este límite frente a wrappers de controles
 // compuestos, como TraktWatchedControl.
 //
@@ -99,7 +99,7 @@ export const MOBILE_ACTION_BUTTON_CLASS = `${MOBILE_ACTION_BUTTON_BASE} ${DESKTO
 const DETAIL_ACTION_ITEM_FLEX_CLASS =
   "[&>*:not(.separator):not(.labeled)]:!flex-[1_1_0%] [&>*:not(.separator):not(.labeled)]:min-w-[34px]";
 const DETAIL_ACTION_ITEM_CAP_MOBILE_CLASS =
-  "[&>*:not(.separator):not(.labeled)]:!max-w-[var(--detail-action-mobile-size,calc(56px*var(--sv-phone-scale,1)))]";
+  "[&>*:not(.separator):not(.labeled)]:!max-w-[var(--detail-action-mobile-size,calc(56px*var(--sv-phone-fit,1)))]";
 // Una superficie puede ajustar el máximo de escritorio sin cambiar el
 // dimensionado de móvil ni el de otros consumidores de la fila compartida.
 const DETAIL_ACTION_ITEM_CAP_CLASS = `${DETAIL_ACTION_ITEM_CAP_MOBILE_CLASS} sm:[&>*:not(.separator):not(.labeled)]:!max-w-[var(--detail-action-desktop-size,48px)]`;
@@ -152,7 +152,7 @@ function ActionSlot({
   const delay = index * SLOT_STAGGER;
 
   return (
-    <div className="relative flex-1 min-w-[34px] max-w-[calc(56px*var(--sv-phone-scale,1))] aspect-square">
+    <div className="relative flex-1 min-w-[34px] max-w-[calc(56px*var(--sv-phone-fit,1))] aspect-square">
       <AnimatePresence initial={false}>
         <motion.div
           key={expanded ? "expanded" : "collapsed"}
@@ -528,10 +528,10 @@ export default function DetailActionsRow({
           // las series se veían más separadas que las películas con exactamente
           // los mismos botones. Centrando, el sobrante se va a los extremos y
           // las dos filas quedan idénticas.
-          className={`flex ${forceMobile ? "" : "sm:hidden"} flex-nowrap items-center justify-center w-full ${mobileGapClass} [&>*:not(.separator)]:flex-1 [&>*:not(.separator)]:min-w-[34px] [&>*:not(.separator)]:max-w-[calc(56px*var(--sv-phone-scale,1))] ${forceMobile ? MOBILE_ACTION_BUTTON_BASE : MOBILE_ACTION_BUTTON_CLASS}`}
+          className={`flex ${forceMobile ? "" : "sm:hidden"} flex-nowrap items-center justify-center w-full ${mobileGapClass} [&>*:not(.separator)]:flex-1 [&>*:not(.separator)]:min-w-[34px] [&>*:not(.separator)]:max-w-[calc(56px*var(--sv-phone-fit,1))] ${forceMobile ? MOBILE_ACTION_BUTTON_BASE : MOBILE_ACTION_BUTTON_CLASS}`}
         >
           {/* Slot 1: Trigger Principal (Play -> X) */}
-          <div className="flex-1 min-w-[34px] max-w-[calc(56px*var(--sv-phone-scale,1))] aspect-square">
+          <div className="flex-1 min-w-[34px] max-w-[calc(56px*var(--sv-phone-fit,1))] aspect-square">
             <LiquidButton
               onClick={() => setMediaExpanded((v) => !v)}
               disabled={!trailerAvailable && !soundtrackAvailable}
