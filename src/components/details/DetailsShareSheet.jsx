@@ -208,6 +208,21 @@ function downloadBlob(href, fileName) {
   link.remove();
 }
 
+// Descarga por URL para la app de Android: se repite la petición de la imagen
+// (el servidor la tiene guardada) para tener un identificador vigente, y el
+// enlace lo recoge el gestor de descargas del sistema.
+async function downloadImageByUrl(config, cardKey, fileName) {
+  const res = await fetch(config.cardEndpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: cardKey,
+  });
+  const id = res.ok ? res.headers.get("X-Share-Image-Id") : null;
+  res.body?.cancel().catch(() => {});
+  if (!id) throw new Error(`download ${res.status}`);
+  downloadBlob(`/api/share/export/${id}?name=${encodeURIComponent(fileName)}`, fileName);
+}
+
 function canCopyImage() {
   return (
     typeof window !== "undefined" &&
@@ -625,10 +640,10 @@ export default function DetailsShareSheet({
   const webCanShareMedia = portalReady && !inApp && canShareFiles(mediaMime, mediaExtension);
   const showShareMedia = appCanShareMedia || webCanShareMedia;
   const showCopyImage = !isVideo && !inApp && !webCanShareMedia && portalReady && canCopyImage();
-  // En la app solo la imagen, y si la versión instalada sabe guardarla: el
-  // WebView no descarga URLs `blob:`, la guarda el lado nativo en Descargas.
-  const appCanSave = inApp && !isVideo && canSaveFileTypeFromApp(mediaMime);
-  const showSave = !inApp || appCanSave;
+  // En la app solo la imagen. El WebView no descarga URLs `blob:`: la guarda el
+  // lado nativo y, en las versiones que aún no saben, el gestor de descargas
+  // del sistema a partir de una URL (`downloadImageByUrl`).
+  const showSave = !inApp || !isVideo;
   const showShareLink =
     inApp || (portalReady && typeof navigator !== "undefined" && typeof navigator.share === "function");
 
@@ -665,6 +680,11 @@ export default function DetailsShareSheet({
       setMessage("");
       setBusy("save");
       try {
+        if (!canSaveFileTypeFromApp(media.file.type)) {
+          await downloadImageByUrl(config, cardKey, media.file.name);
+          flashDone("save", t("Descarga iniciada."));
+          return;
+        }
         // Solo el fichero: sin el texto ni el enlace que acompañan al compartir.
         const base64 = await blobToBase64(media.file);
         const ok = saveFileFromApp({ base64, mimeType: media.file.type, fileName: media.file.name });

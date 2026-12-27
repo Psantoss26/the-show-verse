@@ -91,6 +91,7 @@ export default {
   "No se pudo compartir la imagen.": "Couldn't share the image.",
   "Vídeo guardado.": "Video saved.",
   "Imagen guardada.": "Image saved.",
+  "Descarga iniciada.": "Download started.",
   "No se pudo guardar la imagen.": "The image could not be saved.",
   "Imagen copiada al portapapeles.": "Image copied to clipboard.",
   "No se pudo copiar la imagen.": "Couldn't copy the image.",

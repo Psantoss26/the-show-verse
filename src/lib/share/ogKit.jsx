@@ -7,6 +7,7 @@
 
 import { actionButtonFill, actionButtonSurface } from "./actionButtonGlass.js";
 import { actionLabelLayout, actionLabelScale } from "./actionButtonLabel.js";
+import { registerImageDownload } from "./imageDownloads.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -580,7 +581,12 @@ export async function shareImageResponse(key, render, { jpeg = false } = {}) {
   const result = await entry.promise;
   if (!result) return null;
   return new Response(new Uint8Array(result.body), {
-    headers: { "Content-Type": result.type, "Cache-Control": "private, no-store" },
+    headers: {
+      "Content-Type": result.type,
+      "Cache-Control": "private, no-store",
+      // Para descargarla por URL en la app de Android (/api/share/export/[id]).
+      ...(jpeg ? { "X-Share-Image-Id": registerImageDownload(result) } : {}),
+    },
   });
 }
 
