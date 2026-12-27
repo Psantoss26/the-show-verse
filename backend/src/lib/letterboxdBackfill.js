@@ -23,6 +23,7 @@ import {
 } from './letterboxdImport.js';
 import { parseLetterboxdReview } from './letterboxdRss.js';
 import { mirrorEmail } from './letterboxdMirrors.js';
+import { withUserLock } from './userLock.js';
 import { cleanLetterboxdTitle, resolveLetterboxdItems, resolveLetterboxdTitle } from './letterboxdTmdb.js';
 
 /** "2024-01-01" → mediodía UTC de ese día (igual que el RSS y el ZIP). */
@@ -210,10 +211,10 @@ export async function resolveLetterboxdBackfill(data, resolve = resolveLetterbox
   return { data: resolved, dropped: [...new Set(dropped.values())], unresolved };
 }
 
-async function insertAll(table, values, returning) {
+async function insertAll(conn, table, values, returning) {
   let count = 0;
   for (let i = 0; i < values.length; i += 500) {
-    const rows = await db.insert(table).values(values.slice(i, i + 500)).onConflictDoNothing().returning(returning);
+    const rows = await conn.insert(table).values(values.slice(i, i + 500)).onConflictDoNothing().returning(returning);
     count += rows.length;
   }
   return count;
@@ -230,12 +231,17 @@ export async function importLetterboxdBackfill(letterboxdUsername, scraped, { dr
   if (!user) throw new Error(`No hay cuenta espejo para letterboxd.com/${letterboxdUsername}`);
   const userId = user.id;
   const checked = await resolveLetterboxdBackfill(scraped, resolve);
+  return withUserLock(userId, (tx) => writeLetterboxdBackfill(tx, user, checked, dryRun));
+}
+
+async function writeLetterboxdBackfill(tx, user, checked, dryRun) {
+  const userId = user.id;
   const { data } = checked;
 
-  const existingHistory = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
+  const existingHistory = await tx.select().from(watchHistory).where(eq(watchHistory.userId, userId));
   const historyValues = selectLetterboxdHistory(data.history, existingHistory, userId);
 
-  const existingRatings = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
+  const existingRatings = await tx.select().from(userRatings).where(eq(userRatings.userId, userId));
   const rated = new Set(existingRatings.filter((row) => row.season == null && row.episode == null).map(titleKey));
   const ratingValues = data.ratings
     .filter((item) => !rated.has(titleKey(item)))
@@ -243,7 +249,7 @@ export async function importLetterboxdBackfill(letterboxdUsername, scraped, { dr
     .filter(Boolean);
 
   const newCollection = async (table, items) => {
-    const rows = await db.select({ tmdbId: table.tmdbId, mediaType: table.mediaType }).from(table).where(eq(table.userId, userId));
+    const rows = await tx.select({ tmdbId: table.tmdbId, mediaType: table.mediaType }).from(table).where(eq(table.userId, userId));
     const have = new Set(rows.map(titleKey));
     return items.filter((item) => !have.has(titleKey(item)));
   };
@@ -252,7 +258,7 @@ export async function importLetterboxdBackfill(letterboxdUsername, scraped, { dr
 
   const reviewMovies = [...new Set(data.reviews.map((item) => item.tmdbId))];
   const existingReviews = reviewMovies.length
-    ? await db
+    ? await tx
         .select({ tmdbId: titleComments.tmdbId, body: titleComments.body })
         .from(titleComments)
         .where(
@@ -280,20 +286,22 @@ export async function importLetterboxdBackfill(letterboxdUsername, scraped, { dr
   if (dryRun) return { ...summary, dryRun: true };
 
   const inserted = {
-    history: await insertAll(watchHistory, historyValues, { id: watchHistory.id }),
-    ratings: await insertAll(userRatings, ratingValues, { id: userRatings.id }),
+    history: await insertAll(tx, watchHistory, historyValues, { id: watchHistory.id }),
+    ratings: await insertAll(tx, userRatings, ratingValues, { id: userRatings.id }),
     favorites: await insertAll(
+      tx,
       favorites,
       favoriteItems.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean),
       { id: favorites.id },
     ),
     watchlist: await insertAll(
+      tx,
       watchlist,
       // Después de favoritos: lo que ya es favorito no entra en pendientes.
-      await withoutFavorited(db, watchlistItems.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean)),
+      await withoutFavorited(tx, watchlistItems.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean)),
       { id: watchlist.id },
     ),
-    reviews: await insertAll(titleComments, reviewValues, { id: titleComments.id }),
+    reviews: await insertAll(tx, titleComments, reviewValues, { id: titleComments.id }),
   };
   return { ...summary, dryRun: false, inserted };
 }

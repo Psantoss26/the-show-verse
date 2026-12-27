@@ -4,7 +4,7 @@ import { tr } from "../language/activeLanguage.js";
 // Lectura de la exportación de datos de Letterboxd (letterboxd.com/data/export):
 // un ZIP con diary.csv, watched.csv, ratings.csv, reviews.csv…, o esos CSV
 // sueltos. Todo ocurre en el navegador; a /api/letterboxd/import solo viajan
-// las películas (nombre + año) y sus visionados, puntuaciones, colecciones y
+// las películas (nombre, año y enlace a su ficha) y sus visionados, puntuaciones, colecciones y
 // reseñas, por tandas.
 //
 //   - diary.csv    cada visionado registrado, con su fecha real ("Watched Date")
@@ -249,8 +249,20 @@ export function letterboxdFilmKey(name, year) {
 }
 
 /**
+ * Enlace a una ficha de Letterboxd tal como sale en la exportación
+ * (https://boxd.it/23wW), o "" si no lo es: el servidor lo abre, así que no
+ * vale ninguna otra dirección.
+ */
+export function letterboxdFilmUri(value) {
+  const match = String(value || "")
+    .trim()
+    .match(/^https?:\/\/(boxd\.it\/[a-z0-9]+|(?:www\.)?letterboxd\.com\/film\/[a-z0-9-]+)\/?$/i);
+  return match ? `https://${match[1].replace(/^www\./i, "")}` : "";
+}
+
+/**
  * De los CSV a { films, history, ratings }:
- *   films    [{ key, name, year }]
+ *   films    [{ key, name, year, uri? }]   (uri: la ficha en Letterboxd)
  *   history  [{ film, watchedAt, rewatch, undated }]
  *   ratings  [{ film, rating, ratedAt }]
  *   favorites [{ film, addedAt }]   (likes/films.csv)
@@ -259,12 +271,23 @@ export function letterboxdFilmKey(name, year) {
  */
 export function buildLetterboxdImport(texts = {}) {
   const films = new Map();
-  const addFilm = (row) => {
+  const keyByUri = new Map();
+  // `isFilmLink`: en watched, ratings, likes y watchlist «Letterboxd URI» es la
+  // ficha de la película; en diary y reviews, la entrada, que no sirve.
+  const addFilm = (row, isFilmLink = false) => {
     const name = String(row?.name || "").trim();
     const year = String(row?.year || "").trim();
-    const key = letterboxdFilmKey(name, year);
+    let key = letterboxdFilmKey(name, year);
     if (!key) return "";
+    const uri = isFilmLink ? letterboxdFilmUri(row["letterboxd uri"]) : "";
+    if (uri && keyByUri.has(uri)) return keyByUri.get(uri);
+    // Otra ficha con el mismo nombre y año: es otra película.
+    if (uri && films.get(key)?.uri) key = `${key}|${uri}`;
     if (!films.has(key)) films.set(key, { key, name, year: /^\d{4}$/.test(year) ? Number(year) : null });
+    if (uri) {
+      films.get(key).uri = uri;
+      keyByUri.set(uri, key);
+    }
     return key;
   };
 
@@ -286,7 +309,7 @@ export function buildLetterboxdImport(texts = {}) {
   }
 
   for (const row of parseCsv(texts["watched.csv"])) {
-    const film = addFilm(row);
+    const film = addFilm(row, true);
     if (!film || diaryFilms.has(film)) continue;
     diaryFilms.add(film);
     history.push({ film, watchedAt: letterboxdDay(row.date), rewatch: false, undated: true });
@@ -294,7 +317,7 @@ export function buildLetterboxdImport(texts = {}) {
 
   const ratings = new Map();
   for (const row of parseCsv(texts["ratings.csv"])) {
-    const film = addFilm(row);
+    const film = addFilm(row, true);
     const rating = letterboxdRating(row.rating);
     if (!film || !rating) continue;
     ratings.set(film, { film, rating, ratedAt: letterboxdDay(row.date) });
@@ -306,7 +329,7 @@ export function buildLetterboxdImport(texts = {}) {
   const collection = (text) => {
     const items = new Map();
     for (const row of parseCsv(text)) {
-      const film = addFilm(row);
+      const film = addFilm(row, true);
       if (film && !items.has(film)) items.set(film, { film, addedAt: letterboxdDay(row.date) });
     }
     return [...items.values()];
@@ -334,17 +357,26 @@ export function buildLetterboxdImport(texts = {}) {
   return { films: [...films.values()], history, ratings: [...ratings.values()], favorites, watchlist, reviews };
 }
 
+/** El título de una clave de letterboxdFilmKey, sin el año. */
+const filmTitleKey = (key) => String(key).split("|")[0];
+
 /** Reparte la importación en tandas de películas, cada una con sus visionados y puntuaciones. */
 export function chunkLetterboxdImport(data, size = LETTERBOXD_CHUNK_FILMS) {
-  const films = Array.isArray(data?.films) ? data.films : [];
+  // Las homónimas, seguidas: van en la misma tanda (ver pendingLetterboxdImport).
+  const groups = [...Map.groupBy(Array.isArray(data?.films) ? data.films : [], (film) => filmTitleKey(film.key)).values()];
   const historyByFilm = Map.groupBy(data?.history || [], (item) => item.film);
   const ratingsByFilm = Map.groupBy(data?.ratings || [], (item) => item.film);
   const favoritesByFilm = Map.groupBy(data?.favorites || [], (item) => item.film);
   const watchlistByFilm = Map.groupBy(data?.watchlist || [], (item) => item.film);
   const reviewsByFilm = Map.groupBy(data?.reviews || [], (item) => item.film);
   const chunks = [];
-  for (let index = 0; index < films.length; index += size) {
-    const chunkFilms = films.slice(index, index + size);
+  const batches = [];
+  for (const group of groups) {
+    const last = batches.at(-1);
+    if (last && last.length + group.length <= size) last.push(...group);
+    else batches.push([...group]);
+  }
+  for (const chunkFilms of batches) {
     chunks.push({
       films: chunkFilms,
       history: chunkFilms.flatMap((film) => historyByFilm.get(film.key) || []),
@@ -392,16 +424,24 @@ export function pendingLetterboxdImport(data, syncedKeys = new Set()) {
   const watchlist = (data?.watchlist || []).filter((item) => !syncedKeys.has(letterboxdWatchlistKey(item)));
   const reviews = (data?.reviews || []).filter((item) => !syncedKeys.has(letterboxdReviewKey(item)));
   const used = new Set([...history, ...ratings, ...favorites, ...watchlist, ...reviews].map((item) => item.film));
-  return { films: (data?.films || []).filter((film) => used.has(film.key)), history, ratings, favorites, watchlist, reviews };
+  // Con sus homónimas, aunque ya se enviaran: así el servidor sabe que también
+  // están en la cuenta y no toma sus filas por un emparejamiento equivocado.
+  const titles = new Set([...used].map(filmTitleKey));
+  return { films: (data?.films || []).filter((film) => titles.has(filmTitleKey(film.key))), history, ratings, favorites, watchlist, reviews };
 }
 
-/** Claves de una tanda ya importada. */
-export function letterboxdChunkKeys(chunk) {
+/**
+ * Claves de una tanda ya importada. Sin las de `unconfirmed` (películas que no
+ * se pudieron comprobar en su ficha): se vuelven a enviar en la siguiente.
+ */
+export function letterboxdChunkKeys(chunk, unconfirmed = []) {
+  const skip = new Set(unconfirmed);
+  const keys = (items, keyOf) => (items || []).filter((item) => !skip.has(item.film)).map(keyOf);
   return [
-    ...(chunk?.history || []).map(letterboxdHistoryKey),
-    ...(chunk?.ratings || []).map(letterboxdRatingKey),
-    ...(chunk?.favorites || []).map(letterboxdFavoriteKey),
-    ...(chunk?.watchlist || []).map(letterboxdWatchlistKey),
-    ...(chunk?.reviews || []).map(letterboxdReviewKey),
+    ...keys(chunk?.history, letterboxdHistoryKey),
+    ...keys(chunk?.ratings, letterboxdRatingKey),
+    ...keys(chunk?.favorites, letterboxdFavoriteKey),
+    ...keys(chunk?.watchlist, letterboxdWatchlistKey),
+    ...keys(chunk?.reviews, letterboxdReviewKey),
   ];
 }

@@ -39,6 +39,7 @@ import {
 import { pushedWatchKey, pushedWatchKeys } from './letterboxdPush.js';
 import { resolveLetterboxdItems, resolveLetterboxdTitle } from './letterboxdTmdb.js';
 import { reviewTextKey } from '../community/reviewText.js';
+import { withUserLock } from './userLock.js';
 
 export const LETTERBOXD_PROVIDER = 'letterboxd';
 
@@ -49,8 +50,8 @@ const ratingKey = (item) => `${Number(item.tmdbId)}:${item.mediaType}`;
  * el registro de la exportación escriben campos distintos y ninguna debe
  * pisar los de la otra con una copia vieja.
  */
-async function patchMetadata(accountId, patch) {
-  await db
+async function patchMetadata(accountId, patch, conn = db) {
+  await conn
     .update(connectedAccounts)
     .set({ metadata: sql`coalesce(${connectedAccounts.metadata}, '{}'::jsonb) || ${JSON.stringify(patch)}::jsonb` })
     .where(eq(connectedAccounts.id, accountId));
@@ -146,33 +147,33 @@ export async function deleteLetterboxdAccount(userId) {
  * importación NUNCA modifica lo que el usuario ya tiene (tampoco si la nota
  * cambia luego en Letterboxd): su nota de aquí manda.
  */
-async function applyRatings(userId, items) {
+async function applyRatings(conn, userId, items) {
   const values = items
     .map((item) => mapLetterboxdRatingItem({ ...item, ratedAt: item.publishedAt }, userId))
     .filter(Boolean);
   if (!values.length) return { imported: 0, updated: 0 };
-  const existing = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
+  const existing = await conn.select().from(userRatings).where(eq(userRatings.userId, userId));
   const rated = new Set(
     existing.filter((row) => row.season == null && row.episode == null).map(ratingKey),
   );
   let imported = 0;
   for (const value of values) {
     if (rated.has(ratingKey(value))) continue;
-    const rows = await db.insert(userRatings).values(value).onConflictDoNothing().returning({ id: userRatings.id });
+    const rows = await conn.insert(userRatings).values(value).onConflictDoNothing().returning({ id: userRatings.id });
     rated.add(ratingKey(value));
     imported += rows.length;
   }
   return { imported, updated: 0 };
 }
 
-async function applyLikes(userId, items) {
+async function applyLikes(conn, userId, items) {
   if (!items.length) return 0;
   const byTitle = new Map(items.map((item) => [ratingKey(item), item]));
   const values = [...byTitle.values()]
     .map((item) => mapLetterboxdCollectionItem({ ...item, addedAt: item.publishedAt }, userId))
     .filter(Boolean);
   if (!values.length) return 0;
-  const rows = await db.insert(favorites).values(values).onConflictDoNothing().returning({ id: favorites.id });
+  const rows = await conn.insert(favorites).values(values).onConflictDoNothing().returning({ id: favorites.id });
   return rows.length;
 }
 
@@ -181,19 +182,19 @@ async function applyLikes(userId, items) {
  * el nuevo estado { guid: { id, hash } } (solo de entradas del feed actual:
  * las que salen del feed ya no pueden volver) y cuántas creó o actualizó.
  */
-async function applyReviews(userId, items, previous = {}) {
+async function applyReviews(conn, userId, items, previous = {}) {
   const state = {};
   for (const item of items) if (previous[item.guid]) state[item.guid] = previous[item.guid];
   const { create, update } = pendingLetterboxdReviews(items, state);
   if (!create.length && !update.length) return { state, created: 0, updated: 0 };
 
-  const [author] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+  const [author] = await conn.select().from(users).where(eq(users.id, userId)).limit(1);
   // Reseñas escritas aquí (también las enviadas a Letterboxd, que vuelven por
   // el feed con otros espacios o recortadas): se reconocen por su clave.
   const ownReviews = new Map();
   // Y las que ya tiene con el mismo texto entero (community/reviewText).
   const sameText = new Map();
-  const nativeRows = await db
+  const nativeRows = await conn
     .select({ id: titleComments.id, tmdbId: titleComments.tmdbId, mediaType: titleComments.mediaType, body: titleComments.body })
     .from(titleComments)
     .where(and(eq(titleComments.userId, userId), eq(titleComments.source, 'native')));
@@ -212,7 +213,7 @@ async function applyReviews(userId, items, previous = {}) {
     const existing = sameText.has(fullKey) ? { id: sameText.get(fullKey) } : null;
     let id = existing?.id || ownReviews.get(letterboxdReviewKey(item.tmdbId, item.review.body)) || null;
     if (!id) {
-      const [row] = await db
+      const [row] = await conn
         .insert(titleComments)
         .values({
           tmdbId: item.tmdbId,
@@ -262,41 +263,53 @@ export async function syncLetterboxdAccount(
     // ficha → fuera). Las que no se pudieron comprobar se quedan fuera de esta
     // pasada, sin marcar como vistas: la siguiente las reintenta.
     const { items } = await resolveLetterboxdItems(await fetchFeed(meta.username), resolveTitle);
-    const { fresh, ratings, edited } = pendingLetterboxdEntries(items, meta.seenGuids || [], meta.seenRatings);
-
-    let historyImported = 0;
     // Lo que salió de aquí hacia Letterboxd (lib/letterboxdPush) vuelve en el
     // feed: ese visionado ya está aquí, aunque la fecha en UTC no coincida.
-    const pushed = fresh.length ? await pushedWatchKeys(userId) : new Set();
-    const freshHistory = fresh.filter((item) => !pushed.has(pushedWatchKey(item.tmdbId, item.watchedAt)));
-    if (freshHistory.length) {
-      const existing = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
-      const values = selectLetterboxdHistory(freshHistory, existing, userId);
-      if (values.length) {
-        const rows = await db.insert(watchHistory).values(values).onConflictDoNothing().returning({ id: watchHistory.id });
-        historyImported = rows.length;
-      }
-    }
-    const ratingsResult = await applyRatings(userId, ratings);
-    const favoritesAdded = await applyLikes(userId, pendingLetterboxdLikes(items, meta.likedGuids || []));
-    const reviews = await applyReviews(userId, items, meta.reviews || {});
+    const pushed = items.length ? await pushedWatchKeys(userId) : new Set();
 
-    const lastResult = {
-      entries: fresh.length,
-      edited: edited.length,
-      history: historyImported,
-      ratings: ratingsResult.imported + ratingsResult.updated,
-      favorites: favoritesAdded,
-      reviews: reviews.created + reviews.updated,
-    };
-    await patchMetadata(account.id, {
-      seenGuids: nextSeenGuids(items, meta.seenGuids || []),
-      seenRatings: nextSeenRatings(items),
-      likedGuids: items.filter((item) => item.liked).map((item) => item.guid),
-      reviews: reviews.state,
-      lastSyncedAt: now.toISOString(),
-      lastResult,
-      lastError: null,
+    const lastResult = await withUserLock(userId, async (tx) => {
+      // El estado se vuelve a leer con el turno cogido: otra pasada ha podido
+      // guardar estas mismas entradas mientras se leía el feed.
+      const [current] = await tx
+        .select({ metadata: connectedAccounts.metadata })
+        .from(connectedAccounts)
+        .where(eq(connectedAccounts.id, account.id))
+        .limit(1);
+      const state = current?.metadata || meta;
+      const { fresh, ratings, edited } = pendingLetterboxdEntries(items, state.seenGuids || [], state.seenRatings);
+
+      let historyImported = 0;
+      const freshHistory = fresh.filter((item) => !pushed.has(pushedWatchKey(item.tmdbId, item.watchedAt)));
+      if (freshHistory.length) {
+        const existing = await tx.select().from(watchHistory).where(eq(watchHistory.userId, userId));
+        const values = selectLetterboxdHistory(freshHistory, existing, userId);
+        if (values.length) {
+          const rows = await tx.insert(watchHistory).values(values).onConflictDoNothing().returning({ id: watchHistory.id });
+          historyImported = rows.length;
+        }
+      }
+      const ratingsResult = await applyRatings(tx, userId, ratings);
+      const favoritesAdded = await applyLikes(tx, userId, pendingLetterboxdLikes(items, state.likedGuids || []));
+      const reviews = await applyReviews(tx, userId, items, state.reviews || {});
+
+      const result = {
+        entries: fresh.length,
+        edited: edited.length,
+        history: historyImported,
+        ratings: ratingsResult.imported + ratingsResult.updated,
+        favorites: favoritesAdded,
+        reviews: reviews.created + reviews.updated,
+      };
+      await patchMetadata(account.id, {
+        seenGuids: nextSeenGuids(items, state.seenGuids || []),
+        seenRatings: nextSeenRatings(items),
+        likedGuids: items.filter((item) => item.liked).map((item) => item.guid),
+        reviews: reviews.state,
+        lastSyncedAt: now.toISOString(),
+        lastResult: result,
+        lastError: null,
+      }, tx);
+      return result;
     });
     return { ok: true, ...lastResult };
   } catch (err) {

@@ -39,7 +39,9 @@ import {
   shouldRecordCompletion,
   REWATCH_COMPLETION_COOLDOWN_MS,
 } from '../lib/rewatchCompletion.js';
+import { insertPlay } from '../lib/historyPlays.js';
 import { enqueueLetterboxdWatch } from '../lib/letterboxdPush.js';
+import { withUserLock } from '../lib/userLock.js';
 import { getRuntimeSeconds, isPlausibleRuntime } from '../lib/tmdbRuntime.js';
 import { eq, and, gt, lt, ne, or, isNull, sql, desc, notLike } from 'drizzle-orm';
 
@@ -1375,59 +1377,63 @@ export default async function authRoutes(fastify) {
     // Dedup con la MISMA regla que syncDedupKey: episodio → 12 h; nivel serie
     // (episode null) → por día. Traemos los visionados recientes de este título
     // (últimas 24 h cubren ambas ventanas) y comparamos por clave.
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const recentRows = await db
-      .select({
-        season: watchHistory.season,
-        episode: watchHistory.episode,
-        watchedAt: watchHistory.watchedAt,
-      })
-      .from(watchHistory)
-      .where(and(
-        eq(watchHistory.userId, account.userId),
-        eq(watchHistory.tmdbId, tmdbId),
-        eq(watchHistory.mediaType, mediaType),
-        gt(watchHistory.watchedAt, since),
-      ));
-
-    const incomingKey = syncDedupKey({
-      tmdbId,
-      mediaType,
-      season: mediaType === 'tv' ? season ?? null : null,
-      episode: mediaType === 'tv' ? episode ?? null : null,
-      watchedAt: watchedDate,
-    });
-    const recentDuplicate = recentRows.some(
-      (r) =>
-        syncDedupKey({
-          tmdbId,
-          mediaType,
-          season: r.season,
-          episode: r.episode,
-          watchedAt: r.watchedAt,
-        }) === incomingKey,
-    );
-
-    let item = null;
-    if (!recentDuplicate) {
-      [item] = await db
-        .insert(watchHistory)
-        .values({
-          userId: account.userId,
-          tmdbId,
-          mediaType,
-          season: mediaType === 'tv' ? season ?? null : null,
-          episode: mediaType === 'tv' ? episode ?? null : null,
-          watchedAt: watchedDate,
-          runtimeMins: runtimeMins || null,
-          title: title || null,
-          posterPath: posterPath || null,
-          confidence: confidence || 'high',
-          detectionId: redirect.detectionId,
-          source: parsed.data.platform || 'netflix',
+    // Un reenvío atrasado se compara con los de su fecha, no con los de hoy.
+    const since = new Date(Math.min(Date.now(), watchedDate.getTime()) - 24 * 60 * 60 * 1000);
+    const { item, recentDuplicate } = await withUserLock(account.userId, async (tx) => {
+      const recentRows = await tx
+        .select({
+          season: watchHistory.season,
+          episode: watchHistory.episode,
+          watchedAt: watchHistory.watchedAt,
         })
-        .returning();
-    }
+        .from(watchHistory)
+        .where(and(
+          eq(watchHistory.userId, account.userId),
+          eq(watchHistory.tmdbId, tmdbId),
+          eq(watchHistory.mediaType, mediaType),
+          gt(watchHistory.watchedAt, since),
+        ));
+
+      const incomingKey = syncDedupKey({
+        tmdbId,
+        mediaType,
+        season: mediaType === 'tv' ? season ?? null : null,
+        episode: mediaType === 'tv' ? episode ?? null : null,
+        watchedAt: watchedDate,
+      });
+      const recentDuplicate = recentRows.some(
+        (r) =>
+          syncDedupKey({
+            tmdbId,
+            mediaType,
+            season: r.season,
+            episode: r.episode,
+            watchedAt: r.watchedAt,
+          }) === incomingKey,
+      );
+
+      let created = null;
+      if (!recentDuplicate) {
+        [created] = await tx
+          .insert(watchHistory)
+          .values({
+            userId: account.userId,
+            tmdbId,
+            mediaType,
+            season: mediaType === 'tv' ? season ?? null : null,
+            episode: mediaType === 'tv' ? episode ?? null : null,
+            watchedAt: watchedDate,
+            runtimeMins: runtimeMins || null,
+            title: title || null,
+            posterPath: posterPath || null,
+            confidence: confidence || 'high',
+            detectionId: redirect.detectionId,
+            source: parsed.data.platform || 'netflix',
+          })
+          .returning();
+      }
+      return { item: created, recentDuplicate };
+    });
 
     await db
       .update(connectedAccounts)
@@ -1619,47 +1625,45 @@ export default async function authRoutes(fastify) {
 
           // 2) Sin fila (pings de cola tras completar, o salto directo al final): mira
           //    si ya hay un play del MISMO ítem dentro del cooldown para no duplicar.
-          let hasRecentPlay = false;
-          if (!wasInProgress) {
-            const cooldownSince = new Date(now.getTime() - REWATCH_COMPLETION_COOLDOWN_MS);
-            const [recent] = await tx
-              .select({ id: watchHistory.id })
-              .from(watchHistory)
-              .where(and(
-                eq(watchHistory.userId, userId),
-                eq(watchHistory.tmdbId, tmdbId),
-                eq(watchHistory.mediaType, mediaType),
-                storedSeason == null ? isNull(watchHistory.season) : eq(watchHistory.season, storedSeason),
-                storedEpisode == null ? isNull(watchHistory.episode) : eq(watchHistory.episode, storedEpisode),
-                gt(watchHistory.watchedAt, cooldownSince),
-              ))
-              .limit(1);
-            hasRecentPlay = Boolean(recent);
-          }
+          const { item, recorded } = await withUserLock(userId, async (turn) => {
+            let hasRecentPlay = false;
+            if (!wasInProgress) {
+              const cooldownSince = new Date(now.getTime() - REWATCH_COMPLETION_COOLDOWN_MS);
+              const [recent] = await turn
+                .select({ id: watchHistory.id })
+                .from(watchHistory)
+                .where(and(
+                  eq(watchHistory.userId, userId),
+                  eq(watchHistory.tmdbId, tmdbId),
+                  eq(watchHistory.mediaType, mediaType),
+                  storedSeason == null ? isNull(watchHistory.season) : eq(watchHistory.season, storedSeason),
+                  storedEpisode == null ? isNull(watchHistory.episode) : eq(watchHistory.episode, storedEpisode),
+                  gt(watchHistory.watchedAt, cooldownSince),
+                ))
+                .limit(1);
+              hasRecentPlay = Boolean(recent);
+            }
 
-          const recorded = shouldRecordCompletion({ wasInProgress, hasRecentPlay });
+            const isNew = shouldRecordCompletion({ wasInProgress, hasRecentPlay });
 
-          let item = null;
-          if (recorded) {
-            [item] = await tx
-              .insert(watchHistory)
-              .values({
-                userId,
-                tmdbId,
-                mediaType,
-                season: storedSeason,
-                episode: storedEpisode,
-                watchedAt: now,
-                runtimeMins: effectiveRuntime ? Math.round(effectiveRuntime / 60) : null,
-                title: title || null,
-                posterPath: posterPath || null,
-                // La que traiga el cliente; 'high' solo si no la manda (clientes viejos).
-                confidence: confidence || 'high',
-                detectionId,
-                source: platform || 'netflix',
-              })
-              .returning();
-          }
+            if (!isNew) return { item: null, recorded: false };
+            const play = await insertPlay(turn, {
+                  userId,
+                  tmdbId,
+                  mediaType,
+                  season: storedSeason,
+                  episode: storedEpisode,
+                  watchedAt: now,
+                  runtimeMins: effectiveRuntime ? Math.round(effectiveRuntime / 60) : null,
+                  title: title || null,
+                  posterPath: posterPath || null,
+                  // La que traiga el cliente; 'high' solo si no la manda (clientes viejos).
+                  confidence: confidence || 'high',
+                  detectionId,
+                  source: platform || 'netflix',
+                });
+            return { item: play.item, recorded: play.created };
+          }, tx);
 
           return { ok: true, completed: true, recorded, duplicate: !recorded, percent: 1, item };
         }
@@ -1722,7 +1726,7 @@ export default async function authRoutes(fastify) {
       return outcome;
     });
     // Fuera de la transacción: el visionado ya está guardado.
-    if (result?.item) await enqueueLetterboxdWatch(userId, result.item, req.log);
+    if (result?.recorded && result.item) await enqueueLetterboxdWatch(userId, result.item, req.log);
     return reply.send(result);
   });
 
@@ -1787,41 +1791,44 @@ export default async function authRoutes(fastify) {
     const entryKey = (item) =>
       [item.tmdbId, item.mediaType, item.season ?? '', item.episode ?? '', dayKey(item.watchedAt)].join(':');
 
-    const existing = await db
-      .select({
-        tmdbId: watchHistory.tmdbId,
-        mediaType: watchHistory.mediaType,
-        season: watchHistory.season,
-        episode: watchHistory.episode,
-        watchedAt: watchHistory.watchedAt,
-      })
-      .from(watchHistory)
-      .where(eq(watchHistory.userId, userId));
-    const existingKeys = new Set(existing.map(entryKey));
+    const { imported, duplicates } = await withUserLock(userId, async (tx) => {
+      const existing = await tx
+        .select({
+          tmdbId: watchHistory.tmdbId,
+          mediaType: watchHistory.mediaType,
+          season: watchHistory.season,
+          episode: watchHistory.episode,
+          watchedAt: watchHistory.watchedAt,
+        })
+        .from(watchHistory)
+        .where(eq(watchHistory.userId, userId));
+      const existingKeys = new Set(existing.map(entryKey));
 
-    const toInsert = [];
-    const batchSeen = new Set();
-    let duplicates = 0;
-    for (const item of candidates) {
-      const key = entryKey(item);
-      if (existingKeys.has(key) || batchSeen.has(key)) {
-        duplicates += 1;
-        continue;
+      const toInsert = [];
+      const batchSeen = new Set();
+      let duplicates = 0;
+      for (const item of candidates) {
+        const key = entryKey(item);
+        if (existingKeys.has(key) || batchSeen.has(key)) {
+          duplicates += 1;
+          continue;
+        }
+        batchSeen.add(key);
+        toInsert.push(item);
       }
-      batchSeen.add(key);
-      toInsert.push(item);
-    }
 
-    let imported = 0;
-    for (let i = 0; i < toInsert.length; i += 500) {
-      const chunk = toInsert.slice(i, i + 500);
-      const inserted = await db
-        .insert(watchHistory)
-        .values(chunk)
-        .onConflictDoNothing()
-        .returning({ id: watchHistory.id });
-      imported += inserted.length;
-    }
+      let imported = 0;
+      for (let i = 0; i < toInsert.length; i += 500) {
+        const chunk = toInsert.slice(i, i + 500);
+        const inserted = await tx
+          .insert(watchHistory)
+          .values(chunk)
+          .onConflictDoNothing()
+          .returning({ id: watchHistory.id });
+        imported += inserted.length;
+      }
+      return { imported, duplicates };
+    });
 
     await db
       .update(connectedAccounts)

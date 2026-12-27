@@ -56,7 +56,7 @@ export default async function favoritesRoutes(fastify) {
       .select()
       .from(favorites)
       .where(and(...conditions))
-      .orderBy(desc(favorites.addedAt))
+      .orderBy(desc(favorites.addedAt), desc(favorites.id))
       .limit(safeLimit)
       .offset(offset);
 

@@ -7,6 +7,8 @@ import { watchHistory } from '../db/schema.js';
 import { cancelLetterboxdPush, enqueueLetterboxdWatch } from '../lib/letterboxdPush.js';
 import { eq, and, desc, gte, lte, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getMediaMetadataMap, hydrateMediaRow } from '../utils/mediaMetadata.js';
+import { insertEpisodePlays, insertPlay } from '../lib/historyPlays.js';
+import { withUserLock } from '../lib/userLock.js';
 import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
 const addHistorySchema = z.object({
@@ -62,7 +64,7 @@ export default async function historyRoutes(fastify) {
       .select()
       .from(watchHistory)
       .where(and(...conditions))
-      .orderBy(desc(watchHistory.watchedAt))
+      .orderBy(desc(watchHistory.watchedAt), desc(watchHistory.createdAt), desc(watchHistory.id))
       .limit(safeLimit)
       .offset(offset);
 
@@ -110,23 +112,20 @@ export default async function historyRoutes(fastify) {
 
     const { tmdbId, mediaType, season, episode, watchedAt, runtimeMins, title, posterPath } = parsed.data;
 
-    const [item] = await db
-      .insert(watchHistory)
-      .values({
-        userId: req.user.id,
-        tmdbId,
-        mediaType,
-        season: season || null,
-        episode: episode || null,
-        watchedAt: watchedAt ? new Date(watchedAt) : new Date(),
-        runtimeMins: runtimeMins || null,
-        title: title || null,
-        posterPath: posterPath || null,
-      })
-      .returning();
+    const { item, created } = await withUserLock(req.user.id, (tx) => insertPlay(tx, {
+      userId: req.user.id,
+      tmdbId,
+      mediaType,
+      season: season || null,
+      episode: episode || null,
+      watchedAt: watchedAt ? new Date(watchedAt) : new Date(),
+      runtimeMins: runtimeMins || null,
+      title: title || null,
+      posterPath: posterPath || null,
+    }));
 
     // Solo películas y con la opción de Ajustes activada (lib/letterboxdPush).
-    await enqueueLetterboxdWatch(req.user.id, item, req.log);
+    if (created) await enqueueLetterboxdWatch(req.user.id, item, req.log);
 
     return reply.status(201).send({ item });
   });
@@ -317,39 +316,41 @@ export default async function historyRoutes(fastify) {
     const { tmdbId, season, episode, watched, watchedAt, title, posterPath } = parsed.data;
 
     if (watched) {
-      const [existing] = await db
-        .select({ id: watchHistory.id })
-        .from(watchHistory)
-        .where(
-          and(
-            eq(watchHistory.userId, req.user.id),
-            eq(watchHistory.tmdbId, tmdbId),
-            eq(watchHistory.mediaType, 'tv'),
-            eq(watchHistory.season, season),
-            eq(watchHistory.episode, episode)
+      await withUserLock(req.user.id, async (tx) => {
+        const [existing] = await tx
+          .select({ id: watchHistory.id })
+          .from(watchHistory)
+          .where(
+            and(
+              eq(watchHistory.userId, req.user.id),
+              eq(watchHistory.tmdbId, tmdbId),
+              eq(watchHistory.mediaType, 'tv'),
+              eq(watchHistory.season, season),
+              eq(watchHistory.episode, episode)
+            )
           )
-        )
-        .limit(1);
+          .limit(1);
 
-      if (!existing) {
-        await db
-          .insert(watchHistory)
-          .values({
-            userId: req.user.id,
-            tmdbId,
-            mediaType: 'tv',
-            season,
-            episode,
-            watchedAt: watchedAt ? new Date(watchedAt) : new Date(),
-            title: title || null,
-            posterPath: posterPath || null,
-          });
-      } else if (title) {
-        await db
-          .update(watchHistory)
-          .set({ title })
-          .where(eq(watchHistory.id, existing.id));
-      }
+        if (!existing) {
+          await tx
+            .insert(watchHistory)
+            .values({
+              userId: req.user.id,
+              tmdbId,
+              mediaType: 'tv',
+              season,
+              episode,
+              watchedAt: watchedAt ? new Date(watchedAt) : new Date(),
+              title: title || null,
+              posterPath: posterPath || null,
+            });
+        } else if (title) {
+          await tx
+            .update(watchHistory)
+            .set({ title })
+            .where(eq(watchHistory.id, existing.id));
+        }
+      });
     } else {
       // Quitar del historial (todos los plays de este episodio)
       await db
@@ -385,8 +386,9 @@ export default async function historyRoutes(fastify) {
   });
 
   // ──────────────────────────────────────────────
-  // POST /history/episodes/bulk — Añadir plays de episodios sin deduplicar
-  // Usado para registrar un visionado completo o rewatch de una serie.
+  // POST /history/episodes/bulk — Añadir plays de episodios aunque ya estén vistos
+  // Usado para registrar un visionado completo o rewatch de una serie. Solo se
+  // descarta el mismo envío repetido (lib/historyPlays).
   // ──────────────────────────────────────────────
   fastify.post('/episodes/bulk', async (req, reply) => {
     const schema = z.object({
@@ -423,10 +425,11 @@ export default async function historyRoutes(fastify) {
       posterPath: posterPath || null,
     }));
 
-    const inserted = await db
-      .insert(watchHistory)
-      .values(rows)
-      .returning({ id: watchHistory.id });
+    const inserted = await withUserLock(req.user.id, (tx) => insertEpisodePlays(
+      tx,
+      { userId: req.user.id, tmdbId, watchedAt: watchedAtDate },
+      rows,
+    ));
 
     return reply.status(201).send({
       ok: true,
@@ -463,37 +466,43 @@ export default async function historyRoutes(fastify) {
     const { tmdbId, season, watched, watchedAt, episodes = [], title, posterPath, activityGroup } = parsed.data;
 
     if (watched && episodes.length > 0) {
-      const requestedEpisodeNumbers = [...new Set(episodes.map((ep) => ep.episode))];
-      const alreadyWatched = await db
-        .select({ episode: watchHistory.episode })
-        .from(watchHistory)
-        .where(
-          and(
-            eq(watchHistory.userId, req.user.id),
-            eq(watchHistory.tmdbId, tmdbId),
-            eq(watchHistory.mediaType, 'tv'),
-            eq(watchHistory.season, season),
-            inArray(watchHistory.episode, requestedEpisodeNumbers)
-          )
-        );
+      await withUserLock(req.user.id, async (tx) => {
+        const requestedEpisodeNumbers = [...new Set(episodes.map((ep) => ep.episode))];
+        const alreadyWatched = await tx
+          .select({ episode: watchHistory.episode })
+          .from(watchHistory)
+          .where(
+            and(
+              eq(watchHistory.userId, req.user.id),
+              eq(watchHistory.tmdbId, tmdbId),
+              eq(watchHistory.mediaType, 'tv'),
+              eq(watchHistory.season, season),
+              inArray(watchHistory.episode, requestedEpisodeNumbers)
+            )
+          );
 
-      const watchedEpisodes = new Set(alreadyWatched.map((ep) => ep.episode));
+        const watchedEpisodes = new Set(alreadyWatched.map((ep) => ep.episode));
 
-      const values = episodes.map((ep) => ({
-        userId: req.user.id,
-        tmdbId,
-        mediaType: 'tv',
-        season,
-        episode: ep.episode,
-        watchedAt: watchedAt ? new Date(watchedAt) : new Date(),
-        title: title || null,
-        posterPath: posterPath || null,
-        activityGroup: activityGroup || null,
-      })).filter((ep) => !watchedEpisodes.has(ep.episode));
+        const values = episodes.map((ep) => ({
+          userId: req.user.id,
+          tmdbId,
+          mediaType: 'tv',
+          season,
+          episode: ep.episode,
+          watchedAt: watchedAt ? new Date(watchedAt) : new Date(),
+          title: title || null,
+          posterPath: posterPath || null,
+          activityGroup: activityGroup || null,
+        })).filter((ep) => {
+          if (watchedEpisodes.has(ep.episode)) return false;
+          watchedEpisodes.add(ep.episode);
+          return true;
+        });
 
-      if (values.length > 0) {
-        await db.insert(watchHistory).values(values);
-      }
+        if (values.length > 0) {
+          await tx.insert(watchHistory).values(values);
+        }
+      });
     } else if (!watched) {
       // Quitar toda la temporada
       await db

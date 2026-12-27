@@ -239,7 +239,7 @@ test("resolución: no acepta una ficha casi vacía solo porque coincide el año"
   assert.equal((await resolveLetterboxdFilm({ name: "The Gentlemen", year: 2019 }, { search, details })).tmdbId, 522627);
   assert.equal((await resolveLetterboxdFilm({ name: "300", year: 2006 }, { search, details })).tmdbId, 1271);
   const snow = await resolveLetterboxdFilm({ name: "Snowpiercer", year: 2013 }, { search, details });
-  assert.deepEqual(snow, { tmdbId: 110415, title: "Rompenieves", posterPath: "/es.jpg", replaces: [612154] });
+  assert.deepEqual(snow, { tmdbId: 110415, mediaType: "movie", title: "Rompenieves", posterPath: "/es.jpg", replaces: [612154] });
   // Sin coincidencia de título pero conocida y del mismo año: se acepta.
   assert.equal((await resolveLetterboxdFilm({ name: "Spirited Away", year: 2001 }, { search: async (q, p) => (p.language === "es-ES" ? catalog["Spirited Away"]() : []), details })).tmdbId, 129);
 });
@@ -306,4 +306,86 @@ test("resolución: señala la película equivocada que se guardó antes", async 
   const both = await resolveLetterboxdFilms([film, { key: "paprika|1959", name: "Paprika", year: 1959 }], options);
   assert.equal(both.resolved.get("paprika|1959").tmdbId, 315646);
   assert.equal(both.resolved.get(film.key).replaces, undefined);
+});
+
+test("exportación: cada película lleva el enlace a su ficha, no el de la entrada del diario", async () => {
+  const { buildLetterboxdImport, letterboxdFilmUri } = await import("./export.js");
+  const data = buildLetterboxdImport({
+    "diary.csv": "Date,Name,Year,Letterboxd URI,Rating,Rewatch,Tags,Watched Date\n2024-01-02,Paprika,2006,https://boxd.it/entrada1,,,,2024-01-01\n",
+    "watched.csv": "Date,Name,Year,Letterboxd URI\n2024-01-02,Paprika,2006,https://boxd.it/23wW\n",
+    "watchlist.csv": "Date,Name,Year,Letterboxd URI\n2024-01-03,Gemelas,2020,https://boxd.it/aaaa\n2024-01-04,Gemelas,2020,https://boxd.it/bbbb\n",
+  });
+  assert.equal(data.films.find((film) => film.name === "Paprika").uri, "https://boxd.it/23wW");
+  assert.equal(data.history.length, 1);
+  // Mismo nombre y año, dos fichas: son dos películas.
+  assert.equal(new Set(data.watchlist.map((item) => item.film)).size, 2);
+
+  assert.equal(letterboxdFilmUri("http://www.letterboxd.com/film/paprika-2006/"), "https://letterboxd.com/film/paprika-2006");
+  for (const other of ["https://evil.test/23wW", "https://boxd.it.evil.test/a", "https://boxd.it/a?x=1", "https://letterboxd.com/ana/film/paprika/", "", null]) {
+    assert.equal(letterboxdFilmUri(other), "");
+  }
+});
+
+test("tandas: las homónimas viajan juntas aunque una ya se enviara", async () => {
+  const { chunkLetterboxdImport, letterboxdChunkKeys, pendingLetterboxdImport } = await import("./export.js");
+  const films = [["paprika", 1959], ["split", 2016], ["paprika", 2006]].map(([name, year]) => ({ key: `${name}|${year}`, name, year }));
+  const item = (film) => ({ film, addedAt: "2024-01-01T12:00:00.000Z" });
+  const data = { films, history: [], ratings: [], reviews: [], favorites: [], watchlist: films.map((film) => item(film.key)) };
+  const chunks = chunkLetterboxdImport(data, 2);
+  assert.deepEqual(chunks.map((chunk) => chunk.films.map((film) => film.key)), [["paprika|1959", "paprika|2006"], ["split|2016"]]);
+
+  const sent = new Set(letterboxdChunkKeys({ ...data, watchlist: [item("paprika|1959"), item("split|2016")] }));
+  const pending = pendingLetterboxdImport(data, sent);
+  assert.deepEqual(pending.watchlist.map((entry) => entry.film), ["paprika|2006"]);
+  assert.deepEqual(pending.films.map((film) => film.key), ["paprika|1959", "paprika|2006"]);
+});
+
+test("resolución: manda la ficha de Letterboxd y no el nombre", async () => {
+  const { mapLetterboxdChunk, resolveLetterboxdFilm, resolveLetterboxdFilms } = await import("./resolve.js");
+  const wrong = { id: 111, title: "Manolito", original_title: "Manolito", release_date: "1999-01-01", vote_count: 90, poster_path: null };
+  const film = { key: "manolito|1999", name: "Manolito", year: 1999, uri: "https://boxd.it/abcd" };
+  const options = (linked, details) => ({
+    search: async () => [wrong], details: async () => null, readFilm: async () => linked, title: async () => details,
+  });
+  const right = { title: "Manolito Gafotas", poster_path: "/m.jpg" };
+  assert.deepEqual(await resolveLetterboxdFilm(film, options({ tmdbId: 72900, mediaType: "movie" }, right)), {
+    tmdbId: 72900, mediaType: "movie", title: "Manolito Gafotas", posterPath: "/m.jpg", replaces: [111],
+  });
+  // Sin ficha legible o con un id que TMDb ya no tiene: por nombre y año.
+  assert.equal((await resolveLetterboxdFilm(film, options(null, right))).tmdbId, 111);
+  assert.equal((await resolveLetterboxdFilm(film, options({ tmdbId: 72900, mediaType: "movie" }, null))).tmdbId, 111);
+  // TMDb no responde: sin resolver, no se adivina.
+  const down = { ...options({ tmdbId: 72900, mediaType: "movie" }), title: async () => { throw new Error("TMDb 503"); } };
+  assert.equal((await resolveLetterboxdFilms([film], down)).missing.length, 1);
+  // Las series de Letterboxd siguen siendo series.
+  const { resolved } = await resolveLetterboxdFilms([film], options({ tmdbId: 111, mediaType: "tv" }, { name: "Serie", poster_path: "/s.jpg" }));
+  const [entry] = mapLetterboxdChunk({ watchlist: [{ film: film.key, addedAt: null }] }, resolved).watchlist;
+  assert.deepEqual([entry.mediaType, entry.tmdbId, entry.title, entry.replaces], ["tv", 111, "Serie", [111]]);
+});
+
+test("sincronización: lo que no se pudo comprobar en su ficha se vuelve a enviar", async () => {
+  const { letterboxdChunkKeys, pendingLetterboxdImport } = await import("./export.js");
+  const { resolveLetterboxdFilms } = await import("./resolve.js");
+  const movie = { id: 111, title: "Manolito", original_title: "Manolito", release_date: "1999-01-01", vote_count: 90, poster_path: "/x.jpg" };
+  const films = ["ok", "blocked", "noid"].map((id) => ({ key: `${id}|1999`, name: "Manolito", year: 1999, uri: id }));
+  const options = {
+    search: async () => [movie],
+    details: async () => null,
+    title: async () => ({ title: "Manolito", poster_path: "/x.jpg" }),
+    readFilm: async (uri) => {
+      if (uri === "blocked") throw new Error("403");
+      return uri === "ok" ? { tmdbId: 72900, mediaType: "movie" } : null;
+    },
+  };
+  const { resolved, missing, unconfirmed } = await resolveLetterboxdFilms(films, options);
+  assert.equal(resolved.get("blocked|1999").tmdbId, 111);
+  assert.equal(missing.length, 0);
+  assert.deepEqual(unconfirmed, ["blocked|1999"]);
+  // TMDb no responde: tampoco se da por enviada.
+  const down = await resolveLetterboxdFilms([films[0]], { ...options, title: async () => { throw new Error("503"); } });
+  assert.deepEqual([down.missing.length, down.unconfirmed], [1, ["ok|1999"]]);
+
+  const data = { films, watchlist: films.map((film) => ({ film: film.key, addedAt: null })) };
+  const sent = new Set(letterboxdChunkKeys(data, unconfirmed));
+  assert.deepEqual(pendingLetterboxdImport(data, sent).watchlist.map((item) => item.film), ["blocked|1999"]);
 });

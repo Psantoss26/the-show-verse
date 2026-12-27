@@ -56,7 +56,7 @@ export default async function watchlistRoutes(fastify) {
       .select()
       .from(watchlist)
       .where(and(...conditions))
-      .orderBy(desc(orderCol))
+      .orderBy(desc(orderCol), desc(watchlist.addedAt), desc(watchlist.id))
       .limit(safeLimit)
       .offset(offset);
 

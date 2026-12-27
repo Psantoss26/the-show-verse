@@ -74,7 +74,7 @@ import {
   formatActivityRatingTarget,
   getActivityDetailsHref,
 } from "@/lib/profile/activityRatingTarget";
-import { dedupeActivityItems } from "@/lib/profile/activityItems";
+import { dedupeActivityItems, dedupeProfileItems } from "@/lib/profile/activityItems";
 import {
   activityActionKey,
   hasTargetActivity,
@@ -2070,7 +2070,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
   // filtran también los items ya presentes en `items`.
   const sourceItems = useMemo(() => {
     if (section === "activity") return dedupeActivityItems(items);
-    if (!isSelfProfile || !pendingListType) return items;
+    if (!isSelfProfile || !pendingListType) return dedupeProfileItems(section, items);
     const changes = getPendingListChanges(pendingListType);
     if (section !== "watched") {
       return mergePendingProfileListItems(items, section, changes);
@@ -2354,7 +2354,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
             Math.max(fillTargetRef.current, cachedSection.offset),
           )
         : fillTargetRef.current;
-      const accumulated = [];
+      let accumulated = [];
       let nextOffset = 0;
       let more = true;
       let failed = false;
@@ -2390,9 +2390,8 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
         return;
       }
 
-      let reconciledItems = section === "activity"
-        ? dedupeActivityItems(accumulated)
-        : accumulated;
+      accumulated = dedupeProfileItems(section, accumulated);
+      let reconciledItems = accumulated;
       if (cachedSection && section === "watched") {
         reconciledItems = mergeFreshDiaryItems(
           cachedSection.items,
@@ -2465,9 +2464,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
       const nextOffset = Number(data.offset) || offset;
       const nextItems = Array.isArray(data.items) ? data.items : [];
       setItems((currentItems) => {
-        const mergedItems = section === "activity"
-          ? dedupeActivityItems([...currentItems, ...nextItems])
-          : [...currentItems, ...nextItems];
+        const mergedItems = dedupeProfileItems(section, [...currentItems, ...nextItems]);
         cacheProfileSection(cacheKey, {
           items: mergedItems,
           hasMore: nextHasMore,
@@ -2529,9 +2526,7 @@ function ProfileContentSection({ username, section, actor, entrance = null }) {
         }
       }
       setItems((currentItems) => {
-        const mergedItems = section === "activity"
-          ? dedupeActivityItems([...currentItems, ...fetched])
-          : [...currentItems, ...fetched];
+        const mergedItems = dedupeProfileItems(section, [...currentItems, ...fetched]);
         cacheProfileSection(cacheKey, { items: mergedItems, hasMore: false, offset: nextOffset });
         return mergedItems;
       });
@@ -2912,7 +2907,7 @@ function ProfileSocialSection({ username }) {
       const nextRelations = {
         ...relations,
         [relation]: {
-          users: [...current.users, ...(Array.isArray(payload.users) ? payload.users : [])],
+          users: dedupeActivityItems([...current.users, ...(Array.isArray(payload.users) ? payload.users : [])]),
           hasMore: Boolean(payload.hasMore),
           offset: Number(payload.offset) || current.offset,
         },

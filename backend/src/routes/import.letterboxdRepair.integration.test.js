@@ -86,7 +86,10 @@ test('la importación de Letterboxd corrige lo guardado en una homónima', { ski
 
   const first = await send();
   assert.equal(first.statusCode, 200, first.body);
-  assert.equal(first.json().chunk.repaired, 7);
+  // 7 movidas o quitadas, y la portada que le faltaba a la que ya estaba bien (GOOD3).
+  assert.equal(first.json().chunk.repaired, 8);
+  const saved = await db.select().from(favorites).where(eq(favorites.userId, ana));
+  assert.equal(saved.find((r) => r.tmdbId === GOOD3).posterPath, '/buena.jpg');
 
   assert.deepEqual(await ids(favorites), [GOOD, BAD2, GOOD2, GOOD3]);
   assert.deepEqual(await ids(favorites, eva), [BAD]);

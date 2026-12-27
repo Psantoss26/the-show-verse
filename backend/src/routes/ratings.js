@@ -79,7 +79,7 @@ export default async function ratingsRoutes(fastify) {
       .select()
       .from(userRatings)
       .where(and(...conditions))
-      .orderBy(desc(userRatings.ratedAt))
+      .orderBy(desc(userRatings.ratedAt), desc(userRatings.id))
       .limit(safeLimit)
       .offset(offset);
 

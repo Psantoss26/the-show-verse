@@ -42,6 +42,7 @@ export async function POST(request) {
     let payload;
     let resolvedCount = 0;
     let missing = [];
+    let unconfirmed = [];
     if (resolvedPayload) {
       const lists = PAYLOAD_KEYS.map((key) => resolvedPayload[key] ?? []);
       if (!lists.every(Array.isArray)) {
@@ -52,6 +53,7 @@ export async function POST(request) {
       const result = await resolveLetterboxdFilms(films);
       resolvedCount = result.resolved.size;
       missing = result.missing;
+      unconfirmed = result.unconfirmed;
       payload = mapLetterboxdChunk({ history, ratings, favorites, watchlist, reviews }, result.resolved);
     }
     const dryRun = Boolean(body?.dryRun) && !resolvedPayload;
@@ -80,6 +82,7 @@ export async function POST(request) {
         films: films?.length || 0,
         resolved: resolvedCount,
         missing: missing.map((film) => ({ name: film.name, year: film.year ?? null })),
+        unconfirmed,
         ...(dryRun ? { preview: backend.json?.preview || null, payload } : { import: backend.json }),
       }),
     );

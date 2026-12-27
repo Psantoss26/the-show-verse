@@ -221,6 +221,7 @@ export async function GET(request) {
 
   try {
     const rows = [];
+    const seenIds = new Set();
     let currentPage = page;
     let lastPageSize = 0;
     let lastBackend = null;
@@ -250,7 +251,12 @@ export async function GET(request) {
       const pageRows = Array.isArray(backend.json?.results)
         ? backend.json.results
         : [];
-      rows.push(...pageRows);
+      // Un visionado que entra entre dos páginas las desplaza: sin repetir filas.
+      for (const row of pageRows) {
+        if (row?.id && seenIds.has(row.id)) continue;
+        if (row?.id) seenIds.add(row.id);
+        rows.push(row);
+      }
       lastPageSize = pageRows.length;
 
       if (!fetchAll && (targetCount == null || targetCount <= perPage)) break;

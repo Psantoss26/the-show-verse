@@ -85,6 +85,8 @@ Paginacion habitual:
 ?page=1&limit=50
 ```
 
+Las listas ordenadas por fecha desempatan por `id`, para que una fila no salga en dos páginas.
+
 ## Endpoints publicos
 
 | Metodo | Ruta | Descripcion |
@@ -162,7 +164,7 @@ Las rutas `sync`/`progress` se autentican con el **token de sincronizacion** del
 | Metodo | Ruta | Descripcion |
 | --- | --- | --- |
 | `GET` | `/v1/history` | Historial paginado. La página 1 añade `totals` (`plays`, `titles`, `movies`, `episodes`, `movieTitles`, `showTitles`) de todo el historial con los mismos filtros |
-| `POST` | `/v1/history` | Anade entrada de historial |
+| `POST` | `/v1/history` | Anade entrada de historial. El mismo titulo con menos de 2 minutos entre fechas es el mismo visionado: devuelve el existente |
 | `DELETE` | `/v1/history/{id}` | Elimina entrada por UUID |
 | `DELETE` | `/v1/history/bulk` | Elimina varias entradas |
 | `GET` | `/v1/history/movies/{tmdbId}` | Plays de pelicula |
@@ -367,7 +369,7 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | `POST` | `/v1/import/tmdb/data/chunk` | Importa un lote de favoritos, pendientes y puntuaciones de TMDb descargado por Next. Las puntuaciones sobrescriben ratings existentes |
 | `GET` | `/v1/import/tmdb/status` | Estado de importacion TMDb |
 | `POST` | `/v1/import/imdb/data/chunk` | Importa un lote de IMDb (puntuaciones, vistos, watchlist y listas, ya resueltos a TMDb por `/api/imdb/import`) |
-| `POST` | `/v1/import/letterboxd/data/chunk` | Importa un lote de la exportacion oficial de Letterboxd (incluye reseñas). Con `dryRun: true` no escribe y devuelve lo que entraria (`preview`: recuentos y titulos). Un elemento con `replaces: [tmdbId]` mueve antes a su pelicula lo que otra importacion guardo en esos ids con la misma fecha (`chunk.repaired`: filas corregidas) |
+| `POST` | `/v1/import/letterboxd/data/chunk` | Importa un lote de la exportacion oficial de Letterboxd (incluye reseñas). Con `dryRun: true` no escribe y devuelve lo que entraria (`preview`: recuentos y titulos). Un elemento con `replaces: [tmdbId]` mueve antes a su pelicula lo que otra importacion guardo en esos ids por error con la misma fecha (`chunk.repaired`: filas corregidas) |
 | `GET` | `/v1/import/letterboxd/status` | Estado de importacion Letterboxd |
 | `GET` | `/v1/import/letterboxd/connection` | Cuenta de Letterboxd vinculada |
 | `POST` | `/v1/import/letterboxd/connection` | Vincula un usuario de Letterboxd (sincronizacion por RSS) |

@@ -519,7 +519,7 @@ export default async function usersRoutes(fastify) {
       .from(follows)
       .innerJoin(users, eq(users.id, joinCol))
       .where(and(eq(filterCol, target.id), eq(users.isActive, true)))
-      .orderBy(desc(follows.createdAt))
+      .orderBy(desc(follows.createdAt), desc(follows.id))
       .limit(limit + 1)
       .offset(offset);
 

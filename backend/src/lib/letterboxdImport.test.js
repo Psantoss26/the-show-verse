@@ -143,3 +143,20 @@ test('vista previa: títulos únicos por ficha, visionados primero y con tope', 
   );
   assert.deepEqual(letterboxdPreviewTitles([]), { count: 0, titles: [] });
 });
+
+test('un visionado sin fecha no entra si el diario trae la película, vengan en el orden que vengan', () => {
+  const values = selectLetterboxdHistory(
+    [
+      { tmdbId: 1578, watchedAt: '2021-06-01T12:00:00.000Z', title: 'Raging Bull', undated: true },
+      { tmdbId: 1578, watchedAt: '2024-02-02T12:00:00.000Z', title: 'Raging Bull' },
+      { tmdbId: 9, watchedAt: '2021-06-01T12:00:00.000Z', undated: true },
+      { tmdbId: 9, watchedAt: '2021-06-03T12:00:00.000Z', undated: true },
+    ],
+    [],
+    'u1',
+  );
+  assert.deepEqual(
+    values.map((row) => [row.tmdbId, row.watchedAt.toISOString().slice(0, 10)]).sort((a, b) => a[0] - b[0]),
+    [[9, '2021-06-01'], [1578, '2024-02-02']],
+  );
+});

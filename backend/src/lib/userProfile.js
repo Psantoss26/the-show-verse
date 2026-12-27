@@ -1158,7 +1158,10 @@ export async function getUserReviews(db, targetId, opts = {}) {
     })
     .from(titleComments)
     .where(and(eq(titleComments.userId, targetId), eq(titleComments.source, 'native')))
-    .orderBy(desc(titleComments.createdAt))
+    // El id desempata en todas las listas por páginas: una importación deja
+    // cientos de filas con la misma fecha y, sin él, Postgres las ordena de otra
+    // forma en cada página (títulos repetidos en una y ausentes en otra).
+    .orderBy(desc(titleComments.createdAt), desc(titleComments.id))
     .limit(limit + 1)
     .offset(offset);
 
@@ -1228,7 +1231,7 @@ async function getSimpleTitleList(db, table, targetId, opts) {
     })
     .from(table)
     .where(eq(table.userId, targetId))
-    .orderBy(desc(table.addedAt))
+    .orderBy(desc(table.addedAt), desc(table.id))
     .limit(limit + 1)
     .offset(offset);
   const page = packPage(rows, limit, offset);
@@ -1280,7 +1283,7 @@ export async function getUserRatings(db, targetId, opts = {}) {
         isNull(userRatings.episode),
       ),
     )
-    .orderBy(desc(userRatings.ratedAt))
+    .orderBy(desc(userRatings.ratedAt), desc(userRatings.id))
     .limit(limit + 1)
     .offset(offset);
   const page = packPage(rows, limit, offset);
@@ -1415,7 +1418,7 @@ export async function getUserLists(db, targetId, opts = {}) {
     })
     .from(userLists)
     .where(listVisibility)
-    .orderBy(desc(userLists.updatedAt))
+    .orderBy(desc(userLists.updatedAt), desc(userLists.id))
     .limit(page.limit + 1)
     .offset(page.offset);
 

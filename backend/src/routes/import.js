@@ -41,6 +41,7 @@ import {
   syncLetterboxdAccount,
 } from '../lib/letterboxdSync.js';
 import { fetchLetterboxdFeed, normalizeLetterboxdUsername } from '../lib/letterboxdRss.js';
+import { withUserLock } from '../lib/userLock.js';
 import { letterboxdPushView, releaseLetterboxdPush, setLetterboxdPush } from '../lib/letterboxdPush.js';
 
 const TRAKT_BASE = 'https://api.trakt.tv';
@@ -144,13 +145,13 @@ function dateKey(value) {
   return date.toISOString();
 }
 
-function historyKey(item) {
+function historyDayKey(item) {
   return [
     Number(item.tmdbId),
     item.mediaType,
     item.season ?? '',
     item.episode ?? '',
-    dateKey(item.watchedAt),
+    dateKey(item.watchedAt).slice(0, 10),
   ].join(':');
 }
 
@@ -314,13 +315,13 @@ function mergeStepData(current = {}, next = {}) {
   };
 }
 
-async function insertInChunks(table, values, chunkSize = 500) {
+async function insertInChunks(table, values, conn = db, chunkSize = 500) {
   // Lo que ya es favorito no entra en pendientes (lib/favoriteWatchlist).
-  if (table === watchlist) values = await withoutFavorited(db, values);
+  if (table === watchlist) values = await withoutFavorited(conn, values);
   let inserted = 0;
   for (let i = 0; i < values.length; i += chunkSize) {
     const chunk = values.slice(i, i + chunkSize);
-    const result = await db.insert(table).values(chunk).onConflictDoNothing().returning({ id: table.id });
+    const result = await conn.insert(table).values(chunk).onConflictDoNothing().returning({ id: table.id });
     inserted += result.length;
   }
   return inserted;
@@ -334,16 +335,27 @@ async function importHistory(userId, accessToken) {
   return importHistoryValues(userId, traktHistory);
 }
 
+/**
+ * Añade los visionados que no están. Se comparan por día y no por hora: el
+ * mismo visionado llega de cada servicio con una hora distinta (Letterboxd y
+ * Netflix solo dan el día) y saldría repetido.
+ */
+function addNewHistory(userId, sourceValues) {
+  if (!sourceValues.length) return { values: [], imported: 0 };
+  return withUserLock(userId, async (tx) => {
+    const existing = await tx.select().from(watchHistory).where(eq(watchHistory.userId, userId));
+    const existingKeys = new Set(existing.map(historyDayKey));
+    const values = sourceValues.filter((item) => !existingKeys.has(historyDayKey(item)));
+    return { values, imported: await insertInChunks(watchHistory, values, tx) };
+  });
+}
+
 async function importHistoryValues(userId, traktHistory = []) {
   const sourceValues = dedupeBy(
     traktHistory.map((item) => mapTraktHistoryItem(item, userId)).filter(Boolean),
-    historyKey,
+    historyDayKey,
   );
-
-  const existing = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
-  const existingKeys = new Set(existing.map(historyKey));
-  const values = sourceValues.filter((item) => !existingKeys.has(historyKey(item)));
-  const imported = await insertInChunks(watchHistory, values);
+  const { values, imported } = await addNewHistory(userId, sourceValues);
 
   return {
     status: 'done',
@@ -356,13 +368,9 @@ async function importHistoryValues(userId, traktHistory = []) {
 async function importNetflixHistoryValues(userId, netflixHistory = []) {
   const sourceValues = dedupeBy(
     netflixHistory.map((item) => mapNetflixHistoryItem(item, userId)).filter(Boolean),
-    historyKey,
+    historyDayKey,
   );
-
-  const existing = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
-  const existingKeys = new Set(existing.map(historyKey));
-  const values = sourceValues.filter((item) => !existingKeys.has(historyKey(item)));
-  const imported = values.length ? await insertInChunks(watchHistory, values) : 0;
+  const { imported } = await addNewHistory(userId, sourceValues);
 
   return {
     status: 'done',
@@ -441,7 +449,6 @@ async function previewLetterboxdChunk(userId, { history, ratings, likes, queue, 
       .where(
         and(
           eq(titleComments.userId, userId),
-          eq(titleComments.mediaType, 'movie'),
           eq(titleComments.source, 'native'),
           inArray(titleComments.tmdbId, reviewMovies),
         ),
@@ -463,8 +470,8 @@ async function previewLetterboxdChunk(userId, { history, ratings, likes, queue, 
   };
 }
 
-async function importNormalizedRatingValues(userId, sourceValues = [], fetched = 0) {
-  const existing = await db.select().from(userRatings).where(eq(userRatings.userId, userId));
+async function importNormalizedRatingValues(userId, sourceValues = [], fetched = 0, conn = db) {
+  const existing = await conn.select().from(userRatings).where(eq(userRatings.userId, userId));
   const existingKeys = new Set(existing.map(ratingKey));
 
   let inserted = 0;
@@ -476,7 +483,7 @@ async function importNormalizedRatingValues(userId, sourceValues = [], fetched =
       skipped += 1;
       continue;
     }
-    const rows = await db.insert(userRatings).values(item).onConflictDoNothing().returning({ id: userRatings.id });
+    const rows = await conn.insert(userRatings).values(item).onConflictDoNothing().returning({ id: userRatings.id });
     existingKeys.add(key);
     if (rows.length) inserted += 1;
     else skipped += 1;
@@ -552,17 +559,31 @@ async function importLists(userId, accessToken) {
 
   let listsImported = 0;
   let itemsImported = 0;
+  const usedLists = new Set();
 
   for (const list of lists) {
-    const [newList] = await db
-      .insert(userLists)
-      .values({
-        userId,
-        name: list.name,
-        description: list.description || null,
-        isPublic: list.privacy === 'public',
-      })
-      .returning({ id: userLists.id });
+    // La lista de una importación anterior se completa, no se vuelve a crear.
+    // Dos listas de Trakt con el mismo nombre siguen siendo dos.
+    const newList = await withUserLock(userId, async (tx) => {
+      const sameName = await tx
+        .select({ id: userLists.id })
+        .from(userLists)
+        .where(and(eq(userLists.userId, userId), eq(userLists.name, list.name)))
+        .orderBy(userLists.createdAt, userLists.id);
+      const reusable = sameName.find((row) => !usedLists.has(row.id));
+      if (reusable) return reusable;
+      const [created] = await tx
+        .insert(userLists)
+        .values({
+          userId,
+          name: list.name,
+          description: list.description || null,
+          isPublic: list.privacy === 'public',
+        })
+        .returning({ id: userLists.id });
+      return created;
+    });
+    usedLists.add(newList.id);
 
     const slug = list?.ids?.slug;
     if (!slug) {
@@ -1011,63 +1032,67 @@ export default async function importRoutes(fastify) {
     importProgress.set(key, progress);
 
     try {
-      const repaired = await repairLetterboxdMatches(db, userId, { history, ratings, likes, queue, reviews });
-      const existing = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
-      const values = selectLetterboxdHistory(history, existing, userId);
-      const imported = values.length ? await insertInChunks(watchHistory, values) : 0;
-      const historyResult = {
-        status: 'done',
-        fetched: history.length,
-        imported,
-        skipped: history.length - imported,
-      };
+      // Con el turno del usuario: dos tandas a la vez (o una y la pasada del
+      // RSS) no pueden leer las dos «no está» y guardarlo dos veces.
+      const { repaired, historyResult, ratingsResult, favoritesResult, watchlistResult, reviewsResult } = await withUserLock(userId, async (tx) => {
+        const repaired = await repairLetterboxdMatches(tx, userId, { history, ratings, likes, queue, reviews });
+        const existing = await tx.select().from(watchHistory).where(eq(watchHistory.userId, userId));
+        const values = selectLetterboxdHistory(history, existing, userId);
+        const imported = values.length ? await insertInChunks(watchHistory, values, tx) : 0;
+        const historyResult = {
+          status: 'done',
+          fetched: history.length,
+          imported,
+          skipped: history.length - imported,
+        };
 
-      const ratingValues = dedupeBy(
-        ratings.map((item) => mapLetterboxdRatingItem(item, userId)).filter(Boolean),
-        ratingKey,
-      );
-      const ratingsResult = ratingValues.length
-        ? await importNormalizedRatingValues(userId, ratingValues, ratings.length)
-        : { status: 'done', fetched: ratings.length, imported: 0, updated: 0 };
-
-      // Favoritas y pendientes: solo se añaden (lo que ya estaba se respeta).
-      const addCollection = async (table, items) => {
-        const values = dedupeBy(
-          items.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean),
-          (item) => `${item.tmdbId}:${item.mediaType}`,
+        const ratingValues = dedupeBy(
+          ratings.map((item) => mapLetterboxdRatingItem(item, userId)).filter(Boolean),
+          ratingKey,
         );
-        const imported = values.length ? await insertInChunks(table, values) : 0;
-        return { status: 'done', fetched: items.length, imported, skipped: items.length - imported };
-      };
-      const favoritesResult = await addCollection(favorites, likes);
-      const watchlistResult = await addCollection(watchlist, queue);
+        const ratingsResult = ratingValues.length
+          ? await importNormalizedRatingValues(userId, ratingValues, ratings.length, tx)
+          : { status: 'done', fetched: ratings.length, imported: 0, updated: 0 };
 
-      // Reseñas → reseñas nativas de la ficha. Solo se añaden: las que ya
-      // llegaron por el RSS o escribiste aquí con el mismo texto se respetan.
-      let reviewsImported = 0;
-      const reviewMovies = [...new Set(reviews.map((item) => Number(item?.tmdbId)).filter(Number.isInteger))];
-      if (reviewMovies.length) {
-        const existingReviews = await db
-          .select({ tmdbId: titleComments.tmdbId, body: titleComments.body })
-          .from(titleComments)
-          .where(
-            and(
-              eq(titleComments.userId, userId),
-              eq(titleComments.mediaType, 'movie'),
-              eq(titleComments.source, 'native'),
-              inArray(titleComments.tmdbId, reviewMovies),
-            ),
+        // Favoritas y pendientes: solo se añaden (lo que ya estaba se respeta).
+        const addCollection = async (table, items) => {
+          const values = dedupeBy(
+            items.map((item) => mapLetterboxdCollectionItem(item, userId)).filter(Boolean),
+            (item) => `${item.tmdbId}:${item.mediaType}`,
           );
-        const [author] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-        const reviewValues = selectLetterboxdReviews(reviews, existingReviews, userId, author);
-        reviewsImported = reviewValues.length ? await insertInChunks(titleComments, reviewValues) : 0;
-      }
-      const reviewsResult = {
-        status: 'done',
-        fetched: reviews.length,
-        imported: reviewsImported,
-        skipped: reviews.length - reviewsImported,
-      };
+          const imported = values.length ? await insertInChunks(table, values, tx) : 0;
+          return { status: 'done', fetched: items.length, imported, skipped: items.length - imported };
+        };
+        const favoritesResult = await addCollection(favorites, likes);
+        const watchlistResult = await addCollection(watchlist, queue);
+
+        // Reseñas → reseñas nativas de la ficha. Solo se añaden: las que ya
+        // llegaron por el RSS o escribiste aquí con el mismo texto se respetan.
+        let reviewsImported = 0;
+        const reviewMovies = [...new Set(reviews.map((item) => Number(item?.tmdbId)).filter(Number.isInteger))];
+        if (reviewMovies.length) {
+          const existingReviews = await tx
+            .select({ tmdbId: titleComments.tmdbId, body: titleComments.body })
+            .from(titleComments)
+            .where(
+              and(
+                eq(titleComments.userId, userId),
+                eq(titleComments.source, 'native'),
+                inArray(titleComments.tmdbId, reviewMovies),
+              ),
+            );
+          const [author] = await tx.select().from(users).where(eq(users.id, userId)).limit(1);
+          const reviewValues = selectLetterboxdReviews(reviews, existingReviews, userId, author);
+          reviewsImported = reviewValues.length ? await insertInChunks(titleComments, reviewValues, tx) : 0;
+        }
+        const reviewsResult = {
+          status: 'done',
+          fetched: reviews.length,
+          imported: reviewsImported,
+          skipped: reviews.length - reviewsImported,
+        };
+        return { repaired, historyResult, ratingsResult, favoritesResult, watchlistResult, reviewsResult };
+      });
 
       progress.steps.history = mergeStepData(progress.steps.history, historyResult);
       progress.steps.ratings = mergeStepData(progress.steps.ratings, ratingsResult);
@@ -1130,73 +1155,78 @@ export default async function importRoutes(fastify) {
     importProgress.set(key, progress);
 
     try {
-      const ratingValues = dedupeBy(
-        ratings.map((item) => mapImdbRatingItem(item, userId)).filter(Boolean),
-        ratingKey,
-      );
-      const ratingsResult = ratingValues.length
-        ? await importNormalizedRatingValues(userId, ratingValues, ratings.length)
-        : { status: 'done', fetched: ratings.length, imported: 0, updated: 0 };
+      // Con el turno del usuario: dos tandas a la vez (o una y la pasada del
+      // RSS) no pueden leer las dos «no está» y guardarlo dos veces.
+      const { ratingsResult, historyResult, watchlistResult, listsResult, listsCreated } = await withUserLock(userId, async (tx) => {
+        const ratingValues = dedupeBy(
+          ratings.map((item) => mapImdbRatingItem(item, userId)).filter(Boolean),
+          ratingKey,
+        );
+        const ratingsResult = ratingValues.length
+          ? await importNormalizedRatingValues(userId, ratingValues, ratings.length, tx)
+          : { status: 'done', fetched: ratings.length, imported: 0, updated: 0 };
 
-      let historyImported = 0;
-      if (history.length) {
-        const existing = await db.select().from(watchHistory).where(eq(watchHistory.userId, userId));
-        const values = selectImdbHistory(history, existing, userId);
-        historyImported = values.length ? await insertInChunks(watchHistory, values) : 0;
-      }
-      const historyResult = {
-        status: 'done',
-        fetched: history.length,
-        imported: historyImported,
-        skipped: history.length - historyImported,
-      };
-
-      // Pendientes: solo se añaden (lo que ya estaba se respeta).
-      const watchlistValues = dedupeBy(
-        queue.map((item) => mapImdbCollectionItem(item, userId)).filter(Boolean),
-        (item) => `${item.tmdbId}:${item.mediaType}`,
-      );
-      const watchlistImported = watchlistValues.length ? await insertInChunks(watchlist, watchlistValues) : 0;
-      const watchlistResult = {
-        status: 'done',
-        fetched: queue.length,
-        imported: watchlistImported,
-        skipped: queue.length - watchlistImported,
-      };
-
-      let listsCreated = 0;
-      let listItemsImported = 0;
-      for (const list of lists) {
-        const name = imdbListName(list.name);
-        if (!name || !list.items.length) continue;
-        let [target] = await db
-          .select({ id: userLists.id })
-          .from(userLists)
-          .where(and(eq(userLists.userId, userId), eq(userLists.name, name)))
-          .limit(1);
-        if (!target) {
-          [target] = await db
-            .insert(userLists)
-            .values({ userId, name, description: 'Importada de IMDb', isPublic: false })
-            .returning({ id: userLists.id });
-          listsCreated += 1;
+        let historyImported = 0;
+        if (history.length) {
+          const existing = await tx.select().from(watchHistory).where(eq(watchHistory.userId, userId));
+          const values = selectImdbHistory(history, existing, userId);
+          historyImported = values.length ? await insertInChunks(watchHistory, values, tx) : 0;
         }
-        const values = dedupeBy(
-          list.items.map((item) => mapImdbListItem(item, target.id, userId)).filter(Boolean),
+        const historyResult = {
+          status: 'done',
+          fetched: history.length,
+          imported: historyImported,
+          skipped: history.length - historyImported,
+        };
+
+        // Pendientes: solo se añaden (lo que ya estaba se respeta).
+        const watchlistValues = dedupeBy(
+          queue.map((item) => mapImdbCollectionItem(item, userId)).filter(Boolean),
           (item) => `${item.tmdbId}:${item.mediaType}`,
         );
-        if (values.length) {
-          listItemsImported += await insertInChunks(userListItems, values);
-          await db.update(userLists).set({ updatedAt: new Date() }).where(eq(userLists.id, target.id));
+        const watchlistImported = watchlistValues.length ? await insertInChunks(watchlist, watchlistValues, tx) : 0;
+        const watchlistResult = {
+          status: 'done',
+          fetched: queue.length,
+          imported: watchlistImported,
+          skipped: queue.length - watchlistImported,
+        };
+
+        let listsCreated = 0;
+        let listItemsImported = 0;
+        for (const list of lists) {
+          const name = imdbListName(list.name);
+          if (!name || !list.items.length) continue;
+          let [target] = await tx
+            .select({ id: userLists.id })
+            .from(userLists)
+            .where(and(eq(userLists.userId, userId), eq(userLists.name, name)))
+            .limit(1);
+          if (!target) {
+            [target] = await tx
+              .insert(userLists)
+              .values({ userId, name, description: 'Importada de IMDb', isPublic: false })
+              .returning({ id: userLists.id });
+            listsCreated += 1;
+          }
+          const values = dedupeBy(
+            list.items.map((item) => mapImdbListItem(item, target.id, userId)).filter(Boolean),
+            (item) => `${item.tmdbId}:${item.mediaType}`,
+          );
+          if (values.length) {
+            listItemsImported += await insertInChunks(userListItems, values, tx);
+            await tx.update(userLists).set({ updatedAt: new Date() }).where(eq(userLists.id, target.id));
+          }
         }
-      }
-      const listsResult = {
-        status: 'done',
-        fetched: listItems,
-        imported: listItemsImported,
-        skipped: listItems - listItemsImported,
-        created: listsCreated,
-      };
+        const listsResult = {
+          status: 'done',
+          fetched: listItems,
+          imported: listItemsImported,
+          skipped: listItems - listItemsImported,
+          created: listsCreated,
+        };
+        return { ratingsResult, historyResult, watchlistResult, listsResult, listsCreated };
+      });
 
       progress.steps.ratings = mergeStepData(progress.steps.ratings, ratingsResult);
       progress.steps.history = mergeStepData(progress.steps.history, historyResult);

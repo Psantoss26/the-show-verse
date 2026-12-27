@@ -6,9 +6,11 @@
 
 import { z } from 'zod';
 import { db } from '../db/client.js';
-import { watchHistory, watchProgress } from '../db/schema.js';
+import { watchProgress } from '../db/schema.js';
 import { eq, and, desc } from 'drizzle-orm';
 import { enqueueLetterboxdWatch } from '../lib/letterboxdPush.js';
+import { insertPlay } from '../lib/historyPlays.js';
+import { withUserLock } from '../lib/userLock.js';
 import { getRuntimeSeconds } from '../lib/tmdbRuntime.js';
 import { localizeTitlesHook } from '../lib/localizeTitles.js';
 
@@ -188,30 +190,28 @@ export default async function progressRoutes(fastify) {
       const isTv = row.mediaType === 'tv';
       const season = isTv && row.season ? row.season : null;
       const episode = isTv && row.episode ? row.episode : null;
-      const [item] = await tx
-        .insert(watchHistory)
-        .values({
-          userId: req.user.id,
-          tmdbId: row.tmdbId,
-          mediaType: row.mediaType,
-          season,
-          episode,
-          watchedAt: new Date(),
-          runtimeMins: row.runtimeSeconds > 0 ? Math.round(row.runtimeSeconds / 60) : null,
-          title: row.title || null,
-          posterPath: row.posterPath || null,
-          // Serie sin episodio conocido: visionado a nivel de serie, como el
-          // fallback de la sincronización.
-          confidence: isTv && episode == null ? 'low' : 'high',
-          detectionId: row.detectionId || null,
-        })
-        .returning();
-      return item;
+      // El turno, después de borrar la fila: el mismo orden que /sync/progress
+      // (al revés podrían bloquearse uno a otro).
+      return withUserLock(req.user.id, (turn) => insertPlay(turn, {
+        userId: req.user.id,
+        tmdbId: row.tmdbId,
+        mediaType: row.mediaType,
+        season,
+        episode,
+        watchedAt: new Date(),
+        runtimeMins: row.runtimeSeconds > 0 ? Math.round(row.runtimeSeconds / 60) : null,
+        title: row.title || null,
+        posterPath: row.posterPath || null,
+        // Serie sin episodio conocido: visionado a nivel de serie, como el
+        // fallback de la sincronización.
+        confidence: isTv && episode == null ? 'low' : 'high',
+        detectionId: row.detectionId || null,
+      }), tx);
     });
 
     if (!result) return reply.status(404).send({ error: 'Not found' });
-    await enqueueLetterboxdWatch(req.user.id, result, req.log);
-    return reply.send({ ok: true, item: result });
+    if (result.created) await enqueueLetterboxdWatch(req.user.id, result.item, req.log);
+    return reply.send({ ok: true, item: result.item });
   });
 
   // ──────────────────────────────────────────────

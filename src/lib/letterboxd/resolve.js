@@ -1,7 +1,9 @@
 // src/lib/letterboxd/resolve.js
-// Películas de Letterboxd (nombre + año) → películas de TMDb. Solo servidor.
+// Películas de Letterboxd → TMDb: por el id que lleva su ficha (filmPage.js) y,
+// si no se puede leer, por nombre y año. Solo servidor.
 
 import { normalizeText } from "./export.js";
+import { readLetterboxdFilm } from "./filmPage.js";
 
 const TMDB_API = "https://api.themoviedb.org/3";
 const TMDB_KEY = process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -85,6 +87,18 @@ async function movieInSpanish(id) {
   if (!TMDB_KEY) return null;
   const res = await fetch(`${TMDB_API}/movie/${id}?api_key=${TMDB_KEY}&language=es-ES`, { next: { revalidate: 86400 } });
   return res.ok ? res.json().catch(() => null) : null;
+}
+
+/** Ficha de TMDb en español; null si TMDb no la tiene. Lanza si no responde. */
+async function tmdbTitle({ mediaType, tmdbId }) {
+  if (!TMDB_KEY) throw new Error("TMDB_API_KEY is not configured");
+  for (let attempt = 0; ; attempt += 1) {
+    const res = await fetch(`${TMDB_API}/${mediaType}/${tmdbId}?api_key=${TMDB_KEY}&language=es-ES`, { next: { revalidate: 86400 } });
+    if (res.ok) return res.json();
+    if (res.status === 404) return null;
+    if (attempt >= 2 || (res.status !== 429 && res.status < 500)) throw new Error(`TMDb ${res.status}`);
+    await wait(500 * (attempt + 1));
+  }
 }
 
 // Con el año exacto y estos votos es una ficha real, no un corto homónimo vacío.
@@ -178,19 +192,26 @@ async function previousLetterboxdChoices(film, search) {
 }
 
 /**
- * Película de TMDb para una de Letterboxd (nombre + año). Reúne las candidatas
- * en español y en inglés (como titula Letterboxd) y solo acepta las del mismo
- * año ±1: «The Gentlemen» es de 2019 en Letterboxd y de 2020 en TMDb, pero la
+ * Película (o serie) de TMDb para una de Letterboxd. Si trae el enlace a su
+ * ficha, es la que diga esa ficha. El nombre y el año solo deciden cuando la
+ * ficha no se puede leer o su id ya no existe en TMDb: entonces reúne las
+ * candidatas en español y en inglés (como titula Letterboxd) y solo acepta las
+ * del mismo año ±1: «The Gentlemen» es de 2019 en Letterboxd y de 2020 en TMDb, pero la
  * «Paprika» de 1959 no es la de 2006 aunque se llame igual. Entre las que se
  * titulan igual gana la más votada, con ventaja para la del año exacto; si
  * ninguna coincide en título, una conocida de ese año (LOOSE_MATCH_MIN_VOTES).
  * Sin ninguna, null: mejor sin resolver que con la ficha de otra.
  *
- * `replaces`: ids equivocados que versiones anteriores guardaron en su lugar.
+ * `replaces`: ids de películas equivocadas que versiones anteriores guardaron
+ * en su lugar.
  *
- * `search(query, params)` y `details(id)` se inyectan en las pruebas.
+ * `search(query, params)`, `details(id)`, `readFilm(uri)` y `title({ mediaType,
+ * tmdbId })` se inyectan en las pruebas.
  */
-export async function resolveLetterboxdFilm(film, { search = searchMovies, details = movieInSpanish } = {}) {
+export async function resolveLetterboxdFilm(
+  film,
+  { search = searchMovies, details = movieInSpanish, readFilm = readLetterboxdFilm, title = tmdbTitle } = {},
+) {
   const query = String(film?.name || "").trim();
   if (!query) return null;
   const memo = new Map();
@@ -199,6 +220,22 @@ export async function resolveLetterboxdFilm(film, { search = searchMovies, detai
     if (!memo.has(key)) memo.set(key, search(text, params));
     return memo.get(key);
   };
+  const linked = film.uri ? await readFilm(film.uri).catch(() => null) : null;
+  // Si TMDb no responde se lanza: queda sin resolver, no se adivina.
+  const exact = linked ? await title(linked) : null;
+  if (exact) {
+    const guesses = await previousLetterboxdChoices(film, searchOnce).catch(() => new Set());
+    const guess = await chooseLetterboxdMovie(film, searchOnce).catch(() => null);
+    if (guess) guesses.add(Number(guess.movie.id));
+    const wrong = [...guesses].filter((id) => linked.mediaType === "tv" || id !== linked.tmdbId);
+    return {
+      tmdbId: linked.tmdbId,
+      mediaType: linked.mediaType,
+      title: exact.title || exact.name || query,
+      posterPath: exact.poster_path || null,
+      ...(wrong.length ? { replaces: wrong } : {}),
+    };
+  }
   const chosen = await chooseLetterboxdMovie(film, searchOnce);
   if (!chosen) return null;
   const { movie } = chosen;
@@ -209,42 +246,60 @@ export async function resolveLetterboxdFilm(film, { search = searchMovies, detai
   const replaces = [...previous].filter((id) => id !== tmdbId);
   return {
     tmdbId,
+    mediaType: "movie",
     title: spanish?.title || movie.title || query,
     posterPath: spanish?.poster_path || movie.poster_path || null,
     ...(replaces.length ? { replaces } : {}),
   };
 }
 
-/** Map film.key → { tmdbId, title, posterPath, replaces? }, y las que no se encontraron. */
+/**
+ * Map film.key → { tmdbId, mediaType, title, posterPath, replaces? }, y las que
+ * no se encontraron. `unconfirmed`: claves de las que no se pudo leer la ficha
+ * o consultar TMDb (emparejadas por nombre o sin resolver): hay que repetirlas.
+ */
 export async function resolveLetterboxdFilms(films = [], options = {}) {
   const list = (Array.isArray(films) ? films : []).filter((film) => film?.key && film?.name);
   const resolved = new Map();
   const missing = [];
+  const unconfirmed = [];
+  const { readFilm = readLetterboxdFilm } = options;
   let cursor = 0;
   const worker = async () => {
     while (cursor < list.length) {
       const film = list[cursor];
       cursor += 1;
-      const match = await resolveLetterboxdFilm(film, options).catch(() => null);
+      let sure = true;
+      const unsure = (error) => {
+        sure = false;
+        throw error;
+      };
+      const match = await resolveLetterboxdFilm(film, {
+        ...options,
+        readFilm: (uri) => readFilm(uri).catch(unsure),
+      })
+        .catch(unsure)
+        .catch(() => null);
+      if (!sure) unconfirmed.push(film.key);
       if (match) resolved.set(film.key, match);
       else missing.push(film);
     }
   };
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, list.length) }, worker));
   // Si la tanda trae también la homónima, sus filas son legítimas.
-  const wanted = new Set([...resolved.values()].map((movie) => movie.tmdbId));
+  const wanted = new Set([...resolved.values()].filter((movie) => movie.mediaType !== "tv").map((movie) => movie.tmdbId));
   for (const [key, { replaces, ...movie }] of resolved) {
     const wrong = (replaces || []).filter((id) => !wanted.has(id));
     resolved.set(key, wrong.length ? { ...movie, replaces: wrong } : movie);
   }
-  return { resolved, missing };
+  return { resolved, missing, unconfirmed };
 }
 
 /** Une la tanda con lo resuelto: lo que se manda al backend. */
 export function mapLetterboxdChunk({ history = [], ratings = [], favorites = [], watchlist = [], reviews = [] }, resolved) {
   const withMovie = (item) => {
     const movie = resolved.get(item?.film);
-    return movie ? { ...movie, mediaType: "movie" } : null;
+    return movie ? { ...movie, mediaType: movie.mediaType === "tv" ? "tv" : "movie" } : null;
   };
   // Favoritas (likes) y pendientes (watchlist).
   const collection = (items) =>

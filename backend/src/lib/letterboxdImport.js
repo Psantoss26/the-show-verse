@@ -97,9 +97,17 @@ export function selectLetterboxdHistory(items, existing, userId, keyOf = letterb
   const alreadyWatched = new Set(
     existing.filter((row) => row.mediaType === 'movie').map((row) => Number(row.tmdbId)),
   );
-  const addedMovies = new Set();
+  // Películas que traen algún visionado fechado: un "sin fecha" solo entra si
+  // nada más trae la película, vengan en el orden que vengan.
+  const all = Array.isArray(items) ? items : [];
+  const addedMovies = new Set(
+    all
+      .filter((item) => !item?.undated)
+      .map((item) => mapLetterboxdHistoryItem(item, userId)?.tmdbId)
+      .filter(Boolean),
+  );
   const values = [];
-  for (const item of Array.isArray(items) ? items : []) {
+  for (const item of all) {
     const value = mapLetterboxdHistoryItem(item, userId);
     if (!value) continue;
     if (alreadyWatched.has(value.tmdbId)) continue;

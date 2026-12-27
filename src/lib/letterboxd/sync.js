@@ -28,9 +28,9 @@ import { tr } from "../language/activeLanguage.js";
 const EXTENSION_ID = process.env.NEXT_PUBLIC_NETFLIX_EXTENSION_ID || "";
 const EXPORT_TIMEOUT_MS = 150000;
 const PING_TIMEOUT_MS = 1500;
-// v2: el emparejador con TMDb cambió; se reenvía todo una vez para que el
-// backend corrija lo guardado en películas homónimas (letterboxdRepair).
-const SYNCED_KEY_PREFIX = "showverse:letterboxd:synced:v2:";
+// v3: cada película se identifica por su ficha de Letterboxd; se reenvía todo
+// una vez para que el backend corrija lo guardado mal (letterboxdRepair).
+const SYNCED_KEY_PREFIX = "showverse:letterboxd:synced:v3:";
 const AUTO_KEY = "showverse:letterboxd:lastAutoSync";
 export const LETTERBOXD_AUTO_SYNC_MS = 24 * 60 * 60 * 1000;
 
@@ -309,7 +309,7 @@ export function writeLastAutoSync(value = Date.now()) {
 /**
  * Envía la importación por tandas a /api/letterboxd/import.
  * @param onChunk  ({ done, total, totals }) tras cada tanda.
- * @param onChunkDone  (chunk) tras cada tanda importada (para recordar sus claves).
+ * @param onChunkDone  (chunk, json) tras cada tanda importada (para recordar sus claves).
  */
 export async function runLetterboxdImport(data, { onChunk, onChunkDone, isCancelled, payloads = null } = {}) {
   const chunks = chunkLetterboxdImport(data);
@@ -359,16 +359,17 @@ export async function runLetterboxdImport(data, { onChunk, onChunkDone, isCancel
 /**
  * Simulación de la importación (nada se escribe): por tandas, lo que entraría
  * y la tanda ya resuelta a TMDb para importarla luego tal cual.
- * @returns {{ summary, payloads, cancelled }}
+ * @returns {{ summary, payloads, unconfirmed, cancelled }}
  */
 export async function previewLetterboxdImport(data, { onChunk, isCancelled } = {}) {
   const chunks = chunkLetterboxdImport(data);
   const summary = { history: 0, ratings: 0, favorites: 0, watchlist: 0, reviews: 0, titleCount: 0, titles: [], missing: [] };
   const payloads = [];
+  const unconfirmed = [];
   const titleKeys = new Set();
   let done = 0;
   for (let index = 0; index < chunks.length; index += 1) {
-    if (isCancelled?.()) return { summary, payloads, cancelled: true };
+    if (isCancelled?.()) return { summary, payloads, unconfirmed, cancelled: true };
     const chunk = chunks[index];
     const res = await fetch("/api/letterboxd/import", {
       method: "POST",
@@ -380,6 +381,7 @@ export async function previewLetterboxdImport(data, { onChunk, isCancelled } = {
       throw new LetterboxdSyncError("import", json?.error || tr("No se pudo comprobar qué hay nuevo en Letterboxd."));
     }
     payloads.push(json.payload);
+    unconfirmed.push(...(json.unconfirmed || []));
     const preview = json.preview || {};
     for (const key of ["history", "ratings", "favorites", "watchlist", "reviews"]) {
       summary[key] += Number(preview[key] || 0);
@@ -396,7 +398,7 @@ export async function previewLetterboxdImport(data, { onChunk, isCancelled } = {
     done += chunk.films.length;
     onChunk?.({ done, total: data.films.length });
   }
-  return { summary, payloads, cancelled: false };
+  return { summary, payloads, unconfirmed, cancelled: false };
 }
 
 /**
@@ -440,6 +442,7 @@ async function runExtensionSync({ username, full = false, onPhase, isCancelled, 
 
   let payloads = null;
   let previewMissing = null;
+  let previewUnconfirmed = [];
   if (confirm && pending.films.length) {
     onPhase?.("preview", { done: 0, total: pending.films.length });
     const preview = await previewLetterboxdImport(pending, {
@@ -454,6 +457,7 @@ async function runExtensionSync({ username, full = false, onPhase, isCancelled, 
     }
     payloads = preview.payloads;
     previewMissing = preview.summary.missing;
+    previewUnconfirmed = preview.unconfirmed;
   }
 
   onPhase?.("import", { done: 0, total: pending.films.length });
@@ -461,8 +465,9 @@ async function runExtensionSync({ username, full = false, onPhase, isCancelled, 
     isCancelled,
     payloads,
     onChunk: (progress) => onPhase?.("import", progress),
-    onChunkDone: (chunk) => {
-      letterboxdChunkKeys(chunk).forEach((key) => sent.add(key));
+    onChunkDone: (chunk, json) => {
+      const unconfirmed = [...previewUnconfirmed, ...(json.unconfirmed || [])];
+      letterboxdChunkKeys(chunk, unconfirmed).forEach((key) => sent.add(key));
       writeSyncedKeys(username, sent);
     },
   });

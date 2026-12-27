@@ -15,6 +15,7 @@ import { COMMENT_LANGUAGES, detectCommentLanguage } from './commentLanguage.js';
 import { commentRowToApi, listRowToApi, posterUrl } from './normalize.js';
 import { sentimentRowToApi } from './sentiment.js';
 import { reviewTextKey } from './reviewText.js';
+import { withUserLock } from '../lib/userLock.js';
 import { getMediaMetadataMap, metadataFor } from '../utils/mediaMetadata.js';
 import { buildRatingSummary, hydrateListRatings, isMissingVoteAverageColumn } from '../utils/listRatings.js';
 import { mergeListItemRatings } from '../utils/listRatingMerge.js';
@@ -40,7 +41,7 @@ async function readCommunityListItemsWithRatings({ listId, limit, offset }) {
       : communityListItemFields)
     .from(communityListItems)
     .where(eq(communityListItems.listId, listId))
-    .orderBy(asc(communityListItems.position))
+    .orderBy(asc(communityListItems.position), asc(communityListItems.id))
     .limit(limit)
     .offset(offset);
 
@@ -203,7 +204,7 @@ export async function getCommentsPage({ tmdbId, mediaType, tab, sort, page = 1, 
   const offset = (safePage - 1) * safeLimit;
 
   const [rows, [{ count }]] = await Promise.all([
-    db.select().from(titleComments).where(where).orderBy(...orderBy).limit(safeLimit).offset(offset),
+    db.select().from(titleComments).where(where).orderBy(...orderBy, desc(titleComments.id)).limit(safeLimit).offset(offset),
     db.select({ count: sql`count(*)::int` }).from(titleComments).where(where),
   ]);
 
@@ -258,29 +259,31 @@ export async function getCommentCount({ tmdbId, mediaType }) {
  */
 export async function insertNativeComment({ tmdbId, mediaType, userId, author, body, spoiler }) {
   const key = reviewTextKey(body);
-  const own = await db
-    .select()
-    .from(titleComments)
-    .where(and(
-      eq(titleComments.tmdbId, Number(tmdbId)),
-      eq(titleComments.mediaType, mediaType),
-      eq(titleComments.source, 'native'),
-      eq(titleComments.userId, userId),
-    ));
-  const same = own.find((row) => reviewTextKey(row.body) === key);
-  if (same) return { ...commentRowToApi(same), duplicate: true };
+  return withUserLock(userId, async (tx) => {
+    const own = await tx
+      .select()
+      .from(titleComments)
+      .where(and(
+        eq(titleComments.tmdbId, Number(tmdbId)),
+        eq(titleComments.mediaType, mediaType),
+        eq(titleComments.source, 'native'),
+        eq(titleComments.userId, userId),
+      ));
+    const same = own.find((row) => reviewTextKey(row.body) === key);
+    if (same) return { ...commentRowToApi(same), duplicate: true };
 
-  const [row] = await db
-    .insert(titleComments)
-    .values({
-      tmdbId: Number(tmdbId), mediaType, source: 'native', userId,
-      authorName: author?.displayName || author?.username || 'Usuario',
-      authorUsername: author?.username || null,
-      authorAvatarUrl: author?.avatarUrl || null,
-      authorIsVip: false, body, likes: 0, spoiler: !!spoiler,
-    })
-    .returning();
-  return commentRowToApi(row);
+    const [row] = await tx
+      .insert(titleComments)
+      .values({
+        tmdbId: Number(tmdbId), mediaType, source: 'native', userId,
+        authorName: author?.displayName || author?.username || 'Usuario',
+        authorUsername: author?.username || null,
+        authorAvatarUrl: author?.avatarUrl || null,
+        authorIsVip: false, body, likes: 0, spoiler: !!spoiler,
+      })
+      .returning();
+    return commentRowToApi(row);
+  });
 }
 
 export async function updateNativeComment({ id, userId, body, spoiler }) {

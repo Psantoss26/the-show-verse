@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Loader2, Users } from "lucide-react";
 import MemberRow from "@/components/social/MemberRow";
+import { dedupeActivityItems } from "@/lib/profile/activityItems";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Lista de seguidores o "siguiendo" de un usuario. `relation` = 'followers' | 'following'.
@@ -66,7 +67,7 @@ export default function FollowListClient({ username, relation, initialData = nul
         { cache: "no-store" },
       );
       const data = await res.json();
-      setMembers((prev) => [...prev, ...(Array.isArray(data.users) ? data.users : [])]);
+      setMembers((prev) => dedupeActivityItems([...prev, ...(Array.isArray(data.users) ? data.users : [])]));
       setHasMore(Boolean(data.hasMore));
       setOffset(Number(data.offset) || offset);
     } catch {

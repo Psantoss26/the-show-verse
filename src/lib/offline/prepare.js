@@ -1,3 +1,4 @@
+import { dedupeProfileItems } from "@/lib/profile/activityItems";
 import { loadProfileCharts } from "@/lib/profile/loadProfileCharts";
 import { workerMessage, saveOfflineRoute, PREPARATION_EVENT, runKey } from "./client";
 import { createRunLog } from "./schedule";
@@ -148,7 +149,7 @@ export async function prepareOfflineAccount(user, { signal, onProgress = () => {
         if (more && (!rows.length || next <= offset)) throw new Error("Incomplete pagination");
         offset = next;
       }
-      const result = await workerMessage({ type: "OFFLINE_COLLECTION", owner: String(user.id), path: `${userPath}/${section}`, items });
+      const result = await workerMessage({ type: "OFFLINE_COLLECTION", owner: String(user.id), path: `${userPath}/${section}`, items: dedupeProfileItems(section, items) });
       if (!result?.ok) throw new Error("Collection was not saved");
     });
   }
