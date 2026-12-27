@@ -65,6 +65,18 @@ export function startedAfterYear(mediaType, year, target) {
   return Number.isInteger(first) && first > 0 && first > y + 1;
 }
 
+// ¿La duración del vídeo desmiente este episodio? Un vídeo de largometraje (70 min
+// o más) no es un episodio que en TMDb dura menos de la mitad: es una película con
+// el «T1:E1» de lo siguiente encima («Mujercitas», 135 min, frente al episodio 1 de
+// la serie homónima «Tales of Little Women», 25 min). El margen es amplio a propósito: los finales
+// largos y los episodios dobles siguen valiendo. Sin alguno de los datos, no opina.
+export function episodeRuntimeContradicts(durationSec, runtimeMinutes) {
+  const minutes = Number(durationSec) / 60;
+  const runtime = Number(runtimeMinutes);
+  if (!(minutes >= 70) || !(runtime > 0)) return false;
+  return minutes > runtime * 2.1 && minutes - runtime >= 30;
+}
+
 export function pickContentMatch(content, evidence = {}) {
   if (!content || !Number.isInteger(content.tmdbId) || !content.mediaType) return null;
   if (content.mediaType === "tv" && !(content.season > 0 && content.episode > 0)) return null;

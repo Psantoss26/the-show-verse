@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Extensión y app de sincronización: al acabar una película ya no se apunta el primer episodio de una serie con el mismo nombre. Pasaba con «Mujercitas» (2019), que se registraba como «Tales of Little Women» T1:E1 por el aviso de lo siguiente. La película se mantiene mientras suena el mismo vídeo, y el servidor descarta un episodio que dura menos de la mitad que lo que se está viendo. → [Sincronización de streaming](docs/architecture/streaming-sync.md#una-película-no-pasa-a-ser-un-episodio-al-acabar)
 - Panel lateral de un título (vista ancha y vista móvil, acoplado o superpuesto): el scroll con la rueda del ratón va fluido, sin tirones al empezar ni al parar. El aspecto no cambia. → [Piezas de cliente](docs/architecture/client-runtime.md#scroll-del-panel-lateral-de-un-título)
 - Vista previa de una temporada abierta desde el panel lateral de Temporadas (móvil y app de Android): crece desde la portada de la fila, con la imagen puesta desde el primer momento, sin parpadear. Al cerrarla se encoge por delante del panel; antes el panel la tapaba nada más empezar. → [Vista previa en móvil](docs/features/vista-previa-movil.md)
 - App de Android, vista previa al mantener pulsada una tarjeta: el fondo ya no da un parpadeo oscuro por encima y por debajo cuando la tarjeta termina de crecer. → [Vista previa en móvil](docs/features/vista-previa-movil.md)

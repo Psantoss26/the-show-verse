@@ -30,6 +30,25 @@ El número de episodio en un campo dedicado, aunque no se sepa de qué serie es,
 nunca se declara película: buscar el nombre de un episodio en el catálogo de cine
 devuelve la película que más se le parezca. Sin serie no se guarda nada.
 
+### Una película no pasa a ser un episodio al acabar
+
+Al terminar una película, el reproductor pinta encima el «T1:E1» de lo siguiente.
+Con «Mujercitas» (2019) eso bastaba para buscarla solo entre series, y en TMDb hay
+una serie que se llama igual («Tales of Little Women» en inglés): se guardaba su
+primer episodio. Hay dos barreras:
+
+- **Extensión** (`keepFilmIdentity`, `netflix-extension/content.js`): con la película
+  ya resuelta, mientras el vídeo dure lo mismo sigue siendo ella, diga lo que diga la
+  pantalla. En los primeros 10 minutos el nombre del episodio u otro título aún
+  corrigen, por si un episodio largo se leyó como película. Los metadatos de Netflix
+  mandan siempre.
+- **Servidor** (`episodeRuntimeContradicts`, `src/lib/netflix/contentIdMatch.js`): un
+  vídeo de 70 minutos o más no es un episodio que en TMDb dura menos de la mitad (y al
+  menos 30 minutos menos). Se busca la película de título exacto cuya duración encaje
+  (±12 min), que además distingue entre homónimas. Si no la hay, no se guarda nada,
+  salvo que el nombre del episodio case con el de TMDb. Sin duración en TMDb no se
+  opina, y lo aprendido por id o corregido por el usuario no se toca.
+
 ## Consultas a TMDb por fiabilidad
 
 Un mismo contenido produce varias consultas posibles. No valen lo mismo: el

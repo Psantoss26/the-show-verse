@@ -6,7 +6,7 @@ import reliability from './sync-reliability.js';
 const source = await readFile(new URL('./content.js', import.meta.url), 'utf8');
 
 function player() {
-  let tick, clock = 100_000, episode = 1;
+  let tick, clock = 100_000, episode = 1, override = null;
   const sent = [], listeners = {};
   const video = { readyState: 4, duration: 1000, currentTime: 100, clientWidth: 800, clientHeight: 500, addEventListener() {} };
   const context = {
@@ -23,7 +23,7 @@ function player() {
     // lectura del reproductor — eso lo cubre players.test.js con DOM real.
     self: { TSVSyncReliability: reliability, TSVDetection: {
       isBarePlatformName: () => false,
-      composePlaybackSignal: () => ({ contentId: 'series', showName: 'Test Show', episodeName: `Episode ${episode}`, season: 1, episode, durationSec: video.duration, positionSec: video.currentTime }),
+      composePlaybackSignal: () => ({ contentId: 'series', ...(override || { showName: 'Test Show', episodeName: `Episode ${episode}`, season: 1, episode }), durationSec: video.duration, positionSec: video.currentTime }),
       fillMissingTitles: signal => signal,
       pickProgressPoint: (live, cached) => live || cached,
     } },
@@ -31,7 +31,7 @@ function player() {
       storage: { local: { get: (_keys, callback) => callback({ indicatorEnabled: false }) }, onChanged: { addListener() {} } } },
   };
   vm.runInNewContext(source, context);
-  return { tick: () => tick(), sent, advance: ms => { clock += ms; }, episode: n => { episode = n; }, close: () => listeners.pagehide(), video };
+  return { tick: () => tick(), sent, advance: ms => { clock += ms; }, episode: n => { episode = n; }, show: fields => { override = fields; }, close: () => listeners.pagehide(), video };
 }
 
 test('the actual content script retries a transient resolution failure after backoff', () => {
@@ -57,6 +57,66 @@ test('closing before resolution preserves the final observation for offline reco
   const pending = p.sent.find(x => x.message.action === 'queuePlayback');
   assert.equal(pending.message.positionSec, 950);
   assert.equal(pending.message.episode, 1);
+});
+
+// Película ya resuelta: al acabar, la plataforma pinta el «T1:E1» de lo siguiente
+// y «Little Women» (2019) pasaba a ser el episodio 1 de «Tales of Little Women».
+const watches = p => p.sent.filter(x => x.message.action === 'syncWatch');
+const progress = p => p.sent.filter(x => x.message.action === 'syncProgress');
+function film({ duration = 8100, title = 'Little Women', mediaType = 'movie' } = {}) {
+  const p = player();
+  p.video.duration = duration; p.video.currentTime = 600;
+  p.show({ movieTitle: title });
+  p.tick();
+  watches(p)[0].callback({ success: true, synced: { tmdbId: 331482, mediaType, title } });
+  return p;
+}
+const FOREIGN_BADGE = { showName: 'Little Women', season: 1, episode: 1 };
+
+test('a finished film never turns into a series because of a foreign episode badge', () => {
+  const p = film();
+  p.advance(31_000); p.video.currentTime = 7600; p.tick();
+  progress(p).at(-1).callback({ success: true, completed: true });
+  p.show(FOREIGN_BADGE); p.advance(31_000); p.video.currentTime = 7700; p.tick();
+  p.advance(120_000); p.tick(); p.close();
+  assert.equal(watches(p).length, 1);
+  assert.ok(progress(p).every(x => x.message.tmdbId === 331482));
+  assert.ok(p.sent.filter(x => x.message.action === 'queuePlayback').every(x => !x.message.showName && x.message.episode == null));
+});
+test('a film keeps its progress while a foreign episode badge is on screen', () => {
+  const p = film();
+  p.show(FOREIGN_BADGE); p.advance(31_000); p.video.currentTime = 4000; p.tick();
+  assert.equal(watches(p).length, 1);
+  assert.equal(progress(p).at(-1).message.positionSeconds, 4000);
+  assert.equal(progress(p).at(-1).message.mediaType, 'movie');
+});
+test('an autoplay clip under the film title neither resolves nor overwrites its position', () => {
+  const p = film();
+  p.advance(31_000); p.video.currentTime = 7000; p.tick();
+  p.show(FOREIGN_BADGE); p.video.duration = 1500; p.video.currentTime = 90;
+  p.advance(31_000); p.tick(); p.close();
+  assert.equal(watches(p).length, 1);
+  assert.ok(progress(p).slice(1).every(x => x.message.positionSeconds === 7000 && x.message.runtimeSeconds === 8100));
+});
+test('the title of the next recommendation does not replace a film watched for a while', () => {
+  const p = film();
+  p.advance(20 * 60_000); p.video.currentTime = 7900;
+  p.show({ showName: 'Bridgerton', season: 1, episode: 1 }); p.tick();
+  assert.equal(watches(p).length, 1);
+});
+test('the film lock lets real changes through', () => {
+  const next = film();
+  next.show({ showName: 'Bridgerton', season: 1, episode: 1 }); next.video.duration = 3400; next.tick();
+  assert.equal(watches(next).length, 2, 'another video with another title');
+  const short = film({ duration: 3000 });
+  short.show(FOREIGN_BADGE); short.tick();
+  assert.equal(watches(short).length, 2, 'an episode first read as a film');
+  const long = film({ title: 'The Piggyback' });
+  long.show({ showName: 'Stranger Things', season: 4, episode: 9 }); long.advance(20_000); long.tick();
+  assert.equal(watches(long).length, 2, 'a long episode whose series appears seconds later');
+  const metadata = film();
+  metadata.show({ ...FOREIGN_BADGE, identitySource: 'netflix_metadata' }); metadata.tick();
+  assert.equal(watches(metadata).length, 2, 'platform metadata wins');
 });
 
 // Crunchyroll web: el <video> está en un iframe (static.crunchyroll.com) y el

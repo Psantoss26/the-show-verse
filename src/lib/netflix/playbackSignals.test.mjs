@@ -25,6 +25,29 @@ const { normalizeText } = resolve;
 
 // ── Catálogo simulado de TMDb ─────────────────────────────────────────────────
 const SHOWS = [
+  // La serie que se guardaba al acabar la película «Mujercitas» (2019): en TMDb se
+  // llama igual en español y «Tales of Little Women» en inglés.
+  {
+    id: 21618,
+    name: "Mujercitas",
+    en_name: "Tales of Little Women",
+    original_name: "愛の若草物語",
+    original_language: "ja",
+    first_air_date: "1987-01-11",
+    popularity: 20,
+    vote_count: 100,
+    seasons: [{ season_number: 1, episode_count: 48 }],
+    episodes: { 1: [{ episode_number: 1, name: "Papá se va de viaje", runtime: 25 }] },
+  },
+  // Serie de episodios cortos sin ninguna película que se llame igual.
+  {
+    id: 990001,
+    name: "Cuentos del faro",
+    popularity: 20,
+    vote_count: 100,
+    seasons: [{ season_number: 1, episode_count: 10 }],
+    episodes: { 1: [{ episode_number: 1, name: "La primera luz", runtime: 25 }] },
+  },
   {
     id: 66732,
     name: "Stranger Things",
@@ -265,6 +288,8 @@ const SHOWS = [
 ];
 
 const MOVIES = [
+  { id: 9587, title: "Mujercitas", original_title: "Little Women", release_date: "1994-12-21", runtime: 118, popularity: 20, vote_count: 1500 },
+  { id: 331482, title: "Mujercitas", original_title: "Little Women", release_date: "2019-12-25", runtime: 135, popularity: 60, vote_count: 6500 },
   { id: 324552, title: "John Wick: Capítulo 2", original_title: "John Wick: Chapter 2", popularity: 120, vote_count: 7000 },
   { id: 245891, title: "John Wick (Otro día para matar)", original_title: "John Wick", popularity: 140, vote_count: 18000 },
   { id: 398978, title: "El Irlandés", original_title: "The Irishman", popularity: 60, vote_count: 5000 },
@@ -361,7 +386,7 @@ function installFakeNetwork(sent, detections = null) {
     const movieDetail = url.match(/\/3\/movie\/(\d+)\?/);
     if (movieDetail) {
       const movie = MOVIES.find((m) => String(m.id) === movieDetail[1]);
-      return movie ? json({ release_date: movie.release_date }) : json({ status_code: 34 }, 404);
+      return movie ? json({ release_date: movie.release_date, runtime: movie.runtime }) : json({ status_code: 34 }, 404);
     }
     const detail = url.match(/\/3\/tv\/(\d+)\?/);
     if (detail) {
@@ -751,6 +776,39 @@ test("Max, película larga: la duración no la convierte en serie", async () => 
   });
   assert.equal(synced(result).mediaType, "movie");
   assert.equal(synced(result).tmdbId, 693134);
+});
+
+// «Mujercitas» (135 min) con el «T1:E1» de lo siguiente encima se guardaba como el
+// primer episodio de la serie del mismo nombre («Tales of Little Women», 25 min).
+const LITTLE_WOMEN = {
+  platform: "max",
+  mainTitle: "Mujercitas",
+  showName: "Mujercitas",
+  seasonEpisodeText: "T1:E1",
+  season: 1,
+  episode: 1,
+  durationSec: 8100,
+};
+
+test("Película con el episodio de otra serie encima: se guarda la película", async () => {
+  const result = await sync(LITTLE_WOMEN);
+  assert.deepEqual(
+    [synced(result).mediaType, synced(result).tmdbId, synced(result).season, synced(result).episode, synced(result).episodeName],
+    ["movie", 331482, null, null, null],
+  );
+  // La serie de verdad, con la duración de un episodio, sigue siendo la serie.
+  const real = await sync({ ...LITTLE_WOMEN, durationSec: 1500 });
+  assert.deepEqual([synced(real).tmdbId, synced(real).season, synced(real).episode], [21618, 1, 1]);
+});
+
+test("Vídeo de 135 min con un episodio de 25 min y sin película: no se registra", async () => {
+  const title = { mainTitle: "Cuentos del faro", showName: "Cuentos del faro" };
+  const result = await sync({ ...LITTLE_WOMEN, ...title });
+  assert.equal(result.status, 404, JSON.stringify(result.body));
+  assert.equal(result.sent.length, 0);
+  // El episodio de verdad, con su duración, sigue entrando.
+  const real = await sync({ ...LITTLE_WOMEN, ...title, durationSec: 1500 });
+  assert.deepEqual([synced(real).tmdbId, synced(real).season, synced(real).episode], [990001, 1, 1]);
 });
 
 test("Película larga cuyo nombre coincide exacto con una serie: gana la película", async () => {

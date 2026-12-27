@@ -13,6 +13,11 @@
   // Cada cuánto se envía el progreso de reproducción (posición/duración) para
   // "Continuar viendo". Al 90% el servidor lo marca como visto automáticamente.
   const PROGRESS_PING_MS = 30000;
+  // Película identificada (ver keepFilmIdentity): duración mínima, margen para dar
+  // por igual la del vídeo y tiempo tras el que su identidad ya no se discute.
+  const FILM_MIN_SEC = 70 * 60;
+  const FILM_DURATION_MARGIN_SEC = 2;
+  const FILM_SETTLE_MS = 10 * 60_000;
   // Mismo umbral que aplica el servidor para dar un título por visto.
   const COMPLETE_AT = 0.9;
 
@@ -433,6 +438,11 @@
   // volver a resolver) + control de cadencia de los pings.
   let currentSynced = null;
   let currentSyncedKey = null;
+  // Película ya identificada en este reproductor: { key, signal, since }. Ver
+  // keepFilmIdentity. Sobrevive a que se complete (currentSynced pasa a null).
+  let filmLock = null;
+  // La última señal se corrigió con filmLock: el <video> puede ser otro.
+  let filmHeld = false;
   let lastProgressPingAt = 0;
   // Último punto VISTO del contenido en curso ({key, positionSec, durationSec}).
   // Hace falta para dos cosas: volcar el punto del episodio ANTERIOR cuando
@@ -692,7 +702,54 @@
       platformName,
     });
     // Y con la ficha de la misma página (tipo, año, serie y números), si la hay.
-    return B ? B.enrichPlaybackSignal(filled, cachedBrowsingSignal()) : filled;
+    return keepFilmIdentity(B ? B.enrichPlaybackSignal(filled, cachedBrowsingSignal()) : filled);
+  }
+
+  // Una película no se convierte en otra cosa mientras suena. Al acabar, las
+  // plataformas pintan el «T1:E1» o el título de lo siguiente encima del mismo
+  // vídeo, y «Little Women» (2019) pasaba a ser el episodio 1 de «Tales of Little
+  // Women». Con la película ya resuelta, manda el vídeo: si dura lo mismo es el
+  // mismo, diga lo que diga la pantalla, y se sigue guardando su posición.
+  // Los metadatos de Netflix sí mandan: identifican el vídeo que suena.
+  function keepFilmIdentity(signal) {
+    filmHeld = false;
+    if (!filmLock || signal.identitySource === "netflix_metadata") return signal;
+    const film = filmLock.signal;
+    if (R.contentKey(platformId, signal) === filmLock.key) {
+      film.positionSec = signal.positionSec;
+      return signal;
+    }
+    const titleOf = (s) => String(s.showName || s.movieTitle || s.tabTitle || "").trim().toLowerCase();
+    const sameTitle = titleOf(signal) === titleOf(film);
+    const sameId = Boolean(film.contentId) && signal.contentId === film.contentId;
+    const seriesEvidence = Boolean(signal.showName || signal.episodeName)
+      || signal.season != null || signal.episode != null;
+    const duration = Number(signal.durationSec) || 0;
+    const sameVideo = duration > 0
+      ? Math.abs(duration - film.durationSec) <= FILM_DURATION_MARGIN_SEC
+      : sameId;
+
+    let held;
+    if (sameVideo) {
+      // Un episodio largo puede leerse al principio como película: durante los
+      // primeros minutos, la serie o el nombre del episodio aún corrigen.
+      const settled = Date.now() - filmLock.since >= FILM_SETTLE_MS;
+      held = settled
+        ? seriesEvidence || !sameTitle
+        : sameTitle && seriesEvidence && !signal.episodeName;
+      if (held) film.positionSec = signal.positionSec;
+    } else {
+      // Otro vídeo (avance, adelanto de lo siguiente) en la misma página y con el
+      // mismo título: ni se identifica ni su posición es la de la película.
+      held = sameId && sameTitle && seriesEvidence;
+    }
+    if (!held) return signal;
+    filmHeld = true;
+    if (lastGood && lastGood.contentId === film.contentId) {
+      lastGood = { contentId: film.contentId, showName: film.showName, movieTitle: film.movieTitle,
+        episodeName: film.episodeName, season: film.season, episode: film.episode };
+    }
+    return { ...film };
   }
 
   // Envía el progreso (posición/duración) del contenido ya resuelto, como mucho
@@ -784,7 +841,10 @@
       queueObservation(liveSignal || lastPlaybackSignal, true);
       return;
     }
-    const video = getMainVideo();
+    const video = filmHeld ? null : getMainVideo();
+    if (filmHeld) {
+      lastSeenProgress = { key: currentSyncedKey, positionSec: liveSignal.positionSec, durationSec: liveSignal.durationSec };
+    }
     const cache =
       lastSeenProgress && lastSeenProgress.key === currentSyncedKey
         ? lastSeenProgress
@@ -947,6 +1007,9 @@
             if (synced && synced.tmdbId) {
               currentSynced = synced;
               currentSyncedKey = key;
+              filmLock = synced.mediaType === "movie" && Number(signal.durationSec) >= FILM_MIN_SEC
+                ? { key, signal: { ...signal }, since: Date.now() }
+                : null;
               lastProgressPingAt = 0;
               if (lastSeenProgress?.key === key) maybeSendProgress(lastSeenProgress, key);
               if (response.origin) {
@@ -1078,6 +1141,7 @@
         generation++;
         lastKey = null;
         currentSynced = null;
+        filmLock = null;
         lastPlaybackSignal = null;
         resolving = false;
       }

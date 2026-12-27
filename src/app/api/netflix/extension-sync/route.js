@@ -15,6 +15,7 @@ import {
   anchorEpisodeByName,
   episodeElsewhereByName,
   matchesOriginalTitle,
+  isExactTitle,
   subtitleConflicts,
 } from "@/lib/netflix/streamingResolve";
 import { normalizeText } from "@/lib/netflix/resolve";
@@ -24,7 +25,7 @@ import {
   detectionFingerprint,
   detectionTriggerText,
 } from "@/lib/netflix/detectionFingerprint";
-import { pickContentMatch, startedAfterYear, yearContradicts } from "@/lib/netflix/contentIdMatch";
+import { episodeRuntimeContradicts, pickContentMatch, startedAfterYear, yearContradicts } from "@/lib/netflix/contentIdMatch";
 import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
 import { tmdbImageLanguages } from "@/lib/tmdb/imageLanguageLadder";
 import {
@@ -156,6 +157,22 @@ const OBSCURE_MAX_POPULARITY = 5;
 function isObscureEntity(entity) {
   return (Number(entity?.vote_count) || 0) < OBSCURE_MAX_VOTES
     && (Number(entity?.popularity) || 0) < OBSCURE_MAX_POPULARITY;
+}
+
+// La película con ese título EXACTO que dura lo que el vídeo. Hay títulos con varias
+// películas («Mujercitas»: 1933, 1949, 1994, 2019) y el orden de TMDb no dice cuál
+// suena; la duración, sí. Si ninguna encaja, no se elige ninguna.
+async function findFilmByRuntime(movies, query, { durationSec, year = null, yearSoft = false }) {
+  const list = Array.isArray(movies) ? movies : [];
+  const exactFor = (y) => list.filter((item) => item?.id && isExactTitle(item, query, "movie", { year: y }));
+  let exact = exactFor(year);
+  if (!exact.length && yearSoft) exact = exactFor(null);
+  const minutes = durationSec / 60;
+  const runtimes = await Promise.all(exact.slice(0, 8).map((film) =>
+    tmdbJson(`${TMDB_API}/movie/${film.id}?api_key=${TMDB_API_KEY}&language=es-ES`)
+      .then((data) => ({ film, gap: data?.runtime > 0 ? Math.abs(data.runtime - minutes) : Infinity }))));
+  const best = runtimes.sort((a, b) => a.gap - b.gap)[0];
+  return best && best.gap <= 12 ? best.film : null;
 }
 
 // Limpia el nombre del episodio quitando marcadores del principio ("E5", "T4:E5",
@@ -1154,6 +1171,7 @@ export async function POST(request) {
     // desde el modal. Antes se guardaba "Serie: Nombre del episodio". (El nombre va
     // en una variable propia para no colisionar con `episodeName` del body.)
     let tmdbEpisodeName = null;
+    let tmdbEpisodeRuntime = null;
     if (isTv && tmdbId && episode != null && season != null && TMDB_API_KEY) {
       try {
         const epUrl = `https://api.themoviedb.org/3/tv/${tmdbId}/season/${season}/episode/${episode}?api_key=${TMDB_API_KEY}&language=es-ES`;
@@ -1161,9 +1179,41 @@ export async function POST(request) {
         if (epRes.ok) {
           const epData = await epRes.json();
           if (epData.name) tmdbEpisodeName = epData.name;
+          tmdbEpisodeRuntime = epData.runtime ?? null;
         }
       } catch (e) {
         console.error("[Extension Sync] Failed to fetch episode name:", e);
+      }
+    }
+
+    // El vídeo dura como una película y el episodio, menos de la mitad: el número de
+    // episodio era de otra cosa (el aviso de lo siguiente al acabar la película). Se
+    // busca la película de ese título y esa duración; si no la hay, solo se mantiene la serie
+    // cuando su nombre y el del episodio casan. Lo corregido por el usuario y lo ya
+    // conocido por el id no se tocan.
+    if (isTv && tmdbId && !contentMatch && !override
+      && episodeRuntimeContradicts(safeDurationSec, tmdbEpisodeRuntime)) {
+      const movies = await searchCandidates(query, "movie").catch(() => []);
+      const film = await findFilmByRuntime(movies, query, { durationSec: safeDurationSec, year: releaseYear, yearSoft });
+      const contradicted = `${resolvedTitle} T${season}:E${episode} (${tmdbEpisodeRuntime} min) frente a un vídeo de ${Math.round(safeDurationSec / 60)} min`;
+      const episodeConfirmed = Boolean(resolution?.exact && episodeName && tmdbEpisodeName)
+        && normalizeText(cleanEpisodeName(episodeName)) === normalizeText(tmdbEpisodeName);
+      if (film) {
+        console.warn(`[Extension Sync] ${contradicted}: es la película ${film.id}.`);
+        resolution = { kind: "resolved", mediaType: "movie", entity: film, exact: true, confidence: "medium" };
+        tmdbId = film.id;
+        mediaType = "movie";
+        isTv = false;
+        season = null;
+        episode = null;
+        tmdbEpisodeName = null;
+        resolvedTitle = film.title;
+        posterPath = film.poster_path;
+        confidence = "medium";
+      } else if (!episodeConfirmed) {
+        console.warn(`[Extension Sync] ${contradicted}: se descarta.`);
+        await reportDiscard("unresolved");
+        return respond({ error: `Runtime mismatch for: ${query}`, reason: "unresolved" }, { status: 404 });
       }
     }
 

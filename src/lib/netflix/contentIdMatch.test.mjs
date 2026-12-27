@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { movieYearContradicts, pickContentMatch } from "./contentIdMatch.js";
+import { episodeRuntimeContradicts, movieYearContradicts, pickContentMatch } from "./contentIdMatch.js";
 
 const episode = { scope: "user", source: "auto", tmdbId: 66732, mediaType: "tv", season: 4, episode: 5 };
 const movie = { scope: "global", source: null, tmdbId: 324552, mediaType: "movie", season: null, episode: null };
@@ -90,4 +90,16 @@ test("pickContentMatch: una serie que no se emitía el año de la ficha no vale"
   // Corregida a mano: manda igual.
   const corrected = { ...miniseries1995, source: "correction" };
   assert.equal(pickContentMatch(corrected, { year: 2026, contentYear: span1995 }), corrected);
+});
+
+test("un vídeo de película desmiente un episodio de menos de la mitad", () => {
+  assert.equal(episodeRuntimeContradicts(8100, 25), true);
+  // Final largo, episodio doble y episodio corriente: no.
+  assert.equal(episodeRuntimeContradicts(9000, 142), false);
+  assert.equal(episodeRuntimeContradicts(5400, 45), false);
+  assert.equal(episodeRuntimeContradicts(3600, 25), false);
+  // Sin duración o sin dato en TMDb no se opina.
+  assert.equal(episodeRuntimeContradicts(null, 25), false);
+  assert.equal(episodeRuntimeContradicts(8100, null), false);
+  assert.equal(episodeRuntimeContradicts(8100, 0), false);
 });
