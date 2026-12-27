@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-import { actionLabelScale, actionLabelStyles } from "./actionButtonLabel.js";
+import { actionLabelLayout, actionLabelScale } from "./actionButtonLabel.js";
 
 const row = (...labels) => labels.map((label) => ({ label }));
 
@@ -25,10 +25,33 @@ test("visionado y puntuación comparten tamaño aunque uno tenga una cifra y otr
 });
 
 test("el «%» mide la mitad que su número y varias cifras van apretadas, como en la ficha", () => {
-  const styles = actionLabelStyles("45", 100, 0.42);
-  assert.deepEqual(styles.number, { fontSize: 42, letterSpacing: -2.1 });
-  assert.equal(styles.suffix.fontSize, 21);
-  // Subido a la línea base del número (Satori lo deja caído).
-  assert.ok(styles.suffix.top < 0);
-  assert.equal(actionLabelStyles("8", 100, 0.46).number.letterSpacing, 0);
+  const layout = actionLabelLayout("45", "%", 100, 0.42);
+  assert.equal(layout.number.fontSize, 42);
+  assert.equal(layout.number.letterSpacing, -2.1);
+  assert.equal(layout.suffix.fontSize, 21);
+  assert.equal(actionLabelLayout("8", null, 100, 0.46).number.letterSpacing, 0);
+  assert.equal(actionLabelLayout("8", null, 100, 0.46).suffix, null);
+});
+
+test("lo pintado queda centrado en el botón con cualquier número posible", () => {
+  const plays = Array.from({ length: 9999 }, (_, i) => [String(i + 1), null]);
+  const progress = Array.from({ length: 100 }, (_, i) => [String(i), "%"]);
+  const ratings = Array.from({ length: 100 }, (_, i) => [((i + 1) / 10).toFixed(1).replace(/\.0$/, ""), null]);
+  for (const [label, suffix] of [...plays, ...progress, ...ratings]) {
+    for (const scale of [0.46, 0.42]) {
+      if (label.length > 3 && scale === 0.46) continue; // actionLabelScale no lo permite
+      const { ink } = actionLabelLayout(label, suffix, 112, scale);
+      assert.ok(Math.abs((ink.left + ink.right) / 2 - 56) < 0.02, `${label}${suffix || ""} descentrado`);
+      assert.ok(ink.left > 5, `${label}${suffix || ""} no cabe`);
+    }
+  }
+});
+
+test("el «7.» va más junto en la fuente y se descuenta al centrar", () => {
+  const width = (label) => {
+    const { ink } = actionLabelLayout(label, null, 100, 0.42);
+    return ink.right - ink.left;
+  };
+  // 6 y 7 empiezan casi igual (0,052 y 0,060 em): la diferencia es el kerning.
+  assert.ok(width("6.5") - width("7.5") > 0.119 * 42);
 });

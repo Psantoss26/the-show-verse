@@ -6,7 +6,7 @@
 // Solo servidor: lee los logos de `public/` y descarga las imágenes de TMDb.
 
 import { actionButtonFill, actionButtonSurface } from "./actionButtonGlass.js";
-import { actionLabelScale, actionLabelStyles } from "./actionButtonLabel.js";
+import { actionLabelLayout, actionLabelScale } from "./actionButtonLabel.js";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
@@ -701,7 +701,8 @@ export function ActionButton({ button, size = BUTTON, labelScale = actionLabelSc
   const iconSize = Math.round(size * 0.46);
   const width = actionButtonWidth(button, size);
   const iconColor = button.iconColor === "emerald" ? EMERALD_300 : foreground;
-  const labelStyles = button.label ? actionLabelStyles(button.label, size, labelScale) : null;
+  const labelLayout =
+    button.label && !button.wide ? actionLabelLayout(button.label, button.labelSuffix, size, labelScale) : null;
 
   return (
     <div
@@ -756,12 +757,10 @@ export function ActionButton({ button, size = BUTTON, labelScale = actionLabelSc
           ) : null}
         </div>
       ) : button.label ? (
-        <div style={{ display: "flex", alignItems: "baseline", color: foreground, lineHeight: 1 }}>
-          <span style={{ ...labelStyles.number, fontWeight: 700 }}>{button.label}</span>
-          {button.labelSuffix ? (
-            <span style={{ ...labelStyles.suffix, fontWeight: 700, color: "#ffffff", marginLeft: px(1) }}>
-              {button.labelSuffix}
-            </span>
+        <div style={{ position: "absolute", left: 0, top: 0, width: size, height: size, display: "flex" }}>
+          <span style={{ ...labelLayout.number, fontWeight: 700, color: foreground }}>{button.label}</span>
+          {labelLayout.suffix ? (
+            <span style={{ ...labelLayout.suffix, fontWeight: 700, color: "#ffffff" }}>{button.labelSuffix}</span>
           ) : null}
         </div>
       ) : (
