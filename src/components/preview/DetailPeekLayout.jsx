@@ -343,6 +343,12 @@ export default function DetailPeekLayout({
             // (ver el efecto de arriba) parte de la tarjeta pulsada.
             transform: shown ? "none" : fromCss,
             opacity: shown ? 1 : 0,
+            // Capa propia SIEMPRE. Sin esto la tarjeta la perdía al acabar la
+            // entrada y, en ese cambio, la WebView de Android pintaba un
+            // fotograma con el fondo oscurecido dos veces y sin la sombra de
+            // la tarjeta: un parpadeo arriba y abajo. No `will-change`, que
+            // deja el contenido algo menos nítido tras crecer.
+            backfaceVisibility: "hidden",
             ...(phoneCover
               ? { "--mobile-cover-h": `${geometry.posterHeight}px` }
               : null),

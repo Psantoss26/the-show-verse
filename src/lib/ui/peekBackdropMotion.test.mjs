@@ -103,3 +103,16 @@ test("DetailPeekLayout usa este módulo y no framer para el fondo", () => {
   assert.match(src, /exitPeekBackdrop\(/);
   assert.doesNotMatch(src, /<motion\.|blur\(0px\)/);
 });
+
+// Al acabar la entrada, la tarjeta perdía su capa del compositor y la WebView
+// de Android pintaba un fotograma con el fondo oscurecido dos veces.
+test("la tarjeta conserva su capa al acabar la entrada", () => {
+  const src = readFileSync(
+    new URL("../../components/preview/DetailPeekLayout.jsx", import.meta.url),
+    "utf8",
+  );
+  const card = src.slice(src.indexOf('data-peek-card=""'));
+  const style = card.slice(card.indexOf("style={{"), card.indexOf("onClick="));
+  assert.match(style, /backfaceVisibility: "hidden"/);
+  assert.doesNotMatch(style, /willChange/);
+});

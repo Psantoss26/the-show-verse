@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- App de Android, vista previa al mantener pulsada una tarjeta: el fondo ya no da un parpadeo oscuro por encima y por debajo cuando la tarjeta termina de crecer. → [Vista previa en móvil](docs/features/vista-previa-movil.md)
 - Vista previa al mantener pulsada una tarjeta (móvil y app de Android): el fondo que se ve por encima y por debajo se oscurece de forma continua mientras carga la tarjeta. Seguía haciéndolo a saltos, como un parpadeo, sobre todo en páginas claras. → [Vista previa en móvil](docs/features/vista-previa-movil.md)
 - Idioma: con la web en inglés, la ficha de una persona y sus paneles laterales (vistos, filmografía, premios, fotos…) salen enteros en inglés, desde la primera carga: el personaje («as Walter White»), los episodios, los premios de Wikidata y la biografía seguían en español. En español, los trabajos del equipo («Productor ejecutivo») y «Conocido/a por» ya no salen en inglés, y la filmografía también se busca por ellos. → [Ficha](docs/features/ficha.md#idioma)
 - Fichas: al volver atrás desde un título o una persona abiertos en el panel lateral de una sección (reparto, recomendaciones…), el panel aparece quieto y tal como estaba, sin repetir su animación de entrada. → [Rutas de las fichas](docs/frontend/app-router-fichas.md)
