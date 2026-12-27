@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Fichas: al volver atrás desde un título o una persona abiertos en el panel lateral de una sección (reparto, recomendaciones…), el panel aparece quieto y tal como estaba, sin repetir su animación de entrada. → [Rutas de las fichas](docs/frontend/app-router-fichas.md)
 - Vista previa al mantener pulsada una tarjeta (móvil y app de Android): el fondo se difumina al abrir y vuelve al cerrar de forma gradual, sin los saltos que se veían como un parpadeo en las páginas claras o con imagen. Si se cierra a mitad de la apertura, el fondo sale desde donde estaba. → [Vista previa en móvil](docs/features/vista-previa-movil.md)
 - Idioma: con la web en inglés, salen también en inglés las fechas, las cifras de votos, los premios, los géneros y los tipos de vídeo de las fichas y las vistas previas, el resumen y las marcas de «Amigos y comunidad», los avisos emergentes, la disponibilidad en cines y los textos de las detecciones de streaming. Algunas secciones los dejaban en español. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md#idioma)
 - Idioma: con la web en inglés, el tiempo transcurrido («hace 10 h», «ayer») sale también en inglés en todas las secciones de Social, en las historias de actividad, en los avisos y en las detecciones de streaming. También el texto que dice qué temporada o episodio se ha puntuado, y en Hoy la nota media de las historias («Media 7/10») y «y 1 más» en la destacada. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md#idioma)

@@ -66,3 +66,14 @@ test("los paneles de la ficha y del actor siguen montados mientras salen", () =>
     assert.match(source, /<SectionSheetPresence\.Provider value=\{presence\}>/, path);
   }
 });
+
+test("al volver atrás a una ficha con un panel abierto, el panel no vuelve a entrar", () => {
+  // OverlayRouteHost guarda la ficha en <Activity>: al revelarla React repite
+  // el efecto del panel, que ya estaba abierto (o acabando de salir).
+  const sheet = read("components/details/sectionSheet/SectionSheet.jsx");
+  assert.match(sheet, /const revealed = isScreenReveal\(\);/);
+  // Abierto: en reposo, pero la página de detrás se vuelve a tapar.
+  assert.match(sheet, /if \(reduce \|\| instant \|\| revealed\) \{\s*markCovered\(\);/);
+  // A medio cerrar: se desmonta sin repetir la salida.
+  assert.match(sheet, /if \(reduce \|\| revealed\) \{\s*done\(\);/);
+});

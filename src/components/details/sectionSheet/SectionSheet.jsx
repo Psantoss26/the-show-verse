@@ -15,6 +15,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffe
 import { createPortal } from "react-dom";
 import { Search, X } from "lucide-react";
 import useModalGuard from "@/hooks/useModalGuard";
+import { isScreenReveal } from "@/lib/navigation/screenReveal";
 import { holdPageCover } from "@/lib/ui/coveredPage";
 import { LIQUID_GLASS_MODAL_HEADER, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import { placeTabPill } from "@/lib/details/artworkRowTransition";
@@ -177,6 +178,10 @@ export default function SectionSheet({
     const scrim = scrimRef.current;
     if (!panel) return undefined;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    // VOLVER ATRÁS a una ficha que seguía montada (OverlayRouteHost la oculta
+    // en <Activity> y al revelarla React repite este efecto): el panel ya
+    // estaba así al salir, de modo que aparece en reposo, sin moverse.
+    const revealed = isScreenReveal();
     const animations = [];
     let cancelled = false;
     let releaseCover = null;
@@ -190,7 +195,7 @@ export default function SectionSheet({
       const markCovered = () => {
         if (!cancelled) releaseCover = holdPageCover();
       };
-      if (reduce || instant) {
+      if (reduce || instant || revealed) {
         markCovered();
       } else {
         run(scrim, SHEET_SCRIM_FRAMES, SHEET_ENTER, "normal");
@@ -204,7 +209,7 @@ export default function SectionSheet({
         setPresent(false);
         presence?.onExited?.();
       };
-      if (reduce) {
+      if (reduce || revealed) {
         done();
       } else {
         run(scrim, SHEET_SCRIM_FRAMES, SHEET_EXIT, "reverse");
