@@ -905,7 +905,7 @@ export default function DetailModal({
 
   // Ancho del drawer para los overlays superpuestos (`useDrawerWidth`)
   // (dueño compartido con el panel de temporada/episodio: ver el hook).
-  useDrawerWidthVar(isRightPlacement, panelWidth);
+  useDrawerWidthVar(isRightPlacement, panelWidth, isPresent);
 
   // RECORRIDO DEL LOGO AL HACER SCROLL.
   //

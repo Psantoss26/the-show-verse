@@ -88,9 +88,9 @@ test("con el panel lateral abierto se pausan todas las animaciones del fondo", (
   assert.match(rule, /animation-play-state:\s*paused/);
 });
 
-test("UserPageBackdrop marca la pausa en el propio fondo según el ancho del panel lateral", () => {
+test("UserPageBackdrop marca la pausa en el propio fondo mientras el panel lateral está en pantalla", () => {
   const src = readFileSync(new URL("../../components/ui/UserPageBackdrop.jsx", import.meta.url), "utf8");
-  assert.match(src, /useDrawerWidth\(\)\s*>\s*0/);
+  assert.match(src, /useDrawerMounted\(\)/);
   assert.match(src, /data-paused=\{drawerOpen \? "" : undefined\}/);
   assert.doesNotMatch(src, /documentElement\.setAttribute\([^)]*paused/);
 });

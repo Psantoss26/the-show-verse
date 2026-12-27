@@ -13,7 +13,7 @@ import useModalGuard from "@/hooks/useModalGuard";
 import useOwnCardPoster from "@/lib/hooks/useOwnCardPoster";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 import { formatDiaryEpisode, getDiaryEpisode, getEpisodePreview } from "@/lib/profile/episodeGroups";
-import { useDrawerWidth } from "@/lib/ui/drawerWidthVar";
+import useDrawerOverlayInset from "@/lib/ui/useDrawerOverlayInset";
 import { LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 
 const seasonStillsCache = new Map();
@@ -123,7 +123,7 @@ function GroupedEpisodeRow({ item, stillPath }) {
 
 export default function GroupedEpisodesModal({ entry, onClose }) {
   const { t } = useLanguage();
-  const drawerWidth = useDrawerWidth();
+  const drawerInset = useDrawerOverlayInset();
   const [mounted, setMounted] = useState(false);
   const previewClick = usePreviewOpen();
   const episodes = Array.isArray(entry?.episodeGroup) ? entry.episodeGroup : [];
@@ -139,8 +139,9 @@ export default function GroupedEpisodesModal({ entry, onClose }) {
 
   return createPortal(
     <motion.div
-      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 transition-[right] duration-300 ease-out sm:p-6"
-      style={{ right: `${drawerWidth}px` }}
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-4 transition-[right] duration-300 ease-out motion-reduce:transition-none sm:p-6"
+      ref={drawerInset.ref}
+      style={drawerInset.style}
       data-detail-modal-layer=""
       onClick={(event) => event.stopPropagation()}
       initial={{ opacity: 0 }}

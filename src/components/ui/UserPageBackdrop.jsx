@@ -19,7 +19,7 @@
 
 import { useEffect } from "react";
 
-import { useDrawerWidth } from "@/lib/ui/drawerWidthVar";
+import { useDrawerMounted } from "@/lib/ui/drawerWidthVar";
 
 const EMBERS = Array.from({ length: 22 }, (_, i) => ({
   x: (i * 37 + 11) % 100,
@@ -100,7 +100,8 @@ export default function UserPageBackdrop({ variant = "favorites" }) {
   // panel abierto. Parado, en reposo no se pinta nada y el hover solo repinta
   // su tarjeta. La marca va en el propio fondo (lo leen sus clases), no en
   // <html>: ahí recalcularía el estilo de todo el documento.
-  const drawerOpen = useDrawerWidth() > 0;
+  // Cuenta también la salida del panel: reanudarlo antes le quitaría fotogramas.
+  const drawerOpen = useDrawerMounted();
 
   return (
     <div

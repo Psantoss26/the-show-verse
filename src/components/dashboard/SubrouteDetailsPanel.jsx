@@ -183,7 +183,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
   useLayoutEffect(() => {
     if (right) onDrawerWidthChange?.(panelWidth);
   }, [right, panelWidth, onDrawerWidthChange]);
-  useDrawerWidthVar(right, panelWidth);
+  useDrawerWidthVar(right, panelWidth, isPresent);
 
   // Escala del contenido de teléfono (ver `phoneScaleVars`): la lee la página
   // del iframe en sus bloques `[data-phone-scaled]` y en la fila de botones.

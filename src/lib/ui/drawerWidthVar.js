@@ -23,12 +23,17 @@ import { useLayoutEffect, useSyncExternalStore } from "react";
 let seq = 0;
 let owner = 0;
 let current = 0;
+let mounted = 0;
 const listeners = new Set();
+
+function notify() {
+  for (const listener of listeners) listener();
+}
 
 function publish(width) {
   if (width === current) return;
   current = width;
-  for (const listener of listeners) listener();
+  notify();
 }
 
 function subscribe(listener) {
@@ -38,8 +43,25 @@ function subscribe(listener) {
 
 const getSnapshot = () => current;
 const getServerSnapshot = () => 0;
+const getMountedSnapshot = () => mounted > 0;
+const getMountedServerSnapshot = () => false;
 
-export function useDrawerWidthVar(active, width) {
+// `present` = false en cuanto el panel EMPIEZA a salir (`useIsPresent`): el hueco
+// se cierra a la vez que él. Si se esperase a su desmontaje, los overlays
+// seguirían encogidos toda la salida y dejarían una franja vacía detrás.
+export function useDrawerWidthVar(right, width, present) {
+  const active = right && present;
+
+  useLayoutEffect(() => {
+    if (!right) return undefined;
+    mounted += 1;
+    notify();
+    return () => {
+      mounted -= 1;
+      notify();
+    };
+  }, [right]);
+
   useLayoutEffect(() => {
     if (!active || typeof document === "undefined") return undefined;
     const id = ++seq;
@@ -53,7 +75,12 @@ export function useDrawerWidthVar(active, width) {
   }, [active, width]);
 }
 
-// Ancho en px del panel lateral abierto (0 si no hay ninguno).
+// Ancho en px del panel lateral abierto (0 si no hay ninguno o ya está saliendo).
 export function useDrawerWidth() {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+}
+
+// ¿Hay un panel lateral en pantalla, contando su animación de salida?
+export function useDrawerMounted() {
+  return useSyncExternalStore(subscribe, getMountedSnapshot, getMountedServerSnapshot);
 }
