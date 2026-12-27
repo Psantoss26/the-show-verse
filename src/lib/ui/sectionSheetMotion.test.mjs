@@ -12,7 +12,7 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "
 
 test("en el teléfono el panel ocupa siempre la pantalla completa", () => {
   const sheet = read("components/details/sectionSheet/SectionSheet.jsx");
-  assert.match(sheet, /className=\{`fixed inset-0 z-\[10000\]/);
+  assert.match(sheet, /className=\{`fixed inset-0 \$\{layerClassName\} /);
   assert.doesNotMatch(sheet, /data-sv-sheet-anchor|anchorTop|window\.scrollBy/);
   assert.doesNotMatch(read("components/details/DetailsClient.jsx"), /data-sv-sheet-(anchor|keep)/);
   assert.doesNotMatch(read("app/globals.css"), /data-sv-sheet-anchored/);

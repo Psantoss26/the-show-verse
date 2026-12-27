@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { sendEmbeddedDetailsAction } from "@/lib/navigation/embeddedDetails";
+import { sendEmbeddedDetailsAction, watchEmbeddedModal } from "@/lib/navigation/embeddedDetails";
+import { SHEET_EXIT } from "@/lib/ui/sectionSheetMotion";
 import { createSubrouteLinkIntent } from "@/lib/navigation/subroutePrefetch";
 
 // Desplazamiento (px) a partir del cual pulsar y mover es ARRASTRAR, no pulsar.
@@ -74,6 +75,12 @@ function settleScroller(scroller, startScroll, dx, snap) {
 export default function EmbeddedDetailsBridge() {
   useEffect(() => {
     sendEmbeddedDetailsAction("content-ready");
+    // Con un modal de la ficha abierto, el panel esconde sus controles.
+    const stopModalWatch = watchEmbeddedModal({
+      root: document.documentElement,
+      closeDelay: SHEET_EXIT.duration,
+      notify: (open) => sendEmbeddedDetailsAction(open ? "modal-open" : "modal-closed"),
+    });
 
     let press = null;
     let suppressClick = false;
@@ -202,6 +209,7 @@ export default function EmbeddedDetailsBridge() {
     window.addEventListener("keydown", onKey, true);
     window.addEventListener("showverse:list-changed", onListChanged);
     return () => {
+      stopModalWatch();
       intent.dispose();
       document.removeEventListener("pointerover", intent.onPointerOver, true);
       document.removeEventListener("pointerout", intent.onPointerOut, true);

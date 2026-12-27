@@ -8,7 +8,7 @@
 // Qué sección está abierta vive en un `valueStore`, no en el estado de la
 // ficha: abrir o cerrar un panel solo re-renderiza este anfitrión.
 
-import { memo, useCallback, useMemo, useState, useSyncExternalStore } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import {
   CheckCircle2,
   Clapperboard,
@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import MobileOptionsSheet, { SheetAction, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
-import SectionSheet, { SHEET_CONTROL, SectionSheetEmpty, SectionSheetPresence, useSheetPresence } from "./SectionSheet";
+import SectionSheet, { SHEET_CONTROL, SectionSheetEmpty, SectionSheetLayer, SectionSheetPresence, useSheetPresence } from "./SectionSheet";
 import useStagedCount from "@/hooks/useStagedCount";
 import { TitleList, matches, plural, useSheetImdbScores } from "./TitleSheetList";
 import TitleProgressSheet from "./TitleProgressSheet";
@@ -35,6 +35,7 @@ import {
   YearFilterDropdown,
 } from "@/components/details/CreditFilterControls";
 import { creditRole } from "@/lib/actor/creditRole";
+import { isEmbeddedDetails, publishEmbeddedSheets } from "@/lib/navigation/embeddedDetails";
 import { tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
@@ -59,6 +60,17 @@ const serverSnapshot = () => null;
 /** Abre (`id`) o cierra (`null`) la vista lateral de una sección. */
 export function openActorSectionSheet(store, id) {
   store?.set(SECTIONS[id] ? id : null);
+}
+
+const subscribeNever = () => () => {};
+const notEmbedded = () => false;
+
+/** Las vistas laterales de la ficha. En la vista previa (iframe) no se montan
+ *  aquí: se ceden al panel, que las abre en la ventana principal a su tamaño. */
+export function ActorSectionSheetsHost({ store, data }) {
+  const embedded = useSyncExternalStore(subscribeNever, isEmbeddedDetails, notEmbedded);
+  useEffect(() => publishEmbeddedSheets({ store, data }) ?? undefined, [store, data]);
+  return embedded ? null : <ActorSectionSheets store={store} data={data} />;
 }
 
 export default function ActorSectionSheets({ store, data }) {
@@ -164,6 +176,7 @@ function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab,
   const filtersChanged = sort !== "date_desc" || yearFrom || yearTo;
   // El botón junto al buscador abre los filtros en la hoja inferior.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const layerClassName = useContext(SectionSheetLayer);
   const scores = useSheetImdbScores(filtered);
   return (
     <>
@@ -228,6 +241,7 @@ function CreditsSheet({ meta, data, items: dedupedItems, rawItems, onClose, tab,
       <MobileOptionsSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
+        layerClassName={layerClassName}
         title={t("Ordenar y filtrar")}
         subtitle={meta.title}
         accent="emerald"

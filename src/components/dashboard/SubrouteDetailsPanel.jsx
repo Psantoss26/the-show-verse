@@ -12,7 +12,9 @@ import { openSavedRoute } from "@/lib/offline/navigation";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { emitDrawerResize, isDrawerResizeActive } from "@/lib/ui/drawerResizeEvents";
 import { useDrawerWidthVar } from "@/lib/ui/drawerWidthVar";
-import { buildEmbeddedDetailsHref, canonicalDetailsHref, EMBEDDED_DETAILS_MESSAGE } from "@/lib/navigation/embeddedDetails";
+import dynamic from "next/dynamic";
+import { SectionSheetLayer } from "@/components/details/sectionSheet/SectionSheet";
+import { buildEmbeddedDetailsHref, canonicalDetailsHref, EMBEDDED_DETAILS_MESSAGE, readEmbeddedSheets } from "@/lib/navigation/embeddedDetails";
 import { detailPreviewFromHref, panelDetailsHref } from "@/lib/navigation/detailPreview";
 import { clampDrawerWidth, clampMobileDetailsWidth, phoneContentScale, MOBILE_DETAILS_ASPECT_RATIO } from "@/lib/ui/detailModalSizing";
 import {
@@ -26,6 +28,9 @@ import {
   waitForDetailsRoot,
 } from "@/components/dashboard/detailPanelMotion";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+
+// Solo las usa la ficha de una persona.
+const ActorSectionSheets = dynamic(() => import("@/components/details/sectionSheet/ActorSectionSheets"), { ssr: false });
 
 // PANEL DE TEMPORADA Y EPISODIO.
 //
@@ -128,6 +133,14 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
   const [panelSettled, setPanelSettled] = useState(restoredFromHistory);
   const [loading, setLoading] = useState(true);
   const [navigating, setNavigating] = useState(false);
+  // La ficha del iframe tiene un modal abierto (ver EmbeddedDetailsBridge): los
+  // controles del panel van por encima del iframe y pisarían su cabecera. La
+  // clase va en cada botón: `opacity` en el contenedor aplana su cristal.
+  const [frameModalOpen, setFrameModalOpen] = useState(false);
+  const hiddenControl = frameModalOpen ? "invisible opacity-0" : "";
+  // Vistas laterales cedidas por la ficha de la persona: se pintan aquí, en la
+  // ventana principal, con el mismo ancho que las de un título.
+  const [frameSheets, setFrameSheets] = useState(null);
   const [openedAt] = useState(() => Date.now());
   const resizingRef = useRef(false);
   const resizeCleanupRef = useRef(null);
@@ -406,35 +419,62 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
   const openFullFromFrame = useEffectEvent(() => {
     goToFullDetails();
   });
-  const openRouteFromFrame = useEffectEvent((target) => {
-    goToDetailsRoute(target);
+  // Enlace pulsado en la ficha (o en sus vistas laterales, que viven aquí).
+  const openContentLink = (destination) => {
+    let url;
+    try { url = canonicalDetailsHref(destination, window.location.origin); } catch { return; }
+    if (url.origin !== window.location.origin) return;
+    const next = detailPreviewFromHref(url.href, window.location.origin);
+    // Episodio abierto desde «Continuar viendo» del dashboard: la temporada
+    // va a su ficha completa; la serie sigue apilándose en el panel.
+    if (next?.media_type === "season" && item.previewSource === "continue-watching") goToDetailsRoute(url.pathname);
+    else if (next) onOpenDetail(next, { drill: true });
+    else router.push(`${url.pathname}${url.search}${url.hash}`);
+  };
+  const openLinkFromFrame = useEffectEvent((destination) => {
+    openContentLink(destination);
   });
+  const onSheetLinkClick = (event) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target.closest?.("a[href]");
+    if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+    if (new URL(link.href, window.location.origin).origin !== window.location.origin) return;
+    event.preventDefault();
+    event.stopPropagation();
+    frameSheets?.store.set(null);
+    openContentLink(link.href);
+  };
 
   useEffect(() => {
     const receive = (event) => {
       if (event.origin !== window.location.origin || event.source !== frame.current?.contentWindow || event.data?.type !== EMBEDDED_DETAILS_MESSAGE) return;
       const { action, href: destination, detail } = event.data;
       if (action === "content-ready" || action === "hero-ready") syncContentScale();
+      // `content-ready`: documento nuevo, sin modales todavía.
+      if (action === "modal-open") setFrameModalOpen(true);
+      if (action === "modal-closed" || action === "content-ready") setFrameModalOpen(false);
       if (action === "hero-ready" || (action === "content-ready" && !phone)) setLoading(false);
       if (action === "close") onClose();
       if (action === "open-full") openFullFromFrame();
       if (action === "list-changed") window.dispatchEvent(new CustomEvent("showverse:list-changed", { detail }));
-      if (action !== "navigate" || typeof destination !== "string") return;
-      let url;
-      try { url = canonicalDetailsHref(destination, window.location.origin); } catch { return; }
-      if (url.origin !== window.location.origin) return;
-      const next = detailPreviewFromHref(url.href, window.location.origin);
-      // Episodio abierto desde «Continuar viendo» del dashboard: la temporada
-      // va a su ficha completa; la serie sigue apilándose en el panel.
-      if (next?.media_type === "season" && item.previewSource === "continue-watching") openRouteFromFrame(url.pathname);
-      else if (next) onOpenDetail(next, { drill: true });
-      else router.push(`${url.pathname}${url.search}${url.hash}`);
+      // También en `content-ready`: la ficha puede cederlas antes o después.
+      if (action === "sheets-changed" || action === "content-ready") setFrameSheets(readEmbeddedSheets(frame.current?.contentWindow));
+      if (action === "navigate" && typeof destination === "string") openLinkFromFrame(destination);
     };
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [onClose, onOpenDetail, router, phone, syncContentScale]);
+  }, [onClose, phone, syncContentScale]);
 
-  return createPortal(
+  // Fuera del portal del panel: cada vista ya se monta en `document.body`.
+  const sheets = frameSheets ? (
+    <SectionSheetLayer.Provider value={overModal ? "z-[10001]" : "z-[10000]"}>
+      <div className="contents" onClickCapture={onSheetLinkClick}>
+        <ActorSectionSheets store={frameSheets.store} data={frameSheets.data} />
+      </div>
+    </SectionSheetLayer.Provider>
+  ) : null;
+
+  return <>{createPortal(
     <div
       className={`fixed inset-y-0 ${overModal ? "z-[10001]" : "z-[9999]"} flex ${right ? "left-0 w-screen justify-end pointer-events-none" : "inset-x-0 justify-center"}`}
       role="dialog"
@@ -503,7 +543,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
             type="button"
             onClick={onClose}
             disabled={navigating}
-            className={`absolute left-4 top-4 z-30 flex h-10 w-10 select-none items-center justify-center rounded-full transition-all duration-300 group ${DETAIL_MODAL_GLASS_CONTROL}`}
+            className={`absolute left-4 top-4 z-30 flex h-10 w-10 select-none items-center justify-center rounded-full transition-all duration-300 group ${DETAIL_MODAL_GLASS_CONTROL} ${hiddenControl}`}
             aria-label={t("Cerrar modal")}
           >
             <X className="h-5 w-5 transition-transform duration-300 group-hover:rotate-90" />
@@ -518,7 +558,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
                 aria-label={right ? t("Mostrar como modal centrado") : t("Mostrar como panel lateral")}
                 title={right ? t("Mostrar como modal centrado") : t("Mostrar como panel lateral")}
                 aria-pressed={right}
-                className={CONTROL_CLASS}
+                className={`${CONTROL_CLASS} ${hiddenControl}`}
               >
                 {right
                   ? <PanelCenter aria-hidden="true" className={`${CONTROL_ICON_CLASS} text-white`} />
@@ -532,7 +572,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
                 disabled={navigating}
                 aria-label={t("Acoplar panel lateral")}
                 aria-pressed={docked}
-                className={CONTROL_CLASS}
+                className={`${CONTROL_CLASS} ${hiddenControl}`}
               >
                 <Pin aria-hidden="true" fill={docked ? "currentColor" : "none"} className={`${CONTROL_ICON_CLASS} ${docked ? "text-white" : ""}`} />
               </button>
@@ -544,7 +584,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
                 disabled={navigating}
                 aria-label={t("Mostrar ficha móvil")}
                 aria-pressed={phone}
-                className={CONTROL_CLASS}
+                className={`${CONTROL_CLASS} ${hiddenControl}`}
               >
                 <Smartphone aria-hidden="true" fill={phone ? "currentColor" : "none"} className={`${CONTROL_ICON_CLASS} ${phone ? "text-white" : ""}`} />
               </button>
@@ -553,7 +593,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
               type="button"
               onClick={goToFullDetails}
               disabled={navigating}
-              className={`group flex h-10 w-10 select-none items-center justify-center gap-0 overflow-hidden rounded-full px-0 transition-all duration-300 ease-out ${phone ? "" : "hover:w-[166px] hover:gap-1.5 hover:px-3"} ${DETAIL_MODAL_GLASS_CONTROL}`}
+              className={`group flex h-10 w-10 select-none items-center justify-center gap-0 overflow-hidden rounded-full px-0 transition-all duration-300 ease-out ${phone ? "" : "hover:w-[166px] hover:gap-1.5 hover:px-3"} ${DETAIL_MODAL_GLASS_CONTROL} ${hiddenControl}`}
               aria-label={t("Ver ficha completa")}
               aria-busy={navigating ? "true" : undefined}
             >
@@ -592,5 +632,5 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
       </motion.div>
     </div>,
     document.body,
-  );
+  )}{sheets}</>;
 }

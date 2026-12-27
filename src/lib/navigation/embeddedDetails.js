@@ -68,15 +68,80 @@ export function canonicalDetailsHref(href, origin) {
   return url;
 }
 
+export function isEmbeddedDetails() {
+  return typeof window !== "undefined" &&
+    window.parent !== window &&
+    window.location.pathname.startsWith(EMBEDDED_DETAILS_PREFIX);
+}
+
 export function sendEmbeddedDetailsAction(action, href, detail) {
-  if (
-    typeof window === "undefined" ||
-    window.parent === window ||
-    !window.location.pathname.startsWith(EMBEDDED_DETAILS_PREFIX)
-  ) return false;
+  if (!isEmbeddedDetails()) return false;
   window.parent.postMessage(
     { type: EMBEDDED_DETAILS_MESSAGE, action, href, detail },
     window.location.origin,
   );
   return true;
+}
+
+// VISTAS LATERALES de una persona embebida: las pinta el documento PADRE
+// (SubrouteDetailsPanel), como las de un título. Dentro del iframe se quedaban
+// en el ancho del panel, con las medidas de móvil. Se ceden por referencia en
+// una propiedad de la ventana del iframe (mismo origen): `postMessage` clona y
+// no pasa las funciones del almacén; el mensaje solo avisa de que han cambiado.
+const EMBEDDED_SHEETS_KEY = "__svEmbeddedSheets";
+
+/** Cede `{ store, data }` al panel; devuelve su limpieza (`null` fuera de él). */
+export function publishEmbeddedSheets(sheets) {
+  if (!isEmbeddedDetails()) return null;
+  const view = window;
+  view[EMBEDDED_SHEETS_KEY] = sheets;
+  sendEmbeddedDetailsAction("sheets-changed");
+  return () => {
+    if (view[EMBEDDED_SHEETS_KEY] !== sheets) return;
+    view[EMBEDDED_SHEETS_KEY] = null;
+    sendEmbeddedDetailsAction("sheets-changed");
+  };
+}
+
+/** Lo que ha cedido la ficha de esa ventana (el iframe del panel), o `null`. */
+export function readEmbeddedSheets(view) {
+  return view?.[EMBEDDED_SHEETS_KEY] ?? null;
+}
+
+// Avisa de si la ficha embebida tiene un modal abierto (`data-sv-modal-open`,
+// useBodyScrollLock). Los controles del panel son del documento PADRE y quedan
+// por encima del iframe: sin este aviso pisaban la cabecera del modal.
+// El cierre se avisa con `closeDelay`: la vista lateral aún se está yendo, y al
+// pasar de un modal a otro los controles no llegan a asomar.
+export function watchEmbeddedModal({
+  root,
+  notify,
+  closeDelay = 0,
+  Observer = globalThis.MutationObserver,
+}) {
+  let notified = false;
+  let timer = null;
+  const sync = () => {
+    clearTimeout(timer);
+    timer = null;
+    const open = root.hasAttribute("data-sv-modal-open");
+    if (open === notified) return;
+    if (open) {
+      notified = true;
+      notify(true);
+      return;
+    }
+    timer = setTimeout(() => {
+      timer = null;
+      notified = false;
+      notify(false);
+    }, closeDelay);
+  };
+  const observer = new Observer(sync);
+  observer.observe(root, { attributes: true, attributeFilter: ["data-sv-modal-open"] });
+  sync();
+  return () => {
+    observer.disconnect();
+    clearTimeout(timer);
+  };
 }

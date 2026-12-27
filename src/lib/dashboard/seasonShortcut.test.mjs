@@ -101,7 +101,7 @@ test("en la vista teléfono, la temporada del episodio de Continuar viendo va a 
   );
   assert.match(
     source,
-    /next\?\.media_type === "season" && item\.previewSource === "continue-watching"\) openRouteFromFrame\(url\.pathname\)/,
+    /next\?\.media_type === "season" && item\.previewSource === "continue-watching"\) goToDetailsRoute\(url\.pathname\)/,
   );
   assert.match(source, /const goToFullDetails = \(\) => goToDetailsRoute\(href\);/);
 });

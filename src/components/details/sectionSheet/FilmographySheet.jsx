@@ -9,7 +9,7 @@
 // El rol (departamento) y el tipo de título se eligen en la hoja de ajustes
 // (MobileOptionsSheet), que abre el botón junto al buscador.
 
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import Link from "next/link";
 import { Briefcase, Check, Film, ImageOff, Layers3, RotateCcw, SlidersHorizontal, Tv as TvIcon } from "lucide-react";
 import OptimizedImage from "@/components/ui/OptimizedImage";
@@ -17,7 +17,7 @@ import useCardPoster from "@/lib/hooks/useCardPoster";
 import useStagedCount from "@/hooks/useStagedCount";
 import { takeFromGroups } from "@/lib/ui/stagedList";
 import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
-import SectionSheet, { SHEET_CONTROL, SectionSheetEmpty } from "./SectionSheet";
+import SectionSheet, { SHEET_CONTROL, SectionSheetEmpty, SectionSheetLayer } from "./SectionSheet";
 import { buildFilmography, filmographyRoleLabel } from "@/lib/actor/filmography";
 import { careerRange } from "@/lib/actor/careerRange";
 import { activeLocale, tr } from "@/lib/language/activeLanguage";
@@ -134,6 +134,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
   );
 
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const layerClassName = useContext(SectionSheetLayer);
   // Fuera de lo de partida (el primer rol y todos los tipos): un punto en el
   // botón, también con la hoja cerrada.
   const defaultKey = allDepartments[0]?.key;
@@ -255,6 +256,7 @@ export default function FilmographySheet({ meta, data, onClose, tab, setTab, que
       <MobileOptionsSheet
         open={filtersOpen}
         onClose={() => setFiltersOpen(false)}
+        layerClassName={layerClassName}
         title={t("Ajustes")}
         subtitle={meta.title}
         accent="emerald"

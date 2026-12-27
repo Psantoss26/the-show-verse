@@ -87,7 +87,8 @@ import {
   CreditsFilterDropdowns,
   YearFilterDropdown,
 } from "@/components/details/CreditFilterControls";
-import ActorSectionSheets, {
+import {
+  ActorSectionSheetsHost,
   openActorSectionSheet,
 } from "@/components/details/sectionSheet/ActorSectionSheets";
 import { createValueStore } from "@/lib/details/valueStore";
@@ -3673,7 +3674,7 @@ export default function ActorDetails({
         </div>
       </div>
 
-      <ActorSectionSheets store={sectionSheetStore} data={sectionSheetData} />
+      <ActorSectionSheetsHost store={sectionSheetStore} data={sectionSheetData} />
 
       <style jsx global>{`
         @keyframes actor-profile-enter {

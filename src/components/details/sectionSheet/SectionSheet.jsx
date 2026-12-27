@@ -33,6 +33,10 @@ import { useLanguage } from "@/lib/language/LanguageProvider";
 // `instant` (cambiar de un panel a otro) entra sin deslizarse.
 export const SectionSheetPresence = createContext(null);
 
+// Capa de los paneles. Sube cuando quien los abre ya está sobre un modal de la
+// página (SubrouteDetailsPanel con `overModal`, z-[10001]).
+export const SectionSheetLayer = createContext("z-[10000]");
+
 /**
  * Presencia de los paneles de un almacén «qué sección está abierta»: sigue
  * dando el último `id` mientras su panel sale y marca `instant` al pasar de
@@ -156,6 +160,7 @@ export default function SectionSheet({
     if (!closeDisabled) onClose?.();
   };
   const presence = useContext(SectionSheetPresence);
+  const layerClassName = useContext(SectionSheetLayer);
   const isOpen = Boolean(open) && !presence?.closing;
   // Sigue montado mientras sale; se desmonta al acabar la animación.
   const [present, setPresent] = useState(isOpen);
@@ -237,7 +242,7 @@ export default function SectionSheet({
     <div
       ref={layerRef}
       data-detail-modal-layer=""
-      className={`fixed inset-0 z-[10000] flex justify-end ${isOpen ? "" : "pointer-events-none"}`}
+      className={`fixed inset-0 ${layerClassName} flex justify-end ${isOpen ? "" : "pointer-events-none"}`}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
