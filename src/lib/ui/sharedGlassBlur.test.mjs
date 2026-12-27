@@ -84,14 +84,17 @@ test("sticky toolbars share one blur in the app and the pieces keep no backdrop 
   assert.match(hook, /data-android-app/);
   assert.match(hook, /attachSharedGlassBlur/);
   const state = await readFile(new URL("../../hooks/useStickyToolbarState.js", import.meta.url), "utf8");
-  assert.match(state, /useStickyToolbarGlassBlur\(toolbarRef, state\.isPinned\)/);
+  // La capa no se suelta al fijarse la barra: vaciarla dejaba ~220 ms cada
+  // control con su propio desenfoque (parpadeo).
+  assert.match(state, /useStickyToolbarGlassBlur\(toolbarRef\)/);
+  assert.doesNotMatch(hook, /isPinned/);
   const shared = await readFile(new URL("../hooks/useSharedGlassBlur.js", import.meta.url), "utf8");
-  // Su propia transición de backdrop-filter no es movimiento (bucle si no).
-  assert.match(shared, /isOwnBlurTransition/);
+  // Las transiciones de color o de filtro no son movimiento (bucle si no).
+  assert.equal(shared.match(/isPaintTransition\(/g).length, 2);
   const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
   assert.match(
     css,
-    /html\[data-android-app\] \[data-menu-pinned="true"\] \[data-sv-glass-shared\] \{\s*backdrop-filter: none;/,
+    /html\[data-android-app\] \[data-menu-pinned\] \[data-sv-glass-shared\] \{\s*backdrop-filter: none;/,
   );
   assert.match(css, /html\[data-android-app\] \.sv-list-card-pills > \* \{\s*backdrop-filter: none;/);
 });
@@ -145,4 +148,14 @@ test("a panel revealed by an outer ancestor is measured again", async () => {
   assert.match(hook, /target !== root && target\.contains\(root\)/);
   assert.match(hook, /document\.addEventListener\(type, onAncestorSettled, true\)/);
   assert.match(hook, /document\.removeEventListener\(type, onAncestorSettled, true\)/);
+});
+
+test("paint transitions keep a piece in the layer; movement and opacity do not", async () => {
+  const { isPaintTransition } = await import("./sharedGlassBlur.js");
+  for (const p of ["backdrop-filter", "background-color", "color", "border-top-color", "box-shadow", "--sv-glass-rest", "--tw-gradient-from"]) {
+    assert.equal(isPaintTransition(p), true, p);
+  }
+  for (const p of ["transform", "scale", "translate", "min-width", "opacity", "top", "", undefined]) {
+    assert.equal(isPaintTransition(p), false, String(p));
+  }
 });

@@ -3314,9 +3314,13 @@ html[data-sv-glass-light] :is(
   backdrop-filter: none;
 }
 
-/* Los filtros en reposo y la cápsula activa solo pierden el desenfoque.
-   `!important`: la capa de los filtros lleva el suyo en línea
-   (useStickyToolbarGlassBlur). */
+/* Los filtros en reposo y la cápsula activa solo pierden el desenfoque. En reposo
+   también los controles y las cabeceras: si solo se quitara al fijarse, el
+   desenfoque se apagaría a la vista. */
+html[data-sv-glass-light] [data-menu-pinned] .backdrop-blur-lg {
+  backdrop-filter: none;
+}
+
 html[data-sv-glass-light] :is(.sv-toolbar-glass-layer, .sv-nav-lens) {
   backdrop-filter: none !important;
 }
@@ -4778,12 +4782,51 @@ svg.recharts-surface *:focus {
    conservan su color de acento intacto.
 
    El selector de atributo tiene más especificidad que la utilidad de Tailwind
-   que pinta el degradado, así que gana sin `!important`. */
+   que pinta el degradado, así que gana sin `!important`.
+
+   EL PASO ENTRE LOS DOS ACABADOS ES UN FUNDIDO, sin ningún salto:
+   - El filtro tiene las MISMAS funciones y el mismo radio en los dos estados:
+     solo cambian la saturación y el brillo. En reposo detrás solo está el fondo
+     difuso de la página, y 7 px se ven igual que los 16 de la utilidad.
+   - El degradado no pasa a `none` (no se puede animar y desaparecía en un
+     fotograma): sus opacidades van multiplicadas por `--sv-glass-rest`, que baja
+     de 1 a 0. En las páginas sin `.sv-upage-bg`, el degradado es el de Tailwind
+     y se apagan sus dos colores.
+   - La transición se declara aquí para todas las superficies: unas llevaban
+     `transition-all`, otras solo colores y otras ninguna. */
+@property --sv-glass-rest {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+[data-menu-pinned] .backdrop-blur-lg {
+  backdrop-filter: blur(7px) saturate(100%) brightness(1);
+}
+
 [data-menu-pinned="true"] .backdrop-blur-lg {
-  background-image: none;
+  --sv-glass-rest: 0;
+  --tw-gradient-from: transparent;
+  --tw-gradient-to: transparent;
   background-color: rgb(0 0 0 / 0.15);
-  -webkit-backdrop-filter: blur(7px) saturate(190%) brightness(1.06);
   backdrop-filter: blur(7px) saturate(190%) brightness(1.06);
+}
+
+[data-menu-pinned] .backdrop-blur-lg:not(.transition-none) {
+  transition:
+    --sv-glass-rest 300ms ease,
+    --tw-gradient-from 300ms ease,
+    --tw-gradient-to 300ms ease,
+    background-color 300ms ease,
+    backdrop-filter var(--sv-glass-filter-time, 300ms) ease,
+    color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease,
+    opacity 300ms ease,
+    min-width 300ms ease,
+    transform 150ms ease,
+    scale 150ms ease,
+    translate 150ms ease;
 }
 
 /* Barra de Social EN REPOSO: sus controles sin `backdrop-filter`. Detrás solo
@@ -4792,32 +4835,44 @@ svg.recharts-surface *:focus {
    cada repintado del navbar (pasar el cursor o pulsar en él) recalculaba mal
    ese cristal y los controles salían con el canto de arriba aclarado y el rosa
    de la pastilla activa corrido hacia arriba. Fijada, la regla de arriba les
-   da el cristal del navbar como en /lists. */
-[data-social-toolbar][data-menu-pinned="false"] .backdrop-blur-lg {
+   da el cristal del navbar como en /lists. En la app no: allí el filtro lo pone
+   la capa compartida, y un control sin él se quedaba fuera de ella. */
+html:not([data-android-app]) [data-social-toolbar][data-menu-pinned="false"] .backdrop-blur-lg {
   backdrop-filter: none;
 }
 
 /* APP DE ANDROID: un solo desenfoque para los controles de la barra.
    useStickyToolbarGlassBlur pone UNA capa `.sv-toolbar-glass-layer` dentro de
    la barra, debajo de los controles, con la forma de todos (máscara) y el
-   filtro del estado (16 px en reposo; fijada, 7 px + saturación y brillo); los
+   mismo filtro que ellos, que pasa de reposo a fijada con el mismo fundido; los
    controles marcados con `data-sv-glass-shared` se quedan con su tinte y SIN
    backdrop-filter: cada uno, aunque solo saturara, era otra pasada sobre el
    fondo en cada fotograma. Historial a 120 Hz en la tablet: 10-13 % de
    fotogramas tarde → ~3 %. */
 .sv-toolbar-glass-layer {
   z-index: -1;
+  backdrop-filter: blur(7px) saturate(100%) brightness(1);
+  transition: backdrop-filter 300ms ease;
 }
 
-html[data-android-app] [data-menu-pinned="true"] [data-sv-glass-shared] {
+[data-menu-pinned="true"] .sv-toolbar-glass-layer {
+  backdrop-filter: blur(7px) saturate(190%) brightness(1.06);
+}
+
+html[data-android-app] [data-menu-pinned] [data-sv-glass-shared] {
   backdrop-filter: none;
 }
 
-/* En móvil, conserva el mismo cristal en reposo que el buscador y escritorio.
-   El acabado del navbar solo se aplica al fijarse, mediante data-menu-pinned.
-   No interpolar la superficie mientras se anima su geometría. */
-@media (max-width: 639px) {
-  [data-group-divider] .sv-group-surface {
+/* Al entrar y salir de la capa, un control suelta o recupera su filtro en el
+   mismo fotograma: con transición se vería dos veces o ninguna. Las cabeceras
+   de agrupación no comparten capa y conservan el fundido. */
+html[data-android-app] [data-menu-pinned] .backdrop-blur-lg:not(.sv-group-surface) {
+  --sv-glass-filter-time: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-menu-pinned] .backdrop-blur-lg:not(.transition-none),
+  .sv-toolbar-glass-layer {
     transition: none;
   }
 }
@@ -6537,16 +6592,16 @@ html[data-details-sequence-transition] .sv-topbar {
 
 :where(.sv-upage-bg ~ *) :where(.from-white\/10).to-white\/5 {
   background-image:
-    radial-gradient(130% 110% at 0% 0%, rgb(var(--upage-tint) / 0.2), rgb(var(--upage-tint) / 0.05) 55%, transparent 80%),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.08), rgb(255 255 255 / 0.025));
+    radial-gradient(130% 110% at 0% 0%, rgb(var(--upage-tint) / calc(0.2 * var(--sv-glass-rest))), rgb(var(--upage-tint) / calc(0.05 * var(--sv-glass-rest))) 55%, transparent 80%),
+    linear-gradient(to bottom, rgb(255 255 255 / calc(0.08 * var(--sv-glass-rest))), rgb(255 255 255 / calc(0.025 * var(--sv-glass-rest))));
 }
 
 /* Al pasar el cursor por un control, el tono se aviva (sustituye al
    `hover:from-white/15` de cada pieza, que ya no pinta). */
 :where(.sv-upage-bg ~ *) :where(button, a, [role="button"], summary):where(.from-white\/10).to-white\/5:where(:hover:not(:disabled)) {
   background-image:
-    radial-gradient(130% 110% at 0% 0%, rgb(var(--upage-tint) / 0.3), rgb(var(--upage-tint) / 0.08) 60%, transparent 85%),
-    linear-gradient(to bottom, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.04));
+    radial-gradient(130% 110% at 0% 0%, rgb(var(--upage-tint) / calc(0.3 * var(--sv-glass-rest))), rgb(var(--upage-tint) / calc(0.08 * var(--sv-glass-rest))) 60%, transparent 85%),
+    linear-gradient(to bottom, rgb(255 255 255 / calc(0.12 * var(--sv-glass-rest))), rgb(255 255 255 / calc(0.04 * var(--sv-glass-rest))));
 }
 
 /* Botones de la cabecera (junto al título; en el Perfil, `.sv-upage-actions`

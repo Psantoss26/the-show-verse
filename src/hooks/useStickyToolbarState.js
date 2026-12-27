@@ -89,7 +89,7 @@ export default function useStickyToolbarState(toolbarRef, panelOpen = false) {
   }, [toolbarRef]);
 
   // App de Android: un solo desenfoque para todos los controles de la barra.
-  useStickyToolbarGlassBlur(toolbarRef, state.isPinned);
+  useStickyToolbarGlassBlur(toolbarRef);
 
   return { ...state, panelOverlay };
 }

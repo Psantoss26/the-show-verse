@@ -65,6 +65,15 @@ export const SHARED_GLASS_ATTR = "data-sv-glass-shared";
  */
 export const SHARED_GLASS_EMPTY_MASK = "linear-gradient(transparent, transparent)";
 
+/**
+ * ¿La transición de `property` solo cambia cómo se PINTA la pieza? No la mueve
+ * ni la redimensiona, así que su hueco en la capa sigue siendo exacto y no tiene
+ * que salir de ella. La opacidad no cuenta: la capa no se funde con la pieza.
+ */
+export function isPaintTransition(property) {
+  return /^(-webkit-)?backdrop-filter$|^box-shadow$|(^|-)color$|^--/.test(property ?? "");
+}
+
 const round = (n) => Math.round(n * 100) / 100;
 
 /**

@@ -4,18 +4,6 @@ import { useEffect, useRef } from "react";
 
 import { attachSharedGlassBlur } from "@/lib/hooks/useSharedGlassBlur";
 
-// Desenfoques de cada estado de la barra: en reposo, el de `backdrop-blur-lg`;
-// fijada, el del navbar (regla `[data-menu-pinned="true"] .backdrop-blur-lg`
-// en globals.css).
-export const TOOLBAR_GLASS_BLUR = { resting: "blur(16px)", pinned: "blur(7px)" };
-
-// Filtro entero de la capa: fijada, los controles llevan además la saturación
-// y el brillo del navbar; la capa se los lleva y ellos se quedan sin ninguno.
-export const TOOLBAR_GLASS_FILTER = {
-  resting: TOOLBAR_GLASS_BLUR.resting,
-  pinned: `${TOOLBAR_GLASS_BLUR.pinned} saturate(190%) brightness(1.06)`,
-};
-
 export const TOOLBAR_GLASS_LAYER_CLASS = "sv-shared-glass-layer sv-toolbar-glass-layer";
 
 // UN desenfoque para todos los controles de cristal de una barra de filtros
@@ -38,16 +26,19 @@ export const TOOLBAR_GLASS_LAYER_CLASS = "sv-shared-glass-layer sv-toolbar-glass
 //
 // La barra puede montarse más tarde que la página (el Historial la enseña al
 // conectar la sesión): el efecto corre en cada render y solo vuelve a
-// engancharse si cambian la barra o su estado.
-export default function useStickyToolbarGlassBlur(toolbarRef, isPinned) {
+// engancharse si cambia la barra. Fijarla o soltarla no la toca: el filtro de la
+// capa sale del CSS (`.sv-toolbar-glass-layer` en globals.css) y pasa de un
+// acabado al otro con un fundido. Antes se desenganchaba y cada control recuperaba
+// su propio desenfoque durante ~220 ms: el cristal parpadeaba.
+export default function useStickyToolbarGlassBlur(toolbarRef) {
   const attached = useRef(null);
 
   useEffect(() => {
     const toolbar = toolbarRef.current ?? null;
     const current = attached.current;
-    if (current?.toolbar === toolbar && current.isPinned === isPinned) return;
+    if (current?.toolbar === toolbar) return;
     current?.detach?.();
-    attached.current = { toolbar, isPinned, detach: attach(toolbar, isPinned) };
+    attached.current = { toolbar, detach: attach(toolbar) };
   });
 
   useEffect(
@@ -59,7 +50,7 @@ export default function useStickyToolbarGlassBlur(toolbarRef, isPinned) {
   );
 }
 
-function attach(toolbar, isPinned) {
+function attach(toolbar) {
   if (!toolbar) return null;
   if (!document.documentElement.hasAttribute("data-android-app")) return null;
 
@@ -73,7 +64,8 @@ function attach(toolbar, isPinned) {
 
   return attachSharedGlassBlur(toolbar, layer, {
     selector: ".backdrop-blur-lg",
-    blur: isPinned ? TOOLBAR_GLASS_BLUR.pinned : TOOLBAR_GLASS_BLUR.resting,
-    filter: isPinned ? TOOLBAR_GLASS_FILTER.pinned : TOOLBAR_GLASS_FILTER.resting,
+    blur: "blur(7px)",
+    // Sin filtro en línea: taparía el del CSS y su transición.
+    filter: "",
   });
 }

@@ -7,6 +7,7 @@ import {
   SHARED_GLASS_BLUR,
   SHARED_GLASS_EMPTY_MASK,
   buildClipPath,
+  isPaintTransition,
   piecesBounds,
 } from "@/lib/ui/sharedGlassBlur";
 
@@ -80,14 +81,6 @@ export function useSharedGlassBlur(rootRef, layerRef, deps = [], options) {
 // Lo usan la columna de info de la ficha (arriba), el destacado del inicio y
 // las barras de filtros fijas de las páginas de usuario
 // (useStickyToolbarGlassBlur).
-// Al compartir, la pieza suelta su `backdrop-filter`; si lleva
-// `transition-all` (los controles de las barras de filtros), ese cambio es una
-// transición. No es movimiento: contarla como tal la sacaba de la capa, al
-// salir recuperaba su desenfoque (otra transición)… y así en bucle.
-function isOwnBlurTransition(property) {
-  return property === "backdrop-filter" || property === "-webkit-backdrop-filter";
-}
-
 // Atributos con los que la ficha móvil revela bloques al hacer scroll
 // (details/MobileDetailsHero, DetailsClient). Cambian la visibilidad de piezas
 // sin tocar el DOM ni el tamaño: sin vigilarlos, con movimiento reducido (sin
@@ -156,7 +149,11 @@ export function attachSharedGlassBlur(
 
     const animatedTargets = new Set();
     for (const a of root.getAnimations({ subtree: true })) {
-      if (isOwnBlurTransition(a.transitionProperty)) continue;
+      // Al compartir, la pieza suelta su `backdrop-filter`; si lleva
+      // `transition-all`, ese cambio es una transición. Contarla como
+      // movimiento la sacaba de la capa, recuperaba su desenfoque (otra
+      // transición)… en bucle. Tampoco lo son los cambios de color.
+      if (isPaintTransition(a.transitionProperty)) continue;
       if (a.playState === "running" || a.pending) {
         const t = a.effect?.target;
         if (t) animatedTargets.add(t);
@@ -250,7 +247,7 @@ export function attachSharedGlassBlur(
   // Una pieza que empieza a moverse recupera su desenfoque YA, sin esperar
   // al siguiente fotograma: si no, durante uno se vería fuera de su hueco.
   const onMotionStart = (event) => {
-    if (isOwnBlurTransition(event.propertyName)) return;
+    if (isPaintTransition(event.propertyName)) return;
     const target = event.target;
     // La raíz que se mueve entera (el panel de pestañas al entrar) lleva la
     // capa consigo: sus piezas no se salen de su hueco.

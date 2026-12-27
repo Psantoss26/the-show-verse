@@ -188,7 +188,7 @@ test("fixed bars trade their blur for a page-colored tint, never opaque", async 
 
 test("filters at rest and the active nav lens only lose the blur, not their color", async () => {
   const css = await readFile(new URL("../../app/globals.css", import.meta.url), "utf8");
-  // El filtro de la capa de filtros va en línea: hace falta `!important`.
+  // La regla de la capa de filtros fijada va después en el CSS: hace falta `!important`.
   const rule = css.match(
     /html\[data-sv-glass-light\] :is\(\.sv-toolbar-glass-layer, \.sv-nav-lens\) \{([^}]*)\}/,
   );

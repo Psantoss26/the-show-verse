@@ -542,6 +542,7 @@ function GroupDivider({
     <motion.div
       ref={ref}
       data-group-still={skipMotion || undefined}
+      data-menu-pinned={isSticky}
       data-sv-pinned-bar
       className={`sticky z-[60] ${isFirstGroup ? "mt-2 mb-4 sm:mt-0 sm:mb-6" : "my-4 sm:my-6"} -mx-2 px-2 sm:mx-0 sm:px-0 transition-[top] duration-[180ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${GROUP_STICKY_TOP_CLASS}`}
       // Solo opacidad al entrar, como Favoritos: trasladar el divisor sticky
@@ -553,7 +554,7 @@ function GroupDivider({
       }
     >
       <div
-        className={`relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg transition-all duration-300 ${isSticky ? "shadow-md" : "shadow-xl"}`}
+        className={`sv-group-surface relative overflow-hidden rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg ${isSticky ? "shadow-md" : "shadow-xl"}`}
       >
         <div
           className={`relative z-10 px-3 sm:px-6 flex items-center justify-between gap-3 sm:gap-6 transition-all duration-300 ${isSticky ? "py-2 sm:py-1.5" : "py-2.5 sm:py-5"}`}

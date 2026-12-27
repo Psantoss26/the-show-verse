@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Páginas de usuario, barra de búsqueda y filtros y cabeceras de agrupación: al fijarse arriba y al soltarse, el cristal cambia con un fundido continuo en el ordenador, el móvil y la app de Android. Antes parpadeaba o cambiaba de golpe. → [Cabecera de las páginas de usuario](docs/features/paginas-de-usuario-cabecera.md)
 - Episodios agrupados del Historial y del Perfil: al abrir o cerrar un episodio en el panel lateral, el fondo oscuro del modal se mueve pegado al panel. Antes esperaba a que el panel terminara de salir y dejaba un hueco vacío. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)
 - Ficha, vista previa y vista lateral, recomendaciones: los títulos aparecen ya en su orden definitivo y no se recolocan después. Mientras se calcula el orden personal (2,5 s como mucho) se ven huecos del mismo tamaño, o el indicador de carga en la vista lateral. → [Recomendaciones](docs/architecture/dashboards-implementation.md)
 - Perfil, pestaña Nivel: el recuadro principal tiene las mismas esquinas, fondo y sombra que los de Estadísticas, y sus cuatro cifras, las mismas esquinas; antes eran mucho más redondeadas. → [Niveles y logros](docs/features/niveles-y-logros.md)
