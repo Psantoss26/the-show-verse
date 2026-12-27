@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { recordSlide, resumableSlide } from "@/lib/ui/slidingIndicatorFlight";
-import { SLIDE_EASING, SLIDE_MS } from "@/lib/ui/siblingToolbarShift";
+import { PRESSED_MAX_AGE_MS, SLIDE_EASING, SLIDE_MS } from "@/lib/ui/siblingToolbarShift";
 import { markTitleSwapIntent } from "@/lib/ui/headingTitleSwap";
 
 // Pastilla de la sección activa de un selector de secciones (Listas, En
@@ -28,7 +28,6 @@ import { markTitleSwapIntent } from "@/lib/ui/headingTitleSwap";
 // se anima si cambia (escritorio, con títulos); en móvil todos los botones son
 // iconos del mismo ancho y queda solo el `transform`.
 const HANDOFF_MAX_AGE_MS = 1500;
-const PRESSED_MAX_AGE_MS = 5000;
 const lastByGroup = new Map(); // groupId → { key, left, width, leftAt }
 // groupId → deslizamiento en curso, para que el selector de la ruta hermana
 // lo retome a mitad en vez de saltar al final (slidingIndicatorFlight.js).

@@ -2963,7 +2963,12 @@ export default function HistoryClient() {
   const fromSibling = useSiblingArrival("history-sections", "history");
   const staticChrome = isBackNav || fromSibling;
   const mobileToolbarRowRef = useRef(null);
-  useSiblingToolbarShift(mobileToolbarRowRef, { active: fromSibling, delta: CALENDAR_SLOT_SHIFT_PX });
+  const onToolbarClickCapture = useSiblingToolbarShift(mobileToolbarRowRef, {
+    groupId: "history-sections",
+    pageKey: "/history",
+    active: fromSibling,
+    delta: CALENDAR_SLOT_SHIFT_PX,
+  });
   // Durante la vuelta bloqueamos el cargador infinito solo hasta que el
   // restaurador global ha fijado el scroll. Después se reactiva para que el
   // usuario pueda seguir recorriendo el historial desde ese mismo punto.
@@ -4572,7 +4577,7 @@ export default function HistoryClient() {
                 {/* Mobile: búsqueda + botón de la hoja de filtros
                     (MobileOptionsSheet). */}
                 <div data-history-mobile-toolbar="" className="relative z-10 lg:hidden">
-                  <div ref={mobileToolbarRowRef} className="relative flex gap-2">
+                  <div ref={mobileToolbarRowRef} onClickCapture={onToolbarClickCapture} className="relative flex gap-2">
                   <div className="relative min-w-0 flex-1">
                     {/* Cristal del buscador en capa aparte: en el relevo desde
                         Continuar viendo se recorta (clip-path) en vez de
@@ -4599,10 +4604,11 @@ export default function HistoryClient() {
                     )}
                   </div>
                   <div className="flex shrink-0 gap-2">
-                  <HistorySectionNav className="h-11 shrink-0" data-sibling-shift="follow" />
+                  <HistorySectionNav className="z-[1] h-11 shrink-0" data-sibling-shift="follow" />
                   {/* Llegando desde Continuar viendo (que no lo tiene) el botón
-                      ya ocupa su sitio y aparece mientras el selector se aparta. */}
-                  <div className="h-11 shrink-0" data-sibling-shift="fade-in">
+                      ya ocupa su sitio y aparece mientras el selector se aparta; al
+                      irse allí, se apaga bajo el selector (de ahí su `z`). */}
+                  <div className="h-11 shrink-0" data-sibling-shift="button">
                   <button
                     type="button"
                     onClick={() => setMobileCalendarOpen(true)}

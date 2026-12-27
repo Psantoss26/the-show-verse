@@ -1085,12 +1085,12 @@ export default function ContinueWatchingClient() {
   // la pastilla de la sección (HistorySectionNav) y se cierra el hueco del
   // botón del calendario, que aquí no hay.
   const fromSibling = useSiblingArrival("history-sections", "continue-watching");
-  const [calendarGhost, setCalendarGhost] = useState(fromSibling);
   const mobileToolbarRowRef = useRef(null);
-  useSiblingToolbarShift(mobileToolbarRowRef, {
+  const onToolbarClickCapture = useSiblingToolbarShift(mobileToolbarRowRef, {
+    groupId: "history-sections",
+    pageKey: "/continue-watching",
     active: fromSibling,
     delta: CALENDAR_SLOT_SHIFT_PX,
-    onDone: () => setCalendarGhost(false),
   });
   // Buscador de la barra: con texto si cabe, o solo icono (ver el hook).
   const toolbarSearchFitRef = usePageToolbarSearchFit();
@@ -1396,7 +1396,7 @@ export default function ContinueWatchingClient() {
               flujo (y sigue en él al fijarse); abierto ya fijado va como overlay,
               igual que en Historial (ver useStickyToolbarState). */}
           <div className="relative z-10 lg:hidden">
-            <div ref={mobileToolbarRowRef} className="relative flex gap-2">
+            <div ref={mobileToolbarRowRef} onClickCapture={onToolbarClickCapture} className="relative flex gap-2">
               <div className="relative min-w-0 flex-1">
                 {/* Cristal del buscador en capa aparte: en el relevo desde
                     Historial se recorta (clip-path) en vez de animar el ancho. */}
@@ -1421,20 +1421,18 @@ export default function ContinueWatchingClient() {
                   </button>
                 )}
               </div>
-              {/* Copia del botón del calendario de Historial, fuera del flujo
-                  (la fila ya está en su sitio final), que se apaga mientras el
-                  selector pasa por encima. Antes que el selector en el DOM para
-                  quedar debajo. */}
-              {calendarGhost && (
-                <div
-                  aria-hidden="true"
-                  data-sibling-shift="fade-out"
-                  className="pointer-events-none absolute right-[52px] top-0 h-11 w-11 flex items-center justify-center rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200"
-                >
-                  <CalendarDays className="w-4 h-4" />
-                </div>
-              )}
-              <HistorySectionNav className="h-11 shrink-0" data-sibling-shift="follow" />
+              {/* Copia del botón del calendario de Historial, fuera del flujo:
+                  se apaga al llegar de allí y se enciende al irse, bajo el
+                  selector. Oculta fuera del relevo (siblingToolbarShift.js). */}
+              <div
+                hidden
+                aria-hidden="true"
+                data-sibling-shift="ghost"
+                className="pointer-events-none absolute right-[52px] top-0 h-11 w-11 flex items-center justify-center rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200"
+              >
+                <CalendarDays className="w-4 h-4" />
+              </div>
+              <HistorySectionNav className="z-[1] h-11 shrink-0" data-sibling-shift="follow" />
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen((v) => !v)}

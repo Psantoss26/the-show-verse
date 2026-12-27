@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Historial y Continuar viendo, en el móvil: al pasar de una a otra, el selector, el buscador y el botón del calendario se mueven de una vez desde el toque. Antes el selector frenaba a mitad y volvía a arrancar al aparecer la página nueva. → [Continuar viendo](docs/features/paginas-de-usuario-seguimiento.md)
 - App de Android y The Show Verse Sync: el panel de sincronización sale entero en el idioma elegido en la web, sin depender del idioma del móvil: detecciones y su corrección, registro, servidor propio, avisos y mensajes. Las líneas que ya estaban en el registro no se traducen. Sync toma el idioma de la cuenta vinculada. Requiere actualizar la app. → [App de Android](android-companion/README.md#idioma)
 - Idioma: el inglés es ahora el idioma por defecto de la web y de la app, para quien entra sin cuenta y para las cuentas nuevas, también en el nombre y los atajos de la app instalada. Las cuentas que ya existían siguen en el idioma que tenían, y se cambia en Ajustes. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Continuar viendo, entrada: la cabecera aparece al momento en vez de una pantalla negra, y las portadas ya vistas salen con las tarjetas. Al llegar desde Historial, la página se prepara de antemano y el primer toque en el selector responde antes. → [Continuar viendo](docs/features/paginas-de-usuario-seguimiento.md)
