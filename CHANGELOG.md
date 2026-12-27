@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Ficha, vista previa y vista lateral, recomendaciones: los títulos aparecen ya en su orden definitivo y no se recolocan después. Mientras se calcula el orden personal (2,5 s como mucho) se ven huecos del mismo tamaño, o el indicador de carga en la vista lateral. → [Recomendaciones](docs/architecture/dashboards-implementation.md)
 - Perfil, pestaña Nivel: el recuadro principal tiene las mismas esquinas, fondo y sombra que los de Estadísticas, y sus cuatro cifras, las mismas esquinas; antes eran mucho más redondeadas. → [Niveles y logros](docs/features/niveles-y-logros.md)
 - Letterboxd: también se corrigen las películas que una importación antigua guardó en una ficha casi vacía de TMDb con un título parecido (por ejemplo, «Forgotten» de 2017 o «Paprika» de 2006), que seguían saliendo sin portada en favoritos y pendientes. La siguiente sincronización reenvía todo una vez para moverlas a su película. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Títulos repetidos: dos sincronizaciones de Letterboxd a la vez (la periódica y la de la extensión, o dos pestañas) ya no guardan dos veces el mismo visionado o la misma reseña, y marcar algo como visto dos veces seguidas cuenta una sola vez. En el perfil, el historial y las listas de seguidores, «cargar más» ya no repite elementos con la misma fecha. Volver a ver algo otro día se sigue guardando. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)

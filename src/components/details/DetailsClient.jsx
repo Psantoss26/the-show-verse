@@ -392,7 +392,10 @@ export default function DetailsClient({
   useOfflineTitle(type, id, data);
   const language = useLanguage();
   const { t, art: artLanguage } = language;
-  const recommendations = usePersonalOrder(publicRecommendations, type);
+  const { recommendations, pending: recommendationsPending } = usePersonalOrder(
+    publicRecommendations,
+    type,
+  );
   // Al VOLVER a esta ficha (atrás/adelante) se recupera el estado con el que se
   // dejó y no se repiten sus cargas ni sus animaciones de entrada: ver
   // `detailsBackSnapshot`. `detailsRestored` marca ese montaje.
@@ -4423,6 +4426,7 @@ export default function DetailsClient({
     cast: sheetCastForUI,
     creators: type === "tv" ? tvCreators : [],
     recommendations: ladderRecommendations,
+    recommendationsPending,
     collection: {
       id: collectionId,
       name: collectionData?.collection?.name || collectionData?.name || null,
@@ -6132,6 +6136,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 {canRenderRecommendations && recommendations?.length > 0 && (
                   <DetailsRecommendationsRow
                     items={ladderRecommendations}
+                    pending={recommendationsPending}
                     pageType={type}
                     accountStates={recAccountStates}
                     viewerStates={recommendationViewerStates}

@@ -18,6 +18,21 @@ export function applyPersonalOrder(recs, order, type) {
     .map(({ rec }) => rec);
 }
 
+/** Identifica una lista por sus títulos: el mismo contenido en otro array es la misma. */
+export function recommendationListKey(recs, type) {
+  return Array.isArray(recs) && recs.length ? `${type}|${recs.map((rec) => keyOf(rec, type)).join(",")}` : "";
+}
+
+/**
+ * Orden con el que se pinta una lista, o `null` si aún no se puede saber.
+ * `order: null` es el orden público.
+ */
+export function decideOrder({ count, hydrated, accountId, known }) {
+  if (count < 2) return { order: null };
+  if (!accountId) return hydrated ? { order: null } : null;
+  return known ? { order: known } : null;
+}
+
 export function createPersonalOrderLoader(fetchImpl) {
   const memory = new Map(); // cuenta + lista → { order, at }
   const pending = new Map();

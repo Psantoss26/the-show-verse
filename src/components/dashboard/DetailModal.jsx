@@ -548,7 +548,10 @@ export default function DetailModal({
   const { loading, data, applyArtworkSelection } = useDetailModalData(item, {
     phoneView: phoneLayout,
   });
-  const recommendations = usePersonalOrder(data.recommendations, data.mediaType);
+  const { recommendations, pending: recommendationsPending } = usePersonalOrder(
+    data.recommendations,
+    data.mediaType,
+  );
   useOfflineTitle(item?.media_type || item?.mediaType || (item?.first_air_date ? "tv" : "movie"), item?.id || item?.tmdbId, data);
 
   const scrollContainerRef = useRef(null);
@@ -4999,11 +5002,18 @@ export default function DetailModal({
                   }}
                   className="!overflow-visible pb-2"
                 >
-                  {recommendations.slice(0, 14).map((rec) => (
-                    <SwiperSlide key={`${getMediaTypeForItem(rec)}-${rec?.id}`}>
-                      <SimilarBackdrop rec={rec} onOpen={openDetailModal} />
-                    </SwiperSlide>
-                  ))}
+                  {/* Orden aún sin decidir: huecos del mismo tamaño. */}
+                  {recommendations.slice(0, 14).map((rec, index) =>
+                    recommendationsPending ? (
+                      <SwiperSlide key={`pending-${index}`} aria-hidden="true">
+                        <div className="aspect-video w-full rounded-card bg-neutral-800 shadow-md" />
+                      </SwiperSlide>
+                    ) : (
+                      <SwiperSlide key={`${getMediaTypeForItem(rec)}-${rec?.id}`}>
+                        <SimilarBackdrop rec={rec} onOpen={openDetailModal} />
+                      </SwiperSlide>
+                    ),
+                  )}
                 </DetailsArrowCarousel>
               </motion.section>
             )}

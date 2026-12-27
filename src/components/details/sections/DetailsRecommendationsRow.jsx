@@ -26,6 +26,8 @@ const RECOMMENDATIONS_ROW_LIMIT = 30;
 
 export default function DetailsRecommendationsRow({
   items,
+  // Orden aún sin decidir (usePersonalOrder): huecos del mismo tamaño.
+  pending = false,
   pageType,
   accountStates,
   viewerStates,
@@ -47,6 +49,13 @@ export default function DetailsRecommendationsRow({
         className="pb-8 !overflow-visible"
       >
         {items.slice(0, RECOMMENDATIONS_ROW_LIMIT).map((rec, recIndex) => {
+          if (pending) {
+            return (
+              <SwiperSlide key={`pending-${recIndex}`} aria-hidden="true">
+                <div className="aspect-[2/3] rounded-card bg-zinc-900 shadow-md" />
+              </SwiperSlide>
+            );
+          }
           const recType = recommendationMediaType(rec, pageType);
           const marks = titleCardMarks(
             viewerStates[titleStateKey({ tmdbId: rec.id, mediaType: recType })],

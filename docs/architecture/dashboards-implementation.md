@@ -336,7 +336,9 @@ cambiar el perfil o la puntuación hay que subir `RECS_ALGO_VERSION` (`library.j
 **Ficha.** «Recomendaciones» conserva sus títulos y `POST /v1/dashboard/title-order`
 ([`titleOrder.js`](../../backend/src/dashboard/titleOrder.js)) los reordena para
 quien tiene sesión. Con menos de 10 títulos de referencia, sin sesión o si tarda más
-de 2,5 s (`usePersonalOrder`), queda el orden público.
+de 2,5 s (`usePersonalOrder`), queda el orden público. Hasta que se decide, la fila
+enseña huecos del mismo tamaño; una vez pintada ya no se recoloca, y una respuesta
+tardía sirve para la visita siguiente.
 
 ### 5.3 De recomendaciones a filas
 

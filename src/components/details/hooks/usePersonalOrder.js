@@ -2,37 +2,69 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { applyPersonalOrder, createPersonalOrderLoader } from "@/lib/details/personalOrder";
+import {
+  applyPersonalOrder,
+  createPersonalOrderLoader,
+  decideOrder,
+  recommendationListKey,
+} from "@/lib/details/personalOrder";
 
-// Pasado este tiempo la fila puede estar ya a la vista: moverla molestaría más
-// que dejar el orden público. La respuesta queda guardada para la próxima.
+// Tope de espera, sesión incluida. Pasado, la fila sale en el orden público y
+// se queda así; la respuesta tardía queda guardada para la próxima visita.
 const MAX_WAIT_MS = 2500;
 
 const loadOrder = createPersonalOrderLoader((...args) => fetch(...args));
 
-/** Las recomendaciones de una ficha en el orden del usuario (si hay sesión). */
+/**
+ * Las recomendaciones de una ficha en el orden del usuario (si hay sesión).
+ * Mientras `pending` no se deben enseñar los títulos. El orden se decide UNA
+ * vez por lista: nada de lo que llegue después la recoloca.
+ */
 export function usePersonalOrder(recs, mediaType) {
-  const { account } = useAuth();
+  const { account, hydrated } = useAuth();
   const accountId = account?.id ?? null;
   const type = mediaType === "tv" ? "tv" : "movie";
-  const [loaded, setLoaded] = useState(null); // { recs, accountId, order }
+  const listKey = useMemo(() => recommendationListKey(recs, type), [recs, type]);
+  const [decision, setDecision] = useState(null); // { listKey, order }
+
+  let current = decision?.listKey === listKey ? decision : null;
+  if (!current && listKey) {
+    const decided = decideOrder({
+      count: recs.length,
+      hydrated,
+      accountId,
+      known: accountId ? loadOrder.peek(accountId, type, recs) : null,
+    });
+    if (decided) {
+      // Durante el render, para que ni el primer fotograma salga sin decidir.
+      current = { listKey, order: decided.order };
+      setDecision(current);
+    }
+  }
+  const pending = Boolean(listKey) && !current;
 
   useEffect(() => {
-    if (!accountId || !Array.isArray(recs) || recs.length < 2) return undefined;
+    if (!pending) return undefined;
+    const timer = setTimeout(() => {
+      setDecision((prev) => (prev?.listKey === listKey ? prev : { listKey, order: null }));
+    }, MAX_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [pending, listKey]);
+
+  useEffect(() => {
+    if (!pending || !accountId) return undefined;
     let active = true;
-    const timer = setTimeout(() => { active = false; }, MAX_WAIT_MS);
     loadOrder(accountId, type, recs).then((order) => {
-      if (active && order) setLoaded({ recs, accountId, order });
+      if (active) setDecision((prev) => (prev?.listKey === listKey ? prev : { listKey, order }));
     });
     return () => {
       active = false;
-      clearTimeout(timer);
     };
-  }, [recs, type, accountId]);
+    // `listKey` ya representa el contenido de `recs`.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, listKey, type, accountId]);
 
-  return useMemo(() => {
-    if (!accountId || !Array.isArray(recs)) return recs;
-    const own = loaded?.recs === recs && loaded.accountId === accountId;
-    return applyPersonalOrder(recs, own ? loaded.order : loadOrder.peek(accountId, type, recs), type);
-  }, [recs, type, accountId, loaded]);
+  const order = current?.order ?? null;
+  const recommendations = useMemo(() => applyPersonalOrder(recs, order, type), [recs, order, type]);
+  return { recommendations, pending };
 }

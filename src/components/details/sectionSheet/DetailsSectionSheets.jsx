@@ -280,7 +280,12 @@ function RecommendationsSheet({ meta, data, onClose, query, setQuery }) {
       subtitle={plural(items.length, tr("título"), tr("títulos"), locale)}
       search={items.length > 8 ? { value: query, onChange: setQuery, placeholder: t("Buscar título…") } : null}
     >
-      {filtered.length ? (
+      {/* Orden aún sin decidir (usePersonalOrder): no enseñar uno que cambie. */}
+      {data.recommendationsPending ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-zinc-500" aria-label={t("Cargando…")} />
+        </div>
+      ) : filtered.length ? (
         <ul className="space-y-2">
           {filtered.slice(0, shownCount).map((item) => (
             <li key={`${item.media_type || data.type}-${item.id}`}>

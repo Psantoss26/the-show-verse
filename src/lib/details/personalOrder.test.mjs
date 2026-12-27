@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyPersonalOrder, createPersonalOrderLoader } from "./personalOrder.js";
+import { applyPersonalOrder, createPersonalOrderLoader, decideOrder, recommendationListKey } from "./personalOrder.js";
 
 const recs = [{ id: 1, media_type: "movie" }, { id: 2 }, { id: 3, media_type: "movie" }];
 
@@ -38,4 +38,22 @@ test("un fallo o un perfil sin preparar no se recuerda", async () => {
   assert.equal(await load("ana", "movie", recs), null);
   assert.equal(await load("ana", "movie", recs), null);
   assert.deepEqual(await load("ana", "movie", recs), ["movie:2"]);
+});
+
+test("la clave de lista depende del contenido, no del objeto", () => {
+  const copy = recs.map((rec) => ({ ...rec }));
+  assert.equal(recommendationListKey(copy, "movie"), recommendationListKey(recs, "movie"));
+  assert.notEqual(recommendationListKey([...recs].reverse(), "movie"), recommendationListKey(recs, "movie"));
+  assert.equal(recommendationListKey(undefined, "movie"), "");
+});
+
+test("no se decide el orden mientras falte la sesión o la respuesta", () => {
+  assert.equal(decideOrder({ count: 3, hydrated: false, accountId: null, known: null }), null);
+  assert.equal(decideOrder({ count: 3, hydrated: true, accountId: "ana", known: null }), null);
+});
+
+test("el orden queda decidido sin sesión, con lo ya sabido o sin nada que ordenar", () => {
+  assert.deepEqual(decideOrder({ count: 3, hydrated: true, accountId: null, known: null }), { order: null });
+  assert.deepEqual(decideOrder({ count: 3, hydrated: true, accountId: "ana", known: ["movie:3"] }), { order: ["movie:3"] });
+  assert.deepEqual(decideOrder({ count: 1, hydrated: false, accountId: null, known: null }), { order: null });
 });
