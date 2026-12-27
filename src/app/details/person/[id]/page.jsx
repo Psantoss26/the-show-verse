@@ -4,6 +4,8 @@ import ActorDetails from "@/components/person/ActorDetails";
 import { getActorDetailsFull, getActorKnownFor } from "@/lib/api/tmdb";
 import { buildActorCollageTitles } from "@/lib/actor/collageTitles";
 import { getActorCollagePosters } from "@/lib/tmdb/actorCollagePosters";
+import { LanguageProvider } from "@/lib/language/LanguageProvider";
+import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
 
 async function getInitialWatchedCredits(personId) {
   const requestHeaders = await headers();
@@ -38,7 +40,8 @@ async function getInitialWatchedCredits(personId) {
 
 export async function generateMetadata({ params }) {
   const { id } = await params;
-  const actorDetails = await getActorDetailsFull(id).catch(() => null);
+  const { tmdb: language } = await readRequestLanguage();
+  const actorDetails = await getActorDetailsFull(id, { language }).catch(() => null);
 
   return {
     title: actorDetails?.name || "Actor",
@@ -49,12 +52,16 @@ export default async function ActorDetailsPage({ params }) {
   const { id } = await params;
   // Start the personalized request alongside TMDb rather than after it.
   const watchedCreditsPromise = getInitialWatchedCredits(id);
-  const actorDetails = await getActorDetailsFull(id);
+  const language = await readRequestLanguage();
+  const [actorDetails, messages] = await Promise.all([
+    getActorDetailsFull(id, { language: language.tmdb }),
+    loadMessages(language.lang),
+  ]);
 
   if (!actorDetails) notFound();
 
   const [knownFor, initialWatchedCredits] = await Promise.all([
-    getActorKnownFor(id, actorDetails.name).catch(() => []),
+    getActorKnownFor(id, actorDetails.name, { language: language.tmdb }).catch(() => []),
     watchedCreditsPromise,
   ]);
   const actorMovies = actorDetails?.combined_credits?.cast || [];
@@ -71,12 +78,14 @@ export default async function ActorDetailsPage({ params }) {
   ).catch(() => null);
 
   return (
-    <ActorDetails
-      actorDetails={actorDetails}
-      actorMovies={actorMovies}
-      initialKnownFor={knownFor}
-      initialWatchedCredits={initialWatchedCredits}
-      collagePosters={collagePosters}
-    />
+    <LanguageProvider {...language} messages={messages}>
+      <ActorDetails
+        actorDetails={actorDetails}
+        actorMovies={actorMovies}
+        initialKnownFor={knownFor}
+        initialWatchedCredits={initialWatchedCredits}
+        collagePosters={collagePosters}
+      />
+    </LanguageProvider>
   );
 }

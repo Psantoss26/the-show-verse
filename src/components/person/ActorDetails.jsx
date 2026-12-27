@@ -60,7 +60,9 @@ import {
   computeFilmographyProgress,
   formatProgressPercent,
 } from "@/lib/actor/filmographyProgress";
+import { departmentLabel } from "@/lib/actor/filmography";
 import { buildActorShare } from "@/lib/actor/shareActor";
+import { crewRoleLabel } from "@/lib/details/sectionSheetData";
 import { sendEmbeddedDetailsAction } from "@/lib/navigation/embeddedDetails";
 import DetailsSectionMenu from "../details/DetailsSectionMenu";
 import DetailsInfoTabs from "@/components/details/DetailsInfoTabs";
@@ -110,6 +112,7 @@ import { syncRowEdgeFade } from "@/lib/ui/rowEdgeFade";
 import { activeLocale, tr } from "@/lib/language/activeLanguage";
 import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { personBiography, wikidataLabel, wikidataLanguages } from "@/lib/actor/personTexts";
 
 /* --- CONFIG & UTILS --- */
 // Cabecera móvil (ver el ajuste en ActorDetails): hueco del pie de los
@@ -670,9 +673,6 @@ function fetchWikidataClaims(wikidataId) {
   return wikidataClaimsCache.get(wikidataId);
 }
 
-const entityLabel = (entity, fallback = "") =>
-  entity?.labels?.es?.value || entity?.labels?.en?.value || fallback;
-
 const wikidataEntityIdFromSnak = (snak) => {
   const value = snak?.datavalue?.value;
   if (!value) return null;
@@ -690,6 +690,7 @@ const yearFromWikidataTime = (time) => {
 async function fetchWikidataAwards(wikidataId) {
   if (!wikidataId) return [];
 
+  const { lang } = readClientLanguage();
   const claims = await fetchWikidataClaims(wikidataId);
   const rawItems = [
     ...(claims.P166 || []).map((claim) => ({ claim, status: "winner" })),
@@ -728,7 +729,7 @@ async function fetchWikidataAwards(wikidataId) {
     action: "wbgetentities",
     ids: Array.from(entityIds).join("|"),
     props: "labels|claims",
-    languages: "es|en",
+    languages: wikidataLanguages(lang),
     format: "json",
     origin: "*",
   });
@@ -751,7 +752,7 @@ async function fetchWikidataAwards(wikidataId) {
       action: "wbgetentities",
       ids: Array.from(relatedIds).join("|"),
       props: "labels|claims",
-      languages: "es|en",
+      languages: wikidataLanguages(lang),
       format: "json",
       origin: "*",
     });
@@ -765,7 +766,7 @@ async function fetchWikidataAwards(wikidataId) {
   return normalized
     .map((item) => {
       const awardEntity = entities[item.awardId];
-      const awardName = entityLabel(awardEntity, item.awardId);
+      const awardName = wikidataLabel(awardEntity, item.awardId, lang);
       const relatedImageClaim = Array.from(relatedAwardEntityIds(awardEntity))
         .map((id) => entityImageFileName(entities[id]))
         .find(Boolean);
@@ -776,7 +777,7 @@ async function fetchWikidataAwards(wikidataId) {
       return {
         ...item,
         award: awardName,
-        work: item.workId ? entityLabel(entities[item.workId], "") : "",
+        work: item.workId ? wikidataLabel(entities[item.workId], "", lang) : "",
         groupImageUrl: imageUrl,
       };
     })
@@ -1817,7 +1818,7 @@ export default function ActorDetails({
   initialWatchedCredits = [],
   collagePosters = null,
 }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const personId = actorDetails?.id;
   const contentTopRef = useRef(null);
   const initialExternalIds = actorDetails?.external_ids || null;
@@ -2264,7 +2265,7 @@ export default function ActorDetails({
             media_type,
             year: yearFromDate(date),
             date,
-            subtitle: c.character ? tr("como {value}", { value: c.character }) : c.job ? c.job : "",
+            subtitle: c.character ? tr("como {value}", { value: c.character }) : crewRoleLabel(c.job),
           };
         });
     }
@@ -2485,7 +2486,7 @@ export default function ActorDetails({
   // Detalles y «Conocido/a por» a Perfil.
   const knownForDepartmentCard = {
     label: t("Conocido/a por"),
-    value: actorDetails?.known_for_department || "—",
+    value: actorDetails?.known_for_department ? departmentLabel(actorDetails.known_for_department) : "—",
     icon: Briefcase,
   };
   const mostPopularCreditCard = {
@@ -2584,9 +2585,7 @@ export default function ActorDetails({
       active = false;
     };
   }, [externalIds?.wikidata_id]);
-  const esBio = translations?.translations?.find((t) => t.iso_639_1 === "es")
-    ?.data?.biography;
-  const bio = esBio || actorDetails?.biography || "";
+  const bio = personBiography({ translations, base: actorDetails?.biography, lang });
   const photos = useMemo(
     () => [...(images?.profiles || [])].sort(
       (a, b) => (b.vote_count || 0) - (a.vote_count || 0),

@@ -1,4 +1,5 @@
 import { activeLocale, tr } from "../language/activeLanguage.js";
+import { crewRoleLabel } from "../details/sectionSheetData.js";
 
 // Filmografía de una persona agrupada como la de TMDb: por departamento
 // (Actuación, Producción, Guion…) y, dentro de cada uno, por año, con los
@@ -104,7 +105,7 @@ export function buildFilmography(credits, { media = "all", query = "", birthday 
       .map((item) => ({ ...item, roles: uniqueJoin(item.roles) }))
       .filter((item) => {
         if (!needle) return true;
-        return [item.title, ...item.roles].some((value) =>
+        return [item.title, ...item.roles, ...item.roles.map((role) => crewRoleLabel(role))].some((value) =>
           value.toLocaleLowerCase(activeLocale()).includes(needle),
         );
       });
@@ -144,5 +145,5 @@ export function buildFilmography(credits, { media = "all", query = "", birthday 
 /** «como Mia Thermopolis», «como Margy Palm / Natalie» o el trabajo. */
 export function filmographyRoleLabel(item, department) {
   if (!item?.roles?.length) return null;
-  return department === "Acting" ? tr("como {value}", { value: item.roles.join(" / ") }) : item.roles.join(", ");
+  return department === "Acting" ? tr("como {value}", { value: item.roles.join(" / ") }) : item.roles.map((role) => crewRoleLabel(role)).join(", ");
 }

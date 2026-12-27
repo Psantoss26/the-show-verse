@@ -1,4 +1,4 @@
-import { tr } from "../language/activeLanguage.js";
+import { activeLanguage, tr } from "../language/activeLanguage.js";
 
 // Datos de la vista lateral del reparto (details/sectionSheet): el equipo
 // técnico de TMDb agrupado por departamento, con una entrada por persona y
@@ -105,7 +105,7 @@ function jobRank(person) {
 }
 
 /** Trabajo de TMDb en español (o tal cual si no se conoce); en inglés, el de TMDb. */
-export function crewRoleLabel(job, lang = "es") {
+export function crewRoleLabel(job, lang = activeLanguage().lang) {
   if (lang === "en") return job || "";
   return JOBS[job] || job || "";
 }

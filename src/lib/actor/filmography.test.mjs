@@ -28,7 +28,7 @@ test("un título por departamento: junta papeles, trabajos y episodios", () => {
   assert.equal(jeopardy.episodes, 2);
   assert.deepEqual(jeopardy.roles, ["Self - Clue Presenter"]);
   const songOne = production.years[0].items[0];
-  assert.equal(filmographyRoleLabel(songOne, "Production"), "Producer, Executive Producer");
+  assert.equal(filmographyRoleLabel(songOne, "Production"), "Productor, Productor ejecutivo");
   assert.equal(filmographyRoleLabel(acting.years[0].items[0], "Acting"), "como Mia Thermopolis");
 });
 

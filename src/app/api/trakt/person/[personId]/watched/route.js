@@ -8,6 +8,7 @@ import {
 import {
   buildBackendWatchedMap,
   buildTraktWatchedMap,
+  dedupePersonCredits,
   watchedKey,
 } from "@/lib/actor/watchedCredits";
 
@@ -35,93 +36,6 @@ async function safeJson(res) {
   } catch {
     return null;
   }
-}
-
-function yearFromDate(value) {
-  const year = value ? String(value).slice(0, 4) : "";
-  return /^\d{4}$/.test(year) ? Number(year) : null;
-}
-
-function normalizeCredit(credit, kind) {
-  if (!credit?.id) return null;
-
-  const mediaType = credit.media_type || (credit.first_air_date ? "tv" : "movie");
-  if (mediaType !== "movie" && mediaType !== "tv") return null;
-
-  const date = mediaType === "tv" ? credit.first_air_date : credit.release_date;
-  const roleText =
-    kind === "acting"
-      ? credit.character
-        ? `como ${credit.character}`
-        : ""
-      : credit.job || "Dirección";
-
-  return {
-    id: credit.id,
-    media_type: mediaType,
-    title: credit.title || credit.name || "",
-    name: credit.name || credit.title || "",
-    poster_path: credit.poster_path || null,
-    backdrop_path: credit.backdrop_path || null,
-    release_date: credit.release_date || null,
-    first_air_date: credit.first_air_date || null,
-    date,
-    year: yearFromDate(date),
-    vote_average: credit.vote_average || null,
-    vote_count: credit.vote_count || null,
-    popularity: credit.popularity || 0,
-    order: credit.order ?? null,
-    episode_count: credit.episode_count || null,
-    kind,
-    department: kind === "acting" ? "Acting" : credit.department || "Directing",
-    job: credit.job || null,
-    character: credit.character || null,
-    subtitle: roleText,
-  };
-}
-
-function creditKey(item) {
-  return `${item?.media_type || "movie"}:${item?.id}`;
-}
-
-function mergeText(a, b) {
-  const parts = [a, b]
-    .map((value) => String(value || "").trim())
-    .filter(Boolean);
-  return Array.from(new Set(parts)).join(" · ");
-}
-
-function dedupeCredits(cast = [], crew = []) {
-  const byKey = new Map();
-  const relevantCrew = crew.filter((credit) => {
-    const department = String(credit?.department || "").toLowerCase();
-    const job = String(credit?.job || "").toLowerCase();
-    return department === "directing" || /\bdirector\b/.test(job);
-  });
-
-  [...cast.map((c) => normalizeCredit(c, "acting")), ...relevantCrew.map((c) => normalizeCredit(c, "crew"))]
-    .filter(Boolean)
-    .forEach((item) => {
-      const key = creditKey(item);
-      const current = byKey.get(key);
-      if (!current) {
-        byKey.set(key, item);
-        return;
-      }
-
-      byKey.set(key, {
-        ...current,
-        poster_path: current.poster_path || item.poster_path,
-        backdrop_path: current.backdrop_path || item.backdrop_path,
-        vote_average: current.vote_average || item.vote_average,
-        vote_count: current.vote_count || item.vote_count,
-        popularity: Math.max(Number(current.popularity || 0), Number(item.popularity || 0)),
-        subtitle: mergeText(current.subtitle, item.subtitle),
-        kind: current.kind === "acting" && item.kind === "crew" ? "acting" : current.kind,
-      });
-    });
-
-  return Array.from(byKey.values());
 }
 
 async function fetchTmdbPersonCredits(personId) {
@@ -173,7 +87,7 @@ async function fetchBackendWatched(request) {
 }
 
 function selectWatchedCredits(credits, watched) {
-  return dedupeCredits(credits?.cast || [], credits?.crew || [])
+  return dedupePersonCredits(credits?.cast || [], credits?.crew || [])
     .map((item) => {
       const key = watchedKey(item.media_type, item.id);
       const meta = key ? watched.get(key) : null;

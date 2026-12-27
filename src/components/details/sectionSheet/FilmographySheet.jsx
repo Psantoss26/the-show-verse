@@ -71,7 +71,7 @@ function FilmographyRow({ item, department, watched, onNavigate }) {
           {item.episodes > 0 ? (
             <>
               <span aria-hidden="true">·</span>
-              <span>{plural(item.episodes, "episodio", "episodios")}</span>
+              <span>{plural(item.episodes, t("episodio"), t("episodios"))}</span>
             </>
           ) : null}
         </span>

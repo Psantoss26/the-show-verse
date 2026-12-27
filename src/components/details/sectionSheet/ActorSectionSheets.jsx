@@ -26,7 +26,7 @@ import OptimizedImage from "@/components/ui/OptimizedImage";
 import MobileOptionsSheet, { SheetAction, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
 import SectionSheet, { SHEET_CONTROL, SectionSheetEmpty, SectionSheetPresence, useSheetPresence } from "./SectionSheet";
 import useStagedCount from "@/hooks/useStagedCount";
-import { TitleList, creditRole, matches, plural, useSheetImdbScores } from "./TitleSheetList";
+import { TitleList, matches, plural, useSheetImdbScores } from "./TitleSheetList";
 import TitleProgressSheet from "./TitleProgressSheet";
 import FilmographySheet from "./FilmographySheet";
 import { AwardRow } from "@/components/details/AwardCard";
@@ -34,6 +34,7 @@ import {
   CreditsFilterDropdowns,
   YearFilterDropdown,
 } from "@/components/details/CreditFilterControls";
+import { creditRole } from "@/lib/actor/creditRole";
 import { tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
@@ -279,7 +280,7 @@ function AwardsSheet({ meta, data, onClose, tab, setTab }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={`${plural(winners.length, "premio", "premios")} · ${plural(nominees.length, t("nominación"), "nominaciones")}`}
+      subtitle={`${plural(winners.length, t("premio"), t("premios"))} · ${plural(nominees.length, t("nominación"), t("nominaciones"))}`}
       tabs={tabs}
       activeTab={activeTab}
       onTabChange={setTab}
@@ -315,7 +316,7 @@ function PhotosSheet({ meta, data, onClose }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(photos.length, "imagen", t("imágenes"))}
+      subtitle={plural(photos.length, t("imagen"), t("imágenes"))}
     >
       {photos.length ? (
         <ul className="grid grid-cols-3 gap-2.5 sm:gap-3">
@@ -378,7 +379,7 @@ function TaggedSheet({ meta, data, onClose }) {
       onClose={onClose}
       title={meta.title}
       icon={meta.icon}
-      subtitle={plural(images.length, "imagen", t("imágenes"))}
+      subtitle={plural(images.length, t("imagen"), t("imágenes"))}
     >
       {images.length ? (
         // Dos columnas tipo mosaico: cada imagen con su proporción, sin recortes.

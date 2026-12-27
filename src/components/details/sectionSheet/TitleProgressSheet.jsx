@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import SectionSheet, { SectionSheetEmpty, SectionSheetPresence, useSheetPresence } from "./SectionSheet";
-import { TitleList, creditRole, matches, plural, useSheetImdbScores } from "./TitleSheetList";
+import { TitleList, matches, plural, useSheetImdbScores } from "./TitleSheetList";
+import { creditRole } from "@/lib/actor/creditRole";
 import { tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 

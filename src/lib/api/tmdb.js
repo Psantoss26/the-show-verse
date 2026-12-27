@@ -687,9 +687,9 @@ export async function getActorDetails(id) {
   return data || null;
 }
 
-export async function getActorDetailsFull(id) {
+export async function getActorDetailsFull(id, { language = contentLocale() } = {}) {
   const data = await tmdb(`/person/${id}`, {
-    language: contentLocale(),
+    language,
     append_to_response:
       "combined_credits,external_ids,images,tagged_images,translations",
   });
@@ -701,10 +701,10 @@ export async function getActorMovies(id) {
   return data || { cast: [] };
 }
 
-export async function getActorKnownFor(id, name) {
+export async function getActorKnownFor(id, name, { language = contentLocale() } = {}) {
   if (!id) return [];
   try {
-    const data = await tmdb(`/person/${id}/known_for`, { language: contentLocale() });
+    const data = await tmdb(`/person/${id}/known_for`, { language });
     if (Array.isArray(data?.results) && data.results.length > 0) {
       return data.results;
     }
@@ -714,7 +714,7 @@ export async function getActorKnownFor(id, name) {
 
   if (!name) return [];
   const searchData = await tmdb("/search/person", {
-    language: contentLocale(),
+    language,
     query: name,
     include_adult: false,
     page: 1,

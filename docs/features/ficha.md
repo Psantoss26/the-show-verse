@@ -43,6 +43,9 @@ Con el inglés elegido en [[ajustes-y-cuenta]], la ficha sale en inglés: textos
 
 - **Textos (toda la web):** `useLanguage()` da `t`, y la clave es el propio texto en español: `t("Añadir a favoritos")`. Fuera de un componente (ayudantes, avisos, textos de módulo) se usa `tr()` de `activeLanguage.js`; el componente que lo pinte tiene que llamar a `useLanguage()`. El inglés está en `en.js`, `enApp.js` y `enSettings.js` (`src/lib/language/`); si falta una entrada se ve el español.
 - **Tests que lo vigilan:** `enCoverage` (texto sin inglés), `memoLanguage` (`useMemo` con textos que no depende del idioma), `translatorDeclared` (`t` sin declarar) y `episodeCodes` (códigos «T1 · E3» escritos a mano, que en inglés son «S1 · E3»).
+- **Lo que pinta el servidor va en `en.js`:** la ficha de un título o de una persona sale ya en inglés del servidor, que solo carga ese archivo. Un texto suyo en `enApp.js` se vería primero en español y daría un aviso de hidratación.
+- **Personas:** las rutas y ayudantes devuelven datos (`character`, `job`), nunca el texto montado: `creditRole()` (`src/lib/actor/creditRole.js`) redacta «como X» y traduce el trabajo al pintar. La biografía y los nombres de Wikidata se eligen en `src/lib/actor/personTexts.js`.
+- **Plurales:** `plural(n, t("premio"), t("premios"))` recibe las palabras ya traducidas; `enCoverage` lo comprueba.
 - **Cachés:** las claves con contenido traducido llevan el idioma (`languageCacheKey`); sin idioma elegido no cambian.
 - **Sigue en español o en su idioma original:** los correos, las reseñas y comentarios, los títulos de los tráileres, y la vista previa que otras apps muestran de un enlace compartido (`/s/*`).
 

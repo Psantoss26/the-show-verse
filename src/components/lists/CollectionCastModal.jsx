@@ -42,7 +42,7 @@ export default function CollectionCastModal({ open, onClose, cast, collectionNam
             onClose={close}
             title={t("Reparto destacado")}
             icon={Users}
-            subtitle={[collectionName || t("Colección"), plural(items.length, 'persona', 'personas')].join(' · ')}
+            subtitle={[collectionName || t("Colección"), plural(items.length, t("persona"), t("personas"))].join(' · ')}
             search={items.length ? { value: query, onChange: setQuery, placeholder: t("Buscar nombre, personaje o película…") } : null}
         >
             {filtered.length ? (

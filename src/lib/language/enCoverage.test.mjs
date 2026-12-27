@@ -166,3 +166,27 @@ test("ningún componente pinta un error sin pasarlo por t()", () => {
   });
   assert.deepEqual(raw, []);
 });
+
+test("los plurales de los paneles reciben sus palabras ya traducidas", () => {
+  // Hay ayudantes `plural` que traducen dentro; los demás pintan lo que les llega.
+  const helper = readFileSync(join(SRC, "components/details/sectionSheet/TitleSheetList.jsx"), "utf8");
+  const declaration = (code) => {
+    let source = null;
+    visitNodes(code, (node) => {
+      if (/^(FunctionDeclaration|VariableDeclarator)$/.test(node.type) && node.id?.name === "plural") source = code.slice(node.start, node.end);
+    });
+    return source;
+  };
+  const files = sourceFiles(SRC).filter((file) => /\bplural\(/.test(readFileSync(file, "utf8")));
+  assert.ok(files.length > 5);
+  const raw = files.flatMap((file) => {
+    const code = readFileSync(file, "utf8");
+    if (/\bt\(/.test(declaration(code) ?? declaration(helper))) return [];
+    const found = [];
+    visitNodes(code, (node) => {
+      if (node.type === "CallExpression" && node.callee.name === "plural") found.push(...node.arguments.flatMap(literals));
+    });
+    return found.map((text) => `${file.slice(SRC.length)}: ${text}`);
+  });
+  assert.deepEqual(raw, []);
+});

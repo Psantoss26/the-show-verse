@@ -39,7 +39,7 @@ export function flattenAwardItems(details) {
       const flattened = {
         ...item,
         id: `${group?.name || "award"}-${item?.category || "category"}-${item?.year || "year"}-${index}`,
-        groupName: group?.name || "Premio",
+        groupName: group?.name || "",
         groupImageUrl: group?.imageUrl || null,
         sourceIndex,
       };

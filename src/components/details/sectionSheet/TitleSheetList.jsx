@@ -11,7 +11,8 @@ import useCardPoster from "@/lib/hooks/useCardPoster";
 import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
 import useStagedCount from "@/hooks/useStagedCount";
 import { getScoreItemKey, readScoreCache } from "@/lib/userLists/listScoreCache";
-import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { creditRole } from "@/lib/actor/creditRole";
+import { activeLocale } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export function plural(count, one, many) {
@@ -22,13 +23,6 @@ export function matches(query, ...values) {
   if (!query) return true;
   const needle = query.toLocaleLowerCase(activeLocale());
   return values.some((value) => String(value || "").toLocaleLowerCase(activeLocale()).includes(needle));
-}
-
-// Papel de la persona en el título: «como Walter White» o su trabajo.
-export function creditRole(item) {
-  if (item?.subtitle) return item.subtitle;
-  if (item?.character) return tr("como {value}", { value: item.character });
-  return item?.job || null;
 }
 
 // Notas de IMDb de los títulos del panel, POR TRAMOS según se ven: Películas
