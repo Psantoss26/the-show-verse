@@ -130,3 +130,14 @@ test("la tarjeta espera a la medida del velo y lo pone sin fundido", () => {
   );
   assert.match(read("preview/MobileTitlePeek.jsx"), /module\.prewarmSeasonPeek\(/);
 });
+
+// Con el fundido a medias al acabar la entrada, la portada desaparecía un
+// fotograma en la WebView (solo la primera vez de cada temporada).
+test("la portada grande de la vista previa entra sin fundido", () => {
+  const read = (path) =>
+    readFileSync(new URL(`../../components/${path}`, import.meta.url), "utf8");
+  assert.match(read("preview/DetailPeekLayout.jsx"), /highFade=\{false\}/);
+  const hero = read("details/MobileDetailsHero.jsx");
+  assert.match(hero, /highFade = true/);
+  assert.match(hero, /highFade \? 'transition-opacity duration-500/);
+});

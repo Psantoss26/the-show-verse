@@ -1174,6 +1174,9 @@ export const SEASON_MOBILE_COVER_PROPS = Object.freeze({
 // `contrastFade`: si el velo medido entra con fundido. La vista previa de
 // temporada espera a la medida para enseñarse y lo pone de golpe, aún oculta:
 // con el fundido, la portada salía clara y se oscurecía ya a la vista.
+// `highFade`: si la w780 entra con fundido sobre la w342. La vista previa la
+// pone de golpe (es la misma imagen): si el fundido seguía en marcha al acabar
+// de crecer la tarjeta, la WebView dejaba de pintar la portada un fotograma.
 // `inPanel`: la portada de la ficha de teléfono del drawer (`usePanelHeroFit`).
 // Llena su contenedor (una capa fija del panel, detrás del contenido con
 // scroll) en vez de colgar de la ventana, y no lleva nada atado al viewport ni
