@@ -115,14 +115,19 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
     );
 
   // ---- Portada: la misma que la tarjeta pulsada y la ficha (la elegida por
-  // el usuario o la escalera de idioma; ya resuelta al pulsar) ----
-  const { poster: posterPath } = useSeasonPoster({
+  // el usuario, la más votada o la escalera de idioma) ----
+  const { poster: resolvedPoster, pending: posterPending } = useSeasonPoster({
     showId,
     seasonNumber,
     seasonId: season?.id ?? null,
     posterPath: season?.poster_path || null,
     fallbackPosterPath: seasonResolved ? show?.poster_path || null : null,
   });
+  // Sin el id de la temporada aún no se sabe ni la elegida ni la más votada, y
+  // al llegar hay que consultarla: mientras, la que ya enseña la tarjeta. Si
+  // no, salía la automática, la portada desaparecía un momento y volvía.
+  const posterPath =
+    (seasonResolved && !posterPending ? resolvedPoster : null) || item?.posterPath || null;
 
   // ---- Marcador ----
   const [traktScore, setTraktScore] = useState({

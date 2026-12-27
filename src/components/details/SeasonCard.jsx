@@ -156,7 +156,7 @@ export default function SeasonCard({
       onFocus={onPrefetch}
       onTouchStart={onPrefetch}
       // Mantener pulsado en el móvil abre su vista previa (MobileTitlePeek).
-      {...titlePeekSeasonAttrs(showId, seasonNumber)}
+      {...titlePeekSeasonAttrs(showId, seasonNumber, poster)}
       // Cristal de TARJETA compartido: van en rejilla, así que sin sombra propia
       // (varias sombras juntas forman una banda oscura detrás del grupo).
       className={`group relative isolate flex w-full transform-gpu overflow-hidden rounded-card text-left ${modal ? "gap-3.5 p-3" : "gap-4 p-3"} ${LIQUID_GLASS_CARD} transition-all ${
@@ -319,7 +319,7 @@ export function SeasonPosterCard({
         onMouseEnter={onPrefetch}
         onFocus={onPrefetch}
         onTouchStart={onPrefetch}
-        {...titlePeekSeasonAttrs(showId, seasonNumber)}
+        {...titlePeekSeasonAttrs(showId, seasonNumber, poster)}
         aria-label={t("Ver {title}{value}", { title, value: subtitle ? `: ${subtitle}` : "" })}
         title={title}
         className={`group relative block aspect-[2/3] w-full overflow-hidden rounded-card bg-white/[0.04] shadow-md transition-shadow duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400 ${enableHover ? "lg:hover:shadow-yellow-900/20" : ""}`}

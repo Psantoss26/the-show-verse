@@ -66,11 +66,17 @@ export function titlePeekItemFromHref(href, base = "https://showverse.local") {
   return { id, media_type: type, detailsHref: url.pathname };
 }
 
+// Ruta de imagen de TMDb («/abc.jpg»), y nada más: acaba en una URL.
+const isTmdbImagePath = (value) => typeof value === "string" && /^\/[\w-]+\.\w+$/.test(value);
+
 // Valor de `data-sv-peek`: «movie:603», «tv:1399», «tv:1399:1:2» (episodio)
-// o «season:1399:1» (temporada).
+// o «season:1399:1» (temporada), que puede llevar detrás la portada que enseña
+// su tarjeta: «season:1399:1:/abc.jpg».
 export function titlePeekItemFromAttr(value) {
   if (typeof value !== "string" || !value) return null;
   const [type, rawId, rawSeason, rawEpisode] = value.split(":");
+  // En una temporada, la cuarta parte es su portada.
+  const rawPoster = rawEpisode;
   if (type === "season") {
     const showId = toId(rawId);
     const seasonNumber = Number(rawSeason);
@@ -83,6 +89,7 @@ export function titlePeekItemFromAttr(value) {
       showId,
       seasonNumber,
       detailsHref: `/details/tv/${showId}/season/${seasonNumber}`,
+      ...(isTmdbImagePath(rawPoster) ? { posterPath: rawPoster } : {}),
     };
   }
   if (type !== "movie" && type !== "tv") return null;
@@ -125,11 +132,14 @@ export function titlePeekEpisodeAttrs(showId, seasonNumber, episodeNumber) {
 }
 
 // Atributos para la tarjeta de una temporada (sección Temporadas de la ficha).
-export function titlePeekSeasonAttrs(showId, seasonNumber) {
+// `posterPath`: la portada que enseña la tarjeta, para que la vista previa se
+// abra con ella puesta en vez de volver a averiguarla.
+export function titlePeekSeasonAttrs(showId, seasonNumber, posterPath = null) {
   const id = toId(showId);
   const season = Number(seasonNumber);
   if (id == null || !Number.isInteger(season) || season < 0) return {};
-  return { [TITLE_PEEK_ATTR]: `season:${id}:${season}` };
+  const poster = isTmdbImagePath(posterPath) ? `:${posterPath}` : "";
+  return { [TITLE_PEEK_ATTR]: `season:${id}:${season}${poster}` };
 }
 
 // Movimiento del dedo a partir del cual la pulsación es un desplazamiento y no

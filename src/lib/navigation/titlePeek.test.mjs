@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  TITLE_PEEK_ATTR,
   exceedsPeekMoveTolerance,
   isControlInsideLink,
   titlePeekAttrs,
@@ -145,4 +146,19 @@ test("isControlInsideLink: un enlace dentro de un botón no cuenta", () => {
   const img = fakeNode("img", link);
   assert.equal(isControlInsideLink(img, link), false);
   assert.equal(isControlInsideLink(img, null), false);
+});
+
+test("una temporada lleva a su vista previa la portada que ya enseña la tarjeta", () => {
+  const attrs = titlePeekSeasonAttrs(1396, 2, "/e3oGYpoTUhOFK0BJfloru5ZmGV.jpg");
+  assert.deepEqual(attrs, { [TITLE_PEEK_ATTR]: "season:1396:2:/e3oGYpoTUhOFK0BJfloru5ZmGV.jpg" });
+  const item = titlePeekItemFromAttr(attrs[TITLE_PEEK_ATTR]);
+  assert.equal(item.seasonNumber, 2);
+  assert.equal(item.posterPath, "/e3oGYpoTUhOFK0BJfloru5ZmGV.jpg");
+});
+
+test("una temporada sin portada, o con una ruta que no es de TMDb, no lleva ninguna", () => {
+  assert.deepEqual(titlePeekSeasonAttrs(1396, 2, null), { [TITLE_PEEK_ATTR]: "season:1396:2" });
+  assert.deepEqual(titlePeekSeasonAttrs(1396, 2, "https://otra.web/a.jpg"), { [TITLE_PEEK_ATTR]: "season:1396:2" });
+  assert.equal("posterPath" in titlePeekItemFromAttr("season:1396:2"), false);
+  assert.equal("posterPath" in titlePeekItemFromAttr("season:1396:2://otra.web/a.jpg"), false);
 });

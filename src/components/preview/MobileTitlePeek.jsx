@@ -62,6 +62,7 @@ import { wasModalHistoryPop } from "@/lib/navigation/modalBackEntry";
 
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { PEEK_OVER_PAGE_Z, isInsidePageOverlay } from "@/lib/ui/pageModal";
+import { peekOriginRect } from "@/lib/ui/peekOrigin";
 import {
   warmDetailsChunks,
   warmDetailsChunksOnPress,
@@ -208,6 +209,11 @@ export default function MobileTitlePeek() {
   const pathname = usePathname();
   const router = useRouter();
   const [peek, setPeek] = useState(null);
+  // Nivel de la capa. Aparte de `peek`, que ya es null mientras la vista previa
+  // se anima al cerrarse: si dependiera de él, la capa bajaría en ese momento y
+  // la salida iría por detrás del panel desde el que se abrió. Lo fija la
+  // siguiente apertura.
+  const [overPage, setOverPage] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
   // Cambiarla monta un AnimatePresence nuevo: la vista previa desaparece al
   // instante, sin su animación de salida.
@@ -456,20 +462,16 @@ export default function MobileTitlePeek() {
       const { target, item } = gesture;
       const show = () => {
         if (disposed) return;
-        const rect = target.getBoundingClientRect();
+        // Pulsada dentro de un modal o un desplegable (episodios agrupados,
+        // vista lateral de Temporadas, alertas del navbar, resultados de la
+        // búsqueda…): encima de todo.
+        const overModal = isInsidePageOverlay(target);
+        setOverPage(overModal);
         setPeek({
           key: `${item.media_type}:${item.id}:${Date.now()}`,
           item,
-          origin: {
-            left: rect.left,
-            top: rect.top,
-            width: rect.width,
-            height: rect.height,
-          },
-          // Pulsada dentro de un modal o un desplegable (episodios agrupados,
-          // vista lateral de Temporadas, alertas del navbar, resultados de la
-          // búsqueda…): encima de todo.
-          overModal: isInsidePageOverlay(target),
+          origin: peekOriginRect(target),
+          overModal,
         });
       };
       // Antes de pintarla, su entrada de historial, y un fotograma de la página
@@ -699,7 +701,7 @@ export default function MobileTitlePeek() {
       data-detail-modal-layer=""
       ref={layerRef}
       className="relative"
-      style={{ zIndex: peek?.overModal ? PEEK_OVER_PAGE_Z : 9999 }}
+      style={{ zIndex: overPage ? PEEK_OVER_PAGE_Z : 9999 }}
     >
       {/* Detrás de la vista previa mientras se va a la ficha: tapa la página
           que se deja y la pantalla de carga con el fondo de la ficha. */}
