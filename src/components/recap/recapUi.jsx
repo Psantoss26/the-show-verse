@@ -310,6 +310,8 @@ export function Shapes({ variant = 0, accent, accent2 }) {
   );
 }
 
+// Último hijo de la pantalla. El z-index va en `.grain` y NO en este envoltorio:
+// aquí crearía un contexto de apilamiento y el `overlay` no vería el color.
 export function Grain() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">

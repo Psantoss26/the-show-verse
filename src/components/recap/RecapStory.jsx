@@ -100,6 +100,10 @@ function cardPayload(recap, user) {
 // columna de colores en el borde. Durante el deslizamiento, dos franjas del
 // color de la pantalla (edgeGuardVariants) tapan los bordes del contenido;
 // al llegar se apagan, así que en reposo no recortan nada.
+// GRANO: oscurece un poco el color plano, así que cubre la pantalla ENTERA (los
+// SLIDE_LEAD de cada lado, las franjas y el avance negro). Si solo cubre el
+// contenido, durante el paso viaja una banda de otro tono que desaparece de
+// golpe al llegar; en las pantallas negras se ve como un fondo que cambia.
 const SLIDE_EASE = [0.22, 1, 0.36, 1];
 const SLIDE_DURATION = 0.5;
 const instantZ = { zIndex: { duration: 0 } };
@@ -450,7 +454,6 @@ export default function RecapStory({ recap, user, onClose }) {
                   onShare={onShare}
                   shareState={shareState}
                 />
-                <Grain />
               </div>
               {reduceMotion
                 ? null
@@ -463,6 +466,7 @@ export default function RecapStory({ recap, user, onClose }) {
                       style={{ width: EDGE_GUARD, background: theme.bg, ...(left === null ? { right: SLIDE_LEAD - 2 } : { left }) }}
                     />
                   ))}
+              <Grain />
             </motion.section>
           </AnimatePresence>
 

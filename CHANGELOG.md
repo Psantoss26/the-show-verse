@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Recap anual: el fondo mantiene el mismo tono durante todo el paso de una pantalla a otra. Antes entraba con una banda algo más clara en los bordes que desaparecía de golpe al llegar, y se notaba sobre todo en las pantallas negras. → [Recap anual](docs/features/recap-anual.md)
 - Continuar viendo: los iconos de Crunchyroll, Movistar+ y Apple TV+ son cuadrados, como los de Netflix o Prime Video. Antes los dos primeros llevaban el nombre debajo, que a ese tamaño no se leía, y el de Apple TV+ era casi negro y apenas se veía. → [Continuar viendo](docs/features/paginas-de-usuario-seguimiento.md)
 - Historial y Continuar viendo, en el móvil: al pasar de una a otra, el selector, el buscador y el botón del calendario se mueven de una vez desde el toque. Antes el selector frenaba a mitad y volvía a arrancar al aparecer la página nueva. → [Continuar viendo](docs/features/paginas-de-usuario-seguimiento.md)
 - App de Android y The Show Verse Sync: el panel de sincronización sale entero en el idioma elegido en la web, sin depender del idioma del móvil: detecciones y su corrección, registro, servidor propio, avisos y mensajes. Las líneas que ya estaban en el registro no se traducen. Sync toma el idioma de la cuenta vinculada. Requiere actualizar la app. → [App de Android](android-companion/README.md#idioma)
