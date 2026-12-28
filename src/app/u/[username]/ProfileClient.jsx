@@ -23,7 +23,6 @@ import LevelBadge from "@/components/level/LevelBadge";
 import LevelProgress from "@/components/level/LevelProgress";
 import LevelPanel from "@/components/level/LevelPanel";
 import { formatXp } from "@/lib/level/tiers.mjs";
-import RecapPromoBanner from "@/components/recap/RecapPromoBanner";
 import RecapPreviewCard from "@/components/recap/RecapPreviewCard";
 import ProfileSection, { PROFILE_USER_PAGE_ENTRANCE_SECTIONS } from "./ProfileSection";
 import ProfileTitleRow from "./ProfileTitleRow";
@@ -1377,7 +1376,34 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
         ) : contentTab === "statistics" ? (
           <div className={`${entry} sv-profile-entry--content mt-8`}>
             <ProGate feature="stats">
-            {isSelf ? <RecapPromoBanner className="mb-6" /> : null}
+            {/* Fila de vistas previas: el resumen anual (solo en el propio
+                perfil) y la vista neuronal. Si el resumen no tiene datos no se
+                pinta, y la neuronal ocupa la fila entera. Sin sesión no hay
+                fila: el backend no sirve la red a visitantes. */}
+            {isSelf || viewer ? (
+              <div className="mb-8 flex flex-col gap-6 @[640px]/detail-page:flex-row [&>*]:min-w-0 @[640px]/detail-page:[&>*]:flex-1">
+                {isSelf ? (
+                  <RecapPreviewCard
+                    fill
+                    renderHeader={(year) => (
+                      <SectionHeader label={t("Tu {year}", { year })} onClick={() => router.push("/recap")} />
+                    )}
+                  />
+                ) : null}
+                <section>
+                  <SectionHeader
+                    label={t("Vista neuronal")}
+                    onClick={() => navigateToTab("neuronal")}
+                  />
+                  <NeuralPreviewCard
+                    fill
+                    username={user.username}
+                    onOpen={() => navigateToTab("neuronal")}
+                    onIntent={() => preloadNeuralView(user.username)}
+                  />
+                </section>
+              </div>
+            ) : null}
             {resolvedAnalytics ? (
               <DeferChartsContext.Provider value={headerMorphing}>
                 <ProfileAnalytics analytics={resolvedAnalytics} />
@@ -1519,19 +1545,6 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
               isSelf={isSelf}
             />
 
-            {/* Vista previa de la vista neuronal: miniatura que abre la pestaña. */}
-            <section>
-              <SectionHeader
-                label={t("Vista neuronal")}
-                onClick={() => navigateToTab("neuronal")}
-              />
-              <NeuralPreviewCard
-                username={user.username}
-                onOpen={() => navigateToTab("neuronal")}
-                onIntent={() => preloadNeuralView(user.username)}
-              />
-            </section>
-
             {/* Resumen del mes actual */}
             <section>
               <SectionHeader
@@ -1665,8 +1678,8 @@ function ProfileTabs({ tab, username, sections, onNavigate, routeBase }) {
           // Se conservan los modificadores del enlace para abrir en otra
           // pestaña o copiar la URL. Para la navegación normal adelantamos el
           // estado local antes de que llegue el primer RSC de la ruta hija.
-          // `tab`, no `active`: en la vista neuronal «Perfil» va marcada y
-          // aun así lleva al resumen.
+          // `tab`, no `active`: en la vista neuronal «Stats» va marcada y
+          // aun así lleva a las estadísticas.
           if (
             tab === it.id ||
             event.defaultPrevented ||

@@ -10,7 +10,8 @@ Resumen anual al estilo *Wrapped*, en pantallas que se pasan como historias.
 
 - `/recap`: el año actual si ya tiene actividad; si no, el último con datos.
 - `/recap/[year]`: un año concreto.
-- Accesos: menú del navbar, barra inferior móvil (configurable en ajustes) y banner y tarjeta de vista previa en el perfil (`RecapPromoBanner`, `RecapPreviewCard`).
+- Accesos: menú del navbar, barra inferior móvil (configurable en ajustes) y tarjeta de vista previa en el perfil, en el lateral del resumen y al principio de Stats (`RecapPreviewCard`).
+- Tarjeta del perfil (`RecapPreviewCard`): 16:9, como los fondos de TMDb, con 480 px de ancho máximo en el lateral y a todo el ancho de su columna en Stats (`fill`), donde el alto se limita a 224 px (`max-h-56`): si queda más ancha que 16:9, el fondo sale entero a la derecha y se funde con su desenfoque bajo el texto (`.previewBackdrop`). Si un título solo tiene póster sin texto, sale entero a la derecha sobre su propio desenfoque. El pase avanza cuando termina de llenarse la barra activa (`onAnimationEnd`, 3,8 s en `.previewFill`) y se pausa con el ratón encima. Lleva la esquina y la sombra de las demás tarjetas (`rounded-card shadow-lg`). La caja no se mueve ni se escala en hover: en una fracción de píxel asomaba un filo claro de la imagen.
 - Pantalla inmersiva: en `/recap` y `/recap/[year]` no se ven la barra superior, la inferior del móvil ni la lateral de escritorio. `Navbar` sigue montado dentro de un contenedor con `display: none` (`hidesAppNavigation` en `src/lib/ui/mobileBottomNav.js`), así que al cerrar el Recap las barras vuelven tal como estaban, y `showsDesktopSideNav` tampoco reserva el hueco de la lateral.
 
 ## Pantallas (`src/components/recap/RecapSlides.jsx`)

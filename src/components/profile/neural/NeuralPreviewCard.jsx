@@ -1,6 +1,6 @@
 "use client";
 
-// VISTA PREVIA de la vista neuronal para el lateral de Perfil: una miniatura
+// VISTA PREVIA de la vista neuronal para la sección Stats de Perfil: una miniatura
 // estática de la red, sin simulación ni worker (no carga d3-force).
 //
 //   - Posiciones: la disposición guardada de la vista (la misma red que se ve
@@ -10,7 +10,7 @@
 //     que usa la pestaña, así que al abrirla después ya están.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_GROUPS, buildNeuralGraph, fitCamera } from "@/lib/profile/neuralGraph";
+import { DEFAULT_GROUPS, buildNeuralGraph, previewCamera } from "@/lib/profile/neuralGraph";
 import {
   getCachedNeuralGraph,
   getNeuralLayout,
@@ -20,8 +20,11 @@ import {
 } from "@/lib/profile/neuralGraphData";
 import { NeuralSkeletonArt } from "./NeuralGraphSkeleton";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
 
 const TOP_LABELS = 5;
+// Hueco de las cifras, en la esquina inferior izquierda del lienzo.
+const PREVIEW_STATS_BOX = (height) => ({ x0: 0, x1: 210, y0: height - 42, y1: height });
 
 // Disposición asentada de la red: la guardada por la vista o, si no hay, la
 // que calcula su mismo worker en modo instantáneo (fuera del hilo principal).
@@ -90,30 +93,21 @@ function PreviewCanvas({ username }) {
       canvas.width = Math.round(rect.width * dpr);
       canvas.height = Math.round(rect.height * dpr);
       const ctx = canvas.getContext("2d");
-      // AMPLIADA: se encuadra el NÚCLEO de la red (el 85% de los nodos más
-      // cercanos al centro), no los grupos sueltos de los bordes, que dejaban
-      // la red diminuta. Lo de fuera se sale por los lados.
       const points = graph.nodes.map((node, i) => ({ x: px(i), y: py(i), r: node.r }));
-      const cx = points.reduce((sum, p) => sum + p.x, 0) / points.length;
-      const cy = points.reduce((sum, p) => sum + p.y, 0) / points.length;
-      const distances = points.map((p) => Math.hypot(p.x - cx, p.y - cy)).sort((a, b) => a - b);
-      const limit = distances[Math.floor((distances.length - 1) * 0.85)] ?? Infinity;
-      const core = points.filter((p) => Math.hypot(p.x - cx, p.y - cy) <= limit);
-      const fit = fitCamera(core.length ? core : points, rect.width, rect.height, { padding: 6, maxK: 2 });
-      // Un 30% más cerca: la tarjeta es apaisada y la red suele ser más alta
-      // que ancha; así llena el ancho a costa de recortar arriba y abajo.
-      const zoom = 1.3;
-      const cam = { x: fit.x * zoom, y: fit.y * zoom, k: fit.k * zoom };
-      const scale = dpr * cam.k;
-      ctx.setTransform(scale, 0, 0, scale, dpr * (rect.width / 2 + cam.x), dpr * (rect.height / 2 + cam.y));
-      ctx.clearRect(-1e5, -1e5, 2e5, 2e5);
+      const cam = previewCamera(points, rect.width, rect.height);
+      // Todo en píxeles de la tarjeta: ampliada, la red se separa más a lo ancho
+      // que a lo alto y los nodos deben seguir siendo redondos.
+      const sx = (i) => px(i) * cam.kx + rect.width / 2 + cam.x;
+      const sy = (i) => py(i) * cam.ky + rect.height / 2 + cam.y;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
 
-      ctx.lineWidth = 1 / cam.k;
+      ctx.lineWidth = 1;
       ctx.strokeStyle = "rgba(161,161,170,0.16)";
       ctx.beginPath();
       for (const [a, b] of graph.links) {
-        ctx.moveTo(px(a), py(a));
-        ctx.lineTo(px(b), py(b));
+        ctx.moveTo(sx(a), sy(a));
+        ctx.lineTo(sx(b), sy(b));
       }
       ctx.stroke();
 
@@ -129,15 +123,14 @@ function PreviewCanvas({ username }) {
         ctx.fillStyle = graph.nodes[indices[0]].color;
         ctx.beginPath();
         for (const i of indices) {
-          const r = graph.nodes[i].r;
-          ctx.moveTo(px(i) + r, py(i));
-          ctx.arc(px(i), py(i), r, 0, Math.PI * 2);
+          const r = graph.nodes[i].r * cam.k;
+          ctx.moveTo(sx(i) + r, sy(i));
+          ctx.arc(sx(i), sy(i), r, 0, Math.PI * 2);
         }
         ctx.fill();
       }
 
       // Nombres de los géneros principales, en tamaño de pantalla.
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.font = "800 11px ui-sans-serif, system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "top";
@@ -145,22 +138,24 @@ function PreviewCanvas({ username }) {
       ctx.lineWidth = 3;
       ctx.strokeStyle = "rgba(0,0,0,0.85)";
       ctx.fillStyle = "#ffffff";
-      // Un nombre que pisaría a otro ya colocado (más importante) se omite.
-      const placed = [];
+      // Un nombre que pisaría a otro ya colocado (más importante) se omite;
+      // con la red ampliada, también el que quedaría bajo las cifras o cortado.
+      const placed = cam.wide ? [PREVIEW_STATS_BOX(rect.height)] : [];
       graph.nodes
         .map((node, i) => ({ node, i }))
         .filter(({ node }) => node.kind === "genre")
         .sort((a, b) => b.node.degree - a.node.degree)
         .slice(0, TOP_LABELS)
         .forEach(({ node, i }) => {
-          const sx = px(i) * cam.k + rect.width / 2 + cam.x;
-          const sy = (py(i) + node.r) * cam.k + rect.height / 2 + cam.y + 2;
+          const lx = sx(i);
+          const ly = sy(i) + node.r * cam.k + 2;
           const half = ctx.measureText(node.label).width / 2 + 3;
-          const box = { x0: sx - half, x1: sx + half, y0: sy - 1, y1: sy + 13 };
+          const box = { x0: lx - half, x1: lx + half, y0: ly - 1, y1: ly + 13 };
+          if (cam.wide && (box.x0 < 0 || box.x1 > rect.width || box.y0 < 0 || box.y1 > rect.height)) return;
           if (placed.some((o) => box.x0 < o.x1 && box.x1 > o.x0 && box.y0 < o.y1 && box.y1 > o.y0)) return;
           placed.push(box);
-          ctx.strokeText(node.label, sx, sy);
-          ctx.fillText(node.label, sx, sy);
+          ctx.strokeText(node.label, lx, ly);
+          ctx.fillText(node.label, lx, ly);
         });
     };
 
@@ -185,22 +180,23 @@ function PreviewCanvas({ username }) {
   );
 }
 
-/**
- * Bloque del lateral: miniatura de la red que abre la pestaña Neuronal.
- * `onOpen` navega a la pestaña; `onIntent` adelanta su carga.
- */
-function PreviewStats({ username }) {
+function PreviewStats({ username, className }) {
   const { t } = useLanguage();
   const { payload } = useNeuralPayload(username);
   if (!payload?.titles?.length) return null;
   return (
-    <p className="mt-2 text-center text-[11px] font-semibold text-zinc-500">
+    <p className={`text-center text-[11px] font-semibold ${className}`}>
       {t("{n} títulos ·", { n: payload.titles.length })}{" "}{payload.genres?.length || 0} {t("géneros ·")} {payload.sagas?.length || 0} {t("sagas")}
     </p>
   );
 }
 
-export default function NeuralPreviewCard({ username, onOpen, onIntent }) {
+/**
+ * Miniatura de la red que abre la vista neuronal. `onOpen` navega a ella y
+ * `onIntent` adelanta su carga. Con `fill` toma el formato de la tarjeta del
+ * recap (mismo tope de alto) y las cifras van sobre el lienzo.
+ */
+export default function NeuralPreviewCard({ username, onOpen, onIntent, fill = false }) {
   const { t } = useLanguage();
   const ref = useRef(null);
   // Solo se piden los datos cuando el bloque llega a verse (o si ya están).
@@ -227,7 +223,7 @@ export default function NeuralPreviewCard({ username, onOpen, onIntent }) {
   }, [visible]);
 
   return (
-    <div>
+    <div className={fill ? "relative" : undefined}>
     <button
       ref={ref}
       type="button"
@@ -236,11 +232,11 @@ export default function NeuralPreviewCard({ username, onOpen, onIntent }) {
       onFocus={onIntent}
       onTouchStart={onIntent}
       aria-label={t("Abrir la vista neuronal")}
-      className="relative block h-52 w-full overflow-hidden rounded-2xl bg-white/[0.02] bg-[radial-gradient(120%_90%_at_50%_0%,rgba(16,185,129,0.08),transparent_60%),radial-gradient(90%_80%_at_50%_100%,rgba(99,102,241,0.06),transparent_60%)] transition hover:bg-white/[0.035] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
+      className={`relative block ${fill ? "aspect-video max-h-56" : "h-52"} w-full overflow-hidden ${LIST_ROW_SURFACE} ${LIST_ROW_SURFACE_HOVER} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70`}
     >
       {visible ? <PreviewCanvas username={username} /> : <NeuralSkeletonArt />}
     </button>
-    {visible ? <PreviewStats username={username} /> : null}
+    {visible ? <PreviewStats username={username} className={fill ? "pointer-events-none absolute bottom-3 left-3 rounded-full bg-black/70 px-3 py-1 text-zinc-300" : "mt-2 text-zinc-500"} /> : null}
     </div>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-// Vista previa del resumen anual para el lateral del propio Perfil: una
+// Vista previa del resumen anual para el propio Perfil (lateral del resumen y,
+// con `fill`, a todo el ancho de su columna en Stats y con el alto limitado): una
 // "story" en miniatura cuyos fotogramas se van turnando (tiempo total, serie
 // del año, top de series, película del año, género, cara más vista y perfil de
 // espectador; solo los que tienen datos), con las barras de las stories. Al
@@ -19,9 +20,9 @@ import { backgroundArt, formatNumber, tmdbImg } from "@/lib/recap/recapModel";
 import { ANTON, recapStyles as styles } from "./recapUi";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
-// Debe coincidir con la duración de .previewFill en recap.module.css.
-const FRAME_MS = 3800;
 const DISPLAY = "uppercase leading-[0.88]";
+// Imagen 2:3 COMPLETA entre las barras y el borde inferior, junto al botón.
+const PORTRAIT = "absolute right-14 top-7 aspect-[2/3] h-[calc(100%-2.625rem)] w-auto max-w-none rounded-[8px] object-cover shadow-[0_14px_30px_-10px_rgba(0,0,0,0.8)]";
 
 function useInView(ref) {
   const [inView, setInView] = useState(false);
@@ -89,24 +90,43 @@ function Kicker({ children, className = "" }) {
 }
 
 // Fotograma de UN título sobre su arte de fondo, siempre SIN idioma. La
-// tarjeta es apaisada, así que aquí manda el fondo (backdrop) textless; el
-// póster textless queda de respaldo. (La experiencia completa, vertical,
+// tarjeta tiene el 16:9 de los fondos (backdrop), que se ven enteros; cuando es
+// más ancha (Stats), el fondo va entero a la derecha y se funde con su
+// desenfoque por la izquierda, bajo el texto. Si solo
+// hay póster textless, sale completo a la derecha sobre su propio desenfoque:
+// a sangre se perdería más de la mitad. (La experiencia completa, vertical,
 // prefiere el póster: backgroundArt.)
 function TitleFrame({ card, kicker, detail }) {
   const art = card?.textlessBackdropPath
     ? { kind: "backdrop", path: card.textlessBackdropPath }
     : backgroundArt(card);
-  const src = art ? tmdbImg(art.path, art.kind === "poster" ? "w500" : "w780") : null;
+  const poster = art?.kind === "poster";
   return (
-    <div className="absolute inset-0 bg-[#050505] text-white">
-      {src ? (
+    <div className="absolute inset-0 overflow-hidden bg-[#050505] text-white">
+      {art ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" draggable={false} className={`absolute inset-0 h-full w-full object-cover ${art?.kind === "poster" ? "object-[50%_22%]" : ""} ${styles.kenBurns}`} />
+        <img
+          src={tmdbImg(art.path, poster ? "w92" : "w300")}
+          alt=""
+          draggable={false}
+          className="absolute inset-0 h-full w-full scale-125 object-cover blur-xl"
+        />
       ) : null}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-black/10" />
-      <div className="absolute inset-x-0 bottom-0 p-3.5 pr-14">
+      {art && !poster ? (
+        <div className={`absolute inset-y-0 right-0 aspect-video h-full overflow-hidden ${styles.previewBackdrop}`}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={tmdbImg(art.path, "w780")} alt="" draggable={false} className={`h-full w-full object-cover ${styles.previewDrift}`} />
+        </div>
+      ) : null}
+      {/* 1 px mayor que la imagen: que no asome sin oscurecer en los cantos. */}
+      <div className="absolute -inset-px bg-gradient-to-t from-black via-black/25 to-black/10" />
+      {poster ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={tmdbImg(art.path, "w342")} alt="" draggable={false} className={PORTRAIT} />
+      ) : null}
+      <div className={`absolute bottom-0 left-0 p-3.5 ${poster ? "w-[54%]" : "right-0 pr-14"}`}>
         <Kicker className="text-[#ffd23f]">{kicker}</Kicker>
-        <p className="mt-0.5 line-clamp-1 text-[26px] uppercase leading-[1.1]" style={ANTON}>{card.title}</p>
+        <p className="mt-0.5 line-clamp-2 text-[24px] uppercase leading-[1.1]" style={ANTON}>{card.title}</p>
         {detail ? <p className="mt-0.5 text-xs font-bold text-white/75">{detail}</p> : null}
       </div>
     </div>
@@ -141,9 +161,9 @@ function TopShowsFrame({ recap }) {
   const { t } = useLanguage();
   const shows = recap.shows.top.slice(0, 5);
   return (
-    <div className="absolute inset-0 bg-[#0c1846] px-3.5 pb-3.5 pt-7 text-white">
+    <div className="absolute inset-0 bg-[#0c1846] px-3.5 pb-3.5 pt-8 text-white">
       <Kicker className="text-[#ff4fa3]">{t("Tus series más vistas")}</Kicker>
-      <ol className="mt-2 grid grid-cols-5 gap-1.5 pr-10">
+      <ol className="mt-2 grid max-w-[524px] grid-cols-5 gap-1.5">
         {shows.map((show, index) => (
           <li key={show.key} className="relative">
             {show.posterPath ? (
@@ -173,7 +193,7 @@ function GenreFrame({ recap }) {
   const covers = (genre.covers || []).filter((cover) => cover.posterPath).slice(0, 4);
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#ff4fa3] text-[#1a0010]">
-      <div aria-hidden="true" className="absolute -right-2 top-5 h-[150px] w-[46%]">
+      <div aria-hidden="true" className="absolute bottom-10 right-4 top-6 w-[40%] max-w-[190px]">
         {covers.map((cover, index) => {
           const offset = index - (covers.length - 1) / 2;
           return (
@@ -183,8 +203,8 @@ function GenreFrame({ recap }) {
               src={tmdbImg(cover.posterPath, "w154")}
               alt=""
               draggable={false}
-              className="absolute left-1/2 top-2 w-[52%] rounded-[6px] object-cover shadow-[0_10px_24px_-8px_rgba(0,0,0,0.6)]"
-              style={{ transform: `translateX(calc(-50% + ${offset * 30}%)) rotate(${offset * 9}deg)`, zIndex: 10 - Math.abs(Math.round(offset)) }}
+              className="absolute left-1/2 top-1/2 aspect-[2/3] w-[48%] rounded-[6px] object-cover shadow-[0_10px_24px_-8px_rgba(0,0,0,0.6)]"
+              style={{ transform: `translate(calc(-50% + ${offset * 30}%), -50%) rotate(${offset * 9}deg)`, zIndex: 10 - Math.abs(Math.round(offset)) }}
             />
           );
         })}
@@ -202,19 +222,15 @@ function GenreFrame({ recap }) {
 function PeopleFrame({ recap }) {
   const { t } = useLanguage();
   const star = recap.people.actors[0];
-  const src = tmdbImg(star.profilePath, "w185");
+  const src = tmdbImg(star.profilePath, "h632");
   return (
     <div className="absolute inset-0 overflow-hidden bg-[#08080c] text-white">
       <div aria-hidden="true" className="absolute -left-10 -top-14 h-40 w-40 rounded-full bg-[#c6f432]/20 blur-2xl" />
       {src ? (
-        // Retrato COMPLETO: caja 2:3 de tamaño fijo (el formato de las fotos de
-        // TMDb) entre las barras de arriba y el borde inferior.
-        <div aria-hidden="true" className="absolute right-14 top-[26px] h-[122px] w-[81px] overflow-hidden rounded-[8px] shadow-[0_14px_30px_-10px_rgba(0,0,0,0.8)]">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt="" draggable={false} className="block h-full w-full object-cover" />
-        </div>
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" draggable={false} className={PORTRAIT} />
       ) : null}
-      <div className="absolute inset-y-0 left-0 flex w-[58%] flex-col justify-end p-3.5">
+      <div className="absolute inset-y-0 left-0 flex w-[54%] flex-col justify-end p-3.5">
         <Kicker className="text-[#c6f432]">{t("Tu cara más vista")}</Kicker>
         <p className="mt-0.5 line-clamp-2 text-[24px] uppercase leading-[1.05]" style={ANTON}>{star.name}</p>
         <p className="text-xs font-bold text-white/75">{t("{titles} títulos juntos", { titles: star.titles })}</p>
@@ -254,7 +270,7 @@ function buildFrames(recap) {
   ].filter(Boolean);
 }
 
-export default function RecapPreviewCard({ renderHeader }) {
+export default function RecapPreviewCard({ renderHeader, fill = false }) {
   const { t } = useLanguage();
   const ref = useRef(null);
   const inView = useInView(ref);
@@ -279,12 +295,7 @@ export default function RecapPreviewCard({ renderHeader }) {
   }, [inView, recap, failed]);
 
   const frames = useMemo(() => buildFrames(recap), [recap]);
-  const playing = inView && !reduce && !hovered && frames.length > 1;
-  useEffect(() => {
-    if (!playing) return undefined;
-    const timer = setInterval(() => setFrame((value) => (value + 1) % frames.length), FRAME_MS);
-    return () => clearInterval(timer);
-  }, [playing, frames.length]);
+  const playing = inView && !reduce && frames.length > 1;
 
   // Sin datos del año (o sin sesión), el bloque no aparece.
   if (failed || recap?.empty) return null;
@@ -295,12 +306,14 @@ export default function RecapPreviewCard({ renderHeader }) {
   return (
     <section ref={ref}>
       {renderHeader?.(year)}
+      {/* La caja que recorta no se mueve en hover: al desplazarla quedaba en
+          una fracción de píxel y asomaba un filo claro de la imagen. */}
       <Link
         href={recap?.year ? `/recap/${recap.year}` : "/recap"}
         aria-label={t("Ver tu {year} en The Show Verse", { year })}
         onPointerEnter={() => setHovered(true)}
         onPointerLeave={() => setHovered(false)}
-        className="group relative block h-40 w-full overflow-hidden rounded-2xl bg-white/[0.03] transition-transform duration-300 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300/80"
+        className={`group sv-card-sheen relative block aspect-video w-full ${fill ? "max-h-56" : "max-w-[480px]"} ${styles.previewBox} overflow-hidden rounded-card shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-300/80`}
       >
         {recap ? (
           <>
@@ -317,14 +330,19 @@ export default function RecapPreviewCard({ renderHeader }) {
               </motion.div>
             </AnimatePresence>
 
-            {/* Barras de story: la activa se llena mientras dura su fotograma. */}
+            {/* Barras de story: la activa se llena mientras dura su fotograma y,
+                al llenarse, pasa al siguiente. Con el ratón encima se pausa. */}
             <div aria-hidden="true" className="absolute inset-x-3 top-2.5 flex gap-1">
               {frames.map((item, index) => (
                 <span key={item.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/40">
                   <span
                     key={index === frame ? `active-${frame}` : `idle-${index}`}
                     className={`block h-full origin-left rounded-full bg-white ${index === frame && playing ? styles.previewFill : ""}`}
-                    style={{ transform: `scaleX(${index < frame || (index === frame && !playing) ? 1 : 0})` }}
+                    style={{
+                      transform: `scaleX(${index < frame || (index === frame && !playing) ? 1 : 0})`,
+                      animationPlayState: hovered ? "paused" : "running",
+                    }}
+                    onAnimationEnd={() => setFrame((value) => (value + 1) % frames.length)}
                   />
                 </span>
               ))}

@@ -8,7 +8,7 @@ test("la vista neuronal conserva su ruta pero no sale en el menú", () => {
   assert.deepEqual(PROFILE_MENU_IDS.slice(0, 4), ["profile", "level", "statistics", "activity"]);
 });
 
-test("en el menú, la vista neuronal marca Perfil y el resto, su pestaña", () => {
-  assert.equal(profileMenuTab("neuronal"), "profile");
+test("en el menú, la vista neuronal marca Stats y el resto, su pestaña", () => {
+  assert.equal(profileMenuTab("neuronal"), "statistics");
   assert.equal(profileMenuTab("ratings"), "ratings");
 });

@@ -620,6 +620,61 @@ export function searchNodes(nodes, query, limit = 200, extraNames = null) {
   return out;
 }
 
+// Esquina inferior izquierda que ocupan las cifras de la miniatura, contando el
+// nombre que lleva debajo un género, y alto que se le reserva si hace falta.
+const PREVIEW_STATS = { width: 235, height: 50, reserve: 34 };
+
+// Tarjeta bastante más ancha que 16:9: la red, que es redonda, dejaría vacíos
+// los lados. Se amplía hasta llenar el ancho: `stretch` es cuánto más se separan
+// los nodos a lo ancho que a lo alto, y `zoom` cuánto puede crecer el alto
+// respecto a la red entera (lo que sobra se corta arriba y abajo).
+const PREVIEW_WIDE = { ratio: 2.4, stretch: 2.2, zoom: 1.6, small: 40 };
+
+function widePreviewCamera(points, width, height) {
+  // Con pocos nodos, cortar alguno se nota: solo se ensancha, y el margen deja
+  // sitio al radio, que crece más que el alto.
+  const small = points.length < PREVIEW_WIDE.small;
+  const padY = small ? 24 : 12;
+  // Sin los nodos sueltos de los extremos (sagas sin conectar).
+  const fit = (w, h) => fitCamera(points, w, h, { padX: 12, padY, trimX: 0.01, trimY: 0.04, minK: 0.001, maxK: 100 });
+  const fullHeight = fit(1e6, height);
+  const fullWidth = fit(width, 1e6);
+  const ky = Math.min(1.2, fullHeight.k * (small ? 1 : PREVIEW_WIDE.zoom), Math.max(fullHeight.k, fullWidth.k / PREVIEW_WIDE.stretch));
+  const kx = Math.min(fullWidth.k, ky * PREVIEW_WIDE.stretch);
+  return {
+    x: (fullWidth.x / fullWidth.k) * kx,
+    y: (fullHeight.y / fullHeight.k) * ky,
+    kx,
+    ky,
+    k: Math.sqrt(kx * ky),
+    wide: true,
+  };
+}
+
+/**
+ * Encuadre de la miniatura. `kx`/`ky`: escala de las posiciones en cada eje;
+ * `k`: la del radio de los nodos, que siguen siendo redondos. En una tarjeta
+ * ancha (`wide`), la red ampliada (`widePreviewCamera`); si no, ENTERA y sin ampliar. El margen vertical
+ * deja sitio al nombre de un género que quede abajo del todo; si la red pisaría
+ * las cifras, se encuadra por encima de ellas.
+ */
+export function previewCamera(points, width, height) {
+  if (width / height >= PREVIEW_WIDE.ratio) return widePreviewCamera(points, width, height);
+  const cam = wholePreviewCamera(points, width, height);
+  return { ...cam, kx: cam.k, ky: cam.k, wide: false };
+}
+
+function wholePreviewCamera(points, width, height) {
+  const options = { padX: 12, padY: 16, minK: 0.01, maxK: 1.2 };
+  const cam = fitCamera(points, width, height, options);
+  const { width: statsWidth, height: statsHeight, reserve } = PREVIEW_STATS;
+  const overlaps = points.some(({ x, y, r = 0 }) =>
+    (x - r) * cam.k + cam.x + width / 2 < statsWidth && (y + r) * cam.k + cam.y + height / 2 > height - statsHeight);
+  if (!overlaps) return cam;
+  const raised = fitCamera(points, width, height - reserve, options);
+  return { ...raised, y: raised.y - reserve / 2 };
+}
+
 /**
  * Encuadre (centro y zoom) que contiene los puntos dados.
  * `padX`/`padY`: margen de cada eje (por defecto, `padding`). `trimX`/`trimY`:
