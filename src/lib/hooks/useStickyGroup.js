@@ -2,6 +2,10 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 
+// Las cabeceras se fijan bajo la barra superior y la de búsqueda: siempre dentro
+// de esta distancia al borde superior.
+const STICKY_ZONE = 480;
+
 // Read all group positions together before committing any React updates.
 const subscribers = new Set();
 let frame = null;
@@ -36,8 +40,17 @@ export default function useStickyGroup(mobileFiltersOpen, forceSticky) {
     };
     const read = () => {
       const top = node.getBoundingClientRect().top;
-      const threshold = Number.parseFloat(getComputedStyle(node).top) || 0;
-      const next = top <= threshold + (stickyRef.current ? 12 : 1);
+      // Lejos del borde superior no hace falta saber dónde se fija: por debajo
+      // no está fijada y muy por encima ya lo estuvo. Leer el estilo de TODAS
+      // las cabeceras en cada fotograma de scroll es caro con muchos grupos.
+      const next =
+        top > STICKY_ZONE
+          ? false
+          : top < -STICKY_ZONE
+            ? true
+            : top <=
+              (Number.parseFloat(getComputedStyle(node).top) || 0) +
+                (stickyRef.current ? 12 : 1);
       if (next === stickyRef.current) return null;
       return () => {
         stickyRef.current = next;

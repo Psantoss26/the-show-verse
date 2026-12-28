@@ -19,7 +19,10 @@
 //   filtros: cambian de ancho pero no de alto) viaja anclada por su esquina
 //   superior izquierda y se baja a sus hijos; si tiene fondo y crece, se
 //   descubre con un recorte.
-// Solo cuenta lo que se ve antes o después, con un margen de una pantalla.
+// Se MIDE lo que haya a una pantalla de distancia (una tarjeta puede llegar de
+// lejos al cambiar las columnas), pero solo se ANIMA lo que cruza la pantalla en
+// algún momento del viaje: cada animación es una capa, y en la tablet se creaban
+// 56 para 20 tarjetas a la vista.
 //
 // Las animaciones se crean PAUSADAS en el primer fotograma (la pieza sigue
 // pintada donde estaba) y arrancan cuando lo hace el panel, copiando su
@@ -31,12 +34,27 @@ const ASPECT_TOLERANCE = 0.03;
 const SIZE_EPSILON = 0.5;
 const MOVE_EPSILON = 0.5;
 const MAX_DEPTH = 14;
+// Pieza que siempre viaja entera (las celdas de póster de HoverExpandCard): no
+// se mide su interior.
+const FLIP_LEAF_ATTR = "data-sv-flip-leaf";
 
 let running = [];
 
 function viewportBand() {
   const h = window.innerHeight || 0;
   return { top: -h, bottom: h * 2 };
+}
+
+// Lo que puede verse en algún punto del viaje entre las dos posiciones, con un
+// margen corto por si la página se desplaza mientras tanto.
+const TRAVEL_MARGIN = 0.15;
+
+export function travelsInView(first, last, viewportHeight) {
+  const margin = viewportHeight * TRAVEL_MARGIN;
+  return (
+    Math.max(first.bottom, last.bottom) >= -margin &&
+    Math.min(first.top, last.top) <= viewportHeight + margin
+  );
 }
 
 function inBand(rect, band) {
@@ -52,7 +70,7 @@ function collectRects(root) {
     const rect = el.getBoundingClientRect();
     if (!inBand(rect, band)) return;
     rects.set(el, rect);
-    if (depth >= MAX_DEPTH) return;
+    if (depth >= MAX_DEPTH || el.hasAttribute(FLIP_LEAF_ATTR)) return;
     for (const child of el.children) walk(child, depth + 1);
   };
   for (const child of root.children) walk(child, 0);
@@ -85,11 +103,15 @@ function parseOrigin(value = "") {
   return { x: Number.isFinite(x) ? x : 0, y: Number.isFinite(y) ? y : 0 };
 }
 
+// Anota la animación y devuelve la función que la crea: se crean todas juntas
+// cuando ya no queda nada por medir (ver `buildAnimations`).
 function pausedAnimation(el, keyframes, composite) {
-  const animation = el.animate(keyframes, { duration: 1, fill: "backwards", composite });
-  animation.pause();
-  animation.currentTime = 0;
-  return animation;
+  return () => {
+    const animation = el.animate(keyframes, { duration: 1, fill: "backwards", composite });
+    animation.pause();
+    animation.currentTime = 0;
+    return animation;
+  };
 }
 
 // `offset`: lo que ya desplazan los antepasados deformados (ver abajo); la
@@ -175,53 +197,51 @@ function revealGrowth(el, first, last, isPageRoot) {
 
 // LAST + INVERT: compara y crea las animaciones.
 function buildAnimations(root, firstRects) {
-  const band = viewportBand();
-  // Todas las medidas nuevas ANTES de crear ninguna animación: una animación en
-  // pausa ya pinta su primer fotograma, y medir un hijo después de animar a su
-  // padre contaba dos veces el viaje del padre.
-  // La transformación y el origen de cada pieza también se leen aquí: leerlos
-  // después de animar otra obligaría a recalcular estilos una vez por pieza.
-  const lastRects = new Map();
-  const ownTransforms = new Map();
-  for (const el of firstRects.keys()) {
-    if (!el.isConnected) continue;
-    lastRects.set(el, el.getBoundingClientRect());
+  const viewportHeight = window.innerHeight || 0;
+  // Todo se MIDE antes de crear ninguna animación (`pausedAnimation` solo la
+  // anota): una animación en pausa ya pinta su primer fotograma, y medir un
+  // hijo después de animar a su padre contaba dos veces el viaje del padre;
+  // leer estilos después de animar otra pieza los recalcularía una vez por
+  // pieza. Y solo se miden las piezas que el recorrido visita: el interior de
+  // una tarjeta viaja con ella, y leer el estilo de sus cientos de elementos
+  // alargaba el fotograma del toque.
+  const pending = [];
+  const own = (el) => {
     const style = window.getComputedStyle(el);
-    ownTransforms.set(el, { transform: style.transform, origin: style.transformOrigin });
-  }
-  const animations = [];
+    return { transform: style.transform, origin: style.transformOrigin };
+  };
   const walk = (el, depth, offset) => {
     const first = firstRects.get(el);
-    const last = lastRects.get(el);
-    if (!first || !last) return;
-    if (!inBand(last, band) && !inBand(first, band)) return;
+    if (!first || !el.isConnected) return;
+    const last = el.getBoundingClientRect();
+    if (!travelsInView(first, last, viewportHeight)) return;
     const sameSize =
       Math.abs(first.width - last.width) < SIZE_EPSILON &&
       Math.abs(first.height - last.height) < SIZE_EPSILON;
     if (sameSize) {
-      const { animation } = playFrom(el, first, last, 1, offset, ownTransforms.get(el));
-      if (animation) animations.push(animation);
+      const { animation } = playFrom(el, first, last, 1, offset, own(el));
+      if (animation) pending.push(animation);
       return;
     }
     if (isRigidPiece(first, last) && sameAspect(first, last)) {
-      const { animation } = playFrom(el, first, last, first.width / last.width, offset, ownTransforms.get(el));
-      if (animation) animations.push(animation);
+      const { animation } = playFrom(el, first, last, first.width / last.width, offset, own(el));
+      if (animation) pending.push(animation);
       return;
     }
     // DEFORMADA (la rejilla, la cabecera, el buscador): viaja anclada por su
     // esquina superior izquierda, y sus hijos se miden contando con ese viaje.
     // Sin anclarla, la caja se quedaba en su sitio nuevo mientras su icono y
     // su texto venían del viejo, y se veían fuera de ella.
-    const { animation, dx, dy } = playFrom(el, first, last, 1, offset, ownTransforms.get(el));
-    if (animation) animations.push(animation);
+    const { animation, dx, dy } = playFrom(el, first, last, 1, offset, own(el));
+    if (animation) pending.push(animation);
     const clip = revealGrowth(el, first, last, depth === 0);
-    if (clip) animations.push(clip);
+    if (clip) pending.push(clip);
     if (depth >= MAX_DEPTH) return;
     const childOffset = { x: offset.x + dx, y: offset.y + dy };
     for (const child of el.children) walk(child, depth + 1, childOffset);
   };
   for (const child of root.children) walk(child, 0, { x: 0, y: 0 });
-  return animations;
+  return pending.map((create) => create());
 }
 
 function findPanelTransformAnimation() {
@@ -284,6 +304,67 @@ export function syncTransitionsWithPanel(elements, properties, motion, triesLeft
       return;
     }
     for (const animation of transitions) {
+      animation.effect.updateTiming({ duration: motion.duration, easing: motion.easing });
+      animation.startTime = panel.startTime;
+    }
+  });
+}
+
+// BARRA SUPERIOR TÁCTIL: su `margin-right` cambia de una vez y lo que se anima es
+// el viaje de sus grupos (`translate`, en el compositor) con el reloj del panel.
+// Animar el propio margen maquetaba la barra y recalculaba ~300 elementos en CADA
+// fotograma: 7-10 ms de los 8,3 disponibles a 120 Hz.
+//
+// `delta`: lo que cambia el margen (positivo al abrir). `pieces`: elemento, parte
+// de ese recorrido que le toca (el grupo derecho entero, el logo centrado la
+// mitad) y su `translate` en reposo. Va en `translate` y no en `transform`, que es
+// la escala con la que la barra se compacta.
+const shifts = new WeakMap();
+
+export function shiftWithPanel(pieces, delta, motion) {
+  if (typeof window === "undefined" || !delta) return;
+  const group = [];
+  for (const { el, share, rest = ["0px", "0px"] } of pieces) {
+    if (typeof el?.animate !== "function") continue;
+    // A medias (abrir y cerrar seguidos): sale de donde se ve.
+    const previous = shifts.get(el);
+    const progress = previous?.animation.effect?.getComputedTiming?.().progress;
+    const pendingX = previous && progress != null ? previous.from * (1 - progress) : 0;
+    previous?.animation.cancel();
+    const from = delta * share + pendingX;
+    const animation = el.animate(
+      [
+        { translate: `calc(${rest[0]} + ${from}px) ${rest[1]}` },
+        { translate: `${rest[0]} ${rest[1]}` },
+      ],
+      { duration: 1, fill: "backwards" },
+    );
+    animation.pause();
+    animation.currentTime = 0;
+    const entry = { animation, from };
+    shifts.set(el, entry);
+    animation.finished
+      .catch(() => {})
+      .then(() => {
+        if (shifts.get(el) === entry) shifts.delete(el);
+      });
+    group.push(animation);
+  }
+  if (group.length) startShift(group, motion);
+}
+
+function startShift(group, motion, triesLeft = 3) {
+  window.requestAnimationFrame(() => {
+    const live = group.filter((animation) => animation.playState !== "idle");
+    if (!live.length) return;
+    const panel = findPanelTransformAnimation();
+    if (panel?.startTime == null) {
+      if (triesLeft > 0) startShift(live, motion, triesLeft - 1);
+      // Sin panel animado (movimiento reducido): ya está en su sitio.
+      else for (const animation of live) animation.cancel();
+      return;
+    }
+    for (const animation of live) {
       animation.effect.updateTiming({ duration: motion.duration, easing: motion.easing });
       animation.startTime = panel.startTime;
     }

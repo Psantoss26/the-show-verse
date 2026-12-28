@@ -30,6 +30,8 @@ const RESTORE_MAX_MS = 5000;
 // consideramos «estable» para dar la restauración por terminada.
 const RESTORE_STABLE_FRAMES = 3;
 const POSITION_TOLERANCE_PX = 2;
+// Espera tras el último evento de scroll antes de guardar la posición.
+const SCROLL_SAVE_DELAY_MS = 120;
 const PREVIEW_PARAM = "preview";
 
 function getCurrentRouteKey() {
@@ -198,7 +200,7 @@ export default function ScrollRestoration() {
   const currentRouteKeyRef = useRef(null);
   const navigationModeRef = useRef("push");
   const historyNavigationUntilRef = useRef(0);
-  const saveFrameRef = useRef(0);
+  const saveTimerRef = useRef(0);
   // Limpieza de la restauración en curso (cancela el bucle de rAF + listeners).
   const restoreCleanupRef = useRef(null);
   // Mientras restauramos hacemos scroll programático: NO debemos guardar esas
@@ -227,14 +229,17 @@ export default function ScrollRestoration() {
   }, [pathname]);
 
   useEffect(() => {
+    // Al PARAR el scroll, no en cada fotograma: leer la altura del documento
+    // fuerza el diseño y `sessionStorage` escribe a disco, y en una tablet
+    // sumaban tirones de hasta 235 ms. Lo que no puede esperar (navegar, volver
+    // atrás, cerrar) ya guarda por su cuenta en el momento.
     const scheduleSave = () => {
-      if (saveFrameRef.current) return;
-
-      saveFrameRef.current = window.requestAnimationFrame(() => {
-        saveFrameRef.current = 0;
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = window.setTimeout(() => {
+        saveTimerRef.current = 0;
         if (isRestoringRef.current) return;
         saveScrollPosition(currentRouteKeyRef.current);
-      });
+      }, SCROLL_SAVE_DELAY_MS);
     };
 
     const originalPushState = window.history.pushState;
@@ -314,10 +319,8 @@ export default function ScrollRestoration() {
     window.addEventListener("beforeunload", handlePageHide);
 
     return () => {
-      if (saveFrameRef.current) {
-        window.cancelAnimationFrame(saveFrameRef.current);
-        saveFrameRef.current = 0;
-      }
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = 0;
 
       if (!isRestoringRef.current) {
         saveScrollPosition(currentRouteKeyRef.current);
@@ -335,6 +338,8 @@ export default function ScrollRestoration() {
     const routeKey = getCurrentRouteKey();
     if (currentRouteKeyRef.current === routeKey) return undefined;
 
+    // Un guardado pendiente era de la página anterior, que ya se guardó al salir.
+    window.clearTimeout(saveTimerRef.current);
     currentRouteKeyRef.current = routeKey;
     const mode = navigationModeRef.current;
     navigationModeRef.current = "push";

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { growthClipInsets, syncTransitionsWithPanel } from "./drawerContentFlip.js";
+import { growthClipInsets, shiftWithPanel, syncTransitionsWithPanel, travelsInView } from "./drawerContentFlip.js";
 
 const rect = (width, height) => ({ width, height });
 
@@ -44,6 +44,54 @@ test("las transiciones del navbar copian duración, curva y startTime del panel"
     // Lo que no sigue al hueco (la escala del compactado) no se toca.
     assert.equal(scale.startTime, 999);
     assert.equal(scale.timing, undefined);
+  } finally {
+    delete globalThis.window;
+    delete globalThis.document;
+  }
+});
+
+test("solo se anima lo que cruza la pantalla durante el viaje", () => {
+  const at = (top) => ({ top, bottom: top + 300 });
+  assert.equal(travelsInView(at(1600), at(1700), 1000), false);
+  assert.equal(travelsInView(at(-900), at(-800), 1000), false);
+  assert.equal(travelsInView(at(1600), at(700), 1000), true);
+  // Fuera antes y después, pero la atraviesa.
+  assert.equal(travelsInView(at(-900), at(1600), 1000), true);
+});
+
+test("la barra táctil viaja con el panel y, a medias, sale de donde se ve", () => {
+  const created = [];
+  const el = {
+    animate(frames) {
+      const animation = {
+        frames,
+        playState: "paused",
+        finished: new Promise(() => {}),
+        pause() {},
+        cancel() { this.playState = "idle"; },
+        effect: {
+          updateTiming: (timing) => { animation.timing = timing; },
+          getComputedTiming: () => ({ progress: 0.25 }),
+        },
+      };
+      created.push(animation);
+      return animation;
+    },
+  };
+  globalThis.window = { requestAnimationFrame: (cb) => cb() };
+  globalThis.document = {
+    querySelectorAll: () => [{
+      getAnimations: () => [{ startTime: 50, effect: { getKeyframes: () => [{ transform: "x" }] } }],
+    }],
+  };
+  try {
+    shiftWithPanel([{ el, share: 0.5, rest: ["-50%", "-50%"] }], 800, { duration: 420, easing: "e" });
+    assert.equal(created[0].frames[0].translate, "calc(-50% + 400px) -50%");
+    assert.equal(created[0].startTime, 50);
+    // Quedaban 300 px por recorrer: 300 − 400.
+    shiftWithPanel([{ el, share: 0.5, rest: ["-50%", "-50%"] }], -800, { duration: 260, easing: "e" });
+    assert.equal(created[0].playState, "idle");
+    assert.equal(created[1].frames[0].translate, "calc(-50% + -100px) -50%");
   } finally {
     delete globalThis.window;
     delete globalThis.document;

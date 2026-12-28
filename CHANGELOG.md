@@ -8,6 +8,8 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Tabletas y app de Android, páginas de usuario: al abrir y cerrar el panel lateral acoplado, la página, las tarjetas y la barra superior se mueven a la vez con menos parones, sobre todo al cerrar, y al volver atrás solo sale el panel, sin que la página entera se deslice sobre una copia de sí misma. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)
+- Desplazamiento en toda la web y la app: los parones al recorrer una página recién cargada con muchas portadas duran menos de la mitad. → [Runtime de cliente](docs/architecture/client-runtime.md)
 - Letterboxd: al conectar la cuenta en Conexiones, «Traer de Letterboxd» queda apagado y no se importa nada hasta que lo actives. Al activarlo por primera vez llega ya tu diario reciente. Las cuentas que ya estaban conectadas siguen como estaban. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Letterboxd: desconectar la cuenta ya no borra lo pendiente de enviar. Si vuelves a conectar el mismo usuario de Letterboxd, la cola sigue ahí y sale al activar «Enviar a Letterboxd»; si conectas otro, se descarta. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - App de Android: «Enviar a Letterboxd» ya no se queda bloqueado con «Token de sincronización no válido» cuando caduca su vinculación propia. La app la descarta y sigue con la de la sincronización. → [App de Android](android-companion/README.md)

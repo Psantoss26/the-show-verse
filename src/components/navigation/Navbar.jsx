@@ -1976,12 +1976,18 @@ function NavbarContent() {
 
     let frameId = 0;
     bottomNavLastYRef.current = window.scrollY;
-    let lastHeight = document.documentElement.scrollHeight;
+    // El alto lo cuenta un ResizeObserver: leer `scrollHeight` en cada fotograma
+    // de scroll obligaba a maquetar la página en ese momento.
+    let height = document.documentElement.scrollHeight;
+    let lastHeight = height;
+    const heightObserver = new ResizeObserver(([entry]) => {
+      height = entry.contentRect.height;
+    });
+    heightObserver.observe(document.documentElement);
 
     const updateBottomNav = () => {
       frameId = 0;
       const y = Math.max(0, window.scrollY);
-      const height = document.documentElement.scrollHeight;
       const lastY = bottomNavLastYRef.current;
       const delta = y - lastY;
       const heightDelta = height - lastHeight;
@@ -2019,6 +2025,7 @@ function NavbarContent() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      heightObserver.disconnect();
       if (frameId) window.cancelAnimationFrame(frameId);
     };
   }, []);

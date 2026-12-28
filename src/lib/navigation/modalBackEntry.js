@@ -47,9 +47,24 @@ const stack = [];
 let ignorePops = 0;
 let notifiedOpen = false;
 
+/** Capas que se cierran con atrás y llevan sus propias entradas de historial
+ * (la vista previa del panel lateral). */
+const foreignLayers = new Set();
+
+/**
+ * Una capa con entradas de historial propias se abre o se cierra: la app de
+ * Android debe saber que ese atrás no cambia de página. Sin el aviso la animaba
+ * como tal: la página entera se deslizaba sobre una foto de sí misma.
+ */
+export function setForeignBackLayer(owner, open) {
+  if (open) foreignLayers.add(owner);
+  else foreignLayers.delete(owner);
+  syncAppModalState();
+}
+
 /** La app de Android solo anima la página al volver si no hay modal abierto. */
 function syncAppModalState() {
-  const open = stack.length > 0;
+  const open = stack.length > 0 || foreignLayers.size > 0;
   if (open === notifiedOpen) return;
   notifiedOpen = open;
   setAppModalOpen(open);

@@ -89,6 +89,39 @@ function textRuns(root) {
   return runs;
 }
 
+// Distancia (px CSS sin escalar) del borde superior de la caja del texto a su
+// línea base, por fuente y tamaño: es una métrica de la fuente, no cambia de un
+// botón a otro.
+const ascentCache = new Map();
+
+// Origen de dibujo del primer glifo. La línea base se mide UNA vez por fuente
+// con una sonda 0×0 insertada antes del texto; después basta la caja del texto
+// (`Range`), que no toca el DOM. Insertar y quitar la sonda en cada botón
+// obligaba a maquetar la página entera una vez por botón: al abrir el panel
+// lateral en la tablet, cientos de milisegundos con la animación parada.
+function textOrigin(node, text, host, cs, scale) {
+  const start = node.nodeValue.indexOf(text);
+  const range = document.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, start + text.length);
+  const box = range.getClientRects()[0] || range.getBoundingClientRect();
+  const key = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  let ascent = ascentCache.get(key);
+  if (ascent === undefined) {
+    const probe = document.createElement("span");
+    probe.style.cssText =
+      "display:inline-block;width:0;height:0;vertical-align:baseline;padding:0;margin:0;border:0";
+    host.insertBefore(probe, node);
+    const baseline = probe.getBoundingClientRect().bottom;
+    // Con la sonda puesta: la caja y la base, de la misma maquetación.
+    ascent = (baseline - (range.getClientRects()[0] || box).top) / scale;
+    probe.remove();
+    // Con las fuentes aún cargando mediría la de reserva: no se guarda.
+    if (document.fonts?.status !== "loading") ascentCache.set(key, ascent);
+  }
+  return { x: box.left, y: box.top + ascent * scale };
+}
+
 /**
  * Desplazamiento {x, y} (px CSS) para centrar la tinta de `el` dentro del área
  * de contenido de su padre. `current` es el que ya tiene aplicado. Devuelve
@@ -123,17 +156,11 @@ export function measureInkCenterShift(el, current = { x: 0, y: 0 }) {
   const runs = [];
   for (const { node, text } of textRuns(el)) {
     const host = node.parentElement;
-    const ink = measureInk(getComputedStyle(host), text);
+    const hostStyle = getComputedStyle(host);
+    const ink = measureInk(hostStyle, text);
     if (!ink) return null;
-    // Sonda 0×0 en la línea base justo antes del texto: su esquina inferior
-    // izquierda es el origen de dibujo del primer glifo.
-    const probe = document.createElement("span");
-    probe.style.cssText =
-      "display:inline-block;width:0;height:0;vertical-align:baseline;padding:0;margin:0;border:0";
-    host.insertBefore(probe, node);
-    const p = probe.getBoundingClientRect();
-    probe.remove();
-    runs.push({ originX: p.left, baselineY: p.bottom, ink });
+    const origin = textOrigin(node, text, host, hostStyle, scale);
+    runs.push({ originX: origin.x, baselineY: origin.y, ink });
   }
   if (!runs.length) return null;
   return inkCenterShift({ center, runs, current, scale });

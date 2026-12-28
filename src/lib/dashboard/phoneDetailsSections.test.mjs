@@ -428,6 +428,9 @@ test("en tablet la barra táctil también se aparta del drawer", async () => {
   // suya (la escala con la que se compacta al hacer scroll) y se pisarían.
   assert.match(body, /margin-right: min\(/);
   assert.doesNotMatch(body, /transform:/);
+  // Sin transición: animar el margen maqueta la barra en cada fotograma. Los
+  // grupos viajan con `translate` (shiftWithPanel).
+  assert.doesNotMatch(body, /transition:/);
   // Y un suelo de anchura para la barra, o sus controles se apretarían.
   assert.match(body, /max\(0px, calc\(100vw - 16rem\)\)/);
 });

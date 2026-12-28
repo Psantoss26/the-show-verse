@@ -114,6 +114,25 @@ piezas están recortadas para no gastar en lo que no se ve:
 - **Iconos de la barra inferior**: sin `transform-gpu`; con la sombra, cada uno era una capa
   más que componer.
 
+### Leer el diseño durante el scroll
+
+Un listener de scroll que lee `scrollHeight`, `getBoundingClientRect()` o `getComputedStyle()`
+obliga a maquetar en ese fotograma. En la tablet SM-X920, con Favoritos recién cargada, eso
+daba parones de hasta 267 ms. Reglas que siguen las piezas comunes:
+
+- **Posición guardada** (`src/components/navigation/ScrollRestoration.jsx`): se guarda 120 ms
+  después de parar, no en cada fotograma. Navegar, volver atrás o cerrar guardan en el acto.
+- **Barra inferior** (`Navbar.jsx`): el alto del documento lo da un `ResizeObserver`.
+- **Cabeceras de grupo fijas** (`src/lib/hooks/useStickyGroup.js`): solo se lee el estilo de
+  las que están a menos de 480 px del borde superior.
+- **Imágenes retenidas** (`src/lib/images/retainPageImages.js`): las que están cerca de la
+  pantalla las da un `IntersectionObserver` de un solo uso.
+
+Medido con dos builds de producción, cuatro pasadas: el peor parón baja de 233-267 a
+92-108 ms y las tareas largas suman 139-483 ms en lugar de 617-687. A cambio, el trabajo de la
+carga se reparte en más huecos medianos: los de más de 40 ms pasan de 8-10 a 12-19. Con la
+página ya asentada apenas hay huecos en ninguna de las dos (0-2 y 1-4).
+
 ### Secciones de las fichas en táctil
 
 Al desplazar rápido una ficha, el móvil no llegaba a rasterizar todas las filas y dejaba

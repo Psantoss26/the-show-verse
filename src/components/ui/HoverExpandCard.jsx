@@ -194,10 +194,12 @@ function currentScale(el) {
   return new DOMMatrixReadOnly(transform).a;
 }
 
+const HOVER_QUERY = "(hover: hover) and (pointer: fine)";
+
 function canHover() {
   return (
     typeof window !== "undefined" &&
-    window.matchMedia?.("(hover: hover) and (pointer: fine)").matches
+    window.matchMedia?.(HOVER_QUERY).matches
   );
 }
 
@@ -627,7 +629,13 @@ export default function HoverExpandCard({
       deferred = false;
       // Márgenes enteros del zoom YA en reposo (ver `zoomBox`): si solo se
       // fijaran al pasar el ratón, la imagen saltaría 0,5 px al empezar.
-      const zoom = enabled && !grownRef.current && card.querySelector(`.${styles.zoom}`);
+      // EN TÁCTIL, NADA: sin ratón no hay zoom que preparar y el CSS module deja
+      // `.zoom` al tamaño de la tarjeta. Escribir las dos variables (se heredan:
+      // recalculan toda la tarjeta) y saltarse la transición en cada una costaba
+      // ~85 ms de estilos en la tablet cada vez que el panel lateral acoplado
+      // cambiaba el ancho de la cuadrícula.
+      const zoom =
+        enabled && !grownRef.current && canHover() && card.querySelector(`.${styles.zoom}`);
       if (zoom) {
         const rect = cellWidth ? null : cell.getBoundingClientRect();
         const w = cellWidth || rect.width;
@@ -705,8 +713,22 @@ export default function HoverExpandCard({
   // de capas y la animación daba tirones, sobre todo a alta frecuencia de
   // refresco y con el panel lateral abierto.
   useEffect(() => {
+    // En táctil ninguna regla usa la marca (todas van en `@media (hover)`), y
+    // cambiarla en cada fila que entra o sale invalida estilos al desplazar. Se
+    // vuelve a mirar si se conecta o se quita un ratón.
     if (!enabled) return undefined;
-    return observeNearViewport(cellRef.current);
+    const query = window.matchMedia?.(HOVER_QUERY);
+    let stop = null;
+    const sync = () => {
+      stop?.();
+      stop = canHover() ? observeNearViewport(cellRef.current) : null;
+    };
+    sync();
+    query?.addEventListener?.("change", sync);
+    return () => {
+      query?.removeEventListener?.("change", sync);
+      stop?.();
+    };
   }, [enabled]);
 
   // Si se desactiva con la tarjeta ampliada, vuelve a su tamaño sin animar.
@@ -734,7 +756,12 @@ export default function HoverExpandCard({
       : COLLAPSE_VARS;
 
   return (
-    <div ref={cellRef} className={`relative ${cellClassName}`} style={layerStyle}>
+    <div
+      ref={cellRef}
+      data-sv-flip-leaf=""
+      className={`relative ${styles.cell} ${cellClassName}`}
+      style={layerStyle}
+    >
       {enabled ? (
         <div ref={shadowRef} className={styles.shadow} aria-hidden="true" />
       ) : null}

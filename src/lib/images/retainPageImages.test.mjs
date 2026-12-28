@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createImageRetainer } from "./retainPageImages.js";
+import { createImageRetainer, observeNearViewportImages } from "./retainPageImages.js";
 
 function fakeImages() {
   const created = [];
@@ -72,4 +72,78 @@ test("solo guarda las últimas páginas; volver a una la renueva", () => {
   assert.equal(retainer.has(poster("fav").src), true, "Favoritos se usó después de la primera ficha");
   assert.equal(retainer.has(poster("details").src), false);
   assert.equal(retainer.has(poster("details-2").src), true);
+});
+
+function fakeObserver() {
+  const observers = [];
+  class Observer {
+    constructor(callback) {
+      this.callback = callback;
+      this.targets = [];
+      this.disconnected = false;
+      observers.push(this);
+    }
+    observe(target) {
+      this.targets.push(target);
+    }
+    disconnect() {
+      this.disconnected = true;
+    }
+  }
+  return { observers, Observer };
+}
+
+const element = (name, extra = {}) => ({
+  complete: true,
+  naturalWidth: 780,
+  naturalHeight: 1170,
+  currentSrc: poster(name).src,
+  crossOrigin: null,
+  getBoundingClientRect() {
+    throw new Error("medir aquí obliga a recalcular el diseño");
+  },
+  ...extra,
+});
+
+test("busca las imágenes cercanas sin medir el documento y suelta el observador", () => {
+  const { observers, Observer } = fakeObserver();
+  const visible = element("visible");
+  const far = element("lejos");
+  const hidden = element("oculta");
+  const pending = element("pendiente", { complete: false });
+  let result = null;
+  observeNearViewportImages({
+    images: [visible, far, hidden, pending],
+    viewportHeight: 1000,
+    Observer,
+    onImages: (images) => (result = images),
+  });
+  const [observer] = observers;
+  assert.deepEqual(observer.targets, [visible, far, hidden]);
+  observer.callback([
+    { target: visible, boundingClientRect: { width: 100, top: 1400, bottom: 1550 } },
+    { target: far, boundingClientRect: { width: 100, top: 1600, bottom: 1750 } },
+    { target: hidden, boundingClientRect: { width: 0, top: 0, bottom: 0 } },
+  ]);
+  assert.deepEqual(result, [
+    { src: poster("visible").src, crossOrigin: null, width: 780, height: 1170 },
+  ]);
+  assert.equal(observer.disconnected, true);
+});
+
+test("cancelar suelta el observador; sin imágenes cargadas el resultado es vacío", () => {
+  const { observers, Observer } = fakeObserver();
+  const cancel = observeNearViewportImages({
+    images: [element("a")],
+    viewportHeight: 1000,
+    Observer,
+    onImages: () => assert.fail("cancelado"),
+  });
+  cancel();
+  assert.equal(observers[0].disconnected, true);
+
+  let result = null;
+  observeNearViewportImages({ images: [], viewportHeight: 1000, Observer, onImages: (images) => (result = images) });
+  assert.deepEqual(result, []);
+  assert.equal(observers.length, 1);
 });

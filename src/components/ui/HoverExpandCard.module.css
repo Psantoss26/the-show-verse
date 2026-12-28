@@ -147,6 +147,30 @@
   }
 }
 
+/* EN TÁCTIL NO HAY ZOOM: la imagen mide lo que la tarjeta, sin escala ni
+   transición que recalcular en cada una al cambiar el ancho de la cuadrícula.
+   En reposo se ve igual (el 5% de más reducido a la tarjeta es la tarjeta). */
+@media not all and (hover: hover) and (pointer: fine) {
+  .zoom {
+    inset: 0;
+    scale: none;
+    transition: none;
+  }
+}
+
+/* EN TÁCTIL, LAS CELDAS LEJOS DE LA PANTALLA NO SE MAQUETAN NI SE PINTAN: al
+   abrir o cerrar el panel lateral acoplado cambia el ancho de TODA la
+   cuadrícula, y con cientos de tarjetas ese fotograma dejaba la animación
+   parada en la tablet. El alto de la celda sale de su proporción, así que la
+   página mide lo mismo. El margen deja asomar la sombra. Con ratón no: la
+   tarjeta se amplía fuera de su celda. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .cell {
+    content-visibility: auto;
+    overflow-clip-margin: 32px;
+  }
+}
+
 /* La imagen en su capa antes, durante y después del zoom: si no, Chrome la
    repinta al acabar la transición y se ve recolocarse. Mismo criterio que la
    tarjeta: solo con ratón y cerca de la pantalla o ampliada. */

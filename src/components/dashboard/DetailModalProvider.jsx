@@ -34,6 +34,7 @@ import { SHEET_ENTER, SHEET_EXIT } from "@/lib/ui/sectionSheetMotion";
 import {
   flipDrawerContent,
   stopDrawerContentFlip,
+  shiftWithPanel,
   syncTransitionsWithPanel,
 } from "@/lib/ui/drawerContentFlip";
 
@@ -55,7 +56,7 @@ import { readDetailOpen, withDetailOpen } from "@/lib/ui/detailOpenPreferences";
 import useModalGuard from "@/hooks/useModalGuard";
 import { useIsMobile, useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import { isInsidePageModal } from "@/lib/ui/pageModal";
-import { wasModalHistoryPop } from "@/lib/navigation/modalBackEntry";
+import { setForeignBackLayer, wasModalHistoryPop } from "@/lib/navigation/modalBackEntry";
 import { DETAIL_PANEL_OPEN_EVENT } from "@/lib/ui/detailPanelEvent";
 
 const DetailModalContext = createContext({
@@ -133,7 +134,7 @@ function setDrawerScrollbarHidden(hidden) {
 }
 
 // Propiedades con las que esas piezas siguen el hueco (ver globals.css).
-const DRAWER_INSET_TRANSITIONS = ["transform", "margin-right"];
+const DRAWER_INSET_TRANSITIONS = ["transform"];
 
 // AL ABRIR O CERRAR el navbar se aparta (o vuelve) con el reloj del panel, no
 // con la transición de 320 ms de su CSS: al cerrar volvía a su sitio antes de
@@ -144,6 +145,21 @@ function syncDrawerInsetWithPanel(opening) {
     DRAWER_INSET_TRANSITIONS,
     opening ? SHEET_ENTER : SHEET_EXIT,
   );
+}
+
+// La barra táctil no transiciona su margen: salta a su sitio y sus grupos viajan
+// (ver `shiftWithPanel`). El recorrido repite el tope de `.sv-navbar-touch-shift`
+// en globals.css; calcularlo evita forzar el diseño para leerlo.
+function shiftTouchBarWithPanel(inset, opening) {
+  const margin = Math.min(inset, Math.max(0, window.innerWidth - 256));
+  const pieces = [];
+  for (const row of document.querySelectorAll(".sv-navbar-touch-shift")) {
+    pieces.push(
+      { el: row.querySelector(".sv-topbar-end"), share: 1 },
+      { el: row.querySelector(".sv-topbar-logo"), share: 0.5, rest: ["-50%", "-50%"] },
+    );
+  }
+  shiftWithPanel(pieces, opening ? margin : -margin, opening ? SHEET_ENTER : SHEET_EXIT);
 }
 
 function isDrawerResizing() {
@@ -161,10 +177,12 @@ function publishDrawerInset(width) {
   if (width == null) {
     releaseDragInsetTargets();
     if (publishedDrawerInset === null) return;
+    const previous = publishedDrawerInset;
     publishedDrawerInset = null;
     drawerInsetRule().style.removeProperty(DRAWER_INSET_VAR);
     setDrawerScrollbarHidden(false);
     syncDrawerInsetWithPanel(false);
+    shiftTouchBarWithPanel(previous, false);
     return;
   }
   const next = Math.max(0, Math.round(width));
@@ -191,6 +209,7 @@ function publishDrawerInset(width) {
   if (opening) {
     setDrawerScrollbarHidden(true);
     syncDrawerInsetWithPanel(true);
+    shiftTouchBarWithPanel(next, true);
   }
 }
 
@@ -596,10 +615,27 @@ export default function DetailModalProvider({
   // Guard: ignora el popstate que provoca nuestro propio history.go al cerrar.
   const closingRef = useRef(false);
 
+  // La app de Android anima el gesto de atrás como cambio de página salvo que
+  // se le avise de que solo cierra una capa. Con las entradas del panel sin
+  // avisar, deslizaba la página sobre una foto suya. Un enlace directo no tiene
+  // entrada propia: ahí atrás sí cambia de página.
+  const syncBackLayer = useCallback(() => {
+    setForeignBackLayer(stackRef, stackRef.current.length > 0 && ownedRef.current > 0);
+  }, []);
+
   const commit = useCallback((nextStack) => {
     stackRef.current = nextStack;
+    // En el acto, sin esperar al render: atrás puede llegar enseguida.
+    syncBackLayer();
     setStack(nextStack);
-  }, []);
+  }, [syncBackLayer]);
+
+  // La página puede ocultarse con el panel abierto (se navega desde él) y
+  // volver después: mientras no está, atrás es de la página que se ve.
+  useLayoutEffect(() => {
+    syncBackLayer();
+    return () => setForeignBackLayer(stackRef, false);
+  }, [syncBackLayer]);
 
   // Abre/profundiza una ficha.
   //   opts.drill = true  -> apila un nivel nuevo (Atrás vuelve al anterior).

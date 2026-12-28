@@ -73,31 +73,57 @@ export function isImageRetained(src) {
   return Boolean(src && retainer?.has(src));
 }
 
-function nearViewportImages() {
-  const margin = window.innerHeight * VIEWPORT_MARGIN;
-  const images = [];
-  for (const image of document.images) {
-    if (!image.complete || !image.naturalWidth) continue;
-    const rect = image.getBoundingClientRect();
-    if (!rect.width || rect.bottom < -margin || rect.top > window.innerHeight + margin) continue;
-    images.push({
-      src: image.currentSrc || image.src,
-      crossOrigin: image.crossOrigin,
-      width: image.naturalWidth,
-      height: image.naturalHeight,
-    });
+// Las posiciones las da un IntersectionObserver de un solo uso. Medir cada
+// <img> del documento con getBoundingClientRect obligaba a recalcular el diseño
+// en mitad del scroll o de la apertura de un panel (hasta 377 ms seguidos en
+// una tablet), incluidas las tarjetas que `content-visibility` se salta.
+export function observeNearViewportImages({ images, viewportHeight, onImages, Observer = IntersectionObserver }) {
+  const loaded = Array.from(images).filter((image) => image.complete && image.naturalWidth);
+  if (!loaded.length) {
+    onImages([]);
+    return () => {};
   }
-  return images;
+  const margin = viewportHeight * VIEWPORT_MARGIN;
+  // La primera entrega trae todos los elementos observados, se crucen o no.
+  const observer = new Observer((entries) => {
+    observer.disconnect();
+    onImages(
+      entries
+        .filter(
+          ({ boundingClientRect: rect }) =>
+            rect.width && rect.bottom >= -margin && rect.top <= viewportHeight + margin,
+        )
+        .map(({ target: image }) => ({
+          src: image.currentSrc || image.src,
+          crossOrigin: image.crossOrigin,
+          width: image.naturalWidth,
+          height: image.naturalHeight,
+        })),
+    );
+  });
+  for (const image of loaded) observer.observe(image);
+  return () => observer.disconnect();
 }
 
 export function installPageImageRetention() {
-  if (retainer || typeof document === "undefined") return;
+  if (retainer || typeof document === "undefined" || typeof IntersectionObserver === "undefined") return;
   retainer = createImageRetainer({ createImage: () => new Image() });
   let timer = 0;
+  let cancel = () => {};
   const schedule = () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
-      retainer.replace(window.location.pathname, nearViewportImages());
+      cancel();
+      // El resultado llega un fotograma después: si entretanto se cambió de
+      // página, esas imágenes ya no son las de la dirección actual.
+      const pageKey = window.location.pathname;
+      cancel = observeNearViewportImages({
+        images: document.images,
+        viewportHeight: window.innerHeight,
+        onImages: (images) => {
+          if (window.location.pathname === pageKey) retainer.replace(pageKey, images);
+        },
+      });
     }, SNAPSHOT_DELAY_MS);
   };
   // `load` no burbujea, pero sí se captura en el documento.
