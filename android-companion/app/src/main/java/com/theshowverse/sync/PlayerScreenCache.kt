@@ -14,10 +14,14 @@ object PlayerScreenCache {
 
     private val identity = HashMap<String, PlayerReading>()
     private val timing = HashMap<String, PlayerReading>()
+    // Título suelto (una película): aparte, porque no es una identidad completa.
+    private val lone = HashMap<String, PlayerReading>()
 
     @Synchronized
     fun record(pkg: String, reading: PlayerReading) {
+        if (!reading.hasIdentity && reading.loneTitle != null) lone[pkg] = reading
         if (reading.hasIdentity) {
+            lone.remove(pkg)
             val prev = identity[pkg]
             // Misma serie y episodio: se conserva lo que ya se sabía y esta lectura
             // no trae (el nombre del episodio no siempre se lee), para que la
@@ -46,8 +50,12 @@ object PlayerScreenCache {
     fun latest(pkg: String, sinceMs: Long, nowMs: Long): PlayerReading? {
         val id = identity[pkg]?.takeIf { it.atMs >= sinceMs && nowMs - it.atMs <= RETENTION_MS }
         val t = timing[pkg]?.takeIf { it.atMs >= sinceMs && nowMs - it.atMs <= RETENTION_MS }
-        if (id == null && t == null) return null
-        val base = id ?: PlayerReading(atMs = t!!.atMs)
+        // Con la serie o el episodio leídos, un título suelto no añade nada.
+        val l = if (id != null) null else lone[pkg]?.takeIf { it.atMs >= sinceMs && nowMs - it.atMs <= RETENTION_MS }
+        val base = id
+            ?: l?.let { PlayerReading(loneTitle = it.loneTitle, atMs = it.atMs) }
+            ?: t?.let { PlayerReading(atMs = it.atMs) }
+            ?: return null
         return if (t == null) {
             base.copy(positionSec = null, durationSec = null)
         } else {
@@ -63,5 +71,6 @@ object PlayerScreenCache {
     fun forget(pkg: String) {
         identity.remove(pkg)
         timing.remove(pkg)
+        lone.remove(pkg)
     }
 }

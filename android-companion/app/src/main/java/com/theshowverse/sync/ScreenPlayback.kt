@@ -99,8 +99,21 @@ object ScreenPlayback {
 }
 
 /**
+ * Título visto antes de reproducir que el servidor NO ha resuelto (aún): el de una
+ * ficha o el de la tarjeta pulsada en la portada. [isTv] solo si la pantalla lo
+ * demostraba; si no, el tipo lo decide el servidor.
+ */
+data class SeenTitle(
+    val title: String,
+    val isTv: Boolean = false,
+    val releaseYear: Int? = null,
+    val choice: EpisodeChoice.Choice? = null,
+)
+
+/**
  * Señal de reproducción SIN MediaSession: lo leído en el reproductor y, si no
- * basta, la ficha abierta justo antes ([RecentDetail]). PURO.
+ * basta, la ficha abierta justo antes ([RecentDetail]) o, de último recurso, el
+ * título visto sin resolver ([SeenTitle]). PURO.
  */
 object ScreenSignal {
     fun build(
@@ -109,6 +122,7 @@ object ScreenSignal {
         reading: PlayerReading?,
         recent: SyncedInfo?,
         chosen: EpisodeChoice.Choice? = null,
+        seen: SeenTitle? = null,
     ): PlaybackSignal? {
         val base = PlaybackSignal(host = pkg, platformId = pkg, platformName = platformName)
         val recentTitle = recent?.title?.trim()?.ifEmpty { null }
@@ -124,7 +138,8 @@ object ScreenSignal {
         // Episodio: números o nombre leídos en el reproductor. La serie, la del
         // reproductor o, si no la pinta, la de la ficha (si era una serie).
         if (reading != null && (reading.episode != null || (series != null && reading.episodeName != null))) {
-            val show = series ?: recentTitle?.takeIf { recentIsTv }
+            // Con números a la vista es un episodio: vale también la serie sin resolver.
+            val show = series ?: recentTitle?.takeIf { recentIsTv } ?: seen?.title
             return base.copy(
                 showName = show,
                 episodeName = reading.episodeName,
@@ -143,9 +158,35 @@ object ScreenSignal {
                 else -> base.copy(tabTitle = series)
             }
         }
+        // Un título suelto en el reproductor: con la ficha de una serie abierta puede
+        // ser el del episodio y manda la serie; si no, es la película que suena,
+        // aunque la última ficha fuera de otra.
+        val lone = reading?.loneTitle?.trim()?.ifEmpty { null }
+        if (lone != null && !recentIsTv && seen?.isTv != true) {
+            if (recentTitle != null && recent?.mediaType == "movie" &&
+                (listOf(recentTitle) + recent.alternativeTitles).any { TitleMatch.similar(lone, it) }
+            ) {
+                return base.copy(movieTitle = recentTitle, mediaTypeHint = "movie")
+            }
+            return base.copy(
+                tabTitle = lone,
+                releaseYear = seen?.takeIf { TitleMatch.similar(lone, it.title) }?.releaseYear,
+            )
+        }
         // Nada legible en el reproductor (Disney+, Prime con los controles
         // ocultos): la ficha abierta antes y el episodio que se pulsó en ella.
-        if (recentTitle == null) return null
+        if (recentTitle == null) {
+            if (seen == null) return null
+            if (!seen.isTv) return base.copy(tabTitle = seen.title, releaseYear = seen.releaseYear)
+            return base.copy(
+                showName = seen.title,
+                season = seen.choice?.season,
+                episode = seen.choice?.episode,
+                episodeName = seen.choice?.name,
+                mediaTypeHint = "tv",
+                releaseYear = seen.releaseYear,
+            )
+        }
         return if (recentIsTv) {
             withPick(base.copy(showName = recentTitle, mediaTypeHint = "tv"))
         } else {

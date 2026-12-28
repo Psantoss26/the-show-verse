@@ -374,6 +374,7 @@ class MediaListenerService : NotificationListenerService() {
         val built = if (controller == null) {
             ScreenSignal.build(
                 pkg, Platforms.nameFor(pkg), lectura, RecentDetail.detailFor(pkg, session), RecentDetail.episodeFor(pkg, session),
+                seen = RecentDetail.seenFor(pkg, session),
             )
                 ?.copy(durationSec = sinPista.durationSec, positionSec = sinPista.positionSec)
                 ?: sinPista
@@ -386,6 +387,7 @@ class MediaListenerService : NotificationListenerService() {
             } else {
                 ScreenSignal.build(
                     pkg, Platforms.nameFor(pkg), lectura, RecentDetail.detailFor(pkg, session), RecentDetail.episodeFor(pkg, session),
+                    seen = RecentDetail.seenFor(pkg, session),
                 )
                     ?.copy(durationSec = merged.durationSec, positionSec = merged.positionSec)
                     ?: merged

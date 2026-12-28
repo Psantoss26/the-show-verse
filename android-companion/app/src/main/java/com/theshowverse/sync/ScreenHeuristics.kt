@@ -71,6 +71,8 @@ object ScreenHeuristics {
         "pausar", "reanudar reproducción", "mostrar controles", "show controls",
         "ocultar controles", "hide controls", "sin sonido", "con sonido", "silenciar",
         "activar sonido", "mute", "unmute", "volumen", "volume", "pantalla completa", "full screen",
+        "reproducir/pausar", "play/pause", "imagen en imagen", "picture in picture", "picture-in-picture",
+        "x-ray", "subtítulos", "subtitulos", "subtitles", "audio y subtítulos", "audio and subtitles",
     )
 
     // Cromo de navegación/sistema que el árbol de accesibilidad expone como texto o
@@ -192,6 +194,8 @@ object ScreenHeuristics {
             // Estado del envío a otro dispositivo («Enviar; desconectado»).
             "|^(?:enviar|transmitir|cast)\\b.*\\b(?:desconectado|conectado|disconnected|connected)\\b" +
             "|\\bdispositivo de env[ií]o\\b" +
+            // Estado de los subtítulos en el reproductor: «Subtítulos. Desactivado».
+            "|^(?:subt[ií]tulos|subtitles)\\b.*(?:\\b(?:des)?activad[oa]s?|\\bon|\\boff)$" +
             // X-Ray de Prime Video: «Rick Hoffman portrays Louis Litt».
             "|\\s(?:portrays|interpreta a|da vida a)\\s" +
             // «#1 en España», «Calificada 16+», «Volver a ver episodio 9»,

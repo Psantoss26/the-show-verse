@@ -253,6 +253,35 @@ class PlayerScreenTest {
         val r = PlayerScreen.parse(texts, seekFraction = null, atMs = 1_000L, knownPlayer = ScreenHeuristics.isPlayerScreen(texts))!!
         assertEquals(1269L, r.positionSec)
         assertEquals(1269L + 5104L, r.durationSec)
+        // El único título de la pantalla es lo que suena (una película no trae línea de episodio).
+        assertEquals("Quantum of Solace", r.loneTitle)
+        assertFalse(r.hasIdentity)
+    }
+
+    @Test
+    fun loneTitleOnlyWhenThereIsNoDoubt() {
+        // Dos textos que parecen título, la tarjeta de «siguiente» o una línea de
+        // episodio: no se sabe cuál es, o ya hay serie.
+        assertNull(PlayerScreen.parse(listOf("Dune", "Arrakis", "45:00", "-1:50:00"), null, 0L)!!.loneTitle)
+        assertNull(PlayerScreen.parse(listOf("Frieren", "Siguiente episodio", "T1 E13 - Otro", "23:10", "23:40"), null, 0L)!!.loneTitle)
+        assertNull(PlayerScreen.parse(listOf("Frieren", "T1 E12 - La promesa", "12:34", "23:40"), null, 0L)!!.loneTitle)
+    }
+
+    @Test
+    fun cacheKeepsTheLoneTitleWhenControlsHide() {
+        val pkg = "test.lone"
+        PlayerScreenCache.forget(pkg)
+        PlayerScreenCache.record(pkg, PlayerReading(loneTitle = "Dune", positionSec = 10, atMs = 1_000L))
+        PlayerScreenCache.record(pkg, PlayerReading(positionSec = 20, atMs = 2_000L))
+        val r = PlayerScreenCache.latest(pkg, 0L, 3_000L)!!
+        assertEquals("Dune", r.loneTitle)
+        assertEquals(20L, r.positionSec)
+        // Sin tiempo legible, el título solo también cuenta.
+        PlayerScreenCache.forget(pkg)
+        PlayerScreenCache.record(pkg, PlayerReading(loneTitle = "Dune", atMs = 1_000L))
+        assertEquals("Dune", PlayerScreenCache.latest(pkg, 0L, 3_000L)?.loneTitle)
+        PlayerScreenCache.forget(pkg)
+        assertNull(PlayerScreenCache.latest(pkg, 0L, 3_000L))
     }
 
     @Test

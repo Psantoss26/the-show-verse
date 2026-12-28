@@ -391,6 +391,31 @@ regla de frescura que la pista de serie). La posición es la del reproductor cua
 se ha visto, y si no, estimada por reloj. Las apps que sí publican sesión (Netflix,
 Plex) siguen solo por ella.
 
+**Sin ficha detectada o sin resolver.** El progreso no depende de que el servidor
+haya reconocido antes la ficha. Si no lo ha hecho, lo que suena se identifica, por
+este orden, con:
+
+- el **título suelto** del reproductor (`PlayerReading.loneTitle`): el único título
+  en pantalla cuando no hay línea de episodio, lo normal en una película. Con dos
+  títulos, o con la tarjeta del siguiente episodio, no se usa. Si la ficha abierta
+  antes era de una serie, manda la serie: ese texto puede ser el del episodio.
+- la **última ficha vista sin resolver** (`SeenTitle`), o la tarjeta pulsada en la
+  portada. Se recuerda al leerla, antes de preguntar al servidor, con su año y el
+  episodio elegido. Si es de otro título, deja sin valor la ficha resuelta anterior.
+
+El tipo solo se envía si la pantalla lo demuestra; si no, lo decide el servidor. Un
+texto que el servidor descartó o que se marcó como «no es un título» no se usa.
+
+Si la respuesta de una ficha llega cuando ya se está viendo otra
+(`HintFreshness.answeredLate`), no borra ni adelanta a la que está en pantalla.
+
+Los controles del reproductor («Imagen en imagen», «Subtítulos. Desactivado»,
+«Reproducir/Pausar», «X-Ray») no son títulos: contados como tales, había más de un
+candidato y se perdía el título suelto.
+
+La extensión no necesita este recuerdo: completa la señal con la ficha de la propia
+página (`enrichPlaybackSignal`), no con una visitada antes.
+
 El reproductor se lee en todas las plataformas salvo Netflix y Plex. Además, ya no
 se toman por títulos las pestañas «Mi espacio», «Para ti» y «Búsqueda», el estado
 del envío a otro dispositivo, los controles como «Velocidad, 1x» ni las notas de

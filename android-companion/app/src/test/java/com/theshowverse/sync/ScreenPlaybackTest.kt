@@ -77,4 +77,54 @@ class ScreenPlaybackTest {
         val read = ScreenSignal.build(prime, "Prime Video", PlayerReading(seriesTitle = "Suits", season = 6, episode = 10), suits, EpisodeChoice.Choice(6, 9))!!
         assertEquals(10, read.episode)
     }
+
+    @Test
+    fun `pelicula con su titulo en el reproductor y sin ficha resuelta`() {
+        val lone = PlayerReading(loneTitle = "Quantum of Solace", positionSec = 1269)
+        assertEquals("Quantum of Solace", ScreenSignal.build(prime, "Prime Video", lone, null)!!.tabTitle)
+        // La ficha de otra película abierta antes no manda sobre lo que se ve.
+        val other = ScreenSignal.build(prime, "Prime Video", lone, SyncedInfo(1, "movie", title = "Dune"))!!
+        assertEquals("Quantum of Solace", other.mainTitle)
+        val same = ScreenSignal.build(prime, "Prime Video", lone, SyncedInfo(2, "movie", title = "Quantum of Solace"))!!
+        assertEquals("movie", same.mediaTypeHint)
+        // Con la ficha de una serie, el título suelto puede ser el del episodio.
+        val show = ScreenSignal.build(prime, "Prime Video", lone, SyncedInfo(3, "tv", title = "Suits"))!!
+        assertEquals("Suits", show.showName)
+    }
+
+    @Test
+    fun `ficha sin resolver o tarjeta pulsada, de ultimo recurso`() {
+        val movie = ScreenSignal.build(prime, "Prime Video", null, null, seen = SeenTitle("Dune", releaseYear = 2021))!!
+        assertEquals("Dune", movie.tabTitle)
+        assertEquals(2021, movie.releaseYear)
+        assertNull(movie.mediaTypeHint)
+        val show = ScreenSignal.build(prime, "Prime Video", null, null, seen = SeenTitle("Suits", isTv = true, choice = EpisodeChoice.Choice(6, 9)))!!
+        assertEquals("Suits", show.showName)
+        assertEquals(9, show.episode)
+        // Números leídos en el reproductor, con la serie de esa ficha.
+        val read = ScreenSignal.build(prime, "Prime Video", PlayerReading(season = 6, episode = 10), null, seen = SeenTitle("Suits", isTv = true))!!
+        assertEquals("Suits", read.showName)
+        assertEquals(10, read.episode)
+        assertTrue(read.seriesFromHint)
+    }
+
+    @Test
+    fun `una ficha posterior sin resolver deja sin valor a la anterior`() {
+        val suits = SyncedInfo(1, "tv", title = "Suits: la clave del éxito", alternativeTitles = listOf("Suits"))
+        assertTrue(HintFreshness.replacedByUnresolved("Dune", 200L, suits, 100L))
+        assertFalse(HintFreshness.replacedByUnresolved("Dune", 50L, suits, 100L))
+        assertFalse(HintFreshness.replacedByUnresolved("Suits", 200L, suits, 100L))
+        assertFalse(HintFreshness.replacedByUnresolved(null, 200L, suits, 100L))
+    }
+
+    @Test
+    fun `la respuesta tardia de una ficha no borra la que se ve ahora`() {
+        // Se pidió «Suits» en 100 y en 200 ya se veía «Dune».
+        assertTrue(HintFreshness.answeredLate("Suits", 100L, "Dune", 200L))
+        // La misma ficha, releída mientras se esperaba.
+        assertFalse(HintFreshness.answeredLate("Suits", 100L, "suits", 200L))
+        // Lo visto es anterior a la pregunta, o no hay nada visto.
+        assertFalse(HintFreshness.answeredLate("Suits", 100L, "Dune", 50L))
+        assertFalse(HintFreshness.answeredLate("Suits", 100L, null, 0L))
+    }
 }

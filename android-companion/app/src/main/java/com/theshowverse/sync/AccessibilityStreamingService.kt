@@ -489,11 +489,17 @@ class AccessibilityStreamingService : AccessibilityService() {
         }
 
         val primary = candidates.first()
+        // Se recuerda ya, antes de las esperas y de la respuesta del servidor: si se
+        // pulsa reproducir enseguida o la ficha no se resuelve, es lo que identifica
+        // lo que suena. Con controles del reproductor a la vista no es otra ficha.
+        val seen = SeenTitle(primary, isTv = analysis.seriesSignals > 0, releaseYear = analysis.releaseYear)
+        val unsure = !analysis.sureTitle && Platforms.waitsForSureTitle(pkg)
+        if (analysis.playerControls == 0) RecentDetail.rememberSeen(pkg, seen, firm = !unsure)
         // Prime Video pinta el logotipo del título después del resto: sin título
         // seguro se espera unas lecturas antes de mandar el primer texto, que
         // podía ser una tarjeta relacionada («Animales fantásticos: Una historia
         // natural» en la ficha de «Los secretos de Dumbledore»).
-        if (!analysis.sureTitle && Platforms.waitsForSureTitle(pkg)) {
+        if (unsure) {
             val nowWait = SystemClock.elapsedRealtime()
             if (nowWait - sureWaitAt > SURE_WAIT_RESET_MS) sureWaits = 0
             sureWaitAt = nowWait
@@ -506,6 +512,7 @@ class AccessibilityStreamingService : AccessibilityService() {
             }
         }
         sureWaits = 0
+        if (unsure && analysis.playerControls == 0) RecentDetail.rememberSeen(pkg, seen, firm = true)
         // Disney+ pinta el logotipo antes que la línea del año: si el título es
         // seguro y el año aún no está, se espera unas lecturas. Sin el año, «The
         // Punisher» resolvía una serie desconocida del mismo nombre en vez de la de
@@ -593,13 +600,14 @@ class AccessibilityStreamingService : AccessibilityService() {
                     // Se olvida el texto para poder reintentar cuando la pantalla
                     // cambie: si no, este título quedaría bloqueado DEDUP_MS.
                     lastText = null
+                    RecentDetail.discardSeen(pkg, primary)
                     return@post
                 }
 
                 // Recuerda la serie de esta ficha: si el usuario reproduce a
                 // continuación y la app no expone la serie en la MediaSession
                 // (Netflix), MediaListenerService la usará como nombre de serie.
-                RecentDetail.remember(pkg, synced)
+                RecentDetail.remember(pkg, synced, text = primary, askedAtMs = now)
                 QuickAccessNotifier.show(this, p, synced, R.string.notif_browsing)
                 p.addLog("${Idioma.t("Ficha detectada", "Details page detected")}: ${synced.title ?: primary}")
             }
@@ -793,7 +801,11 @@ class AccessibilityStreamingService : AccessibilityService() {
             val (texts, seek) = playerTexts(root)
             val ad = texts.any { ScreenHeuristics.isAdText(it) }
             val known = ScreenHeuristics.isPlayerScreen(texts)
-            val reading = PlayerScreen.parse(texts, seek, now, knownPlayer = known) ?: continue
+            val parsed = PlayerScreen.parse(texts, seek, now, knownPlayer = known) ?: continue
+            // Un texto corregido como «no es un título» tampoco lo es en el reproductor.
+            val reading = parsed.copy(
+                loneTitle = parsed.loneTitle?.let { NotATitleList.filter(p, Platforms.idFor(pkg), listOf(it)).firstOrNull() },
+            )
             ScreenPlayback.playerSeen(pkg, now, !ad && ScreenHeuristics.playerPaused(texts))
             // Durante el anuncio (Prime Video lo pone antes del título) se sabe que
             // se está reproduciendo, pero su tiempo y su título son los del anuncio:

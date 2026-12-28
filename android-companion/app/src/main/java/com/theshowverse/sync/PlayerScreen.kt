@@ -12,6 +12,12 @@ data class PlayerReading(
     val positionSec: Long? = null,
     val durationSec: Long? = null,
     val atMs: Long = 0L,
+    /**
+     * El ÚNICO título de la pantalla cuando no hay línea de episodio: lo normal en
+     * una película. No cuenta como identidad ([hasIdentity]): puede ser también el
+     * nombre de un episodio, así que solo lo usa [ScreenSignal].
+     */
+    val loneTitle: String? = null,
 ) {
     /** La lectura dice QUÉ se reproduce (no solo por dónde va). */
     val hasIdentity: Boolean
@@ -250,6 +256,14 @@ object PlayerScreen {
             episodeName = null
         }
 
+        // Sin línea de episodio, un único título en pantalla es lo que suena. Con dos
+        // no se sabe cuál es, y con la tarjeta de «siguiente» puede ser el próximo.
+        val lone = if (line == null && clean.none { norm(it) in UP_NEXT || episodeLine(it) != null }) {
+            clean.filter { isTitleText(it) }.distinctBy { TitleMatch.normalize(it) }.singleOrNull()
+        } else {
+            null
+        }
+
         return PlayerReading(
             seriesTitle = series,
             episodeName = episodeName,
@@ -258,6 +272,7 @@ object PlayerScreen {
             positionSec = pos,
             durationSec = dur,
             atMs = atMs,
+            loneTitle = lone,
         )
     }
 

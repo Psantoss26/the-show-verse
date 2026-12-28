@@ -53,6 +53,73 @@ object RecentDetail {
     @Volatile private var browseChoice: EpisodeChoice.Choice? = null
     @Volatile private var browseAtMs: Long = 0L
 
+    // Título de la última ficha que el servidor no ha resuelto (ver rememberSeen).
+    @Volatile private var seenPkg: String? = null
+    @Volatile private var seen: SeenTitle? = null
+    @Volatile private var seenFirm: Boolean = false
+    @Volatile private var seenAtMs: Long = 0L
+    // Texto de ficha ya resuelto o descartado: releerlo no es ver otra ficha.
+    @Volatile private var settledPkg: String? = null
+    @Volatile private var settledText: String? = null
+
+    /**
+     * Se ve la ficha [title] de [pkg], aún sin respuesta del servidor. Si se
+     * reproduce antes de que llegue (o no llega), es lo único que dice qué suena.
+     * [firm] false: el título aún no es seguro; sirve de último recurso, pero no
+     * deja sin valor la ficha resuelta antes.
+     */
+    @Synchronized
+    fun rememberSeen(pkg: String, title: SeenTitle, firm: Boolean) {
+        if (pkg == settledPkg && title.title.equals(settledText, ignoreCase = true)) {
+            if (pkg == seenPkg) clearSeen()
+            return
+        }
+        seenFirm = firm || (seenFirm && pkg == seenPkg && title.title.equals(seen?.title, ignoreCase = true))
+        seenPkg = pkg
+        seen = title
+        seenAtMs = SystemClock.elapsedRealtime()
+    }
+
+    /** TMDb devolvió algo ajeno a la ficha [title]: ese texto no identifica nada. */
+    @Synchronized
+    fun discardSeen(pkg: String, title: String) {
+        settledPkg = pkg
+        settledText = title
+        if (pkg == seenPkg && title.equals(seen?.title, ignoreCase = true)) clearSeen()
+    }
+
+    private fun clearSeen() {
+        seenPkg = null
+        seen = null
+        seenFirm = false
+        seenAtMs = 0L
+    }
+
+    /** ¿Se vio después otra ficha que no se resolvió? Entonces la recordada ya no vale. */
+    private fun replaced(pkg: String): Boolean =
+        pkg == seenPkg && seenFirm && HintFreshness.replacedByUnresolved(seen?.title, seenAtMs, synced, atMs)
+
+    /**
+     * El título sin resolver que vale para la sesión que empezó en
+     * [playbackStartedAt]: el de la tarjeta pulsada en la portada o el de la
+     * última ficha vista.
+     */
+    @Synchronized
+    fun seenFor(pkg: String, playbackStartedAt: Long): SeenTitle? {
+        val now = SystemClock.elapsedRealtime()
+        if (browseWins(pkg, playbackStartedAt, now)) {
+            return browseTitle?.let { SeenTitle(it, isTv = browseChoice != null, choice = browseChoice) }
+        }
+        val s = seen
+        if (pkg != seenPkg || s == null) return null
+        if (!HintFreshness.usable(Source.DETAIL, seenAtMs, playbackStartedAt, now)) return null
+        val picked = choice?.takeIf {
+            s.isTv && pkg == choicePkg && choiceAtMs >= seenAtMs - CHOICE_BEFORE_DETAIL_MS &&
+                HintFreshness.usable(Source.DETAIL, choiceAtMs, playbackStartedAt, now)
+        }
+        return s.copy(choice = picked)
+    }
+
     /**
      * El usuario pulsó algo en la PORTADA de [pkg] (una tarjeta de «Seguir
      * viendo», el destacado…), con el título [title] de la tarjeta si se pudo leer
@@ -71,7 +138,7 @@ object RecentDetail {
     /** ¿Una pulsación en la portada de [pkg] dejó sin valor la ficha recordada? */
     private fun browseWins(pkg: String, playbackStartedAt: Long, now: Long): Boolean {
         if (pkg != browsePkg) return false
-        val detailAt = if (pkg == this.pkg) atMs else 0L
+        val detailAt = maxOf(if (pkg == this.pkg) atMs else 0L, if (pkg == seenPkg) seenAtMs else 0L)
         return HintFreshness.browseClickWins(browseAtMs, detailAt, playbackStartedAt, now)
     }
 
@@ -93,7 +160,7 @@ object RecentDetail {
     fun episodeFor(pkg: String, playbackStartedAt: Long): EpisodeChoice.Choice? {
         val now = SystemClock.elapsedRealtime()
         if (browseWins(pkg, playbackStartedAt, now)) return browseChoice
-        if (pkg != choicePkg || pkg != this.pkg) return null
+        if (pkg != choicePkg || pkg != this.pkg || replaced(pkg)) return null
         if (choiceAtMs < atMs - CHOICE_BEFORE_DETAIL_MS) return null
         if (!HintFreshness.usable(Source.DETAIL, choiceAtMs, playbackStartedAt, now)) return null
         return choice
@@ -101,12 +168,22 @@ object RecentDetail {
 
     private const val CHOICE_BEFORE_DETAIL_MS = 30_000L
 
-    /** Registra la última ficha resuelta (o la serie confirmada al reproducir). */
+    /**
+     * Registra la última ficha resuelta (o la serie confirmada al reproducir).
+     * [text] es el título de la pantalla con el que se resolvió la ficha y
+     * [askedAtMs], cuándo se preguntó al servidor: si mientras respondía se abrió
+     * otra ficha, esa es la última vista y esta respuesta no la borra ni la adelanta.
+     */
     @Synchronized
-    fun remember(pkg: String, synced: SyncedInfo, source: Source = Source.DETAIL) {
+    fun remember(pkg: String, synced: SyncedInfo, source: Source = Source.DETAIL, text: String? = null, askedAtMs: Long = 0L) {
+        settledPkg = pkg
+        settledText = text
+        val late = source == Source.DETAIL && pkg == seenPkg &&
+            HintFreshness.answeredLate(text, askedAtMs, seen?.title, seenAtMs)
+        if (source == Source.DETAIL && pkg == seenPkg && !late) clearSeen()
         this.pkg = pkg
         this.synced = synced
-        this.atMs = SystemClock.elapsedRealtime()
+        this.atMs = if (late) askedAtMs else SystemClock.elapsedRealtime()
         this.source = source
     }
 
@@ -132,6 +209,9 @@ object RecentDetail {
         browseTitle = null
         browseChoice = null
         browseAtMs = 0L
+        clearSeen()
+        settledPkg = null
+        settledText = null
     }
 
     /**
@@ -158,7 +238,7 @@ object RecentDetail {
     fun detailFor(pkg: String, playbackStartedAt: Long): SyncedInfo? {
         if (pkg != this.pkg) return null
         val now = SystemClock.elapsedRealtime()
-        if (browseWins(pkg, playbackStartedAt, now)) return null
+        if (browseWins(pkg, playbackStartedAt, now) || replaced(pkg)) return null
         if (!HintFreshness.usable(source, atMs, playbackStartedAt, now)) return null
         return synced
     }
@@ -180,7 +260,10 @@ object RecentDetail {
         // Reproducido desde la portada: la serie es la de la tarjeta pulsada, no
         // la de la última ficha (que suele ser la del destacado o una anterior).
         if (browseWins(pkg, playbackStartedAt, now)) return browseTitle
-        if (pkg != this.pkg) return null
+        // Última ficha vista sin resolver: la serie es esa, no la de la anterior.
+        if (pkg != this.pkg || replaced(pkg)) {
+            return seenFor(pkg, playbackStartedAt)?.takeIf { it.isTv }?.title
+        }
         if (!HintFreshness.usable(source, atMs, playbackStartedAt, now)) {
             return null
         }
@@ -233,6 +316,23 @@ object HintFreshness {
         if (clickAtMs <= detailAtMs) return false
         return clickAtMs >= playbackStartedAt - BROWSE_CLICK_BEFORE_PLAYBACK_MS
     }
+
+    /**
+     * ¿La ficha [title], vista en [seenAtMs] y sin resolver, deja sin valor la
+     * resuelta [synced] de [syncedAtMs]? Sí si es posterior y de otro título.
+     */
+    fun replacedByUnresolved(title: String?, seenAtMs: Long, synced: SyncedInfo?, syncedAtMs: Long): Boolean {
+        if (title.isNullOrBlank() || synced == null || seenAtMs <= syncedAtMs) return false
+        return !TitleMatch.corroboratesAny(listOf(synced.title) + synced.alternativeTitles, listOf(title))
+    }
+
+    /**
+     * ¿La respuesta de la ficha [text], pedida en [askedAtMs], llega cuando ya se
+     * está viendo otra ([seenTitle], leída en [seenAtMs])?
+     */
+    fun answeredLate(text: String?, askedAtMs: Long, seenTitle: String?, seenAtMs: Long): Boolean =
+        text != null && seenTitle != null && askedAtMs > 0L && seenAtMs > askedAtMs &&
+            !seenTitle.equals(text, ignoreCase = true)
 
     fun resumeUsable(confirmedAtMs: Long, nowMs: Long): Boolean =
         confirmedAtMs > 0L && nowMs - confirmedAtMs <= RESUME_MAX_MS
