@@ -5,7 +5,7 @@
 // pantallas entran con opacidad y un cristal dentro se vería plano.
 
 import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Star } from "lucide-react";
 
 import { backgroundArt, formatDecimal, formatNumber, tmdbImg } from "@/lib/recap/recapModel";
@@ -212,6 +212,21 @@ export function BackdropFill({ card, tint = "#050505" }) {
   );
 }
 
+// Frase de avance de la serie y la película del año: lo que tarda en irse.
+const TEASER_MS = 1900;
+export const TEASER_FADE = 0.6;
+
+/** `true` mientras se lee la frase de avance (nunca con movimiento reducido). */
+export function useTeaser() {
+  const reduce = useReducedMotion();
+  const [teasing, setTeasing] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setTeasing(false), TEASER_MS);
+    return () => clearTimeout(timer);
+  }, []);
+  return teasing && !reduce;
+}
+
 export function Stars({ value, className = "" }) {
   useLanguage();
   const score = Number(value) || 0;
@@ -223,95 +238,6 @@ export function Stars({ value, className = "" }) {
   );
 }
 
-// ─────────────────────────────────────────────
-// Formas decorativas (estilo Wrapped)
-// ─────────────────────────────────────────────
-
-function Burst({ color, className = "", points = 12 }) {
-  const outer = 50;
-  const inner = 30;
-  const coords = [];
-  for (let i = 0; i < points * 2; i += 1) {
-    const radius = i % 2 === 0 ? outer : inner;
-    const angle = (Math.PI * i) / points - Math.PI / 2;
-    coords.push(`${50 + radius * Math.cos(angle)},${50 + radius * Math.sin(angle)}`);
-  }
-  return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
-      <polygon points={coords.join(" ")} fill={color} />
-    </svg>
-  );
-}
-
-function Ring({ color, className = "" }) {
-  return (
-    <svg viewBox="0 0 100 100" className={className} aria-hidden="true">
-      <circle cx="50" cy="50" r="40" fill="none" stroke={color} strokeWidth="10" strokeDasharray="16 10" />
-    </svg>
-  );
-}
-
-function Squiggle({ color, className = "" }) {
-  return (
-    <svg viewBox="0 0 200 60" className={className} aria-hidden="true">
-      <path d="M5 30 Q 30 0 55 30 T 105 30 T 155 30 T 205 30" fill="none" stroke={color} strokeWidth="12" strokeLinecap="round" />
-    </svg>
-  );
-}
-
-function Blob({ color, className = "" }) {
-  return (
-    <svg viewBox="0 0 200 200" className={className} aria-hidden="true">
-      <path
-        fill={color}
-        d="M43.5,-58.6C55.6,-49.8,64,-35.6,68.5,-20.3C73,-5,73.6,11.4,67.6,24.8C61.6,38.3,49,48.8,35.1,56.6C21.2,64.4,6,69.4,-9.8,70.2C-25.6,71,-42,67.6,-53.6,57.9C-65.2,48.2,-72,32.3,-73.5,16.2C-75,0.1,-71.3,-16.2,-63.2,-29.4C-55.1,-42.6,-42.6,-52.7,-29.1,-60.9C-15.6,-69.1,-1.1,-75.4,12.4,-73.4C25.9,-71.4,31.4,-67.4,43.5,-58.6Z"
-        transform="translate(100 100)"
-      />
-    </svg>
-  );
-}
-
-/** Capa de formas animadas detrás del contenido. `variant` cambia la composición. */
-export function Shapes({ variant = 0, accent, accent2 }) {
-  const layouts = [
-    [
-      ["burst", "-right-[14cqw] -top-[10cqw] w-[58cqw]", styles.spin, accent],
-      ["ring", "-right-[28cqw] top-[42cqh] w-[40cqw]", styles.spinReverse, accent2],
-    ],
-    [
-      ["blob", "-left-[20cqw] -top-[14cqw] w-[70cqw]", styles.floatSlow, accent],
-      ["squiggle", "right-[-10cqw] bottom-[14cqh] w-[60cqw] rotate-[-14deg]", styles.float, accent2],
-    ],
-    [
-      ["ring", "-right-[16cqw] top-[18cqh] w-[48cqw]", styles.spin, accent],
-      ["burst", "-left-[12cqw] -bottom-[10cqw] w-[44cqw]", styles.spinReverse, accent2],
-    ],
-    [
-      ["blob", "-right-[24cqw] -bottom-[18cqw] w-[78cqw]", styles.float, accent],
-      ["burst", "left-[6cqw] top-[10cqh] w-[16cqw]", styles.spin, accent2],
-    ],
-    // Solo una forma arriba: para pantallas con texto a lo ancho.
-    [["burst", "-right-[14cqw] -top-[10cqw] w-[58cqw]", styles.spin, accent]],
-  ];
-  const layout = layouts[variant % layouts.length];
-  return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
-      {layout.map(([shape, position, animation, color], index) => {
-        const Component = shape === "burst" ? Burst : shape === "ring" ? Ring : shape === "squiggle" ? Squiggle : Blob;
-        return (
-          <div key={index} className={`absolute ${position}`}>
-            <div className={animation}>
-              <Component color={color} className="h-auto w-full opacity-90" />
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-// Último hijo de la pantalla. El z-index va en `.grain` y NO en este envoltorio:
-// aquí crearía un contexto de apilamiento y el `overlay` no vería el color.
 export function Grain() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">

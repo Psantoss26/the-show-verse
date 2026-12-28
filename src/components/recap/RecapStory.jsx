@@ -24,6 +24,8 @@ import {
   soundtrackSubjects,
   tmdbImg,
 } from "@/lib/recap/recapModel";
+import { SLIDE_LEAD, recapMotion } from "@/lib/recap/recapMotion";
+import { FRAMED_FIGURES, SLIDE_FIGURES } from "./RecapFigures";
 import { SLIDE_COMPONENTS } from "./RecapSlides";
 import { ANTON, Equalizer, Grain, recapStyles as styles } from "./recapUi";
 import useRecapSoundtrack from "./useRecapSoundtrack";
@@ -76,66 +78,39 @@ function cardPayload(recap, user) {
   };
 }
 
-// Cambio de pantalla: la que entra se monta ENCIMA (zIndex) y cubre a la que
-// sale, que no se desvanece: con las dos a media opacidad asomaba el fondo
-// negro y el cambio parpadeaba. Se anima `transform` como cadena (no x/scale)
-// para que framer lo mande a WAAPI y vaya en el compositor: la pantalla nueva
-// se monta a la vez y, en JS, el desplazamiento iba a tirones.
-// La que entra llega opaca, a tamaño real y desde el borde (100 %), como una
-// cortina. Con `scale` y opacidad en la entrada, su borde quedaba en fracción
-// de píxel y medio transparente, y la anterior (encogida detrás) asomaba como
-// una franja de otro color: los bordes se veían deformados al taparla.
-// RENDIJA DEL FINAL: con la curva de frenado, la que entra pasa los últimos
-// fotogramas a 1-2 px del borde del marco y por esa rendija asomaba la que
-// sale (una línea azul al tapar con una pantalla negra). Por eso el fondo de
-// cada pantalla es un único rectángulo SLIDE_LEAD px más ancho por cada lado
-// (el contenido va en un hijo recortado al tamaño del marco): la rendija queda
-// tapada con su color y el marco recorta el sobrante al llegar. No vale una
-// sombra (box-shadow) para alargarlo: deja una costura entre la sombra y el
-// fondo por la que, con GPU, asomaba la que sale como una línea de colores.
-// Los desplazamientos se calculan sobre el ancho del marco (100 % - 2 lados).
+// Cambio de pantalla ("Panorámica", en lib/recap/recapMotion): las dos pantallas
+// se desplazan juntas hacia el lado del avance, la figura de fondo va más lenta
+// y el texto llega un poco después. Ninguna se desvanece ni cambia de tamaño:
+// con opacidad o `scale` los bordes quedaban a medias y asomaba otro color.
+// Se anima `transform` como cadena (no x/scale) para que framer lo mande a
+// WAAPI y vaya en el compositor: la pantalla nueva se monta a la vez y, en JS,
+// el desplazamiento iba a tirones.
+// COSTURA: el fondo de cada pantalla es un único rectángulo SLIDE_LEAD px más
+// ancho por cada lado (el contenido va en un hijo recortado al tamaño del
+// marco), y las dos se solapan durante todo el recorrido: con posiciones
+// fraccionarias no queda rendija. No vale una sombra (box-shadow) para
+// alargarlo: deja una costura por la que, con GPU, asomaba otro color.
 // LÍNEA DEL BORDE DEL CONTENIDO: mientras la pantalla está en posiciones
 // fraccionarias, las capas animadas de dentro (el fondo de película con Ken
-// Burns bajo el negro del avance) se salían 1 px de su recorte y pintaban una
-// columna de colores en el borde. Durante el deslizamiento, dos franjas del
-// color de la pantalla (edgeGuardVariants) tapan los bordes del contenido;
-// al llegar se apagan, así que en reposo no recortan nada.
+// Burns de las imágenes) se salían 1 px de su recorte y pintaban una
+// columna de colores en el borde. Durante el desplazamiento, dos franjas del
+// color de la pantalla (variante `guard`) tapan los bordes del contenido;
+// al llegar se apagan, así que en reposo no recortan nada. No se ponen donde
+// la figura de fondo se sale del marco (con figura y fuera de FRAMED_FIGURES):
+// allí serían dos rayas lisas sobre el dibujo.
 // GRANO: oscurece un poco el color plano, así que cubre la pantalla ENTERA (los
-// SLIDE_LEAD de cada lado, las franjas y el avance negro). Si solo cubre el
+// SLIDE_LEAD de cada lado, las franjas y las imágenes). Si solo cubre el
 // contenido, durante el paso viaja una banda de otro tono que desaparece de
 // golpe al llegar; en las pantallas negras se ve como un fondo que cambia.
-const SLIDE_EASE = [0.22, 1, 0.36, 1];
-const SLIDE_DURATION = 0.5;
-const instantZ = { zIndex: { duration: 0 } };
-const SLIDE_LEAD = 48;
-
+// ARRANQUE: las dos pantallas esperan SLIDE_WAIT antes de moverse. La nueva se
+// monta fuera del marco y sus capas se pintan en ese hueco; si el movimiento
+// empezaba a la vez, en el móvil se congelaba 2-3 fotogramas recién arrancado.
 const EDGE_GUARD = 5;
-const edgeGuardVariants = {
-  enter: { opacity: 1 },
-  center: { opacity: 0, transition: { delay: SLIDE_DURATION, duration: 0 } },
-  exit: { opacity: 1, transition: { duration: 0 } },
-};
-
-const slideVariants = {
-  enter: (direction) => ({ transform: `translateX(calc((100% - ${2 * SLIDE_LEAD}px) * ${direction}))`, opacity: 1, zIndex: 2 }),
-  center: { transform: "translateX(calc((100% - " + 2 * SLIDE_LEAD + "px) * 0))", opacity: 1, zIndex: 2, transition: { duration: SLIDE_DURATION, ease: SLIDE_EASE, ...instantZ } },
-  exit: (direction) => ({
-    transform: `translateX(calc((100% - ${2 * SLIDE_LEAD}px) * ${direction * -0.3}))`,
-    opacity: 1,
-    zIndex: 1,
-    transition: { duration: SLIDE_DURATION, ease: SLIDE_EASE, ...instantZ },
-  }),
-};
-
-const reducedVariants = {
-  enter: { opacity: 0, zIndex: 2 },
-  center: { opacity: 1, zIndex: 2, transition: { duration: 0.2, ...instantZ } },
-  exit: { opacity: 1, zIndex: 1, transition: { duration: 0.2, ...instantZ } },
-};
 
 export default function RecapStory({ recap, user, onClose }) {
   const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
+  const layers = recapMotion({ reduced: Boolean(reduceMotion) });
   const slides = useMemo(() => buildRecapSlides(recap), [recap, t]);
   const subjects = useMemo(() => soundtrackSubjects(recap, slides), [recap, slides]);
 
@@ -152,6 +127,7 @@ export default function RecapStory({ recap, user, onClose }) {
   const slide = slides[index] || slides[0];
   const theme = RECAP_THEMES[slide?.theme] || RECAP_THEMES.night;
   const Component = SLIDE_COMPONENTS[slide?.id];
+  const Figure = SLIDE_FIGURES[slide?.id];
   const autoplay = started && !reduceMotion && Boolean(slide?.duration);
   const paused = userPaused || holding || hidden;
 
@@ -432,7 +408,7 @@ export default function RecapStory({ recap, user, onClose }) {
             <motion.section
               key={slide.id}
               custom={direction}
-              variants={reduceMotion ? reducedVariants : slideVariants}
+              variants={layers.slide}
               initial="enter"
               animate="center"
               exit="exit"
@@ -441,27 +417,38 @@ export default function RecapStory({ recap, user, onClose }) {
               className="absolute inset-y-0"
               style={{ left: -SLIDE_LEAD, right: -SLIDE_LEAD, background: theme.bg, color: theme.fg }}
             >
+              {/* La figura la recorta la pantalla, no el marco: si no, se
+                  cortaría en vertical SLIDE_LEAD px antes del canto. */}
+              {Figure ? (
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+                  <motion.div custom={direction} variants={layers.figure} className="absolute inset-y-0" style={{ left: SLIDE_LEAD, right: SLIDE_LEAD }}>
+                    <Figure recap={recap} theme={theme} />
+                  </motion.div>
+                </div>
+              ) : null}
               <div className="absolute inset-y-0 overflow-hidden" style={{ left: SLIDE_LEAD, right: SLIDE_LEAD }}>
-                <Component
-                  recap={recap}
-                  theme={theme}
-                  user={user}
-                  started={started}
-                  onStart={start}
-                  muted={muted}
-                  onToggleMute={toggleMute}
-                  onReplay={() => goTo(1)}
-                  onShare={onShare}
-                  shareState={shareState}
-                />
+                <motion.div custom={direction} variants={layers.content} className="absolute inset-0">
+                  <Component
+                    recap={recap}
+                    theme={theme}
+                    user={user}
+                    started={started}
+                    onStart={start}
+                    muted={muted}
+                    onToggleMute={toggleMute}
+                    onReplay={() => goTo(1)}
+                    onShare={onShare}
+                    shareState={shareState}
+                  />
+                </motion.div>
               </div>
-              {reduceMotion
+              {reduceMotion || (Figure && !FRAMED_FIGURES.has(slide.id))
                 ? null
                 : [SLIDE_LEAD - 2, null].map((left) => (
                     <motion.div
                       key={left === null ? "right" : "left"}
                       aria-hidden="true"
-                      variants={edgeGuardVariants}
+                      variants={layers.guard}
                       className="pointer-events-none absolute inset-y-0"
                       style={{ width: EDGE_GUARD, background: theme.bg, ...(left === null ? { right: SLIDE_LEAD - 2 } : { left }) }}
                     />
