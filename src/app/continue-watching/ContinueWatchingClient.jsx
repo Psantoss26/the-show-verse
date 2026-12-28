@@ -198,9 +198,9 @@ const PLATFORM_ICONS = {
   disneyplus: "/disney.png",
   plex: "/plex.png",
   spotify: "/spotify.png",
-  movistar: "/movistar-text.png",
-  crunchyroll: "/crunchyroll-text.png",
-  appletv: "/appletv-text.png",
+  movistar: "/movistar.png",
+  crunchyroll: "/crunchyroll.png",
+  appletv: "/appletv.png",
 };
 function platformIcon(platform) {
   if (!platform) return null;
