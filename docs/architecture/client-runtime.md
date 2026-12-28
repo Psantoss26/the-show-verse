@@ -310,6 +310,8 @@ aunque no se vea o casi no se mueva. Por eso:
 - «Mejor valoradas» avanza con `src/lib/ui/rowAutoplay.js`: un temporizador por espera, solo
   con la fila a la vista. El módulo Autoplay de Swiper pide un fotograma en cada refresco; no
   reintroducirlo.
+- El destacado grande avanza con `src/lib/dashboard/featuredRotation.js`: sin temporizador en
+  segundo plano y con la espera completa al volver.
 - El punto de «OFICIAL» de los vídeos de la ficha late solo cerca de la pantalla
   (`observeNearViewport`).
 

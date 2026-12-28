@@ -53,6 +53,10 @@ import {
   DEFAULT_SOUNDTRACK_VOLUME,
   resolveHeroSoundtrackVolume,
 } from "@/lib/dashboard/heroSoundtrack";
+import {
+  keepActiveFeatured,
+  startFeaturedAutoAdvance,
+} from "@/lib/dashboard/featuredRotation";
 import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
 import DetailActionsRow, { DETAIL_ACTION_DESKTOP_SIZE_CLASS } from "@/components/details/DetailActionsRow";
 import DetailsMetaGenresRow from "@/components/details/DetailsMetaGenresRow";
@@ -2222,6 +2226,8 @@ function FeaturedSlide({
  * ==================================================================== */
 export default function FeaturedHero({
   items = [],
+  // La lista ya pasó por el filtro del usuario (usePersonalizedFeatured).
+  personalized = true,
   deferInitialBackdrop = false,
 }) {
   const { t } = useLanguage();
@@ -2255,10 +2261,27 @@ export default function FeaturedHero({
     setSoundtrackPreferenceReady(true);
   }, []);
 
-  const list = useMemo(
+  const incomingList = useMemo(
     () => (Array.isArray(items) ? items.filter((m) => m?.id) : []),
     [items],
   );
+  // La lista puede recalcularse con el hero a la vista (la biblioteca responde,
+  // o se vuelve al dashboard tras marcar algo como visto). El título en pantalla
+  // se queda. Excepción: el primer filtrado, justo al montar y antes de que haya
+  // imagen, sí puede sustituirlo.
+  const [adopted, setAdopted] = useState({
+    source: incomingList,
+    personalized,
+    list: incomingList,
+  });
+  if (adopted.source !== incomingList || adopted.personalized !== personalized) {
+    const next = adopted.personalized
+      ? keepActiveFeatured(incomingList, adopted.list[activeIndex], activeIndex)
+      : { list: incomingList, index: activeIndex };
+    setAdopted({ source: incomingList, personalized, list: next.list });
+    setActiveIndex(next.index);
+  }
+  const list = adopted.list;
 
   // Abrir un título del hero guarda el orden del hero: en su ficha, Anterior y
   // Siguiente (flechas en escritorio, deslizar en móvil) recorren esta sección.
@@ -2568,9 +2591,10 @@ export default function FeaturedHero({
     )
       return;
 
-    let timer;
-    const scheduleNext = () => {
-      timer = window.setTimeout(() => {
+    return startFeaturedAutoAdvance({
+      delay: HERO_AUTO_ADVANCE_MS,
+      onAdvance: goToNext,
+      shouldWait: () => {
         const player = heroSectionRef.current?.querySelector(
           "[data-hero-soundtrack-player]",
         );
@@ -2585,16 +2609,9 @@ export default function FeaturedHero({
         const heroOffscreen =
           heroSectionRef.current?.getBoundingClientRect().bottom <= 0;
 
-        if (playerIsActive || (heroOffscreen && !audioPlaying)) {
-          scheduleNext();
-          return;
-        }
-        goToNext();
-      }, HERO_AUTO_ADVANCE_MS);
-    };
-
-    scheduleNext();
-    return () => window.clearTimeout(timer);
+        return playerIsActive || (heroOffscreen && !audioPlaying);
+      },
+    });
   }, [
     activeIndex,
     goToNext,

@@ -1834,7 +1834,7 @@ export default function MoviesPageClient({
 
   const visibleRows = rowConfigs.slice(0, visibleRowCount);
   // Reduce en el hero los títulos ya vistos / en favoritos (criterio cliente).
-  const featuredItems = usePersonalizedFeatured(
+  const { items: featuredItems, personalized } = usePersonalizedFeatured(
     dashboardData.featured || EMPTY_ARRAY,
     FEATURED_AVOID_HOME,
   );
@@ -1866,6 +1866,7 @@ export default function MoviesPageClient({
               >
                 <FeaturedHero
                   items={featuredItems}
+                  personalized={personalized}
                   deferInitialBackdrop
                 />
               </div>

@@ -206,7 +206,9 @@ export function pickFreshFeatured(
   return [...fresh, ...seen, ...avoided].slice(0, size);
 }
 
-// Hook para los dashboards: devuelve la lista del hero ya personalizada. En SSR y
+// Hook para los dashboards: devuelve `{ items, personalized }`, la lista del hero
+// y si ya pasó por el filtro del usuario (el hero, desde entonces, no cambia el
+// título en pantalla aunque la lista se recalcule). En SSR y
 // en el PRIMER render del cliente devuelve la selección normal (evita desajustes
 // de hidratación); tras montar, filtra con las cachés y, después, con la
 // biblioteca real.
@@ -252,5 +254,5 @@ export function usePersonalizedFeatured(
     storeShownKeys(publishAs, picked);
   }, [publishAs, seenKeys, picked]);
 
-  return picked;
+  return { items: picked, personalized: seenKeys !== null };
 }

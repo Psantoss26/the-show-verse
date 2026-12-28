@@ -3352,7 +3352,7 @@ export default function MainDashboardClient({ initialData, initialEngineRows = E
   // (Eliminado) Cargadores de Trakt: las filas ahora vienen de la engine.
 
   // Reduce en el hero los títulos ya vistos / en favoritos (criterio cliente).
-  const featuredItems = usePersonalizedFeatured(
+  const { items: featuredItems, personalized: featuredPersonalized } = usePersonalizedFeatured(
     dashboardData.featured || EMPTY_ARRAY,
     { publishAs: "home" },
   );
@@ -3384,6 +3384,7 @@ export default function MainDashboardClient({ initialData, initialEngineRows = E
             >
               <FeaturedHero
                 items={featuredItems}
+                personalized={featuredPersonalized}
                 deferInitialBackdrop
               />
             </div>
