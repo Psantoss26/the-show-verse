@@ -173,8 +173,8 @@ object LetterboxdPusher {
     private class Pass(
         val app: Context,
         val prefs: Prefs,
-        val token: String,
-        val origin: String,
+        private var token: String,
+        private var origin: String,
         val manual: Boolean,
         val done: (JSONObject) -> Unit,
     ) {
@@ -196,7 +196,7 @@ object LetterboxdPusher {
 
         private fun outbox() {
             io.execute {
-                val outbox = runCatching { fetchOutbox(origin, token) }.getOrElse {
+                val outbox = runCatching { fetchOutboxOrRetry() }.getOrElse {
                     main.post { end(loggedIn, LetterboxdPushJson.failure("network", it.message)) }
                     return@execute
                 }
@@ -216,6 +216,19 @@ object LetterboxdPusher {
                     }
                 }
             }
+        }
+
+        /**
+         * Pide la cola; si el servidor rechaza la vinculación (401), una vez más
+         * con la otra, que se queda para el resto de la pasada (los acks).
+         */
+        private fun fetchOutboxOrRetry(): Outbox {
+            val first = fetchOutbox(origin, token)
+            if (first.code != 401) return first
+            val next = prefs.dropRejectedLetterboxdPairing(token to origin) ?: return first
+            token = next.first
+            origin = next.second
+            return fetchOutbox(origin, token)
         }
 
         /** Sigue con [next] si hay sesión en letterboxd.com; si no, suelta la cola y termina. */

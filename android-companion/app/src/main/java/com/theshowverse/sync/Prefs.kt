@@ -238,14 +238,27 @@ class Prefs(context: Context) {
     }
 
     /** Con qué token y origen pide la cola: el propio del envío o, si no hay, el de la sincronización. */
-    fun letterboxdCredentials(): Pair<String, String>? {
-        val lbToken = prefs.getString(KEY_LB_TOKEN, null)
-        val lbOrigin = prefs.getString(KEY_LB_ORIGIN, null)
-        if (!lbToken.isNullOrBlank() && !lbOrigin.isNullOrBlank()) return lbToken to lbOrigin
-        val t = token
-        val o = origin
-        return if (!t.isNullOrBlank() && !o.isNullOrBlank()) t to o else null
+    fun letterboxdCredentials(): Pair<String, String>? =
+        LetterboxdCredentials.pick(letterboxdPairing(), syncPairing())
+
+    /**
+     * El servidor rechazó [rejected] al pedir la cola: si es la vinculación
+     * propia del envío, se borra (si no, taparía para siempre a la de la
+     * sincronización). Devuelve con cuál reintentar, o null si no queda otra.
+     */
+    fun dropRejectedLetterboxdPairing(rejected: Pair<String, String>): Pair<String, String>? {
+        val own = letterboxdPairing()
+        if (own == rejected) prefs.edit().remove(KEY_LB_TOKEN).remove(KEY_LB_ORIGIN).commit()
+        return LetterboxdCredentials.afterRejection(rejected, own, syncPairing())
     }
+
+    private fun letterboxdPairing(): Pair<String, String>? =
+        pairing(prefs.getString(KEY_LB_TOKEN, null), prefs.getString(KEY_LB_ORIGIN, null))
+
+    private fun syncPairing(): Pair<String, String>? = pairing(token, origin)
+
+    private fun pairing(token: String?, origin: String?): Pair<String, String>? =
+        if (!token.isNullOrBlank() && !origin.isNullOrBlank()) token to origin else null
 
     /** Resultado JSON de la última pasada de envío a Letterboxd (o null). */
     var letterboxdLastResult: String?

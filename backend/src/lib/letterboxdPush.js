@@ -6,6 +6,9 @@
 //
 //   - Opción de Ajustes, apagada por defecto: metadata.push = { enabled, since }
 //     en la cuenta de Letterboxd (connected_accounts). Apagada, no se encola nada.
+//   - Desconectar la cuenta no vacía la cola: queda guardada para ese usuario
+//     de Letterboxd (payload.heldFor) y sale si vuelve a conectarlo y activa el
+//     envío. Con otro usuario de Letterboxd se descarta (claimLetterboxdQueue).
 //   - Solo películas. Solo lo hecho desde la activación: no se rellena el pasado.
 //   - Las rutas de escritura (history, ratings, favorites, watchlist y reseñas)
 //     llaman a enqueueLetterboxdPush; los visionados de la detección de
@@ -44,7 +47,7 @@ export function letterboxdRetryDelayMs(attempts) {
   return Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** (n - 1));
 }
 /** Marcas internas del payload que no viajan a la extensión. */
-const INTERNAL_PAYLOAD_KEYS = ['retryAt', 'releasedAt', 'leaseUntil', 'leaseBy'];
+const INTERNAL_PAYLOAD_KEYS = ['retryAt', 'releasedAt', 'leaseUntil', 'leaseBy', 'heldFor'];
 /**
  * Reserva de lo entregado (payload.leaseUntil / leaseBy): mientras dure, otro
  * dispositivo (la extensión del ordenador y la app Android envían los dos) no
@@ -124,6 +127,39 @@ async function userTimeZone(userId) {
   return row?.timezone || 'Europe/Madrid';
 }
 
+/** Lo que aún no ha salido: pendiente de enviar o fallido. */
+const unsent = (userId) => and(eq(letterboxdOutbox.userId, userId), inArray(letterboxdOutbox.status, ['pending', 'failed']));
+
+async function deleteQueuedState(conn, userId, action, tmdbId) {
+  await conn
+    .delete(letterboxdOutbox)
+    .where(and(unsent(userId), eq(letterboxdOutbox.action, action), eq(letterboxdOutbox.tmdbId, tmdbId)));
+}
+
+/** Se desconecta la cuenta: lo que no ha salido queda guardado para ese usuario de Letterboxd. */
+export async function holdLetterboxdQueue(conn, userId, username) {
+  await conn
+    .update(letterboxdOutbox)
+    .set({ payload: sql`${letterboxdOutbox.payload} || ${JSON.stringify({ heldFor: username })}::jsonb` })
+    .where(unsent(userId));
+}
+
+/** Se conecta una cuenta: recupera lo guardado para ella y descarta lo demás. */
+export async function claimLetterboxdQueue(conn, userId, username) {
+  await conn
+    .delete(letterboxdOutbox)
+    .where(and(unsent(userId), sql`${letterboxdOutbox.payload}->>'heldFor' IS DISTINCT FROM ${username}`));
+  await conn
+    .update(letterboxdOutbox)
+    .set({ payload: sql`${letterboxdOutbox.payload} - 'heldFor'` })
+    .where(unsent(userId));
+}
+
+/** Vacía lo que no ha salido; lo ya enviado se queda (lo necesita el RSS). */
+export async function clearLetterboxdQueue(conn, userId) {
+  await conn.delete(letterboxdOutbox).where(unsent(userId));
+}
+
 /**
  * Encola una acción del usuario si la opción está activada. Nunca lanza: un
  * fallo aquí no puede tumbar la acción en The Show Verse.
@@ -135,23 +171,23 @@ export async function enqueueLetterboxdPush(userId, entry, log) {
     if (entry?.mediaType !== 'movie') return false;
     const account = await getAccount(userId);
     const settings = letterboxdPushSettings(account);
-    if (!shouldQueueLetterboxdPush(settings, entry)) return false;
-
     const tmdbId = Number(entry.tmdbId);
+    if (!shouldQueueLetterboxdPush(settings, entry)) {
+      // Sin cuenta o con el envío apagado puede quedar un estado guardado de
+      // antes: ya no es el actual y no debe salir al volver a conectar.
+      if (!settings.enabled && STATE_ACTIONS.has(entry.action) && Number.isInteger(tmdbId)) {
+        await deleteQueuedState(db, userId, entry.action, tmdbId);
+      }
+      return false;
+    }
+
     const payload = { ...((typeof entry.payload === 'function' ? await entry.payload() : entry.payload) || {}) };
     if (entry.action === 'watch') {
       payload.date = letterboxdViewingDate(entry.watchedAt, await userTimeZone(userId));
     }
     await db.transaction(async (tx) => {
       if (STATE_ACTIONS.has(entry.action)) {
-        await tx
-          .delete(letterboxdOutbox)
-          .where(and(
-            eq(letterboxdOutbox.userId, userId),
-            eq(letterboxdOutbox.action, entry.action),
-            eq(letterboxdOutbox.tmdbId, tmdbId),
-            inArray(letterboxdOutbox.status, ['pending', 'failed']),
-          ));
+        await deleteQueuedState(tx, userId, entry.action, tmdbId);
       }
       await tx.insert(letterboxdOutbox).values({ userId, action: entry.action, tmdbId, payload });
     });
@@ -507,11 +543,7 @@ export async function setLetterboxdPush(account, enabled) {
     .update(connectedAccounts)
     .set({ metadata: sql`coalesce(${connectedAccounts.metadata}, '{}'::jsonb) || ${JSON.stringify({ push })}::jsonb` })
     .where(eq(connectedAccounts.id, account.id));
-  if (!enabled) {
-    await db
-      .delete(letterboxdOutbox)
-      .where(and(eq(letterboxdOutbox.userId, account.userId), inArray(letterboxdOutbox.status, ['pending', 'failed'])));
-  }
+  if (!enabled) await clearLetterboxdQueue(db, account.userId);
   return push;
 }
 

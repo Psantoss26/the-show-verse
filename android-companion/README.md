@@ -155,7 +155,9 @@ abre en `LetterboxdLoginActivity`, le inyecta el `letterboxd-push.js` de la
 extensión (lo copia a los assets la tarea Gradle `copyLetterboxdPushScript`) y
 confirma lo enviado. Corre con «Enviar ahora», al volver a la app y cada 15
 minutos (`LetterboxdPushWorker`), y solo si la última pasada vio la sesión de
-Letterboxd. Detalle en
+Letterboxd. La cola se pide con la vinculación propia del envío o, si no hay, con
+la de la sincronización; si el servidor rechaza la propia (401), la app la borra y
+reintenta una vez con la otra (`LetterboxdCredentials`). Detalle en
 [docs/features/paginas-de-usuario.md](../docs/features/paginas-de-usuario.md).
 
 ## Notificaciones push

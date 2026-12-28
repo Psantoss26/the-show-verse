@@ -34,6 +34,7 @@ import {
   deleteLetterboxdAccount,
   getLetterboxdAccount,
   letterboxdConnectionView,
+  letterboxdPullEnabled,
   setLetterboxdPull,
   previewLetterboxdSync,
   recordLetterboxdExtensionSync,
@@ -1291,17 +1292,25 @@ export default async function importRoutes(fastify) {
   });
 
   // PUT /import/letterboxd/connection/pull { enabled } - traer de Letterboxd
-  // solo (RSS cada pocas horas y exportación diaria con la extensión).
+  // solo (RSS cada pocas horas y exportación diaria con la extensión). Nace
+  // apagado: la primera vez que se enciende se hace ya la primera pasada.
   fastify.put('/letterboxd/connection/pull', async (req, reply) => {
     const account = await getLetterboxdAccount(req.user.id);
     if (!account) return reply.status(404).send({ error: 'Letterboxd no está conectado.' });
-    await setLetterboxdPull(account, req.body?.enabled === true);
+    const enabled = req.body?.enabled === true;
+    await setLetterboxdPull(account, enabled);
+    const sync = enabled && !account.metadata?.lastSyncedAt ? await syncLetterboxdAccount(account) : null;
     const updated = await getLetterboxdAccount(req.user.id);
-    return reply.send({ ...letterboxdConnectionView(updated), push: await letterboxdPushView(updated) });
+    return reply.send({
+      ...letterboxdConnectionView(updated),
+      push: await letterboxdPushView(updated),
+      ...(sync ? { sync } : {}),
+    });
   });
 
   // POST /import/letterboxd/connection { username } - conecta (o cambia) el
-  // usuario, comprobando antes que su feed RSS existe, y hace la primera pasada.
+  // usuario, comprobando antes que su feed RSS existe. No trae nada mientras
+  // «Traer de Letterboxd» esté apagado, que es como nace una cuenta nueva.
   fastify.post('/letterboxd/connection', async (req, reply) => {
     const username = normalizeLetterboxdUsername(req.body?.username);
     if (!username) {
@@ -1315,9 +1324,9 @@ export default async function importRoutes(fastify) {
         .send({ error: err?.message || 'No se pudo leer el perfil de Letterboxd.' });
     }
     const account = await saveLetterboxdAccount(req.user.id, username);
-    // Primera pasada del RSS: las últimas entradas del diario, ya.
-    const sync = await syncLetterboxdAccount(account);
-    return reply.send({ ...letterboxdConnectionView(await getLetterboxdAccount(req.user.id)), sync });
+    const sync = letterboxdPullEnabled(account) ? await syncLetterboxdAccount(account) : null;
+    const updated = await getLetterboxdAccount(req.user.id);
+    return reply.send({ ...letterboxdConnectionView(updated), ...(sync ? { sync } : {}) });
   });
 
   // POST /import/letterboxd/sync/preview - qué traería «Sincronizar ahora»,
@@ -1349,9 +1358,6 @@ export default async function importRoutes(fastify) {
   });
 
   fastify.delete('/letterboxd/connection', async (req, reply) => {
-    const account = await getLetterboxdAccount(req.user.id);
-    // Sin cuenta no sale nada: se vacía lo pendiente de enviar.
-    if (account) await setLetterboxdPush(account, false);
     await deleteLetterboxdAccount(req.user.id);
     return reply.send({ connected: false });
   });

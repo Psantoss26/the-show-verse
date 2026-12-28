@@ -316,6 +316,8 @@ export default {
   "Todo al día: no había nada nuevo.": "All up to date: there was nothing new.",
   "No se pudo completar la acción.": "We couldn't complete the action.",
   "Conectado.": "Connected.",
+  "Conectado. Activa «Traer de Letterboxd» para importar tu diario.": "Connected. Turn on “Import from Letterboxd” to import your diary.",
+  "Traer de Letterboxd activado.": "Import from Letterboxd is on.",
   "Sincronización cancelada: no se ha añadido nada.": "Sync canceled: nothing was added.",
   "Sincronización interrumpida.": "Sync interrupted.",
   "Sincronización terminada: {list} y {last}.": "Sync finished: {list} and {last}.",

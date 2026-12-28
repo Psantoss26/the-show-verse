@@ -54,6 +54,8 @@ test('cuentas espejo de Letterboxd: alta, lista y baja', { skip: !process.env.LI
   assert.equal(links.length, 1);
   assert.equal(links[0].provider, 'letterboxd');
   assert.equal(links[0].metadata.username, lb);
+  // Los espejos existen para traer el diario: nacen con la opción encendida.
+  assert.deepEqual(links[0].metadata.pull, { enabled: true });
 
   // Repetir el alta no duplica nada.
   const again = await addLetterboxdMirror(lb, { fetchFeed, sync: false });

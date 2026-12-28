@@ -36,7 +36,13 @@ import {
   pendingLetterboxdLikes,
   pendingLetterboxdReviews,
 } from './letterboxdRss.js';
-import { pushedWatchKey, pushedWatchKeys } from './letterboxdPush.js';
+import {
+  claimLetterboxdQueue,
+  clearLetterboxdQueue,
+  holdLetterboxdQueue,
+  pushedWatchKey,
+  pushedWatchKeys,
+} from './letterboxdPush.js';
 import { resolveLetterboxdItems, resolveLetterboxdTitle } from './letterboxdTmdb.js';
 import { reviewTextKey } from '../community/reviewText.js';
 import { withUserLock } from './userLock.js';
@@ -114,31 +120,47 @@ export async function recordLetterboxdExtensionSync(account, summary = {}) {
   });
 }
 
-export async function saveLetterboxdAccount(userId, username) {
+export async function saveLetterboxdAccount(userId, username, { pull = false } = {}) {
   const existing = await getLetterboxdAccount(userId);
   const sameUser = existing?.metadata?.username === username;
-  const metadata = sameUser ? existing.metadata : { username, seenGuids: [], seenRatings: {} };
+  const metadata = sameUser ? existing.metadata : { username, seenGuids: [], seenRatings: {}, pull: { enabled: pull } };
   if (existing) {
-    const [account] = await db
-      .update(connectedAccounts)
-      .set({ metadata })
-      .where(eq(connectedAccounts.id, existing.id))
-      .returning();
-    return account;
+    return db.transaction(async (tx) => {
+      const [account] = await tx
+        .update(connectedAccounts)
+        .set({ metadata })
+        .where(eq(connectedAccounts.id, existing.id))
+        .returning();
+      // Otro usuario de Letterboxd: lo pendiente era para el anterior.
+      if (!sameUser) await clearLetterboxdQueue(tx, userId);
+      return account;
+    });
   }
   // providerUid por usuario de The Show Verse: el nombre de Letterboxd es
   // público y no puede bloquear a nadie que lo use.
-  const [account] = await db
-    .insert(connectedAccounts)
-    .values({ userId, provider: LETTERBOXD_PROVIDER, providerUid: `user:${userId}`, metadata })
-    .returning();
-  return account;
+  return db.transaction(async (tx) => {
+    const [account] = await tx
+      .insert(connectedAccounts)
+      .values({ userId, provider: LETTERBOXD_PROVIDER, providerUid: `user:${userId}`, metadata })
+      .returning();
+    await claimLetterboxdQueue(tx, userId, username);
+    return account;
+  });
 }
 
+/**
+ * Desconecta la cuenta. Lo pendiente de enviar no se pierde: queda guardado
+ * por si se vuelve a conectar el mismo usuario de Letterboxd.
+ */
 export async function deleteLetterboxdAccount(userId) {
-  await db
-    .delete(connectedAccounts)
-    .where(and(eq(connectedAccounts.userId, userId), eq(connectedAccounts.provider, LETTERBOXD_PROVIDER)));
+  await db.transaction(async (tx) => {
+    const [account] = await tx
+      .delete(connectedAccounts)
+      .where(and(eq(connectedAccounts.userId, userId), eq(connectedAccounts.provider, LETTERBOXD_PROVIDER)))
+      .returning();
+    const username = account?.metadata?.username;
+    if (username) await holdLetterboxdQueue(tx, userId, username);
+  });
 }
 
 

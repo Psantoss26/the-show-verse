@@ -372,9 +372,9 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | `POST` | `/v1/import/letterboxd/data/chunk` | Importa un lote de la exportacion oficial de Letterboxd (incluye reseñas). Con `dryRun: true` no escribe y devuelve lo que entraria (`preview`: recuentos y titulos). Un elemento con `replaces: [tmdbId]` mueve antes a su pelicula lo que otra importacion guardo en esos ids por error con la misma fecha (`chunk.repaired`: filas corregidas). Con `film` (`título|año`) en cada elemento, el backend busca tambien por su cuenta las fichas equivocadas; `rivals` son las claves de otras peliculas de la cuenta con titulo parecido, que no se tocan, y `chunk.unconfirmed` las que no se pudieron comprobar en TMDb y hay que reenviar |
 | `GET` | `/v1/import/letterboxd/status` | Estado de importacion Letterboxd |
 | `GET` | `/v1/import/letterboxd/connection` | Cuenta de Letterboxd vinculada |
-| `POST` | `/v1/import/letterboxd/connection` | Vincula un usuario de Letterboxd (sincronizacion por RSS) |
-| `DELETE` | `/v1/import/letterboxd/connection` | Desvincula |
-| `PUT` | `/v1/import/letterboxd/connection/pull` | `{ enabled }`: enciende o apaga «Traer de Letterboxd» (RSS periodico y exportacion diaria; apagado, la pasada periodica salta la cuenta) |
+| `POST` | `/v1/import/letterboxd/connection` | Vincula un usuario de Letterboxd (sincronizacion por RSS). Una cuenta nueva queda con «Traer de Letterboxd» apagado y no importa nada; si ya estaba encendido para ese mismo usuario, hace una pasada y la devuelve en `sync` |
+| `DELETE` | `/v1/import/letterboxd/connection` | Desvincula. Lo pendiente de enviar se conserva para ese usuario de Letterboxd: vuelve a la cola al vincularlo de nuevo y se descarta si se vincula otro |
+| `PUT` | `/v1/import/letterboxd/connection/pull` | `{ enabled }`: enciende o apaga «Traer de Letterboxd» (RSS periodico y exportacion diaria; apagado, la pasada periodica salta la cuenta). Si la cuenta aun no se habia sincronizado, al encenderlo hace la primera pasada y la devuelve en `sync` |
 | `POST` | `/v1/import/letterboxd/sync` | "Traer ahora" sin la extension (lee el RSS; tambien corre cada pocas horas) |
 | `POST` | `/v1/import/letterboxd/sync/preview` | Simula esa lectura del RSS sin escribir: recuentos y titulos que entrarian (para el aviso de confirmacion) |
 | `POST` | `/v1/import/letterboxd/extension-sync` | Sincronizacion enviada por la extension |

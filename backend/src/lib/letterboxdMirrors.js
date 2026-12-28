@@ -96,7 +96,7 @@ export async function addLetterboxdMirror(input, { handle, sync = true, fetchFee
     if (!user) [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
   }
 
-  const account = (await getLetterboxdAccount(user.id)) || (await saveLetterboxdAccount(user.id, letterboxdUsername));
+  const account = (await getLetterboxdAccount(user.id)) || (await saveLetterboxdAccount(user.id, letterboxdUsername, { pull: true }));
   const result = sync ? await syncLetterboxdAccount(account, { fetchFeed, ...(resolveTitle ? { resolveTitle } : {}) }) : null;
 
   return { created, userId: user.id, username: user.username, letterboxdUsername, sync: result };

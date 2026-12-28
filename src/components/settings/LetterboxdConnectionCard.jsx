@@ -2,7 +2,7 @@
 
 // Ajustes → Conexiones → Letterboxd.
 //
-//   - Sincronización por RSS (servidor): al conectar y cada pocas horas trae
+//   - Sincronización por RSS (servidor): al activarla y cada pocas horas trae
 //     las entradas nuevas del diario (visionados, rewatches, reseñas con
 //     visionado y notas) y las notas editadas de las entradas que siguen en el
 //     feed. Solo cubre las últimas ~50 entradas y no detecta eliminaciones.
@@ -14,7 +14,7 @@
 //     extensión y la sesión de letterboxd.com (backend/src/lib/letterboxdPush).
 //
 // La tarjeta enseña dos filas con su interruptor, como el resto de Ajustes:
-// «Traer de Letterboxd» (metadata.pull: apagado, ni el RSS periódico ni la
+// «Traer de Letterboxd» (metadata.pull, apagado al conectar: así, ni el RSS periódico ni la
 // exportación diaria traen nada) y «Enviar a Letterboxd» (metadata.push).
 
 import { useLanguage } from "@/lib/language/LanguageProvider";
@@ -190,7 +190,11 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
       });
       if (json) {
         setUsername("");
-        if (json.sync) setMessage(`${t("Conectado.")} ${describeSync(json.sync, t)}`);
+        setMessage(
+          json.sync
+            ? `${t("Conectado.")} ${describeSync(json.sync, t)}`
+            : t("Conectado. Activa «Traer de Letterboxd» para importar tu diario."),
+        );
       }
     },
     [run, t, username],
@@ -274,7 +278,9 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
       if (json) {
         setMessage(
           enabled
-            ? t("Traer de Letterboxd activado: tu diario volverá a llegar solo.")
+            ? json.sync
+              ? `${t("Traer de Letterboxd activado.")} ${describeSync(json.sync, t)}`
+              : t("Traer de Letterboxd activado: tu diario volverá a llegar solo.")
             : t("Traer de Letterboxd desactivado. Lo ya importado se queda en tu cuenta."),
         );
       }
