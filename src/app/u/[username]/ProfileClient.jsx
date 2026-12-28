@@ -541,7 +541,7 @@ function SidebarActivityText({ item, isSelf = false }) {
     return <><span className="text-zinc-300">{verb.creado}</span><Link href={`/lists/${String(item.id || "").replace("list:", "")}`} className="font-extrabold text-white transition-colors hover:text-emerald-400">{item.name || t("sin título")}</Link></>;
   }
   if (item.type === "list_item") {
-    return <><span className="text-zinc-300">{verb.anadido}</span><SidebarActivityTitle item={item} /><span className="text-zinc-300">{item.listName ? ` a ${item.listName}` : (" " + t("a una lista"))}</span></>;
+    return <><span className="text-zinc-300">{verb.anadido}</span><SidebarActivityTitle item={item} /><span className="text-zinc-300">{" "}{item.listName ? t("a {name}", { name: item.listName }) : t("a una lista")}</span></>;
   }
   if (hasTargetActivity(item)) {
     const likeHref = likeTargetHref(item);

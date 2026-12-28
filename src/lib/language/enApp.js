@@ -1804,6 +1804,7 @@ export default {
   "Peli TV": "TV movie",
   "Docu": "Doc",
   "la lista": "the list",
+  "a {name}": "to {name}",
   "Absolute Cinema": "Absolute Cinema",
   "Awesome": "Awesome",
   "Great": "Great",
