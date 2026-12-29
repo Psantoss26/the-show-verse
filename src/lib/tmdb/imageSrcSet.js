@@ -32,6 +32,19 @@ export function tmdbSrcSet(path, kind = "poster") {
     .join(", ");
 }
 
+// `srcSet` de los pósters pequeños de las tarjetas de listas, a partir de su URL
+// completa. Aquí sí entra w185: con w342 fijo, una pantalla de densidad 1 los
+// reducía a un tercio y el texto y las líneas finas salían dentados. Los `sizes`
+// de cada tarjeta piden ~1,5× el ancho pintado, así que nunca se ve a 1:1.
+const THUMB_WIDTHS = [185, 342, 500];
+const TMDB_SIZED_URL = /^(https:\/\/image\.tmdb\.org\/t\/p)\/w\d+(\/.+)$/;
+
+export function tmdbThumbSrcSet(url) {
+  const match = TMDB_SIZED_URL.exec(url || "");
+  if (!match) return undefined;
+  return THUMB_WIDTHS.map((width) => `${match[1]}/w${width}${match[2]} ${width}w`).join(", ");
+}
+
 // Carruseles de pósters de la ficha (3/4/5/6 por fila en los breakpoints de
 // DetailsArrowCarousel; ~200px de ancho máximo en escritorio), sobremuestreados.
 export const DETAILS_POSTER_ROW_SIZES =

@@ -52,6 +52,8 @@ const CARD_HOVER_CLASS =
 // cada póster. Cinco huecos fijos: la fila mide lo mismo tenga la lista los
 // títulos que tenga.
 const ROW_POSTER_SLOTS = 5;
+// 1,5× el ancho de cada hueco (~62 px en un móvil de 390).
+const POSTER_ROW_SIZES = "(min-width: 640px) 170px, 24vw";
 
 function PosterRow({ posters, loading, pulse, alt }) {
   const { t } = useLanguage();
@@ -85,6 +87,7 @@ function PosterRow({ posters, loading, pulse, alt }) {
               Entra con fundido al tenerla descargada (PosterFadeIn). */}
           <PosterFadeIn
             src={src}
+            sizes={POSTER_ROW_SIZES}
             alt={t("{alt}: título {value}", { alt, value: index + 1 })}
             className="h-full w-full"
             imgClassName="block h-full w-full object-cover"

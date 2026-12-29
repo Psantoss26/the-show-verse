@@ -17,6 +17,8 @@ servidor la pinte ya):
 
 Cada lista se ve como tarjeta con mosaico de portadas o en filas.
 
+Las portadas del mosaico (`PosterStack`, y la fila de cinco en móvil) llevan `srcSet` con los tamaños 185, 342 y 500 de TMDb (`tmdbThumbSrcSet`) y un `sizes` de aproximadamente 1,5 veces su ancho, para que se vean nítidas también giradas y ampliadas. El marco solo tiene fondo si la imagen falla: detrás de una portada cargada asomaría como un canto oscuro y dentado.
+
 ## Detalle de una lista
 
 | Ruta | Qué es |

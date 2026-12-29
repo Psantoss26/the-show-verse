@@ -5,6 +5,9 @@ import PosterFadeIn from "@/components/details/PosterFadeIn";
 import { useState } from 'react'
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
+// 1,5× los 112 px que mide cada póster (`w-28`); cubre también el zoom del hover.
+const POSTER_STACK_SIZES = '170px'
+
 export default function PosterStack({
     posters = [],
     alt = "Poster",
@@ -62,10 +65,11 @@ export default function PosterStack({
                             (PosterFadeIn), no de golpe sobre un marco vacío. */}
                         <PosterFadeIn
                             src={src}
+                            sizes={POSTER_STACK_SIZES}
                             alt={t("{alt}: título {n}", { alt, n: idx + 1 })}
                             imgClassName="h-full w-full object-cover"
                             className={`
-                relative h-40 w-28 overflow-hidden rounded-card bg-zinc-900 shadow-2xl transition-all duration-300
+                relative h-40 w-28 overflow-hidden rounded-card shadow-2xl transition-all duration-300
                 ${isHover
                                     ? 'scale-110 shadow-[0_0_30px_rgba(99,102,241,0.5)]'
                                     : 'scale-100 shadow-black/60'

@@ -18,6 +18,22 @@ test("PosterFadeIn: oculto mientras carga, visible al estar lista o fallar", asy
   assert.match(source, /instant \? "" : "transition-opacity duration-500 ease-out motion-reduce:transition-none"/);
 });
 
+// El fondo del marco asomaba por el suavizado del recorte redondeado: un canto
+// oscuro y dentado alrededor de cada póster girado.
+test("el fondo del marco solo se pinta si la imagen falla", async () => {
+  const fade = await read("./PosterFadeIn.jsx");
+  const stack = await read("./PosterStack.jsx");
+
+  assert.match(fade, /failed \? "bg-zinc-900" : ""/);
+  assert.doesNotMatch(stack, /bg-zinc-900/);
+});
+
+test("PosterStack y la fila móvil piden el tamaño según la pantalla", async () => {
+  assert.match(await read("./PosterFadeIn.jsx"), /srcSet=\{sizes \? tmdbThumbSrcSet\(src\) : undefined\}/);
+  assert.match(await read("./PosterStack.jsx"), /sizes=\{POSTER_STACK_SIZES\}/);
+  assert.match(await read("../lists/ListShowcaseCard.jsx"), /sizes=\{POSTER_ROW_SIZES\}/);
+});
+
 test("PosterStack y la fila móvil de ListShowcaseCard usan PosterFadeIn", async () => {
   for (const rel of ["./PosterStack.jsx", "../lists/ListShowcaseCard.jsx"]) {
     const source = await read(rel);

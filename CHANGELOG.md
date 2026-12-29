@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Listas (Mis listas, Comunidad y Colecciones), tarjetas de la rejilla: las portadas giradas del mosaico ya no llevan un filo oscuro y dentado alrededor, y en pantallas de densidad normal sus textos y líneas finas se ven limpios. Cada pantalla descarga el tamaño de portada que necesita. También en las listas del Perfil y de las fichas. → [Listas](docs/features/listas.md)
 - Fichas, botones de acción: al pasar el ratón o pulsar, los números de estado (veces visto, progreso y puntuación) crecen y se mueven pegados a su botón. Antes daban un salto de un píxel y se estiraban a mitad de la animación. → [Liquid Buttons](docs/ui/LIQUID_BUTTONS.md)
 - Listas, pestaña Colecciones: la primera vez se abre al instante, como Mis listas y Comunidad; antes tardaba varios segundos. Una saga que TMDb había borrado impedía guardar el catálogo, que se montaba entero en cada carga. Ahora se guarda, el servidor lo prepara al arrancar y la página lo pide nada más entrar. → [Listas](docs/features/listas.md)
 - Tabletas y app de Android, páginas de usuario: al abrir y cerrar el panel lateral acoplado, la página, las tarjetas y la barra superior se mueven a la vez con menos parones, sobre todo al cerrar, y al volver atrás solo sale el panel, sin que la página entera se deslice sobre una copia de sí misma. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)

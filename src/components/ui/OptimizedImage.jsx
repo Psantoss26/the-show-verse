@@ -4,6 +4,14 @@ import { useHydrationReady } from "@/lib/hooks/useHydrationReady";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { isImageRetained } from "@/lib/images/retainPageImages";
 
+// Con `srcSet` lo retenido es el tamaño que eligió el navegador, no `src`.
+function isAnySizeRetained(src, srcSet) {
+  return (
+    isImageRetained(src) ||
+    Boolean(srcSet?.split(", ").some((candidate) => isImageRetained(candidate.split(" ")[0])))
+  );
+}
+
 export default function OptimizedImage({
   src,
   alt,
@@ -31,7 +39,7 @@ export default function OptimizedImage({
   // volver y la página iba a tirones (hover lento) un par de segundos.
   const hydrated = useHydrationReady();
   const historyNavigation = useIsHistoryNavigation();
-  const restoring = hydrated && historyNavigation && isImageRetained(src);
+  const restoring = hydrated && historyNavigation && isAnySizeRetained(src, props.srcSet);
 
   if (!src) return null;
 
