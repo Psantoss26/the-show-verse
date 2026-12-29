@@ -8,6 +8,7 @@ import { useServerOnline } from "@/context/ServerStatusContext";
 import { isServerReachable, PREPARATION_EVENT, reportConnection, runKey, saveOfflineRoute, workerMessage } from "@/lib/offline/client";
 import { prepareOfflineAccount } from "@/lib/offline/prepare";
 import { automaticDelay, LANGUAGE_CHANGED_KEY, preparedKey, shouldPrepareAutomatically, withPreparationLock } from "@/lib/offline/schedule";
+import { afterVisibleImages, currentConnection, isMobileData, shouldAbortCopy } from "@/lib/network/mobileData";
 import { openSavedRoute } from "@/lib/offline/navigation";
 import { hideBrokenImages } from "@/lib/offline/brokenImages";
 
@@ -42,16 +43,24 @@ export default function OfflineManager() {
   useEffect(() => {
     if (!online || !user?.id) return;
     let timer;
+    let cancelWait;
+    const send = () => {
+      void saveOfflineRoute(window.location.pathname + window.location.search, { freshSince: Date.now() - ROUTE_FRESH_MS });
+    };
     const save = () => {
       clearTimeout(timer);
+      cancelWait?.();
       timer = setTimeout(() => {
-        void saveOfflineRoute(window.location.pathname + window.location.search, { freshSince: Date.now() - ROUTE_FRESH_MS });
+        // Volver a pedir la página para guardarla competía con sus portadas.
+        if (isMobileData()) cancelWait = afterVisibleImages(send);
+        else send();
       }, ROUTE_SAVE_DELAY_MS);
     };
     save();
     navigator.serviceWorker?.addEventListener("controllerchange", save);
     return () => {
       clearTimeout(timer);
+      cancelWait?.();
       navigator.serviceWorker?.removeEventListener("controllerchange", save);
     };
   }, [path, online, user?.id]);
@@ -73,7 +82,9 @@ export default function OfflineManager() {
       reason,
     });
     const start = ({ manual = false, reason = "start" } = {}) => {
-      if (!manual && !due(reason)) return;
+      // Con datos móviles la copia automática (decenas de MB) espera al wifi:
+      // competía con la página abierta. El evento `change` de abajo la relanza.
+      if (!manual && (isMobileData() || !due(reason))) return;
       clearTimeout(timer);
       if (manual && !active.current) report({ phase: "preparing", completed: 0 });
       const languageChangedAt = readJson(LANGUAGE_CHANGED_KEY);
@@ -81,6 +92,7 @@ export default function OfflineManager() {
         if (cancelled) return;
         // Otra pestaña ha cambiado el idioma durante la espera: vuelve a contar.
         if (!manual && readJson(LANGUAGE_CHANGED_KEY) !== languageChangedAt) { start({ reason }); return; }
+        if (!manual && isMobileData()) return;
         if (!navigator.serviceWorker.controller) {
           if (!manual) return;
           // El service worker puede no controlar aún la página (primera carga,
@@ -95,13 +107,14 @@ export default function OfflineManager() {
         if (active.current) { refreshPending = true; return; }
         refreshPending = false;
         const controller = new AbortController();
+        controller.manual = manual;
         active.current = controller;
         try {
           // Otra pestaña puede estar copiando: entonces esta no hace nada. Con
           // el candado ya en la mano se vuelve a mirar si toca, porque otra
           // pestaña puede haber terminado la copia mientras esta esperaba.
           const { skipped } = await withPreparationLock(async () => {
-            if (!manual && !due(reason)) return;
+            if (!manual && (isMobileData() || !due(reason))) return;
             await navigator.storage?.persist?.();
             const result = await prepareOfflineAccount({ id: user.id, username: user.username }, { signal: controller.signal });
             if (result) localStorage.setItem(preparedKey(user.id), JSON.stringify({ ...result, build: BUILD }));
@@ -126,6 +139,20 @@ export default function OfflineManager() {
       }
     };
     const automatic = () => start();
+    const connection = currentConnection();
+    let mobileData = isMobileData();
+    // `change` también salta con cada nueva estimación de velocidad: solo
+    // interesa el paso de datos móviles a wifi y al revés.
+    const networkChanged = () => {
+      if (isMobileData() === mobileData) return;
+      mobileData = !mobileData;
+      if (!mobileData) { start(); return; }
+      if (shouldAbortCopy(active.current)) {
+        active.current.abort();
+        report({ phase: "interrupted" });
+      }
+    };
+    connection?.addEventListener?.("change", networkChanged);
     navigator.serviceWorker.addEventListener("controllerchange", automatic);
     navigator.serviceWorker.addEventListener("message", message);
     start();
@@ -141,6 +168,7 @@ export default function OfflineManager() {
         active.current.abort();
         report({ phase: "interrupted" });
       }
+      connection?.removeEventListener?.("change", networkChanged);
       navigator.serviceWorker.removeEventListener("controllerchange", automatic);
       navigator.serviceWorker.removeEventListener("message", message);
     };

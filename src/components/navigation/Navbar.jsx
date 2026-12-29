@@ -103,6 +103,7 @@ import { getPrimarySearchTitle } from "@/lib/search/titleMatching";
 import { getMobileBottomNavItems, hidesAppNavigation, showsDesktopSideNav } from "@/lib/ui/mobileBottomNav";
 import { tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { afterVisibleImages, isMobileData } from "@/lib/network/mobileData";
 
 // Destinos del desplegable del PERFIL. Siguen el mismo orden que el subconjunto
 // equivalente del menú móvil/tablet; las recomendaciones y la IA quedan al final
@@ -2173,7 +2174,17 @@ function NavbarContent() {
     [prefetchNavRoute],
   );
 
+  // Con datos móviles, las secciones (cientos de KB) se precargan cuando han
+  // llegado las imágenes en pantalla. `prefetch` no se pinta: no altera la
+  // hidratación.
+  const [navPrefetch, setNavPrefetch] = useState(() => !isMobileData());
   useEffect(() => {
+    if (navPrefetch) return undefined;
+    return afterVisibleImages(() => setNavPrefetch(true));
+  }, [navPrefetch]);
+
+  useEffect(() => {
+    if (!navPrefetch) return undefined;
     const schedule =
       window.requestIdleCallback ||
       ((callback) => window.setTimeout(callback, 1200));
@@ -2198,7 +2209,7 @@ function NavbarContent() {
     );
 
     return () => cancel(handle);
-  }, [currentPathname, prefetchNavRoute]);
+  }, [currentPathname, navPrefetch, prefetchNavRoute]);
 
   const navLinkClass = (href) => {
     const active = isActive(href);
@@ -2784,7 +2795,7 @@ function NavbarContent() {
               <Link
                 href="/movies"
                 data-desktop-nav-href="/movies"
-                prefetch
+                prefetch={navPrefetch}
                 onMouseEnter={() => prefetchNavRoute("/movies")}
                 onFocus={() => prefetchNavRoute("/movies")}
                 onClick={() => setPendingHref("/movies")}
@@ -2795,7 +2806,7 @@ function NavbarContent() {
               <Link
                 href="/series"
                 data-desktop-nav-href="/series"
-                prefetch
+                prefetch={navPrefetch}
                 onMouseEnter={() => prefetchNavRoute("/series")}
                 onFocus={() => prefetchNavRoute("/series")}
                 onClick={() => setPendingHref("/series")}
@@ -2806,7 +2817,7 @@ function NavbarContent() {
               <Link
                 href="/discover"
                 data-desktop-nav-href="/discover"
-                prefetch
+                prefetch={navPrefetch}
                 {...navPrefetchHandlers("/discover")}
                 className={navLinkClass("/discover")}
               >
@@ -2815,7 +2826,7 @@ function NavbarContent() {
               <Link
                 href="/biblioteca"
                 data-desktop-nav-href="/biblioteca"
-                prefetch
+                prefetch={navPrefetch}
                 {...navPrefetchHandlers("/biblioteca")}
                 className={navLinkClass("/biblioteca")}
               >
@@ -2979,7 +2990,7 @@ function NavbarContent() {
                                   <Link
                                     key={href}
                                     href={href}
-                                    prefetch
+                                    prefetch={navPrefetch}
                                     {...navPrefetchHandlers(href)}
                                     role="menuitem"
                                     onClick={() => setProfileMenuOpen(false)}
@@ -3136,7 +3147,7 @@ function NavbarContent() {
                   <Link
                     key={href}
                     href={href}
-                    prefetch
+                    prefetch={navPrefetch}
                     {...navPrefetchHandlers(href)}
                     aria-current={isActive(href) ? "page" : undefined}
                     className={`${navLinkClass(href)} whitespace-nowrap ${
@@ -3156,7 +3167,7 @@ function NavbarContent() {
               hueco sobrante: así no se desplaza con los controles de los lados. */}
           <Link
             href="/"
-            prefetch
+            prefetch={navPrefetch}
             {...navPrefetchHandlers("/")}
             aria-label={t("nav_home", "Inicio")}
             // `sv-topbar-logo`: en la app de Android la barra va en la franja de
@@ -3333,7 +3344,7 @@ function NavbarContent() {
             <Link
               key={item.key}
               href={item.href}
-              prefetch
+              prefetch={navPrefetch}
               {...navPrefetchHandlers(item.href)}
               className={navLinkClassMobileBottom(item.href, item.tone)}
               aria-current={active ? "page" : undefined}
@@ -3411,7 +3422,7 @@ function NavbarContent() {
             <Link
               key={item.key}
               href={item.href}
-              prefetch
+              prefetch={navPrefetch}
               {...navPrefetchHandlers(item.href)}
               className={`${navLinkClassMobileBottom(item.href, item.tone)} sv-side-nav-link !h-11 !w-11 !flex-none`}
               data-tone={item.tone}

@@ -28,6 +28,26 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
   - `src/lib/offline/syncQueue.js` queda como API vacía: la cola de escrituras sin
     conexión se retiró.
 
+## Datos móviles
+
+- **Qué hace:** con datos móviles o ahorro de datos, lo que no se ve deja paso a las
+  imágenes en pantalla. Con wifi, en escritorio y en iOS no cambia nada.
+- **Dónde:** `src/lib/network/mobileData.js` (`isMobileData`, `isSlowNetwork`,
+  `afterVisibleImages`) y `src/lib/network/usePosterRowSizes.js`.
+- **Qué espera a las imágenes visibles** (20 s como mucho): la precarga de secciones de la
+  barra (`Navbar.jsx`), la de las pestañas del Perfil (`ProfileClient.jsx`) y las copias sin
+  conexión de la ruta y de la ficha (`OfflineManager.jsx`, `useOfflineTitle.js`).
+- **Qué espera al wifi:** la copia automática de la cuenta. Si está en marcha al pasar a
+  datos, se corta; la que se pide desde Ajustes sigue.
+- **Con red lenta** (3G o menos, ahorro de datos, o datos móviles por debajo de 5 Mbps): no
+  se bajan los originales de TMDb en la cabecera y las filas de portadas piden un tamaño
+  menor.
+- **A tener en cuenta:** solo Android informa del tipo de red (`navigator.connection.type`).
+  `downlink` es una estimación y solo se mira con datos móviles.
+- **Medida** (diciembre de 2026, Chromium a 1,6 Mbps, tres pasadas alternadas): la última
+  imagen visible de la ficha pasa de 27,5-28 s a 8-13 s. El Perfil no mejora de forma clara
+  (12,8-14 s antes; 5,3-14,6 s ahora). La medida no incluye la copia de la cuenta.
+
 ## Capa al tocar (tap shell)
 
 - **Qué hace:** al tocar una tarjeta en móvil o en la app de Android, pinta al instante

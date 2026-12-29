@@ -50,6 +50,8 @@ Cada pantalla dibuja su propio dato en grande y tenue detrás del texto (`RecapF
 2. Metadatos leídos de `tmdb_cache` extrayendo solo los campos necesarios en SQL.
 3. Lo que falte se pide a TMDb en tandas con tope de tiempo; si no da tiempo, el resultado se guarda poco tiempo y se completa en la siguiente visita.
 
+Los pósters con título salen en el idioma de portadas elegido en Ajustes: el backend guarda los de TMDb en español y `/api/recap` los cambia (`src/lib/recap/recapPosters.js`) con el mismo selector que las demás tarjetas, `resolveArtworkPicks`. Si TMDb falla o tarda más de 6 s, se queda el que había. Los fondos y el muro de pósters van sin texto y no cambian.
+
 En el cliente, `src/lib/recap/recapCache.js` y `recapModel.js`. Cambiar las reglas implica subir `YEAR_IN_REVIEW_VERSION`.
 
 ## Compartir

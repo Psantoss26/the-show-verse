@@ -11,10 +11,8 @@ import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
 import { titleStateKey } from "@/components/social/useViewerTitleStates";
 import { titleCardMarks } from "@/lib/details/titleRowCards";
-import {
-  DETAILS_POSTER_ROW_SIZES,
-  detailsRowImageLoading,
-} from "@/lib/tmdb/imageSrcSet";
+import { usePosterRowSizes } from "@/lib/network/usePosterRowSizes";
+import { detailsRowImageLoading } from "@/lib/tmdb/imageSrcSet";
 import { DETAILS_ROW_CAROUSEL_PROPS } from "./rowCarousel";
 import TitleRowCard, {
   TITLE_ROW_IMAGE_CLASS,
@@ -34,6 +32,7 @@ export default function DetailsCollectionRow({
   onOpen,
 }) {
   const { t } = useLanguage();
+  const posterSizes = usePosterRowSizes();
   return (
     <section className="mb-10 group/section">
       <SectionTitle title={t("Colección")} icon={Layers} onOpen={onOpen} />
@@ -70,7 +69,7 @@ export default function DetailsCollectionRow({
                       type="movie"
                       id={m.id}
                       path={m.poster_path}
-                      sizes={DETAILS_POSTER_ROW_SIZES}
+                      sizes={posterSizes}
                       alt={m.title}
                       className={
                         enableHover ? TITLE_ROW_IMAGE_HOVER_CLASS : TITLE_ROW_IMAGE_CLASS

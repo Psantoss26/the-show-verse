@@ -11,10 +11,8 @@ import DetailsArrowCarousel from "@/components/details/DetailsArrowCarousel";
 import SectionTitle from "@/components/details/SectionTitle";
 import { titleStateKey } from "@/components/social/useViewerTitleStates";
 import { recommendationMediaType, titleCardMarks } from "@/lib/details/titleRowCards";
-import {
-  DETAILS_POSTER_ROW_SIZES,
-  detailsRowImageLoading,
-} from "@/lib/tmdb/imageSrcSet";
+import { usePosterRowSizes } from "@/lib/network/usePosterRowSizes";
+import { detailsRowImageLoading } from "@/lib/tmdb/imageSrcSet";
 import { DETAILS_ROW_CAROUSEL_PROPS } from "./rowCarousel";
 import TitleRowCard, {
   TITLE_ROW_IMAGE_CLASS,
@@ -38,6 +36,7 @@ export default function DetailsRecommendationsRow({
   onOpen,
 }) {
   const { t } = useLanguage();
+  const posterSizes = usePosterRowSizes();
   if (!items?.length) return null;
 
   return (
@@ -87,7 +86,7 @@ export default function DetailsRecommendationsRow({
                     alt={rec.title || rec.name}
                     {...detailsRowImageLoading(recIndex)}
                     decoding="async"
-                    sizes={DETAILS_POSTER_ROW_SIZES}
+                    sizes={posterSizes}
                     className={
                       enableHover ? TITLE_ROW_IMAGE_HOVER_CLASS : TITLE_ROW_IMAGE_CLASS
                     }

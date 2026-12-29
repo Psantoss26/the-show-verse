@@ -20,7 +20,8 @@ import { readSeasonCustomPoster } from "@/lib/details/seasonArtwork";
 import { useCommunitySeasonPoster } from "@/lib/details/communitySeasonPosters";
 import { useSeasonLadderPoster } from "@/lib/tmdb/useSeasonLadderPoster";
 import { LIQUID_GLASS_CARD } from "@/lib/ui/liquidGlass";
-import { DETAILS_POSTER_ROW_SIZES, tmdbSrcSet } from "@/lib/tmdb/imageSrcSet";
+import { usePosterRowSizes } from "@/lib/network/usePosterRowSizes";
+import { tmdbSrcSet } from "@/lib/tmdb/imageSrcSet";
 import { titlePeekSeasonAttrs } from "@/lib/navigation/titlePeek.mjs";
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import { activeLocale } from "@/lib/language/activeLanguage";
@@ -291,6 +292,7 @@ export function SeasonPosterCard({
   imageLoading = LAZY_IMAGE,
 }) {
   const { t } = useLanguage();
+  const posterSizes = usePosterRowSizes();
   const { poster, pending: posterPending } = useSeasonPoster({
     showId,
     seasonNumber,
@@ -330,7 +332,7 @@ export function SeasonPosterCard({
             onLoad={onPosterLoad}
             src={posterSrc}
             srcSet={tmdbSrcSet(poster)}
-            sizes={DETAILS_POSTER_ROW_SIZES}
+            sizes={posterSizes}
             alt=""
             className={`h-full w-full object-cover ${posterClass}`}
             {...imageLoading}

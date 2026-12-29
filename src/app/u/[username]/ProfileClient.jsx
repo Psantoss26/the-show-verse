@@ -72,6 +72,7 @@ import {
 } from "lucide-react";
 import { activeLocale, tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { afterVisibleImages, isMobileData } from "@/lib/network/mobileData";
 
 const ChartLoading = ({ className = "h-[280px]" }) => (
   <div className={`${className} w-full animate-pulse rounded-2xl bg-white/[0.035]`} />
@@ -974,6 +975,8 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
     };
 
     if (typeof window === "undefined") return undefined;
+    // Con datos móviles, primero las portadas de la sección abierta.
+    if (isMobileData()) return afterVisibleImages(prefetchSections);
     if (typeof window.requestIdleCallback === "function") {
       const idleId = window.requestIdleCallback(prefetchSections, { timeout: 1500 });
       return () => window.cancelIdleCallback(idleId);

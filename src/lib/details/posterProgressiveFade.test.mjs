@@ -57,7 +57,7 @@ test("la versión original móvil no compite con la carga crítica", () => {
   assert.match(deferredUpgrade, /function useDeferredOriginalUpgrade/);
   assert.match(deferredUpgrade, /window\.addEventListener\("load"/);
   assert.match(deferredUpgrade, /window\.requestIdleCallback\(approve\)/);
-  assert.match(deferredUpgrade, /connection\.saveData/);
+  assert.match(deferredUpgrade, /!isSlowNetwork\(\)/);
   assert.match(
     detailsClient,
     /posterHighUrl && shouldRenderPosterHigh/,

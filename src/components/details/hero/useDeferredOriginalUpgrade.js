@@ -1,23 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-const ORIGINAL_UPGRADE_BLOCKED_CONNECTIONS = new Set([
-  "slow-2g",
-  "2g",
-  "3g",
-]);
+import { currentConnection, isSlowNetwork } from "@/lib/network/mobileData";
 
 export function canRequestOriginalWithoutContention() {
-  if (typeof navigator === "undefined") return false;
-  const connection =
-    navigator.connection ||
-    navigator.mozConnection ||
-    navigator.webkitConnection;
-
-  if (!connection) return true;
-  if (connection.saveData) return false;
-  return !ORIGINAL_UPGRADE_BLOCKED_CONNECTIONS.has(connection.effectiveType);
+  return typeof navigator !== "undefined" && !isSlowNetwork();
 }
 
 // Autoriza una mejora no crítica solo cuando la página y la imagen ligera ya
@@ -36,10 +23,7 @@ export default function useDeferredOriginalUpgrade({ path, previewLoaded, enable
     let idleId = null;
     let fallbackTimer = null;
     let scheduled = false;
-    const connection =
-      navigator.connection ||
-      navigator.mozConnection ||
-      navigator.webkitConnection;
+    const connection = currentConnection();
 
     const approve = () => {
       scheduled = false;
