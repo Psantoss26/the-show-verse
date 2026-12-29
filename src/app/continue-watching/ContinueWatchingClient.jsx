@@ -81,7 +81,8 @@ import {
   getArtworkPreference,
 } from "@/lib/dashboard/media";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
-import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
+import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
+import { FilterPresetsButton, FilterPresetsPanel, FilterPresetsTrigger } from "@/components/userLists/FilterPresets";
 import { ImageModeSegmented, ImageModeSheetGroup } from "@/components/ui/ImageModeSelector";
 import PageStatCard from "@/components/ui/PageStatCard";
 import { HEADER_CONTAINER, HEADER_LAYOUT, HEADER_STATS, HEADER_STAT_CARD } from "@/lib/userPages/historySectionsHeader";
@@ -1110,6 +1111,7 @@ export default function ContinueWatchingClient() {
   const [posterImageMode, setPosterImageMode] = useState(savedAtMount?.imageMode ?? "poster");
   const [imageModeHydrated, setImageModeHydrated] = useState(Boolean(savedAtMount));
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const presetsSheet = useOptionsSheetController();
   const filtersRef = useRef(null);
   const { isPinned: filtersPinned } = useStickyToolbarState(filtersRef);
   // null | "remove" | "complete" (ver EditModeButton).
@@ -1428,11 +1430,12 @@ export default function ContinueWatchingClient() {
                 hidden
                 aria-hidden="true"
                 data-sibling-shift="ghost"
-                className="pointer-events-none absolute right-[52px] top-0 h-11 w-11 flex items-center justify-center rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200"
+                className="pointer-events-none absolute right-[104px] top-0 h-11 w-11 flex items-center justify-center rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200"
               >
                 <CalendarDays className="w-4 h-4" />
               </div>
               <HistorySectionNav className="z-[1] h-11 shrink-0" data-sibling-shift="follow" />
+              <FilterPresetsTrigger controller={presetsSheet} accent="emerald" />
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen((v) => !v)}
@@ -1612,6 +1615,8 @@ export default function ContinueWatchingClient() {
             </InlineDropdown>
 
 
+            <FilterPresetsButton controller={presetsSheet} accent="emerald" />
+
             {/* Modo de visualización */}
             <div className="flex gap-1 rounded-2xl p-1 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
               <button
@@ -1667,6 +1672,18 @@ export default function ContinueWatchingClient() {
             <EditModeButton mode="remove" editMode={editMode} setEditMode={setEditMode} />
           </div>
         </motion.div>
+
+        <FilterPresetsPanel
+          controller={presetsSheet}
+          page="continue-watching"
+          accent="emerald"
+          fields={{
+            typeFilter: { label: t("Tipo"), options: typeLabels, fallback: "all", value: typeFilter, set: setTypeFilter },
+            sortBy: { label: t("Orden"), options: sortLabels, fallback: "recent", value: sortBy, set: setSortBy },
+            viewMode: { label: t("Modo de vista"), options: { cards: t("Tarjetas"), poster: t("Portadas"), compact: t("Lista") }, fallback: "poster", value: viewMode, set: setViewMode },
+            imageMode: { label: t("Imagen"), options: { poster: t("Portada"), backdrop: t("Fondo") }, fallback: "poster", value: posterImageMode, set: setPosterImageMode },
+          }}
+        />
 
         {/* Contenido */}
         {!loading && filtered.length === 0 && (

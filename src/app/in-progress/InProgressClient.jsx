@@ -70,6 +70,7 @@ import {
   AdvancedFiltersSheetButton,
   useAdvancedFiltersRequested,
 } from "@/components/userLists/AdvancedFilters";
+import { FilterPresetsButton, FilterPresetsPanel, FilterPresetsTrigger } from "@/components/userLists/FilterPresets";
 import {
   applyAdvancedFilters,
   collectGenreOptions,
@@ -1344,6 +1345,7 @@ export default function InProgressClient({
     readAdvancedFilters(IN_PROGRESS_ADVANCED_FILTERS_KEY),
   );
   const advancedSheet = useOptionsSheetController();
+  const presetsSheet = useOptionsSheetController();
   // true desde la primera vez que se abre la hoja de avanzados (ya subida):
   // entonces se piden sus datos.
   const advancedRequested = useAdvancedFiltersRequested(advancedSheet, filtersSheet);
@@ -2309,6 +2311,7 @@ export default function InProgressClient({
               )}
             </div>
             <WatchingSectionNav className="h-11 shrink-0" />
+            <FilterPresetsTrigger controller={presetsSheet} accent="emerald" />
             <OptionsSheetTrigger
               controller={filtersSheet}
               aria-label={t("Filtros y vista")}
@@ -2414,6 +2417,18 @@ export default function InProgressClient({
             onChange={setAdvancedFilters}
             {...advancedGroupProps}
           />
+          <FilterPresetsPanel
+            controller={presetsSheet}
+            page={activeTab === "completed" ? "completed" : "in-progress"}
+            accent="emerald"
+            fields={{
+              sortBy: { label: t("Orden"), options: sortLabels, fallback: "recent", value: sortBy, set: setSortBy },
+              groupBy: { label: t("Agrupar"), options: groupLabels, fallback: "none", value: groupBy, set: setGroupBy },
+              viewMode: { label: t("Modo de vista"), options: { cards: t("Tarjetas"), poster: t("Portadas"), compact: t("Lista") }, fallback: "poster", value: viewMode, set: setViewMode },
+              imageMode: { label: t("Imagen"), options: { poster: t("Portada"), backdrop: t("Fondo") }, fallback: "poster", value: posterImageMode, set: setPosterImageMode },
+              advanced: { advanced: true, value: advancedFilters, set: setAdvancedFilters },
+            }}
+          />
           </div>
 
           {/* Desktop: Single row */}
@@ -2488,6 +2503,7 @@ export default function InProgressClient({
               count={activeAdvancedFilters.length}
               accent="emerald"
             />
+            <FilterPresetsButton controller={presetsSheet} accent="emerald" />
 
             {/* View mode */}
             <div className="flex gap-1 rounded-2xl p-1 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">

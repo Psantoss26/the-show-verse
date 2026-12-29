@@ -103,7 +103,8 @@ import { TmdbImg } from "@/components/lists/ListCoverBackdropCollage";
 import { getOwnCardPoster } from "@/lib/artworkApi";
 import useOwnCardPoster, { useOwnCardPostersVersion } from "@/lib/hooks/useOwnCardPoster";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
-import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
+import MobileOptionsSheet, { SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
+import { FilterPresetsButton, FilterPresetsPanel, FilterPresetsTrigger } from "@/components/userLists/FilterPresets";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
 import { contentLocale, tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
@@ -2011,6 +2012,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
   const deferredQuery = useDeferredValue(query);
   const [sortMode, setSortMode] = useState("items_desc");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const presetsSheet = useOptionsSheetController();
   const filtersRef = useRef(null);
   const { isPinned: filtersPinned } = useStickyToolbarState(filtersRef);
   const [viewMode, setViewMode] = useState("rows"); // ✅ por defecto como “Dashboard”
@@ -2919,6 +2921,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                 startTransition(() => setSource(nextSource))
               }
             />
+            <FilterPresetsTrigger controller={presetsSheet} accent="purple" />
             <button
               type="button"
               onClick={() => setMobileFiltersOpen((v) => !v)}
@@ -3061,6 +3064,8 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
               )}
             </InlineDropdown>
 
+            <FilterPresetsButton controller={presetsSheet} accent="purple" />
+
             <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
               <button
                 onClick={() => startTransition(() => setViewMode("grid"))}
@@ -3105,6 +3110,17 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
             )}
           </div>
         </div>
+
+        <FilterPresetsPanel
+          controller={presetsSheet}
+          page="lists"
+          accent="purple"
+          fields={{
+            source: { label: t("Sección"), options: Object.fromEntries(LIST_SOURCE_OPTIONS.map((option) => [option.value, option.label])), fallback: DEFAULT_LISTS_SOURCE, value: source, set: setSource },
+            sortBy: { label: t("Orden"), options: Object.fromEntries(SORT_OPTIONS.map((option) => [option.id, option.label])), fallback: "items_desc", value: sortMode, set: setSortMode },
+            viewMode: { label: t("Modo de vista"), options: { grid: t("Rejilla"), rows: t("Filas"), list: t("Lista") }, fallback: "rows", value: viewMode, set: setViewMode },
+          }}
+        />
 
         <AnimatePresence>
           {createOpen && canEdit && (

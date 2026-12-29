@@ -52,7 +52,8 @@ import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
-import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
+import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
+import { FilterPresetsButton, FilterPresetsPanel, FilterPresetsTrigger } from "@/components/userLists/FilterPresets";
 import PageStatCard from "@/components/ui/PageStatCard";
 import UserPageBackdrop from "@/components/ui/UserPageBackdrop";
 import UserPageHeading from "@/components/ui/UserPageHeading";
@@ -970,6 +971,7 @@ export default function BibliotecaClient() {
     }
   }, [authenticated, updatePreference]);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const presetsSheet = useOptionsSheetController();
   const [isExpandingDataset, setIsExpandingDataset] = useState(false);
   const [hasExpandedDataset, setHasExpandedDataset] = useState(false);
   const [expansionAttempted, setExpansionAttempted] = useState(false);
@@ -2106,6 +2108,7 @@ export default function BibliotecaClient() {
                 </button>
               )}
             </div>
+            <FilterPresetsTrigger controller={presetsSheet} accent="amber" />
             <button
               type="button"
               onClick={() => setMobileFiltersOpen((v) => !v)}
@@ -2173,12 +2176,28 @@ export default function BibliotecaClient() {
             {renderSortDropdown()}
             {renderGroupDropdown()}
 
+            <FilterPresetsButton controller={presetsSheet} accent="amber" />
+
             <div className="shrink-0">{renderViewToggle()}</div>
             {viewMode !== "list" && (
               <div className="shrink-0">{renderImageToggle()}</div>
             )}
           </div>
         </motion.div>
+
+        <FilterPresetsPanel
+          controller={presetsSheet}
+          page="biblioteca"
+          accent="amber"
+          fields={{
+            typeFilter: { label: tr("Tipo"), options: typeLabels, fallback: "all", value: typeFilter, set: setTypeFilter },
+            resFilter: { label: tr("Resolución"), options: { all: tr("Todas"), ...Object.fromEntries(availableResolutions.map((value) => [value, value])) }, fallback: "all", value: resFilter, set: setResFilter },
+            sortBy: { label: tr("Orden"), options: sortLabels, fallback: "added-desc", value: sortBy, set: setSortBy },
+            groupBy: { label: tr("Agrupar"), options: groupLabels, fallback: "none", value: groupBy, set: setGroupBy },
+            viewMode: { label: tr("Modo de vista"), options: { list: tr("Lista"), compact: tr("Compacta"), grid: tr("Cuadrícula") }, fallback: "compact", value: viewMode, set: setViewMode },
+            imageMode: { label: tr("Imagen"), options: { poster: tr("Portada"), backdrop: tr("Fondo") }, fallback: "poster", value: imageMode, set: setImageMode },
+          }}
+        />
 
         {/* Truncation warning */}
         {summary?.truncated && (

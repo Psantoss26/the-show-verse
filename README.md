@@ -208,7 +208,7 @@ Cada temporada y cada episodio tiene su propia ficha, con el mismo diseño que l
 
 ### 📚 Tu biblioteca
 
-Cada página personal con la vista que tengas elegida, buscador, filtros, orden, agrupación y contadores.
+Cada página personal con la vista que tengas elegida, buscador, filtros, orden, agrupación, presets para guardar tu selección y contadores.
 
 <table>
 <tr>

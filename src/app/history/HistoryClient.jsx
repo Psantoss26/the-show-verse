@@ -102,6 +102,7 @@ import {
   AdvancedFiltersSheetButton,
   useAdvancedFiltersRequested,
 } from "@/components/userLists/AdvancedFilters";
+import { FilterPresetsButton, FilterPresetsPanel, FilterPresetsTrigger } from "@/components/userLists/FilterPresets";
 import {
   applyAdvancedFilters,
   collectGenreOptions,
@@ -3171,6 +3172,7 @@ export default function HistoryClient() {
     readAdvancedFilters(HISTORY_ADVANCED_FILTERS_KEY),
   );
   const advancedSheet = useOptionsSheetController();
+  const presetsSheet = useOptionsSheetController();
   // true desde la primera vez que se abre la hoja de avanzados (ya subida):
   // entonces se piden sus datos.
   const advancedRequested = useAdvancedFiltersRequested(advancedSheet, filtersSheet);
@@ -4618,6 +4620,7 @@ export default function HistoryClient() {
                     <CalendarDays className="w-4 h-4" />
                   </button>
                   </div>
+                  <FilterPresetsTrigger controller={presetsSheet} accent="emerald" />
                   <OptionsSheetTrigger
                     controller={filtersSheet}
                     aria-label={tr("Filtros y vista")}
@@ -4852,6 +4855,19 @@ export default function HistoryClient() {
                   onChange={setAdvancedFilters}
                   {...advancedGroupProps}
                 />
+                <FilterPresetsPanel
+                  controller={presetsSheet}
+                  page="history"
+                  accent="emerald"
+                  fields={{
+                    typeFilter: { label: tr("Tipo"), options: { all: tr("Todo"), movies: tr("Películas"), shows: tr("Series") }, fallback: "all", value: typeFilter, set: setTypeFilter },
+                    sortBy: { label: tr("Orden"), options: { "date-desc": tr("Más reciente"), "date-asc": tr("Más antiguo"), "title-asc": tr("Título A-Z"), "title-desc": tr("Título Z-A") }, fallback: "date-desc", value: sortBy, set: setSortBy },
+                    groupBy: { label: tr("Agrupar"), options: { day: tr("Día"), month: tr("Mes"), year: tr("Año") }, fallback: "month", value: groupBy, set: setGroupBy },
+                    viewMode: { label: tr("Modo de vista"), options: { list: tr("Lista"), compact: tr("Compacta"), grid: tr("Cuadrícula") }, fallback: "compact", value: viewMode, set: setViewMode },
+                    imageMode: { label: tr("Imagen"), options: { poster: tr("Portada"), backdrop: tr("Fondo") }, fallback: "poster", value: gridImageMode, set: setGridImageMode },
+                    advanced: { advanced: true, value: advancedFilters, set: setAdvancedFilters },
+                  }}
+                />
                 </div>
 
                 {/* Desktop: Una sola fila con todo */}
@@ -5030,6 +5046,7 @@ export default function HistoryClient() {
                     count={activeAdvancedFilters.length}
                     accent="emerald"
                   />
+                  <FilterPresetsButton controller={presetsSheet} accent="emerald" />
 
                   {showCalendarView ? (
                   <button

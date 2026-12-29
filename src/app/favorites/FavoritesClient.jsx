@@ -126,6 +126,7 @@ import {
   AdvancedFiltersSheetButton,
   useAdvancedFiltersRequested,
 } from "@/components/userLists/AdvancedFilters";
+import { FilterPresetsButton, FilterPresetsPanel, FilterPresetsTrigger } from "@/components/userLists/FilterPresets";
 import {
   applyAdvancedFilters,
   buildWatchCountGroupMeta,
@@ -2292,6 +2293,7 @@ export default function FavoritesClient() {
     readAdvancedFilters(FAVORITES_ADVANCED_FILTERS_KEY),
   );
   const advancedSheet = useOptionsSheetController();
+  const presetsSheet = useOptionsSheetController();
   // true desde la primera vez que se abre la hoja de avanzados (ya subida):
   // entonces se piden sus datos.
   const advancedRequested = useAdvancedFiltersRequested(advancedSheet, filtersSheet);
@@ -3599,6 +3601,7 @@ export default function FavoritesClient() {
                 </button>
               )}
             </div>
+            <FilterPresetsTrigger controller={presetsSheet} accent="red" />
             <OptionsSheetTrigger
               controller={filtersSheet}
               aria-label={tr("Filtros y vista")}
@@ -4038,6 +4041,7 @@ export default function FavoritesClient() {
               count={activeAdvancedFilters.length}
               accent="red"
             />
+            <FilterPresetsButton controller={presetsSheet} accent="red" />
 
             <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
               <button
@@ -4105,6 +4109,20 @@ export default function FavoritesClient() {
           filters={advancedFilters}
           onChange={setAdvancedFilters}
           {...advancedGroupProps}
+        />
+        <FilterPresetsPanel
+          controller={presetsSheet}
+          page="favorites"
+          accent="red"
+          fields={{
+            typeFilter: { label: tr("Tipo"), options: { all: tr("Todo"), movies: tr("Películas"), shows: tr("Series") }, fallback: "all", value: typeFilter, set: setTypeFilter },
+            sortBy: { label: tr("Orden"), options: { "added-desc": tr("Añadido reciente"), "added-asc": tr("Añadido antiguo"), "title-asc": tr("Título A-Z"), "title-desc": tr("Título Z-A"), "rating-desc": tr("Valoración ↓"), "rating-asc": tr("Valoración ↑"), "watched-desc": tr("Vista reciente"), "watched-asc": tr("Vista antigua") }, fallback: "added-desc", value: sortBy, set: setSortBy },
+            groupBy: { label: tr("Agrupar"), options: Object.fromEntries(FAVORITES_GROUP_OPTIONS.map((option) => [option.key, option.label])), fallback: "none", value: groupBy, set: setGroupBy },
+            subGroupBy: { label: tr("Subagrupar"), options: Object.fromEntries(FAVORITES_GROUP_OPTIONS.map((option) => [option.key, option.label])), fallback: "none", value: subGroupBy, set: setSubGroupBy },
+            viewMode: { label: tr("Modo de vista"), options: { list: tr("Lista"), compact: tr("Compacta"), grid: tr("Cuadrícula") }, fallback: "compact", value: viewMode, set: setViewMode },
+            imageMode: { label: tr("Imagen"), options: { poster: tr("Portada"), backdrop: tr("Fondo") }, fallback: "poster", value: imageMode, set: setImageMode },
+            advanced: { advanced: true, value: advancedFilters, set: setAdvancedFilters },
+          }}
         />
 
         {/* Scores load silently in background - no loading indicator */}

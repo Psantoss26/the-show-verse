@@ -3,7 +3,7 @@ tags: [area/features, area/frontend, type/referencia]
 ---
 # Perfil y filtros
 
-Entrada y secciones del Perfil, filtros avanzados y menú de filtros en el móvil.
+Entrada y secciones del Perfil, filtros avanzados, presets y menú de filtros en el móvil.
 
 Forma parte de [[paginas-de-usuario]].
 
@@ -72,6 +72,15 @@ Las barras aplican el filtro al soltar el tirador, no en cada paso. Un rango com
 Las plataformas de Historial y En progreso salen de `src/lib/userLists/canonicalProviders.js` (`useCanonicalProviders`), con la misma caché que Favoritos y Pendientes (`showverse:watch-providers:ES:v3`). Claves guardadas: `showverse:history:advancedFilters:v1` y `showverse:inprogress:advancedFilters:v1`.
 
 La lógica es pura y está en `src/lib/userLists/advancedFilters.js` (test al lado); los grupos, la barra y el panel, en `src/components/userLists/AdvancedFilters.jsx`.
+
+## Presets de filtros
+
+Favoritos, Pendientes, Historial, En progreso, Completadas, Continuar viendo, Biblioteca y Listas guardan con un título todo lo que hay elegido en la página y lo vuelven a poner de una vez. El botón «Presets» (marcador) está junto a «Filtros» en la barra de escritorio y, en el móvil, entre el buscador y el botón de filtros. Abre una hoja, de lado desde 640 px, con el campo para guardar la selección actual y la lista de presets. Tocar uno lo aplica y cierra la hoja; el que coincide con la selección actual lleva una ✓. En su menú «···» se renombra, se actualiza con la selección actual o se borra (pide un segundo toque).
+
+- **Qué guarda:** tipo, orden, agrupación y subagrupación, vista, póster o fondo y filtros avanzados, según lo que tenga cada página; también la resolución en Biblioteca y la sección en Listas. No guarda la búsqueda.
+- **Aplicar** sustituye toda la selección: lo que el preset no trae, o una opción que ya no existe, vuelve a su valor por defecto (`resolvePresetState`).
+- **Dónde se guarda:** en la cuenta, en `uiSettings["filterPresets:{página}"]` (`saveUiSettings`), así que están en todos los dispositivos. Cada página tiene los suyos (En progreso y Completadas, por separado), con un máximo de 20 y títulos de 40 caracteres sin repetir. Sin sesión, el botón no aparece.
+- **Código:** la lógica pura, en `src/lib/userLists/filterPresets.js`; los botones y la hoja, en `src/components/userLists/FilterPresets.jsx`. Cada página describe su selección con `fields`: por campo, sus opciones con etiqueta, el valor por defecto, el actual y cómo cambiarlo. Un filtro nuevo de una página hay que añadirlo ahí para que entre en los presets.
 
 ## Menú de filtros en el móvil
 
