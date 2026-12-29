@@ -1188,7 +1188,7 @@ export default function SocialClient({ initialView = "today", initialToday = {},
               }`}
               aria-label={t("Filtros")}
             >
-              <SlidersHorizontal className="h-4 w-4" />
+              <SlidersHorizontal className="h-4 w-4 text-[#ec4899]" />
             </button>
             </div>
           </div>

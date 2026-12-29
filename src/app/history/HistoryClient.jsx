@@ -4632,7 +4632,7 @@ export default function HistoryClient() {
                     }`
                     }
                   >
-                    <SlidersHorizontal className="w-4 h-4" />
+                    <SlidersHorizontal className="w-4 h-4 text-[#10b981]" />
                     {activeAdvancedFilters.length ? (
                       <span className="absolute -right-1 -top-1">
                         <AdvancedFiltersBadge

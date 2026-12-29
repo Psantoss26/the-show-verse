@@ -1449,7 +1449,7 @@ export default function ContinueWatchingClient() {
                   : "text-zinc-200 hover:bg-black/30"
                   }`}
               >
-                <SlidersHorizontal className="w-4 h-4" />
+                <SlidersHorizontal className="w-4 h-4 text-[#10b981]" />
               </button>
             </div>
 

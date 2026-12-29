@@ -2936,7 +2936,7 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
                   : "text-zinc-200 hover:bg-black/30"
               }`}
             >
-              <SlidersHorizontal className="w-4 h-4" />
+              <SlidersHorizontal className="w-4 h-4 text-[#a855f7]" />
             </button>
             </div>
           </div>

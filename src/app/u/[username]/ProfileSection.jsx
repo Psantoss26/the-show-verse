@@ -891,7 +891,7 @@ function ProfileSectionToolbar({ section, entrance = null, controls, onChange, a
           aria-expanded={mobileControlsOpen}
           aria-label={t("Mostrar opciones")}
         >
-          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          <SlidersHorizontal className="h-4 w-4 text-[#10b981]" aria-hidden="true" />
           {advancedCount ? (
             <span className="absolute -right-1 -top-1">
               <AdvancedFiltersBadge count={advancedCount} accent="emerald" />

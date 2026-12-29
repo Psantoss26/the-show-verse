@@ -1710,7 +1710,7 @@ export default function CalendarClient({
                         : "text-zinc-200 hover:bg-black/30"
                     }`}
                   >
-                    <SlidersHorizontal className="w-4 h-4" />
+                    <SlidersHorizontal className="w-4 h-4 text-[#eab308]" />
                   </button>
                 </div>
 

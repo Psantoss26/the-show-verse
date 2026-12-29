@@ -3138,7 +3138,7 @@ export default function WatchlistClient() {
               }`
               }
             >
-              <SlidersHorizontal className="w-4 h-4" />
+              <SlidersHorizontal className="w-4 h-4 text-[#3b82f6]" />
               {activeAdvancedFilters.length ? (
                 <span className="absolute -right-1 -top-1">
                   <AdvancedFiltersBadge
