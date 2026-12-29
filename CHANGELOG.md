@@ -8,6 +8,8 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Fichas, botones de acción: al pasar el ratón o pulsar, los números de estado (veces visto, progreso y puntuación) crecen y se mueven pegados a su botón. Antes daban un salto de un píxel y se estiraban a mitad de la animación. → [Liquid Buttons](docs/ui/LIQUID_BUTTONS.md)
+- Listas, pestaña Colecciones: la primera vez se abre al instante, como Mis listas y Comunidad; antes tardaba varios segundos. Una saga que TMDb había borrado impedía guardar el catálogo, que se montaba entero en cada carga. Ahora se guarda, el servidor lo prepara al arrancar y la página lo pide nada más entrar. → [Listas](docs/features/listas.md)
 - Tabletas y app de Android, páginas de usuario: al abrir y cerrar el panel lateral acoplado, la página, las tarjetas y la barra superior se mueven a la vez con menos parones, sobre todo al cerrar, y al volver atrás solo sale el panel, sin que la página entera se deslice sobre una copia de sí misma. → [Fichas desde las páginas de usuario](docs/features/paginas-de-usuario-fichas.md)
 - Desplazamiento en toda la web y la app: los parones al recorrer una página recién cargada con muchas portadas duran menos de la mitad. → [Runtime de cliente](docs/architecture/client-runtime.md)
 - Letterboxd: al conectar la cuenta en Conexiones, «Traer de Letterboxd» queda apagado y no se importa nada hasta que lo actives. Al activarlo por primera vez llega ya tu diario reciente. Las cuentas que ya estaban conectadas siguen como estaban. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)

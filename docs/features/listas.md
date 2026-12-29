@@ -13,7 +13,7 @@ servidor la pinte ya):
 
 - **Personales:** listas propias, guardadas en el backend.
 - **Trakt:** las listas de la cuenta de Trakt conectada (pestaña por defecto).
-- **Colecciones:** sagas de películas de TMDb.
+- **Colecciones:** sagas de películas de TMDb. El catálogo (`/api/tmdb/collections/featured`) se guarda en el servidor, que lo prepara al arrancar en producción (`src/lib/server/warmPublicRoutes.js`), y `/lists` lo pide al entrar sea cual sea la pestaña. Una colección borrada de TMDb (404) se omite; con cualquier otro fallo la respuesta sale incompleta y no se guarda.
 
 Cada lista se ve como tarjeta con mosaico de portadas o en filas.
 

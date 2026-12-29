@@ -370,16 +370,18 @@ function featuredCollectionsStale() {
   return !stored || Date.now() - stored.t > FEATURED_COLLECTIONS_FRESH_MS;
 }
 
-// Sin copia guardada y con la pestaña Colecciones elegida, la petición sale en
-// cuanto se evalúa este módulo: en paralelo a la hidratación, no después.
+// Sin copia guardada, la petición sale en cuanto se evalúa este módulo, en
+// paralelo a la hidratación y sea cual sea la pestaña: así el catálogo ya está
+// al pulsar Colecciones por primera vez. Con copia, solo se refresca si esa es
+// la pestaña elegida.
 if (typeof window !== "undefined") {
   try {
     const prefs = JSON.parse(window.localStorage.getItem(LISTS_MENU_PREFS_KEY) || "null");
-    if (prefs?.source === "collections" && featuredCollectionsStale()) {
+    if (!readStoredFeaturedCollections() || (prefs?.source === "collections" && featuredCollectionsStale())) {
       fetchFeaturedCollections();
     }
   } catch {
-    // Preferencias ilegibles: se pedirá al elegir la pestaña.
+    // Preferencias ilegibles: la pide el componente al montarse.
   }
 }
 
@@ -2167,33 +2169,20 @@ export default function ListsClient({ initialSource = DEFAULT_LISTS_SOURCE }) {
     !trakt?.loadMoreError &&
     cachedActiveLists.length > (Array.isArray(trakt?.lists) ? trakt.lists.length : 0);
 
-  // ✅ precarga las colecciones destacadas en segundo plano estando en otra
-  // pestaña. Antes solo se pedían al pulsar "Colecciones", y la primera vez de
-  // cada sesión la página seguía mostrando las listas anteriores un par de
-  // segundos hasta que llegaban. Se espera a que el navegador esté ocioso para
-  // no competir con la carga de la fuente visible.
+  // Precarga las colecciones destacadas estando en otra pestaña, sin esperar a
+  // que el navegador esté ocioso: esa espera (hasta 2 s) era la que se notaba al
+  // pulsar "Colecciones" nada más entrar. Comparte la petición que el módulo
+  // lanza al evaluarse.
   useEffect(() => {
     if (!prefsHydrated || source === "collections") return;
     if (featuredCollectionsCount > 0) return;
 
     let alive = true;
-    const run = () => {
-      loadFeaturedCollections().then((cols) => {
-        if (alive && cols.length > 0) setFeaturedCollections(cols);
-      });
-    };
-
-    if (typeof window.requestIdleCallback === "function") {
-      const idleId = window.requestIdleCallback(run, { timeout: 2000 });
-      return () => {
-        alive = false;
-        window.cancelIdleCallback(idleId);
-      };
-    }
-    const timeoutId = window.setTimeout(run, 600);
+    loadFeaturedCollections().then((cols) => {
+      if (alive && cols.length > 0) setFeaturedCollections(cols);
+    });
     return () => {
       alive = false;
-      window.clearTimeout(timeoutId);
     };
   }, [prefsHydrated, source, featuredCollectionsCount]);
 

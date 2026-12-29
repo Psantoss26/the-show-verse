@@ -77,7 +77,6 @@ export const FEATURED_COLLECTION_IDS = [
   573693, // Aquaman
   987044, // Joker
   724848, // Shazam!
-  1025281, // Constantine
 
   // Acción
   87359, // Mission: Impossible

@@ -114,13 +114,19 @@ async function withPreviewArtwork(collections, art) {
 async function fetchJson(url, init) {
   const res = await fetch(url, init);
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(j?.status_message || "TMDb request failed");
+  if (!res.ok) {
+    throw Object.assign(new Error(j?.status_message || "TMDb request failed"), { status: res.status });
+  }
   return j;
 }
 
 const readFeaturedCollections = unstable_cache(async (language) => {
     // Primero, eliminar IDs duplicados del array original
     const uniqueIds = [...new Set(FEATURED_COLLECTION_IDS)];
+    // TMDb borra colecciones de vez en cuando: un 404 es definitivo y no deja el
+    // catálogo incompleto. Contarlo como fallo impedía guardarlo, y cada visita
+    // volvía a montar las más de doscientas.
+    let failed = 0;
 
     const collections = await Promise.all(
       uniqueIds.map(async (id) => {
@@ -133,6 +139,7 @@ const readFeaturedCollections = unstable_cache(async (language) => {
           }));
           return { summary: toCollectionSummary(c), raw: c };
         } catch (err) {
+          if (err?.status !== 404) failed += 1;
           console.warn(`❌ Error colección ${id}:`, err.message);
           return null;
         }
@@ -155,7 +162,7 @@ const readFeaturedCollections = unstable_cache(async (language) => {
     );
 
     // Don't persist an incomplete catalog when an upstream request fails.
-    if (validCollections.length !== uniqueIds.length) {
+    if (failed > 0 || uniqueById.length === 0) {
       throw Object.assign(new Error("Incomplete collections catalog"), { collections: uniqueById });
     }
     return uniqueById;
