@@ -6,6 +6,14 @@ import { measureInkCenterShift } from "@/lib/ui/measureGlyphOffset";
 
 const ZERO = { x: 0, y: 0 };
 
+// Con el texto recto, Chrome lleva la línea base y el contorno de cada cifra al
+// píxel entero EN CADA ESCALA: mientras el botón crece en hover (1 → 1,06) la
+// cifra saltaba hasta 1 px respecto a él y se deformaba (medido a 1x). Con un
+// giro mínimo la dibuja sin ese ajuste y escala pegada al botón. 0,1° son
+// ~0,02 px en una cifra: no se ve. Con 0,02° no bastaba, y ni `will-change` ni
+// `text-rendering: geometricPrecision` quitaban el salto.
+const UNSNAP = "rotate(0.1deg)";
+
 /**
  * `ref` (al elemento que contiene el número: un <span> o el grupo número+"%")
  * y `style` (su `transform`) para que la TINTA del texto quede centrada en los
@@ -59,9 +67,8 @@ export function useCenteredGlyphOffset(text) {
 
   return {
     ref,
-    style:
-      shift.x || shift.y
-        ? { transform: `translate(${shift.x}px, ${shift.y}px)` }
-        : undefined,
+    style: {
+      transform: `translate(${shift.x}px, ${shift.y}px) ${UNSNAP}`,
+    },
   };
 }
