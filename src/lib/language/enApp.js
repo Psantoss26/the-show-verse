@@ -2175,6 +2175,7 @@ export default {
   "Restablecer filtros": "Reset filters",
   "Opciones de {title}": "Options for {title}",
   "Renombrar": "Rename",
+  "Editar filtros": "Edit filters",
   "Guardar aquí la selección actual": "Save current selection here",
   "Toca otra vez para borrar": "Tap again to delete",
   "Borrar preset": "Delete preset",

@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Presets de filtros: el menú «···» de cada preset tiene «Editar filtros», que cambia sus filtros, orden y vista sin tener que aplicarlo antes. La página solo cambia al guardar, y solo si ese preset estaba aplicado. → [Filtros de páginas de usuario](docs/features/paginas-de-usuario-filtros.md#presets-de-filtros)
 - Icono de Listas en los botones de la ficha, la barra de navegación, los títulos de sección y la imagen y el vídeo de Compartir: se dibuja más grande, a la par de los iconos de al lado, con el mismo grosor de trazo, y queda centrado en su círculo; antes se veía desplazado a la izquierda. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Compartir: el corazón y el globo de reseñas quedan centrados en su círculo igual que en la ficha. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Historial y Calendario: el botón «Vista calendario / Volver al listado» del calendario del mes pasa a ser un selector «Lista | Calendario» que marca la vista en la que estás. → [Cabecera de páginas de usuario](docs/features/paginas-de-usuario-cabecera.md#barra-y-calendario-del-historial)

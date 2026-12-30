@@ -2191,11 +2191,11 @@ export default function BibliotecaClient() {
           accent="amber"
           fields={{
             typeFilter: { label: tr("Tipo"), options: typeLabels, fallback: "all", value: typeFilter, set: setTypeFilter },
-            resFilter: { label: tr("Resolución"), options: { all: tr("Todas"), ...Object.fromEntries(availableResolutions.map((value) => [value, value])) }, fallback: "all", value: resFilter, set: setResFilter },
+            resFilter: { label: tr("Resolución"), options: { all: tr("Todas"), ...Object.fromEntries(availableResolutions.map((value) => [value, value])) }, fallback: "all", dynamic: true, value: resFilter, set: setResFilter },
             sortBy: { label: tr("Orden"), options: sortLabels, fallback: "added-desc", value: sortBy, set: setSortBy },
             groupBy: { label: tr("Agrupar"), options: groupLabels, fallback: "none", value: groupBy, set: setGroupBy },
             viewMode: { label: tr("Modo de vista"), options: { list: tr("Lista"), compact: tr("Compacta"), grid: tr("Cuadrícula") }, fallback: "compact", value: viewMode, set: setViewMode },
-            imageMode: { label: tr("Imagen"), options: { poster: tr("Portada"), backdrop: tr("Fondo") }, fallback: "poster", value: imageMode, set: setImageMode },
+            imageMode: { label: tr("Imagen"), options: { poster: tr("Portada"), backdrop: tr("Fondo") }, fallback: "poster", showForViews: ["compact", "grid"], value: imageMode, set: setImageMode },
           }}
         />
 

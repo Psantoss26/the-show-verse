@@ -3593,6 +3593,8 @@ export default function WatchlistClient() {
         />
         <FilterPresetsPanel
           controller={presetsSheet}
+          advancedSheet={advancedSheet}
+          advancedGroupProps={advancedGroupProps}
           page="watchlist"
           accent="blue"
           fields={{

@@ -2419,13 +2419,15 @@ export default function InProgressClient({
           />
           <FilterPresetsPanel
             controller={presetsSheet}
+            advancedSheet={advancedSheet}
+            advancedGroupProps={advancedGroupProps}
             page={activeTab === "completed" ? "completed" : "in-progress"}
             accent="emerald"
             fields={{
               sortBy: { label: t("Orden"), options: sortLabels, fallback: "recent", value: sortBy, set: setSortBy },
               groupBy: { label: t("Agrupar"), options: groupLabels, fallback: "none", value: groupBy, set: setGroupBy },
               viewMode: { label: t("Modo de vista"), options: { cards: t("Tarjetas"), poster: t("Portadas"), compact: t("Lista") }, fallback: "poster", value: viewMode, set: setViewMode },
-              imageMode: { label: t("Imagen"), options: { poster: t("Portada"), backdrop: t("Fondo") }, fallback: "poster", value: posterImageMode, set: setPosterImageMode },
+              imageMode: { label: t("Imagen"), options: { poster: t("Portada"), backdrop: t("Fondo") }, fallback: "poster", showForViews: ["poster"], value: posterImageMode, set: setPosterImageMode },
               advanced: { advanced: true, value: advancedFilters, set: setAdvancedFilters },
             }}
           />

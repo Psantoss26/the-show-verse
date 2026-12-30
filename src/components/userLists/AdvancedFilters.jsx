@@ -699,7 +699,7 @@ function getIntentStore(controller) {
 
 const getFalse = () => false;
 
-function prefetchAdvancedFilters(controller) {
+export function prefetchAdvancedFilters(controller) {
   if (controller) startTransition(() => getIntentStore(controller).request());
 }
 

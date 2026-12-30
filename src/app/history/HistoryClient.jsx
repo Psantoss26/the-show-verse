@@ -4841,6 +4841,8 @@ export default function HistoryClient() {
             />
             <FilterPresetsPanel
               controller={presetsSheet}
+              advancedSheet={advancedSheet}
+              advancedGroupProps={advancedGroupProps}
               page="history"
               accent="emerald"
               fields={{
@@ -4848,7 +4850,7 @@ export default function HistoryClient() {
                 sortBy: { label: tr("Orden"), options: { "date-desc": tr("Más reciente"), "date-asc": tr("Más antiguo"), "title-asc": tr("Título A-Z"), "title-desc": tr("Título Z-A") }, fallback: "date-desc", value: sortBy, set: setSortBy },
                 groupBy: { label: tr("Agrupar"), options: { day: tr("Día"), month: tr("Mes"), year: tr("Año") }, fallback: "month", value: groupBy, set: setGroupBy },
                 viewMode: { label: tr("Modo de vista"), options: { list: tr("Lista"), compact: tr("Compacta"), grid: tr("Cuadrícula") }, fallback: "compact", value: viewMode, set: setViewMode },
-                imageMode: { label: tr("Imagen"), options: { poster: tr("Portada"), backdrop: tr("Fondo") }, fallback: "poster", value: gridImageMode, set: setGridImageMode },
+                imageMode: { label: tr("Imagen"), options: { poster: tr("Portada"), backdrop: tr("Fondo") }, fallback: "poster", showForViews: ["compact", "grid"], value: gridImageMode, set: setGridImageMode },
                 advanced: { advanced: true, value: advancedFilters, set: setAdvancedFilters },
               }}
             />

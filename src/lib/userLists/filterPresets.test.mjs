@@ -5,6 +5,7 @@ import { createDefaultAdvancedFilters } from "./advancedFilters.js";
 import {
   MAX_FILTER_PRESETS,
   addFilterPreset,
+  editPresetState,
   filterPresetsKey,
   findMatchingPreset,
   normalizeFilterPresets,
@@ -113,4 +114,22 @@ test("un preset con valores retirados o incompleto coincide con lo que se aplica
   };
   assert.equal(findMatchingPreset(presets, current, fields)?.id, "a");
   assert.equal(findMatchingPreset(presets, { ...current, sortBy: "added-desc" }, fields), null);
+});
+
+test("editar cambia solo ese campo y conserva lo demás tal como se guardó", () => {
+  const state = { resFilter: "4K", sortBy: "added-desc" };
+  assert.deepEqual(editPresetState(state, "sortBy", "title-asc"), { resFilter: "4K", sortBy: "title-asc" });
+  assert.deepEqual(state, { resFilter: "4K", sortBy: "added-desc" });
+});
+
+test("editar la agrupación quita la subagrupación si sobra o se repite", () => {
+  const state = { groupBy: "genre", subGroupBy: "year" };
+  assert.equal(editPresetState(state, "groupBy", "none").subGroupBy, "none");
+  assert.equal(editPresetState(state, "groupBy", "year").subGroupBy, "none");
+  assert.equal(editPresetState(state, "groupBy", "decade").subGroupBy, "year");
+  assert.equal(editPresetState(state, "subGroupBy", "genre").subGroupBy, "none");
+});
+
+test("editar la agrupación no añade subagrupación en las páginas que no la tienen", () => {
+  assert.deepEqual(editPresetState({ groupBy: "month" }, "groupBy", "none"), { groupBy: "none" });
 });

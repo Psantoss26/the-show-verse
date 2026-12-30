@@ -1681,7 +1681,7 @@ export default function ContinueWatchingClient() {
             typeFilter: { label: t("Tipo"), options: typeLabels, fallback: "all", value: typeFilter, set: setTypeFilter },
             sortBy: { label: t("Orden"), options: sortLabels, fallback: "recent", value: sortBy, set: setSortBy },
             viewMode: { label: t("Modo de vista"), options: { cards: t("Tarjetas"), poster: t("Portadas"), compact: t("Lista") }, fallback: "poster", value: viewMode, set: setViewMode },
-            imageMode: { label: t("Imagen"), options: { poster: t("Portada"), backdrop: t("Fondo") }, fallback: "poster", value: posterImageMode, set: setPosterImageMode },
+            imageMode: { label: t("Imagen"), options: { poster: t("Portada"), backdrop: t("Fondo") }, fallback: "poster", showForViews: ["poster"], value: posterImageMode, set: setPosterImageMode },
           }}
         />
 

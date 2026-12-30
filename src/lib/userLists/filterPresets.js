@@ -62,6 +62,17 @@ export function renameFilterPreset(presets, id, title) {
 export const updateFilterPreset = (presets, id, state) =>
   presets.map((preset) => (preset.id === id ? { ...preset, state } : preset));
 
+// Cambiar un campo al editar un preset. Lo demás queda como se guardó, y se
+// mantiene la regla de las páginas: sin subagrupación si no hay agrupación o
+// si repite la misma.
+export function editPresetState(state, field, value) {
+  const next = { ...state, [field]: value };
+  if ("subGroupBy" in next && (next.groupBy === "none" || next.groupBy === next.subGroupBy)) {
+    next.subGroupBy = "none";
+  }
+  return next;
+}
+
 export const removeFilterPreset = (presets, id) => presets.filter((preset) => preset.id !== id);
 
 // En los rangos ([mín, máx]) el orden importa; en el resto de listas (géneros,

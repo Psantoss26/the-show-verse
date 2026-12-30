@@ -4112,6 +4112,8 @@ export default function FavoritesClient() {
         />
         <FilterPresetsPanel
           controller={presetsSheet}
+          advancedSheet={advancedSheet}
+          advancedGroupProps={advancedGroupProps}
           page="favorites"
           accent="red"
           fields={{
