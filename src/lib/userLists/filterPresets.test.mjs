@@ -85,6 +85,20 @@ test("aplicar sustituye toda la selección: lo que falta o ya no existe vuelve a
   });
 });
 
+test("restablecer: lo que no se conserva vuelve a la selección por defecto", () => {
+  const fields = {
+    typeFilter: { fallback: "all", options: ["all", "movies"] },
+    viewMode: { fallback: "compact", options: ["compact", "grid"] },
+    advancedFilters: { advanced: true },
+  };
+  const defaults = { typeFilter: "all", viewMode: "grid", advancedFilters: createDefaultAdvancedFilters() };
+  const empty = [{ state: { viewMode: "grid", imageMode: undefined } }];
+  assert.deepEqual(resolvePresetState(empty[0].state, fields), defaults);
+  assert.ok(findMatchingPreset(empty, defaults, fields));
+  assert.equal(findMatchingPreset(empty, { ...defaults, typeFilter: "movies" }, fields), null);
+  assert.equal(findMatchingPreset(empty, { ...defaults, advancedFilters: STATE.advancedFilters }, fields), null);
+});
+
 test("un preset con valores retirados o incompleto coincide con lo que se aplica", () => {
   const fields = {
     typeFilter: { fallback: "all", options: ["all", "movies"] },

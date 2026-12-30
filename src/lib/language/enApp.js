@@ -2171,6 +2171,7 @@ export default {
   "Has llegado al máximo de {n} presets en esta página.": "You’ve reached the limit of {n} presets on this page.",
   "Título del preset": "Preset title",
   "Selección por defecto": "Default selection",
+  "Restablecer filtros": "Reset filters",
   "Opciones de {title}": "Options for {title}",
   "Renombrar": "Rename",
   "Guardar aquí la selección actual": "Save current selection here",

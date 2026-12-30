@@ -12,7 +12,7 @@
 //   { campo: { advanced: true, value, set } }   (filtros avanzados)
 
 import { startTransition, useId, useMemo, useState } from "react";
-import { Bookmark, Check, MoreHorizontal, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Bookmark, Check, MoreHorizontal, Pencil, RefreshCw, RotateCcw, Trash2 } from "lucide-react";
 import {
   ControlledOptionsSheet,
   OptionsSheetTrigger,
@@ -40,7 +40,6 @@ const ACCENT_HEX = {
   blue: "#3b82f6",
   emerald: "#10b981",
   amber: "#f59e0b",
-  purple: "#a855f7",
 };
 
 // Sin límites de año propios: el preset enseña el rango tal como se guardó.
@@ -182,6 +181,10 @@ function FilterPresetsBody({ page, accent, fields, onApplied }) {
   );
   const current = Object.fromEntries(Object.entries(fields).map(([name, field]) => [name, field.value]));
   const matching = findMatchingPreset(presets, current, shape);
+  // Restablecer conserva la vista y la imagen: no son filtros y cambiarlas
+  // guarda la vista por defecto de la cuenta. Lo que falta vuelve a su valor.
+  const resetState = { viewMode: current.viewMode, imageMode: current.imageMode };
+  const canReset = !findMatchingPreset([{ state: resetState }], current, shape);
   const currentSummary = summarize(resolvePresetState(current, shape), fields);
 
   const errorText = (code) =>
@@ -233,8 +236,8 @@ function FilterPresetsBody({ page, accent, fields, onApplied }) {
   };
 
   // Primero se cierra la hoja; la página se repinta en transición.
-  const handleApply = (preset) => {
-    const next = resolvePresetState(preset.state, shape);
+  const applyState = (state) => {
+    const next = resolvePresetState(state, shape);
     onApplied();
     startTransition(() => {
       for (const [name, field] of Object.entries(fields)) {
@@ -259,6 +262,11 @@ function FilterPresetsBody({ page, accent, fields, onApplied }) {
         <p className="mt-2 text-[13px] text-zinc-400">
           {currentSummary || t("Selección por defecto")}
         </p>
+        <div className="mt-3">
+          <SheetAction icon={RotateCcw} disabled={!canReset} onClick={() => applyState(resetState)}>
+            {t("Restablecer filtros")}
+          </SheetAction>
+        </div>
       </section>
 
       {presets.length ? (
@@ -272,7 +280,7 @@ function FilterPresetsBody({ page, accent, fields, onApplied }) {
                 <div className="flex items-stretch">
                   <button
                     type="button"
-                    onClick={() => handleApply(preset)}
+                    onClick={() => applyState(preset.state)}
                     aria-pressed={active ? "true" : "false"}
                     className="flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-2xl py-2.5 pl-4 pr-2 text-left transition hover:bg-white/5"
                   >
