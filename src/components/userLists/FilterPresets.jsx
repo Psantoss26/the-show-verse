@@ -88,7 +88,7 @@ export function FilterPresetsButton({ controller, accent = "red" }) {
       className="sv-page-toolbar-trigger inline-flex h-11 min-w-0 shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm text-zinc-200 shadow-lg backdrop-blur-lg transition hover:from-white/15 hover:to-white/10"
     >
       <Bookmark className="h-4 w-4 shrink-0" style={{ color: ACCENT_HEX[accent] || ACCENT_HEX.red }} aria-hidden="true" />
-      <span className="sv-page-toolbar-value whitespace-nowrap font-bold text-white">{t("Presets")}</span>
+      <span className="sv-cap-text sv-page-toolbar-value whitespace-nowrap font-bold text-white">{t("Presets")}</span>
     </button>
   );
 }

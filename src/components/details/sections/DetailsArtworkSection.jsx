@@ -220,7 +220,7 @@ export default function DetailsArtworkSection({
               captureFlip();
               onReset();
             }}
-            className={`hidden sm:inline-flex isolate items-center justify-center w-10 h-10 md:w-11 md:h-11 rounded-2xl
+            className={`sv-optical hidden sm:inline-flex isolate items-center justify-center w-10 h-10 md:w-11 md:h-11 rounded-2xl
         transition-all ${GLASS} shadow-[0_10px_30px_-10px_rgba(0,0,0,0.5)] transform-gpu
         text-red-400 hover:bg-red-500/20 hover:text-red-300 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)]`}
             aria-label={t("Restaurar valores por defecto")}

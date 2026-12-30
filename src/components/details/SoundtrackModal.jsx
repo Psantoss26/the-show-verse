@@ -62,7 +62,7 @@ function ControlIconButton({ icon: Icon, label, onClick, pressed, disabled = fal
       disabled={disabled}
       aria-label={label}
       aria-pressed={pressed}
-      className={`flex h-10 w-10 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40 ${
+      className={`sv-optical flex h-10 w-10 items-center justify-center rounded-full transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:cursor-not-allowed disabled:opacity-40 ${
         pressed && activeClassName
           ? activeClassName
           : "bg-white/5 text-white/65 hover:bg-white/10 hover:text-white"
@@ -495,7 +495,7 @@ export default function SoundtrackModal({
                 type="button"
                 onClick={goPrev}
                 disabled={!hasPrev}
-                className="text-white/70 hover:text-white transition disabled:opacity-30 disabled:hover:text-white/70"
+                className="sv-optical text-white/70 hover:text-white transition disabled:opacity-30 disabled:hover:text-white/70"
               >
                 <SkipBack className="w-8 h-8 sm:w-9 sm:h-9 modal-short:h-6 modal-short:w-6 fill-current" />
               </button>
@@ -504,13 +504,13 @@ export default function SoundtrackModal({
                 <button
                   type="button"
                   onClick={togglePlay}
-                  className="size-[clamp(3.5rem,10dvh,5rem)] sm:size-[clamp(3.5rem,10dvh,6rem)] modal-short:size-11 rounded-full bg-white/10 backdrop-blur-xl text-white flex items-center justify-center hover:bg-white/20 hover:scale-105 active:scale-95 transition shadow-[0_10px_40px_-10px_rgba(255,255,255,0.2)]"
+                  className="sv-optical size-[clamp(3.5rem,10dvh,5rem)] sm:size-[clamp(3.5rem,10dvh,6rem)] modal-short:size-11 rounded-full bg-white/10 backdrop-blur-xl text-white flex items-center justify-center hover:bg-white/20 hover:scale-105 active:scale-95 transition shadow-[0_10px_40px_-10px_rgba(255,255,255,0.2)]"
                   aria-label={t("Reproducir o pausar preview")}
                 >
                   {isPlaying ? (
                     <Pause className="size-1/2 fill-current" />
                   ) : (
-                    <Play className="size-1/2 fill-current ml-[6%]" />
+                    <Play className="size-1/2 fill-current" />
                   )}
                 </button>
               )}
@@ -519,7 +519,7 @@ export default function SoundtrackModal({
                 type="button"
                 onClick={goNext}
                 disabled={!hasNext}
-                className="text-white/70 hover:text-white transition disabled:opacity-30 disabled:hover:text-white/70"
+                className="sv-optical text-white/70 hover:text-white transition disabled:opacity-30 disabled:hover:text-white/70"
               >
                 <SkipForward className="w-8 h-8 sm:w-9 sm:h-9 modal-short:h-6 modal-short:w-6 fill-current" />
               </button>
@@ -533,7 +533,7 @@ export default function SoundtrackModal({
                     <button
                       type="button"
                       onClick={toggleMute}
-                      className="text-white/60 hover:text-white transition"
+                      className="sv-optical text-white/60 hover:text-white transition"
                       aria-pressed={isMuted}
                       aria-label={isMuted ? t("Activar el sonido") : t("Silenciar")}
                     >

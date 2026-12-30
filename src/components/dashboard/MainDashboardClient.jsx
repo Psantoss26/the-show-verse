@@ -1490,7 +1490,7 @@ function InlinePreviewCard({
                     <button
                       type="button"
                       onClick={handleToggleSoundtrackPlayback}
-                      className="mt-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_10px_30px_-12px_rgba(255,255,255,0.35)] backdrop-blur-xl transition hover:scale-105 hover:bg-white/20 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+                      className="sv-optical mt-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white shadow-[0_10px_30px_-12px_rgba(255,255,255,0.35)] backdrop-blur-xl transition hover:scale-105 hover:bg-white/20 active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
                       aria-label={
                         soundtrackPlaying
                           ? t("Pausar canción")
@@ -1500,7 +1500,7 @@ function InlinePreviewCard({
                       {soundtrackPlaying ? (
                         <Pause className="h-5 w-5 fill-current" />
                       ) : (
-                        <Play className="ml-0.5 h-5 w-5 fill-current" />
+                        <Play className="h-5 w-5 fill-current" />
                       )}
                     </button>
 

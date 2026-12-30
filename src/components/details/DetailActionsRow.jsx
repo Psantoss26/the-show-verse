@@ -32,24 +32,6 @@ import { useLanguage } from "@/lib/language/LanguageProvider";
 // Limita el nuevo acabado a las acciones de ficha. Así todas sus variantes
 // (DetailsClient, DetailModal, héroes y filas responsive) comparten el mismo
 // cristal sin reestilizar otros LiquidButton de navegación o configuración.
-// Centrado ÓPTICO de los iconos de tráiler, soundtrack y valoración de
-// episodios: se centra el punto medio entre su caja pintada y su centro de
-// masa (medido a 4× en px CSS con icono de 24 px, disco tomado del DOM).
-//   Play     caja +1 (dibujo de lucide)  masa −1,3  → tal cual, sin margen
-//   Music2   caja −0,5  masa −1,2 / +0,9 abajo       → 1 px a la derecha
-//   Chart    caja 0     masa −1,6 / +2,6 abajo       → 1 px dcha., 1 px arriba
-// Centrar solo la caja deja el triángulo y la corchea a la izquierda y la
-// gráfica baja; centrar la masa (el antiguo margen del Play) se pasa. Va en %
-// del propio icono (1/24) para valer en todos los tamaños y caer en píxel
-// entero con el icono de 24 px.
-const MUSIC_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
-const CHART_ICON_OPTICAL_CLASS = "translate-x-[4.1667%] -translate-y-[4.1667%]";
-// El triángulo del Play pesa a la izquierda: 1/24 del icono a la derecha.
-const PLAY_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
-// Corazón (masa 1,7 por encima del centro: los lóbulos pesan arriba) y globo
-// de reseñas (masa 0,8 a la izquierda y 1,1 arriba: la cola pesa poco).
-const HEART_ICON_OPTICAL_CLASS = "translate-y-[4.1667%]";
-const MESSAGE_ICON_OPTICAL_CLASS = "translate-x-[4.1667%] translate-y-[4.1667%]";
 
 function LiquidButton(props) {
   return <BaseLiquidButton {...props} liquidGlass />;
@@ -299,7 +281,7 @@ export default function DetailActionsRow({
   // botón de soundtrack enseña el altavoz animado. Pulsarlo abre el
   // reproductor, donde se activa o desactiva la reproducción automática.
   const ambient = soundtrackAmbient?.available ? soundtrackAmbient : null;
-  const soundtrackIcon = ambient?.playing ? <SoundWaves playing /> : <Music2 className={MUSIC_ICON_OPTICAL_CLASS} />;
+  const soundtrackIcon = ambient?.playing ? <SoundWaves playing /> : <Music2 />;
   const soundtrackTitle = !soundtrackAvailable
     ? t("Sin soundtrack")
     : ambient?.playing
@@ -408,7 +390,7 @@ export default function DetailActionsRow({
       className="!bg-white !text-black !w-full !h-auto aspect-square"
       title={t("Valoración de episodios")}
     >
-      <BarChart3 className={CHART_ICON_OPTICAL_CLASS} />
+      <BarChart3 />
     </LiquidButton>
   ) : null;
 
@@ -455,7 +437,7 @@ export default function DetailActionsRow({
       {favoriteLoading ? (
         <Loader2 className="animate-spin" />
       ) : (
-        <Heart className={`${HEART_ICON_OPTICAL_CLASS} ${favorite ? "fill-current" : ""}`} />
+        <Heart className={favorite ? "fill-current" : ""} />
       )}
     </LiquidButton>
   ) : null;
@@ -505,7 +487,7 @@ export default function DetailActionsRow({
       className="!w-full !h-auto aspect-square"
       title={t("Ver reseñas de la comunidad")}
     >
-      <MessageSquare className={MESSAGE_ICON_OPTICAL_CLASS} />
+      <MessageSquare />
     </LiquidButton>
   ) : null;
 
@@ -574,7 +556,7 @@ export default function DetailActionsRow({
                       // este: el altavoz animado lo dice aquí.
                       <SoundWaves playing />
                     ) : (
-                      <Play className={PLAY_ICON_OPTICAL_CLASS} />
+                      <Play />
                     )}
                   </motion.span>
                 </AnimatePresence>
@@ -612,7 +594,7 @@ export default function DetailActionsRow({
                 {trailerPlaying ? (
                   <X />
                 ) : (
-                  <Play className={PLAY_ICON_OPTICAL_CLASS} />
+                  <Play />
                 )}
               </LiquidButton>
             }
@@ -802,7 +784,7 @@ export default function DetailActionsRow({
               ) : trailerPlaying ? (
                 <X className={`shrink-0 ${trailerIconSize}`} />
               ) : (
-                <Play className={`shrink-0 fill-current ${PLAY_ICON_OPTICAL_CLASS} ${trailerIconSize}`} />
+                <Play className={`shrink-0 fill-current ${trailerIconSize}`} />
               )}
               {trailerTextShown && (
                 <span
@@ -862,7 +844,7 @@ export default function DetailActionsRow({
             aria-haspopup="dialog"
             aria-expanded={episodeRatingsExpanded}
           >
-            <BarChart3 className={CHART_ICON_OPTICAL_CLASS} />
+            <BarChart3 />
           </LiquidButton>
         )}
 
@@ -928,7 +910,7 @@ export default function DetailActionsRow({
             {favoriteLoading ? (
               <Loader2 className="animate-spin" />
             ) : (
-              <Heart className={`${HEART_ICON_OPTICAL_CLASS} ${favorite ? "fill-current" : ""}`} />
+              <Heart className={favorite ? "fill-current" : ""} />
             )}
           </LiquidButton>
         )}
@@ -1003,7 +985,7 @@ export default function DetailActionsRow({
             }
             aria-label={t("Ver reseñas de la comunidad")}
           >
-            <MessageSquare className={MESSAGE_ICON_OPTICAL_CLASS} />
+            <MessageSquare />
           </LiquidButton>
         )}
       </div>

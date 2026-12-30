@@ -233,7 +233,7 @@ function CoverModeToggle({ backdrop, onToggle }) {
             onClick={onToggle}
             aria-label={label}
             title={label}
-            className={`absolute inset-y-0 z-30 flex w-1/3 cursor-pointer items-center from-black/70 to-transparent opacity-0 transition-opacity duration-200 group-hover/cover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400 motion-reduce:transition-none ${
+            className={`sv-optical absolute inset-y-0 z-30 flex w-1/3 cursor-pointer items-center from-black/70 to-transparent opacity-0 transition-opacity duration-200 group-hover/cover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-yellow-400 motion-reduce:transition-none ${
                 backdrop
                     ? 'left-0 justify-start rounded-l-2xl bg-gradient-to-r pl-4'
                     : 'right-0 justify-end rounded-r-2xl bg-gradient-to-l pr-4'
@@ -1015,7 +1015,7 @@ export default function UnifiedListDetailsLayout({
                     {backHref ? (
                         <Link
                             href={backHref}
-                            className="inline-flex items-center justify-center rounded-full bg-black/40 bg-gradient-to-br from-white/10 to-white/5 shadow-lg backdrop-blur-md p-2 text-zinc-200 hover:bg-white/10 transition"
+                            className="sv-optical inline-flex items-center justify-center rounded-full bg-black/40 bg-gradient-to-br from-white/10 to-white/5 shadow-lg backdrop-blur-md p-2 text-zinc-200 hover:bg-white/10 transition"
                         >
                             <ArrowLeft className="w-4 h-4" />
                         </Link>
@@ -1023,7 +1023,7 @@ export default function UnifiedListDetailsLayout({
                         <button
                             type="button"
                             onClick={() => router.back()}
-                            className="inline-flex items-center justify-center rounded-full bg-black/40 bg-gradient-to-br from-white/10 to-white/5 shadow-lg backdrop-blur-md p-2 text-zinc-200 hover:bg-white/10 transition"
+                            className="sv-optical inline-flex items-center justify-center rounded-full bg-black/40 bg-gradient-to-br from-white/10 to-white/5 shadow-lg backdrop-blur-md p-2 text-zinc-200 hover:bg-white/10 transition"
                             aria-label={t("Volver")}
                         >
                             <ArrowLeft className="w-4 h-4" />

@@ -348,7 +348,7 @@ function CollectionSheet({ meta, data, onClose }) {
             href={`/lists/collection/${collection.id}`}
             aria-label={t("Abrir colección completa")}
             title={t("Abrir colección")}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
+            className="sv-optical flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-white/70 transition hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
           >
             <ArrowUpRight className="h-5 w-5" aria-hidden="true" />
           </Link>
@@ -658,7 +658,7 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
             <button
               type="button"
               onClick={onReset}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-red-400 transition hover:bg-red-500/20 hover:text-red-300 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
+              className="sv-optical flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/5 text-red-400 transition hover:bg-red-500/20 hover:text-red-300 hover:shadow-[0_0_15px_rgba(239,68,68,0.3)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-400"
               aria-label={t("Restaurar valores por defecto")}
               title={t("Restaurar valores por defecto")}
             >
@@ -1173,7 +1173,7 @@ function CommentsSheet({ meta, data, onClose }) {
           aria-pressed={byLikes}
           aria-label={t("Ordenar por likes")}
           title={byLikes ? t("Quitar el orden por likes") : t("Ordenar por likes")}
-          className={`flex w-11 shrink-0 items-center justify-center transition-colors ${SHEET_CONTROL} ${
+          className={`sv-optical flex w-11 shrink-0 items-center justify-center transition-colors ${SHEET_CONTROL} ${
             byLikes ? "!from-white/20 !to-white/15 text-white" : "text-zinc-400 hover:from-white/15 hover:to-white/10 hover:text-white"
           }`}
         >

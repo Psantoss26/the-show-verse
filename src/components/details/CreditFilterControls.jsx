@@ -168,13 +168,13 @@ function InlineDropdownMenu({
             </span>
           ) : (
             <>
-              <span className="hidden shrink-0 text-xs font-bold uppercase tracking-wider text-zinc-500 sm:inline">
+              <span className="hidden shrink-0 sv-cap-text text-xs font-bold uppercase tracking-wider text-zinc-500 sm:inline">
                 {label}:
               </span>
-              <span className="hidden min-w-0 truncate font-semibold text-white sm:inline">
+              <span className="sv-cap-text hidden min-w-0 truncate font-semibold text-white sm:inline">
                 {valueLabel}
               </span>
-              <span className="min-w-0 truncate font-semibold text-white sm:hidden">
+              <span className="sv-cap-text min-w-0 truncate font-semibold text-white sm:hidden">
                 {mobileValueLabel || valueLabel}
               </span>
             </>

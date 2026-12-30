@@ -573,7 +573,7 @@ export default function SubrouteDetailsPanel({ item, placement, contentView, dra
                 disabled={navigating}
                 aria-label={t("Acoplar panel lateral")}
                 aria-pressed={docked}
-                className={`${CONTROL_CLASS} ${hiddenControl}`}
+                className={`sv-optical ${CONTROL_CLASS} ${hiddenControl}`}
               >
                 <Pin aria-hidden="true" fill={docked ? "currentColor" : "none"} className={`${CONTROL_ICON_CLASS} ${docked ? "text-white" : ""}`} />
               </button>

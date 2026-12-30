@@ -1592,10 +1592,10 @@ function InlineDropdownMenu({ label, valueLabel, icon: Icon, children }) {
       >
         <div className="flex min-w-0 items-center gap-2">
           {Icon ? <Icon className="w-4 h-4 shrink-0 text-pink-500" /> : null}
-          <span className="shrink-0 text-zinc-500 font-bold text-xs uppercase tracking-wider">
+          <span className="shrink-0 text-zinc-500 font-bold sv-cap-text text-xs uppercase tracking-wider">
             {label}:
           </span>
-          <span className="min-w-0 truncate font-semibold text-white">
+          <span className="sv-cap-text min-w-0 truncate font-semibold text-white">
             {valueLabel}
           </span>
         </div>

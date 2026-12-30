@@ -1078,7 +1078,7 @@ function InlinePreviewCard({ movie, heightClass }) {
               {showTrailer ? (
                 <X className="text-black" />
               ) : (
-                <Play className="fill-current text-black translate-x-[4.1667%]" />
+                <Play className="fill-current text-black" />
               )}
             </LiquidButton>
 
@@ -1091,7 +1091,7 @@ function InlinePreviewCard({ movie, heightClass }) {
               title={favorite ? t("Quitar de favoritos") : t("Añadir a favoritos")}
               className={previewBtnClass}
             >
-              <Heart className={`translate-y-[4.1667%] ${favorite ? "fill-current" : ""}`} />
+              <Heart className={favorite ? "fill-current" : ""} />
             </LiquidButton>
 
             <LiquidButton data-online-only="true"

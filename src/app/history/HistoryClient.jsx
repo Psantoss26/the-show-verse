@@ -1174,13 +1174,13 @@ function InlineDropdownMenu({
           {Icon && <Icon className="w-4 h-4 shrink-0 text-emerald-500" />}
           <span
             aria-hidden={compact}
-            className={`sv-page-toolbar-label shrink-0 overflow-hidden whitespace-nowrap text-zinc-500 font-bold text-xs uppercase tracking-wider transition-[max-width,opacity] duration-200 ${
+            className={`sv-page-toolbar-label shrink-0 overflow-hidden whitespace-nowrap text-zinc-500 font-bold sv-cap-text text-xs uppercase tracking-wider transition-[max-width,opacity] duration-200 ${
               compact ? "max-w-0 opacity-0" : "max-w-24 opacity-100"
             }`}
           >
             {label}:
           </span>
-          <span className="sv-page-toolbar-value min-w-0 truncate font-semibold text-white">
+          <span className="sv-cap-text sv-page-toolbar-value min-w-0 truncate font-semibold text-white">
             {valueLabel}
           </span>
         </div>
@@ -5046,7 +5046,7 @@ export default function HistoryClient() {
               <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
                 <button
                   onClick={() => setViewMode("list")}
-                  className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                  className={`sv-optical px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
                     viewMode === "list"
                       ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
                       : "text-zinc-400 hover:text-white hover:bg-white/10"

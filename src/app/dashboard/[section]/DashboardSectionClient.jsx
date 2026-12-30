@@ -484,16 +484,16 @@ function DropdownMenu({
         <div className="flex min-w-0 items-center gap-2">
           {Icon && <Icon className="w-4 h-4 text-amber-400" />}
           <span
-            className={`sv-page-toolbar-label text-zinc-500 font-bold text-xs uppercase tracking-wider ${
+            className={`sv-page-toolbar-label text-zinc-500 font-bold sv-cap-text text-xs uppercase tracking-wider ${
               compactMobile ? "hidden sm:inline" : ""
             }`}
           >
             {label}:
           </span>
-          <span className="sv-page-toolbar-value hidden min-w-0 truncate font-semibold text-white sm:inline lg:overflow-visible lg:whitespace-nowrap">
+          <span className="sv-cap-text sv-page-toolbar-value hidden min-w-0 truncate font-semibold text-white sm:inline lg:overflow-visible lg:whitespace-nowrap">
             {valueLabel}
           </span>
-          <span className="sv-page-toolbar-value min-w-0 truncate font-semibold text-white sm:hidden">
+          <span className="sv-cap-text sv-page-toolbar-value min-w-0 truncate font-semibold text-white sm:hidden">
             {mobileValueLabel || valueLabel}
           </span>
         </div>
@@ -1413,7 +1413,7 @@ export default function DashboardSectionClient({
                   onClick={() => chooseViewMode(mode)}
                   aria-label={label}
                   aria-pressed={viewMode === mode}
-                  className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                  className={`sv-optical px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
                     viewMode === mode ? ACTIVE_TOGGLE_CLASS : INACTIVE_TOGGLE_CLASS
                   }`}
                 >
@@ -1430,7 +1430,7 @@ export default function DashboardSectionClient({
                   onClick={() => chooseImageMode(mode)}
                   aria-label={label}
                   aria-pressed={imageMode === mode}
-                  className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                  className={`sv-optical px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
                     imageMode === mode ? ACTIVE_TOGGLE_CLASS : INACTIVE_TOGGLE_CLASS
                   }`}
                 >

@@ -448,7 +448,7 @@ function VideoSideButton({ direction, target, onClick }) {
         disabled={!target}
         aria-label={hint}
         title={target ? `${hint} (${isPrev ? "←" : "→"})` : label}
-        className={`group/step flex h-14 w-14 items-center justify-center rounded-full text-white ${LIQUID_GLASS_SURFACE} transition-[scale,opacity,background-color] duration-300 ease-out hover:scale-110 hover:bg-white/10 active:scale-95 active:duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70 disabled:pointer-events-none disabled:scale-75 disabled:opacity-0 motion-reduce:transition-none`}
+        className={`sv-optical group/step flex h-14 w-14 items-center justify-center rounded-full text-white ${LIQUID_GLASS_SURFACE} transition-[scale,opacity,background-color] duration-300 ease-out hover:scale-110 hover:bg-white/10 active:scale-95 active:duration-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/70 disabled:pointer-events-none disabled:scale-75 disabled:opacity-0 motion-reduce:transition-none`}
       >
         <LiquidGlassOpticalLayers />
         <Icon
@@ -480,7 +480,7 @@ function VideoStepButton({ direction, target, onClick }) {
       disabled={!target}
       aria-label={hint}
       title={target ? `${hint} (${isPrev ? "←" : "→"})` : label}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white shadow-sm transition-[scale,opacity,background-color] duration-200 hover:bg-white/15 active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:pointer-events-none disabled:opacity-30 lg:hidden"
+      className="sv-optical flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-white shadow-sm transition-[scale,opacity,background-color] duration-200 hover:bg-white/15 active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/70 disabled:pointer-events-none disabled:opacity-30 lg:hidden"
     >
       <Icon className="h-6 w-6" aria-hidden="true" />
     </button>

@@ -687,15 +687,15 @@ function ProfileMenuDropdownMenu({ label, valueLabel, icon: Icon, options, value
         {toolbar ? (
           <span className="flex min-w-0 items-center gap-2">
             <Icon className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            <span className="sv-page-toolbar-label text-xs font-bold uppercase tracking-wider text-zinc-500">{label}:</span>
-            <span className="sv-page-toolbar-value min-w-0 overflow-visible whitespace-nowrap font-semibold text-white">{valueLabel}</span>
+            <span className="sv-page-toolbar-label sv-cap-text text-xs font-bold uppercase tracking-wider text-zinc-500">{label}:</span>
+            <span className="sv-cap-text sv-page-toolbar-value min-w-0 overflow-visible whitespace-nowrap font-semibold text-white">{valueLabel}</span>
           </span>
         ) : (
           <span className="flex min-w-0 items-center gap-2">
             <Icon className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            <span className="hidden text-xs font-bold uppercase tracking-wider text-zinc-500 @[640px]/detail-page:inline">{label}:</span>
-            <span className="hidden min-w-0 truncate font-semibold text-white @[640px]/detail-page:inline">{valueLabel}</span>
-            <span className="min-w-0 truncate font-semibold text-white @[640px]/detail-page:hidden">{valueLabel}</span>
+            <span className="hidden sv-cap-text text-xs font-bold uppercase tracking-wider text-zinc-500 @[640px]/detail-page:inline">{label}:</span>
+            <span className="sv-cap-text hidden min-w-0 truncate font-semibold text-white @[640px]/detail-page:inline">{valueLabel}</span>
+            <span className="sv-cap-text min-w-0 truncate font-semibold text-white @[640px]/detail-page:hidden">{valueLabel}</span>
           </span>
         )}
         <ChevronDown className={`h-3.5 w-3.5 shrink-0 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -761,7 +761,7 @@ function ProfileViewMode({ value, options, onChange, toolbar = false }) {
             key={optionValue}
             type="button"
             onClick={() => onChange(optionValue)}
-            className={`flex h-full items-center justify-center overflow-clip rounded-xl text-sm font-bold ${toolbar ? "px-3" : "min-w-0 flex-1 px-2.5"} transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70 ${
+            className={`sv-optical flex h-full items-center justify-center overflow-clip rounded-xl text-sm font-bold ${toolbar ? "px-3" : "min-w-0 flex-1 px-2.5"} transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400/70 ${
               active
                 ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-inner shadow-emerald-950/35"
                 : "text-zinc-400 hover:bg-white/10 hover:text-white"

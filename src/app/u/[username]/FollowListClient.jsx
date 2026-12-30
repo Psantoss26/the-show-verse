@@ -83,7 +83,7 @@ export default function FollowListClient({ username, relation, initialData = nul
         <div className="mb-6 flex items-center gap-3">
           <Link
             href={`/u/${username}`}
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
+            className="sv-optical flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10"
             aria-label={t("Volver al perfil")}
           >
             <ArrowLeft className="h-4 w-4" />

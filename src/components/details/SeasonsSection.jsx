@@ -308,7 +308,7 @@ export default function SeasonsSection({
                 aria-label={t("Vista {value}", { value: option.label.toLowerCase() })}
                 title={t("Vista {value}", { value: option.label.toLowerCase() })}
                 className={[
-                  "relative z-10 grid h-9 w-9 place-items-center rounded-full transition-[color,background-color,box-shadow,transform] duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300",
+                  "sv-optical relative z-10 grid h-9 w-9 place-items-center rounded-full transition-[color,background-color,box-shadow,transform] duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-300",
                   active
                     ? "bg-white/[0.16] text-white shadow-[0_6px_18px_-8px_rgba(0,0,0,0.9)]"
                     : phoneLayout

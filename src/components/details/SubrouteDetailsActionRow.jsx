@@ -159,7 +159,7 @@ function TrailerAction({ available, loading, onOpen }) {
       disabled={!available && !loading}
       loading={loading}
     >
-      <Play className="fill-current translate-x-[4.1667%]" />
+      <Play className="fill-current" />
     </PrimaryAction>
   );
 }

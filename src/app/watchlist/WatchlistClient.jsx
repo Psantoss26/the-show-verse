@@ -1356,16 +1356,16 @@ function InlineDropdownMenu({
         <div className="flex min-w-0 items-center gap-2">
           {Icon && <Icon className="w-4 h-4 text-blue-500" />}
           <span
-            className={`sv-page-toolbar-label text-zinc-500 font-bold text-xs uppercase tracking-wider ${
+            className={`sv-page-toolbar-label text-zinc-500 font-bold sv-cap-text text-xs uppercase tracking-wider ${
               compactMobile ? "hidden sm:inline" : ""
             }`}
           >
             {label}:
           </span>
-          <span className="sv-page-toolbar-value hidden min-w-0 truncate font-semibold text-white sm:inline lg:overflow-visible lg:whitespace-nowrap">
+          <span className="sv-cap-text sv-page-toolbar-value hidden min-w-0 truncate font-semibold text-white sm:inline lg:overflow-visible lg:whitespace-nowrap">
             {valueLabel}
           </span>
-          <span className="sv-page-toolbar-value min-w-0 truncate font-semibold text-white sm:hidden">
+          <span className="sv-cap-text sv-page-toolbar-value min-w-0 truncate font-semibold text-white sm:hidden">
             {mobileValueLabel || valueLabel}
           </span>
         </div>
@@ -3527,7 +3527,7 @@ export default function WatchlistClient() {
             <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
               <button
                 onClick={() => setViewMode("list")}
-                className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                className={`sv-optical px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
                   viewMode === "list"
                     ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/20"
                     : "text-zinc-400 hover:text-white hover:bg-white/10"
@@ -3570,7 +3570,7 @@ export default function WatchlistClient() {
               </button>
               <button
                 onClick={() => setImageMode("backdrop")}
-                className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                className={`sv-optical px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
                   imageMode === "backdrop"
                     ? "bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg shadow-blue-500/20"
                     : "text-zinc-400 hover:text-white hover:bg-white/10"

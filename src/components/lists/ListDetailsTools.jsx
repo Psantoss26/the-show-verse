@@ -193,10 +193,10 @@ function InlineDropdownMenu({ label, valueLabel, icon: Icon, children }) {
         <LiquidGlassOpticalLayers />
         <div className="relative z-10 flex min-w-0 items-center gap-2">
           {Icon ? <Icon className="h-4 w-4 shrink-0 text-purple-400" /> : null}
-          <span className="shrink-0 text-xs font-bold uppercase tracking-wider text-zinc-500">
+          <span className="shrink-0 sv-cap-text text-xs font-bold uppercase tracking-wider text-zinc-500">
             {label}:
           </span>
-          <span className="truncate font-semibold text-white">
+          <span className="sv-cap-text truncate font-semibold text-white">
             {valueLabel}
           </span>
         </div>
@@ -407,7 +407,7 @@ function ViewSwitcher({ viewMode, setViewMode, className = "", fill = false }) {
           // Radio concéntrico al del contenedor: rounded-2xl (16px) menos su
           // relleno p-1 (4px) = 12px. Con rounded-lg el resaltado del modo
           // activo quedaba más cuadrado que la zona que lo alberga.
-          className={`relative z-10 flex h-full min-w-10 items-center justify-center rounded-xl px-3 transition ${
+          className={`sv-optical relative z-10 flex h-full min-w-10 items-center justify-center rounded-xl px-3 transition ${
             fill ? "flex-1" : ""
           } ${
             viewMode === id
@@ -860,7 +860,7 @@ export default function FilterableListItems({
             {...revealPiece}
             type="button"
             onClick={() => setMobileFiltersOpen((v) => !v)}
-            className={`flex h-11 w-11 shrink-0 items-center justify-center transition-colors ${LIST_TOOL_GLASS} ${
+            className={`sv-optical flex h-11 w-11 shrink-0 items-center justify-center transition-colors ${LIST_TOOL_GLASS} ${
               mobileFiltersOpen ? "text-white" : "text-zinc-200 hover:text-white"
             }`}
           >

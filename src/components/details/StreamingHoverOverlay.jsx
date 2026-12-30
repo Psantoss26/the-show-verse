@@ -103,8 +103,8 @@ export default function StreamingHoverOverlay({
       </div>
 
       {/* Centro: botón play con el color de la plataforma */}
-      <div className={playVisualClass} style={playStyle}>
-        <PlayIcon className="h-9 w-9 translate-x-0.5 fill-current sm:h-11 sm:w-11" />
+      <div className={`sv-optical ${playVisualClass}`} style={playStyle}>
+        <PlayIcon className="h-9 w-9 fill-current sm:h-11 sm:w-11" />
       </div>
 
       {/* Abajo: "Visto" (solo si procede) */}

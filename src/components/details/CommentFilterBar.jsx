@@ -50,7 +50,7 @@ export default function CommentFilterBar({
           aria-controls={controlsId}
           aria-label={t("Ordenar por likes")}
           title={byLikes ? t("Quitar el orden por likes") : t("Ordenar por likes")}
-          className={`${PILL_BASE} !px-0 h-[30px] w-[30px] ${byLikes ? `${LIQUID_GLASS_CARD} text-white` : PILL_IDLE}`}
+          className={`sv-optical ${PILL_BASE} !px-0 h-[30px] w-[30px] ${byLikes ? `${LIQUID_GLASS_CARD} text-white` : PILL_IDLE}`}
         >
           {byLikes ? <LiquidGlassOpticalLayers /> : null}
           <Heart

@@ -1819,7 +1819,7 @@ function EpisodesWatchedSession({
                 type="button"
                 onClick={() => setViewMode("list")}
                 aria-label={t("Vista lista")}
-                className={`h-full w-9 rounded-xl text-xs font-bold inline-flex items-center justify-center transition-all ${
+                className={`sv-optical h-full w-9 rounded-xl text-xs font-bold inline-flex items-center justify-center transition-all ${
                   viewMode === "list"
                     ? "bg-white/90 text-black shadow-lg"
                     : "text-zinc-400 hover:bg-white/10 hover:text-white"

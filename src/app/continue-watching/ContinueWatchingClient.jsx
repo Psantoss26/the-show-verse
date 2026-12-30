@@ -513,8 +513,8 @@ function InlineDropdownMenu({ label, valueLabel, icon: Icon, children }) {
       >
         <div className="flex min-w-0 items-center gap-2">
           {Icon && <Icon className="w-4 h-4 shrink-0 text-emerald-500" />}
-          <span className="sv-page-toolbar-label text-zinc-500 font-bold text-xs uppercase tracking-wider">{label}:</span>
-          <span className="sv-page-toolbar-value min-w-0 truncate font-semibold text-white">{valueLabel}</span>
+          <span className="sv-page-toolbar-label text-zinc-500 font-bold sv-cap-text text-xs uppercase tracking-wider">{label}:</span>
+          <span className="sv-cap-text sv-page-toolbar-value min-w-0 truncate font-semibold text-white">{valueLabel}</span>
         </div>
         <ChevronDown className={`w-3.5 h-3.5 shrink-0 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
@@ -599,7 +599,7 @@ function EditModeButton({ mode, editMode, setEditMode }) {
       title={label}
       aria-label={label}
       aria-pressed={active}
-      className={`h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${active
+      className={`sv-optical h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${active
         ? config.active
         : "text-zinc-200 hover:bg-black/30"
         }`}
@@ -659,7 +659,7 @@ function DeleteConfirm({ show, action = "remove", busy, onCancel, onConfirm, rou
       </button>
       <button
         onClick={onConfirm}
-        className={`p-2 rounded-lg ${config.button} text-white transition-colors flex items-center justify-center`}
+        className={`sv-optical p-2 rounded-lg ${config.button} text-white transition-colors flex items-center justify-center`}
         aria-label={config.label}
       >
         {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ConfirmIcon className="w-4 h-4" />}
@@ -1639,7 +1639,7 @@ export default function ContinueWatchingClient() {
               </button>
               <button
                 onClick={() => setViewMode("compact")}
-                className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${viewMode === "compact"
+                className={`sv-optical px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${viewMode === "compact"
                   ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
                   : "text-zinc-400 hover:text-white hover:bg-white/10"
                   }`}
@@ -2497,7 +2497,7 @@ function ViewToggle({ viewMode, setViewMode }) {
   const btn = (mode, Icon) => (
     <button
       onClick={() => setViewMode(mode)}
-      className={`flex-1 lg:flex-none px-3 h-full rounded-lg text-sm font-bold transition-all flex items-center justify-center ${viewMode === mode ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20" : "text-zinc-400 hover:text-white hover:bg-white/10"}`}
+      className={`sv-optical flex-1 lg:flex-none px-3 h-full rounded-lg text-sm font-bold transition-all flex items-center justify-center ${viewMode === mode ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20" : "text-zinc-400 hover:text-white hover:bg-white/10"}`}
     >
       <Icon className="w-4 h-4" />
     </button>

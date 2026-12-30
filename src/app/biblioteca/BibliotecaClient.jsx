@@ -448,14 +448,14 @@ function InlineDropdownMenu({
         <div className="flex items-center gap-2 min-w-0">
           {Icon && <Icon className="w-4 h-4 text-amber-500 shrink-0" />}
           <span
-            className={`text-zinc-500 font-bold text-xs uppercase tracking-wider shrink-0 ${compactMobile ? "hidden sm:inline" : ""}`}
+            className={`text-zinc-500 font-bold sv-cap-text text-xs uppercase tracking-wider shrink-0 ${compactMobile ? "hidden sm:inline" : ""}`}
           >
             {label}:
           </span>
-          <span className="hidden min-w-0 truncate font-semibold text-white sm:inline lg:overflow-visible lg:whitespace-nowrap">
+          <span className="sv-cap-text hidden min-w-0 truncate font-semibold text-white sm:inline lg:overflow-visible lg:whitespace-nowrap">
             {valueLabel}
           </span>
-          <span className="min-w-0 truncate font-semibold text-white sm:hidden">
+          <span className="sv-cap-text min-w-0 truncate font-semibold text-white sm:hidden">
             {mobileValueLabel || valueLabel}
           </span>
         </div>
@@ -1737,7 +1737,7 @@ export default function BibliotecaClient() {
         <button
           type="button"
           onClick={() => setViewMode("list")}
-          className={`px-3 h-full rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${viewMode === "list" ? active : inactive}`}
+          className={`sv-optical px-3 h-full rounded-lg text-sm font-bold transition-all flex items-center gap-2 ${viewMode === "list" ? active : inactive}`}
           title={tr("Lista")}
         >
           <LayoutList className="w-4 h-4" />

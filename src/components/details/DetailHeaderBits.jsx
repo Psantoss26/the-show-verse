@@ -538,7 +538,7 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
           aria-haspopup={card ? "dialog" : undefined}
           aria-label={copied ? t("¡Enlace copiado!") : t("Compartir")}
           title={copied ? t("Copiado") : t("Compartir")}
-          className={`${GLASS_ICON_BUTTON_CLASS} ${className}`}
+          className={`sv-optical ${GLASS_ICON_BUTTON_CLASS} ${className}`}
         >
           <GlassIconLayers />
           {copied ? (
@@ -563,7 +563,7 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
           aria-haspopup={card ? "dialog" : undefined}
           aria-label={copied ? t("¡Enlace copiado!") : t("Compartir")}
           title={iconOnly ? (copied ? t("Copiado") : t("Compartir")) : undefined}
-          className={`${SCOREBOARD_PILL_CLASS} ${iconOnly ? "!px-0" : ""} ${className}`}
+          className={`${SCOREBOARD_PILL_CLASS} ${iconOnly ? "sv-optical !px-0" : ""} ${className}`}
         >
           <LiquidGlassOpticalLayers />
           {copied ? (
@@ -602,7 +602,7 @@ export function ActionShareButton({ title, text, url, card = null, story = null,
             : { duration: 0.3, ease: [0.22, 1, 0.36, 1] },
         }}
         className={[
-          `group/share relative isolate inline-grid h-10 w-10 transform-gpu place-items-center overflow-hidden ${
+          `sv-optical group/share relative isolate inline-grid h-10 w-10 transform-gpu place-items-center overflow-hidden ${
             iconOnly ? "rounded-full text-zinc-200" : "rounded-xl"
           } bg-black/[0.04] bg-gradient-to-br from-white/10 via-transparent to-black/10 shadow-none backdrop-blur-[6px] transition-all duration-300 hover:bg-white/[0.08] hover:text-white hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white/30`,
           iconOnly

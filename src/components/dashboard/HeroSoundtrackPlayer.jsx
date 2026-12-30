@@ -162,7 +162,7 @@ export default function HeroSoundtrackPlayer({
             type="button"
             onClick={onToggleMute}
             aria-label={muted || volume === 0 ? t("Activar sonido") : t("Silenciar")}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:text-white"
+            className="sv-optical flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-white/60 transition hover:text-white"
           >
             {muted || volume === 0 ? (
               <VolumeX className="h-4 w-4" />
@@ -196,7 +196,7 @@ export default function HeroSoundtrackPlayer({
             onClick={onPrevious}
             disabled={!hasPrevious}
             aria-label={t("Pista anterior")}
-            className="text-white/70 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-white/70"
+            className="sv-optical text-white/70 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-white/70"
           >
             <SkipBack className="h-5 w-5 fill-current" />
           </button>
@@ -204,12 +204,12 @@ export default function HeroSoundtrackPlayer({
             type="button"
             onClick={onTogglePlayback}
             aria-label={playing ? t("Pausar preview") : t("Reproducir preview")}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white shadow-[0_10px_40px_-10px_rgba(255,255,255,0.2)] backdrop-blur-xl transition hover:scale-105 hover:bg-white/20 active:scale-95"
+            className="sv-optical flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white shadow-[0_10px_40px_-10px_rgba(255,255,255,0.2)] backdrop-blur-xl transition hover:scale-105 hover:bg-white/20 active:scale-95"
           >
             {playing ? (
               <Pause className="h-5 w-5 fill-current" />
             ) : (
-              <Play className="ml-0.5 h-5 w-5 fill-current" />
+              <Play className="h-5 w-5 fill-current" />
             )}
           </button>
           <button
@@ -217,7 +217,7 @@ export default function HeroSoundtrackPlayer({
             onClick={onNext}
             disabled={!hasNext}
             aria-label={t("Pista siguiente")}
-            className="text-white/70 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-white/70"
+            className="sv-optical text-white/70 transition hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:text-white/70"
           >
             <SkipForward className="h-5 w-5 fill-current" />
           </button>

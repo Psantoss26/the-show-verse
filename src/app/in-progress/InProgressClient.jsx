@@ -791,10 +791,10 @@ function InlineDropdownMenu({ label, valueLabel, icon: Icon, children }) {
       >
         <div className="flex min-w-0 items-center gap-2">
           {Icon && <Icon className="w-4 h-4 shrink-0 text-emerald-500" />}
-          <span className="sv-page-toolbar-label shrink-0 text-zinc-500 font-bold text-xs uppercase tracking-wider">
+          <span className="sv-page-toolbar-label shrink-0 text-zinc-500 font-bold sv-cap-text text-xs uppercase tracking-wider">
             {label}:
           </span>
-          <span className="sv-page-toolbar-value min-w-0 truncate font-semibold text-white">
+          <span className="sv-cap-text sv-page-toolbar-value min-w-0 truncate font-semibold text-white">
             {valueLabel}
           </span>
         </div>
@@ -2531,7 +2531,7 @@ export default function InProgressClient({
               </button>
               <button
                 onClick={() => setViewMode("compact")}
-                className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                className={`sv-optical px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
                   viewMode === "compact"
                     ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
                     : "text-zinc-400 hover:text-white hover:bg-white/10"

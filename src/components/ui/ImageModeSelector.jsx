@@ -42,7 +42,7 @@ export function ImageModeSegmented({ value, onChange, accent = "emerald", classN
           title={label}
           aria-label={label}
           aria-pressed={value === option}
-          className={`flex h-full items-center rounded-xl px-3 text-sm font-bold transition-all ${
+          className={`sv-optical flex h-full items-center rounded-xl px-3 text-sm font-bold transition-all ${
             value === option ? colors.active : "text-zinc-400 hover:text-white hover:bg-white/10"
           }`}
         >

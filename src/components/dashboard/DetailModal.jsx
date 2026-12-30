@@ -4092,7 +4092,7 @@ export default function DetailModal({
                 disabled={navigatingToFullDetails}
                 aria-label={t("Acoplar panel lateral")}
                 aria-pressed={isDocked}
-                className={`group flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${DETAIL_MODAL_GLASS_CONTROL}`}
+                className={`sv-optical group flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${DETAIL_MODAL_GLASS_CONTROL}`}
               >
                 <Pin
                   aria-hidden="true"

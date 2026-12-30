@@ -1470,8 +1470,8 @@ export default function PhoneDetailsSections({
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
                             <div className="absolute inset-0 flex items-center justify-center">
-                              <div className="w-14 h-14 rounded-full bg-yellow-400/15 flex items-center justify-center backdrop-blur-md">
-                                <Play className="w-7 h-7 text-yellow-200 translate-x-[1px]" />
+                              <div className="sv-optical w-14 h-14 rounded-full bg-yellow-400/15 flex items-center justify-center backdrop-blur-md">
+                                <Play className="w-7 h-7 text-yellow-200" />
                               </div>
                             </div>
                           </div>

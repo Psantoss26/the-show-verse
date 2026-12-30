@@ -801,7 +801,7 @@ function DetailsToolbarActions({
                 type="button"
                 onClick={onActivity}
                 aria-haspopup="dialog"
-                className={`${GLASS_ICON_BUTTON_CLASS} max-sm:!hidden`}
+                className={`sv-optical ${GLASS_ICON_BUTTON_CLASS} max-sm:!hidden`}
                 title={t("Actividad")}
                 aria-label={t("Ver la actividad de quienes sigues")}
               >
@@ -883,7 +883,7 @@ export function ScoreboardPill({ icon: Icon, label, onClick, iconOnly = false, c
     <button
       type="button"
       onClick={onClick}
-      className={`${SCOREBOARD_PILL_CLASS} ${iconOnly ? "!px-0" : ""} ${className}`}
+      className={`${SCOREBOARD_PILL_CLASS} ${iconOnly ? "sv-optical !px-0" : ""} ${className}`}
       {...(iconOnly ? { title: label, "aria-label": label } : {})}
       {...props}
     >

@@ -320,6 +320,55 @@ body {
   font-weight: 600;
 }
 
+/* CENTRADO ÓPTICO DE ICONOS EN BOTONES. Lucide centra la CAJA de cada dibujo,
+   pero el ojo ve el centro de su tinta: Share2, UserPlus o LogOut quedan
+   ladeados aunque flex los centre. Se corre cada icono la mitad de lo que se
+   aparta su masa (el punto medio entre caja y masa), en pasos de medio 1/24 y
+   como mucho 1/24. En % del propio icono: vale para todos los tamaños.
+   Quien no está aquí ya cae centrado. `ListVideo` lo resuelve `ListsIcon`, y
+   los que giran sin parar (Loader2) se dejan sobre su eje.
+   Actúa en todo botón de cristal (`data-liquid-button`) y, en los demás botones
+   de solo icono, con la clase `sv-optical`. En `@layer components`: una utilidad `translate-*` del propio
+   icono sigue mandando. Lo vigila `src/lib/ui/opticalIcons.test.mjs`. */
+@layer components {
+  :is(.sv-optical, [data-liquid-button]) :is(.lucide-play, .lucide-music-2, .lucide-log-out, .lucide-arrow-left) {
+    translate: 4.1667% 0;
+  }
+  :is(.sv-optical, [data-liquid-button]) :is(.lucide-share-2, .lucide-arrow-right) {
+    translate: -4.1667% 0;
+  }
+  :is(.sv-optical, [data-liquid-button]) :is(.lucide-user-plus, .lucide-user-check, .lucide-layout-list, .lucide-volume-x, .lucide-skip-forward) {
+    translate: 2.0833% 0;
+  }
+  :is(.sv-optical, [data-liquid-button]) :is(.lucide-list, .lucide-users-round, .lucide-skip-back) {
+    translate: -2.0833% 0;
+  }
+  :is(.sv-optical, [data-liquid-button]) :is(.lucide-heart, .lucide-funnel, .lucide-arrow-up) {
+    translate: 0 4.1667%;
+  }
+  :is(.sv-optical, [data-liquid-button]) :is(.lucide-monitor-play, .lucide-pin, .lucide-history) {
+    translate: 0 2.0833%;
+  }
+  :is(.sv-optical, [data-liquid-button]) .lucide-eraser {
+    translate: 0 -4.1667%;
+  }
+  :is(.sv-optical, [data-liquid-button]) .lucide-tv {
+    translate: 0 -2.0833%;
+  }
+  :is(.sv-optical, [data-liquid-button]) :is(.lucide-message-square, .lucide-message-square-plus) {
+    translate: 4.1667% 4.1667%;
+  }
+  :is(.sv-optical, [data-liquid-button]) .lucide-chart-column {
+    translate: 4.1667% -4.1667%;
+  }
+  :is(.sv-optical, [data-liquid-button]) .lucide-rotate-ccw {
+    translate: 2.0833% 2.0833%;
+  }
+  :is(.sv-optical, [data-liquid-button]) .lucide-arrow-up-right {
+    translate: -2.0833% 2.0833%;
+  }
+}
+
 @layer utilities {
   .no-scrollbar::-webkit-scrollbar {
     display: none;
@@ -1021,6 +1070,18 @@ html:not([data-avatar-boot]) .alerts-boot {
   width: var(--sv-level-bar-width, 0%);
   animation: sv-level-bar-fill 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: var(--sv-level-delay, 0ms);
+}
+
+/* Rótulo («ORDENAR:») y valor de los botones de los menús de filtros. Centra
+   por la altura de las mayúsculas y no por la caja de línea: con dos tamaños de
+   letra juntos, esa caja dejaba cada texto a una altura distinta del icono,
+   según la escala de la pantalla. El relleno, igual arriba y abajo, deja sitio
+   a tildes y descendentes, que `truncate` recortaría. */
+@supports (text-box: trim-both cap alphabetic) {
+  .sv-cap-text {
+    text-box: trim-both cap alphabetic;
+    padding-block: 0.35em;
+  }
 }
 
 /* El texto del chip de nivel queda centrado con el icono en los navegadores

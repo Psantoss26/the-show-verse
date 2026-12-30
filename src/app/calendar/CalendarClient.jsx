@@ -776,10 +776,10 @@ function InlineDropdownMenu({ label, valueLabel, icon: Icon, children }) {
               flechas y el rango). En pantallas que no dan para tanto, la
               etiqueta se va y queda icono + valor, que es lo que identifica el
               desplegable; el nombre completo vuelve en cuanto hay sitio. */}
-          <span className="inline lg:hidden 2xl:inline shrink-0 overflow-hidden whitespace-nowrap text-zinc-500 font-bold text-xs uppercase tracking-wider">
+          <span className="inline lg:hidden 2xl:inline shrink-0 overflow-hidden whitespace-nowrap text-zinc-500 font-bold sv-cap-text text-xs uppercase tracking-wider">
             {label}:
           </span>
-          <span className="min-w-0 truncate font-semibold text-white">
+          <span className="sv-cap-text min-w-0 truncate font-semibold text-white">
             {valueLabel}
           </span>
         </div>
@@ -1687,7 +1687,7 @@ export default function CalendarClient({
                       type="button"
                       onClick={toggleWeekView}
                       aria-label={t("Volver al listado")}
-                      className="h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-yellow-400 hover:bg-black/30"
+                      className="sv-optical h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-yellow-400 hover:bg-black/30"
                     >
                       <LayoutList className="w-4 h-4" />
                     </button>
@@ -1900,7 +1900,7 @@ export default function CalendarClient({
                       onClick={() => chooseCardView(id)}
                       aria-label={label}
                       title={label}
-                      className={`px-3 h-full rounded-xl transition-all flex items-center ${
+                      className={`sv-optical px-3 h-full rounded-xl transition-all flex items-center ${
                         cardView === id
                           ? "bg-gradient-to-br from-yellow-400 to-yellow-500 text-black shadow-lg shadow-yellow-500/20"
                           : "text-zinc-400 hover:text-white hover:bg-white/10"
@@ -1938,7 +1938,7 @@ export default function CalendarClient({
                   disabled={isTodaySelected}
                   title={t("Volver a hoy")}
                   aria-label={t("Volver a hoy")}
-                  className="h-11 w-11 rounded-2xl transition-all flex items-center justify-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-yellow-400 hover:bg-black/30 hover:text-yellow-300 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-yellow-400"
+                  className="sv-optical h-11 w-11 rounded-2xl transition-all flex items-center justify-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-yellow-400 hover:bg-black/30 hover:text-yellow-300 disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-yellow-400"
                 >
                   <RotateCcw className="w-4 h-4" />
                 </button>

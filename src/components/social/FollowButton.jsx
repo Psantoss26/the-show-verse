@@ -60,7 +60,7 @@ export default function FollowButton({
   useEffect(() => setFollowing(Boolean(initialFollowing)), [initialFollowing]);
 
   const dims = iconOnly
-    ? "h-10 w-10 shrink-0"
+    ? "sv-optical h-10 w-10 shrink-0"
     : size === "sm" ? "h-8 px-3 text-xs" : "h-10 px-5 text-sm";
   const label = following ? t("Siguiendo") : t("Seguir");
   const iconSize = iconOnly ? "h-5 w-5" : "h-4 w-4";
