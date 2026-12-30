@@ -131,6 +131,23 @@ const smooth = (v) => {
   return x * x * (3 - 2 * x);
 };
 
+// La fila puede quedar a una fracción de píxel (altos con decimales de las filas
+// de arriba, anchos impares al centrar) y la vista previa la heredaba: los
+// iconos de sus botones se pintaban descentrados y saltaban al animarse en el
+// hover. Se corrige con `translate`, sumando a la que ya centre la tarjeta, y
+// no con `transform`, que es de la animación.
+function snapToPixel(card) {
+  const rect = card.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  const dx = Math.round(rect.left * dpr) / dpr - rect.left;
+  const dy = Math.round(rect.top * dpr) / dpr - rect.top;
+  if (Math.abs(dx) < 0.01 && Math.abs(dy) < 0.01) return;
+  const current = getComputedStyle(card).translate;
+  if (current?.includes("(")) return;
+  const [x = "0px", y = "0px"] = !current || current === "none" ? [] : current.split(" ");
+  card.style.translate = `calc(${x} + ${dx}px) calc(${y} + ${dy}px)`;
+}
+
 // Geometría del estado "tarjeta" en coordenadas LOCALES de la vista previa (las
 // de su caja sin transformar).
 function measure(card, media, tileArt, alignment, tileRadius, finalScale) {
@@ -483,6 +500,7 @@ export default function usePreviewMorph(
       return undefined;
     }
 
+    snapToPixel(card);
     const geometry = measure(card, media, tileArt, alignment, tileRadius, finalScale);
     if (!geometry) return undefined;
 
@@ -604,6 +622,7 @@ function scheduleTeardown(stateRef, state) {
     }
     clearOverlays(state);
     parts.card.style.removeProperty("pointer-events");
+    parts.card.style.removeProperty("translate");
     state.tileArt.style.removeProperty("visibility");
     parts.ghost.remove();
     parts.ghostSoft?.remove();

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { inkCenterShift } from "./measureGlyphOffset.js";
+import { inkCenterShift, splitBaselineShift } from "./measureGlyphOffset.js";
 
 const ink = (left, right, ascent, descent) => ({ left, right, ascent, descent });
 
@@ -38,9 +38,20 @@ test("con el botón escalado devuelve px sin escalar", () => {
   assert.deepEqual(inkCenterShift({ center: { x: 12, y: 12 }, runs, scale: 2 }), { x: 1, y: 1 });
 });
 
-test("redondea a cuartos de píxel y nunca devuelve -0", () => {
+test("redondea a dieciseisavos de píxel y nunca devuelve -0", () => {
   const runs = [{ originX: 0, baselineY: 10, ink: ink(0, 10, 10, 0) }];
-  assert.deepEqual(inkCenterShift({ center: { x: 5.1, y: 5.4 }, runs }), { x: 0, y: 0.5 });
-  const neg = inkCenterShift({ center: { x: 4.95, y: 5 }, runs });
+  assert.deepEqual(inkCenterShift({ center: { x: 5.02, y: 5.4 }, runs }), { x: 0, y: 0.375 });
+  const neg = inkCenterShift({ center: { x: 4.98, y: 5 }, runs });
   assert.ok(Object.is(neg.x, 0));
+});
+
+test("la y se reparte: el texto deja la línea base en un píxel entero y la capa lleva el resto", () => {
+  // Casos medidos en la vista previa (20,5 px en un botón de 46) y en la ficha.
+  assert.deepEqual(splitBaselineShift(0.5, 30.75), { top: 0.25, layerY: 0.25 });
+  assert.deepEqual(splitBaselineShift(-0.25, 34), { top: 0, layerY: -0.25 });
+  for (const baseline of [29.1, 30.4375, 31.5, 33.9]) {
+    const { top, layerY } = splitBaselineShift(0.375, baseline);
+    assert.equal(top + layerY, 0.375);
+    assert.ok(Math.abs(baseline + top - Math.round(baseline)) <= 1 / 32);
+  }
 });

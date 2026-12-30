@@ -332,6 +332,25 @@ export default function DetailActionsRow({
   }, [compactLabelWhenTight, hasLabelButton]);
   const showLabel = !labelCompact;
   const trailerTextShown = Boolean(trailerLabel) && showLabel;
+  // El texto de la píldora mide un ancho con decimales y desplazaba medio píxel
+  // a todos los botones que van detrás: se redondea hacia arriba. Se lee el
+  // ancho calculado y no el rectángulo, que la entrada de la tarjeta escala.
+  useLayoutEffect(() => {
+    const texts = rowRef.current?.querySelectorAll("[data-pill-text]");
+    if (!texts?.length) return undefined;
+    const snap = () => {
+      texts.forEach((text) => {
+        text.style.minWidth = "";
+        const width = parseFloat(window.getComputedStyle(text).width);
+        if (width) text.style.minWidth = `${Math.ceil(width)}px`;
+      });
+    };
+    snap();
+    // La fuente puede llegar después, y la fila oculta mide «auto».
+    const observer = new ResizeObserver(snap);
+    texts.forEach((text) => observer.observe(text));
+    return () => observer.disconnect();
+  }, [showLabel, play?.label, trailerLabel]);
   // Tamaño fijo del icono del tráiler: con texto según `size`; solo icono, el
   // que le da el botón.
   const trailerIconSize = trailerTextShown
@@ -339,7 +358,7 @@ export default function DetailActionsRow({
       ? "h-5 w-5"
       : size === "sm"
         ? "h-4 w-4"
-        : "h-[19px] w-[19px]"
+        : "h-5 w-5"
     : "";
 
   const shouldCombineMedia =
@@ -358,15 +377,16 @@ export default function DetailActionsRow({
       ? DETAIL_ACTION_ITEM_CAP_MOBILE_CLASS
       : DETAIL_ACTION_ITEM_CAP_CLASS;
   // Tamaño de los botones-icono en labeled-row (las previews del dashboard usan
-  // "md", con una escala intermedia ampliada de 46px e iconos/tipografía
-  // escalados proporcionalmente para que los botones y números tengan buen
-  // empaque manteniendo los márgenes laterales intactos en series y películas).
+  // "md"): 46px con icono de 22 en todos los anchos, algo menos que la ficha
+  // (52/24), que en la tarjeta quedaba demasiado grande. Botón e icono tienen
+  // que ser LOS DOS pares: con 46/21 sobraban 12,5px por lado y el icono caía
+  // en medio píxel, descentrado y a saltos al ampliarse en hover.
   const labeledSizeClass =
     size === "lg"
       ? "[&.labeled-row>*:not(.separator):not(.labeled)]:!w-12 [&.labeled-row>*:not(.separator):not(.labeled)]:!h-12 [&.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!h-6 [&.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!w-6 sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-xl]:!text-[22px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-2xl]:!text-[24px]"
       : size === "sm"
         ? "[&.labeled-row>*:not(.separator):not(.labeled)]:!w-10 [&.labeled-row>*:not(.separator):not(.labeled)]:!h-10 [&.labeled-row]:!gap-2 sm:[&.labeled-row]:!gap-2 [&.labeled-row>.separator]:!h-7 [&.labeled-row>.separator]:!mx-1 sm:[&.labeled-row>.separator]:!mx-1 sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!w-[18px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!h-[18px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-xl]:!text-[17px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-2xl]:!text-[19px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-lg]:!text-[15px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-xs]:!text-[10px]"
-        : "[&.labeled-row>*:not(.separator):not(.labeled)]:!w-[46px] [&.labeled-row>*:not(.separator):not(.labeled)]:!h-[46px] [&.labeled-row]:!gap-2 sm:[&.labeled-row]:!gap-2 [&.labeled-row>.separator]:!h-[32px] [&.labeled-row>.separator]:!mx-1 sm:[&.labeled-row>.separator]:!mx-1 sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!w-[21px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!h-[21px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-xl]:!text-[20.5px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-2xl]:!text-[22.5px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-lg]:!text-[17px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-xs]:!text-[11.5px]";
+        : "[&.labeled-row>*:not(.separator):not(.labeled)]:!w-[46px] [&.labeled-row>*:not(.separator):not(.labeled)]:!h-[46px] [&.labeled-row]:!gap-2 sm:[&.labeled-row]:!gap-2 [&.labeled-row>.separator]:!h-[32px] [&.labeled-row>.separator]:!mx-1 sm:[&.labeled-row>.separator]:!mx-1 sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!w-[22px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_svg]:!h-[22px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-xl]:!text-[20.5px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-2xl]:!text-[22.5px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-lg]:!text-[17px] sm:[&.labeled-row_[data-liquid-button]:not(.labeled)_.text-xs]:!text-[11.5px]";
   const rowClass = [
     fitToContainer ? FIT_ACTION_ROW_CLASS : buildBaseRowClass(forceMobile),
     !fitToContainer && labeledSizeClass,
@@ -706,12 +726,13 @@ export default function DetailActionsRow({
                     ? "mr-2 h-5 w-5"
                     : size === "sm"
                       ? "mr-2 h-4 w-4"
-                      : "mr-2 h-[19px] w-[19px]"
+                      : "mr-2 h-5 w-5"
                   : ""
               }`}
             />
             {showLabel && (
               <span
+                data-pill-text=""
                 className={`whitespace-nowrap font-bold ${
                   size === "lg"
                     ? "text-sm sm:text-base"
@@ -788,6 +809,7 @@ export default function DetailActionsRow({
               )}
               {trailerTextShown && (
                 <span
+                  data-pill-text=""
                   className={`grid justify-items-center whitespace-nowrap font-bold leading-none ${
                     size === "lg"
                       ? "text-sm sm:text-base"

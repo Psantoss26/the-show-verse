@@ -116,6 +116,7 @@ import {
   formatRuntime,
   buildImg,
   PREVIEW_BACKDROP_SIZE,
+  PREVIEW_MEDIA_HEIGHT_CLASS,
   getMediaTypeForItem,
   getBackdropCacheKey,
   getPreviewBackdropFallback,
@@ -335,7 +336,7 @@ const dashboardPreviewCardClass =
   "relative z-0 flex flex-col rounded-xl text-white cursor-pointer";
 
 const dashboardPreviewMediaClass =
-  "relative aspect-video w-full shrink-0 overflow-hidden rounded-t-[inherit] bg-transparent";
+  `relative ${PREVIEW_MEDIA_HEIGHT_CLASS} w-full shrink-0 overflow-hidden rounded-t-[inherit] bg-transparent`;
 
 // El panel de info NO lleva fondo ni borde propios: se apoya sobre el fondo
 // de cristal de la tarjeta para que la imagen (enmascarada) se

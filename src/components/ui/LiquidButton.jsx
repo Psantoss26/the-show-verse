@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Loader2, Eye } from "lucide-react";
-import { useCenteredGlyphOffset } from "@/hooks/useCenteredGlyphOffset";
+import CenteredGlyph from "@/components/ui/CenteredGlyph";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import {
   LIQUID_GLASS_ELEVATION,
@@ -32,16 +32,6 @@ export default function LiquidButton({
 }) {
   const buttonRef = useRef(null);
   const canvasRef = useRef(null);
-  // Texto del badge (veces vista, o progreso de serie con su "%"): se mide su
-  // tinta real para centrarla en los dos ejes, ver `useCenteredGlyphOffset`.
-  const badgeText =
-    playsCount > 0
-      ? String(playsCount)
-      : progressPercent && progressPercent !== "100%"
-        ? progressPercent
-        : "";
-  const { ref: badgeRef, style: badgeStyle } =
-    useCenteredGlyphOffset(badgeText);
   const [isHovered, setIsHovered] = useState(false);
   const [ripples, setRipples] = useState([]);
   const [proximityGlow, setProximityGlow] = useState(0);
@@ -735,17 +725,14 @@ export default function LiquidButton({
         {loading ? (
           <Loader2 className="w-6 h-6 animate-spin" />
         ) : playsCount > 0 ? (
-          <span
-            ref={badgeRef}
-            style={badgeStyle}
+          <CenteredGlyph
+            text={String(playsCount)}
             className={`font-black leading-none ${
               String(playsCount).length === 1
                 ? "text-2xl"
                 : "text-xl tracking-tighter"
             }`}
-          >
-            {playsCount}
-          </span>
+          />
         ) : progressPercent ? (
           (() => {
             if (progressPercent === "100%") {
@@ -761,9 +748,8 @@ export default function LiquidButton({
             const fontSizeClass =
               numberPart.length >= 2 ? "text-xl tracking-tighter" : "text-2xl";
             return (
-              <div
-                ref={badgeRef}
-                style={badgeStyle}
+              <CenteredGlyph
+                text={progressPercent}
                 className={`flex items-baseline leading-none gap-px ${fontSizeClass}`}
               >
                 <span className="font-black drop-shadow-md">
@@ -772,7 +758,7 @@ export default function LiquidButton({
                 <span className="font-bold text-[0.5em] text-white drop-shadow-sm">
                   %
                 </span>
-              </div>
+              </CenteredGlyph>
             );
           })()
         ) : (

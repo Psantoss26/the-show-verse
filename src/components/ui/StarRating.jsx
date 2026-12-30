@@ -5,7 +5,7 @@ import { LIQUID_GLASS_PANEL, LIQUID_GLASS_MODAL_HEADER } from "@/lib/ui/liquidGl
 import { useEffect, useId, useRef, useState } from "react";
 import useModalGuard from "@/hooks/useModalGuard";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
-import { useCenteredGlyphOffset } from "@/hooks/useCenteredGlyphOffset";
+import CenteredGlyph from "@/components/ui/CenteredGlyph";
 import { createPortal } from "react-dom";
 import { Star, X, Minus, Plus, Loader2, Trash2 } from "lucide-react";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
@@ -64,11 +64,6 @@ export default function StarRating({
   const clearFn = onClear || onClearRating;
 
   const hasRating = typeof rating === "number" && Number.isFinite(rating);
-  // Puntuación decimal (p. ej. "8.5"): se mide su tinta real para centrarla
-  // en los dos ejes, ver `useCenteredGlyphOffset`.
-  const { ref: ratingRef, style: ratingStyle } = useCenteredGlyphOffset(
-    hasRating ? fmt(rating) : "",
-  );
 
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
@@ -202,18 +197,15 @@ export default function StarRating({
         {loading ? (
           <Loader2 className="w-5 h-5 animate-spin" />
         ) : hasRating ? (
-          <span
-            ref={ratingRef}
-            style={ratingStyle}
+          <CenteredGlyph
+            text={fmt(rating)}
             // Misma tipografía que el número de visionados del botón de visto
             // (LiquidButton → playsCount): fuente de la app en negrita, una
             // cifra en text-2xl y más en text-xl apretado.
             className={`font-black leading-none ${
               fmt(rating).length === 1 ? "text-2xl" : "text-xl tracking-tighter"
             }`}
-          >
-            {fmt(rating)}
-          </span>
+          />
         ) : (
           <Star className="w-5 h-5" />
         )}

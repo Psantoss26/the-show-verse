@@ -72,6 +72,7 @@ import {
   GENRES,
   BACKDROP_PREVIEW_IMAGE_SIZES,
   BACKDROP_PREVIEW_SIZE_CLASS,
+  PREVIEW_MEDIA_HEIGHT_CLASS,
 } from "@/lib/dashboard/media";
 import {
   DASHBOARD_PREVIEW_CLOSE_DELAY_MS,
@@ -1255,7 +1256,7 @@ function ContinueWatchingPreviewCard({
       {/* Backdrop de 16:9 (+ tráiler al reproducir) */}
       <div
         data-preview-media=""
-        className="relative w-full aspect-video overflow-hidden rounded-t-[inherit] bg-transparent"
+        className={`relative w-full ${PREVIEW_MEDIA_HEIGHT_CLASS} overflow-hidden rounded-t-[inherit] bg-transparent`}
       >
         {/* Contenido de la ventana: `usePreviewMorph` lo escala a la inversa
             para descubrir la imagen sin deformarla. */}

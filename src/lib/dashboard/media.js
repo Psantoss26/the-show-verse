@@ -82,6 +82,10 @@ export const PREVIEW_BACKDROP_SIZE = "w780";
 // debajo, bien desde el primer render (ahí mide `usePreviewMorph`).
 export const BACKDROP_PREVIEW_SIZE_CLASS =
   "w-[391px] -mt-[110px] sm:w-[462px] sm:-mt-[130px] md:w-[533px] md:-mt-[150px] xl:w-[604px] xl:-mt-[170px]";
+// Alto de esa imagen, fijo en vez de `aspect-video`: 604 × 9/16 son 339,75 px y
+// la fracción dejaba los botones de debajo en medio píxel.
+export const PREVIEW_MEDIA_HEIGHT_CLASS =
+  "h-[220px] sm:h-[260px] md:h-[300px] xl:h-[340px]";
 export const BACKDROP_PREVIEW_IMAGE_SIZES =
   "(min-width:1280px) 604px, (min-width:768px) 533px, (min-width:640px) 462px, 391px";
 

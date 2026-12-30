@@ -59,7 +59,7 @@ function measureInk(cs, text) {
  * desde ese origen—, el desplazamiento {x, y} que centra la unión de tintas.
  * `current` es el desplazamiento que ya lleva aplicado el elemento (las
  * medidas lo incluyen) y `scale` la escala del botón en ese instante (hover,
- * pulsado): todo se devuelve en px CSS sin escalar, en cuartos de píxel.
+ * pulsado): todo se devuelve en px CSS sin escalar, en dieciseisavos de píxel.
  */
 export function inkCenterShift({ center, runs, current = { x: 0, y: 0 }, scale = 1 }) {
   if (!runs?.length) return { x: 0, y: 0 };
@@ -75,8 +75,21 @@ export function inkCenterShift({ center, runs, current = { x: 0, y: 0 }, scale =
   }
   const dx = (center.x - (left + right) / 2) / scale;
   const dy = (center.y - (top + bottom) / 2) / scale;
-  const q = (v) => Math.round(v * 4) / 4 || 0;
+  const q = (v) => Math.round(v * 16) / 16 || 0;
   return { x: q(current.x + dx), y: q(current.y + dy) };
+}
+
+/**
+ * Reparte el desplazamiento vertical `y` en dos: `top`, lo que hay que mover el
+ * texto por maquetación para que su línea base caiga en un píxel entero de la
+ * capa, y `layerY`, el resto, para el `transform` de la capa. Chrome redondea
+ * la línea base al pintar (la x no): con la fracción en `top` se perdía y la
+ * cifra quedaba hasta 0,3 px fuera del centro. `baseline` es la distancia de la
+ * capa a la línea base con `top` a 0.
+ */
+export function splitBaselineShift(y, baseline) {
+  const top = Math.round((Math.round(baseline) - baseline) * 16) / 16 || 0;
+  return { top, layerY: y - top || 0 };
 }
 
 function textRuns(root) {
@@ -123,9 +136,11 @@ function textOrigin(node, text, host, cs, scale) {
 }
 
 /**
- * Desplazamiento {x, y} (px CSS) para centrar la tinta de `el` dentro del área
- * de contenido de su padre. `current` es el que ya tiene aplicado. Devuelve
- * null si no se puede medir (SSR, nada que medir o elemento oculto).
+ * Desplazamiento (px CSS) para centrar la tinta de `el` dentro del área
+ * de contenido de su padre, con la y ya repartida en `top` y `layerY` (ver
+ * `splitBaselineShift`). `current` es el que ya tiene aplicado `el` respecto al
+ * padre; lo que lleve el `transform` del padre no cuenta, se mueve con él.
+ * Devuelve null si no se puede medir (SSR, nada que medir o elemento oculto).
  */
 export function measureInkCenterShift(el, current = { x: 0, y: 0 }) {
   const container = el?.parentElement;
@@ -163,5 +178,7 @@ export function measureInkCenterShift(el, current = { x: 0, y: 0 }) {
     runs.push({ originX: origin.x, baselineY: origin.y, ink });
   }
   if (!runs.length) return null;
-  return inkCenterShift({ center, runs, current, scale });
+  const { x, y } = inkCenterShift({ center, runs, current, scale });
+  const baseline = (runs[0].baselineY - box.top) / scale - current.y;
+  return { x, ...splitBaselineShift(y, baseline) };
 }

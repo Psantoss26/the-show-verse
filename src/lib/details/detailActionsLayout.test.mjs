@@ -92,7 +92,7 @@ test("all detail action variants use the shared liquid glass surface", async () 
   );
 });
 
-test("dashboard hover preview cards use size='md' with proportional intermediate 46px button, number, and gap scaling to preserve lateral margins", async () => {
+test("dashboard hover preview cards use size='md': 46px buttons with 22px icons at every width and whole-pixel centering", async () => {
   const [actions, continueWatching, backdropRow, mainDashboard] = await Promise.all([
     readFile(componentPath, "utf8"),
     readFile(path.resolve(currentDirectory, "../../components/dashboard/ContinueWatchingSection.jsx"), "utf8"),
@@ -100,16 +100,26 @@ test("dashboard hover preview cards use size='md' with proportional intermediate
     readFile(path.resolve(currentDirectory, "../../components/dashboard/MainDashboardClient.jsx"), "utf8"),
   ]);
 
-  // DetailActionsRow defaults to size="md" (intermediate 46px scale)
+  // DetailActionsRow defaults to size="md" (46px, smaller than the detail page)
   assert.match(actions, /size\s*=\s*"md"/);
 
   // DetailActionsRow scales numbers and icons proportionally in intermediate size="md"
   assert.match(actions, /sm:\[&.labeled-row_\[data-liquid-button\]:not\(\.labeled\)_\.text-xl\]:!text-\[20\.5px\]/);
   assert.match(actions, /sm:\[&.labeled-row_\[data-liquid-button\]:not\(\.labeled\)_\.text-2xl\]:!text-\[22\.5px\]/);
-  assert.match(actions, /sm:\[&.labeled-row_\[data-liquid-button\]:not\(\.labeled\)_svg\]:!w-\[21px\]/);
+  assert.match(actions, /sm:\[&.labeled-row_\[data-liquid-button\]:not\(\.labeled\)_svg\]:!w-\[22px\]/);
   assert.match(actions, /sm:\[&.labeled-row\]:!gap-2/);
   assert.match(actions, /\[&.labeled-row>\*:not\(\.separator\):not\(\.labeled\)\]:!w-\[46px\]/);
   assert.match(actions, /\[&.labeled-row>\*:not\(\.separator\):not\(\.labeled\)\]:!h-\[46px\]/);
+
+  // Same size on large screens: no xl step up to the detail page's 52px
+  assert.doesNotMatch(actions, /xl:/);
+
+  // Nothing above or beside the buttons may push them to a fractional pixel
+  assert.match(actions, /Math\.ceil\(width\)/);
+  assert.equal(actions.match(/data-pill-text=""/g)?.length, 2);
+  for (const source of [continueWatching, backdropRow, mainDashboard]) {
+    assert.match(source, /relative (?:w-full )?\$\{PREVIEW_MEDIA_HEIGHT_CLASS\}/);
+  }
 
   // ContinueWatchingSection uses size="md"
   assert.match(continueWatching, /<DetailActionsRow[\s\S]*?compactLabelWhenTight[\s\S]*?size="md"/);

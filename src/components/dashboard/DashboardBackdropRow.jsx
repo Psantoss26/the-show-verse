@@ -95,6 +95,7 @@ import {
   PREVIEW_BACKDROP_SIZE,
   BACKDROP_PREVIEW_IMAGE_SIZES,
   BACKDROP_PREVIEW_SIZE_CLASS,
+  PREVIEW_MEDIA_HEIGHT_CLASS,
   getBackdropCacheKey,
   movieBackdropCache,
   getPreviewBackdropFallback,
@@ -986,7 +987,7 @@ export function BackdropPreviewCard({
       {/* Backdrop ampliado 16:9 (+ trailer al pulsar ▶) */}
       <div
         data-preview-media=""
-        className="relative aspect-video w-full overflow-hidden rounded-t-[inherit] bg-transparent"
+        className={`relative ${PREVIEW_MEDIA_HEIGHT_CLASS} w-full overflow-hidden rounded-t-[inherit] bg-transparent`}
       >
         {/* Contenido de la ventana: `usePreviewMorph` lo escala a la inversa
             para descubrir la imagen sin deformarla. */}

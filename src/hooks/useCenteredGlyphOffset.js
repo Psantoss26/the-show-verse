@@ -4,21 +4,23 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { measureInkCenterShift } from "@/lib/ui/measureGlyphOffset";
 
-const ZERO = { x: 0, y: 0 };
+const ZERO = { x: 0, top: 0, layerY: 0 };
 
 // Con el texto recto, Chrome lleva la línea base y el contorno de cada cifra al
 // píxel entero EN CADA ESCALA: mientras el botón crece en hover (1 → 1,06) la
 // cifra saltaba hasta 1 px respecto a él y se deformaba (medido a 1x). Con un
 // giro mínimo la dibuja sin ese ajuste y escala pegada al botón. 0,1° son
 // ~0,02 px en una cifra: no se ve. Con 0,02° no bastaba, y ni `will-change` ni
-// `text-rendering: geometricPrecision` quitaban el salto.
+// `text-rendering: geometricPrecision` quitaban el salto. Va en una capa que
+// llena el botón, NUNCA en el propio texto: ver `CenteredGlyph`.
 const UNSNAP = "rotate(0.1deg)";
 
 /**
- * `ref` (al elemento que contiene el número: un <span> o el grupo número+"%")
- * y `style` (su `transform`) para que la TINTA del texto quede centrada en los
- * dos ejes dentro del padre que la centra con flexbox. Ver
- * `measureInkCenterShift` para el porqué de medir en vez de fijar un ajuste.
+ * `ref` y `style` (al elemento que contiene el número: un <span> o el grupo
+ * número+"%") y `layerStyle` (a la capa que lo contiene y lo centra con
+ * flexbox) para que la TINTA del texto quede en el centro de la capa en los dos
+ * ejes. Ver `measureInkCenterShift` para el porqué de medir en vez de fijar un
+ * ajuste.
  *
  * Se vuelve a medir si cambia `text`, si cambia el tamaño del elemento o del
  * botón (container queries por breakpoint, tamaños `md`/`lg`), y cuando
@@ -28,24 +30,32 @@ const UNSNAP = "rotate(0.1deg)";
  */
 export function useCenteredGlyphOffset(text) {
   const ref = useRef(null);
-  const appliedRef = useRef(ZERO);
   const [shift, setShift] = useState(ZERO);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || !text) {
-      appliedRef.current = ZERO;
       setShift(ZERO);
       return undefined;
     }
 
     const measure = () => {
-      const next = measureInkCenterShift(el, appliedRef.current);
+      // El desplazamiento que la medida ya incluye se lee del DOM, no de lo
+      // último que se pidió: si se mide otra vez antes de que React pinte lo
+      // pedido, los dos difieren y la cifra acababa sin corregir.
+      const applied = {
+        x: parseFloat(el.style.left) || 0,
+        y: parseFloat(el.style.top) || 0,
+      };
+      const next = measureInkCenterShift(el, applied);
       if (!next) return;
-      const prev = appliedRef.current;
-      if (next.x === prev.x && next.y === prev.y) return;
-      appliedRef.current = next;
-      setShift(next);
+      setShift((prev) =>
+        prev.x === next.x &&
+        prev.top === next.top &&
+        prev.layerY === next.layerY
+          ? prev
+          : next,
+      );
     };
 
     measure();
@@ -67,8 +77,9 @@ export function useCenteredGlyphOffset(text) {
 
   return {
     ref,
-    style: {
-      transform: `translate(${shift.x}px, ${shift.y}px) ${UNSNAP}`,
-    },
+    // La x, por maquetación: su fracción de píxel llega entera al pintado. La
+    // de la y no, y va en la capa (ver `splitBaselineShift`).
+    style: { position: "relative", left: shift.x, top: shift.top },
+    layerStyle: { transform: `translateY(${shift.layerY}px) ${UNSNAP}` },
   };
 }

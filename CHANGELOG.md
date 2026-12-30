@@ -8,6 +8,8 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Vista previa al pasar el ratón por las tarjetas de los dashboards: los iconos de los botones de acción quedan centrados y ya no se desplazan al pasar por encima de cada botón. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
+- Botones de acción de las fichas y de las vistas previas de los dashboards: la puntuación, las veces visto y el progreso de una serie quedan centrados en su botón y no se mueven al pasar el ratón ni al quitarlo. → [Liquid Buttons](docs/ui/LIQUID_BUTTONS.md)
 - Menús de filtros en el ordenador (Tipo, Ordenar, Agrupar, Filtros, Presets…), en las páginas de usuario, Descubrir, Calendario, Social, el dashboard, los detalles de lista y las fichas de personas: el icono, el rótulo y el valor de cada botón quedan centrados en vertical y a la misma altura. Antes el texto quedaba algo más bajo que el icono. → [Filtros de páginas de usuario](docs/features/paginas-de-usuario-filtros.md#botones-de-los-menús-de-filtros)
 - Presets de filtros: el menú «···» de cada preset tiene «Editar filtros», que cambia sus filtros, orden y vista sin tener que aplicarlo antes. La página solo cambia al guardar, y solo si ese preset estaba aplicado. → [Filtros de páginas de usuario](docs/features/paginas-de-usuario-filtros.md#presets-de-filtros)
 - Botones con icono de las páginas de usuario (compartir, seguir, sincronizar, cerrar sesión…), de las fichas y de las vistas previas de los dashboards: todos los iconos quedan centrados a la vista en su botón, con un mismo criterio; antes algunos se veían ladeados. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
