@@ -174,6 +174,46 @@ Necesita `app/google-services.json` del proyecto de Firebase (paquete
 `com.theshowverse.app`). Sin él la app compila igual, sin push. Puesta en marcha
 completa en [docs/integrations/push-notifications.md](../docs/integrations/push-notifications.md).
 
+## Widgets de la pantalla de inicio
+
+Solo la app completa. Se añaden desde la lista de widgets del sistema.
+
+| Widget | Tamaño inicial | Qué enseña |
+| --- | --- | --- |
+| Continuar viendo | 4×2 | Lo último que quedó a medias, con lo que queda |
+| Te toca | 4×2 | El siguiente episodio de las series empezadas |
+| Próximos episodios | 4×4 | El calendario de tus series |
+| Cuenta atrás | 2×2 | Los días que faltan para el próximo estreno |
+| Esta noche | 4×4 | Una propuesta de Pendientes al día; «Otra» pasa a la siguiente |
+| Tu ritmo | 4×2 | Racha y actividad de los últimos meses |
+| Tu nivel | 2×2 | Nivel y lo que falta para el siguiente |
+| Tal día como hoy | 2×2 | Lo que viste otro año en esta fecha |
+
+- **Cuenta:** al abrir la app con la sesión iniciada, la web pide un token para
+  este móvil (`src/lib/android/widgets.js`) y se lo entrega al nativo por el
+  puente (`widgetsState`, `linkWidgets`, `unlinkWidgets`). Es de solo lectura,
+  solo sirve para los widgets y queda fuera de las copias de seguridad. Cerrar
+  sesión vacía los widgets y lo revoca.
+- **Refresco:** cada media hora mientras haya alguno puesto (WorkManager; Android
+  puede retrasarlo), al salir de la app y al vincular la cuenta. Sin conexión se
+  queda lo último descargado. Si falla una parte de la respuesta, ese widget
+  conserva sus datos anteriores.
+- **Idioma:** el elegido en la web, como el resto de la app. Los nombres de la
+  lista de widgets siguen el del sistema.
+
+| Archivo de `src/full` | Qué hace |
+| --- | --- |
+| `Widgets.kt` | Receptores, refresco, descarga y toques |
+| `WidgetsAlmacen.kt` | Token, última respuesta y arte guardados en el móvil |
+| `WidgetsDatos.kt` | Lectura de la respuesta de `/api/widgets` |
+| `WidgetsDibujo.kt` | Dibujo de cada widget en un bitmap |
+| `WidgetsTextos.kt` | Textos en español e inglés |
+| `res/drawable-nodpi`, `res/drawable-es-nodpi` | Vistas previas de la lista de widgets, en inglés y en español |
+
+Un widget nuevo necesita su `TipoWidget`, su receptor en `Widgets.kt` y en el
+manifiesto, su `res/xml/widget_*.xml`, sus textos y su vista previa. El endpoint
+está en [la referencia del backend](../docs/backend/backend_api_reference.md#widgets-de-android).
+
 ## Compilar
 
 Hace falta JDK 17 y el SDK de Android (o Android Studio Giraffe+).

@@ -310,6 +310,16 @@ Ver [social-y-perfiles](../features/social-y-perfiles.md).
 | `DELETE` | `/v1/push/subscriptions` | Si | Deja de avisar a este dispositivo |
 | `POST` | `/v1/push/test` | Si | Notificacion de prueba |
 
+## Widgets de Android
+
+`backend/src/routes/widgets.js`. Los piden los widgets de la app Android con un token propio (`tsv_widget_...`), de solo lectura y valido solo aqui. Se guarda su hash en `connected_accounts` con proveedor `android-widgets`, una fila por movil: pedir otro invalida el anterior. Ver el [README de la app](../../android-companion/README.md#widgets-de-la-pantalla-de-inicio).
+
+| Metodo | Ruta | Auth | Descripcion |
+| --- | --- | --- | --- |
+| `POST` | `/v1/widgets/token` | Si | Genera el token de este movil (`{ deviceId }` → `{ token }`) |
+| `DELETE` | `/v1/widgets/token` | Token | Revoca el token con el que se llama; siempre `204` |
+| `GET` | `/v1/widgets?tz=Europe/Madrid` | Token | Datos de todos los widgets: `continueWatching`, `upNext`, `upcoming`, `countdown`, `tonight`, `rhythm`, `onThisDay` y `level`. `tz` decide que dia es hoy. Una seccion que falla llega a `null` y su nombre va en `failed` |
+
 ## Detecciones de streaming
 
 `backend/src/routes/streamingDetections.js`. Ver [detecciones-streaming](../features/detecciones-streaming.md).

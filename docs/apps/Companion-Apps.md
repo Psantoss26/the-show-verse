@@ -11,7 +11,7 @@ aliases: [Companion Apps, Apps de sincronización, Sync]
 | Cliente | Qué hace | Doc |
 |---|---|---|
 | Extensión de navegador | Captura reproducción en Netflix/plataformas web y la sincroniza. | [[netflix-extension/README\|Extensión de navegador]] |
-| Apps de Android | Dos variantes del mismo proyecto: la **app completa** (`com.theshowverse.app`, la web en WebView más la sincronización) y **The Show Verse Sync** (`com.theshowverse.sync`, solo sincronización). Sincronizan desde las apps nativas (Netflix, Disney+, Prime, Max, Crunchyroll, Movistar+…), reciben notificaciones push (FCM) y tienen su propio registro de detecciones. Sus pantallas nativas siguen el idioma elegido en la web. | [[android-companion/README\|App companion de Android]] |
+| Apps de Android | Dos variantes del mismo proyecto: la **app completa** (`com.theshowverse.app`, la web en WebView más la sincronización) y **The Show Verse Sync** (`com.theshowverse.sync`, solo sincronización). Sincronizan desde las apps nativas (Netflix, Disney+, Prime, Max, Crunchyroll, Movistar+…), reciben notificaciones push (FCM) y tienen su propio registro de detecciones. La completa añade ocho widgets para la pantalla de inicio. Sus pantallas nativas siguen el idioma elegido en la web. | [[android-companion/README\|App companion de Android]] |
 
 ## Diseño e implementación
 - [[detecciones-streaming|Detecciones y su corrección]]

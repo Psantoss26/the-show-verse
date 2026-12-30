@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 
-/** Los widgets de la pantalla de inicio (ver docs/android). */
+/** Los widgets de la pantalla de inicio (ver README.md). */
 enum class TipoWidget { CONTINUAR, TE_TOCA, PROXIMOS, CUENTA_ATRAS, ESTA_NOCHE, RITMO, NIVEL, TAL_DIA }
 
 /** Un título tal como lo enseña un widget; cada uno usa solo sus campos. */

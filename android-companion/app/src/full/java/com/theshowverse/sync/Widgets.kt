@@ -29,7 +29,7 @@ import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** Widgets de la pantalla de inicio: descarga, pintado y refresco (ver docs/android). */
+/** Widgets de la pantalla de inicio: descarga, pintado y refresco (ver README.md). */
 object Widgets {
 
     private const val PERIODICO = "widgets"
