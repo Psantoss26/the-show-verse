@@ -24,8 +24,8 @@ import {
   Loader2,
   Heart,
   BookmarkPlus,
-  ListVideo,
   MessageSquare,
+  ListVideo,
 } from "lucide-react";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
@@ -50,8 +50,9 @@ const PLAY_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
 // de reseñas (masa 0,8 a la izquierda y 1,1 arriba: la cola pesa poco).
 const HEART_ICON_OPTICAL_CLASS = "translate-y-[4.1667%]";
 const MESSAGE_ICON_OPTICAL_CLASS = "translate-x-[4.1667%] translate-y-[4.1667%]";
-// ListVideo: las rayas y el triángulo dejan la masa 0,7 a la izquierda.
-const LIST_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
+// ListVideo: caja 0 y masa −0,8 (la raya de arriba es corta). Medio píxel a la
+// derecha reparte el desvío (caja +0,5, masa −0,3); 1 px entero se pasa.
+const LIST_ICON_OPTICAL_CLASS = "translate-x-[2.0833%]";
 
 function LiquidButton(props) {
   return <BaseLiquidButton {...props} liquidGlass />;

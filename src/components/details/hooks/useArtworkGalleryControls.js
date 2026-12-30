@@ -1,16 +1,19 @@
 "use client";
 
-// Controles de la galería «Portadas y fondos» de la ficha: filtros de
-// resolución e idioma, menú de resolución, cuántas imágenes se precargan, si
+// Controles de la galería «Portadas y fondos» de la ficha: filtros
+// de resolución e idioma, menú de resolución, cuántas imágenes se precargan, si
 // la fila ya está lista y la barra de pestañas de escritorio (pastilla que se
 // desliza y controles que se recolocan con FLIP). Los valores que se
 // restauran al volver atrás salen de `backSnapshot`.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { restoredValue } from "@/lib/details/detailsBackSnapshot";
 import { createControlsFlip, placeTabPill } from "@/lib/details/artworkRowTransition";
 
+const GALLERY_LANGUAGES = ["es", "en"];
+
 export default function useArtworkGalleryControls({
+  artLanguage,
   backSnapshot,
   activeImagesTab,
   setActiveImagesTab,
@@ -19,8 +22,21 @@ export default function useArtworkGalleryControls({
   const [imagesResFilter, setImagesResFilter] = useState(() =>
     restoredValue(backSnapshot, "imagesResFilter", "all"),
   );
-  const [langES, setLangES] = useState(() => restoredValue(backSnapshot, "langES", true));
-  const [langEN, setLangEN] = useState(() => restoredValue(backSnapshot, "langEN", true));
+  // Botones ES/EN marcados. Hasta tocar uno (`null`), solo el del idioma activo
+  // de las portadas.
+  const [chosenLanguages, setChosenLanguages] = useState(() =>
+    restoredValue(backSnapshot, "chosenLanguages", null),
+  );
+  const artworkLanguages = useMemo(
+    () => chosenLanguages ?? GALLERY_LANGUAGES.filter((code) => code === artLanguage),
+    [chosenLanguages, artLanguage],
+  );
+  const toggleArtworkLanguage = (code) =>
+    setChosenLanguages(
+      artworkLanguages.includes(code)
+        ? artworkLanguages.filter((item) => item !== code)
+        : [...artworkLanguages, code],
+    );
   // Imágenes que se cargan con prioridad (las que caben en la fila).
   const [artworkPreloadCount, setArtworkPreloadCount] = useState(() =>
     restoredValue(backSnapshot, "artworkPreloadCount", 4),
@@ -140,10 +156,9 @@ export default function useArtworkGalleryControls({
   return {
     imagesResFilter,
     setImagesResFilter,
-    langES,
-    setLangES,
-    langEN,
-    setLangEN,
+    chosenLanguages,
+    artworkLanguages,
+    toggleArtworkLanguage,
     artworkPreloadCount,
     setArtworkPreloadCount,
     artworkRowReady,

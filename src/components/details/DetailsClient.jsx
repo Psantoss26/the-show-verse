@@ -265,7 +265,7 @@ import DetailActionsRow, { DETAIL_ACTION_DESKTOP_SIZE_CLASS } from "@/components
 import { getPhoneScores, phoneScoresFor } from "@/lib/ui/phoneScoreboardScores";
 import PosterStack from "@/components/details/PosterStack";
 import SeasonsSection from "@/components/details/SeasonsSection";
-import { buildArtworkSheetTabs } from "@/lib/details/artworkSheetTabs";
+import { buildArtworkSheetTabs, imagesInLanguages } from "@/lib/details/artworkSheetTabs";
 import { getArtworkSlidesPerView, imgResBucket } from "@/lib/details/artworkGallery";
 import useArtworkGalleryControls from "@/components/details/hooks/useArtworkGalleryControls";
 import useArtworkRowFlip from "@/components/details/hooks/useArtworkRowFlip";
@@ -1223,14 +1223,15 @@ export default function DetailsClient({
   // =====================================================================
 
   const artworkControls = useArtworkGalleryControls({
+    artLanguage,
     backSnapshot,
     activeImagesTab,
     setActiveImagesTab,
   });
   const {
     imagesResFilter,
-    langES,
-    langEN,
+    chosenLanguages,
+    artworkLanguages,
     artworkPreloadCount,
     setArtworkPreloadCount,
     artworkRowReady,
@@ -1455,34 +1456,19 @@ export default function DetailsClient({
 
     const withPath = (rawList || []).filter((img) => !!img?.file_path);
 
-    const normLang = (lang) =>
-      String(lang || "")
-        .trim()
-        .toLowerCase();
-
-    const isLangES = (lang) => lang === "es" || lang === "es-es";
-    const isLangEN = (lang) => lang === "en" || lang === "en-us";
-
-    const matchesLang = (img) => {
-      const lang = normLang(img?.iso_639_1);
-      if (!lang) return false;
-      return (langES && isLangES(lang)) || (langEN && isLangEN(lang));
-    };
-
     // Filtrar imagenes por resolucion e idioma, siempre incluyendo la imagen activa
     // Las dos pestañas de portada móvil solo enseñan las suyas (también la
     // elegida: se marca en la que le corresponde, no en las dos).
-    // «Con idioma» y «Tarjetas»: solo portadas en español e inglés (los
-    // botones de idioma de la hoja); si el título no tiene ninguna, las de los
-    // idiomas que haya y, en «Tarjetas», sin ninguna con idioma, todas.
+    // Portada, Tarjetas, Backdrop y Logo: las de los idiomas marcados en los
+    // botones ES/EN, con el mismo respaldo que la vista lateral.
     const localizedPool = (() => {
-      if (!isLocalizedPosterTab && !isCardPosterTab && !isCardBackdropTab) return null;
-      const localized = withPath.filter((img) => !isLanguageNeutralImage(img));
-      const spanishOrEnglish = localized.filter(matchesLang);
-      const pool = spanishOrEnglish.length ? spanishOrEnglish : localized;
-      // «Tarjetas» y «Backdrop» no se quedan vacías sin imágenes con idioma.
-      const orAll = (isCardPosterTab || isCardBackdropTab) && !pool.length;
-      return new Set((orAll ? withPath : pool).map((img) => img.file_path));
+      const hasLanguage =
+        isLocalizedPosterTab ||
+        isCardBackdropTab ||
+        isLogoTab ||
+        (isPoster && !isMobilePosterTab);
+      if (!hasLanguage) return null;
+      return new Set(imagesInLanguages(withPath, artworkLanguages).map((img) => img.file_path));
     })();
     const inMobilePosterTab = (img) =>
       isLocalizedPosterTab ? !isLanguageNeutralImage(img) : isLanguageNeutralImage(img);
@@ -1505,22 +1491,15 @@ export default function DetailsClient({
 
       if (isMobilePosterTab || localizedPool) return true;
 
-      if (isLogoTab) return matchesLang(img);
-
-      if (isBackdropTab) {
-        // Vista previa: el mismo arte neutro que DetailModal para poder mostrar
-        // un logo encima. El fallback relajado cubre títulos que no lo tengan.
-        return img.from !== "main" && isLanguageNeutralImage(img);
-      }
-
-      // Posters: solo ES/EN según filtros activos
-      return matchesLang(img);
+      // Vista previa: el mismo arte neutro que DetailModal para poder mostrar
+      // un logo encima. El fallback relajado cubre títulos que no lo tengan.
+      return img.from !== "main" && isLanguageNeutralImage(img);
     });
 
     // Fallback relajado: si los filtros son demasiado restrictivos, se relajan
     const relaxed = (() => {
       if (!withPath.length) return [];
-      // Portada móvil y «Tarjetas»: se relaja la resolución, nunca el idioma.
+      // Pestañas con idioma: se relaja la resolución, nunca el idioma.
       if (localizedPool) {
         return withPath.filter(
           (img) =>
@@ -1540,14 +1519,6 @@ export default function DetailsClient({
         const neutral = galleryBackdrops.filter(isLanguageNeutralImage);
         if (neutral.length) return neutral;
         return galleryBackdrops.length ? galleryBackdrops : withPath;
-      }
-      if (isPoster) {
-        const neutral = withPath.filter((img) => !img?.iso_639_1);
-        return neutral.length ? neutral : withPath;
-      }
-      if (isLogoTab) {
-        const matching = withPath.filter(matchesLang);
-        return matching.length ? matching : withPath;
       }
       return withPath;
     })();
@@ -1595,8 +1566,7 @@ export default function DetailsClient({
     imagesState?.backdrops,
     titleLogos,
     imagesResFilter,
-    langES,
-    langEN,
+    artworkLanguages,
     selectedPosterPath,
     selectedMobilePosterPath,
     basePosterPath,
@@ -3323,6 +3293,7 @@ export default function DetailsClient({
     () =>
       buildArtworkSheetTabs({
         mobile: isMobileViewport,
+        language: artLanguage,
         posters: imagesState?.posters,
         backdrops: imagesState?.backdrops,
         logos: titleLogos,
@@ -3340,6 +3311,7 @@ export default function DetailsClient({
       }),
     [
       isMobileViewport,
+      artLanguage,
       imagesState?.posters,
       imagesState?.backdrops,
       titleLogos,
@@ -3622,8 +3594,7 @@ export default function DetailsClient({
     soundtrackResolved,
     soundtrackError,
     imagesResFilter,
-    langES,
-    langEN,
+    chosenLanguages,
     artworkPreloadCount,
     artworkRowReady,
     actionStateReady,

@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import { COMMENT_TABS, DEFAULT_COMMENT_TAB, normalizeCommentFilters } from "@/lib/details/commentFilters";
+import { NO_LANGUAGE, imageLanguage, sheetTabImages, sheetTabLanguage } from "@/lib/details/artworkSheetTabs";
 import { tmdbSrcSet } from "@/lib/tmdb/imageSrcSet";
 import {
   animateArtworkRowHeight,
@@ -431,12 +432,6 @@ const IMAGE_SORTS = [
   { id: "res_desc", get label() { return tr("Mayor resolución"); } },
   { id: "res_asc", get label() { return tr("Menor resolución"); } },
 ];
-// Imágenes sin idioma (sin texto): TMDb las marca con null, "" o "xx".
-const NO_LANGUAGE = "none";
-const imageLanguage = (image) => {
-  const code = String(image?.iso_639_1 || "").toLowerCase();
-  return code && code !== "xx" ? code : NO_LANGUAGE;
-};
 const imagePixels = (image) => (Number(image?.width) || 0) * (Number(image?.height) || 0);
 const languageNames = new Map();
 function languageLabel(code, { t, lang }) {
@@ -448,16 +443,6 @@ function languageLabel(code, { t, lang }) {
   } catch {
     return code.toUpperCase();
   }
-}
-
-// Idioma con el que abre una pestaña. «Portada» en el móvil trae también las
-// portadas con idioma y abre en «Sin idioma» (`defaultLanguage`), salvo que la
-// elegida tenga idioma: entonces en el suyo, para que se vea marcada. El
-// resto, en «Todos».
-function defaultTabLanguage(tab) {
-  if (!tab?.defaultLanguage) return "all";
-  const active = tab.activePath ? tab.images?.find((image) => image.file_path === tab.activePath) : null;
-  return active ? imageLanguage(active) : tab.defaultLanguage;
 }
 
 // `src`, `srcSet` y `sizes` de una tarjeta de la cuadrícula: los mismos en la
@@ -513,11 +498,11 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
   const isLogo = current?.aspect === "logo";
   const total = tabs.reduce((sum, item) => sum + item.count, 0);
   // Orden por resolución y filtro por idioma. El idioma depende de la
-  // pestaña: al cambiarla vuelve al de esa pestaña (`defaultTabLanguage`).
+  // pestaña: al cambiarla vuelve al de esa pestaña (`sheetTabLanguage`).
   // Se guarda junto a la pestaña en la que se eligió; sin elección (o en otra
   // pestaña), el de la pestaña.
   const [sort, setSort] = useState("default");
-  const defaultLanguage = defaultTabLanguage(current);
+  const defaultLanguage = sheetTabLanguage(current);
   const [languageChoice, setLanguageChoice] = useState({ tabId: null, value: null });
   const language =
     languageChoice.tabId === current?.id && languageChoice.value != null ? languageChoice.value : defaultLanguage;
@@ -534,12 +519,11 @@ export function ImagesSheet({ meta, data, onClose, tab, setTab }) {
       .map(([code, count]) => ({ code, count, label: languageLabel(code, locale) }));
   }, [tabImages, locale]);
   const images = useMemo(() => {
-    const filtered =
-      language === "all" ? tabImages : tabImages.filter((image) => imageLanguage(image) === language);
+    const filtered = current ? sheetTabImages(current, language) : [];
     if (sort === "default") return filtered;
     const direction = sort === "res_asc" ? 1 : -1;
     return [...filtered].sort((a, b) => direction * (imagePixels(a) - imagePixels(b)));
-  }, [tabImages, language, sort]);
+  }, [current, language, sort]);
   const changeTab = (id) => {
     setLanguageChoice({ tabId: null, value: null });
     setTab(id);

@@ -1021,6 +1021,7 @@ export default function PhoneDetailsSections({
     null;
   const sheetArtworkTabs = buildArtworkSheetTabs({
     mobile: true,
+    language: artLanguage,
     posters: images?.posters,
     backdrops: images?.backdrops,
     logos: images?.logos,

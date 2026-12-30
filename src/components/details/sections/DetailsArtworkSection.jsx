@@ -56,10 +56,8 @@ export default function DetailsArtworkSection({
   const {
     imagesResFilter,
     setImagesResFilter,
-    langES,
-    setLangES,
-    langEN,
-    setLangEN,
+    artworkLanguages,
+    toggleArtworkLanguage,
     artworkPreloadCount,
     artworkRowReady,
     setArtworkRowReady,
@@ -193,18 +191,20 @@ export default function DetailsArtworkSection({
               >
                 <button
                   type="button"
-                  onClick={() => setLangES((v) => !v)}
+                  onClick={() => toggleArtworkLanguage("es")}
+                  aria-pressed={artworkLanguages.includes("es")}
                   className={`h-8 md:h-9 px-3 rounded-xl text-xs font-semibold transition-all
-                ${langES ? "bg-white/10 text-white shadow-md" : "text-zinc-400 hover:text-white hover:bg-white/10"}`}
+                ${artworkLanguages.includes("es") ? "bg-white/10 text-white shadow-md" : "text-zinc-400 hover:text-white hover:bg-white/10"}`}
                   style={NO_TAP_HIGHLIGHT}
                 >
                   ES
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLangEN((v) => !v)}
+                  onClick={() => toggleArtworkLanguage("en")}
+                  aria-pressed={artworkLanguages.includes("en")}
                   className={`h-8 md:h-9 px-3 rounded-xl text-xs font-semibold transition-all
-                ${langEN ? "bg-white/10 text-white shadow-md" : "text-zinc-400 hover:text-white hover:bg-white/10"}`}
+                ${artworkLanguages.includes("en") ? "bg-white/10 text-white shadow-md" : "text-zinc-400 hover:text-white hover:bg-white/10"}`}
                   style={NO_TAP_HIGHLIGHT}
                 >
                   {t("EN")}

@@ -48,7 +48,7 @@ function readOwn(type, id) {
  * `active`: lo que enseña ahora la cabecera ({ backdrop, logo }).
  */
 export default function DetailModalArtworkEditor({ type, id, active, defaults, onApply, onClose }) {
-  const { t } = useLanguage();
+  const { t, art: artLanguage } = useLanguage();
   const { authenticated, cacheArtworkOverrides } = useAuth()
   const [images, setImages] = useState(null)
   const [tab, setTab] = useState(null)
@@ -67,6 +67,7 @@ export default function DetailModalArtworkEditor({ type, id, active, defaults, o
   const tabs = useMemo(() => {
     if (!images) return []
     return buildDetailModalArtworkTabs({
+      language: artLanguage,
       backdrops: images.backdrops,
       logos: images.logos,
       active: {
@@ -76,7 +77,7 @@ export default function DetailModalArtworkEditor({ type, id, active, defaults, o
       // Las del criterio automático (indicador «Por defecto»).
       defaults: { preview: defaults?.backdrop || null, logo: defaults?.logo || null },
     })
-  }, [images, draft, active?.backdrop, active?.logo, defaults?.backdrop, defaults?.logo, t])
+  }, [images, draft, active?.backdrop, active?.logo, defaults?.backdrop, defaults?.logo, artLanguage, t])
 
   function persist(changes) {
     for (const { kind, filePath } of changes) {
