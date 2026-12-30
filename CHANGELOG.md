@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Social, historias: lo que una persona hace con un mismo título (verlo, puntuarlo, reseñarlo) sale en una sola historia, con todos sus iconos y su reseña, en vez de en varias. Si tiene puntuado el título, la nota aparece siempre, aunque la pusiera otro día. La agrupación por hora y los recuentos «N historias» siguen el mismo criterio. → [Hoy](docs/features/hoy.md)
 - Presets de las páginas de usuario: nuevo botón «Restablecer filtros» dentro de la hoja, que devuelve filtros, orden y agrupación a sus valores por defecto. Conserva la vista y los presets guardados. → [Perfil y filtros](docs/features/paginas-de-usuario-filtros.md#presets-de-filtros)
 - Listas (Mis listas, Comunidad y Colecciones): se quita el botón «Presets», en escritorio y en el móvil. Sigue en las demás páginas de usuario. → [Perfil y filtros](docs/features/paginas-de-usuario-filtros.md#presets-de-filtros)
 - Páginas de usuario y secciones del Perfil, en el móvil: el icono del botón de filtros lleva siempre el color de la página, como el de «Presets». Antes era gris y solo se coloreaba con el menú abierto. → [Perfil y filtros](docs/features/paginas-de-usuario-filtros.md#menú-de-filtros-en-el-móvil)

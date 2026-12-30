@@ -226,17 +226,21 @@ export function buildTodayActions({ watches = [], ratings = [], comments = [] } 
 }
 
 /**
- * Marca cada acción con si su autor tiene el título en favoritos o pendientes.
- * Las de temporada y episodio cuentan con las marcas de su serie.
+ * Marca cada acción con si su autor tiene el título en favoritos o pendientes
+ * y con la nota que le tiene puesta (`titleRating`), sea de cuando sea: quien lo
+ * ve o lo reseña hoy pudo puntuarlo hace meses. Las de temporada y episodio
+ * cuentan con las marcas de su serie.
  */
-export function addTitleMarks(actions, favoriteRows = [], watchlistRows = []) {
+export function addTitleMarks(actions, favoriteRows = [], watchlistRows = [], ratingRows = []) {
   const key = (row) => `${row.userId}:${row.mediaType}:${Number(row.tmdbId)}`;
   const favorite = new Set(favoriteRows.map(key));
   const pending = new Set(watchlistRows.map(key));
+  const ratings = new Map(ratingRows.map((row) => [key(row), Number(row.rating)]));
   return actions.map((action) => ({
     ...action,
     favorite: favorite.has(key(action)),
     watchlist: pending.has(key(action)),
+    titleRating: ratings.get(key(action)) ?? null,
   }));
 }
 

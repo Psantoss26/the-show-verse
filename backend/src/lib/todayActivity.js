@@ -53,8 +53,8 @@ const CACHE_TTL = { following: 30, community: 60 };
 // Las portadas van dentro de la respuesta guardada: cada idioma tiene la suya.
 export function todayCacheKey(scope, viewerId, day, tz, artLanguage = null) {
   const key = scope === 'community'
-    ? `today:v3:community:${tz}:${day}`
-    : `today:v3:following:${viewerId}:${day}`;
+    ? `today:v4:community:${tz}:${day}`
+    : `today:v4:following:${viewerId}:${day}`;
   return artLanguage ? `${key}:${artLanguage}` : key;
 }
 
@@ -183,15 +183,22 @@ async function loadViewerFollows(db, viewerId, range) {
     .filter((follow) => follow.user && follow.target);
 }
 
-// Quién tiene en favoritos o pendientes los títulos de sus propias acciones.
+// Quién tiene en favoritos o pendientes los títulos de sus propias acciones, y
+// qué nota les tiene puesta.
 async function loadTitleMarks(db, actions) {
-  if (!actions.length) return [[], []];
+  if (!actions.length) return [[], [], []];
   const userIds = [...new Set(actions.map((a) => a.userId))];
   const tmdbIds = [...new Set(actions.map((a) => a.tmdbId))];
-  return Promise.all([favorites, watchlist].map((table) => db
-    .select({ userId: table.userId, tmdbId: table.tmdbId, mediaType: table.mediaType })
-    .from(table)
-    .where(and(inArray(table.userId, userIds), inArray(table.tmdbId, tmdbIds)))));
+  const columns = (table) => ({ userId: table.userId, tmdbId: table.tmdbId, mediaType: table.mediaType });
+  const ofTitles = (table) => and(inArray(table.userId, userIds), inArray(table.tmdbId, tmdbIds));
+  return Promise.all([
+    db.select(columns(favorites)).from(favorites).where(ofTitles(favorites)),
+    db.select(columns(watchlist)).from(watchlist).where(ofTitles(watchlist)),
+    // Solo la nota del título entero, no las de temporadas ni episodios.
+    db.select({ ...columns(userRatings), rating: userRatings.rating })
+      .from(userRatings)
+      .where(and(ofTitles(userRatings), inArray(userRatings.mediaType, ['movie', 'tv']))),
+  ]);
 }
 
 function imagePaths(meta) {
@@ -374,14 +381,14 @@ async function buildToday(db, viewerId, { scope, range, tz, nowMs, artLanguage, 
   const counted = countActionsByDay(all, [...days, week]);
   const selected = actionsInRange(all, range);
 
-  const [hydrated, [favoriteRows, watchlistRows], authors, forYou, followEvents] = await Promise.all([
+  const [hydrated, [favoriteRows, watchlistRows, ratingRows], authors, forYou, followEvents] = await Promise.all([
     hydrateActions(db, selected, artLanguage),
     loadTitleMarks(db, selected),
     loadAuthors(db, [...new Set(selected.map((a) => a.userId))]),
     withViewer ? loadForYou(db, viewerId, range, tz, artLanguage).catch(() => []) : null,
     withViewer ? loadViewerFollows(db, viewerId, range).catch(() => []) : [],
   ]);
-  const actions = addTitleMarks(hydrated, favoriteRows, watchlistRows)
+  const actions = addTitleMarks(hydrated, favoriteRows, watchlistRows, ratingRows)
     .map(({ userId, mediaType, tmdbId, ...action }) => ({ ...action, user: authors.get(userId) || null }))
     .filter((action) => action.user);
 

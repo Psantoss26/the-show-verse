@@ -120,6 +120,52 @@ function averageRating(actions) {
   return Math.round((values.reduce((sum, v) => sum + v, 0) / values.length) * 10) / 10;
 }
 
+const isTitleRating = (a) => a.kind === "rating" && ["movie", "show"].includes(a.target);
+
+/**
+ * Todo lo que una persona ha hecho con un título, junto: puntuarlo, verlo y
+ * reseñarlo es UNA historia, no tres. Orden, clave y hora, los de lo último que
+ * hizo: si después añade algo, la historia cambia de clave y vuelve a salir sin
+ * ver.
+ */
+export function toPersonEntries(actions) {
+  const entries = new Map();
+  for (const action of [...actions].sort(byLatest)) {
+    const id = `${action.user?.id}|${mediaKey(action.media)}`;
+    const entry = entries.get(id);
+    if (entry) {
+      entry.actions.push(action);
+      entry.milestone = strongerMilestone(entry.milestone, action.milestone);
+      continue;
+    }
+    entries.set(id, {
+      key: action.key,
+      user: action.user,
+      media: action.media,
+      actions: [action],
+      milestone: action.milestone || null,
+      latestAt: action.activityAt,
+    });
+  }
+  return [...entries.values()];
+}
+
+/**
+ * La nota que acompaña a lo que hizo UNA persona con un título: la que acaba de
+ * poner al título; si no, la de los episodios o temporadas que ha puntuado; y
+ * si no ha puntuado nada ahora, la que ya le tenía puesta (`titleRating`).
+ */
+export function personRating(actions) {
+  const isNumber = (value) => typeof value === "number" && Number.isFinite(value);
+  const title = actions.find((a) => isTitleRating(a) && isNumber(a.rating));
+  if (title) return title.rating;
+  const partial = actions
+    .map((a) => (a.kind === "rating" || a.kind === "watch" ? a.rating : null))
+    .filter(isNumber);
+  if (partial.length) return partial.reduce((sum, v) => sum + v, 0) / partial.length;
+  return actions.map((a) => a.titleRating).find(isNumber) ?? null;
+}
+
 /** Una historia por título, de la más reciente a la más antigua. */
 export function toTitleStories(prepared) {
   const groups = new Map();
@@ -167,7 +213,9 @@ export function toHighlights(stories, hero) {
     .flatMap((story) => story.actions)
     .sort(byLatest);
   const comment = actions.find((a) => a.kind === "comment" && a.comment?.body?.trim() && !a.comment.spoiler);
-  const rating = actions.find((a) => a.kind === "rating" && ["movie", "show"].includes(a.target));
+  // La nota de quien firma esa reseña ya va en su misma fila.
+  const inComment = (a) => a.user?.id === comment?.user?.id && mediaKey(a.media) === mediaKey(comment?.media);
+  const rating = actions.find((a) => isTitleRating(a) && !(comment && inComment(a)));
   return [comment, rating].filter(Boolean).slice(0, HIGHLIGHTS_MAX);
 }
 
@@ -201,20 +249,20 @@ export function toPersonGroups(prepared) {
 }
 
 /**
- * Los más activos: por número de acciones (con las maratones ya fundidas, así
- * que ver 12 episodios seguidos cuenta como una), y la barra de cada uno en
- * proporción al primero.
+ * Los más activos: por número de historias (títulos distintos: ver, puntuar y
+ * reseñar el mismo cuenta como una), y la barra de cada uno en proporción al
+ * primero.
  */
 export function toMostActive(groups, max = MOST_ACTIVE_MAX) {
   const ranked = [...groups]
-    .sort((a, b) => b.actions.length - a.actions.length || byLatest(a, b))
+    .sort((a, b) => b.titles - a.titles || byLatest(a, b))
     .slice(0, max);
-  const leader = ranked[0]?.actions.length || 1;
+  const leader = ranked[0]?.titles || 1;
   return ranked.map((group, index) => ({
     ...group,
     rank: index + 1,
-    count: group.actions.length,
-    share: group.actions.length / leader,
+    count: group.titles,
+    share: group.titles / leader,
   }));
 }
 
@@ -261,15 +309,16 @@ export function dayPartOf(value, tz) {
 
 /**
  * Línea temporal: secciones por franja (y por día si la ventana abarca varios),
- * de la más reciente a la más antigua.
+ * de la más reciente a la más antigua. Cada persona sale una vez por título, en
+ * la franja de lo último que hizo.
  */
 export function toFeedSections(prepared, tz) {
   const sections = new Map();
-  for (const action of [...prepared].sort(byLatest)) {
-    const { day, part } = dayPartOf(action.activityAt, tz);
+  for (const entry of toPersonEntries(prepared)) {
+    const { day, part } = dayPartOf(entry.latestAt, tz);
     const key = `${day}|${part.key}`;
-    if (!sections.has(key)) sections.set(key, { key, day, part: part.key, label: part.label, actions: [] });
-    sections.get(key).actions.push(action);
+    if (!sections.has(key)) sections.set(key, { key, day, part: part.key, label: part.label, entries: [] });
+    sections.get(key).entries.push(entry);
   }
   const list = [...sections.values()];
   const multipleDays = new Set(list.map((s) => s.day)).size > 1;
@@ -278,7 +327,8 @@ export function toFeedSections(prepared, tz) {
 
 /**
  * Historias del reproductor a pantalla completa: un grupo por título con un
- * fotograma de resumen (si lo han tocado dos o más personas) y uno por acción.
+ * fotograma de resumen (si lo han tocado dos o más personas) y uno por
+ * persona, con todo lo que ha hecho con él.
  * Lo de «Para ti» abre la secuencia en un grupo propio.
  */
 export function toStoryGroups(stories, forYou = []) {
@@ -296,8 +346,8 @@ export function toStoryGroups(stories, forYou = []) {
     if (story.users.length >= 2) {
       frames.push({ key: `summary:${story.key}`, type: "summary", story, media: story.media });
     }
-    for (const action of story.actions) {
-      frames.push({ key: `friend:${action.key}`, type: "friend", action, media: story.media });
+    for (const entry of toPersonEntries(story.actions)) {
+      frames.push({ ...entry, key: `friend:${entry.key}`, type: "friend", media: story.media });
     }
     groups.push({ key: story.key, kind: "title", media: story.media, story, frames });
   }

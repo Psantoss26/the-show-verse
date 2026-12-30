@@ -170,7 +170,7 @@ function PersonSections({ people, tz, onOpenStory, onOpenPerson, layout }) {
               <UserAvatar user={group.user} className="h-8 w-8" />
               <span className="text-base font-bold text-white">{displayName(group.user)}</span>
               <span className="text-sm tabular-nums text-zinc-400">
-                {group.actions.length} {group.actions.length === 1 ? t("historia") : t("historias")}
+                {group.titles} {group.titles === 1 ? t("historia") : t("historias")}
               </span>
             </button>
             <ol className={layout === "list" ? LIST : GRID}>
@@ -200,7 +200,7 @@ function TimeSections({ sections, tz, onOpenStory, layout }) {
   useLanguage();
   const Item = layout === "list" ? ListRow : PosterTile;
   const animateWithin = estimateEntrance(layout);
-  const total = sections.reduce((sum, section) => sum + section.actions.length, 0);
+  const total = sections.reduce((sum, section) => sum + section.entries.length, 0);
   // Índice global para que la cascada siga de una franja a la siguiente.
   let next = 0;
   return (
@@ -212,17 +212,17 @@ function TimeSections({ sections, tz, onOpenStory, layout }) {
             {section.showDay ? <span className="text-sm font-normal text-zinc-400">{dayHeading(section.day)}</span> : null}
           </h3>
           <ol className={layout === "list" ? LIST : GRID}>
-            {section.actions.map((action) => (
+            {section.entries.map((entry) => (
               <Item
-                key={action.key}
+                key={entry.key}
                 entrance={{ index: next++, total, animateWithin }}
-                media={action.media}
-                users={[action.user]}
-                actions={[action]}
-                milestone={action.milestone}
-                latestAt={action.activityAt}
+                media={entry.media}
+                users={[entry.user]}
+                actions={entry.actions}
+                milestone={entry.milestone}
+                latestAt={entry.latestAt}
                 tz={tz}
-                onOpen={() => onOpenStory(mediaKey(action.media))}
+                onOpen={() => onOpenStory(mediaKey(entry.media))}
               />
             ))}
           </ol>

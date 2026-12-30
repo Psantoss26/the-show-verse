@@ -186,19 +186,24 @@ function FrameBody({ frame, media, onProfileClick }) {
     );
   }
 
-  const { action } = frame;
-  const isComment = action.kind === "comment";
-  const episode =
-    action.target === "episode"
-      ? action.episodeCount > 1
-        ? `${action.episodeCount} ep.`
-        : tr("T{season}·E{episode}", { season: action.season, episode: action.episode })
-      : action.target === "season"
-        ? tr("T{season}", { season: action.season })
-        : null;
+  // Todo lo que esa persona ha hecho con el título (toPersonEntries): la nota y
+  // los iconos de todas sus acciones, el episodio que ha visto (o, si no ha
+  // visto ninguno, el que ha puntuado o reseñado) y su última reseña.
+  const { user, actions } = frame;
+  const review = actions.find((a) => a.kind === "comment" && a.comment);
+  const part =
+    actions.find((a) => a.kind === "watch" && a.target === "episode") ||
+    actions.find((a) => a.target === "episode" || a.target === "season");
+  const episode = !part
+    ? null
+    : part.target === "season"
+      ? tr("T{season}", { season: part.season })
+      : part.episodeCount > 1
+        ? `${part.episodeCount} ep.`
+        : tr("T{season}·E{episode}", { season: part.season, episode: part.episode });
   // Todo el recuadro lleva al perfil (el enlace se estira con `after`), salvo
   // el botón de spoilers, que queda por encima.
-  const href = profileHref(action.user);
+  const href = profileHref(user);
   const Row = href ? Link : "div";
   const rowProps = href ? { href, prefetch: false, onClick: onProfileClick, "data-story-link": "" } : {};
   return (
@@ -211,28 +216,28 @@ function FrameBody({ frame, media, onProfileClick }) {
             : ""
         }`}
       >
-        <UserAvatar user={action.user} className="h-8 w-8 border border-white/10 bg-zinc-900" />
+        <UserAvatar user={user} className="h-8 w-8 border border-white/10 bg-zinc-900" />
         <div className="min-w-0 flex-1">
-          <p className={FRAME_TITLE}>{media?.title || displayName(action.user)}</p>
-          <ActivityMarksLine marks={feedMarks([action])} className="mt-1.5">
-            <span className="tabular-nums">{relativeTime(action.activityAt)}</span>
+          <p className={FRAME_TITLE}>{media?.title || displayName(user)}</p>
+          <ActivityMarksLine marks={feedMarks(actions)} className="mt-1.5">
+            <span className="tabular-nums">{relativeTime(frame.latestAt)}</span>
             {" · "}
-            <span>{displayName(action.user)}</span>
+            <span>{displayName(user)}</span>
             {episode ? <span className="tabular-nums"> · {episode}</span> : null}
-            {action.milestone ? <span className="text-pink-300"> · {milestoneLabel(action.milestone)}</span> : null}
+            {frame.milestone ? <span className="text-pink-300"> · {milestoneLabel(frame.milestone)}</span> : null}
           </ActivityMarksLine>
         </div>
         {href ? (
           <>
-            <span className="sr-only">{t("Ver el perfil de")} {displayName(action.user)}</span>
+            <span className="sr-only">{t("Ver el perfil de")} {displayName(user)}</span>
             <ChevronRight className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden="true" />
           </>
         ) : null}
       </Row>
-      {isComment ? (
+      {review ? (
         <figure className="mt-2 border-l-2 border-orange-400/60 pl-3.5">
           <figcaption className="sr-only">{t("Reseña")}</figcaption>
-          {action.comment.spoiler && !revealed ? (
+          {review.comment.spoiler && !revealed ? (
             <button
               type="button"
               data-story-control
@@ -242,8 +247,8 @@ function FrameBody({ frame, media, onProfileClick }) {
               <Eye className="h-3.5 w-3.5" aria-hidden="true" /> {t("Contiene spoilers · Mostrar")}
             </button>
           ) : (
-            <blockquote className="line-clamp-2 text-sm leading-5 text-zinc-200" title={action.comment.body}>
-              {action.comment.body}
+            <blockquote className="line-clamp-2 text-sm leading-5 text-zinc-200" title={review.comment.body}>
+              {review.comment.body}
             </blockquote>
           )}
         </figure>

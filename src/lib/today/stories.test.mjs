@@ -5,6 +5,7 @@ import {
   actionBadges,
   dayPartOf,
   isQuietDay,
+  personRating,
   pickHeroStory,
   prepareActions,
   storySummaryLines,
@@ -115,6 +116,18 @@ test("personas y más activos", () => {
   assert.equal(ranking[0].share, 1);
   assert.equal(ranking[1].share, 0.5);
   assert.equal(ranking[0].titles, 2);
+});
+
+test("más activos: cuentan historias (títulos), no acciones sueltas", () => {
+  const groups = toPersonGroups([
+    action(ANA, MOVIE, "2026-10-24T20:00:00Z"),
+    action(ANA, MOVIE, "2026-10-24T20:05:00Z", { kind: "rating", rating: 9 }),
+    action(ANA, MOVIE, "2026-10-24T20:10:00Z", { kind: "comment", comment: { body: "Bien" } }),
+    action(LUIS, MOVIE, "2026-10-24T21:00:00Z"),
+    action(LUIS, OTHER, "2026-10-24T22:00:00Z"),
+  ]);
+  const ranking = toMostActive(groups);
+  assert.deepEqual(ranking.map((r) => [r.user.id, r.count, r.share]), [["l", 2, 1], ["a", 1, 0.5]]);
 });
 
 test("franjas: la madrugada cuenta como la noche anterior", () => {
@@ -232,4 +245,54 @@ test('ownStoryActions: lo de esa persona con ese título, no lo de otras', () =>
   // Sin historia que la contenga, queda la propia acción.
   const orphan = { key: '9', user: ana };
   assert.deepEqual(ownStoryActions(stories, orphan), [orphan]);
+});
+
+test("historias: lo que una persona hace con un título va en un solo fotograma", () => {
+  const review = { body: "Genial" };
+  const stories = toTitleStories(prepareActions([
+    action(ANA, MOVIE, "2026-10-24T20:00:00Z", { key: "watch:ana" }),
+    action(ANA, MOVIE, "2026-10-24T20:10:00Z", { key: "rating:ana", kind: "rating", rating: 8 }),
+    action(ANA, MOVIE, "2026-10-24T20:20:00Z", { key: "comment:ana", kind: "comment", comment: review }),
+    action(LUIS, MOVIE, "2026-10-24T20:15:00Z", { key: "watch:luis" }),
+  ]));
+  const [group] = toStoryGroups(stories);
+  // La clave es la de lo último que hizo: si añade algo, vuelve a salir sin ver.
+  assert.deepEqual(group.frames.map((f) => f.key), ["summary:movie:2", "friend:comment:ana", "friend:watch:luis"]);
+  assert.deepEqual(group.frames[1].actions.map((a) => a.kind), ["comment", "rating", "watch"]);
+  assert.equal(group.frames[1].user.id, "a");
+});
+
+test("nota de una persona: la del título, la de lo que hizo o la que ya tenía", () => {
+  const watch = { kind: "watch", target: "movie" };
+  assert.equal(personRating([{ ...watch, titleRating: 8 }]), 8, "ya la tenía puntuada de antes");
+  assert.equal(personRating([{ kind: "comment", target: "show", titleRating: 6.5 }]), 6.5);
+  assert.equal(personRating([{ kind: "watch", target: "episode", rating: 9, titleRating: 7 }]), 9, "manda la del episodio visto");
+  assert.equal(personRating([
+    { kind: "rating", target: "episode", rating: 4, titleRating: 8 },
+    { kind: "rating", target: "show", rating: 8, titleRating: 8 },
+  ]), 8, "la del título no se mezcla con la de un episodio");
+  assert.equal(personRating([{ ...watch, titleRating: null }]), null);
+  assert.equal(personRating([watch]), null);
+});
+
+test("por hora: cada persona y título sale una vez, en la franja de lo último", () => {
+  const sections = toFeedSections([
+    action(ANA, MOVIE, "2026-10-24T08:00:00Z"),
+    action(ANA, MOVIE, "2026-10-24T17:00:00Z", { kind: "comment", comment: { body: "Genial" } }),
+    action(ANA, OTHER, "2026-10-24T16:00:00Z"),
+    action(LUIS, MOVIE, "2026-10-24T07:00:00Z"),
+  ], TZ);
+  assert.deepEqual(
+    sections.map((s) => [s.part, s.entries.map((e) => [e.user.id, e.media.tmdbId, e.actions.length])]),
+    [["evening", [["a", 2, 2], ["a", 3, 1]]], ["morning", [["l", 2, 1]]]],
+  );
+});
+
+test("destacados: la reseña y la nota de una persona al mismo título no salen dos veces", () => {
+  const stories = toTitleStories(prepareActions([
+    action(ANA, MOVIE, "2026-10-24T20:00:00Z", { kind: "comment", target: "movie", comment: { body: "Genial" } }),
+    action(ANA, MOVIE, "2026-10-24T20:01:00Z", { kind: "rating", target: "movie", rating: 9 }),
+    action(LUIS, MOVIE, "2026-10-24T19:00:00Z", { kind: "rating", target: "movie", rating: 7 }),
+  ]));
+  assert.deepEqual(toHighlights(stories, null).map((a) => [a.kind, a.user.id]), [["comment", "a"], ["rating", "l"]]);
 });

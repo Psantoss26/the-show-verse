@@ -7,27 +7,19 @@
 
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import { formatScore } from "@/lib/details/followingActivity";
-import { actionBadges } from "@/lib/today/stories";
+import { actionBadges, personRating } from "@/lib/today/stories";
 import { tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
-function averageOf(actions) {
-  const values = actions
-    .map((a) => (a.kind === "rating" || a.kind === "watch" ? a.rating : null))
-    .filter((v) => typeof v === "number");
-  if (!values.length) return null;
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
-}
-
 /**
  * Lo que hizo la persona que firma (`actions` ya filtradas a ella), como en el
- * modal Actividad de la ficha: su nota (o la media) en ámbar, ojo si lo vio,
- * corazón o marcador si tiene el título en favoritos o pendientes y bocadillo
- * si escribió reseña.
+ * modal Actividad de la ficha: su nota en ámbar (aunque la pusiera otro día),
+ * ojo si lo vio, corazón o marcador si tiene el título en favoritos o
+ * pendientes y bocadillo si escribió reseña.
  */
 export function feedMarks(actions) {
   const badges = actionBadges(actions);
-  const rating = averageOf(actions);
+  const rating = personRating(actions);
   const marks = [];
   if (typeof rating === "number") marks.push({ id: "rating", value: formatScore(rating), label: tr("Su nota: {value}", { value: formatScore(rating) }) });
   if (badges.watched) marks.push({ id: "watched", label: tr("Vista") });

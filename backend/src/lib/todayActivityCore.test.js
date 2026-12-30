@@ -128,3 +128,17 @@ test('favorito y pendiente son del autor y del título de cada acción', () => {
   );
   assert.deepEqual(marked.map((a) => [a.favorite, a.watchlist]), [[true, false], [false, true], [false, false]]);
 });
+
+test('nota vigente del título: la del autor, aunque la acción no sea puntuar', () => {
+  const actions = [
+    { kind: 'watch', userId: 'ana', mediaType: 'movie', tmdbId: 5 },
+    { kind: 'comment', userId: 'ana', mediaType: 'tv', tmdbId: 5 },
+    { kind: 'rating', userId: 'leo', mediaType: 'tv', tmdbId: 5, rating: 4 },
+  ];
+  const marked = addTitleMarks(actions, [], [], [
+    { userId: 'ana', mediaType: 'movie', tmdbId: 5, rating: '8.5' },
+    { userId: 'leo', mediaType: 'tv', tmdbId: 5, rating: 7 },
+  ]);
+  assert.deepEqual(marked.map((a) => a.titleRating), [8.5, null, 7]);
+  assert.equal(marked[2].rating, 4, 'la nota de la propia acción no cambia');
+});

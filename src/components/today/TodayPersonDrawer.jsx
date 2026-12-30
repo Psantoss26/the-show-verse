@@ -16,6 +16,7 @@ import { useDetailModal } from "@/components/dashboard/DetailModalProvider";
 import SectionSheet, { SectionSheetEmpty } from "@/components/details/sectionSheet/SectionSheet";
 import { TitleRow } from "@/components/details/sectionSheet/SectionSheetRows";
 import { relativeTime } from "@/lib/notifications/alerts";
+import { toPersonEntries } from "@/lib/today/stories";
 import { UserAvatar } from "./TodayParts";
 import { actionPhrase, displayName, profileHref, ratingTen } from "./todayUi";
 import { tr } from "@/lib/language/activeLanguage";
@@ -57,6 +58,8 @@ export default function TodayPersonDrawer({ person, actions, following, onFollow
     () => (person ? (actions || []).filter((a) => a.user?.id === person.id) : []),
     [actions, person],
   );
+  // Una historia por título, como en el visor; las filas sí van por acción.
+  const stories = toPersonEntries(own).length;
   const tabs = TABS
     .map((t) => ({ id: t.id, label: t.label, count: own.filter(t.match).length }))
     .filter((t) => t.id === "all" || t.count > 0);
@@ -79,7 +82,7 @@ export default function TodayPersonDrawer({ person, actions, following, onFollow
       onClose={close}
       accent="pink"
       title={displayName(person)}
-      subtitle={[person?.username ? `@${person.username}` : null, `${own.length} ${own.length === 1 ? t("historia") : t("historias")}`].filter(Boolean).join(" · ")}
+      subtitle={[person?.username ? `@${person.username}` : null, `${stories} ${stories === 1 ? t("historia") : t("historias")}`].filter(Boolean).join(" · ")}
       leading={person ? <UserAvatar user={person} className="h-10 w-10" /> : null}
       headerAction={
         <div className="flex shrink-0 items-center gap-2">
