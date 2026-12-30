@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lista de widgets del sistema. -->
+    <string name="widget_continuar">Continue watching</string>
+    <string name="widget_continuar_desc">The last thing you left halfway, and how much is left.</string>
+    <string name="widget_te_toca">Up next</string>
+    <string name="widget_te_toca_desc">The next episode of the shows you have started.</string>
+    <string name="widget_proximos">Upcoming episodes</string>
+    <string name="widget_proximos_desc">The calendar of your shows.</string>
+    <string name="widget_cuenta_atras">Countdown</string>
+    <string name="widget_cuenta_atras_desc">Days until your next premiere.</string>
+    <string name="widget_esta_noche">Tonight</string>
+    <string name="widget_esta_noche_desc">A daily pick from your watchlist.</string>
+    <string name="widget_ritmo">Your rhythm</string>
+    <string name="widget_ritmo_desc">Your streak and activity over the last few months.</string>
+    <string name="widget_nivel">Your level</string>
+    <string name="widget_nivel_desc">Your level and what is left to reach the next one.</string>
+    <string name="widget_tal_dia">On this day</string>
+    <string name="widget_tal_dia_desc">What you watched on this date in past years.</string>
+</resources>

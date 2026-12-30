@@ -17,6 +17,7 @@ import {
   notifyPersistedArtworkOverridesChanged,
 } from "@/lib/artworkApi";
 import { AUTH_USER_CACHE_KEY } from "@/lib/auth/authUserCache";
+import { unlinkAndroidWidgets } from "@/lib/android/widgets";
 import { finalizeLogout } from "@/lib/auth/logoutFinalization";
 import { syncLanguageCookies } from "@/lib/language/languageCookiesClient";
 import { clearLanguageCaches } from "@/lib/language/languageStorage";
@@ -619,6 +620,7 @@ export const AuthProvider = ({ children }) => {
 
   const logout = useCallback(async (options = {}) => {
     const redirectTo = options?.redirectTo || null;
+    unlinkAndroidWidgets();
     try {
       await fetch("/api/auth/logout", {
         method: "POST",

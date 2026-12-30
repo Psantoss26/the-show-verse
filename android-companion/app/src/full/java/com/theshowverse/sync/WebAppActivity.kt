@@ -1061,6 +1061,8 @@ class WebAppActivity : AppCompatActivity() {
         // Volcado a disco: sin esto se pierde la sesión si el sistema mata la app.
         CookieManager.getInstance().flush()
         guardarIdioma()
+        // Al volver a la pantalla de inicio, los widgets ya cuentan lo que se acaba de hacer.
+        Widgets.refrescarAhora(applicationContext)
         super.onPause()
     }
 

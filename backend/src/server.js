@@ -41,6 +41,7 @@ import streamingDetectionsRoutes from './routes/streamingDetections.js';
 import letterboxdPushRoutes from './routes/letterboxdPush.js';
 import billingRoutes from './routes/billing.js';
 import adminRoutes from './routes/admin.js';
+import widgetsRoutes from './routes/widgets.js';
 import { refreshAllPools } from './dashboard/pools.js';
 import { syncAllLetterboxdAccounts } from './lib/letterboxdSync.js';
 import { runSocialBotsTick } from './lib/socialBots.js';
@@ -281,6 +282,7 @@ const apiV1 = async (app) => {
   app.register(letterboxdPushRoutes, { prefix: '/letterboxd' });
   app.register(billingRoutes, { prefix: '/billing' });
   app.register(adminRoutes, { prefix: '/admin' });
+  app.register(widgetsRoutes, { prefix: '/widgets' });
 };
 
 await fastify.register(apiV1, { prefix: '/v1' });

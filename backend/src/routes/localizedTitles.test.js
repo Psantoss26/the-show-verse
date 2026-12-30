@@ -6,6 +6,7 @@ import test from 'node:test';
 const ROUTES = [
   'progress', 'favorites', 'watchlist', 'ratings', 'history', 'lists',
   'community', 'streamingDetections', 'stats', 'users', 'publicUsers',
+  'widgets',
 ];
 
 // Fastify de mentira: solo apunta los ganchos que registra cada ruta.

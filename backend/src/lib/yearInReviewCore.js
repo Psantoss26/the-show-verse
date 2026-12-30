@@ -18,7 +18,7 @@ export const YEAR_IN_REVIEW_VERSION = 7;
 const DEFAULT_MOVIE_MINS = 100;
 const DEFAULT_EPISODE_MINS = 45;
 // Filas con el mismo instante a partir de las cuales se considera marcado en bloque.
-const BULK_GROUP_MIN = 3;
+export const BULK_GROUP_MIN = 3;
 const TOP_LIMIT = 5;
 
 const MONTHS_ES = [

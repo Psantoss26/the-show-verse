@@ -113,5 +113,103 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- Widgets de la pantalla de inicio (Widgets.kt). Sin exportar: el
+             sistema entrega igualmente sus avisos. -->
+        <receiver
+            android:name=".WidgetContinuar"
+            android:exported="false"
+            android:label="@string/widget_continuar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_continuar" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetTeToca"
+            android:exported="false"
+            android:label="@string/widget_te_toca">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_te_toca" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetProximos"
+            android:exported="false"
+            android:label="@string/widget_proximos">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_proximos" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetCuentaAtras"
+            android:exported="false"
+            android:label="@string/widget_cuenta_atras">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cuenta_atras" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetEstaNoche"
+            android:exported="false"
+            android:label="@string/widget_esta_noche">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_esta_noche" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetRitmo"
+            android:exported="false"
+            android:label="@string/widget_ritmo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ritmo" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetNivel"
+            android:exported="false"
+            android:label="@string/widget_nivel">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_nivel" />
+        </receiver>
+
+        <receiver
+            android:name=".WidgetTalDia"
+            android:exported="false"
+            android:label="@string/widget_tal_dia">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tal_dia" />
+        </receiver>
     </application>
 </manifest>

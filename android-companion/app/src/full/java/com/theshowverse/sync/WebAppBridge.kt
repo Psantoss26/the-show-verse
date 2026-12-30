@@ -681,6 +681,30 @@ class WebAppBridge(
         NotificationManagerCompat.getEnabledListenerPackages(activity)
             .contains(activity.packageName)
 
+    // --------------------------------------------------------------- widgets
+
+    /** Qué cuenta tienen los widgets de la pantalla de inicio (ver [estadoWidgets]). */
+    @JavascriptInterface
+    fun widgetsState(): String {
+        if (!propio()) return "{}"
+        val vinculo = Widgets.almacen(activity).vinculo()
+        return estadoWidgets(prefs.deviceId, vinculo?.usuario, vinculo?.origen, currentOrigin())
+    }
+
+    /** Guarda el token de solo lectura con el que los widgets piden sus datos. */
+    @JavascriptInterface
+    fun linkWidgets(token: String, origin: String, userId: String): Boolean {
+        if (!propio() || token.isBlank() || userId.isBlank() || origin != currentOrigin()) return false
+        Widgets.vincular(activity.applicationContext, VinculoWidgets(token, origin, userId))
+        return true
+    }
+
+    /** Al cerrar sesión: vacía los widgets y revoca su token. */
+    @JavascriptInterface
+    fun unlinkWidgets() {
+        if (propio()) Widgets.desvincular(activity.applicationContext)
+    }
+
     private fun accesibilidadConcedida(): Boolean {
         val esperado = "${activity.packageName}/${AccessibilityStreamingService::class.java.name}"
         val activos = Settings.Secure.getString(

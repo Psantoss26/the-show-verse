@@ -38,7 +38,7 @@ function cacheKeysForMedia(mediaType, tmdbId) {
   return [prefixed, prefixed.replace(/^tmdb:/, '')];
 }
 
-function readCachedRuntimeMins(mediaType, cached) {
+export function readCachedRuntimeMins(mediaType, cached) {
   if (!cached) return null;
   if (mediaType === 'movie') {
     const runtime = Number(cached.runtime || 0);
@@ -51,13 +51,13 @@ function readCachedRuntimeMins(mediaType, cached) {
   return Number.isFinite(episodeRuntime) && episodeRuntime > 0 ? episodeRuntime : null;
 }
 
-function fallbackRuntimeMins(mediaType, hasEpisode = false) {
+export function fallbackRuntimeMins(mediaType, hasEpisode = false) {
   if (mediaType === 'movie') return DEFAULT_MOVIE_RUNTIME_MINS;
   if (mediaType === 'tv' && hasEpisode) return DEFAULT_EPISODE_RUNTIME_MINS;
   return 0;
 }
 
-async function getProfileMetadataMap(rows = []) {
+export async function getProfileMetadataMap(rows = []) {
   const keys = [
     ...new Set(
       rows
@@ -188,7 +188,7 @@ function buildSeasonEpisodeCounts(metadata) {
   return counts;
 }
 
-function buildShowProgressItems(rows = [], metadataByKey, userRatingByTmdbId = new Map()) {
+export function buildShowProgressItems(rows = [], metadataByKey, userRatingByTmdbId = new Map()) {
   const byShow = new Map();
 
   for (const row of rows) {

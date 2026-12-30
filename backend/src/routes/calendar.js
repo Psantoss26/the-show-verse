@@ -136,7 +136,7 @@ async function loadUserShowSources(userId) {
 // rango es el mismo que pedirlo solo, pero sin repetir las lecturas por rango.
 //  - Anónimo: series de la base popular (pool cacheado).
 //  - Autenticado: las series del usuario, priorizadas por fuente.
-async function buildRangeItems(userId, ranges, { language, pool, episodeSource }) {
+export async function buildRangeItems(userId, ranges, { language, pool, episodeSource }) {
   let showIds;
   let sourcesFor = () => [];
   let concurrency;

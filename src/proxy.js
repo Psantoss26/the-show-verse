@@ -29,6 +29,8 @@ const PUBLIC_API_ROUTES = new Set([
     '/api/netflix/detection-rules',
     // Stripe: autenticado por la firma del evento, que el backend verifica.
     '/api/billing/webhook',
+    // Widgets de la app Android: autenticados por su token de solo lectura.
+    '/api/widgets',
 ])
 // Registro de detecciones de la app Android (también The Show Verse Sync, que no
 // tiene WebView ni cookie de dispositivo): mismo caso que las rutas de arriba,

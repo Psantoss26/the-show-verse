@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Lista de widgets del sistema. -->
+    <string name="widget_continuar">Continuar viendo</string>
+    <string name="widget_continuar_desc">Lo último que dejaste a medias, con lo que queda.</string>
+    <string name="widget_te_toca">Te toca</string>
+    <string name="widget_te_toca_desc">El siguiente episodio de tus series empezadas.</string>
+    <string name="widget_proximos">Próximos episodios</string>
+    <string name="widget_proximos_desc">El calendario de tus series.</string>
+    <string name="widget_cuenta_atras">Cuenta atrás</string>
+    <string name="widget_cuenta_atras_desc">Los días que faltan para tu próximo estreno.</string>
+    <string name="widget_esta_noche">Esta noche</string>
+    <string name="widget_esta_noche_desc">Una propuesta de tus Pendientes cada día.</string>
+    <string name="widget_ritmo">Tu ritmo</string>
+    <string name="widget_ritmo_desc">Tu racha y tu actividad de los últimos meses.</string>
+    <string name="widget_nivel">Tu nivel</string>
+    <string name="widget_nivel_desc">Tu nivel y lo que falta para el siguiente.</string>
+    <string name="widget_tal_dia">Tal día como hoy</string>
+    <string name="widget_tal_dia_desc">Lo que viste otro año en esta fecha.</string>
+</resources>
