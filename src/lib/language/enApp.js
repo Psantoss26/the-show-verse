@@ -1652,6 +1652,7 @@ export default {
   "Volver al chat": "Back to chat",
   "Volver al inicio": "Back to Home",
   "Volver al listado": "Back to the list",
+  "Cambiar vista": "Change view",
   "Volver al perfil": "Back to profile",
   "Votos": "Votes",
   "Votos en TMDb": "TMDb votes",

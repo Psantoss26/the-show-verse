@@ -31,7 +31,6 @@ import {
   ArrowUpDown,
   Calendar,
   CalendarDays,
-  CalendarRange,
   X,
   LogOut,
   SlidersHorizontal,
@@ -48,6 +47,7 @@ import useCardEntrance from "@/hooks/useCardEntrance";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { setLocalStorageItem } from "@/lib/storage/localStorageBudget";
 import { pickResponsiveColumns, estimateVisibleCards } from "@/lib/ui/entranceFill";
+import { GROUP_STICKY_TOP_CLASS } from "@/lib/ui/groupStickyTop";
 import { isServerUnavailable } from "@/lib/offline/serverError";
 import usePreviewOpen from "@/components/preview/usePreviewOpen";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
@@ -86,6 +86,7 @@ import {
 } from "@/lib/history/episodeSeasonMetadata";
 import { reuseCollapsedEntries } from "@/lib/history/reuseCollapsedEntries";
 import { buildWeeks, weekKey } from "@/lib/calendar/weekView";
+import CalendarViewSwitch from "@/components/calendar/CalendarViewSwitch";
 import WeekCalendarView from "@/components/calendar/WeekCalendarView";
 import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
@@ -1451,6 +1452,7 @@ function CalendarPanel({
   selectedYmd,
   onSelectYmd,
   onToggleCalendarView,
+  calendarView = false,
   // Vista calendario: lunes de la semana a la vista ("yyyy-MM-dd"). Pulsar un
   // día salta a él en vez de filtrar.
   visibleWeek = null,
@@ -1577,21 +1579,12 @@ function CalendarPanel({
         </button>
       )}
 
-      <button
-        type="button"
-        onClick={onToggleCalendarView}
-        className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-emerald-500 to-emerald-600 text-sm font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-      >
-        {visibleWeek ? (
-          <>
-            <LayoutList className="h-4 w-4" /> {t("Volver al listado")}
-          </>
-        ) : (
-          <>
-            <CalendarRange className="h-4 w-4" /> {t("Vista calendario")}
-          </>
-        )}
-      </button>
+      <CalendarViewSwitch
+        calendar={calendarView}
+        onToggle={onToggleCalendarView}
+        accent="emerald"
+        className="mt-6"
+      />
     </div>
   );
 }
@@ -2888,6 +2881,7 @@ function HistoryCalendarDrawer({
   visibleWeek,
   onSelectYmd,
   onToggleCalendarView,
+  calendarView = false,
 }) {
   const { closeDetailModal } = useDetailModal();
   const [openDayKey, setOpenDayKey] = useState(null);
@@ -2917,6 +2911,7 @@ function HistoryCalendarDrawer({
           onSelectYmd={onSelectYmd}
           onDayOpen={visibleWeek ? null : setOpenDayKey}
           onToggleCalendarView={onToggleCalendarView}
+          calendarView={calendarView}
           bare
         />
       </CalendarDrawer>
@@ -4547,6 +4542,581 @@ export default function HistoryClient() {
             contenido. Un elemento no puede consultarse a sí mismo y aquí hay
             que cambiar las columnas de la propia rejilla, de ahí el div. */}
         <div className="sv-history-layout-scope">
+        {/* La barra va FUERA de la rejilla, a todo el ancho: dentro de la columna
+            del listado el calendario le quitaba 412px y las etiquetas de los
+            filtros se cortaban. Sigue dentro del ámbito para que su botón de
+            calendario responda al mismo umbral y quede fija toda la página. */}
+        {auth.connected && (
+          <motion.div
+            ref={filtersRef}
+            data-menu-pinned={filtersPinned}
+            data-sv-pinned-bar
+            className={`sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-3 mb-3 sm:top-[calc(5rem+var(--sv-safe-top,0px))] lg:mb-6 ${
+              staticChrome ? "transition-none" : "transition-all duration-300"
+            }`}
+            initial={staticChrome ? false : { opacity: 0, transform: "translateY(10px)" }}
+            animate={{ opacity: 1, transform: "translateY(0px)", transitionEnd: { transform: "none" } }}
+            transition={
+              staticChrome ? { duration: 0 } : { duration: 0.4, delay: 0.5 }
+            }
+          >
+            {/* Mobile: búsqueda + botón de la hoja de filtros
+                (MobileOptionsSheet). */}
+            <div data-history-mobile-toolbar="" className="relative z-10 lg:hidden">
+              <div ref={mobileToolbarRowRef} onClickCapture={onToolbarClickCapture} className="relative flex gap-2">
+              <div className="relative min-w-0 flex-1">
+                {/* Cristal del buscador en capa aparte: en el relevo desde
+                    Continuar viendo se recorta (clip-path) en vez de
+                    animar el ancho. */}
+                <span
+                  aria-hidden="true"
+                  data-sibling-shift="glass"
+                  className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg"
+                />
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500 z-10 pointer-events-none" />
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={tr("Buscar...")}
+                  className="relative w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-transparent text-white"
+                />
+                {q && (
+                  <button
+                    onClick={() => setQ("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-zinc-800 rounded-md transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5 text-zinc-500" />
+                  </button>
+                )}
+              </div>
+              <div className="flex shrink-0 gap-2">
+              <HistorySectionNav className="z-[1] h-11 shrink-0" data-sibling-shift="follow" />
+              {/* Llegando desde Continuar viendo (que no lo tiene) el botón
+                  ya ocupa su sitio y aparece mientras el selector se aparta; al
+                  irse allí, se apaga bajo el selector (de ahí su `z`). */}
+              <div className="h-11 shrink-0" data-sibling-shift="button">
+              <button
+                type="button"
+                onClick={() => setMobileCalendarOpen(true)}
+                aria-label={tr("Abrir calendario")}
+                className="h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30"
+              >
+                <CalendarDays className="w-4 h-4" />
+              </button>
+              </div>
+              <FilterPresetsTrigger controller={presetsSheet} accent="emerald" />
+              <OptionsSheetTrigger
+                controller={filtersSheet}
+                aria-label={tr("Filtros y vista")}
+                className={(open) =>
+                  `relative h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
+                  open
+                    ? "text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.3)]"
+                    : "text-zinc-200 hover:bg-black/30"
+                }`
+                }
+              >
+                <SlidersHorizontal className="w-4 h-4 text-[#10b981]" />
+                {activeAdvancedFilters.length ? (
+                  <span className="absolute -right-1 -top-1">
+                    <AdvancedFiltersBadge
+                      count={activeAdvancedFilters.length}
+                      accent="emerald"
+                    />
+                  </span>
+                ) : null}
+              </OptionsSheetTrigger>
+              </div>
+            </div>
+
+            <ControlledOptionsSheet
+              controller={filtersSheet}
+              accent="emerald"
+              headerAction={
+                <AdvancedFiltersSheetButton
+                  count={activeAdvancedFilters.length}
+                  accent="emerald"
+                  onClick={() => {
+                    filtersSheet.close();
+                    advancedSheet.open();
+                  }}
+                />
+              }
+            >
+              <InlineDropdown
+                label={tr("Tipo")}
+                valueLabel={
+                  typeFilter === "all"
+                    ? tr("Todo")
+                    : typeFilter === "movies"
+                      ? tr("Películas")
+                      : tr("Series")
+                }
+                icon={Filter}
+              >
+                {({ close }) => (
+                  <>
+                    <DropdownItem
+                      active={typeFilter === "all"}
+                      onClick={() => {
+                        setTypeFilter("all");
+                        close();
+                      }}
+                    >
+                      {tr("Todo")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={typeFilter === "movies"}
+                      onClick={() => {
+                        setTypeFilter("movies");
+                        close();
+                      }}
+                    >
+                      {tr("Películas")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={typeFilter === "shows"}
+                      onClick={() => {
+                        setTypeFilter("shows");
+                        close();
+                      }}
+                    >
+                      {tr("Series")}
+                    </DropdownItem>
+                  </>
+                )}
+              </InlineDropdown>
+              {!showCalendarView && (
+              <InlineDropdown
+                label={tr("Ordenar")}
+                valueLabel={
+                  sortBy === "date-desc"
+                    ? tr("Más reciente")
+                    : sortBy === "date-asc"
+                      ? tr("Más antiguo")
+                      : sortBy === "title-asc"
+                        ? "A-Z"
+                        : "Z-A"
+                }
+                icon={ArrowUpDown}
+              >
+                {({ close }) => (
+                  <>
+                    <DropdownItem
+                      active={sortBy === "date-desc"}
+                      onClick={() => {
+                        setSortBy("date-desc");
+                        close();
+                      }}
+                    >
+                      {tr("Más reciente")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={sortBy === "date-asc"}
+                      onClick={() => {
+                        setSortBy("date-asc");
+                        close();
+                      }}
+                    >
+                      {tr("Más antiguo")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={sortBy === "title-asc"}
+                      onClick={() => {
+                        setSortBy("title-asc");
+                        close();
+                      }}
+                    >
+                      {tr("Título A-Z")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={sortBy === "title-desc"}
+                      onClick={() => {
+                        setSortBy("title-desc");
+                        close();
+                      }}
+                    >
+                      {tr("Título Z-A")}
+                    </DropdownItem>
+                  </>
+                )}
+              </InlineDropdown>
+              )}
+              {!showCalendarView && (
+              <InlineDropdown
+                label={tr("Agrupar")}
+                // Con el botón de borrar al lado no cabe el rótulo:
+                // icono y valor, como en la barra de escritorio.
+                compact
+                valueLabel={
+                  groupBy === "day"
+                    ? tr("Día")
+                    : groupBy === "month"
+                      ? tr("Mes")
+                      : tr("Año")
+                }
+                icon={Calendar}
+              >
+                {({ close }) => (
+                  <>
+                    <DropdownItem
+                      active={groupBy === "day"}
+                      onClick={() => {
+                        setGroupBy("day");
+                        close();
+                      }}
+                    >
+                      {tr("Día")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={groupBy === "month"}
+                      onClick={() => {
+                        setGroupBy("month");
+                        close();
+                      }}
+                    >
+                      {tr("Mes")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={groupBy === "year"}
+                      onClick={() => {
+                        setGroupBy("year");
+                        close();
+                      }}
+                    >
+                      {tr("Año")}
+                    </DropdownItem>
+                  </>
+                )}
+              </InlineDropdown>
+              )}
+              {!showCalendarView && (
+              <SheetOptionGroup label={tr("Vista")} icon={LayoutGrid}>
+                <SheetOption icon={LayoutList} active={viewMode === "list"} onClick={() => setViewMode("list")}>
+                  {tr("Lista")}
+                </SheetOption>
+                <SheetOption icon={Grid3x3} active={viewMode === "compact"} onClick={() => setViewMode("compact")}>
+                  {tr("Compacta")}
+                </SheetOption>
+                <SheetOption icon={LayoutGrid} active={viewMode === "grid"} onClick={() => setViewMode("grid")}>
+                  {tr("Cuadrícula")}
+                </SheetOption>
+              </SheetOptionGroup>
+              )}
+              {!showCalendarView && (viewMode === "grid" || viewMode === "compact") && (
+                <ImageModeSheetGroup value={gridImageMode} onChange={setGridImageMode} />
+              )}
+              <SheetOptionGroup label={tr("Acciones")} layout="stack">
+                {showCalendarView && (
+                  <SheetAction
+                    icon={LayoutList}
+                    onClick={() => {
+                      filtersSheet.close();
+                      toggleCalendarView();
+                    }}
+                  >
+                    {tr("Volver al listado")}
+                  </SheetAction>
+                )}
+                <SheetAction
+                  icon={editMode ? X : Trash2}
+                  tone={editMode ? "default" : "danger"}
+                  onClick={() => {
+                    setEditMode(!editMode);
+                    filtersSheet.close();
+                  }}
+                >
+                  {editMode ? tr("Salir del modo borrar") : tr("Borrar registros")}
+                </SheetAction>
+              </SheetOptionGroup>
+            </ControlledOptionsSheet>
+            <AdvancedFiltersPanel
+              controller={advancedSheet}
+              accent="emerald"
+              activeFilters={activeAdvancedFilters}
+              resultCount={null}
+              filters={advancedFilters}
+              onChange={setAdvancedFilters}
+              {...advancedGroupProps}
+            />
+            <FilterPresetsPanel
+              controller={presetsSheet}
+              page="history"
+              accent="emerald"
+              fields={{
+                typeFilter: { label: tr("Tipo"), options: { all: tr("Todo"), movies: tr("Películas"), shows: tr("Series") }, fallback: "all", value: typeFilter, set: setTypeFilter },
+                sortBy: { label: tr("Orden"), options: { "date-desc": tr("Más reciente"), "date-asc": tr("Más antiguo"), "title-asc": tr("Título A-Z"), "title-desc": tr("Título Z-A") }, fallback: "date-desc", value: sortBy, set: setSortBy },
+                groupBy: { label: tr("Agrupar"), options: { day: tr("Día"), month: tr("Mes"), year: tr("Año") }, fallback: "month", value: groupBy, set: setGroupBy },
+                viewMode: { label: tr("Modo de vista"), options: { list: tr("Lista"), compact: tr("Compacta"), grid: tr("Cuadrícula") }, fallback: "compact", value: viewMode, set: setViewMode },
+                imageMode: { label: tr("Imagen"), options: { poster: tr("Portada"), backdrop: tr("Fondo") }, fallback: "poster", value: gridImageMode, set: setGridImageMode },
+                advanced: { advanced: true, value: advancedFilters, set: setAdvancedFilters },
+              }}
+            />
+            </div>
+
+            {/* Desktop: Una sola fila con todo */}
+            <div ref={toolbarSearchFitRef} className="sv-page-toolbar hidden lg:flex gap-3 relative z-10">
+              <HistorySectionNav className="shrink-0" />
+              <div className="sv-page-toolbar-search relative flex-1">
+                <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500 z-10 pointer-events-none" />
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={tr("Buscar por título...")}
+                  className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
+                />
+                {q && (
+                  <button
+                    onClick={() => setQ("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-zinc-800 rounded-md transition-colors"
+                  >
+                    <X className="w-3.5 h-3.5 text-zinc-500" />
+                  </button>
+                )}
+              </div>
+
+              <InlineDropdown
+                label={tr("Tipo")}
+                valueLabel={
+                  typeFilter === "all"
+                    ? tr("Todo")
+                    : typeFilter === "movies"
+                      ? tr("Películas")
+                      : tr("Series")
+                }
+                icon={Filter}
+                compact
+              >
+                {({ close }) => (
+                  <>
+                    <DropdownItem
+                      active={typeFilter === "all"}
+                      onClick={() => {
+                        setTypeFilter("all");
+                        close();
+                      }}
+                    >
+                      {tr("Todo")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={typeFilter === "movies"}
+                      onClick={() => {
+                        setTypeFilter("movies");
+                        close();
+                      }}
+                    >
+                      {tr("Películas")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={typeFilter === "shows"}
+                      onClick={() => {
+                        setTypeFilter("shows");
+                        close();
+                      }}
+                    >
+                      {tr("Series")}
+                    </DropdownItem>
+                  </>
+                )}
+              </InlineDropdown>
+
+              {!showCalendarView && (
+              <InlineDropdown
+                label={tr("Agrupar")}
+                valueLabel={
+                  groupBy === "day"
+                    ? tr("Día")
+                    : groupBy === "month"
+                      ? tr("Mes")
+                      : tr("Año")
+                }
+                icon={Layers}
+                compact
+              >
+                {({ close }) => (
+                  <>
+                    <DropdownItem
+                      active={groupBy === "day"}
+                      onClick={() => {
+                        setGroupBy("day");
+                        close();
+                      }}
+                    >
+                      {tr("Día")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={groupBy === "month"}
+                      onClick={() => {
+                        setGroupBy("month");
+                        close();
+                      }}
+                    >
+                      {tr("Mes")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={groupBy === "year"}
+                      onClick={() => {
+                        setGroupBy("year");
+                        close();
+                      }}
+                    >
+                      {tr("Año")}
+                    </DropdownItem>
+                  </>
+                )}
+              </InlineDropdown>
+              )}
+
+              {!showCalendarView && (
+              <InlineDropdown
+                label={tr("Ordenar")}
+                valueLabel={
+                  sortBy === "date-desc"
+                    ? tr("Más reciente")
+                    : sortBy === "date-asc"
+                      ? tr("Más antiguo")
+                      : sortBy === "title-asc"
+                        ? "A-Z"
+                        : "Z-A"
+                }
+                icon={ArrowUpDown}
+                compact
+              >
+                {({ close }) => (
+                  <>
+                    <DropdownItem
+                      active={sortBy === "date-desc"}
+                      onClick={() => {
+                        setSortBy("date-desc");
+                        close();
+                      }}
+                    >
+                      {tr("Más reciente")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={sortBy === "date-asc"}
+                      onClick={() => {
+                        setSortBy("date-asc");
+                        close();
+                      }}
+                    >
+                      {tr("Más antiguo")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={sortBy === "title-asc"}
+                      onClick={() => {
+                        setSortBy("title-asc");
+                        close();
+                      }}
+                    >
+                      {tr("Título A-Z")}
+                    </DropdownItem>
+                    <DropdownItem
+                      active={sortBy === "title-desc"}
+                      onClick={() => {
+                        setSortBy("title-desc");
+                        close();
+                      }}
+                    >
+                      {tr("Título Z-A")}
+                    </DropdownItem>
+                  </>
+                )}
+              </InlineDropdown>
+              )}
+
+              <AdvancedFiltersButton
+                controller={advancedSheet}
+                count={activeAdvancedFilters.length}
+                accent="emerald"
+              />
+              <FilterPresetsButton controller={presetsSheet} accent="emerald" />
+
+              {showCalendarView ? (
+              <button
+                type="button"
+                onClick={toggleCalendarView}
+                className="flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm font-bold text-zinc-200 shadow-lg backdrop-blur-lg transition-all hover:bg-black/30"
+              >
+                <LayoutList className="h-4 w-4 text-emerald-400" /> {tr("Volver al listado")}
+              </button>
+              ) : (
+              <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
+                <button
+                  onClick={() => setViewMode("list")}
+                  className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                    viewMode === "list"
+                      ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
+                      : "text-zinc-400 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  <LayoutList className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setViewMode("compact")}
+                  className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                    viewMode === "compact"
+                      ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
+                      : "text-zinc-400 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  <Grid3x3 className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setViewMode("grid")}
+                  className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
+                    viewMode === "grid"
+                      ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
+                      : "text-zinc-400 hover:text-white hover:bg-white/10"
+                  }`}
+                >
+                  <LayoutGrid className="w-4 h-4" />
+                </button>
+              </div>
+              )}
+
+              {/* Imagen de las tarjetas, junto a la vista (como Favoritos). */}
+              {!showCalendarView && (viewMode === "grid" || viewMode === "compact") && (
+                <ImageModeSegmented
+                  value={gridImageMode}
+                  onChange={setGridImageMode}
+                />
+              )}
+
+              {/* Con el calendario lateral retirado por falta de sitio, su
+                  acceso pasa a la barra. En las semanas lleva su nombre. */}
+              {auth.connected && (
+              <button
+                type="button"
+                onClick={() => setMobileCalendarOpen(true)}
+                aria-label={tr("Abrir calendario")}
+                className={`${showCalendarView ? "gap-2 px-4 text-sm font-bold" : "w-11"} sv-history-calendar-trigger h-11 shrink-0 items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30`}
+              >
+                <CalendarDays className={`w-4 h-4${showCalendarView ? " text-emerald-400" : ""}`} />
+                {showCalendarView && tr("Calendario")}
+              </button>
+              )}
+
+              <button
+                onClick={() => setEditMode(!editMode)}
+                title={editMode ? tr("Salir del modo borrar") : tr("Borrar registros")}
+                aria-label={editMode ? tr("Salir del modo borrar") : tr("Borrar registros")}
+                aria-pressed={editMode}
+                className={`h-11 w-11 rounded-2xl text-sm font-bold transition-all flex items-center justify-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
+                  editMode
+                    ? "text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.3)]"
+                    : "text-zinc-200 hover:bg-black/30"
+                }`}
+              >
+                {editMode ? (
+                  <X className="w-4 h-4" />
+                ) : (
+                  <Trash2 className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+          </motion.div>
+        )}
         <div
           // Las dos columnas las pone `.sv-history-layout--calendar` en
           // globals.css, con el MISMO umbral que muestra el calendario lateral
@@ -4562,578 +5132,6 @@ export default function HistoryClient() {
               staticChrome ? { duration: 0 } : { duration: 0.5, delay: 0.3 }
             }
           >
-            {auth.connected && (
-              <motion.div
-                ref={filtersRef}
-                data-menu-pinned={filtersPinned}
-                data-sv-pinned-bar
-                className={`sticky top-[var(--sv-page-sticky-top)] z-[70] space-y-3 mb-3 sm:top-[calc(5rem+var(--sv-safe-top,0px))] lg:mb-6 ${
-                  staticChrome ? "transition-none" : "transition-all duration-300"
-                }`}
-                initial={staticChrome ? false : { opacity: 0, transform: "translateY(10px)" }}
-                animate={{ opacity: 1, transform: "translateY(0px)", transitionEnd: { transform: "none" } }}
-                transition={
-                  staticChrome ? { duration: 0 } : { duration: 0.4, delay: 0.5 }
-                }
-              >
-                {/* Mobile: búsqueda + botón de la hoja de filtros
-                    (MobileOptionsSheet). */}
-                <div data-history-mobile-toolbar="" className="relative z-10 lg:hidden">
-                  <div ref={mobileToolbarRowRef} onClickCapture={onToolbarClickCapture} className="relative flex gap-2">
-                  <div className="relative min-w-0 flex-1">
-                    {/* Cristal del buscador en capa aparte: en el relevo desde
-                        Continuar viendo se recorta (clip-path) en vez de
-                        animar el ancho. */}
-                    <span
-                      aria-hidden="true"
-                      data-sibling-shift="glass"
-                      className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg"
-                    />
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500 z-10 pointer-events-none" />
-                    <input
-                      value={q}
-                      onChange={(e) => setQ(e.target.value)}
-                      placeholder={tr("Buscar...")}
-                      className="relative w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-transparent text-white"
-                    />
-                    {q && (
-                      <button
-                        onClick={() => setQ("")}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-zinc-800 rounded-md transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5 text-zinc-500" />
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 gap-2">
-                  <HistorySectionNav className="z-[1] h-11 shrink-0" data-sibling-shift="follow" />
-                  {/* Llegando desde Continuar viendo (que no lo tiene) el botón
-                      ya ocupa su sitio y aparece mientras el selector se aparta; al
-                      irse allí, se apaga bajo el selector (de ahí su `z`). */}
-                  <div className="h-11 shrink-0" data-sibling-shift="button">
-                  <button
-                    type="button"
-                    onClick={() => setMobileCalendarOpen(true)}
-                    aria-label={tr("Abrir calendario")}
-                    className="h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30"
-                  >
-                    <CalendarDays className="w-4 h-4" />
-                  </button>
-                  </div>
-                  <FilterPresetsTrigger controller={presetsSheet} accent="emerald" />
-                  <OptionsSheetTrigger
-                    controller={filtersSheet}
-                    aria-label={tr("Filtros y vista")}
-                    className={(open) =>
-                      `relative h-11 w-11 shrink-0 flex items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
-                      open
-                        ? "text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.3)]"
-                        : "text-zinc-200 hover:bg-black/30"
-                    }`
-                    }
-                  >
-                    <SlidersHorizontal className="w-4 h-4 text-[#10b981]" />
-                    {activeAdvancedFilters.length ? (
-                      <span className="absolute -right-1 -top-1">
-                        <AdvancedFiltersBadge
-                          count={activeAdvancedFilters.length}
-                          accent="emerald"
-                        />
-                      </span>
-                    ) : null}
-                  </OptionsSheetTrigger>
-                  </div>
-                </div>
-
-                <ControlledOptionsSheet
-                  controller={filtersSheet}
-                  accent="emerald"
-                  headerAction={
-                    <AdvancedFiltersSheetButton
-                      count={activeAdvancedFilters.length}
-                      accent="emerald"
-                      onClick={() => {
-                        filtersSheet.close();
-                        advancedSheet.open();
-                      }}
-                    />
-                  }
-                >
-                  <InlineDropdown
-                    label={tr("Tipo")}
-                    valueLabel={
-                      typeFilter === "all"
-                        ? tr("Todo")
-                        : typeFilter === "movies"
-                          ? tr("Películas")
-                          : tr("Series")
-                    }
-                    icon={Filter}
-                  >
-                    {({ close }) => (
-                      <>
-                        <DropdownItem
-                          active={typeFilter === "all"}
-                          onClick={() => {
-                            setTypeFilter("all");
-                            close();
-                          }}
-                        >
-                          {tr("Todo")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={typeFilter === "movies"}
-                          onClick={() => {
-                            setTypeFilter("movies");
-                            close();
-                          }}
-                        >
-                          {tr("Películas")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={typeFilter === "shows"}
-                          onClick={() => {
-                            setTypeFilter("shows");
-                            close();
-                          }}
-                        >
-                          {tr("Series")}
-                        </DropdownItem>
-                      </>
-                    )}
-                  </InlineDropdown>
-                  {!showCalendarView && (
-                  <InlineDropdown
-                    label={tr("Ordenar")}
-                    valueLabel={
-                      sortBy === "date-desc"
-                        ? tr("Más reciente")
-                        : sortBy === "date-asc"
-                          ? tr("Más antiguo")
-                          : sortBy === "title-asc"
-                            ? "A-Z"
-                            : "Z-A"
-                    }
-                    icon={ArrowUpDown}
-                  >
-                    {({ close }) => (
-                      <>
-                        <DropdownItem
-                          active={sortBy === "date-desc"}
-                          onClick={() => {
-                            setSortBy("date-desc");
-                            close();
-                          }}
-                        >
-                          {tr("Más reciente")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={sortBy === "date-asc"}
-                          onClick={() => {
-                            setSortBy("date-asc");
-                            close();
-                          }}
-                        >
-                          {tr("Más antiguo")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={sortBy === "title-asc"}
-                          onClick={() => {
-                            setSortBy("title-asc");
-                            close();
-                          }}
-                        >
-                          {tr("Título A-Z")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={sortBy === "title-desc"}
-                          onClick={() => {
-                            setSortBy("title-desc");
-                            close();
-                          }}
-                        >
-                          {tr("Título Z-A")}
-                        </DropdownItem>
-                      </>
-                    )}
-                  </InlineDropdown>
-                  )}
-                  {!showCalendarView && (
-                  <InlineDropdown
-                    label={tr("Agrupar")}
-                    // Con el botón de borrar al lado no cabe el rótulo:
-                    // icono y valor, como en la barra de escritorio.
-                    compact
-                    valueLabel={
-                      groupBy === "day"
-                        ? tr("Día")
-                        : groupBy === "month"
-                          ? tr("Mes")
-                          : tr("Año")
-                    }
-                    icon={Calendar}
-                  >
-                    {({ close }) => (
-                      <>
-                        <DropdownItem
-                          active={groupBy === "day"}
-                          onClick={() => {
-                            setGroupBy("day");
-                            close();
-                          }}
-                        >
-                          {tr("Día")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={groupBy === "month"}
-                          onClick={() => {
-                            setGroupBy("month");
-                            close();
-                          }}
-                        >
-                          {tr("Mes")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={groupBy === "year"}
-                          onClick={() => {
-                            setGroupBy("year");
-                            close();
-                          }}
-                        >
-                          {tr("Año")}
-                        </DropdownItem>
-                      </>
-                    )}
-                  </InlineDropdown>
-                  )}
-                  {!showCalendarView && (
-                  <SheetOptionGroup label={tr("Vista")} icon={LayoutGrid}>
-                    <SheetOption icon={LayoutList} active={viewMode === "list"} onClick={() => setViewMode("list")}>
-                      {tr("Lista")}
-                    </SheetOption>
-                    <SheetOption icon={Grid3x3} active={viewMode === "compact"} onClick={() => setViewMode("compact")}>
-                      {tr("Compacta")}
-                    </SheetOption>
-                    <SheetOption icon={LayoutGrid} active={viewMode === "grid"} onClick={() => setViewMode("grid")}>
-                      {tr("Cuadrícula")}
-                    </SheetOption>
-                  </SheetOptionGroup>
-                  )}
-                  {!showCalendarView && (viewMode === "grid" || viewMode === "compact") && (
-                    <ImageModeSheetGroup value={gridImageMode} onChange={setGridImageMode} />
-                  )}
-                  <SheetOptionGroup label={tr("Acciones")} layout="stack">
-                    {showCalendarView && (
-                      <SheetAction
-                        icon={LayoutList}
-                        onClick={() => {
-                          filtersSheet.close();
-                          toggleCalendarView();
-                        }}
-                      >
-                        {tr("Volver al listado")}
-                      </SheetAction>
-                    )}
-                    <SheetAction
-                      icon={editMode ? X : Trash2}
-                      tone={editMode ? "default" : "danger"}
-                      onClick={() => {
-                        setEditMode(!editMode);
-                        filtersSheet.close();
-                      }}
-                    >
-                      {editMode ? tr("Salir del modo borrar") : tr("Borrar registros")}
-                    </SheetAction>
-                  </SheetOptionGroup>
-                </ControlledOptionsSheet>
-                <AdvancedFiltersPanel
-                  controller={advancedSheet}
-                  accent="emerald"
-                  activeFilters={activeAdvancedFilters}
-                  resultCount={null}
-                  filters={advancedFilters}
-                  onChange={setAdvancedFilters}
-                  {...advancedGroupProps}
-                />
-                <FilterPresetsPanel
-                  controller={presetsSheet}
-                  page="history"
-                  accent="emerald"
-                  fields={{
-                    typeFilter: { label: tr("Tipo"), options: { all: tr("Todo"), movies: tr("Películas"), shows: tr("Series") }, fallback: "all", value: typeFilter, set: setTypeFilter },
-                    sortBy: { label: tr("Orden"), options: { "date-desc": tr("Más reciente"), "date-asc": tr("Más antiguo"), "title-asc": tr("Título A-Z"), "title-desc": tr("Título Z-A") }, fallback: "date-desc", value: sortBy, set: setSortBy },
-                    groupBy: { label: tr("Agrupar"), options: { day: tr("Día"), month: tr("Mes"), year: tr("Año") }, fallback: "month", value: groupBy, set: setGroupBy },
-                    viewMode: { label: tr("Modo de vista"), options: { list: tr("Lista"), compact: tr("Compacta"), grid: tr("Cuadrícula") }, fallback: "compact", value: viewMode, set: setViewMode },
-                    imageMode: { label: tr("Imagen"), options: { poster: tr("Portada"), backdrop: tr("Fondo") }, fallback: "poster", value: gridImageMode, set: setGridImageMode },
-                    advanced: { advanced: true, value: advancedFilters, set: setAdvancedFilters },
-                  }}
-                />
-                </div>
-
-                {/* Desktop: Una sola fila con todo */}
-                <div ref={toolbarSearchFitRef} className="sv-page-toolbar hidden lg:flex gap-3 relative z-10">
-                  <HistorySectionNav className="shrink-0" />
-                  <div className="sv-page-toolbar-search relative flex-1">
-                    <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500 z-10 pointer-events-none" />
-                    <input
-                      value={q}
-                      onChange={(e) => setQ(e.target.value)}
-                      placeholder={tr("Buscar por título...")}
-                      className="w-full h-11 rounded-2xl pl-10 pr-10 py-2.5 text-sm transition-all focus:outline-none focus:ring-2 focus:ring-emerald-500/50 placeholder:text-zinc-400 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-white"
-                    />
-                    {q && (
-                      <button
-                        onClick={() => setQ("")}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 hover:bg-zinc-800 rounded-md transition-colors"
-                      >
-                        <X className="w-3.5 h-3.5 text-zinc-500" />
-                      </button>
-                    )}
-                  </div>
-
-                  <InlineDropdown
-                    label={tr("Tipo")}
-                    valueLabel={
-                      typeFilter === "all"
-                        ? tr("Todo")
-                        : typeFilter === "movies"
-                          ? tr("Películas")
-                          : tr("Series")
-                    }
-                    icon={Filter}
-                    compact
-                  >
-                    {({ close }) => (
-                      <>
-                        <DropdownItem
-                          active={typeFilter === "all"}
-                          onClick={() => {
-                            setTypeFilter("all");
-                            close();
-                          }}
-                        >
-                          {tr("Todo")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={typeFilter === "movies"}
-                          onClick={() => {
-                            setTypeFilter("movies");
-                            close();
-                          }}
-                        >
-                          {tr("Películas")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={typeFilter === "shows"}
-                          onClick={() => {
-                            setTypeFilter("shows");
-                            close();
-                          }}
-                        >
-                          {tr("Series")}
-                        </DropdownItem>
-                      </>
-                    )}
-                  </InlineDropdown>
-
-                  {!showCalendarView && (
-                  <InlineDropdown
-                    label={tr("Agrupar")}
-                    valueLabel={
-                      groupBy === "day"
-                        ? tr("Día")
-                        : groupBy === "month"
-                          ? tr("Mes")
-                          : tr("Año")
-                    }
-                    icon={Layers}
-                    compact
-                  >
-                    {({ close }) => (
-                      <>
-                        <DropdownItem
-                          active={groupBy === "day"}
-                          onClick={() => {
-                            setGroupBy("day");
-                            close();
-                          }}
-                        >
-                          {tr("Día")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={groupBy === "month"}
-                          onClick={() => {
-                            setGroupBy("month");
-                            close();
-                          }}
-                        >
-                          {tr("Mes")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={groupBy === "year"}
-                          onClick={() => {
-                            setGroupBy("year");
-                            close();
-                          }}
-                        >
-                          {tr("Año")}
-                        </DropdownItem>
-                      </>
-                    )}
-                  </InlineDropdown>
-                  )}
-
-                  {!showCalendarView && (
-                  <InlineDropdown
-                    label={tr("Ordenar")}
-                    valueLabel={
-                      sortBy === "date-desc"
-                        ? tr("Más reciente")
-                        : sortBy === "date-asc"
-                          ? tr("Más antiguo")
-                          : sortBy === "title-asc"
-                            ? "A-Z"
-                            : "Z-A"
-                    }
-                    icon={ArrowUpDown}
-                    compact
-                  >
-                    {({ close }) => (
-                      <>
-                        <DropdownItem
-                          active={sortBy === "date-desc"}
-                          onClick={() => {
-                            setSortBy("date-desc");
-                            close();
-                          }}
-                        >
-                          {tr("Más reciente")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={sortBy === "date-asc"}
-                          onClick={() => {
-                            setSortBy("date-asc");
-                            close();
-                          }}
-                        >
-                          {tr("Más antiguo")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={sortBy === "title-asc"}
-                          onClick={() => {
-                            setSortBy("title-asc");
-                            close();
-                          }}
-                        >
-                          {tr("Título A-Z")}
-                        </DropdownItem>
-                        <DropdownItem
-                          active={sortBy === "title-desc"}
-                          onClick={() => {
-                            setSortBy("title-desc");
-                            close();
-                          }}
-                        >
-                          {tr("Título Z-A")}
-                        </DropdownItem>
-                      </>
-                    )}
-                  </InlineDropdown>
-                  )}
-
-                  <AdvancedFiltersButton
-                    controller={advancedSheet}
-                    count={activeAdvancedFilters.length}
-                    accent="emerald"
-                  />
-                  <FilterPresetsButton controller={presetsSheet} accent="emerald" />
-
-                  {showCalendarView ? (
-                  <button
-                    type="button"
-                    onClick={toggleCalendarView}
-                    className="flex h-11 shrink-0 items-center gap-2 rounded-2xl bg-gradient-to-br from-white/10 to-white/5 px-4 text-sm font-bold text-zinc-200 shadow-lg backdrop-blur-lg transition-all hover:bg-black/30"
-                  >
-                    <LayoutList className="h-4 w-4 text-emerald-400" /> {tr("Volver al listado")}
-                  </button>
-                  ) : (
-                  <div className="flex rounded-2xl p-1 h-11 items-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg">
-                    <button
-                      onClick={() => setViewMode("list")}
-                      className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
-                        viewMode === "list"
-                          ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
-                          : "text-zinc-400 hover:text-white hover:bg-white/10"
-                      }`}
-                    >
-                      <LayoutList className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => setViewMode("compact")}
-                      className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
-                        viewMode === "compact"
-                          ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
-                          : "text-zinc-400 hover:text-white hover:bg-white/10"
-                      }`}
-                    >
-                      <Grid3x3 className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => setViewMode("grid")}
-                      className={`px-3 h-full rounded-xl text-sm font-bold transition-all flex items-center gap-2 ${
-                        viewMode === "grid"
-                          ? "bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-lg shadow-emerald-500/20"
-                          : "text-zinc-400 hover:text-white hover:bg-white/10"
-                      }`}
-                    >
-                      <LayoutGrid className="w-4 h-4" />
-                    </button>
-                  </div>
-                  )}
-
-                  {/* Imagen de las tarjetas, junto a la vista (como Favoritos). */}
-                  {!showCalendarView && (viewMode === "grid" || viewMode === "compact") && (
-                    <ImageModeSegmented
-                      value={gridImageMode}
-                      onChange={setGridImageMode}
-                    />
-                  )}
-
-                  {/* Con el calendario lateral retirado por falta de sitio, su
-                      acceso pasa a la barra. En las semanas lleva su nombre. */}
-                  {auth.connected && (
-                  <button
-                    type="button"
-                    onClick={() => setMobileCalendarOpen(true)}
-                    aria-label={tr("Abrir calendario")}
-                    className={`${showCalendarView ? "gap-2 px-4 text-sm font-bold" : "w-11"} sv-history-calendar-trigger h-11 shrink-0 items-center justify-center rounded-2xl transition-all bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg text-zinc-200 hover:bg-black/30`}
-                  >
-                    <CalendarDays className={`w-4 h-4${showCalendarView ? " text-emerald-400" : ""}`} />
-                    {showCalendarView && tr("Calendario")}
-                  </button>
-                  )}
-
-                  <button
-                    onClick={() => setEditMode(!editMode)}
-                    title={editMode ? tr("Salir del modo borrar") : tr("Borrar registros")}
-                    aria-label={editMode ? tr("Salir del modo borrar") : tr("Borrar registros")}
-                    aria-pressed={editMode}
-                    className={`h-11 w-11 rounded-2xl text-sm font-bold transition-all flex items-center justify-center shrink-0 bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg ${
-                      editMode
-                        ? "text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.3)]"
-                        : "text-zinc-200 hover:bg-black/30"
-                    }`}
-                  >
-                    {editMode ? (
-                      <X className="w-4 h-4" />
-                    ) : (
-                      <Trash2 className="w-4 h-4" />
-                    )}
-                  </button>
-                </div>
-              </motion.div>
-            )}
-
             {showLoginPrompt ? (
               <div className="flex items-center justify-center py-12 lg:py-24">
                 <motion.div
@@ -5341,8 +5339,9 @@ export default function HistoryClient() {
           {/* Derecha: el calendario del mes, en el listado y en las semanas. */}
           {auth.connected && (
             <motion.div
-              // Visible solo si la zona mide al menos 64rem (ver globals.css).
-              className="sv-history-calendar space-y-6 sticky top-20"
+              // Visible solo si la zona mide al menos 80rem (ver globals.css).
+              // Se fija debajo de la barra, a la altura de las cabeceras de grupo.
+              className={`sv-history-calendar space-y-6 sticky ${GROUP_STICKY_TOP_CLASS}`}
               // Llegando desde Continuar viendo (o volviendo atrás) sale quieto
               // con la barra y la columna izquierda, sin esperar a su entrada.
               initial={staticChrome ? false : { opacity: 0, transform: "translateX(20px)" }}
@@ -5368,6 +5367,7 @@ export default function HistoryClient() {
                 visibleWeek={visibleWeek}
                 onSelectYmd={showCalendarView ? goToDay : setSelectedDay}
                 onToggleCalendarView={toggleCalendarView}
+                calendarView={showCalendarView}
               />
             </motion.div>
           )}
@@ -5396,6 +5396,7 @@ export default function HistoryClient() {
         visibleWeek={visibleWeek}
         onSelectYmd={goToDay}
         onToggleCalendarView={toggleCalendarView}
+        calendarView={showCalendarView}
       />
 
       {/* Confirmación de cierre de sesión (común a las páginas de usuario). */}

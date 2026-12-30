@@ -77,6 +77,7 @@ import {
   formatWeekRange,
   weekKey,
 } from "@/lib/calendar/weekView";
+import CalendarViewSwitch from "@/components/calendar/CalendarViewSwitch";
 import WeekCalendarView from "@/components/calendar/WeekCalendarView";
 import { usePageTitle } from "@/lib/hooks/usePageTitle";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
@@ -850,6 +851,7 @@ function CalendarSidePanel({
   loading = false,
   // Vista de semanas: lunes de la que se está viendo ("yyyy-MM-dd"). Pulsar un
   // día salta a él en vez de acotar el listado.
+  calendarView = false,
   visibleWeek = null,
   onToggleWeekView,
   // Dentro del panel lateral: sin tarjeta propia, el cristal ya lo pone él.
@@ -978,21 +980,12 @@ function CalendarSidePanel({
         )}
       </button>
 
-      <button
-        type="button"
-        onClick={onToggleWeekView}
-        className="mt-1 flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-yellow-400 to-yellow-500 text-sm font-bold text-black shadow-lg shadow-yellow-500/20 transition hover:brightness-110"
-      >
-        {visibleWeek ? (
-          <>
-            <LayoutList className="h-4 w-4" /> {t("Volver al listado")}
-          </>
-        ) : (
-          <>
-            <CalendarRange className="h-4 w-4" /> {t("Vista calendario")}
-          </>
-        )}
-      </button>
+      <CalendarViewSwitch
+        calendar={calendarView}
+        onToggle={onToggleWeekView}
+        accent="yellow"
+        className="mt-1"
+      />
     </div>
   );
 }
@@ -2218,6 +2211,7 @@ export default function CalendarClient({
           }}
           loading={monthCountsLoading}
           visibleWeek={visibleWeek}
+          calendarView={isWeekView}
           onToggleWeekView={() => {
             toggleWeekView();
             setMobileCalendarOpen(false);

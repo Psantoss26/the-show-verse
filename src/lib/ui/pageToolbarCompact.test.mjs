@@ -171,7 +171,7 @@ test("el historial muestra el calendario lateral O su botón, nunca los dos", as
   assert.match(history, /sv-history-layout grid grid-cols-1/);
   assert.match(history, /sv-history-layout--calendar/);
   assert.doesNotMatch(history, /xl:grid-cols-\[1fr_380px\]/);
-  assert.match(history, /className="sv-history-calendar space-y-6/);
+  assert.match(history, /className=\{`sv-history-calendar space-y-6 sticky \$\{GROUP_STICKY_TOP_CLASS\}`\}/);
   assert.doesNotMatch(history, /sv-history-calendar hidden xl:block/);
 
   // UN SOLO umbral decide las dos cosas: con sitio, calendario y sin botón.
@@ -184,6 +184,16 @@ test("el historial muestra el calendario lateral O su botón, nunca los dos", as
   // Y su acceso es el MISMO modal que usa la vista móvil.
   assert.match(history, /sv-history-calendar-trigger/);
   assert.match(history, /onClick=\{\(\) => setMobileCalendarOpen\(true\)\}/);
+});
+
+test("la barra del historial va encima de las dos columnas, a todo el ancho", async () => {
+  const history = await read("../../app/history/HistoryClient.jsx");
+  const scope = history.indexOf('className="sv-history-layout-scope"');
+  const bar = history.indexOf("ref={filtersRef}");
+  const grid = history.indexOf("sv-history-layout grid grid-cols-1");
+  // Dentro del ámbito (su botón de calendario consulta ese ancho y la barra
+  // queda fija toda la página) y antes de la rejilla, no en su columna.
+  assert.ok(scope > 0 && scope < bar && bar < grid);
 });
 
 test("el buscador y el selector de sección también ceden", async () => {

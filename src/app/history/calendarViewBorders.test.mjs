@@ -7,6 +7,11 @@ const weekView = await readFile(
   new URL("../../components/calendar/WeekCalendarView.jsx", import.meta.url),
   "utf8",
 );
+const viewSwitch = await readFile(
+  new URL("../../components/calendar/CalendarViewSwitch.jsx", import.meta.url),
+  "utf8",
+);
+const calendarPage = await readFile(new URL("../calendar/CalendarClient.jsx", import.meta.url), "utf8");
 
 test("la vista calendario no dibuja bordes en sus secciones", () => {
   assert.doesNotMatch(weekView, /\bborder(?:-|["\s])/);
@@ -23,8 +28,8 @@ test("a la vista calendario solo se entra desde el componente del calendario", (
     history.indexOf("function CalendarPanel("),
     history.indexOf("// History Item Component"),
   );
-  assert.match(panel, /Vista calendario/);
-  assert.equal(history.split('t("Vista calendario")').length - 1, 1);
+  assert.match(panel, /<CalendarViewSwitch\s+calendar=\{calendarView\}/);
+  assert.equal(history.split("<CalendarViewSwitch").length - 1, 1);
 });
 
 test("las portadas de cada día van apiladas en la columna de su día", () => {
@@ -35,7 +40,7 @@ test("las portadas de cada día van apiladas en la columna de su día", () => {
 test("la vista calendario conserva el calendario lateral en escritorio", () => {
   assert.match(history, /auth\.connected \? "sv-history-layout--calendar" : ""/);
   assert.doesNotMatch(history, /auth\.connected && !showCalendarView/);
-  const column = history.slice(history.indexOf('className="sv-history-calendar '));
+  const column = history.slice(history.indexOf('`sv-history-calendar '));
   const panel = column.slice(0, column.indexOf("</motion.div>"));
   assert.match(panel, /visibleWeek=\{visibleWeek\}/);
   assert.match(panel, /onSelectYmd=\{showCalendarView \? goToDay : setSelectedDay\}/);
@@ -66,4 +71,10 @@ test("los días con visionados tiñen su casilla y el hover no mueve el número"
   assert.match(panel, /isToday \? "text-emerald-300"/);
   assert.doesNotMatch(panel, /h-1\.5 w-1\.5/);
   assert.doesNotMatch(panel, /scale-1|transition-all/);
+});
+
+test("el pie del calendario enseña siempre las dos vistas y marca la activa", () => {
+  assert.match(viewSwitch, /aria-pressed=\{active\}/);
+  assert.match(viewSwitch, /onClick=\{active \? undefined : onToggle\}/);
+  assert.match(calendarPage, /<CalendarViewSwitch[\s\S]*?accent="yellow"/);
 });

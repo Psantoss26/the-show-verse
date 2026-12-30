@@ -31,6 +31,12 @@ Son dos pestañas de la misma sección, así que su cabecera mide lo mismo a cua
 
 Lo comprueba `historySectionsHeader.test.mjs`.
 
+### Barra y calendario del Historial
+
+En el ordenador la barra de búsqueda y filtros va encima de las dos columnas (listado y calendario), a todo el ancho del contenido. Está dentro de `.sv-history-layout-scope` pero fuera de la rejilla `.sv-history-layout`: así queda fija toda la página y su botón de calendario responde al mismo umbral que el calendario lateral (80rem de contenido, en `globals.css`). El calendario se fija 12 px por debajo de la barra, con la misma clase que las cabeceras de grupo (`GROUP_STICKY_TOP_CLASS`). Lo comprueba `pageToolbarCompact.test.mjs`.
+
+Al pie del calendario del mes, `CalendarViewSwitch` (`src/components/calendar/`) cambia entre lista y semanas: dos opciones siempre a la vista, con una pastilla del color de la página en la activa. Lo comparten Historial (verde) y Calendario (amarillo), en la columna y en el panel lateral. Recibe la vista real (`calendarView`) y no la deduce de `visibleWeek`, que es nulo en las semanas cuando los filtros no dejan resultados.
+
 ## Vista por defecto
 
 Una página que se abre sin vista guardada en el navegador usa la **cuadrícula compacta** (`compact`), la que más títulos pone por fila: Favoritos, Pendientes, Biblioteca, Descubrir, Historial, Calendario, las secciones del dashboard y las secciones de pósters del Perfil (Actividad y Vistos siguen en lista). En Biblioteca y Descubrir es siempre la compacta (8 pósters por fila en el ordenador), sin mirar la preferencia de cuenta. Historial y Calendario la toman de la preferencia de cuenta «Vista por defecto» (`defaultView`), que para cuentas nuevas también es `compact` (frontend `AuthContext`, backend `routes/users.js` y columna `user_preferences.default_view`, migración `0029_default_view_compact`). Las filas que ya existían con `grid` se respetan: no se distingue quién la eligió. La vista de cada página se guarda solo al elegirla; las secciones del dashboard la escribían en cada visita, así que quien ya entró conserva `grid`.

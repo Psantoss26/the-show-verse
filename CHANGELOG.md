@@ -8,6 +8,8 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Historial y Calendario: el botón «Vista calendario / Volver al listado» del calendario del mes pasa a ser un selector «Lista | Calendario» que marca la vista en la que estás. → [Cabecera de páginas de usuario](docs/features/paginas-de-usuario-cabecera.md#barra-y-calendario-del-historial)
+- Historial, en el ordenador: la barra de búsqueda y filtros ocupa todo el ancho de la página y el calendario queda debajo, fijo al desplazarse. Antes compartían fila y los filtros se quedaban sin sitio para sus textos. → [Cabecera de páginas de usuario](docs/features/paginas-de-usuario-cabecera.md#barra-y-calendario-del-historial)
 - Social, historias: lo que una persona hace con un mismo título (verlo, puntuarlo, reseñarlo) sale en una sola historia, con todos sus iconos y su reseña, en vez de en varias. Si tiene puntuado el título, la nota aparece siempre, aunque la pusiera otro día. La agrupación por hora y los recuentos «N historias» siguen el mismo criterio. → [Hoy](docs/features/hoy.md)
 - Presets de las páginas de usuario: nuevo botón «Restablecer filtros» dentro de la hoja, que devuelve filtros, orden y agrupación a sus valores por defecto. Conserva la vista y los presets guardados. → [Perfil y filtros](docs/features/paginas-de-usuario-filtros.md#presets-de-filtros)
 - Listas (Mis listas, Comunidad y Colecciones): se quita el botón «Presets», en escritorio y en el móvil. Sigue en las demás páginas de usuario. → [Perfil y filtros](docs/features/paginas-de-usuario-filtros.md#presets-de-filtros)

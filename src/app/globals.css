@@ -2580,8 +2580,8 @@ body {
    contenido (listado + calendario).
 
    Antes eran dos: el calendario miraba esta zona y el botón miraba la barra de
-   filtros, que va DENTRO de la columna del listado y es más estrecha. Entre
-   ambos anchos se veían a la vez. Y el calendario seguía dependiendo además de
+   filtros, que iba DENTRO de la columna del listado y era más estrecha (ahora va
+   encima de las dos columnas, a todo el ancho). Entre ambos anchos se veían a la vez. Y el calendario seguía dependiendo además de
    `xl:` (el viewport), así que en ventanas de ~1090 a 1280px no se veía ni el
    calendario ni el botón.
 
