@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Fichas, modales de detalles y vistas previas de los dashboards: el estado del título («FINALIZADA») y los géneros («DRAMA / CRIMEN») van solo con texto, en mayúsculas compactas y sin el bocadillo de fondo. El estado conserva su color: rojo si ha terminado o se ha cancelado, verde en los demás casos. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - App de Android: widgets para la pantalla de inicio. Hay ocho: «Continuar viendo», «Te toca», «Próximos episodios», «Cuenta atrás», «Esta noche», «Tu ritmo», «Tu nivel» y «Tal día como hoy». Cambian de tamaño, siguen el idioma de la web, abren la ficha al tocarlos y se vacían al cerrar sesión. Solo en la app completa; hace falta instalar la versión nueva. → [App de Android](android-companion/README.md#widgets-de-la-pantalla-de-inicio)
 - Fichas, páginas de temporada y vistas previas: si un título no tiene tráiler ni vídeos en español o inglés, salen los que haya en TMDb en su idioma original y, si tampoco hay, en cualquier otro. Antes la sección «Vídeos» quedaba vacía, por ejemplo en *Violet Evergarden*. → [Fichas](docs/frontend/app-router-fichas.md)
 - Vista previa al pasar el ratón por las tarjetas de los dashboards: los iconos de los botones de acción quedan centrados y ya no se desplazan al pasar por encima de cada botón. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)

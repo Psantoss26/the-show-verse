@@ -22,22 +22,40 @@ export function getStatusLabel(status, { t } = activeLanguage()) {
   return Object.hasOwn(STATUS_LABELS, status) ? t(STATUS_LABELS[status]) : status;
 }
 
-function getStatusBadgeClass(status) {
-  return status === "Ended" || status === "Canceled"
-    ? "bg-red-500/[0.06] text-red-300"
-    : "bg-emerald-500/[0.06] text-emerald-300";
+function getStatusColorClass(status) {
+  return status === "Ended" || status === "Canceled" ? "text-red-300" : "text-emerald-300";
 }
 
 const metaDotClass = "w-1 h-1 rounded-full bg-white/30 shrink-0";
-const genreChipClass =
-  "relative isolate inline-flex shrink-0 items-center px-2 py-0.5 rounded-md overflow-hidden bg-black/[0.04] bg-gradient-to-br from-white/10 via-transparent to-black/10 text-[10px] font-bold uppercase tracking-widest text-zinc-300 backdrop-blur-[6px] shadow-none";
+
+// Estado y géneros, solo texto: mayúsculas compactas, sin fondo ni borde.
+const metaLabelClass =
+  "inline-flex shrink-0 items-center text-[12px] font-bold uppercase leading-normal tracking-[0.03em] md:text-[13px]";
+
+// El color separa el estado de los géneros.
+function StatusItem({ status, label }) {
+  return <span className={`${metaLabelClass} ${getStatusColorClass(status)}`}>{label}</span>;
+}
+
+// La barra va dentro del elemento para que las sondas de ancho la midan con él.
+function GenreItem({ label, first, ref }) {
+  return (
+    <li ref={ref} className={`${metaLabelClass} text-zinc-300`}>
+      {!first && (
+        <span aria-hidden="true" className="mx-1 font-normal text-white/35">
+          /
+        </span>
+      )}
+      {label}
+    </li>
+  );
+}
 
 export default function DetailsMetaGenresRow({
   yearIso,
   displayRuntimeValue,
   status,
   genres = [],
-  genresBelowMetaOnMobile = false,
   hideGenresOnMobile = false,
 }) {
   const language = useLanguage();
@@ -45,7 +63,7 @@ export default function DetailsMetaGenresRow({
   const metaProbeRef = useRef(null);
   const genreProbeRef = useRef(null);
   const genreDotProbeRef = useRef(null);
-  const genreChipProbeRefs = useRef([]);
+  const genreItemProbeRefs = useRef([]);
   const [visibleGenreCount, setVisibleGenreCount] = useState(() =>
     Math.min(Array.isArray(genres) ? genres.length : 0, 3),
   );
@@ -64,7 +82,6 @@ export default function DetailsMetaGenresRow({
 
   const hasMeta = Boolean(yearIso || displayRuntimeValue || status);
   const statusLabel = status ? getStatusLabel(status, language) : null;
-  const statusBadgeClass = status ? getStatusBadgeClass(status) : "";
 
   useLayoutEffect(() => {
     const row = rowRef.current;
@@ -86,19 +103,18 @@ export default function DetailsMetaGenresRow({
       const rowWidth = row.clientWidth;
       const metaWidth = metaProbeRef.current?.scrollWidth || 0;
       const rowGap = readGap(row);
-      const chipGap = readGap(genreProbeRef.current);
+      const dotGap = readGap(genreProbeRef.current);
       const dotWidth = genreDotProbeRef.current?.offsetWidth || 0;
-      const chipWidths = genreChipProbeRefs.current
+      const itemWidths = genreItemProbeRefs.current
         .slice(0, maxCount)
         .map((node) => node?.offsetWidth || 0);
 
       let nextCount = 0;
       for (let count = maxCount; count >= 1; count -= 1) {
-        const chipsWidth = chipWidths
+        const itemsWidth = itemWidths
           .slice(0, count)
           .reduce((sum, width) => sum + width, 0);
-        const genresWidth =
-          dotWidth + chipGap + chipsWidth + chipGap * (count - 1);
+        const genresWidth = dotWidth + dotGap + itemsWidth;
         const requiredWidth = metaWidth + rowGap + genresWidth;
 
         if (requiredWidth <= rowWidth + 1) {
@@ -129,35 +145,23 @@ export default function DetailsMetaGenresRow({
   if (!hasMeta && visibleGenres.length === 0) return null;
 
   const clampedGenreCount = Math.min(visibleGenreCount, visibleGenres.length);
-  const desktopGenreRow = clampedGenreCount > 0 && (
+  const genreRow = clampedGenreCount > 0 && (
     <div
-      className={
-        genresBelowMetaOnMobile || hideGenresOnMobile
-          ? "hidden min-w-0 shrink flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap sm:flex"
-          : "flex min-w-0 shrink flex-nowrap items-center gap-2 overflow-hidden whitespace-nowrap"
-      }
+      className={`${hideGenresOnMobile ? "hidden sm:flex" : "flex"} min-w-0 shrink items-center gap-2.5`}
     >
       {hasMeta && <span className={metaDotClass} />}
-      {visibleGenres.slice(0, clampedGenreCount).map((genre) => (
-        <span key={genre.id} className={genreChipClass}>
-          <span
-            className="absolute inset-0 rounded-[inherit] bg-gradient-to-br from-white/10 via-transparent to-white/[0.02] pointer-events-none overflow-hidden"
-            style={{ WebkitMaskImage: "-webkit-radial-gradient(white, black)" }}
-          />
-          <span className="relative z-10">{genre.label}</span>
-        </span>
-      ))}
+      <ul aria-label={language.t("Géneros")} className="flex min-w-0 shrink flex-nowrap items-center overflow-hidden whitespace-nowrap">
+        {visibleGenres.slice(0, clampedGenreCount).map((genre, index) => (
+          <GenreItem key={genre.id} label={genre.label} first={index === 0} />
+        ))}
+      </ul>
     </div>
   );
 
   return (
     <div
       ref={rowRef}
-      className={`relative flex w-full min-w-0 max-w-full items-center justify-center overflow-hidden text-base font-medium text-zinc-300 md:justify-start md:text-lg [container-type:inline-size] ${
-        genresBelowMetaOnMobile
-          ? "flex-col gap-2 sm:flex-row sm:flex-nowrap sm:gap-2.5"
-          : "flex-nowrap gap-2.5"
-      }`}
+      className="relative flex w-full min-w-0 max-w-full items-center justify-center overflow-hidden text-base font-medium text-zinc-300 md:justify-start md:text-lg [container-type:inline-size] flex-nowrap gap-2.5"
     >
       <div className="flex min-w-0 shrink-0 flex-nowrap items-center gap-2.5 whitespace-nowrap">
         {yearIso && (
@@ -176,34 +180,10 @@ export default function DetailsMetaGenresRow({
           <span className={metaDotClass} />
         )}
 
-        {status && (
-          <span
-            className={`relative isolate inline-flex shrink-0 items-center px-2 py-0.5 rounded-md overflow-hidden bg-gradient-to-br from-white/10 via-transparent to-black/10 text-[10px] font-black uppercase tracking-widest backdrop-blur-[6px] shadow-none ${statusBadgeClass}`}
-          >
-            <span
-              className="absolute inset-0 rounded-[inherit] bg-gradient-to-br from-white/10 via-transparent to-white/[0.02] pointer-events-none overflow-hidden"
-              style={{ WebkitMaskImage: "-webkit-radial-gradient(white, black)" }}
-            />
-            <span className="relative z-10">{statusLabel}</span>
-          </span>
-        )}
+        {status && <StatusItem status={status} label={statusLabel} />}
       </div>
 
-      {genresBelowMetaOnMobile && !hideGenresOnMobile && visibleGenres.length > 0 && (
-        <div className="flex max-w-full flex-wrap items-center justify-center gap-2 overflow-hidden sm:hidden">
-          {visibleGenres.map((genre) => (
-            <span key={genre.id} className={genreChipClass}>
-              <span
-                className="absolute inset-0 rounded-[inherit] bg-gradient-to-br from-white/10 via-transparent to-white/[0.02] pointer-events-none overflow-hidden"
-                style={{ WebkitMaskImage: "-webkit-radial-gradient(white, black)" }}
-              />
-              <span className="relative z-10">{genre.label}</span>
-            </span>
-          ))}
-        </div>
-      )}
-
-      {desktopGenreRow}
+      {genreRow}
 
       <div
         aria-hidden="true"
@@ -225,42 +205,27 @@ export default function DetailsMetaGenresRow({
           {(yearIso || displayRuntimeValue) && status && (
             <span className={metaDotClass} />
           )}
-          {status && (
-            <span
-              className={`relative isolate inline-flex shrink-0 items-center px-2 py-0.5 rounded-md overflow-hidden bg-gradient-to-br from-white/10 via-transparent to-black/10 text-[10px] font-black uppercase tracking-widest backdrop-blur-[6px] shadow-none ${statusBadgeClass}`}
-            >
-              <span
-                className="absolute inset-0 rounded-[inherit] bg-gradient-to-br from-white/10 via-transparent to-white/[0.02] pointer-events-none overflow-hidden"
-                style={{ WebkitMaskImage: "-webkit-radial-gradient(white, black)" }}
-              />
-              <span className="relative z-10">{statusLabel}</span>
-            </span>
-          )}
+          {status && <StatusItem status={status} label={statusLabel} />}
         </div>
         <div
           ref={genreProbeRef}
-          className="flex flex-nowrap items-center gap-2 whitespace-nowrap"
+          className="flex flex-nowrap items-center gap-2.5 whitespace-nowrap text-base font-medium md:text-lg"
         >
           <span ref={genreDotProbeRef} className={metaDotClass} />
-          {visibleGenres.map((genre, index) => (
-            <span
-              key={genre.id}
-              ref={(node) => {
-                genreChipProbeRefs.current[index] = node;
-              }}
-              className={genreChipClass}
-            >
-              <span
-                className="absolute inset-0 rounded-[inherit] bg-gradient-to-br from-white/10 via-transparent to-white/[0.02] pointer-events-none overflow-hidden"
-                style={{ WebkitMaskImage: "-webkit-radial-gradient(white, black)" }}
+          <ul className="flex flex-nowrap items-center">
+            {visibleGenres.map((genre, index) => (
+              <GenreItem
+                key={genre.id}
+                label={genre.label}
+                first={index === 0}
+                ref={(node) => {
+                  genreItemProbeRefs.current[index] = node;
+                }}
               />
-              <span className="relative z-10">{genre.label}</span>
-            </span>
-          ))}
+            ))}
+          </ul>
         </div>
       </div>
     </div>
   );
 }
-
-export { getStatusBadgeClass };
