@@ -1156,7 +1156,13 @@ export default function DetailsClient({
     setActiveVideo,
     openVideo,
     closeVideo,
-  } = useTitleVideos({ backSnapshot, id, endpointType, initialVideos });
+  } = useTitleVideos({
+    backSnapshot,
+    id,
+    endpointType,
+    initialVideos,
+    originalLanguage: data?.original_language,
+  });
 
   const {
     soundtrackModalOpen,

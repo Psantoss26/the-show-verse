@@ -98,7 +98,7 @@ import { AnimatedSection } from "@/components/details/AnimatedSection";
 import VideoModal from "@/components/details/VideoModal";
 import { fetchTmdbAwards } from "@/lib/api/tmdbAwards";
 import { getMediaTypeForItem, getMovieImages } from "@/lib/dashboard/media";
-import { getVideos } from "@/lib/api/tmdb";
+import { fetchTitleVideos } from "@/lib/details/titleVideos";
 import {
   uniqBy,
   isPlayableVideo,
@@ -130,7 +130,7 @@ import { prefetchSubrouteDetails } from "@/lib/navigation/subroutePrefetch";
 import { useEnglishPosterItems } from "@/lib/tmdb/useEnglishPosterItems";
 import { useLadderListPreviews } from "@/lib/lists/useLadderListPreviews";
 import ListCountPills from "@/components/lists/ListCountPills";
-import { contentLocale, tr } from "@/lib/language/activeLanguage";
+import { tr } from "@/lib/language/activeLanguage";
 // El menú se pega por debajo de los controles flotantes del panel (cerrar,
 // acoplar, ficha completa): están en `top-4` y miden 40px, así que 56px es
 // justo donde dejan de estorbar. En la ficha completa este hueco lo marca el
@@ -514,6 +514,9 @@ export default function PhoneDetailsSections({
     merged.sort((a, b) => rankVideo(a) - rankVideo(b));
     return merged;
   }, [data?.videos]);
+  // Solo el de la tarjeta, que no cambia al llegar el detalle: si cambiara, los
+  // vídeos se pedirían dos veces.
+  const originalLanguage = item?.original_language;
   const [videos, setVideos] = useState(initialVideos);
   const [videosLoading, setVideosLoading] = useState(
     () => initialVideos.length === 0,
@@ -530,31 +533,14 @@ export default function PhoneDetailsSections({
     setVideos(initialVideos);
     setVideosLoading(initialVideos.length === 0);
 
-    // Igual que DetailsClient: TMDb localiza la respuesta, y muchos títulos
-    // solo tienen tráileres en inglés. Se consultan ambos idiomas en paralelo,
-    // se unen a los datos iniciales y se ordenan con el criterio compartido.
-    const safeFetchVideos = async (language) => {
-      try {
-        const result = await getVideos(type, id, language);
-        return Array.isArray(result?.results) ? result.results : [];
-      } catch {
-        return [];
-      }
-    };
-
+    // Los mismos vídeos y el mismo orden que DetailsClient.
     (async () => {
       try {
-        const [es, en] = await Promise.all([
-          safeFetchVideos(contentLocale()),
-          safeFetchVideos("en-US"),
-        ]);
-        if (cancelled) return;
-        const merged = uniqBy(
-          [...initialVideos, ...es, ...en],
-          (v) => `${v?.site}:${v?.key}`,
-        ).filter(isPlayableVideo);
-        merged.sort((a, b) => rankVideo(a) - rankVideo(b));
-        setVideos(merged);
+        const loaded = await fetchTitleVideos(type, id, {
+          originalLanguage,
+          initialVideos,
+        });
+        if (!cancelled) setVideos(loaded);
       } catch {
         // Las peticiones individuales ya convierten el error en [], pero se
         // conserva lo que llegó con el detalle si fallara una capa inesperada.
@@ -566,7 +552,7 @@ export default function PhoneDetailsSections({
     return () => {
       cancelled = true;
     };
-  }, [id, type, initialVideos]);
+  }, [id, type, initialVideos, originalLanguage]);
 
   // La sección de soundtrack se ve DENTRO de la ficha, así que sus pistas hay
   // que pedirlas al pintarla; el modal solo las cargaba al abrir su reproductor.

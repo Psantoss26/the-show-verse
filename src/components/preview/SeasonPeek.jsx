@@ -97,6 +97,8 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
   );
   const [seasonResolved, setSeasonResolved] = useState(!!season);
   const [show, setShow] = useState(null);
+  // Promesa de la serie, para quien la necesite antes de que llegue a `show`.
+  const showRequestRef = useRef(null);
   useEffect(() => {
     const controller = new AbortController();
     fetchSeason(showId, seasonNumber, controller.signal)
@@ -107,11 +109,11 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
       .catch((error) => {
         if (error?.name !== "AbortError") setSeasonResolved(true);
       });
-    getDetails("tv", showId)
-      .then((value) => {
-        if (!controller.signal.aborted) setShow(value || null);
-      })
-      .catch(() => {});
+    const showRequest = getDetails("tv", showId).catch(() => null);
+    showRequestRef.current = showRequest;
+    showRequest.then((value) => {
+      if (!controller.signal.aborted) setShow(value || null);
+    });
     return () => controller.abort();
   }, [showId, seasonNumber]);
 
@@ -193,7 +195,10 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
   const [activeVideo, setActiveVideo] = useState(null);
   useEffect(() => {
     let cancelled = false;
-    loadSeasonVideos(showId, seasonNumber).then((list) => {
+    const originalLanguage = showRequestRef.current?.then(
+      (value) => value?.original_language,
+    );
+    loadSeasonVideos(showId, seasonNumber, originalLanguage).then((list) => {
       if (!cancelled) setVideos(Array.isArray(list) ? list : []);
     });
     return () => {

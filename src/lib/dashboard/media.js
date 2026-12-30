@@ -6,6 +6,7 @@ import { fetchTmdbImages } from "@/lib/tmdb/imageRequests";
 
 import { TMDB_IMAGE_LANGS_PARAM } from "@/lib/tmdb/imageLanguages";
 import { pickBestBackdropNoLang, pickLadderPoster } from "@/lib/details/tmdbImages";
+import { fetchTitleVideos } from "@/lib/details/titleVideos";
 import { pickBestLogoByLang } from "@/lib/details/heroLogo";
 import { pickBestBackdropByLangResVotes } from "@/lib/tmdb/artworkPicks";
 import { requestListArtwork } from "@/lib/tmdb/artworkBatch";
@@ -621,7 +622,7 @@ export function pickBestTrailer(videos) {
   return [...candidates].sort((a, b) => score(b) - score(a))[0] || null;
 }
 
-export async function fetchBestTrailer(itemId, mediaType = "movie") {
+export async function fetchBestTrailer(itemId, mediaType = "movie", originalLanguage) {
   try {
     const apiKey = process.env.NEXT_PUBLIC_TMDB_API_KEY;
     if (!apiKey || !itemId) return null;
@@ -636,7 +637,10 @@ export async function fetchBestTrailer(itemId, mediaType = "movie") {
 
     const j = await r.json();
     const results = Array.isArray(j?.results) ? j.results : [];
-    const best = pickBestTrailer(results);
+    const best =
+      pickBestTrailer(results) ||
+      // Sin ninguno en inglés: el idioma del usuario, el original y los demás.
+      pickBestTrailer(await fetchTitleVideos(type, itemId, { originalLanguage }));
 
     if (!best?.key) return null;
     // `name` y `published_at` los muestra el modal de vídeo.
@@ -647,14 +651,14 @@ export async function fetchBestTrailer(itemId, mediaType = "movie") {
   }
 }
 
-export async function getBestTrailerCached(itemId, mediaType = "movie") {
+export async function getBestTrailerCached(itemId, mediaType = "movie", originalLanguage) {
   const cacheKey = `${mediaType}:${itemId}`;
   if (movieTrailerCache.has(cacheKey)) return movieTrailerCache.get(cacheKey);
   if (movieTrailerInFlight.has(cacheKey))
     return movieTrailerInFlight.get(cacheKey);
 
   const p = (async () => {
-    const t = await fetchBestTrailer(itemId, mediaType);
+    const t = await fetchBestTrailer(itemId, mediaType, originalLanguage);
     movieTrailerCache.set(cacheKey, t || null);
     movieTrailerInFlight.delete(cacheKey);
     return t || null;

@@ -295,19 +295,20 @@ export default function SeasonDetailsClient({
     videos: [],
   });
   const [activeVideo, setActiveVideo] = useState(null);
+  const originalLanguage = show?.original_language;
   useEffect(() => {
     let cancelled = false;
     setActiveVideo(null);
     if (initialSeasonVideos) {
       primeSeasonVideos(showId, seasonNumber, initialSeasonVideos);
     }
-    loadSeasonVideos(showId, seasonNumber).then((videos) => {
+    loadSeasonVideos(showId, seasonNumber, originalLanguage).then((videos) => {
       if (!cancelled) setSeasonVideosState({ key: seasonVideosKey, videos });
     });
     return () => {
       cancelled = true;
     };
-  }, [showId, seasonNumber, seasonVideosKey, initialSeasonVideos]);
+  }, [showId, seasonNumber, seasonVideosKey, initialSeasonVideos, originalLanguage]);
   // Con los vídeos del servidor el botón nace en su estado final. Solo si no
   // vinieron se buscan desde aquí; mientras, el botón va apagado y sin
   // spinner: encenderse al llegar vídeos se lee bien, mientras que salir

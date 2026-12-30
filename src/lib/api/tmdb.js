@@ -557,7 +557,8 @@ export async function getVideos(
   type,
   id,
   language = defaultLanguage(),
-  { includeVideoLanguage } = {},
+  // Con `distinguishErrors`, un fallo de TMDb lanza en vez de contar como vacío.
+  { includeVideoLanguage, distinguishErrors = false } = {},
 ) {
   if (!type || !id) return { results: [] };
   const data = await tmdb(
@@ -566,7 +567,7 @@ export async function getVideos(
       language,
       include_video_language: includeVideoLanguage,
     },
-    { retries: 2 },
+    { retries: 2, distinguishErrors },
   );
   return {
     results: Array.isArray(data?.results) ? data.results : [],

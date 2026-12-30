@@ -1918,7 +1918,7 @@ export default function DetailModal({
     if (titleVideosRequestRef.current !== titleVideosKey) {
       const requestedKey = titleVideosKey;
       titleVideosRequestRef.current = requestedKey;
-      loadTitleVideos(mediaType, item?.id).then((list) => {
+      loadTitleVideos(mediaType, item?.id, item?.original_language).then((list) => {
         // Solo si sigue siendo el título abierto (el drawer puede cambiar).
         if (titleVideosRequestRef.current !== requestedKey) return;
         setTitleVideos(list);
@@ -1928,7 +1928,7 @@ export default function DetailModal({
     try {
       setTrailerLoading(true);
       setError("");
-      const t = await getBestTrailerCached(item.id, mediaType);
+      const t = await getBestTrailerCached(item.id, mediaType, item.original_language);
       if (!t?.key) {
         setTrailer(null);
         setShowTrailer(false);

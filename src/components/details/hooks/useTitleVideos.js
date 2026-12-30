@@ -1,8 +1,8 @@
 "use client";
 
 // Vídeos y tráileres de la ficha: parte de los que trae la ficha, completa con
-// TMDb en español e inglés (fusionados, sin duplicados, solo reproducibles y
-// ordenados por relevancia) y lleva el modal que los reproduce.
+// TMDb en español e inglés (o en otros idiomas si no hay ninguno; ver
+// `fetchTitleVideos`) y lleva el modal que los reproduce.
 
 import { useMemo, useState } from "react";
 import {
@@ -10,14 +10,13 @@ import {
   useRestorableEffect,
   useRestorableLayoutEffect,
 } from "@/lib/details/detailsBackSnapshot";
-import { getVideos } from "@/lib/api/tmdb";
-import { pickPreferredVideo, playableRankedVideos } from "@/lib/details/videos";
+import { fetchTitleVideos } from "@/lib/details/titleVideos";
+import { pickPreferredVideo } from "@/lib/details/videos";
 import { useLanguage } from "@/lib/language/LanguageProvider";
-import { contentLocale } from "@/lib/language/activeLanguage";
 
 const TMDB_API_KEY = process.env.NEXT_PUBLIC_TMDB_API_KEY;
 
-export function useTitleVideos({ backSnapshot, id, endpointType, initialVideos }) {
+export function useTitleVideos({ backSnapshot, id, endpointType, initialVideos, originalLanguage }) {
   const { t } = useLanguage();
   const [videos, setVideos] = useState(() => restoredValue(backSnapshot, "videos", initialVideos));
   const [videosLoading, setVideosLoading] = useState(() => restoredValue(backSnapshot, "videosLoading",
@@ -68,17 +67,6 @@ export function useTitleVideos({ backSnapshot, id, endpointType, initialVideos }
   useRestorableEffect(backSnapshot, "videos", () => {
     let ignore = false;
 
-    // Un idioma que falla cuenta como vacío.
-    const safeFetchVideos = async (language) => {
-      if (!TMDB_API_KEY) return [];
-      try {
-        const json = await getVideos(endpointType, id, language);
-        return Array.isArray(json?.results) ? json.results : [];
-      } catch {
-        return [];
-      }
-    };
-
     const load = async () => {
       if (!TMDB_API_KEY || !id) {
         setVideos([]);
@@ -92,12 +80,12 @@ export function useTitleVideos({ backSnapshot, id, endpointType, initialVideos }
       setVideosError("");
 
       try {
-        const [es, en] = await Promise.all([
-          safeFetchVideos(contentLocale()),
-          safeFetchVideos("en-US"),
-        ]);
+        const loaded = await fetchTitleVideos(endpointType, id, {
+          originalLanguage,
+          initialVideos,
+        });
         if (ignore) return;
-        setVideos(playableRankedVideos([...initialVideos, ...es, ...en]));
+        setVideos(loaded);
       } catch (e) {
         if (!ignore && initialVideos.length === 0) {
           setVideosError(e?.message || t("Error cargando vídeos"));
@@ -114,7 +102,7 @@ export function useTitleVideos({ backSnapshot, id, endpointType, initialVideos }
     return () => {
       ignore = true;
     };
-  }, [id, endpointType, initialVideos], videosResolved && !videosLoading);
+  }, [id, endpointType, initialVideos, originalLanguage], videosResolved && !videosLoading);
 
   return {
     videos,

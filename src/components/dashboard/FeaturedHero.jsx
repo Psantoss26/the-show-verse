@@ -1440,7 +1440,7 @@ function FeaturedSlide({
     try {
       setTrailerLoading(true);
       setError("");
-      const t = await getBestTrailerCached(movie.id, mediaType);
+      const t = await getBestTrailerCached(movie.id, mediaType, movie.original_language);
       if (!t?.key) {
         setError(tr("No hay trailer disponible."));
         return;
