@@ -23,7 +23,6 @@ import {
   Languages,
   Image as ImageIcon,
   Layers,
-  ListVideo,
   Loader2,
   MessageSquare,
   MonitorPlay,
@@ -34,6 +33,7 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
+import ListsIcon from "@/components/ui/ListsIcon";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import { COMMENT_TABS, DEFAULT_COMMENT_TAB, normalizeCommentFilters } from "@/lib/details/commentFilters";
 import { NO_LANGUAGE, imageLanguage, sheetTabImages, sheetTabLanguage } from "@/lib/details/artworkSheetTabs";
@@ -78,7 +78,7 @@ const SECTIONS = {
   sentiment: { get title() { return tr("Análisis de sentimientos"); }, icon: Sparkles },
   seasons: { get title() { return tr("Temporadas"); }, icon: Layers },
   comments: { get title() { return tr("Comentarios"); }, icon: MessageSquare },
-  lists: { get title() { return tr("Listas"); }, icon: ListVideo },
+  lists: { get title() { return tr("Listas"); }, icon: ListsIcon },
 };
 
 

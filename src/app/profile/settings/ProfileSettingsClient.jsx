@@ -25,7 +25,6 @@ import {
   Home,
   Languages,
   LayoutGrid,
-  ListVideo,
   Loader2,
   Music2,
   Play,
@@ -56,6 +55,7 @@ import {
   Sparkles,
   Smartphone,
 } from "lucide-react";
+import ListsIcon from "@/components/ui/ListsIcon";
 import {
   DEFAULT_MOBILE_BOTTOM_NAV,
   MOBILE_BOTTOM_NAV_ITEMS,
@@ -123,7 +123,7 @@ const MOBILE_BOTTOM_NAV_PREVIEW_ICONS = {
   discover: Compass,
   library: FolderKanban,
   social: Users,
-  lists: ListVideo,
+  lists: ListsIcon,
   "in-progress": Play,
   history: Eye,
   favorites: Heart,

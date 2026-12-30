@@ -60,6 +60,7 @@ import {
   Trophy,
   Users,
 } from "lucide-react";
+import ListsIcon from "@/components/ui/ListsIcon";
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import Avatar from "@/components/ui/Avatar";
@@ -983,7 +984,7 @@ export default function PhoneDetailsSections({
     items.push({
       id: "lists",
       label: tr("Listas"),
-      icon: ListVideo,
+      icon: ListsIcon,
       count: lists.items.length || undefined,
     });
     return items;
@@ -1895,7 +1896,7 @@ export default function PhoneDetailsSections({
           <section className="sv-phone-section" id="phone-section-lists" ref={registerSection("lists")}>
             <AnimatedSection delay={0.04}>
               <section className="group/section">
-                <SectionTitle title={t("Listas")} icon={ListVideo} onOpen={sectionSheetOpener("lists")} />
+                <SectionTitle title={t("Listas")} icon={ListsIcon} onOpen={sectionSheetOpener("lists")} />
                 {/* Una tarjeta por fila, por el mismo motivo que Temporadas. */}
                 <div className="grid grid-cols-1 gap-6">
                   {lists.loading && lists.items.length === 0 ? (

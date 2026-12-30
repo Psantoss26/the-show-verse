@@ -8,7 +8,8 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
-- Fichas, botones de acción: el icono de añadir a lista queda mejor centrado en su círculo; estaba medio píxel de más a la derecha. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
+- Icono de Listas en los botones de la ficha, la barra de navegación, los títulos de sección y la imagen y el vídeo de Compartir: se dibuja más grande, a la par de los iconos de al lado, con el mismo grosor de trazo, y queda centrado en su círculo; antes se veía desplazado a la izquierda. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
+- Compartir: el corazón y el globo de reseñas quedan centrados en su círculo igual que en la ficha. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Historial y Calendario: el botón «Vista calendario / Volver al listado» del calendario del mes pasa a ser un selector «Lista | Calendario» que marca la vista en la que estás. → [Cabecera de páginas de usuario](docs/features/paginas-de-usuario-cabecera.md#barra-y-calendario-del-historial)
 - Historial, en el ordenador: la barra de búsqueda y filtros ocupa todo el ancho de la página y el calendario queda debajo, fijo al desplazarse. Antes compartían fila y los filtros se quedaban sin sitio para sus textos. → [Cabecera de páginas de usuario](docs/features/paginas-de-usuario-cabecera.md#barra-y-calendario-del-historial)
 - Fichas, «Portadas y fondos»: los filtros de idioma de Portada, Tarjetas, Backdrop y Logo empiezan con solo el idioma de las portadas elegido en Ajustes; antes salían español e inglés a la vez. Los demás idiomas siguen a un toque en los botones ES/EN y en el menú «Idioma» del panel. Si el título no tiene imágenes en tu idioma, salen las que están en inglés y, si tampoco hay, las de otros idiomas. La imagen que tengas elegida sigue apareciendo aunque esté en otro idioma. → [Fichas](docs/frontend/app-router-fichas.md)

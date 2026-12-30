@@ -122,6 +122,7 @@ import {
   Sparkles,
   Trophy,
 } from "lucide-react";
+import ListsIcon from "@/components/ui/ListsIcon";
 
 // Boton con efecto liquido para acciones principales
 
@@ -3437,7 +3438,7 @@ export default function DetailsClient({
     items.push({
       id: "lists",
       label: t("Listas"),
-      icon: ListVideo,
+      icon: ListsIcon,
       count: Array.isArray(tLists?.items) ? tLists.items.length : undefined,
     });
 
@@ -6498,7 +6499,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                       <section className="mb-12 group/section">
                         <SectionTitle
                           title={t("Listas")}
-                          icon={ListVideo}
+                          icon={ListsIcon}
                           onOpen={sectionSheetOpener("lists")}
                         />
 

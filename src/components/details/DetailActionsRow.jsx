@@ -25,8 +25,8 @@ import {
   Heart,
   BookmarkPlus,
   MessageSquare,
-  ListVideo,
 } from "lucide-react";
+import ListsIcon from "@/components/ui/ListsIcon";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
 // Limita el nuevo acabado a las acciones de ficha. Así todas sus variantes
@@ -50,9 +50,6 @@ const PLAY_ICON_OPTICAL_CLASS = "translate-x-[4.1667%]";
 // de reseñas (masa 0,8 a la izquierda y 1,1 arriba: la cola pesa poco).
 const HEART_ICON_OPTICAL_CLASS = "translate-y-[4.1667%]";
 const MESSAGE_ICON_OPTICAL_CLASS = "translate-x-[4.1667%] translate-y-[4.1667%]";
-// ListVideo: caja 0 y masa −0,8 (la raya de arriba es corta). Medio píxel a la
-// derecha reparte el desvío (caja +0,5, masa −0,3); 1 px entero se pasa.
-const LIST_ICON_OPTICAL_CLASS = "translate-x-[2.0833%]";
 
 function LiquidButton(props) {
   return <BaseLiquidButton {...props} liquidGlass />;
@@ -495,7 +492,7 @@ export default function DetailActionsRow({
       className="!w-full !h-auto aspect-square"
       title={listActive ? t("Gestionar en listas") : t("Añadir a lista")}
     >
-      {listBusy ? <Loader2 className="animate-spin" /> : <ListVideo className={LIST_ICON_OPTICAL_CLASS} />}
+      {listBusy ? <Loader2 className="animate-spin" /> : <ListsIcon />}
     </LiquidButton>
   ) : null;
 
@@ -988,7 +985,7 @@ export default function DetailActionsRow({
             }
             aria-label={t("Añadir o gestionar en listas de reproducción")}
           >
-            {listBusy ? <Loader2 className="animate-spin" /> : <ListVideo className={LIST_ICON_OPTICAL_CLASS} />}
+            {listBusy ? <Loader2 className="animate-spin" /> : <ListsIcon />}
           </LiquidButton>
         )}
 

@@ -16,6 +16,7 @@ import {
   SHARE_CARD_WIDTH as W,
 } from "@/lib/details/shareCard";
 import { loadGoogleFonts } from "@/lib/og/googleFonts";
+import { LISTS_ICON_VIEW_BOX, listsIconStrokeWidth } from "@/lib/ui/listsIconGeometry";
 
 export { H, W };
 
@@ -246,19 +247,33 @@ export const ICONS = {
   ],
 };
 
+// Encuadre de los iconos que en la ficha no van tal cual: el de listas ampliado
+// (`ListsIcon`) y el centrado óptico del corazón (1/24 abajo) y del globo de
+// reseñas (1/24 a la derecha y abajo), como en `DetailActionsRow`. Satori recorta
+// lo que sale del `viewBox` y la punta del de listas se pasa medio píxel: `bleed`
+// agranda el lienzo por cada lado sin mover ni escalar el dibujo.
+const ICON_FRAMES = {
+  list: { viewBox: LISTS_ICON_VIEW_BOX, strokeWidth: listsIconStrokeWidth(2), bleed: 1 / 24 },
+  heart: { viewBox: "0 -1 24 24" },
+  message: { viewBox: "-1 -1 24 24" },
+};
+
 export function Icon({ name, size, color, filled = false, style }) {
   const nodes = ICONS[name] || [];
+  const { viewBox = "0 0 24 24", strokeWidth = 2, bleed = 0 } = ICON_FRAMES[name] || {};
+  const [x, y, w, h] = viewBox.split(" ").map(Number);
+  const canvas = size * (1 + 2 * bleed);
   return (
     <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
+      width={canvas}
+      height={canvas}
+      viewBox={`${x - w * bleed} ${y - h * bleed} ${w * (1 + 2 * bleed)} ${h * (1 + 2 * bleed)}`}
       fill={filled ? color : "none"}
       stroke={color}
-      strokeWidth={2}
+      strokeWidth={strokeWidth}
       strokeLinecap="round"
       strokeLinejoin="round"
-      style={style}
+      style={bleed ? { margin: -size * bleed, ...style } : style}
     >
       {nodes.map(([Tag, attrs], index) => (
         <Tag key={index} {...attrs} />

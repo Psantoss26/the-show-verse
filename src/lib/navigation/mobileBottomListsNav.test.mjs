@@ -26,7 +26,7 @@ test("la barra inferior móvil muestra Listas en lugar de Recomendaciones", asyn
     { href: lists.href, tone: lists.tone, labelKey: lists.labelKey, fallbackLabel: lists.fallbackLabel },
     { href: "/lists", tone: "purple", labelKey: "nav_lists", fallbackLabel: "Listas" },
   );
-  assert.match(navbar, /lists: ListVideo,/);
+  assert.match(navbar, /lists: ListsIcon,/);
   assert.match(mobileBottomBar, /mobileBottomItems\.map\(/);
   assert.match(mobileBottomBar, /navLinkClassMobileBottom\(item\.href, item\.tone\)/);
 

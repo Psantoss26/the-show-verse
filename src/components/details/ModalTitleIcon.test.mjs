@@ -13,7 +13,7 @@ const MODALS = [
   ["./FollowingActivity.jsx", /<ModalTitleIcon icon=\{UsersRound\} tone="neutral"/],
   ["./DetailsShareSheet.jsx", /<ModalTitleIcon icon=\{Share2\} tone="neutral"/],
   ["./TraktCommentModal.jsx", /<ModalTitleIcon icon=\{MessageSquare\} tone="orange"/],
-  ["./AddToListModal.jsx", /<ModalTitleIcon icon=\{ListVideo\} tone="purple"/],
+  ["./AddToListModal.jsx", /<ModalTitleIcon icon=\{ListsIcon\} tone="purple"/],
   ["../ui/StarRating.jsx", /<ModalTitleIcon icon=\{Star\} tone="yellow"/],
   ["../trakt/TraktWatchedModal.jsx", /<ModalTitleIcon icon=\{Eye\} tone="green"/],
   // Aquí las props van en varias líneas (lleva además className row-span-*).

@@ -26,7 +26,6 @@ import {
   Gauge,
   Heart,
   ListPlus,
-  ListVideo,
   MessageSquare,
   Play,
   Plus,
@@ -36,6 +35,7 @@ import {
   UsersRound,
   X,
 } from "lucide-react";
+import ListsIcon from "@/components/ui/ListsIcon";
 
 import DetailsScoreboardPanel from "@/components/details/DetailsScoreboardPanel";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup } from "@/components/ui/MobileOptionsSheet";
@@ -625,7 +625,7 @@ const MOCK_ACTIONS = [
   { Icon: ListPlus },
   { Icon: MessageSquare },
 ];
-const MOCK_NAV = [UsersRound, ListVideo, Play, Eye, Heart, Bookmark];
+const MOCK_NAV = [UsersRound, ListsIcon, Play, Eye, Heart, Bookmark];
 
 function usePhoneScale(slotRef) {
   const [scale, setScale] = useState(0.7);

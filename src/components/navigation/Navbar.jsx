@@ -46,7 +46,6 @@ import {
   CalendarDaysIcon,
   Heart,
   Bookmark,
-  ListVideo,
   Search as SearchIcon,
   X as XIcon,
   HomeIcon,
@@ -71,6 +70,7 @@ import {
   Menu,
   PartyPopper,
 } from "lucide-react";
+import ListsIcon from "@/components/ui/ListsIcon";
 import NetflixSyncListener from "@/components/integrations/NetflixSyncListener";
 import AlertsMenu, { AlertsMenuBoot } from "@/components/notifications/AlertsMenu";
 import TodayNavbarEntry from "@/components/today/TodayNavbarEntry";
@@ -126,7 +126,7 @@ const PROFILE_MENU_GROUPS = [
   ],
   [
     { href: "/social", labelKey: "nav_social", Icon: Users, tone: "text-pink-400" },
-    { href: "/lists", labelKey: "nav_lists", Icon: ListVideo, tone: "text-purple-400" },
+    { href: "/lists", labelKey: "nav_lists", Icon: ListsIcon, tone: "text-purple-400" },
     { href: "/calendar", labelKey: "nav_calendar", Icon: CalendarDaysIcon, tone: "text-amber-400" },
   ],
 ];
@@ -138,7 +138,7 @@ const MOBILE_BOTTOM_NAV_ICONS = {
   discover: Compass,
   library: FolderKanban,
   social: Users,
-  lists: ListVideo,
+  lists: ListsIcon,
   "in-progress": Play,
   history: Eye,
   favorites: Heart,
@@ -3658,7 +3658,7 @@ function NavbarContent() {
                         : "text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.9)] hover:bg-white/10"
                     }`}
                   >
-                    <ListVideo className="h-5 w-5 text-purple-400" />
+                    <ListsIcon className="h-5 w-5 text-purple-400" />
                     <span>{t("nav_lists", "Listas")}</span>
                   </Link>
 
