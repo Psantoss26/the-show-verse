@@ -8,6 +8,9 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Calendario: al cambiar entre lista y calendario, o de periodo, el contenido nuevo aparece de una vez y ya completo. Antes las películas y las series entraban por separado y las tarjetas se movían. → [Calendario](docs/features/calendario.md)
+- Calendario, agrupado por semana: cada semana se ve igual que los días y los meses, con la misma cabecera y las mismas portadas. Películas y series van juntas en el orden que elijas, y una serie con varios episodios esa semana ocupa una sola tarjeta. Antes cada semana abría con un estreno en grande y dejaba los episodios en una fila aparte. → [Calendario](docs/features/calendario.md)
+- Calendario: el indicador que sale al pasar el ratón por una portada (tipo y fecha) tiene el mismo aspecto, la misma posición y la misma animación que en Historial, con la fecha en blanco y el mismo margen a los dos lados. En la vista compacta ya no crece con la tarjeta. → [Calendario](docs/features/calendario.md)
 - Perfil: «Este mes» (películas, episodios, visionados y tiempo visto) pasa al principio de la columna lateral, encima del nivel. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - Perfil en el ordenador: la columna lateral (nivel, tu año, actividad, este mes…) baja a la vez que el resto de la página. Antes se quedaba fija un instante al desplazarte y luego seguía, como un pequeño bache. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - App de Android: el menú, el buscador, las páginas de usuario y los modales de la ficha van más fluidos la primera vez que los abres en cada sesión. La app recuerda el aspecto de lo que usas, sin títulos ni imágenes, y lo prepara al arrancar mientras no tocas la pantalla. La primera sesión tras actualizar aún no lo nota. → [Componentes compartidos](docs/frontend/components.md#precalentado-del-cristal-en-la-app-de-android)

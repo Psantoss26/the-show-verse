@@ -58,7 +58,7 @@ function clampScore(score) {
 
 // Tamaños de la píldora de estado (favorito o pendiente, visto y nota propia)
 // según la variante de la tarjeta.
-function posterIndicatorClasses({ compactIndicator = false, indicatorSize = "default", fixedIndicator = false }) {
+export function posterIndicatorClasses({ compactIndicator = false, indicatorSize = "default", fixedIndicator = false }) {
   const useProfileIndicatorSize = indicatorSize === "profile";
   const useCompactSize = Boolean(compactIndicator);
   const useResponsiveFixedSize = Boolean(fixedIndicator) && !compactIndicator;
@@ -94,9 +94,29 @@ function posterIndicatorClasses({ compactIndicator = false, indicatorSize = "def
     itemClassName: indicatorItemClassName,
     iconClassName: indicatorIconClassName,
     ratingClassName: indicatorRatingClassName,
-    useCompactSize,
-    useProfileIndicatorSize,
   };
+}
+
+// La píldora de cristal que sube al señalar una tarjeta: posición, cristal y
+// animación. La comparten los indicadores de estado (`PosterViewerIndicator`) y
+// los del Calendario (tipo y fecha). Sin `hoverExpand`, la tarjeta debe ser
+// `group/card`; con él, va en un overlay de HoverExpandCard.
+export function PosterIndicatorPill({
+  compactIndicator = false,
+  indicatorSize = "default",
+  hoverExpand = false,
+  children,
+}) {
+  return (
+    <div
+      className={`pointer-events-none absolute ${
+        compactIndicator ? "bottom-1.5 px-1 sm:px-1.5" : indicatorSize === "profile" ? "bottom-1.5 px-1.5" : "bottom-2 px-1.5"
+      } left-1/2 z-20 hidden -translate-x-1/2 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-[opacity,translate,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex ${hoverExpand ? HOVER_OVERLAY_SHOW : "lg:group-hover/card:duration-[360ms] lg:group-hover/card:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover/card:scale-100 lg:group-hover/card:opacity-100"} lg:group-focus-visible/card:scale-100 lg:group-focus-visible/card:opacity-100 will-change-transform transform-gpu`}
+      aria-hidden="true"
+    >
+      {children}
+    </div>
+  );
 }
 
 // Píldora de cristal de las tarjetas de Favoritos del Perfil: aparece al pasar
@@ -119,16 +139,13 @@ export function PosterViewerIndicator({
     itemClassName: indicatorItemClassName,
     iconClassName: indicatorIconClassName,
     ratingClassName: indicatorRatingClassName,
-    useCompactSize,
-    useProfileIndicatorSize,
   } = posterIndicatorClasses({ compactIndicator, indicatorSize, fixedIndicator });
 
   return (
-    <div
-      className={`pointer-events-none absolute ${
-        useCompactSize ? "bottom-1.5 px-1 sm:px-1.5" : useProfileIndicatorSize ? "bottom-1.5 px-1.5" : "bottom-2 px-1.5"
-      } left-1/2 z-20 hidden -translate-x-1/2 scale-95 opacity-0 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-[opacity,translate,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex ${hoverExpand ? HOVER_OVERLAY_SHOW : "lg:group-hover/card:duration-[360ms] lg:group-hover/card:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover/card:scale-100 lg:group-hover/card:opacity-100"} lg:group-focus-visible/card:scale-100 lg:group-focus-visible/card:opacity-100 will-change-transform transform-gpu`}
-      aria-hidden="true"
+    <PosterIndicatorPill
+      compactIndicator={compactIndicator}
+      indicatorSize={indicatorSize}
+      hoverExpand={hoverExpand}
     >
       {hasCollectionIndicator && (
         <span className={`flex ${indicatorItemClassName} shrink-0 items-center justify-center ${favorite ? "text-red-400" : "text-sky-400"}`}>
@@ -149,7 +166,7 @@ export function PosterViewerIndicator({
           <span className="tabular-nums leading-none">{userRating}</span>
         </span>
       )}
-    </div>
+    </PosterIndicatorPill>
   );
 }
 

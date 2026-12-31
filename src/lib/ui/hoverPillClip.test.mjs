@@ -11,7 +11,6 @@ const INDICATORS = [
   ["components/discover/DiscoverClient.jsx", "function DiscoverHoverIndicator"],
   ["components/details/RecommendationHoverIndicator.jsx", "export default function RecommendationHoverIndicator"],
   ["components/lists/ListPosterCard.jsx", "function ListDetailsHoverIndicator"],
-  ["app/calendar/CalendarClient.jsx", "function CalendarHoverIndicator"],
   ["app/in-progress/InProgressClient.jsx", "function InProgressPosterHoverIndicator"],
   ["app/in-progress/InProgressClient.jsx", "function CompletedHoverIndicator"],
   ["app/lists/ListsClient.jsx", "function ListItemHoverIndicator"],
@@ -20,7 +19,7 @@ const INDICATORS = [
   ["app/watchlist/WatchlistClient.jsx", "function WatchlistHoverIndicator"],
   ["app/biblioteca/BibliotecaClient.jsx", "function LibraryHoverIndicator"],
   ["app/favorites/FavoritesClient.jsx", "function FavoriteHoverIndicator"],
-  ["components/social/PosterTile.jsx", "export function PosterViewerIndicator"],
+  ["components/social/PosterTile.jsx", "export function PosterIndicatorPill"],
 ];
 
 test("el cristal crece 2 px arriba y abajo y el recorte lo devuelve a la píldora", () => {
@@ -50,4 +49,20 @@ test("las píldoras indicadoras de hover recortan su cristal y no llevan sombra 
     // píxel, una fila de cristal sin tinte bajo el canto inferior.
     assert.doesNotMatch(line, /(^|[\s:])translate-y-/, `${file}: sin desplazamiento vertical en la entrada`);
   }
+});
+
+test("Calendario usa la misma píldora que Historial", async () => {
+  const source = await readFile(
+    new URL("../../app/calendar/CalendarClient.jsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /<PosterIndicatorPill compactIndicator=\{compact\} hoverExpand=\{compact\}>/);
+  // Compacta: fuera de la tarjeta que se amplía. Cuadrícula: `group/card`.
+  assert.match(source, /bottomOverlay=\{\s+<CalendarHoverIndicator/);
+  assert.match(source, /group group\/card overflow-hidden/);
+  // Fecha en blanco y con el mismo margen a la derecha que el icono a la izquierda.
+  const start = source.indexOf("function CalendarHoverIndicator");
+  const indicator = source.slice(start, source.indexOf("\n}\n", start));
+  assert.match(indicator, /h-6 pr-\[7px\][^"]*" : "h-9 pr-2\.5[^`]*text-white`/);
+  assert.doesNotMatch(indicator, /amber/);
 });

@@ -1543,7 +1543,6 @@ export default {
   "Tus películas del año": "Your movies of the year",
   "Tus Puntuaciones": "Your Ratings",
   "Tus series más vistas": "Your most watched shows",
-  "Tus series": "Your shows",
   "Tuyos": "Yours",
   "Tus últimas visualizaciones": "Your latest watches",
   "última el {updatedAt}": "last on {updatedAt}",

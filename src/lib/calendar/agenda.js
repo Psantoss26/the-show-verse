@@ -1,6 +1,6 @@
 // Agenda del Calendario: un bloque por semana y, a partir de la octava, uno por
-// mes. En cada bloque, una película destacada, el resto de las películas y una
-// tarjeta por serie. Los títulos llegan ya normalizados, como en weekView.js.
+// mes. En cada bloque, las películas y una tarjeta por serie, en el orden en que
+// llegan. Los títulos llegan ya normalizados, como en weekView.js.
 
 import { addDays, addMonths, endOfMonth, format, startOfMonth } from "date-fns";
 import { activeLocale, tr } from "../language/activeLanguage.js";
@@ -33,7 +33,12 @@ export function isOwnEpisode(item) {
 /** «28 dic – 3 ene» o «18 – 24 ene». */
 function formatShortRange(start) {
   const end = addDays(start, 6);
-  if (activeLocale().startsWith("en")) return ENGLISH_RANGE.formatRange(start, end);
+  if (activeLocale().startsWith("en")) {
+    // Entre dos años, formatRange añade los años y la cabecera no cabe en el móvil.
+    return start.getFullYear() === end.getFullYear()
+      ? ENGLISH_RANGE.formatRange(start, end)
+      : `${ENGLISH_RANGE.format(start)} – ${ENGLISH_RANGE.format(end)}`;
+  }
   const from =
     start.getMonth() === end.getMonth()
       ? start.getDate()
@@ -41,46 +46,41 @@ function formatShortRange(start) {
   return `${from} – ${end.getDate()} ${MONTHS[end.getMonth()]}`;
 }
 
-function sectionHeading(start, isWeek, today) {
-  if (!isWeek) return { title: formatWeekMonth(start), range: null };
+function sectionTitle(start, isWeek, today) {
+  if (!isWeek) return formatWeekMonth(start);
   const range = formatShortRange(start);
   const key = weekKey(start);
-  if (key === weekKey(today)) return { title: tr("Esta semana"), range };
-  if (key === weekKey(addDays(today, 7))) return { title: tr("La próxima semana"), range };
-  return { title: range, range: null };
+  if (key === weekKey(today)) return `${tr("Esta semana")} · ${range}`;
+  if (key === weekKey(addDays(today, 7))) return `${tr("La próxima semana")} · ${range}`;
+  return range;
 }
 
-// Una tarjeta por serie. Si sus episodios van seguidos, el tramo («E4-5»); si
-// no, cuántos son.
-function groupSeries(episodes) {
-  const byShow = new Map();
-  for (const item of episodes) {
-    const id = item.showId ?? item.key;
-    if (!byShow.has(id)) byShow.set(id, []);
-    byShow.get(id).push(item);
+// Varios episodios de una serie en una tarjeta que lleva a su temporada. Si van
+// seguidos, el tramo («E4-5»); si no, cuántos son.
+function seriesItem(items) {
+  const [lead] = items;
+  if (items.length === 1) return lead;
+  const runs = groupDayEntries(items);
+  const sameSeason = items.every(({ season }) => season === lead.season);
+  return {
+    ...lead,
+    subtitle: runs.length === 1 ? runs[0].label : tr("{n} episodios", { n: items.length }),
+    href:
+      sameSeason && lead.season > 0
+        ? `/details/tv/${lead.showId}/season/${lead.season}`
+        : `/details/tv/${lead.showId}`,
+  };
+}
+
+// Una tarjeta por serie, en el sitio de su primer episodio.
+function groupSeries(items) {
+  const cards = new Map();
+  for (const item of items) {
+    const id = item.kind === "episode" && item.showId != null ? `show:${item.showId}` : item.key;
+    if (!cards.has(id)) cards.set(id, []);
+    cards.get(id).push(item);
   }
-  return [...byShow.values()]
-    .map((items) => {
-      const runs = groupDayEntries(items);
-      return {
-        key: items[0].key,
-        lead: items[0],
-        items,
-        showId: items[0].showId ?? null,
-        own: items.some(({ own }) => own),
-        label: runs.length === 1 ? runs[0].label : tr("{n} episodios", { n: items.length }),
-      };
-    })
-    // El orden es estable: dentro de cada grupo se conserva el que traían.
-    .sort((a, b) => Number(b.own) - Number(a.own));
-}
-
-// La más esperada: la de más popularidad entre las que tienen imagen apaisada.
-function pickHero(movies) {
-  return movies.reduce((best, item) => {
-    if (!item.hasBackdrop) return best;
-    return !best || (item.popularity || 0) > (best.popularity || 0) ? item : best;
-  }, null);
+  return [...cards.values()].map(seriesItem);
 }
 
 /** Bloques de la agenda con algún título, en orden. */
@@ -101,16 +101,9 @@ export function buildAgenda(items, { start, today, order = "asc" }) {
   return [...sections.values()]
     // Las semanas van antes que los meses: el resto de febrero, tras sus semanas.
     .sort((a, b) => direction * (Number(b.isWeek) - Number(a.isWeek) || a.start - b.start))
-    .map((section) => {
-      const movies = section.items.filter(({ kind }) => kind === "movie");
-      const hero = pickHero(movies);
-      return {
-        key: section.key,
-        ...sectionHeading(section.start, section.isWeek, today),
-        hero,
-        movies: movies.filter((item) => item !== hero),
-        series: groupSeries(section.items.filter(({ kind }) => kind === "episode")),
-        count: section.items.length,
-      };
-    });
+    .map(({ key, start: sectionStart, isWeek, items: sectionItems }) => ({
+      key,
+      title: sectionTitle(sectionStart, isWeek, today),
+      items: groupSeries(sectionItems),
+    }));
 }

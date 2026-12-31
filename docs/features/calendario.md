@@ -65,13 +65,35 @@ Cuentan el periodo a la vista o el día elegido, sin seguir al filtro de tipo ni
 buscador. Con un día elegido, una pastilla sobre la lista enseña su fecha y una X para
 quitarlo. El cálculo está en `src/lib/calendar/calendarStats.js`.
 
+## Carga y cambio de vista
+
+- Las películas y los episodios se piden por separado y se guardan por ventana de fechas
+  mientras dure la visita (`src/app/calendar/useCalendarSource.js`). Un error no se guarda:
+  se reintenta al volver.
+- Al cambiar de vista o de periodo, los botones responden al momento y el contenido
+  anterior sigue a la vista hasta que la vista nueva tiene películas y episodios. Entonces
+  cambia de una vez (`src/lib/calendar/calendarView.js`).
+- La ventana de la otra vista se pide en un rato libre, para que el primer cambio no espere.
+- Al abrir, las dos fuentes vienen en el HTML del servidor. Si alguna no llega a tiempo,
+  la pide el navegador y entra en cuanto llega.
+
+## Indicador al pasar el ratón
+
+En cuadrícula, compacta y vista Calendario, la portada enseña el tipo y la fecha en la
+misma píldora que Historial (`PosterIndicatorPill`, en `social/PosterTile.jsx`): mismo
+cristal, medidas y animación. En compacta va en `bottomOverlay` de `HoverExpandCard`,
+fuera de la tarjeta, para no crecer con ella. La fecha va en blanco y deja a su derecha
+el mismo margen que el icono a su izquierda.
+
 ## Agrupar por semana
 
 - Empieza en la semana de hoy («Esta semana», «La próxima semana» y luego las fechas);
   tras la octava, un bloque por mes.
-- Cada bloque lleva un destacado apaisado con el alto de un póster, los demás pósters
-  con la fecha debajo y una fila apaisada de episodios («Tus series» con sesión,
-  «Series» sin ella). En el móvil, los pósters y los episodios se deslizan de lado.
+- Cada bloque se ve como los de día, mes y año: misma cabecera (`CalendarGroupHeader`) y
+  misma rejilla (`CalendarCardGrid`), en cuadrícula, compacta y lista. Películas y series
+  van juntas, en el orden elegido.
+- Una serie con varios episodios en el bloque sale en una sola tarjeta, en el sitio del
+  primero, con el tramo («E4-5») o cuántos son, y lleva a su temporada.
 - En vista de lista, las películas y los episodios van en filas con el fondo de las
   páginas de usuario (`LIST_ROW_SURFACE`). Su imagen (`CalendarListArt`) es la elegida
   en la ficha; si no hay, el backdrop con el título en el idioma de portadas, y solo si

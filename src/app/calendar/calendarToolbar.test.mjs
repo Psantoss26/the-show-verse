@@ -29,6 +29,11 @@ test("los meses de la vista calendario usan la cabecera de grupo de la página",
   assert.match(page, /const renderWeekMonthHeader = [\s\S]*?<CalendarGroupHeader/);
 });
 
+test("la semana se pinta con la misma cabecera y rejilla que el día y el mes", () => {
+  assert.equal(page.match(/<CalendarCardGrid\b/g).length, 1);
+  assert.doesNotMatch(page, /AgendaSection|AgendaHero|AgendaSeries/);
+});
+
 test("los desplegables de la barra llevan su título, que solo cede si no deja sitio al buscador", async () => {
   const toolbar = page.slice(page.indexOf("ref={toolbarSearchFitRef}"));
   assert.match(toolbar.slice(0, 120), /data-fit-labels="spare"/);
