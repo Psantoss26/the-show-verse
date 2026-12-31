@@ -38,3 +38,11 @@ test("en vista móvil con más de 1 temporada se muestra el carrusel de pósters
   assert.match(section, /if \(isMobile\)\s*return "posters"/);
 });
 
+test("en el modal, una temporada sin póster cae al de la serie (`posterPath` en sus datos)", async () => {
+  const hook = await readFile(new URL("./useSeasonCardItems.js", import.meta.url), "utf8");
+  const modalData = await readFile(new URL("../dashboard/useDetailModalData.js", import.meta.url), "utf8");
+  assert.match(modalData, /^\s*posterPath: null,/m);
+  assert.match(hook, /const showPosterPath = data\?\.posterPath \|\| item\?\.poster_path \|\| null;/);
+  assert.equal(hook.match(/fallbackPosterPath: showPosterPath,/g)?.length, 2);
+  assert.doesNotMatch(hook, /data\?\.poster_path/);
+});

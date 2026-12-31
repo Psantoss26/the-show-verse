@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Modales de detalles de los dashboards, «Temporadas»: una temporada que aún no tiene póster propio enseña el de la serie, como en la ficha completa. Antes salía un recuadro gris con su número. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Social, historias, feed y destacados: un título que esa persona ya ha visto no lleva el icono de pendientes, aunque siga en su lista. Si lo vio otro día y hoy solo lo ha puntuado o reseñado, sale el ojo de visto. Es el mismo criterio que el modal «Actividad de amigos» de la ficha. → [Hoy](docs/features/hoy.md)
 - Fichas, modales de detalles y vistas previas de los dashboards: el estado del título («FINALIZADA») y los géneros («DRAMA / CRIMEN») van solo con texto, en mayúsculas compactas y sin el bocadillo de fondo. El estado conserva su color: rojo si ha terminado o se ha cancelado, verde en los demás casos. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - App de Android: widgets para la pantalla de inicio. Hay ocho: «Continuar viendo», «Te toca», «Próximos episodios», «Cuenta atrás», «Esta noche», «Tu ritmo», «Tu nivel» y «Tal día como hoy». Cambian de tamaño, siguen el idioma de la web, abren la ficha al tocarlos y se vacían al cerrar sesión. Solo en la app completa; hace falta instalar la versión nueva. → [App de Android](android-companion/README.md#widgets-de-la-pantalla-de-inicio)

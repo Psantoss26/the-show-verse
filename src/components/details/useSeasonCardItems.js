@@ -172,6 +172,9 @@ export default function useSeasonCardItems({
     };
   }, [type, id, imdbId, visibleSeasonNumbersKey, seasonStructuresMismatch]);
 
+  // Respaldo de las temporadas aún sin póster: el de la serie. Los datos del
+  // modal (useDetailModalData) lo traen como `posterPath`, no como en TMDb.
+  const showPosterPath = data?.posterPath || item?.poster_path || null;
   const seasonCardItems = visibleSeasons.map((season) => {
     const sn = Number(season.season_number);
     const imdbRating = toRatingNumber(seasonImdbRatings?.[sn]);
@@ -184,7 +187,7 @@ export default function useSeasonCardItems({
       seasonId: season.id ?? null,
       name: season.name || null,
       posterPath: season.poster_path || null,
-      fallbackPosterPath: data?.poster_path || null,
+      fallbackPosterPath: showPosterPath,
       airDate: season.air_date || null,
       tmdbRating: season.vote_average ?? null,
       imdbRating: seasonStructuresMismatch ? graphRating : (imdbRating ?? graphRating),
@@ -209,7 +212,7 @@ export default function useSeasonCardItems({
             seasonId: specialSeason.id ?? null,
             name: t("Especiales"),
             posterPath: specialSeason.poster_path || null,
-            fallbackPosterPath: data?.poster_path || null,
+            fallbackPosterPath: showPosterPath,
             airDate: specialSeason.air_date || null,
             tmdbRating: specialSeason.vote_average ?? null,
             imdbRating: seasonStructuresMismatch
