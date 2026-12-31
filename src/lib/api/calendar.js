@@ -1,5 +1,3 @@
-import { contentLocale } from "../language/activeLanguage.js";
-
 // Fecha en hora LOCAL para las consultas.
 //
 // `toISOString()` pasa a UTC, y en horario de verano español eso retrocede un
@@ -10,139 +8,16 @@ export function ymd(date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-// LA FECHA QUE DEVUELVE `discover` NO ES LA QUE SE HA FILTRADO.
-//
-// Con `region=ES`, TMDB selecciona las películas por sus fechas de estreno EN
-// ESPAÑA —y le vale CUALQUIER tipo: première, cines, digital…— pero cada
-// resultado trae en `release_date` su fecha PRIMARIA, que suele ser otra.
-// Pidiendo agosto de 2026 vuelven títulos fechados en octubre de 2025, y
-// agrupar por esa fecha desparrama la lista en meses que no se han pedido.
-//
-// Ejemplo real: "Backrooms" entra en agosto de 2026 por su première española
-// (01-08-2026), pero su `release_date` es 05-06-2026, su estreno en cines.
-// Ojo, entonces: la fecha buena NO es la del estreno en cines, sino la que cae
-// DENTRO de la ventana consultada, que es la razón por la que TMDB la devuelve.
-//
-// Y hay ruido de verdad: títulos sin ninguna fecha española en la ventana
-// ("Yes", solo 31-10-2025). Esos no pertenecen al periodo y se descartan; si no,
-// aparecen como un grupo suelto de un mes que nadie ha pedido.
-const spanishReleasesCache = new Map();
-
-// `fetchInit`: opciones de `fetch` del que llama. En el servidor (página del
-// Calendario) van con la caché de datos de Next; en el navegador, sin nada.
-async function fetchSpanishReleases(movieId, fetchInit) {
-  if (spanishReleasesCache.has(movieId)) return spanishReleasesCache.get(movieId);
-
-  let dates = [];
-  try {
-    const res = await fetch(
-      `https://api.themoviedb.org/3/movie/${movieId}/release_dates?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}`,
-      fetchInit,
-    );
-    if (res.ok) {
-      const json = await res.json();
-      const spain = (json?.results || []).find((r) => r?.iso_3166_1 === "ES");
-      dates = (spain?.release_dates || [])
-        .map((entry) => String(entry?.release_date || "").slice(0, 10))
-        .filter(Boolean)
-        .sort();
-    }
-  } catch {
-    // Sin red o ficha incompleta: se queda como estaba y decide el que llama.
-  }
-
-  spanishReleasesCache.set(movieId, dates);
-  return dates;
-}
-
-async function applySpanishReleaseDates(movies, start, end, fetchInit) {
-  const inRange = (date) => date && date >= start && date <= end;
-  const needsFix = movies.filter((movie) => !inRange(movie?.release_date));
-  if (needsFix.length === 0) return movies;
-
-  // Con un tope de peticiones a la vez: cada película descuadrada es una
-  // petición y una ventana larga trae decenas. Todas de golpe y TMDB empieza a
-  // cortar. Antes iban en tandas cerradas de 8 (cada tanda esperaba a la más
-  // lenta de la anterior); ahora cada hueco que se libera coge la siguiente.
-  const concurrency = 8;
-  const resolved = new Map();
-  let next = 0;
-  const worker = async () => {
-    while (next < needsFix.length) {
-      const movie = needsFix[next++];
-      const dates = await fetchSpanishReleases(movie.id, fetchInit);
-      resolved.set(movie.id, dates.find(inRange) || null);
-    }
-  };
-  await Promise.all(
-    Array.from({ length: Math.min(concurrency, needsFix.length) }, worker),
-  );
-
-  return movies.reduce((acc, movie) => {
-    if (inRange(movie?.release_date)) {
-      acc.push(movie);
-    } else if (resolved.get(movie.id)) {
-      acc.push({ ...movie, release_date: resolved.get(movie.id) });
-    }
-    // Sin fecha española en la ventana: fuera, no es de este periodo.
-    return acc;
-  }, []);
-}
-
-export async function getMoviesByDateRange(startDate, endDate, { fetchInit, language = contentLocale() } = {}) {
-  const formattedStart = ymd(startDate);
-  const formattedEnd = ymd(endDate);
-  const pageUrl = (page) =>
-    `https://api.themoviedb.org/3/discover/movie?api_key=${process.env.NEXT_PUBLIC_TMDB_API_KEY}&language=${language}&sort_by=release_date.asc&release_date.gte=${formattedStart}&release_date.lte=${formattedEnd}&region=ES&page=${page}`;
-  const fetchPage = async (page) => {
-    const res = await fetch(pageUrl(page), fetchInit);
-    return res.json();
-  };
-
-  // La primera página dice cuántas hay; el resto se piden A LA VEZ. Antes iban
-  // en fila: cinco viajes a TMDB por año pedido. El tope es 5 en rangos amplios;
-  // en un mes o unas semanas, 30: vienen por fecha, así que un tope corto deja
-  // vacías las últimas semanas (octubre de 2026 ocupa 25 páginas).
-  const first = await fetchPage(1);
-  const days = (endDate.getTime() - startDate.getTime()) / 86_400_000;
-  const totalPages = Math.min(first?.total_pages || 1, days <= 62 ? 30 : 5);
-  const rest = await Promise.all(
-    Array.from({ length: totalPages - 1 }, (_, index) =>
-      fetchPage(index + 2).catch(() => null),
-    ),
-  );
-  const movies = [first, ...rest].flatMap((data) => data?.results || []);
-
-  return applySpanishReleaseDates(movies, formattedStart, formattedEnd, fetchInit);
-}
-
-// Una consulta a `discover` se corta en 5 páginas (100 películas) y viene
-// ordenada por fecha ascendente, así que en una ventana de dos años las 100 se
-// agotan dentro del primero y del segundo no llega nada: agrupar por año
-// enseñaba un único grupo. Partiendo la ventana por años naturales, cada año
-// gasta su propio presupuesto de páginas.
-export async function getMoviesByWindow(startDate, endDate, options = {}) {
-  const segments = [];
-  let cursor = new Date(startDate);
-  while (cursor <= endDate) {
-    const yearEnd = new Date(cursor.getFullYear(), 11, 31);
-    const segmentEnd = yearEnd < endDate ? yearEnd : endDate;
-    segments.push([new Date(cursor), segmentEnd]);
-    cursor = new Date(cursor.getFullYear() + 1, 0, 1);
-  }
-
-  const results = await Promise.all(
-    segments.map(([from, to]) => getMoviesByDateRange(from, to, options)),
-  );
-
-  // Un estreno puede aparecer en dos segmentos si tiene fechas en ambos.
-  const byId = new Map();
-  for (const movies of results) {
-    for (const movie of movies) {
-      if (!byId.has(movie.id)) byId.set(movie.id, movie);
-    }
-  }
-  return [...byId.values()];
+// Estrenos de cine de la ventana, ya filtrados y con su fecha en España (o la
+// internacional, marcada). Lanza si falla: vacío significa «no hay estrenos».
+export async function getReleases(startDate, endDate) {
+  const params = new URLSearchParams({ start: ymd(startDate), end: ymd(endDate) });
+  const res = await fetch(`/api/calendar/releases?${params.toString()}`, {
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Estrenos no disponibles (${res.status})`);
+  const json = await res.json();
+  return Array.isArray(json?.items) ? json.items : [];
 }
 
 // El backend acota `days` a 62 (ver backend/src/dashboard/calendarRange.js), así

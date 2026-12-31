@@ -1,10 +1,6 @@
 import { cookies, headers } from "next/headers";
-import { unstable_cache } from "next/cache";
-import { endOfMonth, startOfMonth } from "date-fns";
 import CalendarClient from "./CalendarClient";
 import {
-  getMoviesByDateRange,
-  getMoviesByWindow,
   episodeRangesParam,
   episodeWindowChunks,
   mapEpisodeRangeItems,
@@ -25,9 +21,11 @@ import {
   calendarWindowKey,
   countItemsByDay,
   dateFromYmd,
+  monthGridWindow,
   readCalendarSettings,
   todayYmdInTimeZone,
 } from "@/lib/calendar/calendarWindow";
+import { getCalendarReleases } from "@/lib/calendar/releases.server";
 import { tr } from "@/lib/language/activeLanguage";
 import { readRequestLanguage } from "@/lib/language/language.server";
 
@@ -39,56 +37,6 @@ export const metadata = {
 // loading.jsx, la navegación espera al RSC con la página anterior a la vista.
 // Si se pasa, la página llega sin ellos y los pide el cliente, como antes.
 const SSR_BUDGET_MS = 2500;
-// Estrenos (TMDb) con la caché de datos de Next: son públicos y cambian poco.
-const TMDB_FETCH = { cache: "force-cache", next: { revalidate: 60 * 60 } };
-
-// Solo lo que pinta la tarjeta: la respuesta de TMDb trae mucho más y todo
-// viajaría en el HTML.
-function slimMovie(movie) {
-  return {
-    id: movie.id,
-    media_type: movie.media_type,
-    title: movie.title,
-    name: movie.name,
-    release_date: movie.release_date,
-    first_air_date: movie.first_air_date,
-    poster_path: movie.poster_path || null,
-    backdrop_path: movie.backdrop_path || null,
-  };
-}
-
-// LA VENTANA DE ESTRENOS ENTERA, YA RECORTADA, EN LA CACHÉ DE DATOS.
-//
-// Con la caché por URL de cada `fetch`, cada visita seguía rehaciendo decenas de
-// lecturas (páginas de `discover` + fechas españolas de cada película
-// descuadrada) y el trabajo de juntarlas. Los estrenos no dependen del usuario:
-// la lista final se guarda por ventana y una visita la lee de una vez.
-const getCachedMovies = unstable_cache(
-  async (startYmd, endYmd, language) => {
-    const movies = await getMoviesByWindow(
-      dateFromYmd(startYmd),
-      dateFromYmd(endYmd),
-      { fetchInit: TMDB_FETCH, language },
-    );
-    return movies.map(slimMovie);
-  },
-  ["calendar-movies-window-v3"],
-  { revalidate: 60 * 60 },
-);
-
-const getCachedMonthMovies = unstable_cache(
-  async (startYmd, endYmd, language) => {
-    const movies = await getMoviesByDateRange(
-      dateFromYmd(startYmd),
-      dateFromYmd(endYmd),
-      { fetchInit: TMDB_FETCH, language },
-    );
-    return movies.map(slimMovie);
-  },
-  ["calendar-movies-month-v3"],
-  { revalidate: 60 * 60 },
-);
-
 function withBudget(promise) {
   let timer = 0;
   return Promise.race([
@@ -100,7 +48,7 @@ function withBudget(promise) {
 }
 
 // Los datos de la ventana por defecto (la de la agrupación guardada, desde el
-// mes de hoy) y del mes del panel lateral, ya en el RSC.
+// mes de hoy) y de los 42 días del panel lateral, ya en el RSC.
 //
 // Los episodios van con el token de acceso de la cookie y NUNCA con el de
 // refresco: un render no puede escribir cookies, así que refrescar aquí
@@ -121,9 +69,7 @@ async function loadInitialCalendar({ today, mode, cookieStore, headerList, langu
 
   const selected = dateFromYmd(today);
   const range = calendarWindow(selected, mode);
-  const monthStart = startOfMonth(selected);
-  const monthEnd = endOfMonth(selected);
-  const sameAsMonth = mode === "day";
+  const grid = monthGridWindow(selected);
 
   const getEpisodes = async (path) => {
     const result = await backendFetchPublicJson(request, path, { method: "GET" });
@@ -131,13 +77,11 @@ async function loadInitialCalendar({ today, mode, cookieStore, headerList, langu
     return result.json;
   };
 
-  // Episodios de la ventana (sus trozos de 62 días) y del mes del panel, en
+  // Episodios de la ventana (sus trozos de 62 días) y de los 42 días del panel, en
   // UNA petición (`ranges=`). Si el backend aún no la entiende, trozo a trozo.
   const loadEpisodes = async () => {
     const chunks = episodeWindowChunks(range.start, range.end);
-    const all = sameAsMonth
-      ? chunks
-      : [...chunks, [monthStart, monthEnd.getDate()]];
+    const all = [...chunks, [grid.start, grid.days]];
     const batched = mapEpisodeRanges(
       await getEpisodes(
         `/v1/calendar/episodes?ranges=${encodeURIComponent(episodeRangesParam(all))}`,
@@ -157,29 +101,30 @@ async function loadInitialCalendar({ today, mode, cookieStore, headerList, langu
       ));
     return {
       window: mergeEpisodeChunks(lists.slice(0, chunks.length)),
-      month: sameAsMonth ? null : lists[chunks.length],
+      grid: lists[chunks.length],
     };
   };
 
+  const fetchBackend = getBackendAccessToken(request)
+    ? (path) => backendFetchPublicJson(request, path, { method: "GET" })
+    : undefined;
+  const loadMovies = (start, end) =>
+    getCalendarReleases({ start: ymd(start), end: ymd(end), language, fetchBackend });
+
   const load = async () => {
-    const [movies, episodeData, monthMovies] = await Promise.all([
-      getCachedMovies(ymd(range.start), ymd(range.end), language),
+    const [movies, episodeData, gridMovies] = await Promise.all([
+      loadMovies(range.start, range.end),
       loadEpisodes(),
-      sameAsMonth
-        ? null
-        : getCachedMonthMovies(ymd(monthStart), ymd(monthEnd), language).catch(() => []),
+      loadMovies(grid.start, grid.end).catch(() => []),
     ]);
     const episodes = episodeData.window;
-    const monthEpisodes = episodeData.month;
     return {
       today,
       windowKey: calendarWindowKey(range),
       movies,
       episodes: episodes.items,
-      monthKey: calendarMonthKey(monthStart),
-      monthCounts: sameAsMonth
-        ? countItemsByDay(movies, episodes.items)
-        : countItemsByDay(monthMovies, monthEpisodes?.items),
+      monthKey: calendarMonthKey(selected),
+      monthCounts: countItemsByDay(gridMovies, episodeData.grid?.items),
     };
   };
 

@@ -51,6 +51,7 @@ const ACCENT_HEX = {
   blue: "#3b82f6",
   emerald: "#10b981",
   amber: "#f59e0b",
+  yellow: "#eab308",
 };
 
 // Sin límites de año propios: el preset enseña el rango tal como se guardó.

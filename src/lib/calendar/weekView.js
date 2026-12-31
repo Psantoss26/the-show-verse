@@ -11,7 +11,7 @@ import { activeLocale, tr } from "../language/activeLanguage.js";
 const DAY_FORMAT = "yyyy-MM-dd";
 // A mano y no con el locale de date-fns: node no resuelve `date-fns/locale` en
 // los tests y aquí solo hacen falta doce abreviaturas.
-const MONTHS = "ene feb mar abr may jun jul ago sep oct nov dic".split(" ");
+export const MONTHS = "ene feb mar abr may jun jul ago sep oct nov dic".split(" ");
 
 const FULL_MONTHS =
   "Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre".split(" ");

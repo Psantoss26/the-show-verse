@@ -49,7 +49,7 @@ test("la vista calendario conserva el calendario lateral en escritorio", () => {
 test("los meses de la vista calendario usan la cabecera de grupo del listado", () => {
   assert.equal(history.split("<HistoryGroupHeader").length - 1, 2);
   assert.match(history, /renderMonthHeader=\{renderWeekMonthHeader\}/);
-  // Sin la prop (Calendario) queda la cabecera fija con flechas.
+  // Sin la prop queda la cabecera fija con flechas.
   assert.match(weekView, /renderMonthHeader \? \(\s*renderMonthHeader\(month\)\s*\) : \(\s*<MonthHeader/);
 });
 

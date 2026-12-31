@@ -57,6 +57,7 @@ const LOCAL_DROPDOWNS = [
 // (abrir o cerrar no repinta la página; ver useOptionsSheetController) y la
 // cierra él mismo.
 const CONTROLLED_PAGES = new Set([
+  "app/calendar/CalendarClient.jsx",
   "app/favorites/FavoritesClient.jsx",
   "app/history/HistoryClient.jsx",
   "app/in-progress/InProgressClient.jsx",

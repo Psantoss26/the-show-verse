@@ -75,6 +75,7 @@ const ACCENT_HEX = {
   blue: "#3b82f6",
   emerald: "#10b981",
   amber: "#f59e0b",
+  yellow: "#eab308",
   orange: "#f97316",
   purple: "#a855f7",
 };

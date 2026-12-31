@@ -198,11 +198,15 @@ export default function usePageToolbarSearchFit() {
     //   "icons"     desplegables en icono y flecha
     //   "bare"      además, el selector de secciones sin títulos
     const STAGES = ["", "no-labels", "lean", "icons", "bare"];
-    const fitStage = (searchPx) => {
+    // Con `data-fit-labels="spare"` en la barra (Calendario), los rótulos solo
+    // salen si además cabe el texto del buscador: son lo primero que cede,
+    // antes de dejarlo en un cuadrado.
+    const fitStage = (searchPx, labelsSearchPx = searchPx) => {
       for (const stage of STAGES) {
         if (stage) toolbar.dataset.fit = stage;
         else delete toolbar.dataset.fit;
-        if (neededWidth(searchPx) <= toolbar.clientWidth + 0.5) return true;
+        const wanted = stage ? searchPx : labelsSearchPx;
+        if (neededWidth(wanted) <= toolbar.clientWidth + 0.5) return true;
       }
       return false;
     };
@@ -397,7 +401,10 @@ export default function usePageToolbarSearchFit() {
         search.dataset.searchFit = "label";
         setSearchIconMode(search, false);
       } else {
-        fitStage(iconPx);
+        fitStage(
+          iconPx,
+          toolbar.dataset.fitLabels === "spare" ? labelPx : iconPx,
+        );
         const free = toolbar.clientWidth - neededWidth(iconPx);
         if (iconPx + free >= labelPx) {
           // Con texto: ocupa el hueco, al menos lo que necesita el texto.

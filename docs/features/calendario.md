@@ -22,11 +22,69 @@ la vista elegida:
 | Opción | Valores |
 | --- | --- |
 | Tipo | todo, películas, episodios |
-| Agrupar por | día, mes, año (se consultan 1, 12 o 24 meses) |
+| Agrupar por | semana (por defecto), día, mes, año (se consultan 12, 1, 12 o 24 meses) |
 | Orden | fecha o título, ascendente o descendente |
 | Vista | lista, compacta, cuadrícula |
 
-Un panel lateral marca cuántos estrenos y episodios caen cada día.
+La agrupación se guarda en `showverse_calendar_grouping`, una clave nueva: la anterior
+guardaba «mes» sin que nadie lo hubiera elegido.
+
+## Barra y filtros
+
+En escritorio, Tipo, Agrupar y Ordenar llevan delante su título («Tipo:», «Agrupar:»…)
+cuando hay sitio. Es lo primero que se quita: la barra lleva `data-fit-labels="spare"` y
+`usePageToolbarSearchFit` solo deja los títulos si además cabe el texto del buscador.
+
+Las mismas piezas y medidas que Historial, en amarillo (ver [[paginas-de-usuario-filtros]]):
+
+- **Filtros** abre los filtros avanzados de las páginas de usuario
+  (`useProfileAdvancedFilters`, sección `calendar`), sin «Visto»: casi todo lo del
+  calendario está por estrenarse. Se conservan al recargar.
+- **Presets** guarda y recupera combinaciones de tipo, orden, agrupación, vista y
+  filtros avanzados (`FilterPresetsPanel`, `page="calendar"`).
+- En el móvil, las opciones van en la hoja común (`ControlledOptionsSheet`), y el
+  calendario se abre con su propio botón.
+
+## Calendario lateral y vista Calendario
+
+- El panel del mes tiñe los días con estrenos o episodios y enseña atenuados los de
+  los meses vecinos. En la lista, tocar un día la acota a ese día.
+- Su pie cambia entre **Lista** y **Calendario** (`CalendarViewSwitch`). La vista
+  Calendario pone cada título en la columna de su día (`WeekCalendarView`).
+- En escritorio ancho el panel sigue a la vista en las dos: en la vista Calendario
+  resalta la semana que se está mirando, y tocar un día salta a él.
+
+## Tarjetas de la cabecera
+
+Junto al título, como en las demás páginas de usuario (`PageStatCard`): **Películas**,
+**Episodios**, **Series** y **Tuyos** (películas guardadas más series propias, cada
+serie una vez). «Tuyos» solo sale con sesión o si hay alguno.
+
+Cuentan el periodo a la vista o el día elegido, sin seguir al filtro de tipo ni al
+buscador. Con un día elegido, una pastilla sobre la lista enseña su fecha y una X para
+quitarlo. El cálculo está en `src/lib/calendar/calendarStats.js`.
+
+## Agrupar por semana
+
+- Empieza en la semana de hoy («Esta semana», «La próxima semana» y luego las fechas);
+  tras la octava, un bloque por mes.
+- Cada bloque lleva un destacado apaisado con el alto de un póster, los demás pósters
+  con la fecha debajo y una fila apaisada de episodios («Tus series» con sesión,
+  «Series» sin ella). En el móvil, los pósters y los episodios se deslizan de lado.
+- En vista de lista, las películas y los episodios van en las filas de siempre.
+- El reparto en bloques está en `src/lib/calendar/agenda.js`.
+
+## Qué películas salen
+
+`src/lib/calendar/releaseRules.js` decide y `releasesLoader.js` las carga:
+
+- **Lista general:** los estrenos en cines de España (`discover` de TMDb, región ES) y
+  las 100 más esperadas en Trakt, con póster y popularidad de 2 o más. Se guarda una
+  hora por ventana e idioma.
+- **Tuyas:** con sesión, las pendientes y favoritas que caen en la ventana entran
+  siempre. Se miran como mucho 100 por visita.
+- **Fecha:** la de cines en España; si no hay, otra salida española; y solo si no hay
+  ninguna española, la internacional, señalada como tal.
 
 ## Qué series salen
 
@@ -39,7 +97,9 @@ se ven las series populares.
 
 - `src/app/calendar/`, `src/lib/calendar/calendarWindow.js` (ventana de fechas,
   cookies y cuenta por día), `src/lib/api/calendar.js` (películas y episodios por
-  rango).
+  rango), `agenda.js`, `calendarStats.js`, `releaseRules.js`, `releasesLoader.js` y `releases.server.js`.
+- Ruta `/api/calendar/releases?start=&end=` (fechas `yyyy-MM-dd`): estrenos de la
+  ventana. La página usa la misma función sin pasar por la ruta.
 - Rutas `/api/calendar/episodes-range` y `/api/calendar/upcoming-episodes`.
 - Backend: `backend/src/routes/calendar.js`.
 

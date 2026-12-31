@@ -3,9 +3,10 @@
 // ventana de fechas de cada agrupación, la cuenta de títulos por día del panel
 // lateral y los ajustes del menú guardados en cookie.
 
-import { addMonths, endOfMonth, format, startOfMonth } from "date-fns";
-import { parseAirDate, ymd } from "@/lib/api/calendar";
-import { weeksWindow } from "@/lib/calendar/weekView";
+import { addDays, addMonths, endOfMonth, format, startOfMonth, startOfWeek } from "date-fns";
+import { parseAirDate, ymd } from "../api/calendar.js";
+import { agendaWindow } from "./agenda.js";
+import { weeksWindow } from "./weekView.js";
 
 // Meses que se consultan por cada modo de agrupación: uno más que la unidad con
 // la que se agrupa, para que cada grupo tenga hermanos con los que compararse.
@@ -15,12 +16,13 @@ export const RANGE_MONTHS = { day: 1, month: 12, year: 24 };
 // La vista de semanas no agrupa por meses: tiene su propia ventana, de lunes a
 // domingo, para que una semana a caballo entre dos meses no salga a medias.
 export function calendarMode({ cardView, groupBy } = {}) {
-  return cardView === "week" ? "week" : groupBy || "month";
+  return cardView === "week" ? "week" : groupBy || "agenda";
 }
 
 /** Ventana que se consulta: empieza en el mes (o la semana) de `date`. */
 export function calendarWindow(date, mode) {
   if (mode === "week") return weeksWindow(date);
+  if (mode === "agenda") return agendaWindow(date);
   const start = startOfMonth(date);
   const end = endOfMonth(addMonths(start, (RANGE_MONTHS[mode] || 12) - 1));
   return { start, end };
@@ -32,6 +34,16 @@ export function calendarWindowKey({ start, end }) {
 
 export function calendarMonthKey(date) {
   return format(date, "yyyy-MM");
+}
+
+/**
+ * Los 42 días que pinta el panel lateral para el mes de `date`: seis semanas de
+ * lunes a domingo. Se cuentan todos, no solo los del mes: los de relleno
+ * también llevan indicador.
+ */
+export function monthGridWindow(date) {
+  const start = startOfWeek(startOfMonth(date), { weekStartsOn: 1 });
+  return { start, end: addDays(start, 41), days: 42 };
 }
 
 // Días marcados del panel lateral: cuántos estrenos y episodios caen cada día.
@@ -85,13 +97,18 @@ export function dateFromYmd(value) {
 // en el cliente, la página nacía con los de por defecto y saltaba tras hidratar.
 export const CALENDAR_SETTINGS = {
   typeFilter: ["all", "movies", "episodes"],
-  groupBy: ["day", "month", "year"],
+  groupBy: ["agenda", "day", "month", "year"],
   sortBy: ["date-asc", "date-desc", "title-asc", "title-desc"],
   cardView: ["list", "compact", "grid", "week"],
 };
 
+// La agrupación estrena clave: la anterior guardaba «mes» sin que nadie lo
+// hubiera elegido, y taparía la agenda por semanas, la de por defecto ahora.
+const SETTING_KEYS = { groupBy: "grouping" };
+
+/** Nombre de la cookie de un ajuste. */
 export function calendarSettingCookie(field) {
-  return `showverse_calendar_${field}`;
+  return `showverse_calendar_${SETTING_KEYS[field] || field}`;
 }
 
 /** { typeFilter, groupBy, sortBy, cardView } válidos de las cookies (o null). */
