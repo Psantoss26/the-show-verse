@@ -1273,6 +1273,7 @@ function ContinueWatchingPreviewCard({
                 showTrailer ? "z-[5]" : ""
               }`}
             >
+            <div className="sv-preview-fade-clip absolute inset-0">
             <motion.div
               initial={{ scale: 1 }}
               animate={{ scale: reduceMotion ? 1 : 1.08 }}
@@ -1299,6 +1300,7 @@ function ContinueWatchingPreviewCard({
                 máscara: oscurece la imagen y se funde con ella, sin dejar una
                 banda oscura sobre el cristal de la costura. */}
             <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-b from-transparent via-black/45 to-transparent" />
+            </div>
             </div>
           )}
 

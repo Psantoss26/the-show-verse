@@ -8,7 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
-- Vista previa de tarjetas en los dashboards: al reproducir el tráiler ya no queda una línea fina entre el vídeo y la parte de botones y puntuaciones.
+- Vista previa de tarjetas en los dashboards: al reproducir el tráiler ya no queda una línea fina entre el vídeo y la parte de botones y puntuaciones, tampoco en el instante en que la imagen da paso al vídeo.
 - «Mis plataformas»: elige las que tienes contratadas (Netflix, Prime Video, HBO Max, Disney+, Movistar Plus+ y Crunchyroll) en Ajustes, y cámbialas o quítalas cuando quieras. Lo que está en ellas sube un poco en las recomendaciones. No se esconde nada, y sin elegir ninguna todo sigue igual. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Calendario: al cambiar entre lista y calendario, o de periodo, el contenido nuevo aparece de una vez y ya completo. Antes las películas y las series entraban por separado y las tarjetas se movían. → [Calendario](docs/features/calendario.md)
 - Calendario: el menú «Agrupar» va en orden (Día, Semana, Mes, Año) y, al cambiar de agrupación, las tarjetas entran con la misma animación que al abrir la página. Antes aparecían de golpe. → [Calendario](docs/features/calendario.md)

@@ -1226,6 +1226,7 @@ function InlinePreviewCard({
                 showTrailer ? "z-[5]" : ""
               }`}
             >
+            <div className="sv-preview-fade-clip absolute inset-0">
               <NextImage
                 key={bgSrc}
                 src={bgSrc}
@@ -1253,6 +1254,7 @@ function InlinePreviewCard({
                   setBackdropReady(false);
                 }}
               />
+            </div>
             </div>
           )}
 

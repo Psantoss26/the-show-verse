@@ -1004,6 +1004,7 @@ export function BackdropPreviewCard({
                 showTrailer ? "z-[5]" : ""
               }`}
             >
+            <div className="sv-preview-fade-clip absolute inset-0">
             <motion.div
               initial={{ scale: 1 }}
               animate={{ scale: reduceMotion ? 1 : 1.08 }}
@@ -1022,6 +1023,7 @@ export function BackdropPreviewCard({
                 loading="eager"
               />
             </motion.div>
+            </div>
             </div>
           )}
 

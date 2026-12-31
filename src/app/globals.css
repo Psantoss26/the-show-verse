@@ -2210,6 +2210,17 @@ body {
   mask-size: 100% 100%;
 }
 
+/* Recorte de la imagen DENTRO de la máscara, 2 px antes de su final (ahí ya es
+   transparente). Mientras la imagen se anima (zoom, o el fundido al arrancar el
+   tráiler) Chrome la compone en su propia capa y, con la tarjeta en una
+   posición fraccionaria, deja su última fila sin enmascarar: una línea de 1 px
+   sobre la info que solo se veía en ese instante. Va en un envoltorio estático:
+   en la imagen, el recorte escalaría con el zoom. El iframe del tráiler lleva
+   el suyo (`.sv-preview-trailer-iframe`). */
+.sv-preview-fade-clip {
+  clip-path: inset(0 0 2px);
+}
+
 /* Tráiler de las vistas previas (hover) de los dashboards: el mismo encaje
    que el tráiler del FeaturedHero. «Cover» exacto sobre la imagen útil del
    vídeo, sin ampliación extra: muchos tráileres son un 16:9 con bandas de
