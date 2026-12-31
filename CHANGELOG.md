@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Perfil en el ordenador: la columna lateral (nivel, tu año, actividad, este mes…) baja a la vez que el resto de la página. Antes se quedaba fija un instante al desplazarte y luego seguía, como un pequeño bache. → [Social y perfiles](docs/features/social-y-perfiles.md)
 - App de Android: el menú, el buscador, las páginas de usuario y los modales de la ficha van más fluidos la primera vez que los abres en cada sesión. La app recuerda el aspecto de lo que usas, sin títulos ni imágenes, y lo prepara al arrancar mientras no tocas la pantalla. La primera sesión tras actualizar aún no lo nota. → [Componentes compartidos](docs/frontend/components.md#precalentado-del-cristal-en-la-app-de-android)
 - Calendario, vista de lista: las filas tienen el mismo aspecto que en Favoritos e Historial y la misma imagen: la que hayas elegido en la ficha o, si no, la que lleva el título en tu idioma de portadas. Antes salía un fondo sin título. → [Calendario](docs/features/calendario.md)
 - Calendario, vista calendario: las portadas de los días ya pasados se ven a todo color, como las demás. Antes salían oscurecidas hasta pasar el ratón por encima. → [Calendario](docs/features/calendario.md)

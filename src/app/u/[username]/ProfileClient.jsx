@@ -1523,7 +1523,7 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
           </div>
 
           {/* ── COLUMNA LATERAL ── */}
-          <aside className={`space-y-8${enter("sv-profile-aside-in")} @[1280px]/detail-page:sticky @[1280px]/detail-page:top-24 @[1280px]/detail-page:self-start`}>
+          <aside className={`space-y-8${enter("sv-profile-aside-in")} @[1280px]/detail-page:self-start`}>
             {/* Nivel y experiencia: encabeza el lateral, antes del resumen del mes */}
             <ProfileLevelSidebar
               level={profile.level}
