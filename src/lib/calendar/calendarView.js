@@ -29,6 +29,19 @@ export function resolveCalendarView(previous, request, data) {
   return same ? previous : { ...request, movies, episodes, complete };
 }
 
+/**
+ * Cómo entran las tarjetas al pasar de una vista a otra: "css" es la cascada con
+ * la que se abre la página, "motion" anima solo las que se montan (filtros y
+ * orden) y "none" las pinta enteras (otra vista o periodo).
+ */
+export function calendarEntryMode(previous, next) {
+  if (previous.groupBy !== next.groupBy) return "css";
+  const same = ["windowKey", "cardView", "dayFilter"].every(
+    (key) => previous[key] === next[key],
+  );
+  return same ? "motion" : "none";
+}
+
 /** El modo cuya ventana conviene tener ya cargada: semanas ↔ listado. */
 export function siblingCalendarMode(mode, groupBy) {
   return mode === "week" ? groupBy || "agenda" : "week";

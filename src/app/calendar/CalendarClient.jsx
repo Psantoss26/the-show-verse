@@ -78,7 +78,7 @@ import {
   moviesSource,
   useCalendarSource,
 } from "./useCalendarSource";
-import { resolveCalendarView, siblingCalendarMode } from "@/lib/calendar/calendarView";
+import { calendarEntryMode, resolveCalendarView, siblingCalendarMode } from "@/lib/calendar/calendarView";
 import {
   WEEKS_PER_WINDOW,
   buildWeeks,
@@ -119,8 +119,8 @@ const TYPE_FILTERS = [
 ];
 
 const GROUP_MODES = [
-  { id: "agenda", get label() { return tr("Semana"); } },
   { id: "day", get label() { return tr("Día"); } },
+  { id: "agenda", get label() { return tr("Semana"); } },
   { id: "month", get label() { return tr("Mes"); } },
   { id: "year", get label() { return tr("Año"); } },
 ];
@@ -396,7 +396,7 @@ function useCardEntry(index, total, rise = true) {
     if (mode === "motion" && index < animateBelow) {
       return { initial: CARD_ENTRY_INITIAL, className: "" };
     }
-    if (mode === "css" && index < CALENDAR_INITIAL_RENDER_LIMIT) {
+    if (mode === "css" && index < animateBelow) {
       return {
         initial: false,
         className: rise ? " sv-section-card-rise" : " sv-section-card-grow",
@@ -906,10 +906,15 @@ function DropdownMenuItem({ active, onClick, children }) {
 // El mes que enseña es independiente del acotado —se puede curiosear noviembre
 // sin perder el día elegido— y solo se sincroniza al cambiar de periodo.
 // Cabecera de grupo: la del listado y la de los meses de la vista calendario.
-function CalendarGroupHeader({ title, count }) {
+// `index` y `total`: los de su primera tarjeta, para entrar con ella.
+function CalendarGroupHeader({ title, count, index = Infinity, total = 0 }) {
   const { t } = useLanguage();
+  const entry = useCardEntry(index, total);
   return (
-    <div className="flex items-center gap-3 py-1.5 sm:py-4 mb-2">
+    <div
+      className={`flex items-center gap-3 py-1.5 sm:py-4 mb-2${entry.style ? " sv-section-label-in" : ""}`}
+      style={entry.style}
+    >
       <div className="h-px flex-1 bg-gradient-to-r from-transparent via-yellow-500/40 to-yellow-500/15" />
       <div className="relative overflow-hidden inline-flex max-w-[80%] items-center gap-2 rounded-xl bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-lg shadow-lg px-4 py-1.5 text-xs sm:text-sm">
         <span className="relative z-10 truncate font-black uppercase tracking-wide text-yellow-100 drop-shadow-sm">
@@ -1508,8 +1513,9 @@ export default function CalendarClient({
   }, [groups]);
 
   // Modo de entrada de las tarjetas (ver CardEntryContext). Al filtrar u
-  // ordenar, lo nuevo entra con framer; otra vista o periodo, que ya llega
-  // completo, se ve entero en el mismo pintado.
+  // ordenar, lo nuevo entra con framer; al cambiar de agrupación se repite la
+  // cascada de la apertura; otra vista o periodo, que ya llega completo, se ve
+  // entero en el mismo pintado.
   const viewKey = [shown.windowKey, shown.groupBy, shown.cardView, shown.dayFilter].join("|");
   const entryKey = [viewKey, typeFilter, sortBy, query, JSON.stringify(advancedFilters)].join("|");
   //
@@ -1518,9 +1524,9 @@ export default function CalendarClient({
   // Solo anima lo que se monta en ese momento; el resto vuelve por tandas.
   const [entryState, setEntryState] = useState(() => ({
     key: entryKey,
-    viewKey,
+    view: shown,
     mode: isBackNav ? "none" : serverCalendar ? "css" : "motion",
-    animateBelow: Infinity,
+    animateBelow: serverCalendar ? CALENDAR_INITIAL_RENDER_LIMIT : Infinity,
   }));
   if (entryState.key !== entryKey) {
     const limit = Math.max(
@@ -1530,8 +1536,8 @@ export default function CalendarClient({
     setRenderLimit(limit);
     setEntryState({
       key: entryKey,
-      viewKey,
-      mode: entryState.viewKey === viewKey ? "motion" : "none",
+      view: shown,
+      mode: calendarEntryMode(entryState.view, shown),
       animateBelow: limit,
     });
   }
@@ -2212,7 +2218,9 @@ export default function CalendarClient({
                       </nav>
                     </div>
                   ) : (
-                    <div className="space-y-8 px-2 sm:px-0">
+                    // Otra agrupación monta la lista de nuevo: las tarjetas que
+                    // siguen también entran en la cascada.
+                    <div key={shown.groupBy} className="space-y-8 px-2 sm:px-0">
                       {renderedGroups.map((group, groupIndex) => {
                         // Índice global de la primera tarjeta del grupo, para que
                         // la cascada de entrada no se reinicie en cada cabecera.
@@ -2220,7 +2228,12 @@ export default function CalendarClient({
 
                         return (
                           <div key={group.key}>
-                            <CalendarGroupHeader title={group.title} count={group.count} />
+                            <CalendarGroupHeader
+                              title={group.title}
+                              count={group.count}
+                              index={baseIndex}
+                              total={cardOrder.total}
+                            />
 
                             <CalendarCardGrid
                               items={group.items}

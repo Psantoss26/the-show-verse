@@ -65,3 +65,8 @@ test("la imagen de la lista es la elegida en la ficha o el backdrop con idioma",
   // Orden: elegida, con idioma y, solo si falta, la que trae el calendario.
   assert.match(art, /ownPath \|\| \(pending \? null : ladder\?\.cardBackdrop \|\| fallbackPath\)/);
 });
+
+test("las agrupaciones van de menor a mayor: día, semana, mes y año", () => {
+  const modes = page.slice(page.indexOf("const GROUP_MODES"), page.indexOf("const SORT_MODES"));
+  assert.deepEqual([...modes.matchAll(/id: "(\w+)"/g)].map(([, id]) => id), ["day", "agenda", "month", "year"]);
+});

@@ -22,7 +22,7 @@ la vista elegida:
 | Opción | Valores |
 | --- | --- |
 | Tipo | todo, películas, episodios |
-| Agrupar por | semana (por defecto), día, mes, año (se consultan 12, 1, 12 o 24 meses) |
+| Agrupar por | día, semana (por defecto), mes, año (se consultan 1, 12, 12 o 24 meses) |
 | Orden | fecha o título, ascendente o descendente |
 | Vista | lista, compacta, cuadrícula |
 
@@ -73,6 +73,8 @@ quitarlo. El cálculo está en `src/lib/calendar/calendarStats.js`.
 - Al cambiar de vista o de periodo, los botones responden al momento y el contenido
   anterior sigue a la vista hasta que la vista nueva tiene películas y episodios. Entonces
   cambia de una vez (`src/lib/calendar/calendarView.js`).
+- Al cambiar de agrupación, cabeceras y tarjetas repiten la entrada en cascada de la
+  apertura (`calendarEntryMode`). Otra vista o periodo se ve entero al momento.
 - La ventana de la otra vista se pide en un rato libre, para que el primer cambio no espere.
 - Al abrir, las dos fuentes vienen en el HTML del servidor. Si alguna no llega a tiempo,
   la pide el navegador y entra en cuanto llega.
