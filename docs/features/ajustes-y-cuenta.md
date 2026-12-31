@@ -41,6 +41,15 @@ Las dos filas usan `SettingChoiceRow` (también «Vista por defecto» y «Tarjet
 
 Cómo se traduce un texto y qué sigue en español: [[ficha]].
 
+## Mis plataformas
+
+Las plataformas que el usuario tiene contratadas: Netflix, Prime Video, HBO Max, Disney+, Movistar Plus+ y Crunchyroll. Solo influyen en las **recomendaciones**; nunca esconden un título, y la ficha y «Dónde ver» no cambian. Sin sesión o sin ninguna elegida, la web se comporta como siempre.
+
+- **Dónde se eligen:** en Ajustes, fila «Mis plataformas», que abre `MyPlatformsModal`. Para quitarlas se desmarcan y se guarda.
+- **Dónde se guardan:** en la cuenta, `uiSettings.streamingPlatforms` (lista de claves), sin tabla ni columna nueva.
+- **Qué cambian:** un empujón moderado en las recomendaciones ([[dashboards-implementation]]). Al guardar, las filas de recomendaciones se vuelven a pedir (`myPlatformsRevision.js`).
+- **Añadir una plataforma:** misma clave en `src/lib/streaming/myPlatforms.js` (nombre y logo) y en `backend/src/dashboard/platforms.js` (ids de TMDb en España).
+
 ## Cuenta
 
 - Cambio de email con confirmación por enlace (`/auth/verify-email`) y cambio de contraseña: `/v1/auth/account/*`.

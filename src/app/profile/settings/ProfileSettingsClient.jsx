@@ -46,6 +46,7 @@ import {
   AtSign,
   ImageIcon,
   KeyRound,
+  MonitorPlay,
   Mail,
   MailCheck,
   X,
@@ -90,6 +91,7 @@ import {
   withPhoneScores,
 } from "@/lib/ui/phoneScoreboardScores";
 import PhoneScoresEditor from "@/components/settings/PhoneScoresEditor";
+import MyPlatformsModal from "@/components/settings/MyPlatformsModal";
 import LanguageFlag from "@/components/settings/LanguageFlag";
 import SettingChoiceRow from "@/components/settings/SettingChoiceRow";
 import SettingsGlassModal from "@/components/settings/SettingsGlassModal";
@@ -1696,6 +1698,7 @@ function ProfileSettingsClient() {
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [showAccountSecurityModal, setShowAccountSecurityModal] = useState(false);
   const [showMobileBottomNavEditor, setShowMobileBottomNavEditor] = useState(false);
+  const [showMyPlatforms, setShowMyPlatforms] = useState(false);
   const [showPhoneScoresEditor, setShowPhoneScoresEditor] = useState(false);
   // Modo de la barra de notificaciones (solo en la app de Android que lo admite).
   const statusBarMode = useAndroidStatusBarMode();
@@ -2613,6 +2616,15 @@ function ProfileSettingsClient() {
                       onClick={() => setShowMobileBottomNavEditor(true)}
                       wrapDescription
                     />
+                    <SettingActionRow
+                      icon={MonitorPlay}
+                      title={tr("Mis plataformas")}
+                      description={tr("Lo que esté en ellas subirá un poco en tus recomendaciones. No se esconde nada.")}
+                      buttonLabel={t("settings_customize", "Personalizar")}
+                      disabled={saving}
+                      onClick={() => setShowMyPlatforms(true)}
+                      wrapDescription
+                    />
                     {/* Solo en la app de Android: se guarda en el dispositivo
                         (no en la cuenta) y se aplica al momento. */}
                     {statusBarMode.available && (
@@ -3247,6 +3259,7 @@ function ProfileSettingsClient() {
           })
         }
       />
+      <MyPlatformsModal open={showMyPlatforms} onClose={() => setShowMyPlatforms(false)} />
     </main>
   );
 }

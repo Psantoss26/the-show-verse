@@ -7,7 +7,9 @@ import { getUserRecommendations } from '../dashboard/recommendations.js';
 import { loadLibrary, libraryBasisHash } from '../dashboard/library.js';
 import { rejectedIds } from '../dashboard/personalCandidates.js';
 import { orderTitles } from '../dashboard/titleOrder.js';
-import { rankRowItems, MIXED_GENRES, cardKey, stableHash } from '../dashboard/ranking.js';
+import { rankRowItems, platformAffinity, MIXED_GENRES, cardKey, stableHash } from '../dashboard/ranking.js';
+import { loadPlatformTitles, viewerPlatforms } from '../dashboard/platforms.js';
+import { db } from '../db/client.js';
 import { assembleRows } from '../dashboard/assemble.js';
 import { dayNumber, pickRotating } from '../dashboard/rotation.js';
 import { MOVIE_GENRES, TV_GENRES } from '../dashboard/tmdb.js';
@@ -103,12 +105,13 @@ async function buildTopRatedRanking(pool, excluded = new Set()) {
  *  - trending: tendencias de Trakt y, detrás, las de TMDb (pool
  *    `trending_section`), cine y series intercalados.
  *  - for_you: con biblioteca, TODAS las recomendaciones del usuario por
- *    puntuación, cine y series alternos, SIN nada de su biblioteca (vistos,
+ *    puntuación (con un empujón a lo que está en sus plataformas), cine y
+ *    series alternos, SIN nada de su biblioteca (vistos,
  *    favoritos, valorados): un título ya visto no es una recomendación. Sin
  *    biblioteca (o sin recomendaciones), populares y mejor valoradas.
  * `recsByType` permite reutilizar las recomendaciones ya calculadas.
  */
-async function buildSectionList(key, { lib = null, recsByType = null, userId = null, pool, recommend }) {
+async function buildSectionList(key, { lib = null, recsByType = null, userId = null, pool, recommend, platformTitles }) {
   const excluded = new Set(lib ? rejectedIds(lib) : []);
   let items = [];
   let personalized = false;
@@ -131,7 +134,7 @@ async function buildSectionList(key, { lib = null, recsByType = null, userId = n
       }
       const byScore = (list) => (Array.isArray(list) ? list : [])
         .filter((card) => isValidCard(card) && !excluded.has(cardKey(card)))
-        .sort((a, b) => (b.score || 0) - (a.score || 0));
+        .sort((a, b) => platformAffinity(b, platformTitles) - platformAffinity(a, platformTitles));
       items = interleave(byScore(recs.movie), byScore(recs.tv));
       personalized = items.length > 0;
     }
@@ -179,8 +182,13 @@ async function rowsInEnglish(rows, resolveNames, timeoutMs) {
 
 // ─── Route plugin ─────────────────────────────────────────────────────────────
 export default async function dashboardRoutes(fastify, options = {}) {
-  const { getPool: pool = getPool, loadLibrary: library = loadLibrary, getUserRecommendations: recommend = getUserRecommendations, orderTitles: order = orderTitles, resolveTitleNames: resolveNames } = options.sources || {};
+  const { getPool: pool = getPool, loadLibrary: library = loadLibrary, getUserRecommendations: recommend = getUserRecommendations, orderTitles: order = orderTitles, resolveTitleNames: resolveNames, loadPlatforms = (userId) => viewerPlatforms(db, userId) } = options.sources || {};
   const { titleNamesTimeoutMs } = options;
+  const platformTitlesFor = async (userId, mediaTypes) => {
+    if (!userId) return new Set();
+    const platforms = await loadPlatforms(userId).catch(() => []);
+    return loadPlatformTitles(platforms, mediaTypes, pool);
+  };
 
   // GET /dashboard/sections/:key — lista completa de una sección para su página
   // dedicada ("Ver todos"): ver `buildSectionList`. Sin el recorte de las filas
@@ -190,8 +198,11 @@ export default async function dashboardRoutes(fastify, options = {}) {
     if (!SECTION_KEYS.has(key)) return reply.status(404).send({ error: 'Unknown section' });
 
     const userId = req.user?.id || null;
-    const lib = userId ? await library(userId).catch(() => null) : null;
-    const { items, personalized } = await buildSectionList(key, { lib, userId, pool, recommend });
+    const [lib, platformTitles] = await Promise.all([
+      userId ? library(userId).catch(() => null) : null,
+      key === 'for_you' ? platformTitlesFor(userId, ['movie', 'tv']) : undefined,
+    ]);
+    const { items, personalized } = await buildSectionList(key, { lib, userId, pool, recommend, platformTitles });
 
     reply.header('Cache-Control', 'private, max-age=300');
     varyByLanguage(reply);
@@ -227,6 +238,7 @@ export default async function dashboardRoutes(fastify, options = {}) {
     const seed = dayNumber() + (SURFACE_SEED_OFFSET[surfaceKey] || 0) + stableHash(userId || 'anonymous');
     // Public pools and private recommendations build concurrently.
     const libraryPromise = userId ? library(userId).catch(() => null) : Promise.resolve(null);
+    const platformTitlesPromise = platformTitlesFor(userId, surface.mediaTypes);
     const recommendationsPromise = libraryPromise.then(async (lib) => {
       if (!lib) return {};
       const basisHash = libraryBasisHash(lib);
@@ -323,6 +335,7 @@ export default async function dashboardRoutes(fastify, options = {}) {
 
     const lib = await libraryPromise;
     const recsByType = await recommendationsPromise;
+    const platformTitles = await platformTitlesPromise;
     if (lib) {
       try {
         personalSpecs = personalizedRowDefs(recsByType, surface);
@@ -343,7 +356,7 @@ export default async function dashboardRoutes(fastify, options = {}) {
     // Rank before allocation; the assembler must not shuffle away relevance.
     // El orden también decide quién se queda antes con cada título al deduplicar.
     const specs = orderSurfaceRows(personalSpecs, genericSpecs, surface).map((row) => ({
-      ...row, items: rankRowItems(row, { seed, recommendations: affinity, surface: surfaceKey, cohortSeed: dayNumber() + stableHash(userId || 'anonymous') }), rotate: false,
+      ...row, items: rankRowItems(row, { seed, recommendations: affinity, platformTitles, surface: surfaceKey, cohortSeed: dayNumber() + stableHash(userId || 'anonymous') }), rotate: false,
     }));
     // ── Filas de sección (solo Inicio) ────────────────────────────────────────
     // Recomendaciones, Más esperadas y Tendencias tienen página dedicada: su
@@ -355,7 +368,7 @@ export default async function dashboardRoutes(fastify, options = {}) {
     const sectionRows = new Map();
     if (surfaceKey === 'home') {
       const lists = await Promise.all(specs.filter((spec) => SECTION_KEYS.has(spec.key)).map(async (spec) => {
-        const list = await buildSectionList(spec.key, { lib, recsByType, userId, pool, recommend })
+        const list = await buildSectionList(spec.key, { lib, recsByType, userId, pool, recommend, platformTitles })
           .catch(() => ({ items: [], personalized: false }));
         // "Para ti" solo si de verdad es personal: sin recomendaciones, la
         // lista de la sección sería la genérica y no le corresponde esa fila.

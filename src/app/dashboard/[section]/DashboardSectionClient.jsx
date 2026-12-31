@@ -12,7 +12,12 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
+import {
+  getMyPlatformsRevision,
+  subscribeMyPlatformsRevision,
+} from "@/lib/streaming/myPlatformsRevision";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -912,6 +917,11 @@ export default function DashboardSectionClient({
   // La lista llega normalmente con la página (ver page.jsx): sin petición ni
   // esqueletos. Solo si el servidor no la pudo dar, se pide aquí.
   const serverData = initialData?.section === section ? initialData : null;
+  const revision = useSyncExternalStore(
+    subscribeMyPlatformsRevision,
+    getMyPlatformsRevision,
+    () => 0,
+  );
   const [data, setData] = useState(serverData);
   const [loading, setLoading] = useState(!serverData);
   const [error, setError] = useState("");
@@ -983,11 +993,13 @@ export default function DashboardSectionClient({
   };
 
   useEffect(() => {
-    if (serverData) return undefined;
+    // Lo del servidor vale salvo que hayan cambiado «Mis plataformas»: entonces
+    // se pide de nuevo, sin quitar mientras tanto lo que ya se ve.
+    if (serverData && !revision) return undefined;
     let cancelled = false;
     const load = async () => {
       try {
-        setLoading(true);
+        if (!serverData) setLoading(true);
         setError("");
         const response = await fetch(`/api/dashboard/sections/${section}`, {
           cache: "no-store",
@@ -996,7 +1008,7 @@ export default function DashboardSectionClient({
         if (!response.ok) throw new Error(json?.error || tr("No se pudo cargar."));
         if (!cancelled) setData(json);
       } catch (err) {
-        if (!cancelled) setError(err?.message || tr("No se pudo cargar."));
+        if (!cancelled && !serverData) setError(err?.message || tr("No se pudo cargar."));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -1005,7 +1017,7 @@ export default function DashboardSectionClient({
     return () => {
       cancelled = true;
     };
-  }, [section, serverData]);
+  }, [section, serverData, revision]);
 
   const rawItems = useMemo(
     () => (Array.isArray(data?.items) ? data.items : []),

@@ -33,3 +33,15 @@ test('mixed genre definitions use native TV taxonomy', () => {
   assert.deepEqual(MIXED_GENRES.find(g => g.id === 28).tv, [10759]);
   assert.deepEqual(MIXED_GENRES.find(g => g.id === 878).tv, [10765]);
 });
+
+test('mis plataformas: a afinidad parecida gana lo mío, lo muy afín sigue arriba', () => {
+  const card = (tmdbId, score) => ({ tmdbId, mediaType: 'movie', voteCount: 5000, voteAverage: 7, popularity: 50, score });
+  const row = { key: 'because_movie_1', mediaType: 'movie', rotate: true, seenRatioLimit: 0.2,
+    items: [card(1, 100), card(2, 50), card(3, 47), card(4, 10)] };
+  const ids = (platformTitles) => rankRowItems(row, { seed: 1, platformTitles }).map((c) => c.tmdbId);
+  assert.deepEqual(ids(new Set(['movie:3', 'movie:4'])), [1, 3, 2, 4]);
+  assert.deepEqual(ids(new Set()), rankRowItems(row, { seed: 1 }).map((c) => c.tmdbId));
+  // Los rankings de datos no se tocan.
+  const factual = { ...row, key: 'new_releases', rotate: false, seenRatioLimit: undefined };
+  assert.deepEqual(rankRowItems(factual, { platformTitles: new Set(['movie:4']) }), row.items);
+});

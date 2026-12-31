@@ -10,7 +10,11 @@ import {
   takeEarlyEngineResponse,
 } from "@/lib/dashboard/earlyEngineRows";
 import { readClientLanguage } from "@/lib/language/languageCookiesClient";
-import { useEffect, useMemo, useState } from "react";
+import {
+  getMyPlatformsRevision,
+  subscribeMyPlatformsRevision,
+} from "@/lib/streaming/myPlatformsRevision";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 const ENGINE_ROWS_CACHE_TTL_MS = 5 * 60 * 1000; // "fresco" en memoria (dedup en sesión)
 // Caducidad larga del cache PERSISTENTE: sirve de fallback OFFLINE (NAS apagado). Se
@@ -176,12 +180,14 @@ function requestEngineRows(surface, language) {
   });
 }
 
-async function fetchEngineRows(surface, scope, key, language) {
-  if (inFlight.has(key)) return inFlight.get(key);
+async function fetchEngineRows(surface, scope, key, language, revision) {
+  // Una petición lanzada antes de cambiar «Mis plataformas» no vale después.
+  const requestKey = `${key}:${revision}`;
+  if (inFlight.has(requestKey)) return inFlight.get(requestKey);
 
   // En la primera carga de Inicio, la que lanzó el script del <head>. Si falló,
   // se pide como siempre.
-  const early = takeEarlyEngineResponse(surface, scope, language);
+  const early = revision ? null : takeEarlyEngineResponse(surface, scope, language);
   const response = early
     ? early
         .then((r) => (r.ok ? r : requestEngineRows(surface, language)))
@@ -209,10 +215,10 @@ async function fetchEngineRows(surface, scope, key, language) {
       return { rows, personalized: !!json?.personalized };
     })
     .finally(() => {
-      inFlight.delete(key);
+      inFlight.delete(requestKey);
     });
 
-  inFlight.set(key, promise);
+  inFlight.set(requestKey, promise);
   return promise;
 }
 
@@ -224,6 +230,12 @@ export function useEngineRows(
   { initialRows = [], deferInitialRowsUntilHydrated = false } = {},
 ) {
   const { account, hydrated } = useAuth();
+  // Cambia al guardar «Mis plataformas»: las filas se piden otra vez.
+  const revision = useSyncExternalStore(
+    subscribeMyPlatformsRevision,
+    getMyPlatformsRevision,
+    () => 0,
+  );
   const scope = hydrated ? (account?.id ? `user:${account.id}` : "anon") : null;
   const initialMappedRows = useMemo(
     () => mapRows({ rows: initialRows }),
@@ -289,7 +301,7 @@ export function useEngineRows(
       };
     }
 
-    fetchEngineRows(surface, scope, key, language)
+    fetchEngineRows(surface, scope, key, language, revision)
       .then((payload) => {
         if (cancel) return;
         writeCache(key, payload);
@@ -308,7 +320,7 @@ export function useEngineRows(
     return () => {
       cancel = true;
     };
-  }, [deferInitialRowsUntilHydrated, surface, scope, initialMappedRows]);
+  }, [deferInitialRowsUntilHydrated, surface, scope, initialMappedRows, revision]);
 
   return { rows, loading, personalized };
 }

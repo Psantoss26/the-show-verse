@@ -8,16 +8,18 @@ import { rankAnticipatedTitles } from '../dashboard/score.js';
 const card = (id, mediaType, extra = {}) => ({ tmdbId: id, mediaType, title: `Title ${id}`, posterPath: '/poster.jpg',
   voteCount: 8000, voteAverage: 8, popularity: 100, genreIds: [18], ...extra });
 const emptyLibrary = { favorites: [], ratings: [], history: [], watchlist: [] };
-async function appFor({ lib = emptyLibrary, fail = false } = {}) {
+async function appFor({ lib = emptyLibrary, fail = false, platforms = [], platformTitles = {} } = {}) {
   const app = Fastify();
   app.decorateRequest('user', null);
   app.addHook('preHandler', async req => { if (req.headers['x-test-user']) req.user = { id: req.headers['x-test-user'] }; });
   await app.register(dashboardRoutes, { prefix: '/dashboard', sources: {
     loadLibrary: async () => lib,
+    loadPlatforms: async () => platforms,
     getUserRecommendations: async (_, mt) => lib.favorites.length
       ? Array.from({ length: 160 }, (_, i) => card(i + 1, mt, { score: 100 / (1 + i / 30),
         reasons: [{ type: 'because', seedTmdbId: 900, seedMediaType: mt, seedTitle: 'Liked', strength: 10 }] })) : [],
     getPool: async (key, mt) => {
+      if (key.startsWith('platform:')) return (platformTitles[key] || []).map(id => ({ tmdbId: id, mediaType: mt }));
       if (fail && (key === 'trending' || key === 'trending_section')) throw new Error('source unavailable');
       const offset = stableHash(key) % 100000 + 1000;
       return [...Array.from({ length: 45 }, (_, i) => card(i + 1, mt)),
@@ -299,4 +301,28 @@ test('section en inglés: títulos traducidos sobre copias, y sin la cabecera si
   assert.deepEqual(english.json().items.map((c) => c.title), ['EN movie:1', 'EN tv:2']);
   assert.match(english.headers.vary, /x-showverse-language/);
   assert.deepEqual((await get()).json().items.map((c) => c.title), ['Title 1', 'Title 2']);
+});
+
+test('mis plataformas: empujón moderado en Recomendaciones, igual en la página y en Inicio', async t => {
+  const lib = { ...emptyLibrary, favorites: [{ tmdbId: 900, mediaType: 'movie' }] };
+  const options = { lib, platformTitles: { 'platform:netflix': [30, 150] } };
+  const headers = { 'x-test-user': 'profile-a' };
+  const movies = async (platforms, url, who = headers) => {
+    const app = await appFor({ ...options, platforms });
+    t.after(() => app.close());
+    const body = (await app.inject({ url, headers: who })).json();
+    const items = body.items || body.rows.find(r => r.key === 'for_you').items;
+    return items.filter(c => c.mediaType === 'movie').map(c => c.tmdbId);
+  };
+  const page = '/dashboard/sections/for_you';
+  const before = await movies([], page);
+  const after = await movies(['netflix'], page);
+  assert.ok(after.indexOf(30) < before.indexOf(30), 'lo mío sube');
+  assert.ok(after.indexOf(30) > 5, 'pero no salta a lo más afín');
+  assert.deepEqual(after.slice(0, 5), before.slice(0, 5));
+  assert.deepEqual([...after].sort(), [...before].sort(), 'no se esconde nada');
+  assert.deepEqual(await movies(['plex'], page), before, 'una clave desconocida no cuenta');
+  const row = await movies(['netflix'], '/dashboard/home');
+  assert.deepEqual(row, after.slice(0, row.length));
+  assert.deepEqual(await movies(['netflix'], page, {}), await movies([], page, {}), 'sin sesión, como siempre');
 });

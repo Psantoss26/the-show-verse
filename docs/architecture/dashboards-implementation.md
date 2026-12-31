@@ -160,6 +160,7 @@ user_recommendations (
 | `trending`                    | 12 h   | cambia a menudo                                  |
 | `popular`, `new_releases`, `region_top` | 24 h | actualidad diaria                       |
 | `top_rated`, `top_rated_ranking`, `acclaimed`, `blockbusters`, `hidden_gems`, `genre:*` | 7 días | estable |
+| `platform:*`                  | 24 h   | el catálogo de cada plataforma cambia a diario   |
 | `decade:*`                    | 30 días | catálogo histórico, casi inmutable              |
 | `user_recommendations`        | 24 h **y** `basis_hash` coincide | recalcular si cambia la biblioteca |
 
@@ -395,6 +396,25 @@ títulos; JustWatch y las fichas de TMDb se cachean 3 h y la página se regenera
 cada hora. Etiqueta «CARTELERA» (`sectionLabel.js`). Si JustWatch falla, la
 fila no se pinta.
 
+### 5.4 Empujón de «Mis plataformas»
+
+Con plataformas elegidas en [[ajustes-y-cuenta]] (`uiSettings.streamingPlatforms`),
+lo que está en ellas sube un poco. Nada se quita de ninguna fila.
+
+- **Qué hay en cada una:** pools `platform:{clave}` (`movie` y `tv`), con
+  `watch_region=ES`: 15 páginas por votos y 5 por popularidad. No son filas; solo
+  dicen si un título está. Uno que no salga en esas páginas no recibe el empujón.
+  Plex no se ofrece: TMDb no sabe qué hay en la biblioteca propia.
+- **Filas personales y página «Recomendaciones»:** la puntuación se multiplica por
+  1,3 (`platformAffinity`, `ranking.js`), así que un título solo adelanta a los que
+  le ganaban por menos de un 30 %.
+- **Filas genéricas que rotan** (géneros, décadas): suma 0,08, unos pocos puestos.
+  Las que tienen un orden de hecho (`rotate: false`, como Tendencias) no cambian.
+- **Sin esperas:** si un pool tarda más de 1,5 s (la primera vez que se construye),
+  esa respuesta sale sin él y el siguiente ya lo encuentra hecho.
+- **No toca `user_recommendations`:** se aplica al responder, así que cambiar de
+  plataformas no obliga a recalcular las recomendaciones.
+
 ---
 
 ## 6. Resolución de pools `mixed`
@@ -591,6 +611,7 @@ sirven por [`src/app/api/dashboard/sections/[section]/route.js`](../../src/app/a
 | `dashboard/recommendations.js`| Pipeline de recomendación + caché `user_recommendations`   |
 | `dashboard/surfaces.js`       | `SURFACES` (filas por superficie) + `personalizedRowDefs`  |
 | `dashboard/rotation.js`       | Semilla diaria + barajado determinista                     |
+| `dashboard/platforms.js`      | «Mis plataformas»: lectura de la elección y títulos de cada una |
 | `dashboard/assemble.js`       | Dedup entre filas + `minItems` + ventana por fila          |
 | `routes/dashboard.js`         | `GET /v1/dashboard/:surface` (orquesta todo)               |
 | `db/schema.js`                | Tablas `dashboard_pools` y `user_recommendations`          |

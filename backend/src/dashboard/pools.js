@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import { tmdbDiscover, tmdbList, tmdbDetails, tmdbSeason, toCard, MOVIE_GENRES, TV_GENRES } from './tmdb.js';
 import { fetchAnticipated, mergeAnticipatedCandidates } from './anticipated.js';
 import { fetchTraktTrending, mergeTrendingCandidates } from './trending.js';
+import { PLATFORM_PROVIDER_IDS } from './platforms.js';
 import { withinRange } from './calendarRange.js';
 import { rankAnticipatedTitles, rankNewReleaseMovies } from './score.js';
 import {
@@ -612,6 +613,25 @@ addPool('region_top', 'tv', TTL_24H, async () =>
     'vote_count.gte': REGION_VOTES.tv,
   }), 4), 'tv', REGION_VOTES.tv)
 );
+
+// platform:* (24h) — qué hay en cada plataforma en España, para «mis plataformas».
+// No es una fila: solo dice si un título está en ella, así que guarda lo mínimo.
+// Por votos salen los conocidos (los que se recomiendan) y por popularidad lo
+// reciente; un título fuera de estas páginas simplemente no recibe el empujón.
+for (const [key, ids] of Object.entries(PLATFORM_PROVIDER_IDS)) {
+  for (const mediaType of ['movie', 'tv']) {
+    addPool(`platform:${key}`, mediaType, TTL_24H, async () => {
+      const params = {
+        watch_region: 'ES',
+        with_watch_providers: ids.join('|'),
+        with_watch_monetization_types: 'flatrate|free|ads',
+      };
+      const known = await discoverPages(mediaType, { ...params, sort_by: 'vote_count.desc' }, 15);
+      const recent = await discoverPages(mediaType, { ...params, sort_by: 'popularity.desc' }, 5);
+      return dedupeCards([...known, ...recent]).map(({ tmdbId }) => ({ tmdbId, mediaType }));
+    });
+  }
+}
 
 // curated rows (7d) — filas editoriales inspiradas en plataformas de streaming:
 // temas amplios, reconocibles y con suficiente validación social para que sean

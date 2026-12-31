@@ -14,7 +14,20 @@ export function publicQuality(card) {
   return ((Number(card.voteAverage) || 0) * votes + 6.5 * prior) / (votes + prior);
 }
 
-export function rankRowItems(row, { seed = 0, recommendations = new Map(), surface, cohortSeed = seed } = {}) {
+// Empujón de «mis plataformas»: multiplica la afinidad, así que un título propio
+// solo adelanta a los que le ganaban por menos de un 30 %. Al ser una proporción
+// vale igual para perfiles con puntuaciones de 2 que de 300.
+const PLATFORM_AFFINITY_BOOST = 1.3;
+// En las filas sin afinidad (géneros, décadas) equivale a unos pocos puestos.
+const PLATFORM_ROW_BOOST = 0.08;
+const NO_TITLES = new Set();
+
+export function platformAffinity(card, platformTitles = NO_TITLES) {
+  const score = Math.max(0, card.score || 0);
+  return platformTitles.has(cardKey(card)) ? score * PLATFORM_AFFINITY_BOOST : score;
+}
+
+export function rankRowItems(row, { seed = 0, recommendations = new Map(), surface, cohortSeed = seed, platformTitles = NO_TITLES } = {}) {
   const items = row.items || [];
   // Already sorted by demand across both formats. Alternating movie/TV here
   // used to replace half the leading movies with lower-demand shows.
@@ -26,12 +39,13 @@ export function rankRowItems(row, { seed = 0, recommendations = new Map(), surfa
     const affinity = recommendations.get(cardKey(card)) || 0;
     const personal = row.seenRatioLimit != null;
     let score;
-    if (personal) score = Math.log1p(Math.max(0, card.score || 0)) + quality * 0.25;
+    if (personal) score = Math.log1p(platformAffinity(card, platformTitles)) + quality * 0.25;
     else if (row.key === 'top_rated' || row.key === 'acclaimed') score = quality * 0.85 + popularity * 0.15;
     else score = sourceRank * 0.6 + quality * 0.25 + popularity * 0.15;
     // Editorial/date rankings are factual: never personalize or shuffle them.
     if (!row.rotate) return { card, index, score: -index };
     score += affinity * 0.18;
+    if (!personal && platformTitles.has(cardKey(card))) score += PLATFORM_ROW_BOOST;
     // Give each dashboard a distinct discovery cohort among close matches.
     // Strong preference scores still win; this is not arbitrary shuffling.
     if (row.key === 'for_you' && surface) {

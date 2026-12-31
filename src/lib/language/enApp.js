@@ -2186,4 +2186,8 @@ export default {
   "Toca otra vez para borrar": "Tap again to delete",
   "Borrar preset": "Delete preset",
   "Aún no tienes presets en esta página. Elige los filtros, ponles un título y guárdalos.": "You don’t have any presets on this page yet. Choose your filters, give them a title and save them.",
+  "Mis plataformas": "My platforms",
+  "Las que tienes contratadas": "The ones you subscribe to",
+  "Lo que esté en ellas subirá un poco en tus recomendaciones. No se esconde nada.": "What's on them will rank a little higher in your recommendations. Nothing is hidden.",
+  "Sin conexión con el servidor: ahora no se puede guardar.": "Can't reach the server: changes can't be saved right now.",
 };
