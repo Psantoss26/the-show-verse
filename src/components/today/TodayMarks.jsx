@@ -7,25 +7,27 @@
 
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import { formatScore } from "@/lib/details/followingActivity";
-import { actionBadges, personRating } from "@/lib/today/stories";
+import { actionBadges, personMarks, personRating } from "@/lib/today/stories";
 import { tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
 /**
  * Lo que hizo la persona que firma (`actions` ya filtradas a ella), como en el
  * modal Actividad de la ficha: su nota en ámbar (aunque la pusiera otro día),
- * ojo si lo vio, corazón o marcador si tiene el título en favoritos o
- * pendientes y bocadillo si escribió reseña.
+ * ojo si lo ha visto (también si fue otro día), corazón si lo tiene en
+ * favoritos, marcador si está en pendientes sin ver y bocadillo si escribió
+ * reseña.
  */
 export function feedMarks(actions) {
-  const badges = actionBadges(actions);
+  const { reviewed } = actionBadges(actions);
+  const { watched, favorite, watchlist } = personMarks(actions);
   const rating = personRating(actions);
   const marks = [];
   if (typeof rating === "number") marks.push({ id: "rating", value: formatScore(rating), label: tr("Su nota: {value}", { value: formatScore(rating) }) });
-  if (badges.watched) marks.push({ id: "watched", label: tr("Vista") });
-  if (actions.some((a) => a.favorite)) marks.push({ id: "favorite", label: tr("En favoritos") });
-  if (actions.some((a) => a.watchlist)) marks.push({ id: "watchlist", label: tr("En pendientes") });
-  if (badges.reviewed) marks.push({ id: "review", label: tr("Ha escrito una reseña") });
+  if (watched) marks.push({ id: "watched", label: tr("Vista") });
+  if (favorite) marks.push({ id: "favorite", label: tr("En favoritos") });
+  if (watchlist) marks.push({ id: "watchlist", label: tr("En pendientes") });
+  if (reviewed) marks.push({ id: "review", label: tr("Ha escrito una reseña") });
   return marks;
 }
 

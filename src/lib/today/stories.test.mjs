@@ -5,6 +5,7 @@ import {
   actionBadges,
   dayPartOf,
   isQuietDay,
+  personMarks,
   personRating,
   pickHeroStory,
   prepareActions,
@@ -295,4 +296,18 @@ test("destacados: la reseña y la nota de una persona al mismo título no salen 
     action(LUIS, MOVIE, "2026-10-24T19:00:00Z", { kind: "rating", target: "movie", rating: 7 }),
   ]));
   assert.deepEqual(toHighlights(stories, null).map((a) => [a.kind, a.user.id]), [["comment", "a"], ["rating", "l"]]);
+});
+
+test("marcas de una persona: lo visto no sale en pendientes, como en el modal de la ficha", () => {
+  const marks = (...actions) => personMarks(actions);
+  // Puntúa y reseña hoy algo que vio otro día y que sigue en su lista.
+  assert.deepEqual(
+    marks({ kind: "rating", watchlist: true, titleWatched: true }, { kind: "comment", watchlist: true, titleWatched: true }),
+    { watched: true, favorite: false, watchlist: false },
+  );
+  // Lo ha visto en la ventana del día.
+  assert.deepEqual(marks({ kind: "watch", watchlist: true, favorite: true }), { watched: true, favorite: true, watchlist: false });
+  // Sin verlo, sigue pendiente.
+  assert.deepEqual(marks({ kind: "comment", watchlist: true, titleWatched: false }), { watched: false, favorite: false, watchlist: true });
+  assert.deepEqual(marks({ kind: "comment" }), { watched: false, favorite: false, watchlist: false });
 });

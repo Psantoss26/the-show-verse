@@ -142,3 +142,13 @@ test('nota vigente del título: la del autor, aunque la acción no sea puntuar',
   assert.deepEqual(marked.map((a) => a.titleRating), [8.5, null, 7]);
   assert.equal(marked[2].rating, 4, 'la nota de la propia acción no cambia');
 });
+
+test('visto del título: el autor lo tiene en su historial, sea de cuando sea', () => {
+  const actions = [
+    { kind: 'comment', userId: 'ana', mediaType: 'movie', tmdbId: 5 },
+    { kind: 'rating', userId: 'ana', mediaType: 'tv', tmdbId: 5 },
+    { kind: 'rating', userId: 'leo', mediaType: 'movie', tmdbId: 5 },
+  ];
+  const marked = addTitleMarks(actions, [], [], [], [{ userId: 'ana', mediaType: 'movie', tmdbId: 5 }]);
+  assert.deepEqual(marked.map((a) => a.titleWatched), [true, false, false]);
+});

@@ -166,6 +166,22 @@ export function personRating(actions) {
   return actions.map((a) => a.titleRating).find(isNumber) ?? null;
 }
 
+/**
+ * Qué tiene una persona con el título (`actions` ya filtradas a ella): visto,
+ * en favoritos o en pendientes. La misma regla que el modal «Actividad de
+ * amigos» de la ficha (`activityMarks`): cuenta como visto aunque fuera otro día
+ * (`titleWatched`) y lo visto ya no está pendiente, siga o no en su lista.
+ */
+export function personMarks(actions) {
+  const list = Array.isArray(actions) ? actions : [];
+  const watched = list.some((a) => a.kind === "watch" || a.titleWatched);
+  return {
+    watched,
+    favorite: list.some((a) => a.favorite),
+    watchlist: !watched && list.some((a) => a.watchlist),
+  };
+}
+
 /** Una historia por título, de la más reciente a la más antigua. */
 export function toTitleStories(prepared) {
   const groups = new Map();
