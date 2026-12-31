@@ -92,6 +92,16 @@ La GPU del WebView compila los programas de dibujo (pipelines de Vulkan) la prim
 - Si cambia el acabado de los modales (`LIQUID_GLASS_PANEL`, sombras, degradados), la muestra debe seguir el cambio.
 - La muestra no cubre todos los modales (valoración de episodios, episodios vistos), así que además, en la app, [`useActionModalMotion`](../../src/hooks/useActionModalMotion.js) deja la entrada en su primer fotograma y la arranca cuando el panel ya se ha pintado (dos `requestAnimationFrame`, con un temporizador de 120 ms de respaldo). Un primer fotograma lento ya no se come el arranque de la animación. El rastreador del botón pulsado se instala al precargar los modales de la ficha, no al montar el primero.
 
+### Superficies ya usadas
+
+Los programas dependen de la combinación exacta de recortes, sombras, degradados y desenfoques, y se pierden al cerrar la app. Por eso, además de la muestra fija, se repintan las superficies abiertas en sesiones anteriores:
+
+- **Guardar:** 700 ms después de un toque, [`surfaceWarmup.js`](../../src/lib/android/surfaceWarmup.js) guarda una muestra de lo que haya abierto (menú, modal o página), una vez por sesión. Capturar cuesta entre 3 y 22 ms. Caben 20, en la caché `showverse-android-surfaces-v1`; al pasarse se borran las más antiguas.
+- **Privacidad:** [`surfaceSamples.js`](../../src/lib/android/surfaceSamples.js) solo guarda aspecto. El texto va enmascarado, sin enlaces ni etiquetas, y las portadas se cambian por una imagen de relleno.
+- **Repintar:** al acabar la muestra fija se pintan de una en una, 300 ms cada una, primero los modales. Al tocar o desplazar se retiran y siguen tras 1,2 s sin tocar.
+- **Medido en el móvil**, fotogramas perdidos en la primera apertura, sin y con muestras: menú 26 → 2-9, buscador 59 → 25-32, favoritos 20 → 5-18, gráficas de episodios 29-35 → 14-23, vistos 34-43 → 21-23, valorar en la ficha 22-26 → 7-13. Avisos, plataformas e Historial apenas cambian.
+- **Límites:** la primera sesión tras instalar, o tras cambiar el aspecto de una superficie, sigue siendo lenta. Quedan programas sin cubrir; repintar con animación, sin `opacity: 0.01` o con otra muestra a mitad de la entrada no los redujo.
+
 ## Relacionado
 - [[Home]]
 - [[Frontend]]

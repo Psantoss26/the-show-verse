@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- App de Android: el menú, el buscador, las páginas de usuario y los modales de la ficha van más fluidos la primera vez que los abres en cada sesión. La app recuerda el aspecto de lo que usas, sin títulos ni imágenes, y lo prepara al arrancar mientras no tocas la pantalla. La primera sesión tras actualizar aún no lo nota. → [Componentes compartidos](docs/frontend/components.md#precalentado-del-cristal-en-la-app-de-android)
 - Calendario, vista de lista: las filas tienen el mismo aspecto que en Favoritos e Historial y la misma imagen: la que hayas elegido en la ficha o, si no, la que lleva el título en tu idioma de portadas. Antes salía un fondo sin título. → [Calendario](docs/features/calendario.md)
 - Calendario, vista calendario: las portadas de los días ya pasados se ven a todo color, como las demás. Antes salían oscurecidas hasta pasar el ratón por encima. → [Calendario](docs/features/calendario.md)
 - Calendario: ahora se maneja como el Historial. La barra tiene su mismo tamaño y suma «Filtros» (género, plataforma, idioma, duración, notas…) y «Presets» para guardar tus combinaciones. Los botones de tipo, agrupación y orden llevan su título cuando hay sitio. El calendario lateral tiñe los días con estrenos y sigue a la vista también en la vista Calendario, donde resalta la semana que estás mirando. → [Calendario](docs/features/calendario.md)

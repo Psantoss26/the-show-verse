@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ChevronRight, Eye, Heart, UsersRound, X } from "lucide-react";
 import { isAndroidApp } from "@/lib/android/appBridge";
 import { scheduleGlassWarmup } from "@/lib/android/glassWarmup";
+import { playSurfaces, readSurfaces, recordSurfaces } from "@/lib/android/surfaceWarmup";
 import {
   LIQUID_GLASS_MODAL_HEADER,
   LIQUID_GLASS_PANEL,
@@ -21,6 +22,10 @@ import { useLanguage } from "@/lib/language/LanguageProvider";
 // que hace compilar esos programas antes de que hagan falta. Es una copia del
 // de «Actividad de amigos» con cuatro filas: medido en el móvil, con menos
 // filas o con piezas sueltas no se compilaban los mismos.
+//
+// Después se repintan las superficies que se abrieron en sesiones anteriores
+// (surfaceWarmup.js), que cubren el menú, el buscador, las páginas y el resto de
+// modales. En la primera sesión tras instalar la app solo hay esta muestra.
 
 const ROWS = [0, 1, 2, 3];
 
@@ -31,11 +36,25 @@ export default function AndroidGlassWarmup() {
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
-    if (warmed || !isAndroidApp()) return undefined;
-    return scheduleGlassWarmup(window, (next) => {
-      if (!next) warmed = true;
+    if (!isAndroidApp()) return undefined;
+    const stopRecording = recordSurfaces(window);
+    if (warmed) return stopRecording;
+    let stopPlaying = null;
+    let cancelled = false;
+    const cancel = scheduleGlassWarmup(window, (next) => {
       setShown(next);
+      if (next) return;
+      warmed = true;
+      void readSurfaces(window.caches).then((surfaces) => {
+        if (!cancelled) stopPlaying = playSurfaces(window, surfaces);
+      });
     });
+    return () => {
+      cancelled = true;
+      stopRecording();
+      cancel();
+      stopPlaying?.();
+    };
   }, []);
 
   if (!shown) return null;
