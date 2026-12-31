@@ -1524,7 +1524,21 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
 
           {/* ── COLUMNA LATERAL ── */}
           <aside className={`space-y-8${enter("sv-profile-aside-in")} @[1280px]/detail-page:self-start`}>
-            {/* Nivel y experiencia: encabeza el lateral, antes del resumen del mes */}
+            {/* Resumen del mes actual: encabeza el lateral */}
+            <section>
+              <SectionHeader
+                label={t("Este mes")}
+                onClick={() => navigateToTab("statistics")}
+              />
+              <dl className="grid grid-cols-4 gap-2">
+                <StatCell value={thisMonth.movies || 0} label={t("Películas")} />
+                <StatCell value={thisMonth.episodes || 0} label={t("Episodios")} />
+                <StatCell value={thisMonth.total || 0} label={t("Visionados")} />
+                <StatCell value={formatProfileTime(thisMonth.minutes)} label={t("Tiempo visto")} />
+              </dl>
+            </section>
+
+            {/* Nivel y experiencia */}
             <ProfileLevelSidebar
               level={profile.level}
               username={user.username}
@@ -1547,20 +1561,6 @@ export default function ProfileClient({ username, initialTab = "profile", routeB
               onOpen={() => navigateToTab("activity")}
               isSelf={isSelf}
             />
-
-            {/* Resumen del mes actual */}
-            <section>
-              <SectionHeader
-                label={t("Este mes")}
-                onClick={() => navigateToTab("statistics")}
-              />
-              <dl className="grid grid-cols-4 gap-2">
-                <StatCell value={thisMonth.movies || 0} label={t("Películas")} />
-                <StatCell value={thisMonth.episodes || 0} label={t("Episodios")} />
-                <StatCell value={thisMonth.total || 0} label={t("Visionados")} />
-                <StatCell value={formatProfileTime(thisMonth.minutes)} label={t("Tiempo visto")} />
-              </dl>
-            </section>
 
             <section>
               <SectionHeader
