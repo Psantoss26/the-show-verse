@@ -137,7 +137,6 @@ function DayColumn({
   colors,
   isToday,
   isSelected,
-  dimmed,
   expanded,
   onToggle,
   baseIndex,
@@ -190,15 +189,7 @@ function DayColumn({
               title={text}
               className="relative z-0 min-w-0 focus-within:z-40 hover:z-50"
             >
-              <div
-                className={
-                  dimmed
-                    ? "brightness-[0.55] saturate-[0.7] transition-[filter] duration-200 focus-within:brightness-100 focus-within:saturate-100 hover:brightness-100 hover:saturate-100"
-                    : undefined
-                }
-              >
-                {renderCard(entry, baseIndex + index)}
-              </div>
+              {renderCard(entry, baseIndex + index)}
               <p className="sr-only">{text}</p>
             </div>
           );
@@ -227,7 +218,6 @@ export default function WeekCalendarView({
   accent = "yellow",
   todayKey,
   selectedDay = null,
-  dimPast = false,
   // { key: "yyyy-MM-dd" }: un objeto nuevo en cada salto, para poder repetir día.
   scrollTarget = null,
   onVisibleWeekChange,
@@ -354,7 +344,6 @@ export default function WeekCalendarView({
                     colors={colors}
                     isToday={day.key === todayKey}
                     isSelected={day.key === selectedDay}
-                    dimmed={dimPast && Boolean(todayKey) && day.key < todayKey}
                     expanded={expandedDays.has(day.key)}
                     onToggle={toggleDay}
                     baseIndex={offsets.get(day.key) || 0}

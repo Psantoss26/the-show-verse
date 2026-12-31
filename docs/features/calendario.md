@@ -51,6 +51,7 @@ Las mismas piezas y medidas que Historial, en amarillo (ver [[paginas-de-usuario
   los meses vecinos. En la lista, tocar un día la acota a ese día.
 - Su pie cambia entre **Lista** y **Calendario** (`CalendarViewSwitch`). La vista
   Calendario pone cada título en la columna de su día (`WeekCalendarView`).
+  Los días pasados se ven igual que los demás, sin atenuar.
 - En escritorio ancho el panel sigue a la vista en las dos: en la vista Calendario
   resalta la semana que se está mirando, y tocar un día salta a él.
 

@@ -2464,7 +2464,6 @@ export default function CalendarClient({
                         accent="yellow"
                         todayKey={todayKey}
                         selectedDay={selectedDay}
-                        dimPast
                         // El salto espera a las dos fuentes de ESTA ventana: con las
                         // semanas aún vacías, su contenido lo desplazaría al llegar.
                         // `settled` no basta: sigue a true en el primer render del

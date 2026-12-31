@@ -37,6 +37,11 @@ test("las portadas de cada día van apiladas en la columna de su día", () => {
   assert.match(weekView, /grid grid-cols-1 gap-1/);
 });
 
+test("las portadas se ven plenas siempre, sin esperar al hover", () => {
+  assert.doesNotMatch(weekView, /brightness-|saturate-|grayscale|hover:opacity-/);
+  assert.doesNotMatch(calendarPage, /\bdimPast\b/);
+});
+
 test("la vista calendario conserva el calendario lateral en escritorio", () => {
   assert.match(history, /auth\.connected \? "sv-history-layout--calendar" : ""/);
   assert.doesNotMatch(history, /auth\.connected && !showCalendarView/);
