@@ -1,3 +1,5 @@
+"use client";
+
 import { preload } from "react-dom";
 import { ratingScoreSourcesFor, ratingScoresUrl } from "@/lib/details/ratingScoresUrl";
 
@@ -13,6 +15,10 @@ import { ratingScoreSourcesFor, ratingScoresUrl } from "@/lib/details/ratingScor
  * los de un `fetch()` por defecto: si no, la precarga no se reutiliza.
  * `preload()` de react-dom (y no un `<link>` en JSX) para que React lo ponga en
  * el `<head>` UNA vez aunque la ficha se pinte en varias capas.
+ *
+ * Es de CLIENTE a propósito: desde un componente de servidor, `preload()` viaja
+ * como pista en el flujo RSC y Next 16.5 ya no la convierte en `<link>` del
+ * HTML (solo la aplica el bundle, que es justo la espera que esto evita).
  */
 export default function RatingScoresPreload({ type, id }) {
   if (!/^[1-9]\d{0,9}$/.test(String(id ?? ""))) return null;

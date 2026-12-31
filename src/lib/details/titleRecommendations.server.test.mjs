@@ -27,7 +27,7 @@ test("los relacionados se piden a TMDb de pocos en pocos y se reintentan si fren
   process.env.TRAKT_CLIENT_ID = "test";
   // `unstable_cache` fuera de Next: una caché que nunca acierta.
   globalThis.__incrementalCache = {
-    generateCacheKey: async (key) => key,
+    generateSimpleCacheKey: async (key) => key,
     get: async () => null,
     set: async () => {},
   };

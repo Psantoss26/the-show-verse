@@ -366,8 +366,9 @@ async function fitBuffer(buffer, mime, fit) {
 // `filter: brightness() saturate()` sobre las capas del fondo, que ocupan el
 // lienzo entero, costaba ~270 ms de cada imagen en resvg (medido). Se aplican
 // aquí, sobre la foto pequeña, y el componente pinta la imagen sin filtro.
-// resvg los aplica en RGB LINEAL (como los filtros SVG: medido con colores
-// planos, sRGB se aleja hasta 40 niveles), así que aquí también: se pasa a
+// Se aplican en RGB LINEAL, que es como los pintaba resvg (los filtros SVG) y
+// con lo que se ajustaron estos valores. Desde Next 16.5 el `filter` de
+// ImageResponse sale más oscuro: solo queda de reserva, sin sharp. Se pasa a
 // lineal, se desenfoca en 16 bits y se aplica la matriz antes de volver a sRGB.
 // Desenfoque y matriz son lineales, así que el orden no altera el resultado.
 const SRGB_TO_LINEAR = new Uint16Array(256);

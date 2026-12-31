@@ -7,7 +7,7 @@ import test from "node:test";
 globalThis.AsyncLocalStorage ??= AsyncLocalStorage;
 // `unstable_cache` fuera de Next: una caché que nunca acierta.
 globalThis.__incrementalCache = {
-  generateCacheKey: async (key) => key,
+  generateSimpleCacheKey: async (key) => key,
   get: async () => null,
   set: async () => {},
 };

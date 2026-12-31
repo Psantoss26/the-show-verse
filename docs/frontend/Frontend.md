@@ -7,7 +7,7 @@ tags: [area/frontend, type/indice]
 
 ## Visión general
 
-El frontend es una única app **Next.js 16** (`^16.2.7`, App Router) con **React 19** (`^19.2.1`), en `src/app` y `src/components`. Sirve tanto las páginas (React Server/Client Components) como las API routes internas (`src/app/api/**`), que actúan de BFF hacia TMDb, Trakt, Plex, JustWatch, Spotify, IMDb/OMDb y el backend propio (`backend/`, Node/Fastify, ver [[backend_api_reference]]).
+El frontend es una única app **Next.js 16** (`^16.5.3`, App Router) con **React 19** (`^19.2.1`), en `src/app` y `src/components`. Sirve tanto las páginas (React Server/Client Components) como las API routes internas (`src/app/api/**`), que actúan de BFF hacia TMDb, Trakt, Plex, JustWatch, Spotify, IMDb/OMDb y el backend propio (`backend/`, Node/Fastify, ver [[backend_api_reference]]).
 
 Puntos clave de la configuración (`next.config.mjs`):
 - `output: "standalone"` para autoalojar en Docker en el NAS (ver [[03-nas-selfhosting]], [[02-docker]]).

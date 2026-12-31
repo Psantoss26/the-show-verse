@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-import { LIST_PREVIEW_MAX, sanitizeListShareCard } from "@/lib/lists/shareList";
+import { sanitizeListShareCard } from "@/lib/lists/shareList";
 import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
 import { createTranslator } from "@/lib/language/translate";
 import {
@@ -14,7 +14,7 @@ import {
   shareImageResponse,
 } from "@/lib/share/ogKit";
 import { composeListCollage } from "@/lib/share/listCollage";
-import { ListCard, PosterCard, loadTmdbImages } from "@/lib/share/listScenes";
+import { ListCard, PosterCard, loadPreviewImages } from "@/lib/share/listScenes";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -69,7 +69,7 @@ async function renderListCard(card, language) {
     loadLocalAssets(),
     loadPoster(card.coverPath),
     posterLayout || !card.collage.length ? null : composeListCollage(card.collage, card.collageExtra, { strips: card.collageStrips }),
-    loadTmdbImages(card.preview.slice(0, LIST_PREVIEW_MAX).map((item) => item.posterPath), "w342"),
+    loadPreviewImages(card, posterLayout),
     // Composición «póster»: lo de debajo es la continuación del propio póster
     // (su versión diminuta, ver PosterCard), no el fondo ambiental.
     posterLayout ? loadAmbientBase(card.coverPath) : null,

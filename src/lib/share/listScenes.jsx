@@ -69,13 +69,13 @@ const POSTER_SHEEN = "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(25
  * muchas descargas a la vez alguna se pierde de forma pasajera: se reintenta
  * una vez a w185, que en un hueco de vista previa apenas se distingue.
  */
-export async function loadTmdbImages(paths, size, timeout = 4000) {
+export async function loadTmdbImages(paths, size, timeout = 4000, tone = null) {
   const unique = [...new Set(paths.filter(Boolean))];
   const loaded = await Promise.all(
     unique.map(
       async (path) =>
-        (await fetchImage(`${TMDB}/${size}${path}`, timeout)) ||
-        (size === "w185" ? null : fetchImage(`${TMDB}/w185${path}`, 3000)),
+        (await fetchImage(`${TMDB}/${size}${path}`, timeout, null, tone)) ||
+        (size === "w185" ? null : fetchImage(`${TMDB}/w185${path}`, 3000, null, tone)),
     ),
   );
   const byPath = new Map(unique.map((path, index) => [path, loaded[index]]));
@@ -177,6 +177,27 @@ function PosterTile({ image, width, height, radius = 20, children }) {
   );
 }
 
+// Filtros del póster apagado del «+N». Se aplican antes del render, en RGB
+// lineal (ver `toneImage` en ogKit): el `filter` de ImageResponse trabaja en
+// sRGB desde Next 16.5 (@vercel/og 1.0) y lo dejaba bastante más oscuro.
+const MORE_FILTER = "blur(5px) brightness(0.38) saturate(1.1)";
+const MORE_TONE = { blur: 5, brightness: 0.38, saturate: 1.1 };
+
+/** Pósters de la vista previa; el del hueco «+N», ya apagado. */
+export async function loadPreviewImages(card, poster = false) {
+  const paths = card.preview.slice(0, LIST_PREVIEW_MAX).map((item) => item.posterPath);
+  const { posters, hasMore } = previewSlots(card);
+  if (!hasMore) return loadTmdbImages(paths, "w342");
+  const box = poster
+    ? { width: POSTER_TILE_W, height: POSTER_TILE_H }
+    : { width: PREVIEW_W, height: PREVIEW_H };
+  const [shown, dimmed] = await Promise.all([
+    loadTmdbImages(paths.slice(0, posters.length), "w342"),
+    loadTmdbImages(paths.slice(posters.length), "w342", 4000, { ...MORE_TONE, box }),
+  ]);
+  return [...shown, ...dimmed];
+}
+
 // Último hueco de la vista previa cuando la lista tiene más títulos: el póster
 // siguiente, apagado, con «+N».
 function MoreTile({ image, more, t, width = PREVIEW_W, height = PREVIEW_H }) {
@@ -213,7 +234,7 @@ function MoreTile({ image, more, t, width = PREVIEW_W, height = PREVIEW_H }) {
             height,
             objectFit: "cover",
             borderRadius: 20,
-            filter: "blur(5px) brightness(0.38) saturate(1.1)",
+            ...(image.toned ? {} : { filter: MORE_FILTER }),
           }}
         />
       ) : null}

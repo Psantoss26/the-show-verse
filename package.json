@@ -27,7 +27,7 @@
     "framer-motion": "^12.43.0",
     "lucide-react": "^0.487.0",
     "mediabunny": "^1.61.3",
-    "next": "^16.2.7",
+    "next": "^16.5.3",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "recharts": "^3.7.0",
@@ -39,7 +39,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "^16.2.7",
+    "eslint-config-next": "^16.5.3",
     "modern-web-guidance": "^0.0.173",
     "tailwindcss": "^4",
     "typescript": "^5"

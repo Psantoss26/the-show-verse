@@ -85,8 +85,12 @@ const nextConfig = {
   async redirects() {
     return [{ source: "/recommendations", destination: "/", permanent: true }];
   },
+  // Next 16.5 añade por su cuenta bloques de instrucciones para IA a AGENTS.md
+  // en cada `next dev`. Ese archivo lo llevamos a mano: ni las reglas de aquí
+  // ni los avisos de actualización de `experimental.agentUpgrade`.
+  agentRules: false,
   experimental: {
-    viewTransition: true,
+    agentUpgrade: false,
     // TURBOPACK EN `next dev`: SIN CACHÉ EN DISCO Y CON TOPE DE MEMORIA.
     //
     // La caché persistente (.next/dev/cache/turbopack) no se purga nunca: llegó

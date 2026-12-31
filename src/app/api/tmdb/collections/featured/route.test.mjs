@@ -7,7 +7,7 @@ import test from "node:test";
 globalThis.AsyncLocalStorage ??= AsyncLocalStorage;
 const saved = [];
 globalThis.__incrementalCache = {
-  generateCacheKey: async (key) => key,
+  generateSimpleCacheKey: async (key) => key,
   get: async () => null,
   set: async (key) => {
     saved.push(String(key));
