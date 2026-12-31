@@ -72,7 +72,10 @@ quitarlo. El cálculo está en `src/lib/calendar/calendarStats.js`.
 - Cada bloque lleva un destacado apaisado con el alto de un póster, los demás pósters
   con la fecha debajo y una fila apaisada de episodios («Tus series» con sesión,
   «Series» sin ella). En el móvil, los pósters y los episodios se deslizan de lado.
-- En vista de lista, las películas y los episodios van en las filas de siempre.
+- En vista de lista, las películas y los episodios van en filas con el fondo de las
+  páginas de usuario (`LIST_ROW_SURFACE`). Su imagen (`CalendarListArt`) es la elegida
+  en la ficha; si no hay, el backdrop con el título en el idioma de portadas, y solo si
+  falta, el que trae el calendario. Vale para todas las agrupaciones.
 - El reparto en bloques está en `src/lib/calendar/agenda.js`.
 
 ## Qué películas salen

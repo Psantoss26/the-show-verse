@@ -40,3 +40,23 @@ test("los desplegables de la barra llevan su título, que solo cede si no deja s
   const hook = await readFile(new URL("../../hooks/usePageToolbarSearchFit.js", import.meta.url), "utf8");
   assert.match(hook, /toolbar\.dataset\.fitLabels === "spare" \? labelPx : iconPx/);
 });
+
+test("las filas de la vista de lista llevan el fondo de las páginas de usuario", () => {
+  const card = page.slice(
+    page.indexOf("const CalendarListCard = memo("),
+    page.indexOf("const CalendarCompactCard = memo("),
+  );
+  assert.match(card, /\$\{LIST_ROW_SURFACE\} \$\{LIST_ROW_SURFACE_HOVER\}/);
+  assert.doesNotMatch(card, /bg-zinc-900\/30/);
+  assert.match(card, /<CalendarListArt item=\{item\}/);
+});
+
+test("la imagen de la lista es la elegida en la ficha o el backdrop con idioma", () => {
+  const start = page.indexOf("function CalendarListArt(");
+  assert.notEqual(start, -1);
+  const art = page.slice(start, page.indexOf("const CalendarListCard = memo("));
+  assert.match(art, /useCardArtworkState\([\s\S]*?"cardBackdrop"/);
+  assert.match(art, /requestListArtwork\(/);
+  // Orden: elegida, con idioma y, solo si falta, la que trae el calendario.
+  assert.match(art, /ownPath \|\| \(pending \? null : ladder\?\.cardBackdrop \|\| fallbackPath\)/);
+});

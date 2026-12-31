@@ -100,10 +100,12 @@ import CalendarDrawer, { calendarDrawerDock } from "@/components/calendar/Calend
 import { useAuth } from "@/context/AuthContext";
 import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
 import { ControlledOptionsSheet, OptionsSheetTrigger, SheetAction, SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
-import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
+import useOwnCardPoster, { useCardArtworkState, useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
+import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
+import { peekListArtwork, requestListArtwork } from "@/lib/tmdb/artworkBatch";
 import { activeLocale, tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
-import { LIST_ROW_TEXT_GAP } from "@/lib/ui/listRowSurface";
+import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER, LIST_ROW_TEXT_GAP } from "@/lib/ui/listRowSurface";
 
 const TYPE_FILTERS = [
   { id: "all", get label() { return tr("Todo"); } },
@@ -536,6 +538,67 @@ function ReleaseMarks({ item, className = "" }) {
   );
 }
 
+// Imagen de la fila de lista con el criterio de Favoritos e Historial: el
+// backdrop elegido en la ficha (o el más votado) y, sin él, el que lleva el
+// título en el idioma elegido, del lote de arte. El que trae el calendario no
+// tiene idioma y solo sale si no hay otro; mientras los demás están en camino
+// no se pinta, para que no se vea un instante y se cambie por el bueno.
+function CalendarListArt({ item }) {
+  const { artworkType: type, artworkId: id } = item;
+  const { path: ownPath, pending: ownPending } = useCardArtworkState(type, id, "cardBackdrop");
+  // undefined = lote en camino; null = sin respuesta.
+  const [ladder, setLadder] = useState(() => peekListArtwork(type, id));
+  useEffect(() => {
+    const peeked = peekListArtwork(type, id);
+    setLadder(peeked);
+    if (peeked !== undefined) return undefined;
+    let alive = true;
+    requestListArtwork(type, id).then((picks) => {
+      if (alive) setLadder(picks ?? null);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [type, id]);
+
+  const fallbackPath = item.backdropPath || item.posterPath || null;
+  const pending = !ownPath && (ownPending || ladder === undefined);
+  const [failedPath, setFailedPath] = useState(null);
+  let path = ownPath || (pending ? null : ladder?.cardBackdrop || fallbackPath);
+  if (path && path === failedPath) path = fallbackPath !== path ? fallbackPath : null;
+  const src = path ? `https://image.tmdb.org/t/p/w1280${path}` : null;
+  const { imgRef, onLoad, ready, instant } = useImageLoadReady(src);
+  const fade = instant
+    ? ""
+    : "transition-opacity duration-[450ms] ease-out motion-reduce:transition-none";
+
+  return (
+    <>
+      <div
+        className={`absolute inset-0 flex items-center justify-center bg-zinc-900 ${fade} ${
+          ready ? "opacity-0" : "opacity-100"
+        }`}
+      >
+        <Film className="h-8 w-8 text-zinc-700" />
+      </div>
+      {src && (
+        <OptimizedImage
+          ref={imgRef}
+          src={src}
+          alt={item.title}
+          loading="lazy"
+          decoding="async"
+          onLoad={onLoad}
+          onError={() => setFailedPath(path)}
+          className={`absolute inset-0 h-full w-full object-cover ${fade} ${
+            ready ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+    </>
+  );
+}
+
 const CalendarListCard = memo(function CalendarListCard({
   item,
   index = 0,
@@ -561,18 +624,12 @@ const CalendarListCard = memo(function CalendarListCard({
     >
       <Link
         href={item.href}
-        className="block relative overflow-hidden bg-zinc-900/30 rounded-xl hover:bg-zinc-900/60 transition-colors group"
+        className={`block relative overflow-hidden group ${LIST_ROW_SURFACE} ${LIST_ROW_SURFACE_HOVER}`}
       >
         <div className="relative flex items-center gap-2 sm:gap-6 p-1.5 sm:p-4 pr-4 transition-all">
-          <div className="w-[140px] sm:w-[210px] aspect-video rounded-card relative shadow-md bg-zinc-900 shrink-0">
+          <div className="w-[140px] sm:w-[210px] aspect-video rounded-card relative shadow-md shrink-0">
             <div className="absolute inset-0 rounded-[inherit] overflow-hidden">
-              <TmdbBackdrop
-                path={item.backdropPath}
-                artwork={{ type: item.artworkType, id: item.artworkId }}
-                fallbackPath={item.posterPath}
-                alt={item.title}
-                className="absolute inset-0 w-full h-full object-cover"
-              />
+              <CalendarListArt item={item} />
             </div>
           </div>
 
