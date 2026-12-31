@@ -2226,7 +2226,14 @@ body {
    que va pegada al borde superior del REPRODUCTOR y no del vídeo, queda
    fuera de la tarjeta. Con el encaje exacto asomaba entrecortada; con el
    140 % fijo de antes quedaba fuera por casualidad. Mide ~48-60 px; 80 px
-   deja margen. */
+   deja margen.
+
+   clip-path: el vídeo acaba 2 px antes que la máscara (`.sv-preview-fade`),
+   donde ya es transparente. La tarjeta se centra con un transform que puede
+   caer en medio píxel, y entonces Chrome deja sin enmascarar la última fila
+   del iframe: una línea de 1 px con la imagen del vídeo entre el tráiler y la
+   info. El recorte va en el iframe; en el contenedor enmascarado recorta
+   también la máscara y la línea sale más marcada. */
 .sv-preview-trailer-viewport {
   container-type: size;
   --sv-trailer-aspect: 1.7778;
@@ -2239,6 +2246,7 @@ body {
   height: calc(var(--sv-trailer-w) * 9 / 16 + 2px + 2 * var(--sv-trailer-chrome));
   max-width: none;
   max-height: none;
+  clip-path: inset(0 0 calc((100% - 100cqh) / 2 + 2px));
 }
 
 /* =========================================================================
