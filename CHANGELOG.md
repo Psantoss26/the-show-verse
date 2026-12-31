@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Diciembre de 2026
 
+- Fichas: los enlaces y las notas de Rotten Tomatoes y Metacritic, y el enlace de Letterboxd, ya no desaparecen durante un día entero cuando Wikidata está saturada. Al volver a abrir la ficha se piden de nuevo. → [Cobertura funcional del backend](docs/backend/backend_functionality_coverage.md)
 - Actualización de seguridad: la web pasa a Next.js 16.5.3. No cambia ni el aspecto ni el funcionamiento de las páginas, de la app ni de las imágenes para compartir. → [Frontend](docs/frontend/Frontend.md)
 - Modales de detalles de los dashboards, «Temporadas»: una temporada que aún no tiene póster propio enseña el de la serie, como en la ficha completa. Antes salía un recuadro gris con su número. → [Componentes de la ficha](docs/frontend/componentes-ficha.md)
 - Social, historias, feed y destacados: un título que esa persona ya ha visto no lleva el icono de pendientes, aunque siga en su lista. Si lo vio otro día y hoy solo lo ha puntuado o reseñado, sale el ojo de visto. Es el mismo criterio que el modal «Actividad de amigos» de la ficha. → [Hoy](docs/features/hoy.md)

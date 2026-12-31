@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { AsyncLocalStorage } from "node:async_hooks";
 import { isRatingLinksIdentity, pickRatingLinks, resolveRatingLinks } from "./resolveRatingLinks.js";
 
 const claim = (value, rank = "normal") => ({ rank, mainsnak: { snaktype: "value", datavalue: { value } } });
@@ -98,4 +99,73 @@ test("Letterboxd: ficha por su slug (P6127) o, si no, por IMDb (P345); solo pel�
   assert.equal(pickRatingLinks({ Q1: ambiguous }, { type: "movie", tmdbId: 27205 }).lb, null);
   const series = { claims: { P4983: [claim("1396")], P345: [claim("tt0903747")] } };
   assert.equal(pickRatingLinks({ Q1: series }, { type: "tv", tmdbId: 1396 }).lb, null);
+});
+
+// Caché de datos de Next en memoria: `fetch` con `next.revalidate` guarda
+// cualquier respuesta 200, y `unstable_cache` lo que devuelve su función.
+async function withNextDataCache(respond, run) {
+  const original = {
+    fetch: globalThis.fetch,
+    incrementalCache: globalThis.__incrementalCache,
+    asyncLocalStorage: globalThis.AsyncLocalStorage,
+  };
+  const bodies = new Map();
+  const entries = new Map();
+  const revalidates = [];
+  let asked = 0;
+  globalThis.AsyncLocalStorage ??= AsyncLocalStorage;
+  globalThis.__incrementalCache = {
+    generateSimpleCacheKey: async (key) => key,
+    get: async (key) => (entries.has(key) ? { value: entries.get(key), isStale: false } : null),
+    set: async (key, value) => {
+      revalidates.push(value.revalidate);
+      entries.set(key, value);
+    },
+  };
+  globalThis.fetch = async (input, init) => {
+    const key = String(input);
+    if (bodies.has(key)) return Response.json(bodies.get(key));
+    asked += 1;
+    const body = respond(asked);
+    if (init?.next?.revalidate) {
+      revalidates.push(init.next.revalidate);
+      bodies.set(key, body);
+    }
+    return Response.json(body);
+  };
+  try {
+    const { clearRatingLinksCache, getRatingLinks } = await import("./ratingLinksCache.js");
+    clearRatingLinksCache();
+    // `restart` vacía la memoria del proceso; la caché de datos sigue.
+    await run({ getRatingLinks, restart: clearRatingLinksCache, asked: () => asked, revalidates });
+    clearRatingLinksCache();
+  } finally {
+    globalThis.fetch = original.fetch;
+    globalThis.__incrementalCache = original.incrementalCache;
+    globalThis.AsyncLocalStorage = original.asyncLocalStorage;
+  }
+}
+
+const found = { query: { pages: [
+  { title: "Q25188", revisions: [{ slots: { main: { content: JSON.stringify(movie) } } }] },
+] } };
+
+test("un 200 con error de Wikidata no se guarda: el siguiente intento vuelve a preguntar", async () => {
+  const busy = { error: { code: "too-busy", info: "Search is currently too busy" } };
+  await withNextDataCache((n) => (n === 1 ? busy : found), async ({ getRatingLinks, asked }) => {
+    await assert.rejects(getRatingLinks({ type: "movie", tmdbId: "27205" }));
+    const links = await getRatingLinks({ type: "movie", tmdbId: "27205" });
+    assert.equal(links.rt, "https://www.rottentomatoes.com/m/inception");
+    assert.equal(asked(), 2);
+  });
+});
+
+test("una respuesta buena se guarda 24 h y sobrevive a un reinicio del proceso", async () => {
+  await withNextDataCache(() => found, async ({ getRatingLinks, restart, asked, revalidates }) => {
+    const first = await getRatingLinks({ type: "movie", tmdbId: "27205" });
+    restart();
+    assert.deepEqual(await getRatingLinks({ type: "movie", tmdbId: "27205" }), first);
+    assert.equal(asked(), 1);
+    assert.deepEqual(revalidates, [86400]);
+  });
 });

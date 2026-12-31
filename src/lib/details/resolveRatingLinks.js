@@ -49,6 +49,10 @@ export function pickRatingLinks(entities, { type, tmdbId }) {
 // devuelve ya el contenido JSON de cada elemento (prop=revisions), con los
 // claims en la misma forma que wbgetentities. Antes eran dos peticiones en
 // serie (search → wbgetentities), ~150–300 ms más en frío.
+//
+// `no-store`: Wikidata saturada responde 200 con `{ error }`, y la caché de
+// `fetch` de Next lo guardaría como bueno. Los enlaces ya resueltos se guardan
+// en ratingLinksCache.js.
 export async function resolveRatingLinks({ type, tmdbId }, fetchImpl = fetch) {
   if (!isRatingLinksIdentity(type, tmdbId)) throw new Error("Invalid media identity");
   const url = new URL("https://www.wikidata.org/w/api.php");
@@ -61,7 +65,7 @@ export async function resolveRatingLinks({ type, tmdbId }, fetchImpl = fetch) {
   const response = await fetchImpl(url, {
     headers: { "User-Agent": "TheShowVerse/1.0 (https://theshowverse.com)", Accept: "application/json" },
     signal: AbortSignal.timeout(10_000),
-    next: { revalidate: 86400 },
+    cache: "no-store",
   });
   if (!response.ok) throw new Error("Rating links source unavailable");
   const data = await response.json();
