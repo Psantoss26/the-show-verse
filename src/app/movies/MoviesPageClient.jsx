@@ -12,6 +12,7 @@ import { useRef, useEffect, useMemo, useState } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import RowEdgeFade from "@/components/ui/RowEdgeFade";
 import { Navigation, FreeMode } from "swiper/modules";
+import { SwiperIdleResize } from "@/lib/ui/swiperIdleResize";
 import {
   AnimatePresence,
   motion,
@@ -1284,7 +1285,7 @@ function Row({
           preventClicks={true}
           preventClicksPropagation={true}
           {...rowSwiperScrollProps(nativeTouch, true)}
-          modules={[Navigation, FreeMode]}
+          modules={[Navigation, FreeMode, SwiperIdleResize]}
           className="group relative"
         >
           {safeItems.map((m, i) => (
@@ -1429,7 +1430,7 @@ function Row({
           preventClicks={true}
           preventClicksPropagation={true}
           {...rowSwiperScrollProps(nativeTouch, isMobile)}
-          modules={[Navigation, FreeMode]}
+          modules={[Navigation, FreeMode, SwiperIdleResize]}
           className={`group relative ${keepPreviewLayer ? "!overflow-visible" : ""} ${
             isTop10
               ? "!pt-3 sm:!pt-16 md:!pt-44 !pb-2 sm:!pb-52 md:!pb-72 !-mt-3 sm:!-mt-16 md:!-mt-44 !-mb-2 sm:!-mb-52 md:!-mb-72"

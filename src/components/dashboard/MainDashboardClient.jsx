@@ -10,6 +10,7 @@ import usePreviewAutoTrailer from "@/hooks/usePreviewAutoTrailer";
 import { Swiper, SwiperSlide } from "swiper/react";
 import RowEdgeFade from "@/components/ui/RowEdgeFade";
 import { Navigation, FreeMode } from "swiper/modules";
+import { SwiperIdleResize } from "@/lib/ui/swiperIdleResize";
 import {
   AnimatePresence,
   motion,
@@ -2161,7 +2162,7 @@ export function Row({
             preventClicks={true}
             preventClicksPropagation={true}
             {...rowSwiperScrollProps(nativeTouch, isMobile)}
-            modules={[Navigation, FreeMode]}
+            modules={[Navigation, FreeMode, SwiperIdleResize]}
             className={`group relative ${
               hasActivePreview || animatingOutId ? "!overflow-visible" : ""
             }`}
@@ -2427,7 +2428,7 @@ function TraktMixedRow({ title, items, isMobile, hydrated }) {
           preventClicks={true}
           preventClicksPropagation={true}
           {...rowSwiperScrollProps(nativeTouch, isMobile)}
-          modules={[Navigation, FreeMode]}
+          modules={[Navigation, FreeMode, SwiperIdleResize]}
           breakpoints={breakpointsRow}
           className="group relative"
         >
@@ -2928,7 +2929,7 @@ function TopRatedHero({
                     : { enabled: true, momentum: true, momentumRatio: 0.5 }
                   : false
               }
-              modules={[Navigation, FreeMode]}
+              modules={[Navigation, FreeMode, SwiperIdleResize]}
               className="group relative"
               breakpoints={{
                 0: { slidesPerView: 1, spaceBetween: 12 },

@@ -9,6 +9,7 @@ import { useCallback, useMemo, useRef, useEffect, useState, memo } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import RowEdgeFade from "@/components/ui/RowEdgeFade";
 import { Navigation, FreeMode } from "swiper/modules";
+import { SwiperIdleResize } from "@/lib/ui/swiperIdleResize";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import NextImage from "next/image";
 import Link from "next/link";
@@ -2141,7 +2142,7 @@ function ContinueWatchingSection({
             // Arrastre libre también en móvil (Calendario reutiliza esta fila).
             // En táctil, desplazamiento nativo: ver lib/ui/rowSwiperTouch.js.
             {...rowSwiperScrollProps(nativeTouch, isMobile)}
-            modules={[Navigation, FreeMode]}
+            modules={[Navigation, FreeMode, SwiperIdleResize]}
             // En escritorio el padding vertical amplio crea el espacio para que
             // la vista previa NUNCA se recorte (el truco padding + -margin no
             // altera la altura de fila). Es ASIMÉTRICO: más abajo que arriba,

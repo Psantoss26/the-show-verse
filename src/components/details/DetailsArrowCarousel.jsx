@@ -25,6 +25,7 @@ import {
   useTouchRowScrollImmediate,
 } from "@/lib/ui/rowSwiperTouch";
 import { SwiperBatchWidths } from "@/lib/ui/swiperBatchWidths";
+import { isSwiperUpToDate, SwiperIdleResize } from "@/lib/ui/swiperIdleResize";
 import { useLanguage } from "@/lib/language/LanguageProvider";
 
 export { SwiperSlide };
@@ -73,7 +74,8 @@ export default function DetailsArrowCarousel({
       swiperRef.current = swiper;
       updateNav(swiper);
       requestAnimationFrame(() => {
-        swiper.update?.();
+        if (swiper.destroyed) return;
+        if (!isSwiperUpToDate(swiper)) swiper.update?.();
         updateNav(swiper);
       });
     },
@@ -84,8 +86,11 @@ export default function DetailsArrowCarousel({
     const swiper = swiperRef.current;
     if (!swiper) return undefined;
 
+    // Repasos por si el ancho llega tarde: solo recalculan si algo cambió
+    // (con varias filas, cada `update` bloqueaba los primeros toques).
     const refresh = () => {
-      swiper.update?.();
+      if (swiper.destroyed) return;
+      if (!isSwiperUpToDate(swiper)) swiper.update?.();
       updateNav(swiper);
     };
 
@@ -104,9 +109,8 @@ export default function DetailsArrowCarousel({
   //
   // Swiper se recalcula ENTERO en cada cambio de tamaño —breakpoints, ancho y
   // clases de cada tarjeta, con lecturas de estilo que fuerzan el layout—, y
-  // lo hace por dos vías: su ResizeObserver y, con `observeParents`, cada
-  // cambio del atributo `style` del panel, que durante el arrastre cambia en
-  // cada fotograma. Con varios carruseles en la ficha, ese trabajo era lo que
+  // su ResizeObserver lo pide en cada fotograma del arrastre (y quien active
+  // `observeParents`, también con cada cambio de `style` del panel). Con varios carruseles en la ficha, ese trabajo era lo que
   // hacía ir el tirador a tirones. Durante el gesto se desconectan sus eventos
   // (las tarjetas conservan su tamaño y la fila se recorta por el borde del
   // panel) y al soltar se recoloca una sola vez con el ancho final.
@@ -191,7 +195,7 @@ export default function DetailsArrowCarousel({
               }
             : null)}
           observer={swiperProps.observer ?? true}
-          observeParents={swiperProps.observeParents ?? true}
+          observeParents={swiperProps.observeParents ?? false}
           resizeObserver={swiperProps.resizeObserver ?? true}
           simulateTouch={swiperProps.simulateTouch ?? true}
           allowTouchMove={swiperProps.allowTouchMove ?? true}
@@ -210,9 +214,10 @@ export default function DetailsArrowCarousel({
               ? [
                   FreeMode,
                   SwiperBatchWidths,
+                  SwiperIdleResize,
                   ...swiperProps.modules.filter((module) => module !== FreeMode),
                 ]
-              : [FreeMode, SwiperBatchWidths]
+              : [FreeMode, SwiperBatchWidths, SwiperIdleResize]
           }
           onSwiper={(swiper) => {
             handleSwiper(swiper);

@@ -25,3 +25,16 @@ test("el navbar móvil deja el asistente en el menú y ya no enlaza Recomendacio
   // El asistente es una página: el menú lateral la enlaza.
   assert.match(navbar, /href="\/assistant"[\s\S]*?<span>\{t\("nav_assistant"\)\}<\/span>/);
 });
+
+test("atrás con el menú lateral o la búsqueda móvil abiertos los cierra, sin cambiar de página", async () => {
+  const navbar = await readFile(navbarPath, "utf8");
+  const guard = navbar.match(/useModalGuard\(\{([\s\S]*?)\}\);/)?.[1] ?? "";
+
+  assert.match(guard, /open: overlayOpen/);
+  assert.match(guard, /closeOnBack: true/);
+  assert.match(guard, /onClose: closeOverlays/);
+  assert.match(
+    navbar,
+    /const closeOverlays = [\s\S]*?setMobileMenuOpen\(false\);[\s\S]*?setShowMobileSearch\(false\);/,
+  );
+});

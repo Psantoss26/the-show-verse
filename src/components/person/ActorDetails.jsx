@@ -15,6 +15,7 @@ import {
 import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { FreeMode } from "swiper/modules";
+import { SwiperIdleResize } from "@/lib/ui/swiperIdleResize";
 import "swiper/swiper-bundle.css";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -1298,7 +1299,7 @@ function ActorRowCarousel({ children, variant = "poster" }) {
                 ? { enabled: true }
                 : { enabled: true, momentum: true, momentumRatio: 0.55 }
             }
-            modules={[FreeMode]}
+            modules={[FreeMode, SwiperIdleResize]}
             className="!overflow-visible pb-8"
           >
             {slides.map((child, idx) => (

@@ -5,6 +5,7 @@ import OptimizedImage from "@/components/ui/OptimizedImage";
 import { useRef, useEffect } from 'react'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Navigation } from 'swiper/modules'
+import { SwiperIdleResize } from '@/lib/ui/swiperIdleResize'
 import 'swiper/swiper-bundle.css'
 import Link from 'next/link'
 
@@ -23,7 +24,7 @@ export default function CarruselIndividual({ movies = [], title = '', type = 'mo
       <Swiper
         spaceBetween={20}
         slidesPerView={10}
-        modules={[Navigation]}
+        modules={[Navigation, SwiperIdleResize]}
         navigation={{
           prevEl: prevRef.current,
           nextEl: nextRef.current

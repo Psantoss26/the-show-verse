@@ -30,18 +30,27 @@ export default function DetailsHeroTitle({ children }) {
     const titleNode = titleRef.current;
     if (!titleNode) return undefined;
 
-    syncCompactSize();
-    const observer = new ResizeObserver(syncCompactSize);
+    // En móvil el título no se ve (`hidden sm:block`): medirlo forzaba un
+    // layout de la ficha entera al montarla, justo al tocar la tarjeta.
+    const visibleQuery = window.matchMedia("(min-width: 640px)");
+    const syncIfVisible = () => {
+      if (visibleQuery.matches) syncCompactSize();
+    };
+
+    syncIfVisible();
+    const observer = new ResizeObserver(syncIfVisible);
     observer.observe(titleNode);
+    visibleQuery.addEventListener("change", syncIfVisible);
 
     let cancelled = false;
     document.fonts?.ready?.then(() => {
-      if (!cancelled) syncCompactSize();
+      if (!cancelled) syncIfVisible();
     });
 
     return () => {
       cancelled = true;
       observer.disconnect();
+      visibleQuery.removeEventListener("change", syncIfVisible);
     };
   }, [children, syncCompactSize]);
 

@@ -75,7 +75,7 @@ import NetflixSyncListener from "@/components/integrations/NetflixSyncListener";
 import AlertsMenu, { AlertsMenuBoot } from "@/components/notifications/AlertsMenu";
 import TodayNavbarEntry from "@/components/today/TodayNavbarEntry";
 import OfflineBanner from "@/components/pwa/OfflineBanner";
-import useBodyScrollLock from "@/hooks/useBodyScrollLock";
+import useModalGuard from "@/hooks/useModalGuard";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useHeldWhileOpen from "@/hooks/useHeldWhileOpen";
 import {
@@ -2642,7 +2642,14 @@ function NavbarContent() {
   // rebote y activa la guardia táctil: solo se mueve lo que tiene scroll propio
   // (la lista del menú), nunca la búsqueda ni el fondo.
   const overlayOpen = showMobileSearch || mobileMenuOpen;
-  useBodyScrollLock(overlayOpen);
+  // Y atrás (gesto o botón de Android) los cierra, como cualquier otro modal:
+  // antes cambiaba de página con el menú encima, que se quedaba abierto y se
+  // comía los toques siguientes.
+  const closeOverlays = () => {
+    setMobileMenuOpen(false);
+    setShowMobileSearch(false);
+  };
+  useModalGuard({ open: overlayOpen, onClose: closeOverlays, closeOnBack: true });
   // En la app de Android, además, su «deslizar para recargar» nativo.
   useAppPullToRefreshLock(overlayOpen);
 

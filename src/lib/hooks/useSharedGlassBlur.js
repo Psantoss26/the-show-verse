@@ -170,6 +170,9 @@ export function attachSharedGlassBlur(
     }
 
     const pieces = [];
+    // Las que salen de la capa se sueltan al final: quitar el atributo entre
+    // lecturas obligaba a recalcular el estilo una vez por pieza.
+    const released = [];
     for (const el of root.querySelectorAll(candidates)) {
       if (el === layer) continue;
       const pieceGroup = el.getAttribute(SHARED_GLASS_ATTR);
@@ -182,7 +185,7 @@ export function attachSharedGlassBlur(
       // marcada, su filtro lo quita la regla de las compartidas y no se puede
       // leer: lo dice `--sv-glass-share: none`.
       if (getComputedStyle(el).getPropertyValue("--sv-glass-share").trim() === "none") {
-        if (shared) el.removeAttribute(SHARED_GLASS_ATTR);
+        if (shared) released.push(el);
         continue;
       }
       if (!shared) {
@@ -201,7 +204,7 @@ export function attachSharedGlassBlur(
         !isPinned(el) &&
         !isMoving(el, animatedTargets);
       if (!ok) {
-        if (shared) el.removeAttribute(SHARED_GLASS_ATTR);
+        if (shared) released.push(el);
         continue;
       }
       // El radio calculado no lleva el `zoom` de los antepasados (el bloque
@@ -210,6 +213,14 @@ export function attachSharedGlassBlur(
       const radius = `${Number.parseFloat(getComputedStyle(el).borderTopLeftRadius) * zoom}px`;
       pieces.push({ el, shared, rect, radius });
     }
+
+    // La caja de referencia también se lee antes de escribir nada.
+    const parent = layer.offsetParent ?? root;
+    const parentRect = parent.getBoundingClientRect();
+    const parentLeft = parentRect.left + parent.clientLeft;
+    const parentTop = parentRect.top + parent.clientTop;
+
+    for (const el of released) el.removeAttribute(SHARED_GLASS_ATTR);
 
     if (!pieces.length) {
       hideLayer();
@@ -224,11 +235,9 @@ export function attachSharedGlassBlur(
       radius,
     }));
     const bounds = piecesBounds(rects);
-    const parent = layer.offsetParent ?? root;
-    const parentRect = parent.getBoundingClientRect();
     const s = layer.style;
-    s.left = `${bounds.left - parentRect.left - parent.clientLeft}px`;
-    s.top = `${bounds.top - parentRect.top - parent.clientTop}px`;
+    s.left = `${bounds.left - parentLeft}px`;
+    s.top = `${bounds.top - parentTop}px`;
     s.width = `${bounds.width}px`;
     s.height = `${bounds.height}px`;
     s.clipPath = buildClipPath(rects, bounds);

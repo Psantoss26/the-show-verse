@@ -106,6 +106,25 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
   (`WebAppActivity.kt` configura la WebView y el atrás, `WebAppBridge.kt` expone el
   puente). Más en [[Companion-Apps]].
 
+## Toques justo al cargar o al volver
+
+El hilo principal atiende los toques; si al abrir una ficha o volver atrás está midiendo
+la página, el toque llega pero tarda. Para no alargarlo:
+
+- **Filas de Swiper:** usan el módulo `SwiperIdleResize` (`src/lib/ui/swiperIdleResize.js`).
+  Swiper compara un ancho entero con el exacto y, sin él, recalcula todas las tarjetas
+  aunque el tamaño no haya cambiado. Una fila nueva debe llevarlo, y antes de un
+  `swiper.update()` a mano conviene preguntar a `isSwiperUpToDate`.
+- **Medir y escribir por separado:** `useSharedGlassBlur` lee todas las piezas y después
+  cambia los atributos. El título de la ficha (`DetailsHeroTitle`) no se mide en móvil.
+- **Menú y búsqueda del móvil:** atrás los cierra (`useModalGuard` con `closeOnBack`, en
+  `Navbar.jsx`). Si se quedan abiertos al cambiar de página, tapan los toques.
+- **Medida (CPH2769, app, CPU frenada ×4, dos rondas):** el layout y los estilos forzados
+  bajan de unos 890 a 790 ms al abrir una ficha y de unos 320 a 285 ms al volver. El
+  retraso del primer toque a 0,15 s de navegar varía mucho entre pasadas y no muestra una
+  mejora clara. Lo que más pesa al abrir es ya `measureScroll` (framer-motion).
+- **Tests:** `src/lib/ui/swiperIdleResize.test.mjs` y `src/lib/ui/tapResponsiveness.test.mjs`.
+
 ## Coste gráfico al desplazar
 
 Lo que más pesa en un móvil modesto es lo que la GPU repinta en cada fotograma. Estas

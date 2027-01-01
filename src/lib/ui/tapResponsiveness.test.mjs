@@ -42,3 +42,18 @@ test("DetailModal no captura toques mientras se cierra", () => {
   const src = read("components/dashboard/DetailModal.jsx");
   assert.match(src, /isPresent \? "" : "pointer-events-none \[&_\*\]:pointer-events-none "/);
 });
+
+test("la medida del cristal compartido no alterna escrituras y lecturas de estilo", () => {
+  const src = read("lib/hooks/useSharedGlassBlur.js");
+  const loop = src.slice(src.indexOf("for (const el of root.querySelectorAll(candidates))"), src.indexOf("if (!pieces.length)"));
+  assert.ok(loop.length > 0);
+  const lectura = loop.slice(0, loop.indexOf("for (const el of released)"));
+  assert.doesNotMatch(lectura, /removeAttribute\(/, "quitar el atributo entre lecturas recalcula el estilo por pieza");
+  assert.match(loop, /for \(const el of released\) el\.removeAttribute\(SHARED_GLASS_ATTR\)/);
+});
+
+test("el título de la ficha no fuerza un layout en móvil, donde no se ve", () => {
+  const src = read("components/details/hero/DetailsHeroTitle.jsx");
+  assert.match(src, /matchMedia\("\(min-width: 640px\)"\)/);
+  assert.match(src, /addEventListener\("change"/, "al ensanchar la ventana tiene que medirse");
+});

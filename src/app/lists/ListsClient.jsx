@@ -24,6 +24,7 @@ import {
 import { AnimatePresence, motion } from "framer-motion";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { FreeMode } from "swiper/modules";
+import { SwiperIdleResize } from "@/lib/ui/swiperIdleResize";
 import { syncRowEdgeFade } from "@/lib/ui/rowEdgeFade";
 import {
   rowSwiperKeySuffix,
@@ -1446,7 +1447,7 @@ function ListItemsRow({ items: rawItems, isMobile, accent = "trakt" }) {
                     ? { enabled: true, momentum: true, momentumRatio: 0.5 }
                     : false,
                 })}
-            modules={[FreeMode]}
+            modules={[FreeMode, SwiperIdleResize]}
             className="relative z-0 !overflow-visible pb-8 pt-7"
           >
             {slideItems.map((item, idx) => {

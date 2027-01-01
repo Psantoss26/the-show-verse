@@ -50,6 +50,7 @@ import {
 import Link from "next/link";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Navigation, FreeMode } from "swiper/modules";
+import { SwiperIdleResize } from "@/lib/ui/swiperIdleResize";
 import "swiper/swiper-bundle.css";
 
 import LiquidButton from "@/components/ui/LiquidButton";
@@ -868,7 +869,6 @@ function ProfileCardScroller({ children }) {
             slidesPerView={3}
             spaceBetween={12}
             observer={true}
-            observeParents={true}
             resizeObserver={true}
             onSwiper={handleSwiper}
             onSlideChange={updateNav}
@@ -886,7 +886,7 @@ function ProfileCardScroller({ children }) {
             threshold={isMobile ? 2 : 5}
             touchRatio={isMobile ? 1.5 : 1}
             freeMode={{ enabled: true, momentum: true, momentumRatio: 0.55 }}
-            modules={[Navigation, FreeMode]}
+            modules={[Navigation, FreeMode, SwiperIdleResize]}
             className="relative z-0 !overflow-visible pb-8 pt-7"
           >
             {slides.map((child, idx) => (

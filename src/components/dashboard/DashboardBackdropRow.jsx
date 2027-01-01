@@ -22,6 +22,7 @@ import usePreviewAutoTrailer from "@/hooks/usePreviewAutoTrailer";
 import { Swiper, SwiperSlide } from "swiper/react";
 import RowEdgeFade from "@/components/ui/RowEdgeFade";
 import { Navigation, FreeMode } from "swiper/modules";
+import { SwiperIdleResize } from "@/lib/ui/swiperIdleResize";
 import {
   AnimatePresence,
   motion,
@@ -1616,7 +1617,7 @@ export default function DashboardBackdropRow({
             preventClicks={true}
             preventClicksPropagation={true}
             {...rowSwiperScrollProps(nativeTouch, isMobile)}
-            modules={[Navigation, FreeMode]}
+            modules={[Navigation, FreeMode, SwiperIdleResize]}
             // Padding vertical amplio (con margen negativo que lo compensa, así
             // el espaciado entre filas no cambia) para reservar el hueco de la
             // vista previa sin que se recorte. Es ASIMÉTRICO: más abajo que
