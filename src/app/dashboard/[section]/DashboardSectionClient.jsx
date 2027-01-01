@@ -58,7 +58,14 @@ import useStickyToolbarState from "@/hooks/useStickyToolbarState";
 import usePageToolbarSearchFit from "@/hooks/usePageToolbarSearchFit";
 import LiquidButton from "@/components/ui/LiquidButton";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
-import HoverExpandCard, { HOVER_OVERLAY_SHOW } from "@/components/ui/HoverExpandCard";
+import HoverExpandCard, {
+  HOVER_OVERLAY_SHOW,
+  HoverExpandZoom,
+} from "@/components/ui/HoverExpandCard";
+import FlipReorder from "@/components/ui/FlipReorder";
+import { TitleRow } from "@/components/details/sectionSheet/SectionSheetRows";
+import useImdbScoreLoader from "@/hooks/useImdbScoreLoader";
+import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet } from "@/components/ui/MobileOptionsSheet";
 import { ImageModeSheetGroup } from "@/components/ui/ImageModeSelector";
 import PageStatCard from "@/components/ui/PageStatCard";
@@ -85,7 +92,6 @@ import {
 import useOwnCardPoster, { useOwnCardBackdrop } from "@/lib/hooks/useOwnCardPoster";
 import { tr, trRows } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
-import { LIST_ROW_TEXT_GAP } from "@/lib/ui/listRowSurface";
 
 const EMPTY_SCORES = new Map();
 
@@ -377,27 +383,39 @@ function PosterImage({
       : failed
         ? backdrop
         : preferredPath;
+  const src = path ? imgUrl(path, mode === "backdrop" ? "w780" : "w500") : null;
+  const { imgRef, onLoad, ready } = useImageLoadReady(src);
 
   if (!path) {
     // Arte aún en camino (lote de arte): el fondo de la tarjeta, sin el
     // icono de «sin imagen», que se veía como tarjeta rota un instante.
-    if (imagePending) return <div className="h-full w-full bg-zinc-900" />;
+    if (imagePending) return <div className="h-full w-full bg-neutral-900" />;
     return (
-      <div className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-700">
-        <Film className="h-8 w-8 opacity-60" />
+      <div className="flex h-full w-full items-center justify-center bg-neutral-900 text-neutral-700">
+        <Film className="h-8 w-8" />
       </div>
     );
   }
 
   return (
-    <OptimizedImage
-      src={imgUrl(path, mode === "backdrop" ? "w780" : "w500")}
-      alt={title}
-      className="h-full w-full object-cover transition-transform duration-700 sv-crisp-zoom group-hover:scale-100"
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-      onError={() => setFailed(true)}
-    />
+    // Como en Favoritos: el fondo va debajo de la imagen y se retira al cargar,
+    // para que no asome por el canto al ampliarse la tarjeta. La imagen nunca se
+    // oculta: llega en el HTML del servidor y se ve antes de hidratar.
+    <div className="relative h-full w-full">
+      <div
+        className={`absolute inset-0 bg-neutral-900 ${ready ? "opacity-0" : "opacity-100"}`}
+      />
+      <OptimizedImage
+        ref={imgRef}
+        src={src}
+        alt={title}
+        className="absolute inset-0 h-full w-full object-cover"
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        onLoad={onLoad}
+        onError={() => setFailed(true)}
+      />
+    </div>
   );
 }
 
@@ -700,6 +718,9 @@ function SectionCard({
   const effectiveImageMode = viewMode === "list" ? "backdrop" : imageMode;
   const aspect =
     effectiveImageMode === "backdrop" ? "aspect-[16/9]" : "aspect-[2/3]";
+  // Radio proporcional al tamaño de la tarjeta, como en Favoritos.
+  const cardRadius =
+    effectiveImageMode === "backdrop" ? "rounded-card-video" : "rounded-card-poster";
   // ENTRADA = la de Favoritos: fundido + leve escala (y subida en lista y
   // compacta), en cascada, solo lo que cabe en pantalla. En CSS (ver
   // `.sv-section-card-*` en globals.css): la lista llega pintada del servidor.
@@ -726,6 +747,25 @@ function SectionCard({
   const shellClassName =
     "relative z-0 overflow-visible focus-within:z-[40] hover:z-[50]" +
     entry.className;
+  // La recolocación al cambiar el orden la anima <FlipReorder> por esta clave.
+  const shellProps = {
+    className: shellClassName,
+    style: entry.style,
+    "data-flip-key": `${type}-${item.id}`,
+    "data-section-card": "",
+  };
+  const poster = (
+    <PosterImage
+      item={item}
+      mode={effectiveImageMode}
+      title={title}
+      ladderPosterPath={ladderPosterPath}
+      posterPending={posterPending}
+      previewBackdropPath={previewBackdropPath}
+      backdropPending={backdropPending}
+      eager={index < EAGER_IMAGE_COUNT}
+    />
+  );
   const indicator = (compact) => (
     <SectionHoverIndicator
       type={type}
@@ -742,55 +782,31 @@ function SectionCard({
 
   if (viewMode === "list") {
     return (
-      <motion.div
-        className={shellClassName}
-        style={entry.style}
-        initial={false}
-        layout
-      >
-        <Link
+      <div {...shellProps}>
+        {/* La misma fila que la vista de lista de Favoritos. */}
+        <TitleRow
+          item={item}
+          mediaType={type}
           href={href}
           prefetch={false}
           onClick={onPreviewClick}
-          className="relative block bg-zinc-900/30 rounded-xl hover:bg-zinc-900/60 transition-colors group overflow-hidden"
-        >
-          <div className="relative flex items-center gap-2 sm:gap-6 p-1.5 sm:p-4">
-            <div className="w-[180px] sm:w-[280px] aspect-video rounded-lg overflow-hidden relative shadow-md bg-zinc-900 shrink-0">
-              <PosterImage
-                item={item}
-                mode="backdrop"
-                title={title}
-                ladderPosterPath={ladderPosterPath}
-                posterPending={posterPending}
-                previewBackdropPath={previewBackdropPath}
-                backdropPending={backdropPending}
-                eager={index < EAGER_IMAGE_COUNT}
-              />
-            </div>
-            <div className={`flex-1 min-w-0 flex flex-col justify-center ${LIST_ROW_TEXT_GAP}`}>
-              <div className="flex items-center gap-2">
-                <h3 className="text-white font-bold text-base leading-tight truncate transition-colors group-hover:text-amber-300">
-                  {title}
-                </h3>
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium leading-tight tracking-[0.08em] text-zinc-400 tabular-nums">
-                {year && <span>{year}</span>}
-              </div>
-            </div>
-          </div>
-        </Link>
-      </motion.div>
+          title={title}
+          year={year}
+          showImdb
+          imdbRating={imdbScore}
+          showTitleMeta
+          media={poster}
+          mediaClassName="aspect-video w-[180px] sm:w-[280px] rounded-card shadow-md"
+          className="relative overflow-hidden"
+          surface="card"
+        />
+      </div>
     );
   }
 
   if (viewMode === "compact") {
     return (
-      <motion.div
-        className={shellClassName}
-        style={entry.style}
-        initial={false}
-        layout
-      >
+      <div {...shellProps}>
         <Link
           href={href}
           prefetch={false}
@@ -799,31 +815,22 @@ function SectionCard({
         >
           <HoverExpandCard
             cellClassName={aspect}
-            className="group overflow-hidden rounded-lg bg-zinc-900 shadow-md"
+            className={`group overflow-hidden ${cardRadius} shadow-md`}
             onMouseEnter={loadImdbScore}
             // Fuera de la tarjeta: dentro heredaba su escala y crecía al
             // cerrarse (la tarjeta pasa a su tamaño de reposo con escala).
             overlayAnchor="bottom"
             fixedOverlay={indicator(true)}
           >
-            <PosterImage
-              item={item}
-              mode={effectiveImageMode}
-              title={title}
-              ladderPosterPath={ladderPosterPath}
-              posterPending={posterPending}
-              previewBackdropPath={previewBackdropPath}
-              backdropPending={backdropPending}
-              eager={index < EAGER_IMAGE_COUNT}
-            />
+            <HoverExpandZoom>{poster}</HoverExpandZoom>
           </HoverExpandCard>
         </Link>
-      </motion.div>
+      </div>
     );
   }
 
   return (
-    <div className={shellClassName} style={entry.style}>
+    <div {...shellProps}>
       <Link
         href={href}
         prefetch={false}
@@ -831,19 +838,10 @@ function SectionCard({
         className="block"
       >
         <div
-          className={`relative ${aspect} group rounded-xl overflow-hidden bg-zinc-900 shadow-md lg:hover:shadow-amber-900/20 transition-shadow duration-300 sv-card-sheen`}
+          className={`relative ${aspect} group ${cardRadius} overflow-hidden shadow-md lg:hover:shadow-amber-900/20 transition-shadow duration-300 sv-card-sheen`}
           onMouseEnter={loadImdbScore}
         >
-          <PosterImage
-            item={item}
-            mode={effectiveImageMode}
-            title={title}
-            ladderPosterPath={ladderPosterPath}
-            posterPending={posterPending}
-            previewBackdropPath={previewBackdropPath}
-            backdropPending={backdropPending}
-            eager={index < EAGER_IMAGE_COUNT}
-          />
+          {poster}
           {indicator(false)}
         </div>
       </Link>
@@ -1133,6 +1131,16 @@ export default function DashboardSectionClient({
   useEffect(() => {
     setImdbCache(readScoreCache("imdb"));
   }, []);
+  // La lista enseña la nota de IMDb en cada fila (como Favoritos): se piden por
+  // lotes. En cuadrícula y compacta solo hace falta al pasar el ratón.
+  const [, setLoadingImdb] = useState(false);
+  useImdbScoreLoader({
+    items: rawItems,
+    enabled: viewMode === "list",
+    frozen: false,
+    setImdbScores: setImdbCache,
+    setLoading: setLoadingImdb,
+  });
   const userStateOf = useCallback(
     (item) => {
       const key = userTitleKey(resolveType(item), item.id);
@@ -1159,6 +1167,14 @@ export default function DashboardSectionClient({
     }
     return sortGroups(Array.from(groups.values()), groupBy);
   }, [sorted, groupBy, t]);
+
+  // Firma del orden visible: al cambiar, <FlipReorder> recoloca las tarjetas.
+  const flipOrderKey = useMemo(() => {
+    const keysOf = (list) => list.map(getScoreItemKey).join(",");
+    return grouped
+      ? grouped.map((group) => `${group.key}:${keysOf(group.items)}`).join("|")
+      : keysOf(sorted);
+  }, [grouped, sorted]);
 
   const stats = useMemo(() => {
     let movies = 0;
@@ -1458,7 +1474,7 @@ export default function DashboardSectionClient({
             {Array.from({ length: 28 }).map((_, index) => (
               <div
                 key={index}
-                className={`relative animate-pulse overflow-hidden rounded-xl bg-neutral-900 shadow-lg ring-1 ring-white/5 ${viewMode === "list" ? "h-36" : imageMode === "backdrop" ? "aspect-[16/9]" : "aspect-[2/3]"}`}
+                className={`relative animate-pulse overflow-hidden bg-neutral-900 shadow-lg ring-1 ring-white/5 ${viewMode === "list" ? "h-36 rounded-card" : imageMode === "backdrop" ? "aspect-[16/9] rounded-card-video" : "aspect-[2/3] rounded-card-poster"}`}
               />
             ))}
           </div>
@@ -1474,7 +1490,13 @@ export default function DashboardSectionClient({
             </p>
           </div>
         ) : grouped ? (
-          <div className="space-y-8">
+          <FlipReorder
+            // Otra agrupación monta los grupos de nuevo, con su propia entrada.
+            key={`section-groups-${groupBy}-${viewMode}-${imageMode}`}
+            className="space-y-8"
+            orderKey={flipOrderKey}
+            itemSelector="[data-section-card]"
+          >
             {grouped.map((group, groupIndex) => (
               <motion.div
                 key={group.key}
@@ -1511,11 +1533,13 @@ export default function DashboardSectionClient({
                 </div>
               </motion.div>
             ))}
-          </div>
+          </FlipReorder>
         ) : (
-          <div
+          <FlipReorder
             key={`section-flat-grid-${viewMode}-${imageMode}`}
             className={favoritesGridClassFor(viewMode, imageMode)}
+            orderKey={flipOrderKey}
+            itemSelector="[data-section-card]"
           >
             {sorted.map((item, index) => (
               <SectionCard
@@ -1532,7 +1556,7 @@ export default function DashboardSectionClient({
                 {...userStateOf(item)}
               />
             ))}
-          </div>
+          </FlipReorder>
         )}
       </div>
     </main>

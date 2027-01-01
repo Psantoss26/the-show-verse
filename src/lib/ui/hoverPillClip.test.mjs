@@ -66,3 +66,13 @@ test("Calendario usa la misma píldora que Historial", async () => {
   assert.match(indicator, /h-6 pr-\[7px\][^"]*" : "h-9 pr-2\.5[^`]*text-white`/);
   assert.doesNotMatch(indicator, /amber/);
 });
+
+test("las secciones del dashboard amplían la tarjeta como Favoritos", async () => {
+  for (const file of ["app/favorites/FavoritesClient.jsx", "app/dashboard/[section]/DashboardSectionClient.jsx"]) {
+    const source = await readFile(new URL(`../../${file}`, import.meta.url), "utf8");
+    assert.match(source, /<HoverExpandZoom>/, `${file}: la imagen se amplía con la tarjeta`);
+    assert.match(source, /group overflow-hidden \$\{cardRadius\} shadow-md/, `${file}: radio proporcional`);
+    // Un zoom propio de la imagen se suma al de la tarjeta y va a destiempo.
+    assert.doesNotMatch(source, /sv-crisp-zoom group-hover:scale-100/, `${file}: sin zoom propio`);
+  }
+});

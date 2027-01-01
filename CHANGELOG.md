@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Enero de 2027
 
+- Páginas «Ver todos» de los dashboards (Tendencias, Populares, Recomendados y Más esperadas): las tarjetas tienen el mismo aspecto que en Favoritos en las tres vistas y, en la compacta, se amplían igual al pasar el ratón. La lista enseña también la nota de IMDb, y al cambiar el orden las tarjetas se recolocan con la misma animación. → [Páginas de usuario](docs/features/paginas-de-usuario-seguimiento.md)
 - Dashboards en el móvil y en la app de Android: la portada ocupa la tarjeta entera en todas las filas. Antes algunas dejaban un margen vacío arriba y abajo. → [Dashboards](docs/architecture/dashboards-implementation.md)
 
 ## Diciembre de 2026
