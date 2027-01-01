@@ -29,8 +29,10 @@ export default function TraktWatchedControl({
   liquidGlass = false,
 }) {
   const { t } = useLanguage();
-  // Deshabilitar mientras se está resolviendo el estado o hay una operación en curso
-  const disabled = !!loading || !!busy;
+  // Solo la carga deshabilita el botón. Con una operación en curso (`busy`) se
+  // ignora el toque sin `disabled`, que le quitaría el color de «visto» y lo
+  // haría parpadear al guardar.
+  const disabled = !!loading;
   const visibleWatched = !loading && !!watched;
 
   const badgeStr = typeof badge === "string" ? badge.trim() : "";
@@ -67,7 +69,9 @@ export default function TraktWatchedControl({
   return (
     <LiquidButton
       liquidGlass={liquidGlass}
-      onClick={(event) => onOpen?.(event)}
+      onClick={(event) => {
+        if (!busy) onOpen?.(event);
+      }}
       disabled={disabled}
       pending={pending}
       active={isContinueWatching || hasOverride || visibleWatched}

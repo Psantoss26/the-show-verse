@@ -178,14 +178,15 @@ export function useTraktStatusSync({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [endpointType, watchedBySeason, watchedBySeasonLoaded, trakt?.connected, traktShowWatchedStorageKey]);
 
-  // Recargar estado de Trakt al abrir el modal de historial con datos frescos
+  // Recargar estado de Trakt al abrir el modal de historial con datos frescos.
+  // En segundo plano: el botón ya enseña su estado y no debe pasar a «cargando».
   useEffect(() => {
     if (!traktWatchedOpen) return;
     if (endpointType === "movie") {
-      void loadTraktMovieWatched({ force: true });
+      void loadTraktMovieWatched({ background: true, force: true });
       return;
     }
-    void reloadTraktStatus({ force: true });
+    void reloadTraktStatus({ background: true, force: true });
   }, [traktWatchedOpen, endpointType, loadTraktMovieWatched, reloadTraktStatus]);
 
   const hasUsableInitialState = hasUsableInitialTraktState({

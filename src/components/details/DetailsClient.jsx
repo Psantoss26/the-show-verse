@@ -5669,7 +5669,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 rate={{
                   rating: ratingActionValue,
                   max: 10,
-                  loading: actionStateLoading || ratingLoading || !!traktBusy,
+                  loading: actionStateLoading || ratingLoading || traktBusy === "rating",
                   pending: actionStateLoading,
                   onRate: handleUnifiedRate,
                   // Media y reparto de notas de los usuarios de la app en el modal.

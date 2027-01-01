@@ -2317,11 +2317,12 @@ export default function DetailModal({
     setUserRating(rating);
   };
 
-  // `silent`: sin spinner, cuando el botón ya enseña el cambio y solo se confirma.
-  const refreshTraktStatus = async (force = false, { silent = false } = {}) => {
+  // Relectura con el estado ya en pantalla (abrir el historial, confirmar un
+  // cambio): nunca enciende `traktStatusLoading`, que comparten los botones de
+  // visionado y puntuación; solo la carga inicial enseña el spinner.
+  const refreshTraktStatus = async (force = false) => {
     if (!item) return;
     try {
-      if (!silent) setTraktStatusLoading(true);
       const st = await traktGetItemStatus({
         type: traktType,
         tmdbId: item.id,
@@ -2386,7 +2387,7 @@ export default function DetailModal({
     clearContinueWatchingPct();
     if (event?.type !== "completed") return;
     setTraktStatus((prev) => traktStateWithCompletedProgress(prev, event.historyItem));
-    void refreshTraktStatus(true, { silent: true });
+    void refreshTraktStatus(true);
   };
 
   const openTraktWatched = (event) => {
