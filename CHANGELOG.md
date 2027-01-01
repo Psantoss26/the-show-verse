@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Enero de 2027
 
+- Páginas de usuario en el ordenador: en el panel lateral con la vista móvil, desplazarse con la rueda del ratón va más fluido. Antes iba a tirones, sobre todo en monitores de 120 Hz. El aspecto no cambia. → [Rendimiento del cliente](docs/architecture/client-runtime.md)
 - Descubrir y Biblioteca: en la vista compacta, las tarjetas se amplían al pasar el ratón igual que en Favoritos: el indicador de abajo conserva su tamaño y aparece y se va a la vez que la tarjeta. En Biblioteca se amplían también con más de 120 títulos; antes se quedaban quietas. → [Páginas de usuario](docs/features/paginas-de-usuario-favoritos.md)
 - Crunchyroll, en la app de Android y en la extensión: se reconocen más fichas. En la app, las que repiten el nombre de la serie en el selector de temporada («SPY x FAMILY»); en las dos, las series con un subtítulo que TMDb no tiene («Mushoku Tensei: Reencarnación desde cero») y los cortos de «Re:ZERO», que salen como la serie. En la app de Android hace falta instalar la versión nueva. → [Sincronización de fichas](docs/architecture/streaming-sync-fichas.md)
 - Fichas de títulos, temporadas y episodios en el móvil y en la app de Android: los botones de acción responden desde que se ven. Antes, si pulsabas uno nada más abrir la ficha, el toque se perdía y había que repetirlo para que saliera su modal. → [Ficha](docs/features/ficha.md)

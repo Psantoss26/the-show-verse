@@ -39,10 +39,18 @@ test("los títulos que pasan bajo el puntero no lanzan transiciones al desplazar
   for (const className of animated) assert.match(className, /sv-section-title-fx/);
 });
 
-test("el contenedor no fuerza una capa propia", () => {
-  // `will-change: scroll-position` perdía fotogramas en la vista de teléfono.
+test("con ratón, el panel de teléfono se desplaza en el compositor", () => {
+  // Con densidad 1, Chrome no compone un contenedor sin fondo opaco: cada paso
+  // de la rueda repintaba el panel en el hilo principal.
+  assert.match(
+    css,
+    /@media \(hover: hover\) and \(pointer: fine\) \{\s*\.sv-panel-scroller \{\s*will-change: scroll-position;\s*\}\s*\}/,
+  );
+  // `transform` o `filter` crearían un contexto nuevo y cambiarían el cristal.
   for (const { selector, body } of rules) {
-    if (/sv-modal-scroller|sv-panel-scroller/.test(selector)) assert.doesNotMatch(body, /will-change/);
+    if (/sv-modal-scroller|sv-panel-scroller/.test(selector)) {
+      assert.doesNotMatch(body, /will-change:(?! scroll-position;)|(?:^|\s)(?:transform|filter):/);
+    }
   }
   assert.match(modal, /ref=\{scrollContainerRef\}\s+className=\{`sv-modal-scroller /);
 });

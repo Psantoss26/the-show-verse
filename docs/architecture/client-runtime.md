@@ -249,7 +249,12 @@ cuelgue de esa marca debe ser barato:
 - **Cabecera de la vista ancha:** la imagen, el velo y el logo siguen al scroll con
   animaciones CSS ligadas al desplazamiento (`sv-modal-hero-*`). Donde el navegador no las
   admite, lo hace framer con los mismos valores.
-- **Sin `will-change: scroll-position`** en el contenedor: perdía fotogramas en la vista móvil.
+- **Vista móvil con ratón, `will-change: scroll-position`** en `.sv-panel-scroller`: en
+  pantallas de densidad 1, Chrome no compone un contenedor sin fondo opaco y cada paso de la
+  rueda repintaba el panel en el hilo principal. No vale `transform`: crearía un contexto nuevo
+  y cambiaría el cristal. Antes se descartó por una medición equivocada: leer `scrollTop` en
+  `requestAnimationFrame` no ve el scroll del compositor. Hay que contar los fotogramas
+  presentados (`Display::DrawAndSwap` en una traza).
 
 Lo protege `src/lib/ui/detailModalScroll.test.mjs`. Medido en escritorio con la build de
 producción y la misma película, desplazando con la rueda (tres pasadas por caso, panel
@@ -261,6 +266,15 @@ acoplado; superpuesto da lo mismo):
 | Vista ancha, tiempo en estilos | 104-116 ms | 7-8 ms |
 | Vista móvil, CPU ×4 más lenta: fotogramas de más de 20 ms | 95-101 de ~285 | 38-44 de ~475 |
 | Vista ancha, CPU ×4 más lenta: fotogramas de más de 20 ms | 21-23 de ~495 | 4-7 de ~515 |
+
+Con el scroll de la vista móvil en el compositor (fotogramas presentados, dos pasadas por caso):
+
+| | Antes | Después |
+| --- | --- | --- |
+| Sin límite de fotogramas: tiempo en los de más de 8,3 ms (120 Hz) | 63 % | 13-40 % |
+| A 60 Hz con CPU ×4 más lenta: fotogramas de más de 25 ms | 59-60 de ~365 | 0-1 de ~330 |
+
+Lo que queda por encima de 8,3 ms es sobre todo el coste del cristal en la GPU.
 
 ### Cristal ligero de la ficha en GPU modestas
 

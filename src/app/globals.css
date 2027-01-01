@@ -4687,6 +4687,18 @@ button:focus-visible > .sv-nav-glass > .sv-nav-glass__tint {
   }
 }
 
+/* Con ratón, el scroll de la ficha de teléfono va en el compositor. En pantallas
+   de densidad 1, Chrome no compone por su cuenta un contenedor sin fondo opaco:
+   cada paso de la rueda repintaba y recomponía el panel en el hilo principal.
+   `scroll-position` no crea contexto de apilamiento, así que el cristal de
+   dentro sigue viendo el mismo fondo. Ojo al medirlo: cuenta los fotogramas
+   presentados, no `scrollTop` en requestAnimationFrame (client-runtime.md). */
+@media (hover: hover) and (pointer: fine) {
+  .sv-panel-scroller {
+    will-change: scroll-position;
+  }
+}
+
 /* La cabecera de la vista ANCHA del modal: la imagen baja y se amplía, el velo
    se oscurece y el logo se desvanece según el scroll del contenedor. También en
    el compositor; framer solo queda de respaldo, con los mismos recorridos. Qué
