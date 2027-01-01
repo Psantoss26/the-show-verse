@@ -289,3 +289,81 @@ test('the video the player reports wins over the URL', async () => {
   p.tick();
   assert.deepEqual([p.watches()[0].message.contentId, p.watches()[0].message.episode], ['81091418', 6]);
 });
+
+// Ficha (navegando, sin vídeo): la tarjeta se pide una vez por título. Antes, si
+// esa petición fallaba, no se volvía a intentar mientras la ficha siguiera abierta.
+function detailPage() {
+  let tick, clock = 100_000, title = 'HAIKYU!!', onStorage;
+  const sent = [];
+  const context = {
+    console: { log() {}, warn() {} },
+    Date: class extends Date { static now() { return clock; } },
+    setInterval: fn => { tick = fn; return 1; }, clearInterval() {},
+    setTimeout, clearTimeout, URL,
+    location: { hostname: 'www.crunchyroll.com', href: 'https://www.crunchyroll.com/series/GY8VM8MWY' },
+    navigator: {},
+    document: { title: 'HAIKYU!!', querySelectorAll: () => [], getElementById: () => null, addEventListener() {} },
+    window: { addEventListener() {} },
+    self: {
+      TSVSyncReliability: reliability,
+      TSVDetection: { isBarePlatformName: () => false, isLearnedNotATitle: () => false, buildDetailsUrl: () => null },
+      TSVBrowse: { detectBrowsingSignal: () => ({ mainTitle: title, showName: title, mediaTypeHint: 'tv' }) },
+    },
+    chrome: { runtime: { id: 'test', sendMessage: (message, callback) => { sent.push({ message, callback }); } },
+      storage: { local: { get: (_keys, callback) => callback({}) }, onChanged: { addListener: fn => { onStorage = fn; } } } },
+  };
+  vm.runInNewContext(source, context);
+  return {
+    tick: () => tick(), advance: ms => { clock += ms; }, open: name => { title = name; },
+    storage: changes => onStorage(changes, 'local'),
+    asked: () => sent.filter(x => x.message.action === 'syncWatch').map(x => x.message.mainTitle),
+    pending: () => sent.filter(x => x.message.action === 'syncWatch').at(-1).callback,
+    answer(response) { this.pending()(response); },
+  };
+}
+
+test('a title page asks again after a failed resolution, with backoff', () => {
+  const p = detailPage(); p.tick();
+  assert.equal(p.asked().length, 1);
+  p.answer({ success: false, status: 503 });
+  p.tick();
+  assert.equal(p.asked().length, 1, 'not on the very next cycle');
+  p.advance(6000); p.tick();
+  assert.equal(p.asked().length, 2);
+});
+
+test('a title page gives up after a few failures and starts over with another title', () => {
+  const p = detailPage(); p.tick();
+  for (let i = 0; i < 10; i++) { p.answer({ success: false, status: 404 }); p.advance(10 * 60_000); p.tick(); }
+  assert.equal(p.asked().length, 4);
+  p.open('One Piece'); p.tick();
+  p.answer({ success: false, status: 503 }); p.advance(6000); p.tick();
+  assert.deepEqual(p.asked().slice(4), ['One Piece', 'One Piece']);
+});
+
+test('a title page does not ask again once resolved or when the text is not a title', () => {
+  for (const response of [{ success: true, origin: 'https://x.test', synced: { tmdbId: 1 } }, { success: false, status: 422 }]) {
+    const p = detailPage(); p.tick();
+    p.answer(response); p.advance(10 * 60_000); p.tick();
+    assert.equal(p.asked().length, 1);
+  }
+});
+
+test('a late failure of the previous title does not touch the current one', () => {
+  const p = detailPage(); p.tick();
+  const late = p.pending();
+  p.open('One Piece'); p.tick();
+  p.answer({ success: true, origin: 'https://x.test', synced: { tmdbId: 1 } });
+  late({ success: false, status: 503 });
+  p.advance(10 * 60_000); p.tick();
+  assert.deepEqual(p.asked(), ['HAIKYU!!', 'One Piece']);
+});
+
+test('connecting the extension with a title page open asks for it again', () => {
+  const p = detailPage(); p.tick();
+  p.answer({ success: false, error: 'sin conectar' });
+  p.advance(10 * 60_000); p.tick();
+  assert.equal(p.asked().length, 1, 'without a token retrying is pointless');
+  p.storage({ netflixSyncToken: { newValue: 'nuevo' } }); p.tick();
+  assert.equal(p.asked().length, 2);
+});

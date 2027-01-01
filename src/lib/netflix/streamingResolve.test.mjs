@@ -17,6 +17,8 @@ import {
   tvYearContradicts,
   dropTvYearMismatches,
   subtitleConflicts,
+  withOtherNames,
+  matchedOtherName,
 } from "./streamingResolve.js";
 
 const peakyShow = {
@@ -784,4 +786,27 @@ test("subtitleConflicts: un subtítulo distinto al de la ficha descarta el candi
   assert.equal(subtitleConflicts(FANTASTIC_BEASTS[2], "movie", "Animales fantásticos"), false);
   // «Suits: la clave del éxito» buscada como «Suits» sigue valiendo.
   assert.equal(subtitleConflicts({ id: 3, name: "Suits: la clave del éxito" }, "tv", "Suits: la clave del éxito"), false);
+});
+
+test("other TMDb names make a result exact only when the whole name matches", async () => {
+  const haikyuu = { id: 60863, name: "Haikyuu!! Los ases del vóley", original_name: "ハイキュー!!", popularity: 40 };
+  assert.equal(isExactTitle(haikyuu, "HAIKYU!!"), false);
+  const [named] = await withOtherNames([haikyuu], async () => ["Haikyu!!", "Haikyuu!!: Second Season"]);
+  assert.equal(isExactTitle(named, "HAIKYU!!"), true);
+  assert.equal(matchedOtherName(named, "HAIKYU!!"), "Haikyu!!");
+  assert.equal(isExactTitle(named, "Second Season"), false);
+  assert.equal(matchedOtherName(named, "Otra cosa"), null);
+});
+
+test("other names are only looked up for the first recognized results, and failures are harmless", async () => {
+  const asked = [];
+  const known = (id) => ({ id, name: `Serie ${id}`, popularity: 10 });
+  const results = [known(1), { id: 2, name: "Desconocida", popularity: 0.1, vote_count: 1 }, known(3), known(4)];
+  const out = await withOtherNames(results, async (id) => {
+    asked.push(id);
+    if (id === 3) throw new Error("TMDb");
+    return ["Alias"];
+  }, 3);
+  assert.deepEqual(asked, [1, 3]);
+  assert.deepEqual(out.map((r) => r.otherNames), [["Alias"], undefined, undefined, undefined]);
 });

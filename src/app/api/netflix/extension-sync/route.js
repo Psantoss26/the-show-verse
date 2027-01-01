@@ -17,6 +17,8 @@ import {
   matchesOriginalTitle,
   isExactTitle,
   subtitleConflicts,
+  matchedOtherName,
+  withOtherNames,
 } from "@/lib/netflix/streamingResolve";
 import { normalizeText } from "@/lib/netflix/resolve";
 import { createRequestCache } from "@/lib/netflix/requestCache";
@@ -201,6 +203,21 @@ function tmdbJson(url) {
   });
 }
 
+// Los demás nombres de un título en TMDb: sus traducciones y sus títulos
+// alternativos. Ver `withOtherNames`.
+async function fetchOtherNames(tmdbId, mediaType) {
+  if (!TMDB_API_KEY) return [];
+  const json = await tmdbJson(
+    `${TMDB_API}/${mediaType}/${tmdbId}?api_key=${TMDB_API_KEY}&append_to_response=alternative_titles,translations`,
+  );
+  const alternative = json?.alternative_titles?.results || json?.alternative_titles?.titles || [];
+  const translated = json?.translations?.translations || [];
+  return [
+    ...translated.map((t) => t?.data?.name || t?.data?.title),
+    ...alternative.map((a) => a?.title),
+  ].filter(Boolean);
+}
+
 // Arte de la tarjeta de la extensión y del aviso de la app Android con el
 // MISMO criterio que la ficha (DetailsClient): escalera de idioma inglés →
 // español → original → sin idioma. Póster: el primero de TMDb en cada idioma
@@ -236,11 +253,12 @@ async function loadCardArtwork(tmdbId, mediaType, entity, fallbackPoster) {
   };
 }
 
-// Otros nombres del título resuelto (original e inglés) distintos de `title`. La
+// Otros nombres del título resuelto (original, inglés y `matchedName`, aquel por
+// el que se encontró) distintos de `title`. La
 // app de Android comprueba que lo resuelto se parece a lo que ve en pantalla, y
 // las plataformas pintan a menudo el título original o el inglés («The
 // Mentalist» para «El mentalista»): sin estos nombres esa ficha se descartaba.
-async function loadAlternativeTitles(tmdbId, mediaType, entity, title) {
+async function loadAlternativeTitles(tmdbId, mediaType, entity, title, matchedName = null) {
   const names = [entity?.original_name, entity?.original_title];
   if (TMDB_API_KEY && tmdbId && (mediaType === "tv" || mediaType === "movie")) {
     const en = await tmdbJson(
@@ -248,6 +266,7 @@ async function loadAlternativeTitles(tmdbId, mediaType, entity, title) {
     );
     names.push(en?.name, en?.title, en?.original_name, en?.original_title);
   }
+  names.push(matchedName);
   const seen = new Set([String(title || "").trim().toLowerCase()]);
   const out = [];
   for (const name of names) {
@@ -847,7 +866,12 @@ export async function POST(request) {
     if (originalTitle) pageContext.push(originalTitle);
     for (const variant of resolution ? [] : rankedVariants) {
       const variantIsHinted = Boolean(hintedShow) && hintedShow.includes(normalizeText(variant.query));
-      const resolveAs = (expectedMediaType) => resolveStreamingEntity({
+      const searches = new Map();
+      const searchOnce = (type) => {
+        if (!searches.has(type)) searches.set(type, searchCandidates(variant.query, type));
+        return searches.get(type);
+      };
+      const resolveWith = (expectedMediaType, search) => resolveStreamingEntity({
         query: variant.query,
         expectedMediaType,
         preferTv: isTv,
@@ -857,8 +881,21 @@ export async function POST(request) {
         tvSpan: fetchTvYears,
         context: pageContext,
         originalTitle,
-        search: (type) => searchCandidates(variant.query, type),
+        search,
       });
+      // Sin título exacto se miran los demás nombres de TMDb de esos mismos
+      // resultados («HAIKYU!!» es «Haikyuu!! Los ases del vóley»), y solo vale uno
+      // entero. Va antes que la búsqueda sin tipo y que las consultas recortadas,
+      // que daban otro título: «Guardianes de la Noche: Kimetsu no Yaiba» acababa
+      // en la película «Guardianes de la noche». Ni los textos de relleno ni las
+      // consultas recortadas lo prueban: coincidirían con algún alias por azar.
+      const resolveAs = async (expectedMediaType) => {
+        const byTitle = await resolveWith(expectedMediaType, searchOnce);
+        if (byTitle?.exact || !variant.strong || variant.source) return byTitle;
+        const byOtherName = await resolveWith(expectedMediaType, async (type) =>
+          withOtherNames(await searchOnce(type), (id) => fetchOtherNames(id, type)));
+        return byOtherName?.exact ? byOtherName : byTitle;
+      };
       let candidate = await resolveAs(episode != null || variantIsHinted ? "tv" : movieHint ? "movie" : null);
       // La pista «serie» de la ficha falla a veces (los carruseles de Prime Video
       // traen «Temporada 1» de otros títulos): si el título principal no existe
@@ -1314,7 +1351,7 @@ export async function POST(request) {
     // entidad resuelta SIN insertar nada en el historial.
     if (resolveOnly) {
       const [alternativeTitles, cardArtwork] = await Promise.all([
-        loadAlternativeTitles(tmdbId, mediaType, resolution?.entity, resolvedTitle),
+        loadAlternativeTitles(tmdbId, mediaType, resolution?.entity, resolvedTitle, matchedOtherName(resolution?.entity, query)),
         loadCardArtwork(tmdbId, mediaType, resolution?.entity, posterPath),
       ]);
       return respond({

@@ -89,6 +89,10 @@
   let indicatorDismissedUrl = null; // URL ocultada por el usuario (no re-mostrar)
   let indicatorCurrentUrl = null; // URL visible ahora (evita reconstruir en bucle)
   let lastBrowseKey = null; // dedup del indicador de FICHA (resolveOnly)
+  // Reintentos de la ficha abierta si su petición falla (cada vez más espaciados).
+  const BROWSE_MAX_RETRIES = 3;
+  let browseRetries = 0;
+  let browseRetryAt = null; // null = no hay reintento pendiente
   // Textos marcados como «no había ninguna ficha» (ver background.js).
   let learnedNotATitle = null;
 
@@ -123,6 +127,15 @@
     });
   }
 
+  // La petición de la ficha falló: se repite más tarde, unas pocas veces. También
+  // un 404, que es lo que responde el servidor si TMDb no contestó. No se repite
+  // si el texto no es un título (422) ni sin conectar o en pausa (sin `status`).
+  function scheduleBrowseRetry(key, status, transportFailed) {
+    if (key !== lastBrowseKey || browseRetries >= BROWSE_MAX_RETRIES) return;
+    const retryable = transportFailed || status === 0 || status === 404 || status === 429 || status >= 500;
+    if (retryable) browseRetryAt = Date.now() + R.retryDelay(browseRetries++, status || 0);
+  }
+
   // Muestra el indicador de acceso rápido para la FICHA actual, resolviendo el
   // título contra TMDb en modo resolveOnly (NO añade nada al historial).
   function maybeShowBrowsingIndicator() {
@@ -147,7 +160,13 @@
     // 2026 se quedaba como la miniserie de 1995.
     const key = `${platformId}:browse:${sig.showName || title}:${sig.season ?? ""}:${sig.episode ?? ""}`
       + `:${sig.releaseYear || ""}:${sig.mediaTypeHint || ""}:${sig.originalTitle || ""}`;
-    if (key === lastBrowseKey) return; // ya resuelto para esta ficha
+    if (key === lastBrowseKey) {
+      // Ya pedida para esta ficha: solo se repite si falló y ya toca.
+      if (browseRetryAt == null || Date.now() < browseRetryAt) return;
+    } else {
+      browseRetries = 0;
+    }
+    browseRetryAt = null;
     lastBrowseKey = key;
     try {
       chrome.runtime.sendMessage(
@@ -175,7 +194,11 @@
           noteResolve("detail", sig, response);
           if (!extensionAlive()) return;
           if (chrome.runtime.lastError) {
-            lastBrowseKey = null; // transitorio: permitir reintento
+            scheduleBrowseRetry(key, 0, true);
+            return;
+          }
+          if (!response?.success) {
+            scheduleBrowseRetry(key, response?.status, !response);
             return;
           }
           if (
@@ -1144,6 +1167,7 @@
         filmLock = null;
         lastPlaybackSignal = null;
         resolving = false;
+        lastBrowseKey = null; // la ficha abierta se pide ya con la conexión nueva
       }
       if (changes.indicatorEnabled) {
         indicatorEnabled = changes.indicatorEnabled.newValue !== false;

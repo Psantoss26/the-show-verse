@@ -106,6 +106,8 @@ const titleSegments = (title) => {
  * del paréntesis final de TMDb («The Holiday (Vacaciones)» para «Vacaciones»).
  * Con `year` (el que da la plataforma) cuenta además el título sin ese
  * paréntesis si el año casa, y una PELÍCULA de otro año nunca es exacta.
+ * Si el resultado trae `otherNames` (ver `withOtherNames`), también valen, pero
+ * solo enteros.
  */
 export function isExactTitle(entity, query, mediaType, { year = null } = {}) {
   if (!entity) return false;
@@ -116,6 +118,7 @@ export function isExactTitle(entity, query, mediaType, { year = null } = {}) {
   // El nombre español del paréntesis final («The Holiday (Vacaciones)») es un
   // nombre del título tan exacto como el de fuera; el año, si lo hay, ya casa.
   if (q && names.some((name) => trailingParenthetical(name) === q)) return true;
+  if (matchedOtherName(entity, query)) return true;
   if (!sameYear(entity, validYear(year))) return false;
   // Con el año de la plataforma casando, también un trozo del título compuesto:
   // Disney+ titula «The Punisher» lo que TMDb llama «Marvel - The Punisher»
@@ -262,6 +265,38 @@ function hasTextualOverlap(entityTitle, query) {
   return shorter.length / Math.max(core.length, shorter.length) >= MIN_INCLUSION_COVERAGE;
 }
 
+const isRecognized = (entity) =>
+  (Number(entity?.popularity) || 0) >= MIN_PLAUSIBLE_POPULARITY
+  || (Number(entity?.vote_count) || 0) >= MIN_PLAUSIBLE_VOTES;
+
+// Cuántos resultados de la búsqueda se miran por sus otros nombres: cada uno es
+// una petición, y TMDb pone delante el que casa por traducción o alternativo.
+const OTHER_NAMES_LIMIT = 5;
+
+/**
+ * Añade a los primeros resultados sus demás nombres de TMDb (traducciones y
+ * títulos alternativos) en `otherNames`. Crunchyroll titula «HAIKYU!!» lo que en
+ * español es «Haikyuu!! Los ases del vóley»: la búsqueda lo encuentra, pero no
+ * dice con qué nombre, y con solo el español y el original no era exacto. Los
+ * títulos que casi nadie conoce se quedan sin ellos: un texto de la interfaz
+ * puede coincidir con un alias suyo.
+ */
+export async function withOtherNames(results, loadNames, limit = OTHER_NAMES_LIMIT) {
+  const list = Array.isArray(results) ? results : [];
+  return Promise.all(list.map(async (item, i) => {
+    if (i >= limit || !item?.id || !isRecognized(item)) return item;
+    const names = await Promise.resolve(loadNames(item.id)).catch(() => null);
+    return Array.isArray(names) && names.length ? { ...item, otherNames: names } : item;
+  }));
+}
+
+/** El nombre de `otherNames` que es exactamente la consulta, o null. */
+export function matchedOtherName(entity, query) {
+  const q = normalizeText(query);
+  if (!q || !Array.isArray(entity?.otherNames)) return null;
+  return entity.otherNames.find((name) => normalizeText(name) === q) || null;
+}
+
 // ¿Tiene sentido aceptar este candidato como resolución real? Un título EXACTO
 // siempre es plausible (máxima confianza posible). Para el resto, exige
 // relación textual real con la consulta Y un mínimo reconocimiento en TMDb
@@ -274,9 +309,7 @@ export function isPlausibleMatch(entity, query, mediaType, { year = null } = {})
   if (yearContradicts(entity, mediaType, year)) return false;
   if (isExactTitle(entity, query, mediaType, { year })) return true;
   if (!hasTextualOverlap(titleFor(entity, mediaType), query)) return false;
-  const popularity = Number(entity.popularity) || 0;
-  const voteCount = Number(entity.vote_count) || 0;
-  return popularity >= MIN_PLAUSIBLE_POPULARITY || voteCount >= MIN_PLAUSIBLE_VOTES;
+  return isRecognized(entity);
 }
 
 // Umbral de DURACIÓN real de reproducción para diferenciar película de

@@ -76,7 +76,8 @@ pestaña) sobre cualquier selector CSS específico de plataforma. `detection-cor
 `content.js` solo considera que hay reproducción real cuando existe un `<video>`
 principal (≥320×180px, para descartar miniaturas/anuncios en iframes) con
 `currentTime ≥ 15s`; por debajo de ese umbral no cuenta para el historial, aunque sí
-puede mostrarse el indicador de ficha (`resolveOnly`, ver más abajo). Cachea el
+puede mostrarse el indicador de ficha (`resolveOnly`, ver más abajo), que se vuelve
+a pedir hasta tres veces si la petición falla. Cachea el
 último título bueno detectado por vídeo (`lastGood`) porque en Netflix el overlay de
 título desaparece del DOM durante la reproducción.
 

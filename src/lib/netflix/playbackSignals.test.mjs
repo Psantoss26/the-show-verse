@@ -287,7 +287,36 @@ const SHOWS = [
   },
 ];
 
+// Series que Crunchyroll titula con un nombre que TMDb no tiene ni en español ni
+// como original: solo está entre sus traducciones o títulos alternativos
+// (`translated` y `alternative`, datos reales de TMDb).
+SHOWS.push(
+  {
+    id: 60863, name: "Haikyuu!! Los ases del vóley", original_name: "ハイキュー!!", first_air_date: "2014-04-06",
+    in_production: false, last_air_date: "2020-12-19", popularity: 60, vote_count: 1587, translated: ["Haikyu!!"], alternative: ["Haikyuu!! II"],
+  },
+  {
+    id: 131041, name: "BLUELOCK", original_name: "ブルーロック", first_air_date: "2022-10-09",
+    popularity: 43, vote_count: 702, translated: ["BLUE LOCK"], alternative: ["Blue Lock"],
+  },
+  {
+    id: 85937, name: "Kimetsu no Yaiba: Guardianes de la Noche", original_name: "鬼滅の刃", first_air_date: "2019-04-06",
+    popularity: 30, vote_count: 7618, translated: ["Demon Slayer: Kimetsu no Yaiba"],
+    alternative: ["Guardianes de la noche: Kimetsu no Yaiba", "Guardianes de la noche"],
+  },
+  {
+    id: 65942, name: "Re:Zero - Empezar de cero en un mundo diferente", original_name: "Re:ゼロから始める異世界生活",
+    first_air_date: "2016-04-04", popularity: 99, vote_count: 848,
+    translated: ["Re:ZERO -Starting Life in Another World-"], alternative: [],
+  },
+  // Un alias exacto de una serie que nadie ha visto no identifica nada.
+  { id: 777001, name: "Serie Desconocida", popularity: 0.3, vote_count: 0, alternative: ["Tus recomendaciones"] },
+);
+
 const MOVIES = [
+  // Lo que se resolvía en su lugar, desde la consulta recortada o sin tipo.
+  { id: 3040, title: "Guardianes de la noche", original_title: "Ночной дозор", release_date: "2004-06-27", popularity: 6, vote_count: 1200 },
+  { id: 1405206, title: "Re:ZERO", original_title: "Re:ZERO", release_date: "2024-10-02", popularity: 3, vote_count: 20 },
   { id: 9587, title: "Mujercitas", original_title: "Little Women", release_date: "1994-12-21", runtime: 118, popularity: 20, vote_count: 1500 },
   { id: 331482, title: "Mujercitas", original_title: "Little Women", release_date: "2019-12-25", runtime: 135, popularity: 60, vote_count: 6500 },
   { id: 324552, title: "John Wick: Capítulo 2", original_title: "John Wick: Chapter 2", popularity: 120, vote_count: 7000 },
@@ -321,8 +350,12 @@ function searchCatalog(query, mediaType) {
   const named = (item) =>
     normalizeText(mediaType === "tv" ? item.name : item.title);
   const original = (item) => normalizeText(item.original_title || item.original_name || "");
+  // TMDb también busca en las traducciones y los títulos alternativos, pero no
+  // dice con cuál ha casado.
+  const otherNames = (item) => [...(item.translated || []), ...(item.alternative || [])].map(normalizeText);
   const hits = pool.filter(
     (item) =>
+      otherNames(item).some((name) => name.includes(q)) ||
       named(item) === q ||
       original(item) === q ||
       named(item).includes(q) ||
@@ -335,6 +368,8 @@ function searchCatalog(query, mediaType) {
     const hit = { ...item };
     delete hit.seasons;
     delete hit.episodes;
+    delete hit.translated;
+    delete hit.alternative;
     return hit;
   };
   return [...exact, ...rest, mediaType === "tv" ? DECOY_TV : DECOY_MOVIE].map(asSearchHit);
@@ -382,6 +417,17 @@ function installFakeNetwork(sent, detections = null) {
     if (images) {
       const show = showById(images[1]);
       return json({ posters: show?.posters || [], backdrops: show?.backdrops || [] });
+    }
+    const names = url.match(/\/3\/(tv|movie)\/(\d+)\?.*append_to_response=alternative_titles/);
+    if (names) {
+      const item = (names[1] === "tv" ? SHOWS : MOVIES).find((x) => String(x.id) === names[2]);
+      const alternative = (item?.alternative || []).map((title) => ({ title }));
+      return json({
+        alternative_titles: names[1] === "tv" ? { results: alternative } : { titles: alternative },
+        translations: {
+          translations: (item?.translated || []).map((name) => ({ data: names[1] === "tv" ? { name } : { title: name } })),
+        },
+      });
     }
     const movieDetail = url.match(/\/3\/movie\/(\d+)\?/);
     if (movieDetail) {
@@ -568,6 +614,47 @@ test("Ficha ya resuelta sin inglés ni español: el backdrop del aviso va en el 
   );
   assert.equal(synced(ruled).tmdbId, 209867);
   assert.equal(synced(ruled).cardBackdropPath, "/frieren-ja.jpg");
+});
+
+test("Crunchyroll: una serie titulada con otro de sus nombres de TMDb se resuelve", async () => {
+  for (const [title, tmdbId] of [
+    ["HAIKYU!!", 60863],
+    ["BLUE LOCK", 131041],
+    ["Guardianes de la Noche: Kimetsu no Yaiba", 85937],
+    ["Re:ZERO -Starting Life in Another World-", 65942],
+  ]) {
+    for (const mediaTypeHint of ["tv", undefined]) {
+      const result = await sync({ platform: "crunchyroll", kind: "detail", mainTitle: title, showName: title, mediaTypeHint });
+      assert.equal(synced(result).mediaType, "tv", title);
+      assert.equal(synced(result).tmdbId, tmdbId, title);
+      // Android contrasta lo resuelto con la pantalla: necesita el nombre que casó.
+      const names = [synced(result).title, ...synced(result).alternativeTitles].map(normalizeText);
+      assert.ok(names.includes(normalizeText(title)), `${title} no está entre ${names}`);
+    }
+  }
+});
+
+test("Crunchyroll: el episodio de una serie con otro nombre llega con sus números", async () => {
+  const result = await sync({ platform: "crunchyroll", showName: "HAIKYU!!", season: 1, episode: 1 });
+  assert.equal(synced(result).tmdbId, 60863);
+  assert.equal(synced(result).season, 1);
+  assert.equal(synced(result).episode, 1);
+});
+
+test("Otro nombre de TMDb: el título principal exacto sigue mandando", async () => {
+  const result = await sync({ platform: "filmin", kind: "detail", mainTitle: "Guardianes de la noche", mediaTypeHint: "movie" });
+  assert.equal(synced(result).tmdbId, 3040);
+});
+
+test("Otro nombre de TMDb: solo vale entero, de un título conocido y sin que el año lo desmienta", async () => {
+  for (const payload of [
+    { mainTitle: "Starting Life in Another", showName: "Starting Life in Another" },
+    { mainTitle: "Tus recomendaciones", showName: "Tus recomendaciones" },
+    { mainTitle: "HAIKYU!!", showName: "HAIKYU!!", releaseYear: 1999 },
+  ]) {
+    const result = await sync({ platform: "crunchyroll", kind: "detail", mediaTypeHint: "tv", ...payload });
+    assert.equal(synced(result).tmdbId, undefined, payload.mainTitle);
+  }
 });
 
 test("Ficha «Vacaciones» de 2006: es «The Holiday», no la «Vacaciones» de 2015", async () => {

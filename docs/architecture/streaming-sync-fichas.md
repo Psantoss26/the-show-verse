@@ -91,6 +91,35 @@ el vídeo suena en la propia ficha y su Media Session solo da un título; la fic
 aporta la serie, la temporada y el episodio, o el tipo y el año de la película.
 Nunca pisa lo que dijo el reproductor, y con los metadatos de Netflix no actúa.
 
+### Otros nombres del título
+
+Crunchyroll titula «HAIKYU!!» lo que en TMDb es «Haikyuu!! Los ases del vóley», y
+«Guardianes de la Noche: Kimetsu no Yaiba» lo que es «Kimetsu no Yaiba:
+Guardianes de la Noche». La búsqueda de TMDb los encuentra, pero no dice con qué
+nombre: sin título exacto, o se descartaban o una consulta recortada acababa en
+otro título (la película «Guardianes de la noche»).
+
+Si ningún resultado es exacto, el servidor mira las traducciones y los títulos
+alternativos de los cinco primeros (`withOtherNames`, `fetchOtherNames`, en caché)
+y repite la elección con ellos, con las mismas reglas de tipo, año, duración y
+homónimos:
+
+- **Solo el nombre entero.** Ni trozos ni subtítulos de un alias cuentan.
+- **Solo títulos conocidos** (popularidad ≥ 3 o 15 votos): un texto de la interfaz
+  puede coincidir con el alias de una serie que nadie conoce.
+- **Solo con el título que da la plataforma**, no con textos de relleno ni con
+  consultas recortadas.
+
+El nombre por el que se encontró se guarda entre los títulos alternativos de la
+detección.
+
+### Si la petición de la ficha falla
+
+La extensión pide cada ficha una sola vez. Si falla (servidor caído, sin red o
+404, que también es lo que llega si TMDb no contestó), la repite hasta tres veces,
+con la espera de `retryDelay`. No la repite si el texto no es un título (422).
+Conectar la extensión con una ficha abierta la pide de nuevo.
+
 ### La tarjeta de detección
 
 Cuando la ficha se resuelve, la extensión enseña arriba a la derecha una tarjeta
