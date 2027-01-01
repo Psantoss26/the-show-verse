@@ -19,7 +19,9 @@ const loadedPosterSrcs = new Set();
 const sharedPosterCache = { current: new Map() };
 
 /* ====================================================================
- * Portada (2:3) — SOLO en móvil: “3 por fila” completas (sin recorte)
+ * Portada (2:3). Llena SIEMPRE la tarjeta (`object-cover`), también en
+ * móvil: no todos los pósters de TMDb son 2:3 exactos (los hay 0,69 o 3:4)
+ * y con `object-contain` quedaba un margen vacío arriba y abajo.
  * ==================================================================== */
 export default function PosterImage({
   movie,
@@ -164,22 +166,12 @@ export default function PosterImage({
         className={`relative w-full ${boxClass} rounded-lg overflow-hidden bg-neutral-900`}
       >
         <NextImage
-          key={`blur:${src}`}
-          src={src}
-          alt=""
-          aria-hidden="true"
-          fill
-          sizes="33vw"
-          className="object-cover blur-xl opacity-35 scale-110"
-          loading={loading}
-        />
-        <NextImage
           key={src}
           src={src}
           alt={movie.title || movie.name}
           fill
           sizes="33vw"
-          className="object-contain"
+          className="object-cover"
           loading={loading}
           onLoad={markLoaded}
         />

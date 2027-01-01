@@ -6,6 +6,10 @@ Registro de cambios de The Show Verse, del más reciente al más antiguo.
 
 Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha lo describen el [`README.md`](README.md) y [`docs/`](docs/README.md).
 
+## Enero de 2027
+
+- Dashboards en el móvil y en la app de Android: la portada ocupa la tarjeta entera en todas las filas. Antes algunas dejaban un margen vacío arriba y abajo. → [Dashboards](docs/architecture/dashboards-implementation.md)
+
 ## Diciembre de 2026
 
 - Vista previa de tarjetas en los dashboards: al reproducir el tráiler ya no queda una línea fina entre el vídeo y la parte de botones y puntuaciones, tampoco en el instante en que la imagen da paso al vídeo.

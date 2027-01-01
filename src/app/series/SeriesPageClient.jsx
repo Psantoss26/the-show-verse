@@ -421,37 +421,13 @@ function PosterImage({ show, cache }) {
   }
 
   return (
-    <>
-      {/* Tablet/desktop */}
-      <OptimizedImage
-        src={buildImg(posterPath, "w342")}
-        alt={show.name || show.title}
-        // CAMBIO: rounded-3xl -> rounded-lg
-        className="hidden md:block w-full h-full object-cover rounded-lg"
-        loading="lazy"
-        decoding="async"
-      />
-
-      {/* Mobile: contain + blur */}
-      {/* CAMBIO: rounded-3xl -> rounded-lg */}
-      <div className="relative w-full h-full rounded-lg overflow-hidden bg-neutral-900 md:hidden">
-        <OptimizedImage
-          src={buildImg(posterPath, "w342")}
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover blur-xl opacity-35 scale-110"
-          loading="lazy"
-          decoding="async"
-        />
-        <OptimizedImage
-          src={buildImg(posterPath, "w342")}
-          alt={show.name || show.title}
-          className="absolute inset-0 w-full h-full object-contain"
-          loading="lazy"
-          decoding="async"
-        />
-      </div>
-    </>
+    <OptimizedImage
+      src={buildImg(posterPath, "w342")}
+      alt={show.name || show.title}
+      className="block w-full h-full object-cover rounded-lg"
+      loading="lazy"
+      decoding="async"
+    />
   );
 }
 
@@ -463,7 +439,7 @@ function Top10MobileBackdropCardTV({
   rank,
   showRank = true,
   frameClassName = "rounded-3xl aspect-[16/9]",
-  imageClassName = "object-contain",
+  imageClassName = "object-cover",
 }) {
   const [autoBackdropPath, setBackdropPath] = useState(null);
   const [autoReady, setReady] = useState(false);
@@ -1543,7 +1519,7 @@ function Row({
                         rank={i + 1}
                         showRank={false}
                         frameClassName="h-full rounded-lg"
-                        imageClassName="object-contain"
+                        imageClassName="object-cover"
                       />
                     </div>
                     <AnimatePresence

@@ -2997,9 +2997,8 @@ function TopRatedHero({
                           sizes="(min-width:1536px) 1100px, (min-width:1280px) 900px, (min-width:1024px) 800px, 95vw"
                           className="object-cover blur-2xl opacity-35 scale-110"
                           // Carga ansiosa en las primeras diapositivas (above the
-                          // fold): en móvil el principal va en object-contain y
-                          // este fondo difuminado puede ser el LCP, así que no
-                          // debe quedar en lazy.
+                          // fold): este fondo difuminado puede ser el LCP, así
+                          // que no debe quedar en lazy.
                           loading={index < (isMobile ? 1 : 3) ? "eager" : "lazy"}
                         />
                         {/* La transición incluye `scale`: en Tailwind v4
@@ -3011,9 +3010,7 @@ function TopRatedHero({
                           sizes="(min-width:1536px) 1100px, (min-width:1280px) 900px, (min-width:1024px) 800px, 95vw"
                           alt={movie.title || movie.name}
                           fill
-                          className={`rounded-xl ${
-                            isMobile ? "object-contain" : "object-cover"
-                          } sv-crisp-zoom transition-[opacity,transform,scale] duration-700 ease-out group-hover/hero:scale-100 ${
+                          className={`rounded-xl object-cover sv-crisp-zoom transition-[opacity,transform,scale] duration-700 ease-out group-hover/hero:scale-100 ${
                             heroExtraBackdrop
                               ? "group-hover/hero:opacity-0"
                               : ""
@@ -3033,9 +3030,7 @@ function TopRatedHero({
                             alt=""
                             aria-hidden="true"
                             fill
-                            className={`rounded-xl ${
-                              isMobile ? "object-contain" : "object-cover"
-                            } sv-crisp-zoom opacity-0 transition-[opacity,transform,scale] duration-700 ease-out group-hover/hero:scale-100 group-hover/hero:opacity-100 motion-reduce:transition-none`}
+                            className="rounded-xl object-cover sv-crisp-zoom opacity-0 transition-[opacity,transform,scale] duration-700 ease-out group-hover/hero:scale-100 group-hover/hero:opacity-100 motion-reduce:transition-none"
                             style={CRISP_ZOOM_FILL_STYLE}
                             loading={
                               index < (isMobile ? 1 : 3) ? "eager" : "lazy"

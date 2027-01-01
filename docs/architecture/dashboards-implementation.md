@@ -566,6 +566,10 @@ En `MainDashboardClient.jsx`, las filas del motor se pintan con el componente
 - **Flechas de desplazamiento** (`showPrev`/`showNext`): aparecen al hacer hover
   sobre la fila cuando hay más contenido (`canPrev`/`canNext`).
 - Swiper con 20 tarjetas por fila, lazy de imágenes y overrides de póster/backdrop.
+- La portada (`DashboardPosterImage.jsx`) va con `object-cover` también en móvil:
+  algunos pósters de TMDb no son 2:3 exactos (0,69 o 3:4) y con
+  `object-contain` dejaban un margen vacío arriba y abajo. Se recortan unos
+  píxeles por los lados.
 
 **Interacción inmediata:** los carruseles se pueden deslizar nada más pintarse.
 La `key` del `Swiper` **no incluye `hydrated`** (incluirlo lo remontaba al
