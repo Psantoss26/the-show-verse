@@ -65,6 +65,7 @@ export default {
   "Pendiente": "Pending",
   "No se pudo cambiar el idioma.": "We couldn't change the language.",
   "¿Seguro que deseas desconectar tu cuenta de Spotify?": "Are you sure you want to disconnect your Spotify account?",
+  "¿Seguro que deseas desconectar tu cuenta de Letterboxd? Lo ya importado se queda en tu cuenta.": "Are you sure you want to disconnect your Letterboxd account? Anything already imported stays in your account.",
   "No se pudo conectar con Plex. Inténtalo de nuevo.": "We couldn't connect to Plex. Try again.",
   "No se pudo leer el historial de Plex desde tu navegador. Asegúrate de estar en la misma red que el servidor.": "We couldn't read your Plex history from your browser. Make sure you're on the same network as the server.",
   "No se encontró historial reciente en tu servidor de Plex.": "No recent history was found on your Plex server.",

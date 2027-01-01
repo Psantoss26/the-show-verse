@@ -32,6 +32,7 @@ import {
   syncLetterboxdWithExtension,
   writeLastAutoSync,
 } from "@/lib/letterboxd/sync";
+import ListToggleConfirmModal from "@/components/details/ListToggleConfirmModal";
 import LetterboxdSyncConfirmModal from "@/components/settings/LetterboxdSyncConfirmModal";
 import { useAuth } from "@/context/AuthContext";
 
@@ -104,6 +105,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
   // Aviso antes de sincronizar: { kind, preview } y quién espera la respuesta.
   const [confirmState, setConfirmState] = useState(null);
   const confirmResolveRef = useRef(null);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
 
   const askConfirm = useCallback(
     (kind, preview) =>
@@ -412,7 +414,7 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
           <button
             type="button"
             data-online-only="true"
-            onClick={disconnect}
+            onClick={() => setConfirmDisconnect(true)}
             disabled={Boolean(busy) || extRunning}
             aria-label={t("Desconectar")}
             title={t("Desconectar")}
@@ -616,6 +618,18 @@ export default function LetterboxdConnectionCard({ className = "", onOpenImport 
         </p>
       )}
 
+      <ListToggleConfirmModal
+        open={confirmDisconnect}
+        kind="disconnect"
+        active
+        itemTitle="Letterboxd"
+        text={t("¿Seguro que deseas desconectar tu cuenta de Letterboxd? Lo ya importado se queda en tu cuenta.")}
+        onClose={() => setConfirmDisconnect(false)}
+        onConfirm={() => {
+          setConfirmDisconnect(false);
+          void disconnect();
+        }}
+      />
       <LetterboxdSyncConfirmModal
         open={Boolean(confirmState)}
         kind={confirmState?.kind}

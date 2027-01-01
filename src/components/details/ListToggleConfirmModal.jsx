@@ -3,7 +3,7 @@
 import useClientReady from "@/hooks/useClientReady";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import { createPortal } from "react-dom";
-import { BookmarkMinus, BookmarkPlus, Heart, HeartOff, Trash2, X } from "lucide-react";
+import { BookmarkMinus, BookmarkPlus, Heart, HeartOff, Trash2, Unlink, X } from "lucide-react";
 import useModalGuard from "@/hooks/useModalGuard";
 import ModalTitleIcon from "@/components/details/ModalTitleIcon";
 import useHeldWhileOpen from "@/hooks/useHeldWhileOpen";
@@ -57,6 +57,15 @@ const KINDS = {
     confirmClass:
       "bg-red-500/85 bg-gradient-to-b from-red-400/90 to-red-600/90 shadow-[0_0_18px_rgba(239,68,68,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] hover:from-red-400 hover:to-red-500 focus-visible:outline-red-300",
   },
+  // El texto depende de la cuenta: lo pone quien lo abre con `text`.
+  disconnect: {
+    get removeTitle() { return tr("Desconectar"); },
+    get removeLabel() { return tr("Desconectar"); },
+    RemoveIcon: Unlink,
+    iconTone: "red",
+    confirmClass:
+      "bg-red-500/85 bg-gradient-to-b from-red-400/90 to-red-600/90 shadow-[0_0_18px_rgba(239,68,68,0.35),inset_0_1px_1px_rgba(255,255,255,0.25)] hover:from-red-400 hover:to-red-500 focus-visible:outline-red-300",
+  },
 };
 
 /**
@@ -67,11 +76,13 @@ const KINDS = {
  * cristal líquido `rounded-[2rem]` y cabecera de cristal.
  *
  * También confirma el borrado de un comentario propio (`kind="comment"`) y el
- * de un visionado del historial (`kind="play"`).
+ * de un visionado del historial (`kind="play"`), y la desconexión de una cuenta
+ * en Ajustes (`kind="disconnect"`, con su propio `text`).
  *
- * `kind`: "favorite" | "watchlist" | "comment" | "play". `active`: el título YA está en la lista, así
+ * `kind`: "favorite" | "watchlist" | "comment" | "play" | "disconnect". `active`: el título YA está en la lista, así
  * que confirmar lo quita. `itemTitle` (opcional) va bajo el encabezado y
  * `subject` nombra lo que se marca en el texto («este título», «esta lista»…).
+ * `text` (opcional) sustituye al texto del tipo.
  * `layerClassName`: capa (z-index) del velo; hace falta subirla cuando se abre
  * sobre un modal que está por encima de la por defecto.
  */
@@ -81,6 +92,7 @@ export default function ListToggleConfirmModal({
   active: activeProp = false,
   itemTitle: itemTitleProp = "",
   subject: subjectProp = tr("este título"),
+  text: textProp = "",
   layerClassName = "z-[10060]",
   onConfirm,
   onClose,
@@ -91,8 +103,8 @@ export default function ListToggleConfirmModal({
 
   // Durante la salida se pinta lo que había al cerrar: el padre suele limpiar
   // `kind` (vuelve al favorito por defecto) o invertir `active` al confirmar.
-  const { kind, active, itemTitle, subject } = useHeldWhileOpen(
-    { kind: kindProp, active: activeProp, itemTitle: itemTitleProp, subject: subjectProp },
+  const { kind, active, itemTitle, subject, text: customText } = useHeldWhileOpen(
+    { kind: kindProp, active: activeProp, itemTitle: itemTitleProp, subject: subjectProp, text: textProp },
     open,
   );
 
@@ -102,7 +114,7 @@ export default function ListToggleConfirmModal({
   const config = KINDS[kind] || KINDS.favorite;
   const Icon = active ? config.RemoveIcon : config.AddIcon;
   const title = t(active ? config.removeTitle : config.addTitle);
-  const text = t(active ? config.removeText : config.addText, { subject: t(subject) });
+  const text = customText || t(active ? config.removeText : config.addText, { subject: t(subject) });
   const titleId = `list-toggle-confirm-title-${kind}`;
   const textId = `list-toggle-confirm-text-${kind}`;
 

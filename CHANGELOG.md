@@ -8,7 +8,9 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Enero de 2027
 
+- Ajustes: al desconectar Spotify, Plex o la extensión, la confirmación sale en un modal de la app, como el de quitar de favoritos o pendientes, y no en el aviso del navegador. Letterboxd, que se desconectaba al pulsar, también pide confirmación. El resultado de sincronizar Plex se lee en su propia tarjeta. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Páginas «Ver todos» de los dashboards (Tendencias, Populares, Recomendados y Más esperadas): las tarjetas tienen el mismo aspecto que en Favoritos en las tres vistas y, en la compacta, se amplían igual al pasar el ratón. La lista enseña también la nota de IMDb, y al cambiar el orden las tarjetas se recolocan con la misma animación. → [Páginas de usuario](docs/features/paginas-de-usuario-seguimiento.md)
+- Ajustes: los logos de «Conexiones» y «Datos» ya están listos al abrir la pestaña, también la primera vez. Antes las filas salían unos segundos sin logo, sobre todo con conexión lenta: el de Disney+ pesaba casi 6 MB. → [Ajustes y cuenta](docs/features/ajustes-y-cuenta.md)
 - Dashboards en el móvil y en la app de Android: la portada ocupa la tarjeta entera en todas las filas. Antes algunas dejaban un margen vacío arriba y abajo. → [Dashboards](docs/architecture/dashboards-implementation.md)
 
 ## Diciembre de 2026

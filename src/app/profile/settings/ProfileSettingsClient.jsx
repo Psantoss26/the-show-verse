@@ -95,8 +95,10 @@ import MyPlatformsModal from "@/components/settings/MyPlatformsModal";
 import LanguageFlag from "@/components/settings/LanguageFlag";
 import SettingChoiceRow from "@/components/settings/SettingChoiceRow";
 import SettingsGlassModal from "@/components/settings/SettingsGlassModal";
+import ListToggleConfirmModal from "@/components/details/ListToggleConfirmModal";
 import ExtensionConnectModal from "@/components/settings/ExtensionConnectModal";
 import { activeLocale, tr } from "@/lib/language/activeLanguage";
+import { preloadSettingsLogos } from "@/lib/settings/settingsLogos";
 
 const GLASS_SURFACE =
   "relative overflow-hidden border border-white/[0.08] bg-black/40 shadow-2xl shadow-black/40 backdrop-blur-xl before:absolute before:inset-0 before:-z-10 before:bg-gradient-to-br before:from-white/[0.08] before:via-white/[0.02] before:to-transparent";
@@ -1687,6 +1689,9 @@ function ProfileSettingsClient() {
   } = useAuth();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("user");
+  useEffect(() => {
+    preloadSettingsLogos();
+  }, []);
   const { has: hasFeature, plan: effectivePlan, billingEnabled } = useEntitlements();
   const plexLocked = !hasFeature("plex");
   const settingsSwipe = useRef(null);
@@ -1771,7 +1776,6 @@ function ProfileSettingsClient() {
   }, []);
 
   const handleDisconnectSpotify = useCallback(async () => {
-    if (!confirm(tr("¿Seguro que deseas desconectar tu cuenta de Spotify?"))) return;
     try {
       await fetch("/api/spotify/auth/disconnect", { method: "POST" });
     } catch {
@@ -1779,7 +1783,7 @@ function ProfileSettingsClient() {
     } finally {
       setSpotify({ loading: false, connected: false, profile: null });
     }
-  }, [tr]);
+  }, []);
 
   // Estado de la conexión de Plex (token por usuario en cookie, flujo PIN).
   // `link` indica si el servidor (local/relay) es accesible DESDE EL NAVEGADOR.
@@ -1817,23 +1821,23 @@ function ProfileSettingsClient() {
   }, []);
 
   const [plexConnecting, setPlexConnecting] = useState(false);
+  const [plexSync, setPlexSync] = useState({ running: false, result: null });
 
   const handleConnectPlex = useCallback(async () => {
     setPlexConnecting(true);
+    setPlexSync({ running: false, result: null });
     try {
       const result = await connectPlexInteractive();
       if (result?.ok) {
         await fetchPlexStatus();
         setActiveTab("connections");
       } else if (result?.error && result.error !== "cancelled" && result.error !== "popup_blocked") {
-        alert(tr("No se pudo conectar con Plex. Inténtalo de nuevo."));
+        setPlexSync({ running: false, result: { error: true, message: tr("No se pudo conectar con Plex. Inténtalo de nuevo.") } });
       }
     } finally {
       setPlexConnecting(false);
     }
   }, [fetchPlexStatus, tr]);
-
-  const [plexSync, setPlexSync] = useState({ running: false, result: null });
 
   const handleSyncPlex = useCallback(async () => {
     setPlexSync({ running: true, result: null });
@@ -1858,7 +1862,6 @@ function ProfileSettingsClient() {
   }, [tr]);
 
   const handleDisconnectPlex = useCallback(async () => {
-    if (!confirm(tr("¿Seguro que deseas desconectar tu servidor de Plex?"))) return;
     try {
       await fetch("/api/plex/auth/disconnect", { method: "POST" });
     } catch {
@@ -1867,7 +1870,7 @@ function ProfileSettingsClient() {
       clearPlexConnectionCache();
       setPlex({ loading: false, connected: false, account: null, server: null, link: null });
     }
-  }, [tr]);
+  }, []);
 
   // Netflix connection modal states
   const [showNetflixModal, setShowNetflixModal] = useState(false);
@@ -2216,7 +2219,6 @@ function ProfileSettingsClient() {
 
 
   const handleDisconnectNetflix = async () => {
-    if (!confirm(tr("¿Quieres desconectar la extensión de tus navegadores? La app de Android sigue vinculada."))) return;
     setSaving(true);
     try {
       // Solo la extensión: la app de Android tiene su propia vinculación.
@@ -2239,6 +2241,26 @@ function ProfileSettingsClient() {
       setSaving(false);
     }
   };
+
+  // Cuenta cuya desconexión se está confirmando: "spotify", "plex" o "extension".
+  const [disconnectTarget, setDisconnectTarget] = useState(null);
+  const disconnectConfirm = {
+    spotify: {
+      name: "Spotify",
+      text: tr("¿Seguro que deseas desconectar tu cuenta de Spotify?"),
+      run: handleDisconnectSpotify,
+    },
+    plex: {
+      name: "Plex",
+      text: tr("¿Seguro que deseas desconectar tu servidor de Plex?"),
+      run: handleDisconnectPlex,
+    },
+    extension: {
+      name: "The Show Verse Sync",
+      text: tr("¿Quieres desconectar la extensión de tus navegadores? La app de Android sigue vinculada."),
+      run: handleDisconnectNetflix,
+    },
+  }[disconnectTarget];
 
   // Hook up dynamic saving feedback
   //
@@ -2907,7 +2929,7 @@ function ProfileSettingsClient() {
                         {isNetflixConnected ? (
                           <button data-online-only="true"
                             type="button"
-                            onClick={handleDisconnectNetflix}
+                            onClick={() => setDisconnectTarget("extension")}
                             aria-label={tr("Desconectar")}
                             title={tr("Desconectar")}
                             className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center self-start sm:self-auto shrink-0"
@@ -3029,7 +3051,7 @@ function ProfileSettingsClient() {
                         )}
                         <button data-online-only="true"
                           type="button"
-                          onClick={handleDisconnectPlex}
+                          onClick={() => setDisconnectTarget("plex")}
                           aria-label={tr("Desconectar")}
                           title={tr("Desconectar")}
                           className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center"
@@ -3094,7 +3116,7 @@ function ProfileSettingsClient() {
                     {spotify.connected ? (
                       <button data-online-only="true"
                         type="button"
-                        onClick={handleDisconnectSpotify}
+                        onClick={() => setDisconnectTarget("spotify")}
                         aria-label={tr("Desconectar")}
                         title={tr("Desconectar")}
                         className="min-h-10 px-3 sm:px-5 rounded-xl bg-red-500/5 hover:bg-red-500/10 text-xs sm:text-sm font-bold text-red-400 transition flex items-center justify-center self-start sm:self-auto shrink-0"
@@ -3258,6 +3280,18 @@ function ProfileSettingsClient() {
             uiSettings: { ...preferences.uiSettings, mobileBottomNav },
           })
         }
+      />
+      <ListToggleConfirmModal
+        open={Boolean(disconnectTarget)}
+        kind="disconnect"
+        active
+        itemTitle={disconnectConfirm?.name}
+        text={disconnectConfirm?.text}
+        onClose={() => setDisconnectTarget(null)}
+        onConfirm={() => {
+          setDisconnectTarget(null);
+          void disconnectConfirm?.run();
+        }}
       />
       <MyPlatformsModal open={showMyPlatforms} onClose={() => setShowMyPlatforms(false)} />
     </main>
