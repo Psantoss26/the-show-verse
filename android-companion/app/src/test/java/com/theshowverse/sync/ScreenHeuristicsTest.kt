@@ -594,4 +594,16 @@ class ScreenHeuristicsTest {
         assertTrue(ScreenHeuristics.isLikelyTitle("T2 Trainspotting"))
         assertTrue(ScreenHeuristics.isLikelyTitle("Se7en"))
     }
+
+    @Test
+    fun losTextosFijosDeLaFichaDeCrunchyrollNoSonTitulos() {
+        for (t in listOf(
+            "Menú de opciones", "Enviar; desconectado", "Favoritos", "Compartir", "Detalles de la serie",
+            "Música destacada", "Más como esto", "Descargar todo", "Dob | Sub", "Media:", "Ordenar",
+            "El botón de sincronización está NotStarted", "Añadir a Favoritos", "Episodios",
+        )) assertFalse(t, ScreenHeuristics.isLikelyTitle(t))
+        for (t in listOf("SPY x FAMILY", "Los diarios de la boticaria", "Media Noche")) {
+            assertTrue(t, ScreenHeuristics.isLikelyTitle(t))
+        }
+    }
 }

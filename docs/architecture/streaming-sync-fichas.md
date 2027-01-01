@@ -107,8 +107,15 @@ homónimos:
 - **Solo el nombre entero.** Ni trozos ni subtítulos de un alias cuentan.
 - **Solo títulos conocidos** (popularidad ≥ 3 o 15 votos): un texto de la interfaz
   puede coincidir con el alias de una serie que nadie conoce.
-- **Solo con el título que da la plataforma**, no con textos de relleno ni con
-  consultas recortadas.
+- **Nunca con textos de relleno.** Valen el título que da la plataforma y, solo en
+  series, una consulta recortada cuyo alias no pueda coincidir por azar
+  (`withReliableAliases`): el título de TMDb empieza por el trozo («Mushoku
+  Tensei») o el trozo tiene cuatro palabras o más. En las películas el trozo es el
+  nombre de la saga y no prueba nada.
+
+Dos detalles de las consultas (`queryVariants.js`): los dos puntos pegados son
+parte del nombre («Re:ZERO» ya no se busca como «Re»), y los «Cortos» de una serie
+se buscan también como la serie, que es donde los tiene TMDb.
 
 El nombre por el que se encontró se guarda entre los títulos alternativos de la
 detección.
@@ -626,6 +633,13 @@ de accesibilidad lo lee (`PlayerScreen`, recorrido en orden de lectura) y lo dej
   Crunchyroll («Empezar a ver T1 E1», «Continue watching S1 E3», «Crunchylista»…), y
   las filas de episodios, los géneros y los botones de Cast ya no se toman por el
   título. Crunchyroll analiza todas sus ventanas, como Prime Video.
+- **Título por su logotipo en Crunchyroll.** El selector de temporada repite el
+  nombre de la serie y va antes que el logotipo. `TitleCandidates` guarda cada texto
+  una vez, con su procedencia más segura (id de la ficha, logotipo, encabezado,
+  texto suelto); antes ganaba la primera y la ficha se quedaba sin título seguro.
+  Tampoco pasan por título los textos fijos de esa ficha («Menú de opciones»,
+  «Detalles de la serie»…), los que llevan un estado («El botón de sincronización
+  está…», «Dob | Sub») ni las etiquetas acabadas en dos puntos («Media:»).
 
 La lectura del reproductor solo se aplica a estas dos apps. Las mejoras de la
 detección de fichas (botones, filas de episodios, géneros) y el tope de espera del

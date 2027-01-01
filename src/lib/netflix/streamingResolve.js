@@ -297,6 +297,26 @@ export function matchedOtherName(entity, query) {
   return entity.otherNames.find((name) => normalizeText(name) === q) || null;
 }
 
+// Palabras a partir de las que un alias no coincide con un texto por casualidad.
+const DISTINCTIVE_ALIAS_WORDS = 4;
+
+/**
+ * Deja `otherNames` solo donde un alias basta para una consulta RECORTADA
+ * («Mushoku Tensei», de «Mushoku Tensei: Reencarnación desde cero», que TMDb no
+ * tiene con ese subtítulo): en series, si el título de TMDb empieza por el trozo
+ * o si el trozo es largo. En las películas el trozo es el nombre de la saga.
+ */
+export function withReliableAliases(results, query, mediaType) {
+  const q = normalizeText(query);
+  const distinctive = q.split(" ").length >= DISTINCTIVE_ALIAS_WORDS;
+  return (Array.isArray(results) ? results : []).map((item) => {
+    if (!item?.otherNames) return item;
+    const startsWithQuery = `${normalizeText(titleFor(item, mediaType))} `.startsWith(`${q} `);
+    if (mediaType === "tv" && q && (distinctive || startsWithQuery)) return item;
+    return { ...item, otherNames: undefined };
+  });
+}
+
 // ¿Tiene sentido aceptar este candidato como resolución real? Un título EXACTO
 // siempre es plausible (máxima confianza posible). Para el resto, exige
 // relación textual real con la consulta Y un mínimo reconocimiento en TMDb

@@ -19,6 +19,7 @@ import {
   subtitleConflicts,
   matchedOtherName,
   withOtherNames,
+  withReliableAliases,
 } from "@/lib/netflix/streamingResolve";
 import { normalizeText } from "@/lib/netflix/resolve";
 import { createRequestCache } from "@/lib/netflix/requestCache";
@@ -887,13 +888,18 @@ export async function POST(request) {
       // resultados («HAIKYU!!» es «Haikyuu!! Los ases del vóley»), y solo vale uno
       // entero. Va antes que la búsqueda sin tipo y que las consultas recortadas,
       // que daban otro título: «Guardianes de la Noche: Kimetsu no Yaiba» acababa
-      // en la película «Guardianes de la noche». Ni los textos de relleno ni las
-      // consultas recortadas lo prueban: coincidirían con algún alias por azar.
+      // en la película «Guardianes de la noche». Los textos de relleno no lo
+      // prueban, y las consultas recortadas solo en series y con un alias que no
+      // pueda coincidir por azar (ver `withReliableAliases`).
       const resolveAs = async (expectedMediaType) => {
         const byTitle = await resolveWith(expectedMediaType, searchOnce);
-        if (byTitle?.exact || !variant.strong || variant.source) return byTitle;
-        const byOtherName = await resolveWith(expectedMediaType, async (type) =>
-          withOtherNames(await searchOnce(type), (id) => fetchOtherNames(id, type)));
+        if (byTitle?.exact || !variant.strong) return byTitle;
+        const byOtherName = await resolveWith(expectedMediaType, async (type) => {
+          const found = await searchOnce(type);
+          if (variant.source && type !== "tv") return found;
+          const named = await withOtherNames(found, (id) => fetchOtherNames(id, type));
+          return variant.source ? withReliableAliases(named, variant.query, type) : named;
+        });
         return byOtherName?.exact ? byOtherName : byTitle;
       };
       let candidate = await resolveAs(episode != null || variantIsHinted ? "tv" : movieHint ? "movie" : null);

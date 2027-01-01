@@ -215,3 +215,19 @@ test("isEpisodeMarkerOnly distingue marcadores de títulos", () => {
     assert.equal(isEpisodeMarkerOnly(t), false, String(t));
   }
 });
+
+test("los dos puntos pegados son parte del nombre, no un separador", () => {
+  assert.equal(beforeColon("Re:ZERO -Starting Life in Another World-"), "");
+  assert.equal(beforeColon("Stranger Things: Capítulo uno"), "Stranger Things");
+  const queries = buildQueryVariants({ mainTitle: "Re:ZERO -Starting Life in Another World- Cortos", isSeries: true });
+  assert.ok(!queries.includes("Re"));
+});
+
+test("los cortos de una serie se buscan también como la serie", () => {
+  assert.equal(
+    stripEditionSuffix("Re:ZERO -Starting Life in Another World- Cortos"),
+    "Re:ZERO -Starting Life in Another World",
+  );
+  assert.equal(stripEditionSuffix("Cortos"), "Cortos");
+  assert.equal(stripEditionSuffix("Serie - Cortos de verano"), "Serie - Cortos de verano");
+});

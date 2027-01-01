@@ -104,14 +104,18 @@ export function stripEditionSuffix(value) {
       /\s*[-–:|·]\s*(edici[oó]n|versi[oó]n|edition|version|director'?s cut|extended|unrated|remaster[a-z]*|4k|uhd|hd|imax|vose?|subtitulad[ao]|latino|castellano|dual)\b.*$/i,
       "",
     )
+    // «Re:ZERO -Starting Life in Another World- Cortos»: TMDb los tiene en la serie.
+    .replace(/\s*[-–:|·]\s*(cortos|shorts)\s*$/i, "")
     .trim();
 }
 
 // Parte anterior a los dos puntos ("Serie: Nombre del episodio" → "Serie").
 // Útil cuando la Media Session junta serie y episodio sin marcador de temporada.
+// Unos dos puntos pegados son del nombre: de «Re:ZERO» quedaba «Re», que en TMDb
+// resolvía la película «Aldnoah.Zero (Re+)».
 export function beforeColon(value) {
   const t = String(value || "");
-  const i = t.indexOf(":");
+  const i = t.search(/:\s/);
   return i > 1 ? t.slice(0, i).trim() : "";
 }
 

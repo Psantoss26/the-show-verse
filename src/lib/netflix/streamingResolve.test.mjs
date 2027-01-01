@@ -18,6 +18,7 @@ import {
   dropTvYearMismatches,
   subtitleConflicts,
   withOtherNames,
+  withReliableAliases,
   matchedOtherName,
 } from "./streamingResolve.js";
 
@@ -809,4 +810,18 @@ test("other names are only looked up for the first recognized results, and failu
   }, 3);
   assert.deepEqual(asked, [1, 3]);
   assert.deepEqual(out.map((r) => r.otherNames), [["Alias"], undefined, undefined, undefined]);
+});
+
+test("withReliableAliases: en una consulta recortada un alias solo vale si no es por azar", () => {
+  const exact = (item, query, type) => isExactTitle(withReliableAliases([item], query, type)[0], query, type);
+  // El título de TMDb empieza por el trozo.
+  const mushoku = { id: 94664, name: "Mushoku Tensei Jobless Reincarnation", otherNames: ["Mushoku Tensei"] };
+  assert.equal(exact(mushoku, "Mushoku Tensei", "tv"), true);
+  // El alias es largo: no coincide por casualidad.
+  const reZero = { id: 65942, name: "Re:Zero - Empezar de cero en un mundo diferente", otherNames: ["Re:ZERO -Starting Life in Another World-"] };
+  assert.equal(exact(reZero, "Re:ZERO -Starting Life in Another World", "tv"), true);
+  assert.equal(exact({ id: 1, name: "Otra serie", otherNames: ["Marco"] }, "Marco", "tv"), false);
+  // En las películas el trozo es la saga, no el título.
+  const film = { id: 2, title: "Animales fantásticos y dónde encontrarlos", otherNames: ["Animales fantásticos"] };
+  assert.equal(exact(film, "Animales fantásticos", "movie"), false);
 });

@@ -652,19 +652,14 @@ class AccessibilityStreamingService : AccessibilityService() {
     // ficha (añadir a lista, descargar, tráiler, temporada, duración…). Con eso
     // decide si es una ficha aunque el botón no se reconozca (clave en Prime/Max).
     private fun analyzeScreen(root: AccessibilityNodeInfo): ScreenAnalysis {
-        val titled = ArrayList<String>()
-        // Título pintado como logotipo (Prime Video): seguro, pero no ancla la app.
-        val logos = ArrayList<String>()
+        val found = TitleCandidates()
         val rootBounds = android.graphics.Rect().also { root.getBoundsInScreen(it) }
         val nodeBounds = android.graphics.Rect()
         var watchlistTitle: String? = null
         var releaseYear: Int? = null
         // Año de la línea de metadatos de la ficha (gana al de las tarjetas de detrás).
         var metadataYear: Int? = null
-        val headings = ArrayList<String>()
-        val texts = ArrayList<String>()
         val labels = ArrayList<String>()
-        val seen = HashSet<String>()
         val labelSeen = HashSet<String>()
         var sawPlay = false
         var detailSignals = 0
@@ -726,20 +721,21 @@ class AccessibilityStreamingService : AccessibilityService() {
                 }
                 playerControls += ScreenHeuristics.playerWeight(raw)
                 if (season == null) season = EpisodeChoice.seasonFrom(raw)
-                if (ScreenHeuristics.isLikelyTitle(raw) && seen.add(raw.lowercase())) {
+                if (ScreenHeuristics.isLikelyTitle(raw)) {
                     val isHeading =
                         Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && node.isHeading
                     node.getBoundsInScreen(nodeBounds)
-                    when {
+                    val rank = when {
                         // El título de la ficha por su id (Disney+): el primero.
-                        ScreenHeuristics.isDetailTitleViewId(node.viewIdResourceName) -> titled.add(raw)
+                        ScreenHeuristics.isDetailTitleViewId(node.viewIdResourceName) -> TitleRank.BY_ID
                         ScreenHeuristics.isTitleLogo(
                             node.className?.toString(), nodeBounds.left, nodeBounds.top,
                             nodeBounds.right, nodeBounds.bottom, rootBounds.height(),
-                        ) -> logos.add(raw)
-                        isHeading -> headings.add(raw)
-                        else -> texts.add(raw)
+                        ) -> TitleRank.LOGO
+                        isHeading -> TitleRank.HEADING
+                        else -> TitleRank.TEXT
                     }
+                    found.add(raw, rank)
                 } else if (raw.length in 2..28 && raw.split(' ').size <= 4 &&
                     raw.any { it.isLetter() } && labels.size < MAX_LABELS &&
                     labelSeen.add(raw.lowercase())
@@ -755,6 +751,11 @@ class AccessibilityStreamingService : AccessibilityService() {
                 node.getChild(i)?.let { queue.add(it) }
             }
         }
+        val titled = found.of(TitleRank.BY_ID)
+        // Pintado como logotipo (Prime Video, Crunchyroll): seguro, pero no ancla la app.
+        val logos = found.of(TitleRank.LOGO)
+        val headings = found.of(TitleRank.HEADING)
+        val texts = found.of(TitleRank.TEXT)
         // Con el título de la ficha por su id (o, si el logotipo aún no ha cargado,
         // el que nombra el botón de la lista) se manda SOLO ese: el resto de textos
         // («Pablo», un carrusel) resolvía otro título cuando el de verdad casaba con

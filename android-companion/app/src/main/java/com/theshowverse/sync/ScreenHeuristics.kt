@@ -117,6 +117,12 @@ object ScreenHeuristics {
         "nueva película", "nueva pelicula", "mejor valorado", "mejor valorada", "el mejor anime",
         "más opciones para disfrutar", "mas opciones para disfrutar", "títulos europeos populares",
         "titulos europeos populares", "tv en directo", "amazon originals y exclusivos",
+        // Textos fijos de la ficha de Crunchyroll.
+        "menú de opciones", "menu de opciones", "options menu", "favoritos", "favorites",
+        "añadir a favoritos", "quitar de favoritos", "add to favorites", "remove from favorites",
+        "detalles de la serie", "series details", "show details",
+        "música destacada", "musica destacada", "featured music",
+        "descargar todo", "download all",
     ) + PLAYER_CONTROLS + VIDEO_CONTROLS
 
     // Los mismos controles con otra cifra o forma («Retroceder 10 s», «Velocidad,
@@ -540,6 +546,14 @@ object ScreenHeuristics {
     private const val LOGO_MIN_WIDTH_RATIO = 0.1
     private const val LOGO_MIN_ASPECT = 1.6
 
+    // Textos de la ficha de Crunchyroll que llevan un estado: «Enviar; desconectado»,
+    // «El botón de sincronización está NotStarted» y el idioma («Dob | Sub»).
+    // Sin `\b` tras la «á»: en la JVM solo entiende ASCII y ahí no ve límite.
+    private val STATEFUL_LABEL_RE = Regex(
+        "^(?:enviar|cast);|^el bot[oó]n de sincronizaci[oó]n est[aá](?:\\s|$)|^sync button is(?:\\s|$)" +
+            "|^(?:dob|dub|sub)(?: \\| (?:dob|dub|sub))*$",
+    )
+
     /** ¿El texto PARECE un título (no ruido de UI, ni botón, ni señal de ficha)? */
     fun isLikelyTitle(text: String?): Boolean {
         val t = text?.trim() ?: return false
@@ -558,6 +572,8 @@ object ScreenHeuristics {
         if (isEpisodeMarkerOnly(t)) return false               // «T4», «T4 · E1»
         if (isPlayLabel(t) || isDetailSignal(t)) return false
         if (EPISODE_ROW_RE.containsMatchIn(l)) return false // fila de episodio
+        if (STATEFUL_LABEL_RE.containsMatchIn(l)) return false
+        if (t.endsWith(":")) return false                     // «Media:», la etiqueta de un dato
         if (NUMBERED_ROW_RE.containsMatchIn(l)) return false // «5. Pastorcito alpino»
         if (SERIES_COUNT_RE.containsMatchIn(l)) return false // «( 16 episodios)»
         if (NOT_TITLE_RE.containsMatchIn(l)) return false    // «Porque has visto X»
