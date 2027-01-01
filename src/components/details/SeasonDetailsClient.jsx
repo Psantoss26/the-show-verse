@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { offlineMutationFetch } from "@/lib/offline/syncQueue";
 
+import { forwardRisingTap } from "@/lib/ui/risingTap";
 import DetailsInfoTabs from "@/components/details/DetailsInfoTabs";
 import EpisodeCard from "@/components/details/EpisodeCard";
 import {
@@ -1082,6 +1083,7 @@ export default function SeasonDetailsClient({
   // Arranca cargando: la estrella vacía no se muestra hasta saber si ya hay
   // una puntuación (mismo criterio que DetailsClient).
   const [ratingLoading, setRatingLoading] = useState(true);
+  const [ratingSaving, setRatingSaving] = useState(false);
   const [traktConnected, setTraktConnected] = useState(true);
 
   useEffect(() => {
@@ -1137,7 +1139,7 @@ export default function SeasonDetailsClient({
   const handleRate = useCallback(
     async (val) => {
       try {
-        setRatingLoading(true);
+        setRatingSaving(true);
 
         const res = await offlineMutationFetch(
           "/api/trakt/ratings",
@@ -1177,7 +1179,7 @@ export default function SeasonDetailsClient({
         console.error(e);
         return false;
       } finally {
-        setRatingLoading(false);
+        setRatingSaving(false);
       }
     },
     [showId, seasonNumber, showName, posterPath, router, t],
@@ -1752,6 +1754,7 @@ export default function SeasonDetailsClient({
             <div className="relative mb-6 px-1 max-sm:-top-2 max-sm:mb-4">
               <div
                 ref={heroActionRowRef}
+                onClick={forwardRisingTap}
                 className={
                   !animateMobileEntry ? "" : mobileCoverReady ? MOBILE_ACTIONS_ENTRY_ANIMATION : "max-sm:opacity-0"
                 }
@@ -1783,7 +1786,8 @@ export default function SeasonDetailsClient({
                 }
                 rate={{
                   rating: userRating,
-                  loading: ratingLoading,
+                  loading: ratingLoading || ratingSaving,
+                  pending: ratingLoading,
                   connected: traktConnected,
                   onConnect: () =>
                     router.push(`/login?next=/details/tv/${showId}/season/${seasonNumber}`),

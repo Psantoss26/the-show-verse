@@ -213,14 +213,20 @@ export default function DetailActionsRow({
 
   favorite = false,
   favoriteLoading = false,
+  // `*Pending`: lectura del estado inicial; el toque se guarda y se ejecuta al
+  // acabar. `*Loading`/`listBusy` solos (un guardado) lo ignoran.
+  favoritePending = false,
   onToggleFavorite,
 
   watchlist = false,
   watchlistLoading = false,
+  watchlistPending = false,
   onToggleWatchlist,
 
   onAddToList,
   listBusy = false,
+  listPending = false,
+  commentsPending = false,
   listActive = false,
 
   showComments = false,
@@ -423,6 +429,7 @@ export default function DetailActionsRow({
       badge={trakt.badge}
       busy={!!trakt.busy}
       loading={trakt.loading}
+      pending={trakt.pending}
       onOpen={trakt.onOpen}
       progressOverride={trakt.progressOverride}
       continueWatchingPercent={trakt.continueWatchingPercent}
@@ -435,6 +442,7 @@ export default function DetailActionsRow({
       rating={rate.rating}
       max={rate.max}
       loading={rate.loading}
+      pending={rate.pending}
       onRate={rate.onRate}
       connected={rate.connected}
       onConnect={rate.onConnect}
@@ -448,6 +456,7 @@ export default function DetailActionsRow({
       data-online-only="true"
       readOnly={!serverOnline}
       disabled={favoriteLoading}
+      pending={favoritePending}
       active={favorite}
       activeColor="red"
       groupId="details-actions"
@@ -468,6 +477,7 @@ export default function DetailActionsRow({
       data-online-only="true"
       readOnly={!serverOnline}
       disabled={watchlistLoading}
+      pending={watchlistPending}
       active={watchlist}
       activeColor="blue"
       groupId="details-actions"
@@ -488,6 +498,7 @@ export default function DetailActionsRow({
       data-online-only="true"
       readOnly={!serverOnline}
       disabled={listBusy}
+      pending={listPending}
       active={listActive}
       activeColor="purple"
       groupId="details-actions"
@@ -501,6 +512,7 @@ export default function DetailActionsRow({
   const commentsButton = showComments ? (
     <LiquidButton
       onClick={onComments}
+      pending={commentsPending}
       active={commentsActive}
       activeColor="orange"
       groupId="details-actions"
@@ -884,6 +896,7 @@ export default function DetailActionsRow({
             badge={trakt.badge}
             busy={!!trakt.busy}
             loading={trakt.loading}
+            pending={trakt.pending}
             onOpen={trakt.onOpen}
             progressOverride={trakt.progressOverride}
             continueWatchingPercent={trakt.continueWatchingPercent}
@@ -897,6 +910,7 @@ export default function DetailActionsRow({
             rating={rate.rating}
             max={rate.max}
             loading={rate.loading}
+            pending={rate.pending}
             onRate={rate.onRate}
             connected={rate.connected}
             onConnect={rate.onConnect}
@@ -911,6 +925,7 @@ export default function DetailActionsRow({
             data-online-only="true"
       readOnly={!serverOnline}
       disabled={favoriteLoading}
+      pending={favoritePending}
             active={favorite}
             activeColor="red"
             groupId="details-actions"
@@ -944,6 +959,7 @@ export default function DetailActionsRow({
             data-online-only="true"
       readOnly={!serverOnline}
       disabled={watchlistLoading}
+      pending={watchlistPending}
             active={watchlist}
             activeColor="blue"
             groupId="details-actions"
@@ -977,6 +993,7 @@ export default function DetailActionsRow({
             data-online-only="true"
       readOnly={!serverOnline}
       disabled={listBusy}
+      pending={listPending}
             active={listActive}
             activeColor="purple"
             groupId="details-actions"
@@ -997,6 +1014,7 @@ export default function DetailActionsRow({
         {showComments && (
           <LiquidButton
             onClick={onComments}
+            pending={commentsPending}
             active={commentsActive}
             activeColor="orange"
             groupId="details-actions"

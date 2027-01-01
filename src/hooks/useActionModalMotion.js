@@ -50,6 +50,11 @@ function startAfterFirstPaint(fn) {
   requestAnimationFrame(() => requestAnimationFrame(run));
 }
 
+// Toque que se ejecuta más tarde (usePendingTap): vuelve a ser el más reciente.
+export function rememberActionOrigin(el) {
+  lastPress = { el, time: performance.now() };
+}
+
 export function ensurePressTracker() {
   if (trackerInstalled || typeof document === "undefined") return;
   trackerInstalled = true;

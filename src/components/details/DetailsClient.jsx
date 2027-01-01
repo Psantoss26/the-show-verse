@@ -8,6 +8,7 @@
 // ---------------------------------------------------------------------------
 "use client";
 
+import { forwardRisingTap } from "@/lib/ui/risingTap";
 import AdSlot from "@/components/billing/AdSlot";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import { CoverLayer, ProgressiveCover } from "@/components/details/CoverCrossfade";
@@ -5606,6 +5607,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 <div className="relative -top-2 sm:top-0">
                   <div
                     ref={setMobileActionRowNode}
+                    onClick={forwardRisingTap}
                     className={
                       mobileActionsWaitForScroll
                         ? // CON BARRA DE PROGRESO: la fila no entra con la
@@ -5657,6 +5659,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                   badge: watchedActionBadge,
                   busy: !!traktBusy,
                   loading: watchedActionLoading,
+                  pending: watchedActionLoading,
                   onOpen: handleOpenTraktWatched,
                   // Película a medias en «Continuar viendo»: el botón de
                   // visionado pasa a «en curso» (reloj de arena ámbar que se
@@ -5667,6 +5670,7 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                   rating: ratingActionValue,
                   max: 10,
                   loading: actionStateLoading || ratingLoading || !!traktBusy,
+                  pending: actionStateLoading,
                   onRate: handleUnifiedRate,
                   // Media y reparto de notas de los usuarios de la app en el modal.
                   community: { type: endpointType, tmdbId: id },
@@ -5681,12 +5685,17 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 }}
                 favorite={favoriteActionValue}
                 favoriteLoading={favoriteActionLoading}
+                favoritePending={actionStateLoading}
                 onToggleFavorite={toggleFavorite}
                 watchlist={watchlistActionValue}
                 watchlistLoading={watchlistActionLoading}
+                watchlistPending={actionStateLoading}
                 onToggleWatchlist={toggleWatchlist}
                 onAddToList={canUseLists ? openListsModal : irAlLogin}
                 listBusy={listsPresenceLoading}
+                // Sin la sesión leída aún, pulsar llevaría al login a quien
+                // ya ha entrado: el toque espera.
+                listPending={listsPresenceLoading || (!canUseLists && !authHydrated)}
                 listActive={listActive}
                 // Listas y reseñas se muestran SIEMPRE, con o sin sesión: son
                 // dos de las cosas que la app hace, y esconderlas deja la fila
@@ -5694,6 +5703,9 @@ ${currentHighLoaded ? "opacity-100" : "opacity-0"}`}
                 // lleva al login y se vuelve a esta misma ficha.
                 showComments
                 commentsActive={myComments.length > 0}
+                commentsPending={
+                  !authHydrated && !trakt.connected && !hasBackendSession && !session
+                }
                 onComments={
                   trakt.connected || hasBackendSession || !!session
                     ? () => setCommentModalOpen(true)

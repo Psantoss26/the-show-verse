@@ -293,6 +293,7 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
   // ---- Puntuación (Trakt) ----
   const [userRating, setUserRating] = useState(null);
   const [ratingLoading, setRatingLoading] = useState(true);
+  const [ratingSaving, setRatingSaving] = useState(false);
   const [ratingConnected, setRatingConnected] = useState(true);
   useEffect(() => {
     const controller = new AbortController();
@@ -321,7 +322,7 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
   const handleRate = useCallback(
     async (value) => {
       try {
-        setRatingLoading(true);
+        setRatingSaving(true);
         const response = await offlineMutationFetch(
           "/api/trakt/ratings",
           {
@@ -355,7 +356,7 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
       } catch {
         return false;
       } finally {
-        setRatingLoading(false);
+        setRatingSaving(false);
       }
     },
     [showId, seasonNumber, showName, posterPath, router, loginHref, t],
@@ -391,7 +392,8 @@ export default function SeasonPeek({ item, origin, onClose, onOpenFull }) {
       }
       rate={{
         rating: userRating,
-        loading: ratingLoading,
+        loading: ratingLoading || ratingSaving,
+        pending: ratingLoading,
         connected: ratingConnected,
         onConnect: () => router.push(loginHref),
         onRate: handleRate,

@@ -28,6 +28,9 @@ La pantalla de detalle de una película o serie, y sus subpantallas.
 
 - **Cabecera:** portada, fondo, logo, géneros, duración, fecha y botones de acción
   (favorito, pendiente, visto, valorar, añadir a lista, compartir, tráiler).
+  Responden desde que se ven: un toque dado mientras se lee su estado inicial se guarda y
+  se ejecuta al quedar listo (`usePendingTap`), y el que cae bajo la fila durante su subida
+  de entrada en el móvil va al botón que le toca (`forwardRisingTap`).
 - **Marcador de puntuaciones:** TMDb, IMDb, Trakt, Letterboxd, FilmAffinity,
   SeriesGraph y la nota de la comunidad.
 - **Dónde verlo:** plataformas de JustWatch y, si está en la biblioteca del usuario, Plex

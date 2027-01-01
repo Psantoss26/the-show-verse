@@ -1547,7 +1547,7 @@ export default function DetailModal({
     if (requireLogin()) return;
     const showId = item.showId ?? item.id;
     const next = val == null || Number(val) <= 0 ? null : Number(val);
-    setEpRate((r) => ({ ...r, loading: true }));
+    setEpRate((r) => ({ ...r, saving: true }));
     try {
       const res = await fetch("/api/trakt/ratings", {
         method: "POST",
@@ -1570,7 +1570,7 @@ export default function DetailModal({
     } catch {
       // error al puntuar
     } finally {
-      setEpRate((r) => ({ ...r, loading: false }));
+      setEpRate((r) => ({ ...r, saving: false }));
     }
   };
 
@@ -3276,6 +3276,7 @@ export default function DetailModal({
                   ((traktConnected || traktStatus.connected) &&
                     !episodesWatched.watchedBySeasonLoaded)
                 : traktStatusLoading,
+            pending: watchedLoading,
             onOpen: openTraktWatched,
             continueWatchingPercent:
               mediaType === "movie" ? continueWatchingPct : null,
@@ -3284,6 +3285,7 @@ export default function DetailModal({
             rating: ratingActionValue,
             max: 10,
             loading: ratingActionLoading,
+            pending: traktStatusLoading,
             onRate: handleRate,
             community: isEpisode ? null : { type: mediaType, tmdbId: item?.id },
             connected: ratingActionConnected,
@@ -3291,12 +3293,15 @@ export default function DetailModal({
           }}
           favorite={favorite}
           favoriteLoading={loadingStates || updating}
+          favoritePending={loadingStates}
           onToggleFavorite={handleToggleFavorite}
           watchlist={watchlist}
           watchlistLoading={loadingStates || updating}
+          watchlistPending={loadingStates}
           onToggleWatchlist={handleToggleWatchlist}
           onAddToList={openListsModal}
           listBusy={listsLoadingHook || listsPresenceLoading}
+          listPending={listsLoadingHook || listsPresenceLoading}
           listActive={Object.values(membershipMap || {}).some(Boolean)}
           // La vista previa enseña siempre las reseñas, como la ficha móvil
           // (DetailsClient): sin sesión, pulsar lleva al login.
@@ -3343,12 +3348,14 @@ export default function DetailModal({
                 badge: null,
                 busy: epWatch.busy,
                 loading: epWatch.loading,
+                pending: epWatch.loading,
                 onOpen: openEpisodePlays,
                 continueWatchingPercent: continueWatchingPct,
               }}
               rate={{
                 rating: epRate.value,
-                loading: epRate.loading,
+                loading: epRate.loading || !!epRate.saving,
+                pending: epRate.loading,
                 connected: epRate.connected,
                 onConnect: requireLogin,
                 onRate: handleEpisodeRate,
@@ -3376,13 +3383,15 @@ export default function DetailModal({
               badge: null,
               busy: epWatch.busy,
               loading: epWatch.loading,
+                pending: epWatch.loading,
               onOpen: openEpisodePlays,
               continueWatchingPercent: continueWatchingPct,
             }}
             rate={{
               rating: epRate.value,
               max: 10,
-              loading: epRate.loading,
+              loading: epRate.loading || !!epRate.saving,
+              pending: epRate.loading,
               onRate: handleEpisodeRate,
               connected: epRate.connected,
               onConnect: requireLogin,

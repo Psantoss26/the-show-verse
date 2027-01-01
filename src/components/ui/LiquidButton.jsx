@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { Loader2, Eye } from "lucide-react";
+import usePendingTap from "@/hooks/usePendingTap";
 import CenteredGlyph from "@/components/ui/CenteredGlyph";
 import LiquidGlassOpticalLayers from "@/components/ui/LiquidGlassOpticalLayers";
 import {
@@ -17,6 +18,9 @@ export default function LiquidButton({
   children,
   onClick,
   disabled = false,
+  // El estado inicial aún se lee: se ve igual (apagado, con su spinner), pero un
+  // toque no se pierde, se ejecuta al quedar listo. Nunca para un guardado.
+  pending = false,
   readOnly = false,
   active = false,
   className = "",
@@ -41,6 +45,8 @@ export default function LiquidButton({
   const explosionParticlesRef = useRef([]);
   const trailPointsRef = useRef([]);
   const lastMousePosRef = useRef({ x: 0, y: 0 });
+
+  const tap = usePendingTap(buttonRef, { pending, disabled, loading, readOnly, onClick });
 
   // Colores usando arrays RGB para facilitar conversión a rgba
   const colors = {
@@ -476,7 +482,7 @@ export default function LiquidButton({
           if (e.pointerType === "mouse") setGlassPoint(e, "--lg-mx", "--lg-my");
         },
         onPointerDown: (e) => {
-          if (disabled || loading || readOnly || e.button > 0) return;
+          if (tap.action === "ignore" || e.button > 0) return;
           setGlassPoint(e, "--lg-px", "--lg-py");
           buttonRef.current?.setAttribute("data-pressed", "");
         },
@@ -534,6 +540,10 @@ export default function LiquidButton({
   };
 
   const handleClick = (e) => {
+    if (tap.action === "hold") {
+      tap.hold(e);
+      return;
+    }
     if (disabled || loading) return;
     if (liquidGlass) {
       if (onClick) onClick(e);
@@ -593,7 +603,8 @@ export default function LiquidButton({
       onMouseLeave={handleMouseLeave}
       onMouseMove={handleMouseMove}
       {...glassHandlers}
-      disabled={disabled || loading || readOnly}
+      disabled={tap.action === "ignore"}
+      aria-busy={pending || undefined}
       data-online-only={readOnly ? "true" : undefined}
       aria-label={title}
       data-liquid-button="true"

@@ -40,6 +40,8 @@ export default function StarRating({
 
   // estado/conexión
   loading = false,
+  // Lectura inicial: el toque se guarda y abre al acabar (ver LiquidButton).
+  pending = false,
   connected = true,
   onConnect,
 
@@ -186,6 +188,7 @@ export default function StarRating({
       <LiquidButton
         liquidGlass={liquidGlass}
         disabled={disabled || loading}
+        pending={pending}
         readOnly={!serverOnline}
         onClick={handleOpen}
         active={hasRating}

@@ -12,6 +12,7 @@ export default function TraktWatchedControl({
   badge, // permite mostrar texto (ej: "47%") en el badge
   busy,
   loading = false,
+  pending = false, // lectura inicial: el toque se guarda (ver LiquidButton)
   onOpen,
   // Progreso EXPLÍCITO del episodio/película en curso (ej: "4%"). Cuando se pasa,
   // el botón muestra ese % (con relleno) y aparece activo (verde) SIN depender del
@@ -68,6 +69,7 @@ export default function TraktWatchedControl({
       liquidGlass={liquidGlass}
       onClick={(event) => onOpen?.(event)}
       disabled={disabled}
+      pending={pending}
       active={isContinueWatching || hasOverride || visibleWatched}
       activeColor="green"
       groupId="details-actions"

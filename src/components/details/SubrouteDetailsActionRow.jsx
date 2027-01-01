@@ -221,6 +221,7 @@ export default function SubrouteDetailsActionRow({
           badge={trakt.badge}
           busy={trakt.busy}
           loading={trakt.loading}
+          pending={trakt.pending ?? trakt.loading}
           onOpen={trakt.onOpen}
           continueWatchingPercent={trakt.continueWatchingPercent}
         />
@@ -231,6 +232,7 @@ export default function SubrouteDetailsActionRow({
           liquidGlass
           rating={rate.rating}
           loading={rate.loading}
+          pending={rate.pending}
           connected={rate.connected}
           onConnect={rate.onConnect}
           onRate={rate.onRate}

@@ -1,6 +1,7 @@
 // /src/components/details/EpisodeDetailsClient.jsx
 "use client";
 
+import { forwardRisingTap } from "@/lib/ui/risingTap";
 import OptimizedImage from "@/components/ui/OptimizedImage";
 import {
   useMemo,
@@ -891,6 +892,7 @@ export default function EpisodeDetailsClient({
   // Arranca cargando: la estrella vacía no se muestra hasta saber si ya hay
   // una puntuación (mismo criterio que DetailsClient).
   const [ratingLoading, setRatingLoading] = useState(true);
+  const [ratingSaving, setRatingSaving] = useState(false);
   const [traktConnected, setTraktConnected] = useState(true);
 
   // Estado de Trakt para watched
@@ -975,7 +977,7 @@ export default function EpisodeDetailsClient({
       try {
         const next = val == null || Number(val) <= 0 ? null : Number(val);
 
-        setRatingLoading(true);
+        setRatingSaving(true);
         const res = await offlineMutationFetch(
           "/api/trakt/ratings",
           {
@@ -1013,7 +1015,7 @@ export default function EpisodeDetailsClient({
       } catch (e) {
         console.error(e);
       } finally {
-        setRatingLoading(false);
+        setRatingSaving(false);
       }
     },
     [showId, seasonNumber, episodeNumber, showName, showPosterPath, router, t],
@@ -1937,6 +1939,7 @@ export default function EpisodeDetailsClient({
             <div className="relative mb-6 px-1 max-sm:-top-2 max-sm:mb-4">
               <div
                 ref={heroActionRowRef}
+                onClick={forwardRisingTap}
                 className={
                   !animateMobileEntry ? "" : mobileCoverReady ? MOBILE_ACTIONS_ENTRY_ANIMATION : "max-sm:opacity-0"
                 }
@@ -1969,7 +1972,8 @@ export default function EpisodeDetailsClient({
                 }}
                 rate={{
                   rating: userRating,
-                  loading: ratingLoading,
+                  loading: ratingLoading || ratingSaving,
+                  pending: ratingLoading,
                   connected: traktConnected,
                   onConnect: () =>
                     router.push(`/login?next=/details/tv/${showId}/season/${seasonNumber}/episode/${episodeNumber}`),
