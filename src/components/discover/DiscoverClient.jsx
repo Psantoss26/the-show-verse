@@ -21,7 +21,10 @@ import { useRouter } from "@/lib/offline/useOfflineRouter";
 import { useAuth } from "@/context/AuthContext";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
 import PageStatCard from "@/components/ui/PageStatCard";
-import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
+import HoverExpandCard, {
+  HOVER_OVERLAY_SHOW,
+  HoverExpandZoom,
+} from "@/components/ui/HoverExpandCard";
 import MobileOptionsSheet, {
   SheetOption,
   SheetOptionGroup,
@@ -818,7 +821,14 @@ function matchesTitleQuery(item, query) {
   );
 }
 
-function DiscoverHoverIndicator({ type, tmdbScore, imdbScore, compact = false }) {
+function DiscoverHoverIndicator({
+  type,
+  tmdbScore,
+  imdbScore,
+  compact = false,
+  // Dentro de `fixedOverlay` de HoverExpandCard (fuera de la tarjeta).
+  inOverlay = false,
+}) {
   const normalizedTmdbScore = Number(tmdbScore);
   const normalizedImdbScore = Number(imdbScore);
   const hasTmdbScore =
@@ -831,7 +841,7 @@ function DiscoverHoverIndicator({ type, tmdbScore, imdbScore, compact = false })
 
   return (
     <div
-      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-1" : "bottom-2 px-1.5"} left-1/2 z-20 hidden -translate-x-1/2 scale-95 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white opacity-0 ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform motion-reduce:transition-none lg:flex lg:group-hover:scale-100 lg:group-hover:opacity-100`}
+      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-1" : "bottom-2 px-1.5"} left-1/2 z-20 hidden -translate-x-1/2 scale-95 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white opacity-0 ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-[opacity,translate,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex ${inOverlay ? HOVER_OVERLAY_SHOW : "lg:group-hover:duration-[360ms] lg:group-hover:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover:scale-100 lg:group-hover:opacity-100"} will-change-transform transform-gpu`}
       aria-hidden="true"
     >
       <span
@@ -959,14 +969,19 @@ function DiscoverCard({
           <HoverExpandCard
             cellClassName={aspectRatio}
             className={`group overflow-hidden ${cardRadius} shadow-md`}
+            // Fuera de la tarjeta, como en Favoritos: dentro heredaba su escala.
+            overlayAnchor="bottom"
+            fixedOverlay={
+              <DiscoverHoverIndicator
+                type={type}
+                tmdbScore={item.vote_average}
+                imdbScore={imdbScore}
+                compact
+                inOverlay
+              />
+            }
           >
             <HoverExpandZoom>{image}</HoverExpandZoom>
-            <DiscoverHoverIndicator
-              type={type}
-              tmdbScore={item.vote_average}
-              imdbScore={imdbScore}
-              compact
-            />
           </HoverExpandCard>
         </Link>
       </div>

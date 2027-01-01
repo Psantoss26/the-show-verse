@@ -51,7 +51,10 @@ import { pickLadderBackdrop, pickLadderPoster } from "@/lib/details/tmdbImages";
 import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import useStickyToolbarState from "@/hooks/useStickyToolbarState";
 import { LIQUID_GLASS_HOVER_PILL_CLIP, LIQUID_GLASS_PANEL } from "@/lib/ui/liquidGlass";
-import HoverExpandCard, { HoverExpandZoom } from "@/components/ui/HoverExpandCard";
+import HoverExpandCard, {
+  HOVER_OVERLAY_SHOW,
+  HoverExpandZoom,
+} from "@/components/ui/HoverExpandCard";
 import MobileOptionsSheet, { SheetOption, SheetOptionGroup, useInOptionsSheet, useOptionsSheetController } from "@/components/ui/MobileOptionsSheet";
 import { FilterPresetsButton, FilterPresetsPanel, FilterPresetsTrigger } from "@/components/userLists/FilterPresets";
 import PageStatCard from "@/components/ui/PageStatCard";
@@ -612,7 +615,13 @@ function openPlexLink(item) {
   }
 }
 
-function LibraryHoverIndicator({ isMovie, resolution, compact = false }) {
+function LibraryHoverIndicator({
+  isMovie,
+  resolution,
+  compact = false,
+  // Dentro de `fixedOverlay` de HoverExpandCard (fuera de la tarjeta).
+  inOverlay = false,
+}) {
   const resolutionLabel = formatResolutionLabel(resolution);
   const hasLongResolutionLabel = resolutionLabel?.length > 2;
   const itemClassName = compact ? "h-7 w-8" : "h-9 w-10";
@@ -627,7 +636,7 @@ function LibraryHoverIndicator({ isMovie, resolution, compact = false }) {
 
   return (
     <div
-      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-1" : "bottom-2 px-1.5"} ${hasLongResolutionLabel ? "gap-0.5" : ""} left-1/2 z-20 hidden -translate-x-1/2 scale-95 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white opacity-0 ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform transform-gpu motion-reduce:transition-none lg:flex lg:group-hover:scale-100 lg:group-hover:opacity-100`}
+      className={`pointer-events-none absolute ${compact ? "bottom-1.5 px-1" : "bottom-2 px-1.5"} ${hasLongResolutionLabel ? "gap-0.5" : ""} left-1/2 z-20 hidden -translate-x-1/2 scale-95 items-center overflow-hidden rounded-full ${LIQUID_GLASS_PANEL} text-white opacity-0 ${LIQUID_GLASS_HOVER_PILL_CLIP} transition-[opacity,translate,scale] duration-[var(--sv-collapse-ms,360ms)] ease-[var(--sv-collapse-ease,cubic-bezier(0.4,0,0.2,1))] motion-reduce:transition-none lg:flex ${inOverlay ? HOVER_OVERLAY_SHOW : "lg:group-hover:duration-[360ms] lg:group-hover:ease-[cubic-bezier(0.22,1,0.36,1)] lg:group-hover:scale-100 lg:group-hover:opacity-100"} will-change-transform transform-gpu`}
       aria-hidden="true"
     >
       <span
@@ -662,7 +671,6 @@ function LibraryMediaCard({
   backdropSrc = null,
   posterPending = false,
   backdropPending = false,
-  animated = true,
   animateWithin = 24,
 }) {
   const { t } = useLanguage();
@@ -732,10 +740,6 @@ function LibraryMediaCard({
   const { imgRef, onLoad, ready, instant } = useImageLoadReady(imageSrc);
   // La recolocación al cambiar el orden la anima <FlipReorder> por esta clave.
   const flipKey = String(item?.id ?? "");
-  const enableHoverLift =
-    animated &&
-    totalItems <= 120 &&
-    (viewMode === "compact" || viewMode === "grid");
   const shellClassName =
     "relative z-0 overflow-visible focus-within:z-[40] hover:z-[50]";
 
@@ -850,15 +854,19 @@ function LibraryMediaCard({
             as="article"
             cellClassName={aspectRatio}
             className={`group ${cardRadius} overflow-hidden shadow-md ${canOpen ? "cursor-pointer" : ""}`}
-            enabled={canOpen && enableHoverLift}
             onClick={openItem}
+            // Fuera de la tarjeta, como en Favoritos: dentro heredaba su escala.
+            overlayAnchor="bottom"
+            fixedOverlay={
+              <LibraryHoverIndicator
+                isMovie={isMovie}
+                resolution={primaryRes}
+                compact
+                inOverlay
+              />
+            }
           >
             <HoverExpandZoom>{renderMedia()}</HoverExpandZoom>
-            <LibraryHoverIndicator
-              isMovie={isMovie}
-              resolution={primaryRes}
-              compact
-            />
           </HoverExpandCard>
         </div>
       </div>
@@ -1501,7 +1509,6 @@ export default function BibliotecaClient() {
   const resLabel = resFilter === "all" ? tr("Todas") : resFilter;
   const loadedItemsCount = Array.isArray(data?.items) ? data.items.length : 0;
   const visibleRenderedCount = Math.min(visibleCount, filteredItems.length);
-  const shouldAnimateCards = filteredItems.length <= 180;
   // Nº de tarjetas a animar a la entrada = las que caben en pantalla en la vista
   // actual (mismo cálculo que Favoritos y Pendientes), no un tope fijo.
   const entranceVisibleCount = estimateUserPageEntranceCount({ viewMode, imageMode });
@@ -1579,7 +1586,6 @@ export default function BibliotecaClient() {
         backdropSrc={backdropArtwork.src}
         posterPending={posterArtwork.pending}
         backdropPending={backdropArtwork.pending}
-        animated={shouldAnimateCards}
         animateWithin={entranceVisibleCount}
       />
     );

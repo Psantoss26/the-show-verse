@@ -76,3 +76,29 @@ test("las secciones del dashboard amplían la tarjeta como Favoritos", async () 
     assert.doesNotMatch(source, /sv-crisp-zoom group-hover:scale-100/, `${file}: sin zoom propio`);
   }
 });
+
+test("Descubrir y Biblioteca sacan el indicador de la tarjeta que se amplía, como Favoritos", async () => {
+  for (const [file, name] of [
+    ["app/favorites/FavoritesClient.jsx", "FavoriteHoverIndicator"],
+    ["components/discover/DiscoverClient.jsx", "DiscoverHoverIndicator"],
+    ["app/biblioteca/BibliotecaClient.jsx", "LibraryHoverIndicator"],
+  ]) {
+    const source = await readFile(new URL(`../../${file}`, import.meta.url), "utf8");
+    // Dentro heredaba la escala de la tarjeta y cambiaba de tamaño al abrir y cerrar.
+    assert.match(
+      source,
+      new RegExp(`overlayAnchor="bottom"\\s+fixedOverlay=\\{\\s*<${name}[^>]*\\bcompact\\s+inOverlay`),
+      `${file}: indicador en fixedOverlay`,
+    );
+    const body = source.slice(source.indexOf(`function ${name}`));
+    assert.match(body, /inOverlay \? HOVER_OVERLAY_SHOW :/, `${file}: clases del overlay`);
+    assert.match(body, /duration-\[var\(--sv-collapse-ms,360ms\)\]/, `${file}: mismo cierre que la tarjeta`);
+  }
+});
+
+test("Biblioteca amplía la tarjeta compacta también con muchos títulos", async () => {
+  const source = await readFile(new URL("../../app/biblioteca/BibliotecaClient.jsx", import.meta.url), "utf8");
+  // Con `enabled={false}` tampoco saldría el indicador, que va en el overlay.
+  assert.doesNotMatch(source, /enabled=\{canOpen/);
+  assert.doesNotMatch(source, /enableHoverLift/);
+});
