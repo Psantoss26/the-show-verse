@@ -2,6 +2,7 @@ import SeasonDetailsClient from "@/components/details/SeasonDetailsClient";
 import { getShareData, shareMetadata } from "@/lib/share/shareMeta";
 import { pickByLanguageLadder } from "@/lib/tmdb/imageLanguageLadder";
 import { getStreamingProviders } from "@/lib/api/justwatch";
+import { withinBudgetAfter } from "@/lib/details/withinBudget";
 import { playableRankedVideos } from "@/lib/details/videos";
 import { headers } from "next/headers";
 import { clientIpFromHeaders } from "@/lib/backend/server";
@@ -48,9 +49,10 @@ async function fetchCommunitySeasonPoster(seasonId, artLanguage) {
   }
 }
 
-// Tope para resolver las plataformas en el servidor: si JustWatch tarda más,
-// la página sale sin ellas y las pide el cliente, como antes.
-const PROVIDERS_SERVER_TIMEOUT_MS = 1500;
+// Lo que la página espera, tras tener serie y temporada, por lo que el
+// cliente sabe pedir solo: las plataformas (JustWatch; mientras, su fila
+// reserva el hueco) y el póster más votado (mientras, la portada espera).
+const EXTRAS_BUDGET_MS = 150;
 
 const TMDB_API_KEY =
   process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -143,19 +145,14 @@ export default async function SeasonPage({ params }) {
       const title = showJson?.name || showJson?.original_name;
       if (!title) return null;
       const year = Number(String(showJson?.first_air_date || "").slice(0, 4));
-      return Promise.race([
-        getStreamingProviders(title, "tv", year > 0 ? year : null).then(
-          // `degraded` (JustWatch no respondió) = sin resolver: el cliente
-          // las vuelve a pedir en vez de dar por hecho que no hay.
-          (result) =>
-            !result?.degraded && Array.isArray(result?.providers)
-              ? result.providers
-              : null,
-        ),
-        new Promise((resolve) =>
-          setTimeout(() => resolve(null), PROVIDERS_SERVER_TIMEOUT_MS),
-        ),
-      ]);
+      return getStreamingProviders(title, "tv", year > 0 ? year : null).then(
+        // `degraded` (JustWatch no respondió) = sin resolver: el cliente
+        // las vuelve a pedir en vez de dar por hecho que no hay.
+        (result) =>
+          !result?.degraded && Array.isArray(result?.providers)
+            ? result.providers
+            : null,
+      );
     })
     .catch(() => null);
 
@@ -164,13 +161,14 @@ export default async function SeasonPage({ params }) {
     .then((seasonJson) => fetchCommunitySeasonPoster(seasonJson?.id, language.art))
     .catch(() => undefined);
 
+  const mainPromise = Promise.all([showPromise, seasonPromise]);
   const [show, seasonData, ladderPosterPath, initialShowProviders, initialCommunityPoster] =
     await Promise.all([
       showPromise,
       seasonPromise,
       ladderPosterPromise,
-      providersPromise,
-      communityPosterPromise,
+      withinBudgetAfter(mainPromise, providersPromise, EXTRAS_BUDGET_MS, null),
+      withinBudgetAfter(mainPromise, communityPosterPromise, EXTRAS_BUDGET_MS, undefined),
     ]);
   const { videos: seasonVideosData, ...seasonWithoutVideos } = seasonData || {};
   const initialSeasonVideos = seasonVideosData

@@ -595,7 +595,9 @@ export default function PhoneDetailsSections({
     (async () => {
       try {
         setCollectionLoading(true);
-        const res = await fetch(`/api/tmdb/collection?id=${collectionId}${clientLanguageQuery()}`, {
+        // `lite`: aquí solo se usan el nombre y las películas, no la taquilla
+        // ni el reparto (una petición a TMDb por película).
+        const res = await fetch(`/api/tmdb/collection?id=${collectionId}&lite=1${clientLanguageQuery()}`, {
           cache: "no-store",
         });
         const json = await res.json().catch(() => ({}));

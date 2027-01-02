@@ -1,11 +1,16 @@
 import EpisodeDetailsClient from "@/components/details/EpisodeDetailsClient";
 import { getShareData, shareMetadata } from "@/lib/share/shareMeta";
 import { pickEpisodeBackdrop, pickEpisodeHeroStills } from "@/lib/details/episodeHeroStills";
+import { withinBudgetAfter } from "@/lib/details/withinBudget";
 import { LanguageProvider } from "@/lib/language/LanguageProvider";
 import { createTranslator } from "@/lib/language/translate";
 import { loadMessages, readRequestLanguage } from "@/lib/language/language.server";
 
 export const revalidate = 3600; // 1h
+
+// Lo que la página espera por las imágenes de más, tras tener serie,
+// temporada y episodio. Si no llegan, sale con la imagen oficial.
+const IMAGES_BUDGET_MS = 150;
 
 const TMDB_API_KEY =
   process.env.TMDB_API_KEY || process.env.NEXT_PUBLIC_TMDB_API_KEY;
@@ -92,12 +97,13 @@ export default async function EpisodePage({ params }) {
     language.tmdb,
   ).catch(() => null);
 
+  const mainPromise = Promise.all([showPromise, episodePromise, seasonPromise]);
   const [show, episode, season, episodeImages, showImages] = await Promise.all([
     showPromise,
     episodePromise,
     seasonPromise,
-    episodeImagesPromise,
-    showImagesPromise,
+    withinBudgetAfter(mainPromise, episodeImagesPromise, IMAGES_BUDGET_MS, null),
+    withinBudgetAfter(mainPromise, showImagesPromise, IMAGES_BUDGET_MS, null),
   ]);
 
   const heroStillPaths = pickEpisodeHeroStills({

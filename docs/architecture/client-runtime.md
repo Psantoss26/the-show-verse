@@ -60,6 +60,31 @@ aliases: [Piezas de cliente, Client runtime, Runtime del cliente]
   recorte y posición) o se nota el relevo; y debe retirarse aunque la ficha tarde o
   falle.
 
+## Páginas de detalle que no son película ni serie
+
+Personas, temporadas, episodios, listas y colecciones.
+
+- **Lo secundario no retiene la página:** el servidor espera los datos principales y, desde
+  ahí, 150 ms por lo demás (vistos, plataformas, póster más votado, imágenes de más). Lo que
+  no llega lo pide el cliente, salvo las imágenes de más del episodio, que se queda con la
+  oficial. Utilidades: `src/lib/details/withinBudget.js`.
+- **Precarga al apuntar** (`src/lib/navigation/subrouteHoverPrefetch.js`, instalada por
+  `OverlayRouteHost`): tras 80 ms con el ratón sobre el enlace de una persona, temporada o
+  episodio se pide la página entera. No se hace con ahorro de datos, sin 4G o con más de
+  200 ms de latencia.
+- **Por qué no al tocar:** con una precarga completa en curso, Next espera a que termine en
+  vez de enseñar la carga. Con 1,5 s de retardo en la respuesta, la pantalla no cambiaba
+  hasta los 2,9 s, frente a 1,55 s sin precarga.
+- **Listas y colecciones** (`lists/ListDetailsPrefetch`, en el layout raíz): sus datos se
+  piden al tocar el enlace, o con el ratón encima 120 ms, desde cualquier página; la página
+  usa esa misma descarga. Las colecciones piden además la versión `lite` y pintan sus
+  películas sin esperar a la recaudación ni al reparto.
+
+Medido en local con el build de producción, del clic al título con el ratón 250 ms encima:
+persona 362-623 ms → 101-146; episodio 335-348 → 44-86. Al tocar, temporadas y episodios
+siguen igual (~365-395 ms). Parece que React retiene unos 300 ms el contenido una vez
+mostrada la carga (causa probable, sin comprobar). Falta medirlo en la app de Android.
+
 ## Pantallas vivas al volver (overlay keep-alive)
 
 - **Qué hace:** la ficha se abre como capa sobre la página de origen (ruta paralela

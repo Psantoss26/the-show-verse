@@ -20,6 +20,7 @@ import {
     resolveCommunityListDetailsInitialState,
     updateListInIndexCache,
 } from '@/lib/lists/detailsInitialState'
+import { waitListDetailsPrefetch } from '@/lib/lists/detailsPrefetch'
 import { useRevealSkippedEffect, useRevealSkippedLayoutEffect } from '@/lib/navigation/useRevealSkippedEffect'
 import { useIsHistoryNavigation } from '@/lib/hooks/useIsHistoryNavigation'
 import { requestListArtwork } from '@/lib/tmdb/artworkBatch'
@@ -219,6 +220,19 @@ export default function TraktListDetailsClient({ username, listId }) {
 
             ; (async () => {
                 try {
+                    // Si el toque en la tarjeta ya la está descargando, se usa esa.
+                    const prefetch = cached ? null : waitListDetailsPrefetch(`/lists/community/${listId}`)
+                    if (prefetch) {
+                        await prefetch
+                        if (cancelled) return
+                        const fresh = readDetailsCache(listId)
+                        if (fresh?.list) {
+                            initialLoadDoneRef.current = true
+                            setState(resolveCommunityListDetailsInitialState(fresh))
+                            setLikeReady(true)
+                            return
+                        }
+                    }
                     const json = await fetchPage(1)
                     if (cancelled) return
                     const items = dedupeItems(json?.items)

@@ -262,6 +262,26 @@ export default function CollectionDetailsClient({ collectionId }) {
         const cached = readCollectionDetailsCache(collectionId)
         if (cached) setState(resolveCollectionDetailsInitialState(cached))
 
+        // Sin caché, primero la versión ligera (nombre, imágenes y películas,
+        // una sola petición a TMDb): la parrilla no espera a la taquilla y el
+        // reparto, que el servidor saca película a película. Si la completa
+        // llega antes, esta se descarta.
+        if (!cached) {
+            fetch(`/api/tmdb/collection?id=${collectionId}&lite=1${clientLanguageQuery()}`)
+                .then((res) => (res.ok ? res.json() : null))
+                .then((json) => {
+                    if (cancelled || loadDoneRef.current || !json?.collection) return
+                    setState({
+                        loading: false,
+                        detailsPending: true,
+                        error: null,
+                        collection: json.collection,
+                        parts: Array.isArray(json.items) ? json.items : [],
+                    })
+                })
+                .catch(() => {})
+        }
+
         ; (async () => {
             try {
                 // Si el toque en /lists ya la está descargando, se usa esa.
@@ -364,6 +384,8 @@ export default function CollectionDetailsClient({ collectionId }) {
     // la automática se veía un instante antes de la más votada (al recargar).
     const collectionPoster = posterPending ? null : customPoster || community.poster_path || autoPoster
     const revenueLabel = formatCollectionRevenue(collection?.revenue)
+    // Con la versión ligera pintada, la cifra de ingresos guarda su sitio.
+    const revenueStat = revenueLabel || (state.detailsPending ? '…' : null)
     const castMembers = Array.isArray(collection?.cast) ? collection.cast : []
     // Fondo como en DetailsClient: backdrop en escritorio y póster textless en
     // móvil, sacados de la galería de la colección. Lo que el usuario eligió al
@@ -447,7 +469,7 @@ export default function CollectionDetailsClient({ collectionId }) {
                 lowSrc: `https://image.tmdb.org/t/p/w780${coverBackdropPath}`,
             } : null}
             coverBackdropPending={(communityPending || !gallery.done) && !customCoverBackdrop}
-            actionsPending={state.loading || !like.ready}
+            actionsPending={state.loading || state.detailsPending || !like.ready}
             heroBackground={{
                 desktop: backgroundBackdrop ? `https://image.tmdb.org/t/p/original${backgroundBackdrop}` : null,
                 mobile: backgroundPoster ? `https://image.tmdb.org/t/p/w780${backgroundPoster}` : null,
@@ -455,7 +477,7 @@ export default function CollectionDetailsClient({ collectionId }) {
             scoreboardStats={[
                 { icon: Film, label: t("PELÍCULAS"), value: parts.length || Number(collection?.item_count) || 0, tooltip: t("Películas de la colección") },
                 ...(totalRuntime > 0 ? [{ icon: Clock3, label: t("DURACIÓN"), value: `${Math.round(totalRuntime / 60)} h`, tooltip: t("Duración total aproximada") }] : []),
-                ...(revenueLabel ? [{ icon: Banknote, label: t("INGRESOS"), value: revenueLabel, tooltip: t("Recaudación total en taquilla de las películas con dato en TMDb") }] : []),
+                ...(revenueStat ? [{ icon: Banknote, label: t("INGRESOS"), value: revenueStat, tooltip: t("Recaudación total en taquilla de las películas con dato en TMDb") }] : []),
                 { icon: Heart, label: t("LIKES"), value: like.likes, tooltip: t("Me gusta de la comunidad") },
                 { icon: ExternalLink, label: t("FUENTE"), value: 'TMDb', tooltip: t("Datos de TMDb"), hideOnPhone: true },
             ]}

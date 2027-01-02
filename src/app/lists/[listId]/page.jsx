@@ -22,6 +22,7 @@ import {
     personalListPreviewFromIndex,
     shouldRenderCachedListDuringAuthHydration,
 } from '@/lib/lists/detailsInitialState'
+import { waitListDetailsPrefetch } from '@/lib/lists/detailsPrefetch'
 import { useIsHistoryNavigation } from '@/lib/hooks/useIsHistoryNavigation'
 import { useRevealSkippedEffect, useRevealSkippedLayoutEffect } from '@/lib/navigation/useRevealSkippedEffect'
 import { collaborationActionLabel } from '@/lib/lists/collaboration'
@@ -319,7 +320,11 @@ export default function ListDetailsPage() {
         setLoading(!cached)
         setErr('')
         try {
-            const json = await getListDetails({ listId, page: 1, language: contentLocale(), sessionId: session })
+            // Si el toque en la tarjeta ya la está descargando, se usa esa.
+            const prefetch = cached ? null : waitListDetailsPrefetch(`/lists/${listId}`)
+            if (prefetch) await prefetch
+            const json = (prefetch && readTmdbListDetailsCache(listId)) ||
+                await getListDetails({ listId, page: 1, language: contentLocale(), sessionId: session })
             writeTmdbListDetailsCache(listId, json)
             setData(json)
             setEditName(json?.name || '')

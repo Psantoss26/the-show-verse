@@ -386,6 +386,12 @@ export default function SeasonDetailsClient({
     ? initialShowProviders
     : null;
   const [showProviders, setShowProviders] = useState(serverProviders || []);
+  // Serie cuyas plataformas ya se conocen (o no se han podido leer). Hasta
+  // entonces se reserva su fila bajo el póster: llegan después de pintar y la
+  // columna crecía de golpe.
+  const [providersSettledFor, setProvidersSettledFor] = useState(
+    serverProviders ? showId : null,
+  );
   useLayoutEffect(() => {
     if (!showId) return;
     // Las del servidor ya están en el HTML: se guardan para la ficha de la
@@ -397,7 +403,10 @@ export default function SeasonDetailsClient({
       return;
     }
     const cached = readShowProvidersCache(showId);
-    if (cached) setShowProviders(cached);
+    if (cached) {
+      setShowProviders(cached);
+      setProvidersSettledFor(showId);
+    }
   }, [showId, serverProviders]);
   useEffect(() => {
     if (!showId || !showName || serverProviders) return;
@@ -423,6 +432,8 @@ export default function SeasonDetailsClient({
         if (error?.name !== "AbortError") {
           console.warn("No se pudieron cargar plataformas de la serie:", error);
         }
+      } finally {
+        if (!controller.signal.aborted) setProvidersSettledFor(showId);
       }
     })();
     return () => controller.abort();
@@ -434,6 +445,10 @@ export default function SeasonDetailsClient({
     showImdbId,
     serverProviders,
   ]);
+
+  const providersPending = Boolean(
+    showId && showName && !serverProviders && providersSettledFor !== showId,
+  );
 
   // Plataforma principal del overlay, según orden de prioridad (Netflix, Prime,
   // Crunchyroll, HBO Max, Disney+, Movistar+).
@@ -1724,6 +1739,11 @@ export default function SeasonDetailsClient({
                   </motion.a>
                 ))}
               </StaggerContainer>
+            ) : providersPending ? (
+              // Mismo alto que la fila de iconos (h-11 + py-1).
+              <div aria-hidden="true" className="hidden w-full px-1 py-1 sm:block">
+                <div className="h-11" />
+              </div>
             ) : null}
           </motion.div>
 

@@ -12,6 +12,8 @@ import {
 import { MotionGlobalConfig } from "framer-motion";
 import { isHistoryNavigation } from "@/lib/navigation/historyNavigation";
 import { detailsTapShellRouteCommitted, installDetailsTapShell } from "@/lib/navigation/detailsTapShell";
+import { installSubrouteHoverPrefetch } from "@/lib/navigation/subrouteHoverPrefetch";
+import { useRouter } from "@/lib/offline/useOfflineRouter";
 import DetailsTapShellCoverHost from "./DetailsTapShellCoverHost";
 import {
   createScreenStack,
@@ -78,6 +80,12 @@ export default function OverlayRouteHost({ children, overlay }) {
 
   // Ficha al instante al tocar una tarjeta: ver lib/navigation/detailsTapShell.
   useEffect(() => { installDetailsTapShell(); }, []);
+  // Personas, temporadas y episodios: página entera al apuntar el enlace.
+  const router = useRouter();
+  useEffect(
+    () => installSubrouteHoverPrefetch((path) => router.prefetch(path, { kind: "full" })),
+    [router],
+  );
   // Antes de pintar: la capa sabe si su ficha ya está en pantalla o se ha
   // vuelto atrás desde ella (y se quita en este mismo fotograma).
   useLayoutEffect(() => { detailsTapShellRouteCommitted(pathname); }, [pathname]);

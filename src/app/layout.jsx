@@ -28,6 +28,7 @@ import DesktopSideNavInset from "@/components/navigation/DesktopSideNavInset";
 import MobileUserPageSwipeNavigation from "@/components/navigation/MobileUserPageSwipeNavigation";
 import MobileTitlePeek from "@/components/preview/MobileTitlePeek";
 import RatingScoresPrefetch from "@/components/details/RatingScoresPrefetch";
+import ListDetailsPrefetch from "@/components/lists/ListDetailsPrefetch";
 import { EARLY_ENGINE_ROWS_SCRIPT } from "@/lib/dashboard/earlyEngineRows";
 import { AVATAR_BOOT_SCRIPT } from "@/components/auth/AvatarBootScript";
 import { anton, ptSans } from "./fonts";
@@ -212,6 +213,8 @@ export default function RootLayout({ children, overlay }) {
               <TodayStoryHost />
               {/* Notas de RT y Letterboxd pedidas al tocar el enlace de una ficha. */}
               <RatingScoresPrefetch />
+              {/* Listas y colecciones, pedidas al tocar su enlace en cualquier página. */}
+              <ListDetailsPrefetch />
               <InAppNotifications />
               <OfflineManager />
               <LetterboxdAutoSync />

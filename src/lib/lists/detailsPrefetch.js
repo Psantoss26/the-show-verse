@@ -89,7 +89,8 @@ async function prefetchCommunity(id) {
   const json = await res.json().catch(() => null);
   if (!res.ok || !json?.list) return;
   // Mismo estado que guarda la ficha (TraktListDetailsClient): títulos sin
-  // repetir por (tipo, id) y «hay más» según el total de la lista.
+  // repetir por (tipo, id) y «hay más» según el backend o, si no lo dice, el
+  // total de la lista (que puede superar lo guardado).
   const seen = new Set();
   const items = (Array.isArray(json.items) ? json.items : []).filter((item) => {
     const itemKey = `${item?.mediaType || "item"}:${item?.tmdbId ?? ""}`;
@@ -107,7 +108,9 @@ async function prefetchCommunity(id) {
     imdbRatingItems: Array.isArray(json.imdbRatingItems) ? json.imdbRatingItems : [],
     items,
     page: 1,
-    hasMore: total > 0 && items.length < total,
+    hasMore:
+      items.length > 0 &&
+      (typeof json.hasMore === "boolean" ? json.hasMore : total > 0 && items.length < total),
   });
   warmArtwork(items, toRef);
 }
