@@ -22,6 +22,7 @@ import ListDetailsActionRow from '@/components/lists/ListDetailsActionRow'
 import ListProgressAction from '@/components/lists/ListProgressAction'
 import ListLikeButton from '@/components/community/ListLikeButton'
 import useCollectionLike from '@/hooks/useCollectionLike'
+import { likeButtonState } from '@/lib/ui/viewerActionState'
 import { clientLanguageQuery } from '@/lib/language/languageCookiesClient'
 import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import {
@@ -151,7 +152,7 @@ const COMMUNITY_ARTWORK_TIMEOUT_MS = 1500
 
 export default function CollectionDetailsClient({ collectionId }) {
     const { t } = useLanguage();
-    const { preferences, authenticated = false } = useAuth()
+    const { preferences, authenticated = false, hydrated = true } = useAuth()
     const like = useCollectionLike(collectionId)
     const [editing, setEditing] = useState(false)
     // Las imágenes de «Editar colección» se piden ya, en un hueco libre: la
@@ -491,13 +492,13 @@ export default function CollectionDetailsClient({ collectionId }) {
                     endpoint={`/api/community/collections/${encodeURIComponent(collectionId)}/like`}
                     likes={like.likes}
                     liked={like.liked}
-                    canLike={authenticated && like.ready}
+                    likeState={likeButtonState({ hydrated, authenticated, ready: like.ready })}
                     onChange={like.update}
                     confirmSubject={t("esta colección")}
                     confirmTitle={collection?.name || ''}
                     liquidGlass
                 />
-            )} progressAction={<ListProgressAction items={parts} noun={t("colección")} />} onCast={castMembers.length ? () => setCastOpen(true) : null} share={share} />}
+            )} progressAction={<ListProgressAction items={parts} complete={!state.loading} noun={t("colección")} />} onCast={castMembers.length ? () => setCastOpen(true) : null} share={share} />}
         >
             {parts.length > 0 || state.loading ? (
                 <FilterableListItems

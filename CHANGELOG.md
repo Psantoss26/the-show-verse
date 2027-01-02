@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Enero de 2027
 
+- Personas, listas y colecciones: el me gusta y «Tu progreso» cargan igual que los botones de la ficha de un título. Responden desde que se ven: si pulsas uno mientras carga, su modal se abre al llegar el dato. Si una petición falla, se repite sola; antes, en una persona, alguno se quedaba sin estado hasta recargar la página. En inglés, el botón de progreso de las listas ya no dice «lista». → [Listas](docs/features/listas.md)
 - Historias: las imágenes ya no aparecen a trozos ni con cortes. Cada cartel y cada fondo entra cuando está descargado entero, mientras tanto sigue a la vista el anterior, y los de las historias vecinas se descargan por adelantado. Si el cartel tarda, el tiempo de la historia lo espera (4 segundos como mucho). → [Hoy](docs/features/hoy.md)
 - Favoritos y Pendientes: al bajar rápido nada más entrar, el scroll ya no se queda parado en las primeras tarjetas mientras se cargan las demás. → [Favoritos y Pendientes](docs/features/paginas-de-usuario-favoritos.md)
 - Calendario: al bajar rápido nada más entrar, el scroll ya no se queda parado en las primeras tarjetas mientras se cargan las demás. Justo al abrir, antes de que la página cargue su código, puede haber todavía un tope muy breve. → [Calendario](docs/features/calendario.md)

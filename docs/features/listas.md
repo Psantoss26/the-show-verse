@@ -28,6 +28,10 @@ Las portadas del mosaico (`PosterStack`, y la fila de cinco en móvil) llevan `s
 | `/lists/community/[id]` | Lista pública de otro usuario. |
 
 - Cabecera con portada, descripción y progreso (cuántos títulos ha visto el usuario).
+- El me gusta y «Tu progreso» (`ListProgressAction`) cargan como los botones de la ficha de un título,
+  y lo mismo en la página de una persona. Mientras se lee el estado van en `pending`, que guarda el
+  toque y abre el modal al llegar el dato. Un fallo se vuelve a pedir con `loadWithRetry`
+  (`src/lib/ui/viewerActionState.js`), salvo los 4xx definitivos, y nunca se da por leído.
 - Ordenar, filtrar y cambiar de vista.
 - En el móvil, el marcador de la cabecera (media TMDb, media IMDb y estadísticas) reserva el hueco de
   cada nota mientras se calcula, para que no crezca ni mueva el contenido al llegar. La lógica está

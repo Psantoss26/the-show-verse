@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { httpError, loadWithRetry } from "@/lib/ui/viewerActionState";
 
 const BATCH_SIZE = 100;
 
@@ -28,40 +29,34 @@ export function useViewerTitleStates(items, enabled = true, initialStates = null
   const [states, setStates] = useState(() => initialStates || {});
 
   useEffect(() => {
-    let cancelled = false;
-    if (!enabled || !requestedItems.length) {
-      return undefined;
+    if (!enabled || !requestedItems.length) return undefined;
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    // Cada lote se pinta en cuanto llega y se reintenta por su cuenta: uno que
+    // falle no deja sin estado a los demás.
+    for (let index = 0; index < requestedItems.length; index += BATCH_SIZE) {
+      const batch = requestedItems.slice(index, index + BATCH_SIZE);
+      loadWithRetry(async () => {
+        const response = await fetch("/api/backend/items/states", {
+          method: "POST",
+          cache: "no-store",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: batch }),
+          signal,
+        });
+        if (!response.ok) throw httpError(response.status);
+        const payload = await response.json();
+        if (!payload?.states || typeof payload.states !== "object") throw new Error("states");
+        return payload.states;
+      }, { signal }).then(
+        (loaded) => setStates((prev) => ({ ...prev, ...loaded })),
+        // Abortada o sin permiso: se conservan los estados ya cargados.
+        () => {},
+      );
     }
 
-    (async () => {
-      try {
-        const chunks = [];
-        for (let index = 0; index < requestedItems.length; index += BATCH_SIZE) {
-          chunks.push(requestedItems.slice(index, index + BATCH_SIZE));
-        }
-        const responses = await Promise.all(chunks.map(async (batch) => {
-          const response = await fetch("/api/backend/items/states", {
-            method: "POST",
-            cache: "no-store",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ items: batch }),
-          });
-          if (!response.ok) return {};
-          const payload = await response.json();
-          return payload?.states && typeof payload.states === "object" ? payload.states : {};
-        }));
-        if (!cancelled) {
-          const merged = Object.assign({}, ...responses);
-          setStates((prev) => ({ ...prev, ...merged }));
-        }
-      } catch {
-        // En caso de fallo de red se conservan los estados ya cargados sin vaciar la interfaz.
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
+    return () => controller.abort();
   }, [enabled, requestedItems]);
 
   return states;

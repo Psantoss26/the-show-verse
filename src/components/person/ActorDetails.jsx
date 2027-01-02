@@ -102,6 +102,8 @@ import useCardPoster from "@/lib/hooks/useCardPoster";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
 import { measureWithSectionsRevealed, observeDetailsSections } from "@/lib/details/touchSections";
 import useActorLike from "@/hooks/useActorLike";
+import useViewerRevision from "@/hooks/useViewerRevision";
+import { httpError, likeButtonState, loadWithRetry } from "@/lib/ui/viewerActionState";
 import ListLikeButton from "@/components/community/ListLikeButton";
 import {
   rowSwiperKeySuffix,
@@ -1655,6 +1657,10 @@ export default function ActorDetails({
   const [watchedCredits, setWatchedCredits] = useState(() =>
     normalizeWatchedCredits(initialWatchedCredits),
   );
+  // De qué persona y visitante ha respondido ya la consulta de vistos.
+  const watchedKey = `${personId}:${useViewerRevision()}`;
+  const [watchedLoadedKey, setWatchedLoadedKey] = useState(null);
+  const watchedPersonRef = useRef(personId);
 
 
   const profileSrc = tmdbImg(actorDetails?.profile_path, "h632");
@@ -1962,7 +1968,11 @@ export default function ActorDetails({
     setCombinedCredits(actorDetails?.combined_credits || null);
     setImages(actorDetails?.images || null);
     setTranslations(actorDetails?.translations || null);
-    setWatchedCredits(normalizeWatchedCredits(initialWatchedCredits));
+    // Refrescar la página con un «vacío» del servidor no borra lo ya leído.
+    if (initialWatchedCredits.length || watchedPersonRef.current !== personId) {
+      setWatchedCredits(normalizeWatchedCredits(initialWatchedCredits));
+    }
+    watchedPersonRef.current = personId;
     setTmdbKnownFor(
       (initialKnownFor || [])
         .map(normalizeKnownForItem)
@@ -2005,26 +2015,31 @@ export default function ActorDetails({
     }
 
     const controller = new AbortController();
+    const { signal } = controller;
 
-    fetch(`/api/trakt/person/${encodeURIComponent(personId)}/watched`, {
-      cache: "no-store",
-      credentials: "include",
-      signal: controller.signal,
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error(tr("No se pudieron actualizar los títulos vistos"));
-        return res.json();
-      })
-      .then((payload) => {
-        if (controller.signal.aborted) return;
-        const items = Array.isArray(payload?.items) ? payload.items : [];
+    loadWithRetry(async () => {
+      const res = await fetch(`/api/trakt/person/${encodeURIComponent(personId)}/watched`, {
+        cache: "no-store",
+        credentials: "include",
+        signal,
+      });
+      if (!res.ok) throw httpError(res.status);
+      const payload = await res.json();
+      if (!Array.isArray(payload?.items)) throw new Error("watched");
+      return payload.items;
+    }, { signal }).then(
+      (items) => {
         setWatchedCredits(items.filter((item) => item?.poster_path));
-      })
-      // Keep the server snapshot if the background refresh fails.
-      .catch(() => {});
+        setWatchedLoadedKey(watchedKey);
+      },
+      // Un error que no cambia por repetir: vale lo que trajo el servidor.
+      () => {
+        if (!signal.aborted) setWatchedLoadedKey(watchedKey);
+      },
+    );
 
     return () => controller.abort();
-  }, [personId]);
+  }, [personId, watchedKey]);
 
   // --- Computed Data ---
   const creditsAll = useMemo(() => {
@@ -2518,7 +2533,7 @@ export default function ActorDetails({
     kind: "list",
   });
 
-  const { session, account, authenticated = false } = useAuth();
+  const { session, account, authenticated = false, hydrated = true } = useAuth();
   const [hasBackendSession] = useState(() => {
     if (typeof window === "undefined") return false;
     const cookie = document.cookie || "";
@@ -2556,6 +2571,10 @@ export default function ActorDetails({
     [creditsAll, watchedCredits],
   );
   const progressReady = !loadingExtra && creditsAll.length > 0;
+  // Espera hasta conocer la sesión, los créditos y lo visto. Lo que trae el
+  // servidor vale si no viene vacío: vacío puede ser que allí falló.
+  const watchedKnown = watchedCredits.length > 0 || watchedLoadedKey === watchedKey;
+  const progressPending = !hydrated || (canTrackProgress && (loadingExtra || !watchedKnown));
   // Sin créditos aún (carga en cliente) no hay denominador: sin porcentaje.
   const progressBadge =
     canTrackProgress && progressReady && filmographyProgress.watched > 0
@@ -3076,11 +3095,10 @@ export default function ActorDetails({
                         listas: cuenta en el perfil y queda en la actividad
                         (like_actor). Sin sesión, desactivado. */}
                     <ListLikeButton
-                      key={actorLike.ready ? "ready" : "pending"}
                       endpoint={`/api/community/actors/${encodeURIComponent(personId)}/like`}
                       likes={actorLike.likes}
                       liked={actorLike.liked}
-                      canLike={authenticated && actorLike.ready}
+                      likeState={likeButtonState({ hydrated, authenticated, ready: actorLike.ready })}
                       onChange={actorLike.update}
                       groupId="actor-details-actions"
                       confirmSubject={t("esta persona")}
@@ -3100,11 +3118,12 @@ export default function ActorDetails({
                       fillPercentage={
                         progressBadge ? filmographyProgress.percent : undefined
                       }
-                      loading={canTrackProgress && loadingExtra}
+                      pending={progressPending}
+                      loading={progressPending}
                       disabled={!canTrackProgress}
                       groupId="actor-details-actions"
                       title={
-                        !canTrackProgress
+                        hydrated && !canTrackProgress
                           ? t("Inicia sesión para ver tu progreso")
                           : progressBadge
                             ? t("Tu progreso: {progressBadge} de su filmografía", { progressBadge })

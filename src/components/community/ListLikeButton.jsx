@@ -19,7 +19,8 @@ export default function ListLikeButton({
   listId,
   likes = 0,
   liked = false,
-  canLike = false,
+  // «pending» (se lee el estado), «signed-out» o «ready»: lib/ui/viewerActionState.
+  likeState = "signed-out",
   className = "",
   liquidGlass = false,
   // Ruta del me gusta: por defecto, la de la lista `listId`.
@@ -35,6 +36,8 @@ export default function ListLikeButton({
 }) {
   const { t } = useLanguage();
   const online = useServerOnline();
+  const reading = likeState === "pending";
+  const canLike = likeState === "ready";
   const [state, setState] = useState({ liked: Boolean(liked), likes: Number(likes) || 0 });
   const [pending, setPending] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -75,7 +78,7 @@ export default function ListLikeButton({
   const shared = "inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-bold transition-colors";
 
   if (liquidGlass) {
-    const label = !canLike
+    const label = likeState === "signed-out"
       ? t("Inicia sesión para marcar como favorito")
       : active ? t("Quitar de favoritos") : t("Marcar como favorito");
     return (
@@ -89,6 +92,9 @@ export default function ListLikeButton({
         aria-pressed={active}
         active={active}
         activeColor="red"
+        // Mientras se lee, como en la ficha: el toque se guarda y abre el modal al llegar.
+        pending={reading}
+        loading={reading}
         disabled={!canLike || pending}
         readOnly={!online}
         // En la ficha, el favorito se confirma antes de cambiarlo.

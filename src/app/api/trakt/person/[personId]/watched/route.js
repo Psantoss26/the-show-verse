@@ -5,12 +5,22 @@ import {
   backendFetchJson,
   setBackendAuthCookies,
 } from "@/lib/backend/server";
+import { personWatchedFailure } from "@/lib/actor/personWatchedFailure";
 import {
   buildBackendWatchedMap,
   buildTraktWatchedMap,
   dedupePersonCredits,
   watchedKey,
 } from "@/lib/actor/watchedCredits";
+
+// Un fallo se responde como fallo (502) para que la ficha lo vuelva a pedir: con
+// una lista vacía y un 200, «Tu progreso» se quedaba sin estado hasta recargar.
+function failedResponse(failure) {
+  return NextResponse.json(
+    { connected: true, items: [], error: failure },
+    { status: 502 },
+  );
+}
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -143,10 +153,13 @@ export async function GET(_request, { params }) {
     // PostgreSQL es la fuente de verdad del historial. Una cuenta iniciada no
     // debe necesitar una conexión activa con Trakt para ver esta sección.
     if (backendWatched?.available) {
-      const response = watchedResponse(
-        selectWatchedCredits(credits, backendWatched.watched),
-        "backend",
-      );
+      const failure = personWatchedFailure({ credits, source: "backend" });
+      const response = failure
+        ? failedResponse(failure)
+        : watchedResponse(
+            selectWatchedCredits(credits, backendWatched.watched),
+            "backend",
+          );
       setBackendAuthCookies(response, backendWatched.backend, {
         secure: _request.nextUrl.protocol === "https:",
       });
@@ -157,9 +170,19 @@ export async function GET(_request, { params }) {
     const { token, refreshedTokens } = await getValidTraktToken(cookieStore);
     refreshedTraktTokens = refreshedTokens;
     if (!token) {
-      return noCache(
-        NextResponse.json({ connected: false, items: [], source: "none" }),
-      );
+      const failure = personWatchedFailure({
+        credits,
+        source: "none",
+        backendStatus:
+          backendResult.status === "rejected"
+            ? 502
+            : backendWatched?.backend?.status,
+      });
+      const response = failure
+        ? failedResponse(failure)
+        : NextResponse.json({ connected: false, items: [], source: "none" });
+      if (refreshedTraktTokens) setTraktCookies(response, refreshedTraktTokens);
+      return noCache(response);
     }
 
     // Solo hace falta `movie.ids.tmdb`/`show.ids.tmdb` (ver
@@ -230,10 +253,19 @@ export async function GET(_request, { params }) {
       ...buildTraktWatchedMap(showsPayload, "tv"),
     ]);
 
-    const response = watchedResponse(
-      selectWatchedCredits(credits, watched),
-      "trakt",
-    );
+    const failure = personWatchedFailure({
+      credits,
+      source: "trakt",
+      moviesOk:
+        watchedMoviesRes.status === "fulfilled" &&
+        Boolean(watchedMoviesRes.value?.ok),
+      showsOk:
+        watchedShowsRes.status === "fulfilled" &&
+        Boolean(watchedShowsRes.value?.ok),
+    });
+    const response = failure
+      ? failedResponse(failure)
+      : watchedResponse(selectWatchedCredits(credits, watched), "trakt");
 
     if (refreshedTraktTokens) {
       setTraktCookies(response, refreshedTraktTokens);
@@ -250,7 +282,7 @@ export async function GET(_request, { params }) {
         items: [],
         error: error?.message || "Trakt person watched failed",
       },
-      { status: 200 },
+      { status: 502 },
     );
     if (refreshedTraktTokens) {
       setTraktCookies(response, refreshedTraktTokens);

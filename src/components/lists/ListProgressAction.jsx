@@ -20,31 +20,36 @@ import { useViewerTitleStates } from "@/components/social/useViewerTitleStates";
 import { computeListProgress, normalizeProgressItem, progressItemKey } from "@/lib/lists/listProgress";
 import { formatProgressPercent } from "@/lib/progress/titleProgress";
 import { useLanguage } from "@/lib/language/LanguageProvider";
+import { loadWithRetry } from "@/lib/ui/viewerActionState";
 
-export default function ListProgressAction({ items, complete = true, loadAllItems = null, noun = "lista" }) {
+const FULL_LOAD_RETRIES = 3;
+
+export default function ListProgressAction({ items, complete = true, loadAllItems = null, noun = null }) {
   const { t } = useLanguage();
+  const nounLabel = noun ?? t("lista");
   const { authenticated = false, hydrated = true } = useAuth();
   const [open, setOpen] = useState(false);
   const loaded = useMemo(() => (Array.isArray(items) ? items : []), [items]);
   const missing = !complete;
 
-  // El resto de la lista, si la página no lo tiene: una sola vez.
-  const [allItems, setAllItems] = useState(null);
-  const [fullLoadFailed, setFullLoadFailed] = useState(false);
+  // El resto de la lista, si la página no lo tiene: una sola vez por lista (lo
+  // leído va con su cargador, que cambia con ella). Agotados los reintentos se
+  // cuenta sobre lo cargado.
+  const [full, setFull] = useState({ loader: null, items: null });
+  const fullSettled = Boolean(loadAllItems) && full.loader === loadAllItems;
+  const allItems = fullSettled ? full.items : null;
   useEffect(() => {
-    if (!authenticated || !missing || !loadAllItems || allItems || fullLoadFailed) return undefined;
-    let cancelled = false;
-    loadAllItems()
-      .then((list) => {
-        if (!cancelled) setAllItems(Array.isArray(list) ? list : []);
-      })
-      .catch(() => {
-        if (!cancelled) setFullLoadFailed(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [authenticated, missing, loadAllItems, allItems, fullLoadFailed]);
+    if (!authenticated || !missing || !loadAllItems || fullSettled) return undefined;
+    const controller = new AbortController();
+    const { signal } = controller;
+    loadWithRetry(loadAllItems, { signal, retries: FULL_LOAD_RETRIES }).then(
+      (list) => setFull({ loader: loadAllItems, items: Array.isArray(list) ? list : [] }),
+      () => {
+        if (!signal.aborted) setFull({ loader: loadAllItems, items: null });
+      },
+    );
+    return () => controller.abort();
+  }, [authenticated, missing, loadAllItems, fullSettled]);
 
   const sourceItems = useMemo(() => {
     // La lista entera primero (su orden); lo cargado después no repite.
@@ -66,17 +71,20 @@ export default function ListProgressAction({ items, complete = true, loadAllItem
   const statesReady =
     stateItems.length > 0 &&
     stateItems.every((item) => states[progressItemKey({ id: item.tmdbId, media_type: item.mediaType })]);
-  const waitingAll = missing && Boolean(loadAllItems) && !allItems && !fullLoadFailed;
-  const loading = authenticated && stateItems.length > 0 && (!statesReady || waitingAll);
+  // Sin cargador, lo que falta es la propia página, que aún está cargando.
+  const waitingAll = missing && !fullSettled;
+  const loading = authenticated && (waitingAll || (stateItems.length > 0 && !statesReady));
+  // Sin la sesión resuelta tampoco se sabe: espera, no «inicia sesión».
+  const reading = loading || !hydrated;
   // La fila de botones entra con el % ya puesto (y con la sesión resuelta).
-  useReportListActionPending(loading || !hydrated);
+  useReportListActionPending(reading);
   const badge = authenticated && !loading && progress.watched > 0 ? formatProgressPercent(progress) : null;
 
-  const label = !authenticated
+  const label = hydrated && !authenticated
     ? t("Inicia sesión para ver tu progreso")
     : badge
-      ? t("Tu progreso: {badge} de la {noun}", { badge, noun })
-      : t("Tu progreso en la {noun}", { noun });
+      ? t("Tu progreso: {badge} de la {noun}", { badge, noun: nounLabel })
+      : t("Tu progreso en la {noun}", { noun: nounLabel });
 
   return (
     <>
@@ -86,7 +94,8 @@ export default function ListProgressAction({ items, complete = true, loadAllItem
         active={Boolean(badge)}
         progressPercent={badge}
         fillPercentage={badge ? progress.percent : undefined}
-        loading={loading}
+        pending={reading}
+        loading={reading}
         disabled={!authenticated || stateItems.length === 0}
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
@@ -98,7 +107,7 @@ export default function ListProgressAction({ items, complete = true, loadAllItem
         onClose={() => setOpen(false)}
         progress={progress}
         searchPlaceholder={t("Buscar título…")}
-        emptyWatched={t("Aún no has visto nada de esta {noun}.", { noun })}
+        emptyWatched={t("Aún no has visto nada de esta {noun}.", { noun: nounLabel })}
       />
     </>
   );

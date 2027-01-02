@@ -10,6 +10,7 @@ import ListProgressAction from '@/components/lists/ListProgressAction'
 import FilterableListItems from '@/components/lists/ListDetailsTools'
 import ListLikeButton from '@/components/community/ListLikeButton'
 import { useAuth } from '@/context/AuthContext'
+import { likeButtonState, loadWithRetry } from '@/lib/ui/viewerActionState'
 import { usePageTitle } from '@/lib/hooks/usePageTitle'
 import { ratingSummaryBadge, reserveRatingSlot } from '@/lib/lists/ratingSummary'
 import useListImdbRatings from '@/hooks/useListImdbRatings'
@@ -116,9 +117,14 @@ function computeHasMore(json, list, loadedCount) {
 
 const tmdbImg = (path, size = 'w500') => path ? `https://image.tmdb.org/t/p/${size}${path}` : null
 
+// Con el estado HTTP, para saber si merece la pena repetir la petición.
+function listLoadError(res, json) {
+    return Object.assign(new Error(json?.error || tr("No se pudo cargar la lista")), { status: res.status })
+}
+
 export default function TraktListDetailsClient({ username, listId }) {
     const { t } = useLanguage();
-    const { authenticated = false } = useAuth()
+    const { authenticated = false, hydrated = true } = useAuth()
     const isBackNav = useIsHistoryNavigation()
     const loadMoreRef = useRef(null)
     const stateRef = useRef(null)
@@ -185,7 +191,7 @@ export default function TraktListDetailsClient({ username, listId }) {
             const url = `${baseApiUrl}?page=${pageToLoad}&limit=${PAGE_SIZE}`
             const res = await fetch(url, { cache: 'no-store' })
             const json = await res.json().catch(() => ({}))
-            if (!res.ok) throw new Error(json?.error || tr("No se pudo cargar la lista"))
+            if (!res.ok) throw listLoadError(res, json)
             return json
         },
         [baseApiUrl, t]
@@ -199,18 +205,19 @@ export default function TraktListDetailsClient({ username, listId }) {
         for (let pageToLoad = 1; pageToLoad <= 40; pageToLoad += 1) {
             const res = await fetch(`${baseApiUrl}?page=${pageToLoad}&limit=150`, { cache: 'no-store' })
             const json = await res.json().catch(() => ({}))
-            if (!res.ok) throw new Error(json?.error || tr("No se pudo cargar la lista"))
+            if (!res.ok) throw listLoadError(res, json)
             const pageItems = Array.isArray(json?.items) ? json.items : []
             all.push(...pageItems)
             if (!pageItems.length || json?.hasMore === false) break
         }
         return all
-    }, [baseApiUrl, t])
+    }, [baseApiUrl])
 
     // Load inicial (page 1). Si se ocultó a medias, se repite al revelar.
     const initialLoadDoneRef = useRef(false)
     useRevealSkippedEffect(() => {
-        let cancelled = false
+        const controller = new AbortController()
+        const { signal } = controller
         initialLoadDoneRef.current = false
         setLikeReady(false)
         if (!baseApiUrl) return
@@ -223,8 +230,8 @@ export default function TraktListDetailsClient({ username, listId }) {
                     // Si el toque en la tarjeta ya la está descargando, se usa esa.
                     const prefetch = cached ? null : waitListDetailsPrefetch(`/lists/community/${listId}`)
                     if (prefetch) {
-                        await prefetch
-                        if (cancelled) return
+                        await prefetch.catch(() => {})
+                        if (signal.aborted) return
                         const fresh = readDetailsCache(listId)
                         if (fresh?.list) {
                             initialLoadDoneRef.current = true
@@ -233,8 +240,19 @@ export default function TraktListDetailsClient({ username, listId }) {
                             return
                         }
                     }
-                    const json = await fetchPage(1)
-                    if (cancelled) return
+                    // El primer fallo se enseña ya, pero se sigue pidiendo:
+                    // sin la respuesta no se sabe si el corazón está dado.
+                    const json = await loadWithRetry(async () => {
+                        try {
+                            return await fetchPage(1)
+                        } catch (e) {
+                            if (!signal.aborted) {
+                                initialLoadDoneRef.current = true
+                                setState((p) => ({ ...p, loading: false, error: e?.message || 'Error', page: p.page || 1 }))
+                            }
+                            throw e
+                        }
+                    }, { signal })
                     const items = dedupeItems(json?.items)
                     const nextState = {
                         loading: false,
@@ -250,32 +268,22 @@ export default function TraktListDetailsClient({ username, listId }) {
                         hasMore: computeHasMore(json, json?.list, items.length),
                     }
 
-                    writeDetailsCache(listId, nextState)
-
                     initialLoadDoneRef.current = true
-                    setState(nextState)
+                    setState((p) => {
+                        // Las tandas ya cargadas al desplazarse no se pierden.
+                        const next = p.page > 1
+                            ? { ...p, loading: false, error: null, list: nextState.list || p.list }
+                            : nextState
+                        writeDetailsCache(listId, next)
+                        return next
+                    })
                     setLikeReady(true)
-                } catch (e) {
-                    if (cancelled) return
-                    initialLoadDoneRef.current = true
-                    setLikeReady(true)
-                    setState((p) => ({
-                        ...p,
-                        loading: false,
-                        error: e?.message || 'Error',
-                    list: p.list,
-                    ratingSummary: p.ratingSummary,
-                    imdbRatingItems: p.imdbRatingItems,
-                        items: p.items,
-                        page: p.page || 1,
-                        hasMore: p.hasMore,
-                    }))
+                } catch {
+                    // Abortada, o un error que no cambia por repetir: ya está en pantalla.
                 }
             })()
 
-        return () => {
-            cancelled = true
-        }
+        return () => controller.abort()
     }, [baseApiUrl, fetchPage, username, listId], initialLoadDoneRef.current)
 
     // Lo que confirma el servidor al dar o quitar el me gusta se guarda en la
@@ -494,7 +502,7 @@ export default function TraktListDetailsClient({ username, listId }) {
                         listId={list.id}
                         likes={Number(list?.likes || 0)}
                         liked={Boolean(list?.liked)}
-                        canLike={authenticated && likeReady}
+                        likeState={likeButtonState({ hydrated, authenticated, ready: likeReady })}
                         onChange={handleLikeChange}
                         confirmSubject={t("esta lista")}
                         confirmTitle={list?.name || ''}

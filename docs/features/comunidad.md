@@ -34,7 +34,7 @@ El modal de puntuación (`StarRating`, prop `communityRatings`; en `DetailAction
 
 ## «Me gusta»
 
-Idempotentes (repetir la llamada no infla el contador) en comentarios, listas, colecciones (sagas de TMDb) y actores. Cuentan XP para quien da y quien recibe (ver [[niveles-y-logros]]). Componentes: `CommentLikeButton`, `ListLikeButton`, `useCollectionLike`, `useActorLike`.
+Idempotentes (repetir la llamada no infla el contador) en comentarios, listas, colecciones (sagas de TMDb) y actores. Cuentan XP para quien da y quien recibe (ver [[niveles-y-logros]]). Componentes: `CommentLikeButton`, `ListLikeButton`, `useCollectionLike`, `useActorLike` (los dos últimos, sobre `useTmdbLike`). Mientras se lee el estado el corazón espera en `pending` y guarda el toque; si la lectura falla se repite. Ver [[listas]].
 
 ## Endpoints
 
