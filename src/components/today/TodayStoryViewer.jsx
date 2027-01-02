@@ -20,6 +20,10 @@
 //     automático) lo nuevo entra desde el lado hacia el que se va: el cartel y
 //     los fondos si cambia el título, el pie si solo cambia el fotograma
 //     (`.sv-story-*` en globals.css). Al abrir no se anima.
+//   - IMÁGENES (StoryPictures + lib/today/storyPictures.js): la nueva no entra
+//     hasta estar descargada y decodificada; mientras, sigue la anterior. Las
+//     de los títulos vecinos se descargan por adelantado y el reloj espera a
+//     que el cartel se vea.
 //   - ENTRADA Y SALIDA del visor (buildStoryMotion en storyViewerMotion.js,
 //     con el hook de los modales de acción): sube con el cartel, la cabecera y
 //     el pie escalonados, y al cerrar baja entero, sin encoger, hasta salir de
@@ -31,14 +35,16 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Eye, LayoutGrid, Loader2, Pause, Play, Sparkles, X } from "lucide-react";
 
-import OptimizedImage from "@/components/ui/OptimizedImage";
 import { ActivityMarksLine } from "@/components/social/PersonActivity";
 import useActionModalMotion from "@/hooks/useActionModalMotion";
 import useModalGuard from "@/hooks/useModalGuard";
 import { useAppPullToRefreshLock } from "@/lib/android/appBridge";
+import { getCardArtworkState } from "@/lib/artworkApi";
+import { useCardArtworkState, useOwnCardPostersVersion } from "@/lib/hooks/useOwnCardPoster";
 import { relativeTime } from "@/lib/notifications/alerts";
 import { firstUnseenIndex } from "@/lib/today/seenStories";
 import { storySummaryLines } from "@/lib/today/stories";
+import { createPicturePreloader, nearbyMedia, pictureUrls } from "@/lib/today/storyPictures";
 import { LIST_ROW_SURFACE, LIST_ROW_SURFACE_HOVER } from "@/lib/ui/listRowSurface";
 import {
   buildStoryMotion,
@@ -47,24 +53,11 @@ import {
   shouldDismissDrag,
 } from "@/lib/today/storyViewerMotion";
 import { feedMarks } from "./TodayMarks";
-import { AvatarStack, Poster, TitleLink, UserAvatar } from "./TodayParts";
-import { displayName, episodeLabel, milestoneLabel, profileHref, ratingTen, tmdbImage } from "./todayUi";
+import StoryPictures from "./StoryPictures";
+import { AvatarStack, TitleLink, UserAvatar } from "./TodayParts";
+import { displayName, episodeLabel, milestoneLabel, profileHref, ratingTen } from "./todayUi";
 import { tr } from "@/lib/language/activeLanguage";
 import { useLanguage } from "@/lib/language/LanguageProvider";
-
-// Pieza del visor que entra al pasar de historia. El sentido se fija AL
-// MONTAR: la pieza que ya estaba (el cartel cuando solo cambia el fotograma)
-// no debe recibir la clase después y repetir la entrada sin haber cambiado.
-function StoryEnter({ as: Tag = "div", dir, enterClass, className = "", ...props }) {
-  const [mountDir] = useState(dir);
-  return (
-    <Tag
-      className={`${className} ${mountDir ? enterClass : ""}`}
-      data-story-dir={mountDir ?? undefined}
-      {...props}
-    />
-  );
-}
 
 // CIERRE FIABLE EN TÁCTIL. El visor lleva `touch-action: none` (sus gestos
 // los lleva él) y algunos navegadores móviles (Firefox, Samsung Internet) no
@@ -114,11 +107,15 @@ function closeTapHandlers(onClose) {
 }
 
 export const STORY_MS = 5000;
+// Con mala red la historia no se queda parada para siempre esperando el cartel.
+const PICTURE_WAIT_MS = 4000;
 const HOLD_MS = 220;
 const SWIPE_PX = 60;
 const SNAP_BACK_MS = 280;
 const SNAP_BACK_EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 const REST_TRANSFORM = "translate3d(0px, 0px, 0)";
+
+const artworkType = (media) => (media?.type === "tv" ? "tv" : "movie");
 
 const FOR_YOU_REASON = {
   get new_episode() { return tr("Nuevo episodio"); },
@@ -316,6 +313,39 @@ export default function TodayStoryViewer({
   // Durante la salida se sigue pintando la última historia vista.
   const group = present ? groups[groupIndex] : null;
   const frame = group?.frames[frameIndex] || null;
+  const media = frame?.media || group?.media || null;
+  // Clave del título que se ve: cambia con el grupo y, en «Para ti», con cada
+  // fotograma (cada uno es de un título distinto).
+  const mediaKey = group ? `${group.key}|${media?.type || ""}:${media?.tmdbId ?? media?.title ?? ""}` : null;
+
+  // Portada elegida en la ficha o, sin ella, la más votada. Mientras no se sabe
+  // cuál es, se espera: si no, salía la automática y se cambiaba a la vista.
+  const artwork = useCardArtworkState(artworkType(media), media?.tmdbId, "poster", { waitMs: 600 });
+  const pictures = pictureUrls(media, artwork.path);
+  const posterSrc = artwork.pending ? null : pictures.poster;
+  const thumbSrc = artwork.pending ? null : pictures.thumb;
+
+  // Título cuyo cartel ya se ve (o por el que se ha dejado de esperar).
+  const [shownKey, setShownKey] = useState(null);
+  const pictureReady = mediaKey != null && shownKey === mediaKey;
+  useEffect(() => {
+    if (mediaKey == null || pictureReady) return undefined;
+    const timer = setTimeout(() => setShownKey(mediaKey), PICTURE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [mediaKey, pictureReady]);
+
+  // Con el cartel a la vista, se descargan los de los títulos vecinos. La
+  // portada, solo cuando se sabe cuál es (al llegar sus votos cambia la versión).
+  const [preload] = useState(() => createPicturePreloader());
+  const artworkVersion = useOwnCardPostersVersion();
+  useEffect(() => {
+    if (!active || !pictureReady) return;
+    for (const near of nearbyMedia(groups, groupIndex, frameIndex)) {
+      const chosen = near.tmdbId == null ? "" : getCardArtworkState(artworkType(near), near.tmdbId, "poster");
+      const { poster, thumb, backdrop, blur } = pictureUrls(near, chosen);
+      preload(chosen === null ? [backdrop, blur] : [poster, backdrop, blur, thumb]);
+    }
+  }, [active, pictureReady, groups, groupIndex, frameIndex, artworkVersion, preload]);
 
   const goGroup = useCallback(
     (delta) => {
@@ -385,7 +415,7 @@ export default function TodayStoryViewer({
   }, [frame]);
 
   useEffect(() => {
-    if (!frame || paused || halted || closing) return undefined;
+    if (!frame || !pictureReady || paused || halted || closing) return undefined;
     let raf = 0;
     let last = performance.now();
     const tick = (now) => {
@@ -401,7 +431,7 @@ export default function TodayStoryViewer({
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [frame, paused, halted, closing, goFrame]);
+  }, [frame, pictureReady, paused, halted, closing, goFrame]);
 
   useEffect(() => {
     if (!active) return undefined;
@@ -582,11 +612,6 @@ export default function TodayStoryViewer({
   };
 
   if (!present || !group || !frame || typeof document === "undefined") return null;
-  const media = frame.media || group.media;
-  const backdrop = tmdbImage(media?.backdropPath, "w1280") || tmdbImage(media?.posterPath, "w780");
-  // Clave del título que se ve: cambia con el grupo y, en «Para ti», con cada
-  // fotograma (cada uno es de un título distinto).
-  const mediaKey = `${group.key}|${media?.type || ""}:${media?.id ?? media?.title ?? ""}`;
 
   return createPortal(
     <div
@@ -602,17 +627,9 @@ export default function TodayStoryViewer({
     >
       {/* Fondo: negro y la imagen desenfocada; se funde al entrar y salir. */}
       <div ref={backdropRef} className="absolute inset-0 overflow-hidden bg-black">
-        {backdrop ? (
-          <StoryEnter
-            as={OptimizedImage}
-            key={mediaKey}
-            dir={dir}
-            enterClass="sv-story-fade"
-            src={backdrop}
-            alt=""
-            className="absolute inset-0 h-full w-full scale-110 object-cover blur-2xl brightness-[0.35]"
-          />
-        ) : null}
+        <div className="absolute inset-0 scale-110 blur-2xl brightness-[0.35]">
+          <StoryPictures pictureKey={mediaKey} src={pictures.blur} className="bg-black" />
+        </div>
       </div>
 
       {/* Las flechas van pegadas a la tarjeta, no en los bordes de la pantalla. */}
@@ -654,17 +671,9 @@ export default function TodayStoryViewer({
         // imagen y el navegador cancelaba el puntero (pointercancel).
         onDragStart={(event) => event.preventDefault()}
       >
-        {backdrop ? (
-          <StoryEnter
-            as={OptimizedImage}
-            key={mediaKey}
-            dir={dir}
-            enterClass="sv-story-fade"
-            src={backdrop}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover brightness-[0.45]"
-          />
-        ) : null}
+        <div className="absolute inset-0 brightness-[0.45]">
+          <StoryPictures pictureKey={mediaKey} src={pictures.backdrop} className="bg-zinc-950" />
+        </div>
         <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-transparent to-black/90" />
 
         {/* Barras de progreso: una por fotograma del grupo */}
@@ -685,7 +694,9 @@ export default function TodayStoryViewer({
             avanzaba y parecía que la X no respondía). */}
         <div data-story-part="top" className="relative z-10 flex items-center gap-3 px-3 pt-3" data-story-control>
           <TitleLink media={media} className="flex min-w-0 flex-1 items-center gap-2.5" data-story-control onClick={onLinkClick}>
-            <Poster media={media} size="w92" className="h-10 w-7 rounded" />
+            <span className="relative block h-10 w-7 shrink-0">
+              <StoryPictures pictureKey={mediaKey} src={thumbSrc} pending={artwork.pending} className="rounded bg-zinc-900" />
+            </span>
             <span className="min-w-0">
               <span className="block truncate text-sm font-bold text-white">{media?.title}</span>
               <span className="block text-xs text-zinc-400">
@@ -733,14 +744,18 @@ export default function TodayStoryViewer({
               el ancho del hueco y dos tercios de su alto), así se ve entero y
               nunca recortado. */}
           <div data-story-part="poster" className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
-          <StoryEnter
-            key={mediaKey}
-            dir={dir}
-            enterClass="sv-story-card"
-            className="relative aspect-[2/3] w-[min(100cqw,66.6667cqh)] overflow-hidden rounded-card bg-zinc-900 shadow-2xl"
-          >
-            <Poster media={media} size="w500" className="absolute inset-0 h-full w-full" />
-          </StoryEnter>
+            <div className="relative aspect-[2/3] w-[min(100cqw,66.6667cqh)]">
+              <StoryPictures
+                slides
+                pictureKey={mediaKey}
+                src={posterSrc}
+                pending={artwork.pending}
+                dir={dir}
+                alt={media?.title || ""}
+                className="rounded-card bg-zinc-900 shadow-2xl"
+                onShown={setShownKey}
+              />
+            </div>
           </div>
           <div data-story-part="body" className="h-[126px] shrink-0 overflow-hidden">
             {/* Sin animación de entrada (antes fundido + desplazamiento): al

@@ -5691,6 +5691,15 @@ html[data-details-sequence-transition] .sv-topbar {
 .sv-story-fade {
   animation: sv-story-fade-in 420ms ease-out backwards;
 }
+/* La portada anterior se retira bajo la nueva (StoryPictures). La opacidad
+   final va en la regla: con movimiento reducido desaparece sin animación. */
+.sv-story-leave {
+  opacity: 0;
+  animation: sv-story-leave 260ms ease-out;
+}
+@keyframes sv-story-leave {
+  from { opacity: 1; }
+}
 @keyframes sv-story-card-in {
   from { opacity: 0; transform: translateX(2.5rem) scale(0.96); }
 }
@@ -5702,6 +5711,7 @@ html[data-details-sequence-transition] .sv-topbar {
 }
 @media (prefers-reduced-motion: reduce) {
   .sv-story-card,
+  .sv-story-leave,
   .sv-story-fade {
     animation: none;
   }
