@@ -10,6 +10,7 @@ import OptimizedImage from "@/components/ui/OptimizedImage";
 import useGroupScoresOnDemand from "@/hooks/useGroupScoresOnDemand";
 import GroupScoreStats from "@/components/ui/GroupScoreStats";
 import GroupSurface from "@/components/ui/GroupSurface";
+import { useRenderAhead } from "@/lib/hooks/useRenderAhead";
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import {
   useEffect,
@@ -2831,6 +2832,19 @@ export default function WatchlistClient() {
     return () => cancelWatchlistRenderChunk(handle);
   }, [canExpandRender, renderLimit, renderableItemCount]);
 
+  // Lo anterior completa la lista sin prisa; si el usuario baja antes, las
+  // tandas se adelantan para que el scroll no haga tope.
+  const growRenderWindow = useCallback(() => {
+    setRenderLimit((prev) =>
+      Math.min(prev + WATCHLIST_RENDER_CHUNK_SIZE, renderableItemCount),
+    );
+  }, [renderableItemCount]);
+  const renderEndRef = useRenderAhead({
+    hasMore: renderLimit < renderableItemCount,
+    limit: renderLimit,
+    grow: growRenderWindow,
+  });
+
   const groupSectionRefs = useRef(new Map());
   const forcedStickyTimerRef = useRef(null);
   const [forcedStickyGroupKey, setForcedStickyGroupKey] = useState(null);
@@ -3769,6 +3783,7 @@ export default function WatchlistClient() {
             ))}
           </FlipReorder>
         )}
+        <div ref={renderEndRef} aria-hidden="true" />
       </div>
     </div>
   );

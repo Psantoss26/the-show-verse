@@ -8,6 +8,7 @@ import { readClientLanguage } from "@/lib/language/languageCookiesClient";
 import { windowFavoriteGroups, favoriteGroupRenderEnd } from "./renderWindow.mjs";
 
 import OptimizedImage from "@/components/ui/OptimizedImage";
+import { useRenderAhead } from "@/lib/hooks/useRenderAhead";
 import useImageLoadReady from "@/lib/hooks/useImageLoadReady";
 import {
   useEffect,
@@ -3288,6 +3289,19 @@ export default function FavoritesClient() {
     return () => cancelFavoritesRenderChunk(handle);
   }, [canExpandRender, renderLimit, renderableItemCount]);
 
+  // Lo anterior completa la lista sin prisa; si el usuario baja antes, las
+  // tandas se adelantan para que el scroll no haga tope.
+  const growRenderWindow = useCallback(() => {
+    setRenderLimit((prev) =>
+      Math.min(prev + FAVORITES_RENDER_CHUNK_SIZE, renderableItemCount),
+    );
+  }, [renderableItemCount]);
+  const renderEndRef = useRenderAhead({
+    hasMore: renderLimit < renderableItemCount,
+    limit: renderLimit,
+    grow: growRenderWindow,
+  });
+
   const groupSectionRefs = useRef(new Map());
   const forcedStickyTimerRef = useRef(null);
   const [forcedStickyGroupKey, setForcedStickyGroupKey] = useState(null);
@@ -4297,6 +4311,7 @@ export default function FavoritesClient() {
             ))}
           </FlipReorder>
         )}
+        <div ref={renderEndRef} aria-hidden="true" />
       </div>
     </div>
   );
