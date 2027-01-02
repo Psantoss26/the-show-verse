@@ -83,7 +83,14 @@ Personas, temporadas, episodios, listas y colecciones.
 Medido en local con el build de producción, del clic al título con el ratón 250 ms encima:
 persona 362-623 ms → 101-146; episodio 335-348 → 44-86. Al tocar, temporadas y episodios
 siguen igual (~365-395 ms). Parece que React retiene unos 300 ms el contenido una vez
-mostrada la carga (causa probable, sin comprobar). Falta medirlo en la app de Android.
+mostrada la carga (causa probable, sin comprobar).
+
+En la app de Android (OnePlus, mismo build por depuración inalámbrica, 2027-01-02) al tocar
+apenas cambia: con el servidor al lado y los datos calientes no hay espera que ahorrar.
+Medianas de 3-4 toques, antes → después: persona 638 → 611 ms, episodio 580 → 559, temporada
+224 → 222, título de una lista de la comunidad 576 → 557. En colecciones, la pantalla completa
+pasa de 1.454 a 480 ms, con mucha dispersión (de 354 a 1.494 antes). Sin medir: las listas
+propias (piden sesión) y la red real contra producción.
 
 ## Pantallas vivas al volver (overlay keep-alive)
 
