@@ -78,6 +78,10 @@ quitarlo. El cálculo está en `src/lib/calendar/calendarStats.js`.
 - La ventana de la otra vista se pide en un rato libre, para que el primer cambio no espere.
 - Al abrir, las dos fuentes vienen en el HTML del servidor. Si alguna no llega a tiempo,
   la pide el navegador y entra en cuanto llega.
+- La lista se monta por tandas de 36 tarjetas. Si se baja antes de que lleguen las
+  siguientes, se montan en cuanto quedan menos de tres pantallas por delante
+  (`useRenderAhead`). Antes de que la página termine de cargar su código se ven solo las
+  36 primeras, que ya vienen en el HTML del servidor.
 
 ## Indicador al pasar el ratón
 

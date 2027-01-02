@@ -53,6 +53,7 @@ import {
 } from "lucide-react";
 import MenuCheckMark from "@/components/ui/MenuCheckMark";
 import { useIsHistoryNavigation } from "@/lib/hooks/useIsHistoryNavigation";
+import { useRenderAhead } from "@/lib/hooks/useRenderAhead";
 
 import {
   getReleases,
@@ -1559,6 +1560,19 @@ export default function CalendarClient({
     return () => cancelRenderChunk(handle);
   }, [canExpandRender, renderLimit, cardOrder.total]);
 
+  // Lo anterior completa la lista sin prisa; si el usuario baja antes, las
+  // tandas se adelantan para que el scroll no haga tope.
+  const growRenderWindow = useCallback(() => {
+    setRenderLimit((prev) =>
+      Math.min(prev + CALENDAR_RENDER_CHUNK_SIZE, cardOrder.total),
+    );
+  }, [cardOrder.total]);
+  const renderEndRef = useRenderAhead({
+    hasMore: renderLimit < cardOrder.total,
+    limit: renderLimit,
+    grow: growRenderWindow,
+  });
+
   const renderedGroups = useMemo(
     () => windowCalendarItems(groups, renderLimit),
     [groups, renderLimit],
@@ -2246,6 +2260,7 @@ export default function CalendarClient({
                       })}
                     </div>
                   )}
+                  <div ref={renderEndRef} aria-hidden="true" />
                 </>
               )}
             </div>
