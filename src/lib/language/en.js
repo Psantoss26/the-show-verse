@@ -952,7 +952,7 @@ export default {
   "Portada de tarjetas": "Card poster",
   "{kind} de {title}": "{kind} for {title}",
   "Vista previa de {title}": "Preview of {title}",
-  "Fondo de {title}": "{title} backdrop",
+  "Fondo de {title}": "{title} background",
   "Tarjetas": "Cards",
   "Pósters": "Posters",
   "Vista de las temporadas": "Seasons view",

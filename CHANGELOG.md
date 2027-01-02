@@ -8,6 +8,7 @@ Las entradas anteriores a julio de 2026 no están aquí: el estado de esa fecha 
 
 ## Enero de 2027
 
+- En inglés, «Posters and backdrops» de las fichas ya no tiene dos pestañas llamadas «Backdrop»: la de Fondo pasa a llamarse «Background». En español no cambia. → [Páginas de usuario: filtros](docs/features/paginas-de-usuario-filtros.md)
 - Películas, en el panel lateral, los modales de detalles y la vista móvil: al pulsar el botón de visionado, ni ese botón ni el de puntuación vuelven a mostrar la carga. Tampoco al añadir, editar o borrar un visionado desde los paneles y modales. → [Componentes](docs/frontend/componentes-carpetas.md)
 - Páginas de usuario en el ordenador: en el panel lateral con la vista móvil, desplazarse con la rueda del ratón va más fluido. Antes iba a tirones, sobre todo en monitores de 120 Hz. El aspecto no cambia. → [Rendimiento del cliente](docs/architecture/client-runtime.md)
 - Descubrir y Biblioteca: en la vista compacta, las tarjetas se amplían al pasar el ratón igual que en Favoritos: el indicador de abajo conserva su tamaño y aparece y se va a la vez que la tarjeta. En Biblioteca se amplían también con más de 120 títulos; antes se quedaban quietas. → [Páginas de usuario](docs/features/paginas-de-usuario-favoritos.md)

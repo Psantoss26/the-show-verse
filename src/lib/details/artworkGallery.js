@@ -1,4 +1,4 @@
-import { tr } from "../language/activeLanguage.js";
+import { activeLanguage, tr } from "../language/activeLanguage.js";
 
 // src/lib/details/artworkGallery.js
 // Cálculos puros de la galería «Portadas y fondos» de la ficha. El estado de
@@ -9,10 +9,15 @@ import { tr } from "../language/activeLanguage.js";
 // de DetailModal) se edita desde el botón Editar del propio DetailModal.
 export const ARTWORK_DESKTOP_TABS = ["posters", "cardBackdrops", "background", "logos"];
 
+// En el resto de la app «Fondo» se traduce como «Backdrop», pero aquí convive
+// con la pestaña «Backdrop» y en inglés hay que distinguirlos.
+export const artworkBackgroundLabel = () =>
+  activeLanguage().tmdb === "en-US" ? "Background" : "Fondo";
+
 const ARTWORK_TAB_LABELS = {
   get posters() { return tr("Portada"); },
   cardBackdrops: "Backdrop",
-  get background() { return tr("Fondo"); },
+  get background() { return artworkBackgroundLabel(); },
   logos: "Logo",
 };
 

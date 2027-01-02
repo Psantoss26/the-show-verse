@@ -23,6 +23,7 @@
 
 import { isLanguageNeutralImage } from "./tmdbImages.js";
 import { tr } from "../language/activeLanguage.js";
+import { artworkBackgroundLabel } from "./artworkGallery.js";
 
 const withPath = (list) => (Array.isArray(list) ? list : []).filter((img) => img?.file_path);
 
@@ -226,7 +227,7 @@ export function buildArtworkSheetTabs({
         cardBackdropTab,
         {
           id: "background",
-          label: tr("Fondo"),
+          label: artworkBackgroundLabel(),
           kind: "background",
           aspect: "backdrop",
           images: neutralBackdrops,
